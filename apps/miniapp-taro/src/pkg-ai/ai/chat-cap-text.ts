@@ -81,7 +81,7 @@ export function tokenizerText(tokenizer: ContextLedger['tokenizer']): string {
 /** 保留段展示槽位(顺序固定 head → anchor → tail;词表唯一源在 @ihui/shared)。 */
 export type BoundarySlot = CompactBoundarySlot
 
-export interface BoundarySegmentView {
+interface BoundarySegmentView {
   slot: BoundarySlot
   anchor: PreservedSegmentAnchor
 }

@@ -19,7 +19,7 @@ import { bizDayKey, bizDayStartUtc } from '../utils/biz-day.js'
 
 export { DAILY_GRANT_POINTS }
 
-export interface UserPointsBalanceView {
+interface UserPointsBalanceView {
   points: number
   dailyPoints: number
   dailyPointsDate: string | null
@@ -27,7 +27,7 @@ export interface UserPointsBalanceView {
 }
 
 /** 统一智汇值账户表的原始字段视图（与 UserPointsBalanceView 数值同单位，均为「分」）。 */
-export interface ZhihuiValueBalanceView {
+interface ZhihuiValueBalanceView {
   balanceCents: number
   dailyCents: number
   dailyDate: string | null
@@ -58,7 +58,7 @@ function normalizeBalanceView(row: PointsBalanceView): {
   }
 }
 
-export interface DailyCreditState {
+interface DailyCreditState {
   /** 该额度所属业务日 YYYY-MM-DD（Asia/Shanghai，见 utils/biz-day） */
   date: string
   /** 当天发放总量（免费 20 / 创作者 100 / 专业 300 / 操盘手·企业 500） */
@@ -103,7 +103,7 @@ export async function getDailyCreditState(
   return dailyCreditStateOf(row, at, grantPoints)
 }
 
-export interface SpendableBalance {
+interface SpendableBalance {
   /** 永久/充值余额（不随日界变化；负数表示已发生但尚未补缴的欠费） */
   permanent: number
   /** 今日赠送剩余（消费优先从这里扣，跨日作废） */

@@ -95,7 +95,7 @@ export interface HookFailureRecord {
   id?: string
 }
 
-export interface HookFailureCardProps {
+interface HookFailureCardProps {
   /** hook 执行记录。空数组/缺省 ⇒ 整段不渲染(不得常驻空卡) */
   records?: readonly HookFailureRecord[] | null
   /** 动作回调。数据面在调用方,卡片只负责触发;不传则不渲染动作按钮 */

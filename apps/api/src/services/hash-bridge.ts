@@ -26,9 +26,9 @@ const execFileAsync = promisify(execFile)
 const MAX_BUFFER = 1024 * 1024
 const TIMEOUT_MS = 120_000
 
-export type HashMode = 'off' | 'shadow' | 'on'
+type HashMode = 'off' | 'shadow' | 'on'
 
-export interface FileDigests {
+interface FileDigests {
   sha256: string
   md5: string
 }
@@ -39,7 +39,7 @@ export function getHashMode(): HashMode {
   return raw === 'on' || raw === 'shadow' ? raw : 'off'
 }
 
-export function getHashBinary(): string | null {
+function getHashBinary(): string | null {
   const bin = (process.env.IHUI_HASH_BIN ?? '').trim()
   return bin || null
 }

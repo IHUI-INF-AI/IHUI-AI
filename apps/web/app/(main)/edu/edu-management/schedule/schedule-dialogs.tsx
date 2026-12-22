@@ -64,7 +64,7 @@ export const TIME_SLOTS = Array.from({ length: 13 }, (_, i) => {
   return `${String(h).padStart(2, '0')}:00`
 })
 
-export const COLOR_OPTIONS = [
+const COLOR_OPTIONS = [
   { value: 'bg-blue-500', labelKey: 'colors.blue' },
   { value: 'bg-green-500', labelKey: 'colors.green' },
   { value: 'bg-purple-500', labelKey: 'colors.purple' },

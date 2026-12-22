@@ -31,7 +31,7 @@ import type {
 const QUERY_KEY = ['rules'] as const
 
 /** 列出全部规则 */
-export function useRulesList() {
+function useRulesList() {
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => apiOrThrow<RuleListResponse>('/api/rules').then((res) => res.rules),
@@ -39,7 +39,7 @@ export function useRulesList() {
 }
 
 /** 创建规则 */
-export function useCreateRule() {
+function useCreateRule() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (input: RuleInput) =>
@@ -52,7 +52,7 @@ export function useCreateRule() {
 }
 
 /** 更新规则 */
-export function useUpdateRule() {
+function useUpdateRule() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: RuleUpdate }) =>
@@ -65,7 +65,7 @@ export function useUpdateRule() {
 }
 
 /** 删除规则 */
-export function useDeleteRule() {
+function useDeleteRule() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
@@ -77,7 +77,7 @@ export function useDeleteRule() {
 }
 
 /** 启用/禁用规则(乐观更新) */
-export function useToggleRuleEnabled() {
+function useToggleRuleEnabled() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -101,7 +101,7 @@ export function useToggleRuleEnabled() {
 }
 
 /** 测试规则 */
-export function useTestRule() {
+function useTestRule() {
   return useMutation({
     mutationFn: ({ id, message }: { id: string } & RuleTestRequest) =>
       apiOrThrow<RuleTestResult>(`/api/rules/${encodeURIComponent(id)}/test`, {

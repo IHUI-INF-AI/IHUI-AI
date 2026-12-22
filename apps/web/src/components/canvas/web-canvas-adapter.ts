@@ -11,7 +11,7 @@ import type {
 } from '@ihui/shared/canvas'
 import { apiOrThrow } from '@/lib/api'
 
-export interface WebCanvasSyncAdapter extends CanvasSyncAdapter {
+interface WebCanvasSyncAdapter extends CanvasSyncAdapter {
   activateProject(id: string): Promise<string | null>
   getActiveProjectId(): Promise<string | null>
 }

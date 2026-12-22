@@ -22,7 +22,7 @@
 
 import chalk from 'chalk';
 
-export interface RenderOptions {
+interface RenderOptions {
   /** 终端宽度(默认 process.stdout.columns 或 80) */
   width?: number;
   /** 是否启用语法高亮(默认 true) */

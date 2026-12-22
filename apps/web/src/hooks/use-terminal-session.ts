@@ -79,7 +79,7 @@ import type {
  *   每个 pane 独立 xterm 实例,共享同一 WS 数据流(后端 PTY 广播给所有 WS 连接)。
  */
 
-export interface TerminalWSHandle {
+interface TerminalWSHandle {
   /** WebSocket 实例(null=未连接) */
   ws: WebSocket | null
   /** 发送客户端消息(input/resize/close) */

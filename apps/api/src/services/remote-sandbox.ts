@@ -18,23 +18,23 @@ import { truncateBothEnds } from './output-budget.js'
 
 export type RemoteSandboxBackend = 'local' | 'remote'
 
-export interface RemoteSandboxConfig {
+interface RemoteSandboxConfig {
   url: string
   apiKey: string
   timeoutMs: number
   maxOutputChars: number
 }
 
-export interface RemoteSandboxResolution {
+interface RemoteSandboxResolution {
   enabled: boolean
   reason: string
   config?: RemoteSandboxConfig
 }
 
-export const REMOTE_SANDBOX_DEFAULT_TIMEOUT_MS = 30_000
+const REMOTE_SANDBOX_DEFAULT_TIMEOUT_MS = 30_000
 export const REMOTE_SANDBOX_MAX_TIMEOUT_MS = 120_000
-export const REMOTE_SANDBOX_DEFAULT_MAX_OUTPUT = 64_000
-export const REMOTE_SANDBOX_MAX_OUTPUT = 256_000
+const REMOTE_SANDBOX_DEFAULT_MAX_OUTPUT = 64_000
+const REMOTE_SANDBOX_MAX_OUTPUT = 256_000
 
 function positiveInt(raw: string | undefined, fallback: number, cap: number): number {
   const n = Number(raw ?? Number.NaN)
@@ -83,7 +83,7 @@ export function resolveRemoteSandbox(
   }
 }
 
-export interface RemoteSandboxRequest {
+interface RemoteSandboxRequest {
   command: string
   workspacePath: string
   cwd?: string
@@ -91,7 +91,7 @@ export interface RemoteSandboxRequest {
   timeoutMs?: number
 }
 
-export interface RemoteSandboxResult {
+interface RemoteSandboxResult {
   stdout: string
   stderr: string
   exitCode: number | null

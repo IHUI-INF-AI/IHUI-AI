@@ -11,8 +11,8 @@
  *   - 险种状态只认养老/医疗关键字附近带「参保状态/缴费状态」字段名的值。
  */
 
-export type OfficialInsuredType = 'unit' | 'flexible' | 'resident'
-export type OfficialInsuranceStatus = 'active' | 'suspended' | 'none'
+type OfficialInsuredType = 'unit' | 'flexible' | 'resident'
+type OfficialInsuranceStatus = 'active' | 'suspended' | 'none'
 
 export interface OfficialProfileHints {
   insuredName?: string

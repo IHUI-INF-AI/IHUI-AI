@@ -17,7 +17,7 @@ const BEIJING_OFFSET_MS = 8 * 3_600_000
 
 export const NEWS_TREND_RANGES = [7, 14, 30] as const
 export type NewsTrendRange = (typeof NEWS_TREND_RANGES)[number]
-export const NEWS_TREND_DEFAULT_DAYS: NewsTrendRange = 7
+const NEWS_TREND_DEFAULT_DAYS: NewsTrendRange = 7
 
 const TOPIC_ORDER = new Map(NEWS_TOPICS.map((topic, index) => [topic.slug, index]))
 const TOPIC_GROUP = new Map(
@@ -26,7 +26,7 @@ const TOPIC_GROUP = new Map(
   ),
 )
 
-export interface NewsTrendCandidate {
+interface NewsTrendCandidate {
   title?: string | null
   summary?: string | null
   recommendReason?: string | null
@@ -39,7 +39,7 @@ export interface NewsTrendCandidate {
   topicTags?: unknown
 }
 
-export interface NewsTrendDay {
+interface NewsTrendDay {
   /** 北京时间自然日 YYYY-MM-DD */
   date: string
   /** 图表轴短标签 M/D */
@@ -49,7 +49,7 @@ export interface NewsTrendDay {
   avgScore: number | null
 }
 
-export interface NewsTrendTopic {
+interface NewsTrendTopic {
   slug: string
   label: string
   count: number
@@ -57,14 +57,14 @@ export interface NewsTrendTopic {
   delta: number
 }
 
-export interface NewsTrendTopicLatest {
+interface NewsTrendTopicLatest {
   title: string
   sourceName: string | null
   publishedAt: string
 }
 
 /** 主题短期动量：最近 3 日与前 3 日的资讯量对比，比等长周期基线更早发现升温/回落。 */
-export interface NewsTrendTopicMomentum {
+interface NewsTrendTopicMomentum {
   recentDays: number
   recentCount: number
   priorCount: number
@@ -105,7 +105,7 @@ export function buildTopicMomentum(dailyCounts: readonly number[]): NewsTrendTop
   }
 }
 
-export interface NewsTrendSource {
+interface NewsTrendSource {
   name: string
   count: number
 }
@@ -128,7 +128,7 @@ export interface NewsTrendsPayload {
   hottestDay: { date: string; total: number } | null
 }
 
-export function normalizeNewsTrendDays(value: unknown): NewsTrendRange {
+function normalizeNewsTrendDays(value: unknown): NewsTrendRange {
   const n = typeof value === 'number' ? value : Number(value)
   return n === 14 || n === 30 ? n : NEWS_TREND_DEFAULT_DAYS
 }

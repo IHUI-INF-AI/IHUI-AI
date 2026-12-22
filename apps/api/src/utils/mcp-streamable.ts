@@ -10,12 +10,12 @@
  * 工具目录与参数校验由调用方注入，本层不绑定具体工具。
  */
 
-export const MCP_STREAMABLE_PROTOCOL_VERSIONS = [
+const MCP_STREAMABLE_PROTOCOL_VERSIONS = [
   '2024-11-05',
   '2025-03-26',
   '2025-06-18',
 ] as const
-export const MCP_STREAMABLE_LATEST_PROTOCOL_VERSION = '2025-06-18'
+const MCP_STREAMABLE_LATEST_PROTOCOL_VERSION = '2025-06-18'
 
 export interface StreamableMcpToolDefinition {
   name: string
@@ -31,13 +31,13 @@ export interface StreamableMcpToolCallResult {
   isError?: boolean
 }
 
-export interface StreamableMcpJsonRpcError {
+interface StreamableMcpJsonRpcError {
   code: number
   message: string
   data?: unknown
 }
 
-export interface StreamableMcpJsonRpcResponse {
+interface StreamableMcpJsonRpcResponse {
   jsonrpc: '2.0'
   id: string | number | null
   result?: unknown

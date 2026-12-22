@@ -63,7 +63,7 @@ export interface RelayOpsGroupStat {
   members: RelayOpsChannelMember[]
 }
 
-export interface RelayOpsPeriodAggregate {
+interface RelayOpsPeriodAggregate {
   callCount: number
   totalTokens: number
   totalCostCents: number
@@ -73,13 +73,13 @@ export interface RelayOpsPeriodAggregate {
   p95LatencyMs: number
 }
 
-export interface RelayOpsRangeAggregate {
+interface RelayOpsRangeAggregate {
   callCount: number
   totalCostCents: number
   errorRate: number
 }
 
-export interface RelayOpsOverview {
+interface RelayOpsOverview {
   today: RelayOpsPeriodAggregate
   yesterday: RelayOpsPeriodAggregate
   delta: {
@@ -329,7 +329,7 @@ const DEFAULT_SNAPSHOT_TTL_MS = 5_000
 /** refresh 最小间隔:1s。窗口内的 refresh 直接复用缓存帧,不重复打库。 */
 const DEFAULT_REFRESH_MIN_INTERVAL_MS = 1_000
 
-export interface RelayOpsSnapshotCacheOptions {
+interface RelayOpsSnapshotCacheOptions {
   /** 注入时钟(毫秒);测试用,生产默认 Date.now */
   now?: () => number
   /** 缓存有效期(毫秒),默认 5s */
@@ -340,7 +340,7 @@ export interface RelayOpsSnapshotCacheOptions {
   build?: () => Promise<RelayOpsSnapshot>
 }
 
-export interface RelayOpsSnapshotCache {
+interface RelayOpsSnapshotCache {
   /** 缓存未过期直接复用;过期后由首个请求重建,并发请求共享同一 in-flight Promise */
   get: () => Promise<RelayOpsSnapshot>
   /** 手动刷新:受最小间隔节流;并发 refresh 单飞复用同一 in-flight Promise */
@@ -402,18 +402,18 @@ export function createRelayOpsSnapshotCache(
 const sharedSnapshotCache = createRelayOpsSnapshotCache()
 
 /** 读取共享快照(缓存命中直接复用,过期后首个请求重建) */
-export function getRelayOpsSnapshot(): Promise<RelayOpsSnapshot> {
+function getRelayOpsSnapshot(): Promise<RelayOpsSnapshot> {
   return sharedSnapshotCache.get()
 }
 
 /** 手动刷新共享快照(受最小间隔节流 + 单飞去重) */
-export function refreshRelayOpsSnapshot(): Promise<RelayOpsSnapshot> {
+function refreshRelayOpsSnapshot(): Promise<RelayOpsSnapshot> {
   return sharedSnapshotCache.refresh()
 }
 
-export type RelayOpsSnapshotMode = 'raw' | 'cached' | 'refresh'
+type RelayOpsSnapshotMode = 'raw' | 'cached' | 'refresh'
 
-export interface RelayOpsSnapshotBuildOptions {
+interface RelayOpsSnapshotBuildOptions {
   /**
    * 快照读取模式(F-624):
    * - 'raw'(默认):直接重建一帧,不加缓存(既有调用方与单测保持原语义);

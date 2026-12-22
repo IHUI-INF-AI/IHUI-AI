@@ -32,7 +32,7 @@ export type UpsertResult = {
   action: 'inserted' | 'updated'
 }
 
-export interface UpsertOptions<TInsert extends Record<string, unknown>> {
+interface UpsertOptions<TInsert extends Record<string, unknown>> {
   /** 目标表 (任意 drizzle pgTable) */
   table: PgTable
   /** 用于查重的列 (单字段) */

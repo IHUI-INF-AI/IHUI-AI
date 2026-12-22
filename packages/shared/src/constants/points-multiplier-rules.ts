@@ -25,7 +25,7 @@
 import { POINTS_MULTIPLIER_RULES_DATA } from './points-multiplier-rules-data'
 
 /** 规则层:命中即返回该档,顺序敏感(数组顺序即判定优先级)。 */
-export interface PointsMultiplierRuleLayer {
+interface PointsMultiplierRuleLayer {
   tier: 'free' | 'economy' | 'standard' | 'premium' | 'flagship'
   /** 模型 id 含其中任一子串即命中。 */
   containsAny?: readonly string[]
@@ -37,7 +37,7 @@ export interface PointsMultiplierRuleLayer {
   why?: string
 }
 
-export interface PointsMultiplierRuleSet {
+interface PointsMultiplierRuleSet {
   version: number
   tiers: {
     free: number

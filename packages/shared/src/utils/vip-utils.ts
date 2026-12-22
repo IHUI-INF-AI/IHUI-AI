@@ -19,7 +19,7 @@
  * VIP 存储快照(从 storage / API 响应中读取的部分字段)。
  * 字段均可空,函数内做缺省处理。
  */
-export interface VipStatusSnapshot {
+interface VipStatusSnapshot {
   vipExpireTime?: string
   vipLevel?: number
 }
@@ -27,7 +27,7 @@ export interface VipStatusSnapshot {
 /**
  * VIP 状态计算结果。
  */
-export interface VipStatusResult {
+interface VipStatusResult {
   isVip: boolean
   level: number
   expireTime: string
@@ -90,7 +90,7 @@ export function getVipStatusFromSnapshot(snapshot: VipStatusSnapshot): VipStatus
  * @param expireTime 过期时间:数字(秒或毫秒时间戳)/ ISO 字符串 / null / undefined
  * @returns 剩余天数(向上取整);空值/无效/已过期 → 0
  */
-export function calcVipRemainDays(expireTime: string | number | null | undefined): number {
+function calcVipRemainDays(expireTime: string | number | null | undefined): number {
   if (expireTime === null || expireTime === undefined || expireTime === '') return 0
   let ms: number
   if (typeof expireTime === 'number') {

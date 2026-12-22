@@ -109,7 +109,7 @@ export function subscribeMcpStatus(listener: () => void): () => void {
 }
 
 /** 清空(登出/单测隔离用;广播面不会自己清空,而登出后留着别人的 server 名是错的) */
-export function clearMcpStatuses(): void {
+function clearMcpStatuses(): void {
   clearMapAndNotify(entries, publish)
 }
 

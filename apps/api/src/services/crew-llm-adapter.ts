@@ -43,7 +43,7 @@ export interface LlmMessage {
 }
 
 /** OpenAI function calling tool 定义 */
-export interface LlmToolDef {
+interface LlmToolDef {
   type: 'function'
   function: {
     name: string
@@ -63,7 +63,7 @@ export interface ToolCall {
   function: { name: string; arguments: string }
 }
 
-export interface LlmCallOptions {
+interface LlmCallOptions {
   /** 指定模型名(含 provider 前缀,如 agnes/agnes-2.5-flash);留空用解析出的默认模型 */
   modelId?: string
   messages: LlmMessage[]
@@ -84,7 +84,7 @@ export interface LlmCallOptions {
   request?: FastifyRequest
 }
 
-export interface LlmCallResult {
+interface LlmCallResult {
   content: string
   modelUsed: string
   usage: { promptTokens: number; completionTokens: number; totalTokens: number }

@@ -15,7 +15,7 @@ import { useI18n } from '../i18n'
 import { Button, Input, Loading } from '@ihui/ui-native'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
-export interface LegacyAgentRuntimePanelProps {
+interface LegacyAgentRuntimePanelProps {
   sessionId?: string
 }
 

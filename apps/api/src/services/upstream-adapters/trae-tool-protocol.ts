@@ -21,7 +21,7 @@
  */
 import { randomUUID } from 'node:crypto'
 
-export interface TraeToolSpec {
+interface TraeToolSpec {
   name: string
   description: string
   parameters: unknown

@@ -61,7 +61,7 @@ export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
   grokbot: '池内无票(面世时按同判据评估)',
 })
 
-export interface ClientSessionSnapshot {
+interface ClientSessionSnapshot {
   token: string
   refreshToken: string
   /** 客户端副本文件 mtime(ISO)—— 仲裁"谁更新"的时钟 */
@@ -72,7 +72,7 @@ export interface ClientSessionSnapshot {
   matchKey?: string
 }
 
-export interface MirrorPullResult {
+interface MirrorPullResult {
   ok: boolean
   /** 平台采集器吐出的会话集合(形状随平台);由调用方按 uid/recordKey 挑匹配 */
   data?: unknown

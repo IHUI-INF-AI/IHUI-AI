@@ -18,7 +18,7 @@ export type PatrolStatus = 'active' | 'paused'
 
 /** 单次巡检结论:ok=正常;issue=发现问题;error=执行失败。与账本 RunStatus 不同域，不复用其值集。 */
 type PatrolConclusion = 'ok' | 'issue' | 'error'
-export type PatrolRunStatus = PatrolConclusion
+type PatrolRunStatus = PatrolConclusion
 
 /** 上次巡检结果(服务端 jsonb) */
 export interface PatrolLastResult {
@@ -58,7 +58,7 @@ export interface PatrolRun {
   createdAt: string
 }
 
-export interface CreatePatrolInput {
+interface CreatePatrolInput {
   name: string
   patrolType?: PatrolType
   target?: string
@@ -68,7 +68,7 @@ export interface CreatePatrolInput {
   timezone?: string
 }
 
-export interface UpdatePatrolInput {
+interface UpdatePatrolInput {
   name?: string
   patrolType?: PatrolType
   target?: string | null
@@ -78,12 +78,12 @@ export interface UpdatePatrolInput {
   status?: PatrolStatus
 }
 
-export interface ListPatrolResult {
+interface ListPatrolResult {
   items: PatrolTask[]
   total: number
 }
 
-export interface PatrolRunNowResult {
+interface PatrolRunNowResult {
   id: string
   status: PatrolRunStatus
   summary: string

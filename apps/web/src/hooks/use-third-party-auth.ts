@@ -102,7 +102,7 @@ function applyLoginData(data: ThirdPartyLoginResponse): void {
   })
 }
 
-export interface UseThirdPartyAuthReturn {
+interface UseThirdPartyAuthReturn {
   /** 所有已启用的平台 */
   enabledPlatforms: ThirdPartyPlatform[]
   /** 是否存在任意已启用平台 */

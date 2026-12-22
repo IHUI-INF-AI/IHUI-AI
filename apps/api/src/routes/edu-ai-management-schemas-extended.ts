@@ -346,7 +346,7 @@ export const paymentRecordSummaryQuerySchema = z.object({
 
 /** 业务线枚举:与 edu_class.business_line 对齐 */
 export const BUSINESS_LINES = EDU_BUSINESS_LINES
-export const businessLineSchema = z.enum(BUSINESS_LINES)
+const businessLineSchema = z.enum(BUSINESS_LINES)
 
 export const studentRosterQuerySchema = z.object({
   businessLine: z.transform(emptyToUndefined).pipe(businessLineSchema.optional()),

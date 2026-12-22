@@ -13,13 +13,13 @@
  */
 
 export type MonetizationProductKind = 'free' | 'subscription' | 'service' | 'credits' | 'enterprise'
-export type MonetizationProductStatus = 'active' | 'founding' | 'internal' | 'retired'
-export type BillingPeriod = 'once' | 'month' | 'year' | '3year'
-export type PointsPeriod = 'month' | 'year' | 'term'
+type MonetizationProductStatus = 'active' | 'founding' | 'internal' | 'retired'
+type BillingPeriod = 'once' | 'month' | 'year' | '3year'
+type PointsPeriod = 'month' | 'year' | 'term'
 /** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
-export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
+type PurchaseMode = 'self_serve' | 'manual' | 'contact'
 
-export interface MonetizationProduct {
+interface MonetizationProduct {
   /** 对外稳定 ID，不随价格调整而改名。 */
   id: string
   name: string
@@ -516,7 +516,7 @@ export function normalizeReferralCode(raw: string | null | undefined): string | 
 }
 
 /** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
-export type ReferralAttribution =
+type ReferralAttribution =
   'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
 /**
  * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
@@ -570,7 +570,7 @@ export function computeSettleableCents(
   return total >= COMMISSION_MIN_PAYOUT_CENTS ? total : 0
 }
 
-export interface PublicMonetizationProduct {
+interface PublicMonetizationProduct {
   id: string
   name: string
   kind: MonetizationProductKind
@@ -658,11 +658,11 @@ export function findSeatLimitedProductByOffer(offer: {
 }
 
 /** 续费提醒提前量：到期前七天开始提示，正好覆盖一周的决策窗口。 */
-export const RENEWAL_REMINDER_DAYS = 7
+const RENEWAL_REMINDER_DAYS = 7
 
-export type RenewalReminderState = 'not_due' | 'due_soon' | 'expired'
+type RenewalReminderState = 'not_due' | 'due_soon' | 'expired'
 
-export interface RenewalReminder {
+interface RenewalReminder {
   state: RenewalReminderState
   daysLeft: number
   discountBps: number
@@ -699,7 +699,7 @@ export const FUNNEL_STAGES = ['exposure', 'detail', 'order', 'paid', 'activated'
 
 export type FunnelStage = (typeof FUNNEL_STAGES)[number]
 
-export function isFunnelStage(value: string): value is FunnelStage {
+function isFunnelStage(value: string): value is FunnelStage {
   return (FUNNEL_STAGES as readonly string[]).includes(value)
 }
 

@@ -31,7 +31,7 @@ export interface EventTriggerAction {
 }
 
 /** lastResult jsonb 结构:最近一次命中执行的摘要(执行失败不重试) */
-export interface EventTriggerLastResult {
+interface EventTriggerLastResult {
   finishedAt: string
   summary: string
 }

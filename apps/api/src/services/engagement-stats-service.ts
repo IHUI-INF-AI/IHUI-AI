@@ -36,7 +36,7 @@ const PAGE_TIME_NUMERIC = sql`case
   else null
 end`
 
-export interface EngagementLiveSnapshot {
+interface EngagementLiveSnapshot {
   /** 近 24h 事件类型分布(降序) */
   events: Array<{ event: string; n: number }>
   /** 近 24h 点击热度(按 label 聚合,降序) */

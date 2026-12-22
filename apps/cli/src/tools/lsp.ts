@@ -153,7 +153,7 @@ function languageIdOf(config: LspServerConfig, filePath: string): string {
 }
 
 /** LSP 失败分类。每一档对应一个**不同的处置动作**,合并任两档都会让人按错的方向修。 */
-export type LspFailureKind =
+type LspFailureKind =
   | 'unsupported-extension'
   | 'unsupported-language'
   | 'not-installed'
@@ -182,7 +182,7 @@ export class LspUnavailableError extends Error {
 }
 
 /** 把多个候选的失败探测归成一个分类。取"最靠近处置动作"的那一档,不取第一个。 */
-export function classifyProbeFailures(probed: LspProbeOutcome[]): LspFailureKind {
+function classifyProbeFailures(probed: LspProbeOutcome[]): LspFailureKind {
   if (probed.some((p) => p.status === 'version-too-low')) return 'version-too-low';
   if (probed.length > 0 && probed.every((p) => p.status === 'not-installed')) return 'not-installed';
   if (probed.some((p) => p.status === 'probe-timeout')) return 'probe-timeout';
@@ -191,7 +191,7 @@ export function classifyProbeFailures(probed: LspProbeOutcome[]): LspFailureKind
 }
 
 /** 把候选探测的全部失败压成一句人话(第一个失败 + 失败候选数,不吞掉"试了几个")。 */
-export function describeProbeFailures(probed: LspProbeOutcome[]): string {
+function describeProbeFailures(probed: LspProbeOutcome[]): string {
   const failed = probed.filter((p) => p.status !== 'ready');
   if (failed.length === 0) return '探测未产生失败项(不应发生)';
   const parts = failed.map((f) => `${f.binary}: ${f.reason}`);
@@ -707,7 +707,7 @@ function clientFor(workspacePath: string, config: LspServerConfig): LspClient {
 /**
  * 向后兼容:获取默认语言的 LSP client(原 getLspClient)。
  */
-export function getLspClient(workspacePath: string): LspClient {
+function getLspClient(workspacePath: string): LspClient {
   return getLspClientByLanguage(workspacePath, DEFAULT_LSP_LANGUAGE)!;
 }
 
@@ -720,7 +720,7 @@ export function disposeLspClient(): void {
 
 // ==================== Tools ====================
 
-export const FALLBACK_HINT = '建议改用 codegraph/goto_definition 或 codegraph/find_references 作为离线兜底';
+const FALLBACK_HINT = '建议改用 codegraph/goto_definition 或 codegraph/find_references 作为离线兜底';
 
 /** 分类 → errorType。`lsp-unavailable` 只留给"真的分不出"那一档,不再是所有失败的统称。 */
 const ERROR_TYPE_BY_KIND: Record<LspFailureKind, string> = {

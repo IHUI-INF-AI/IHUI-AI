@@ -25,7 +25,7 @@ export type ConnectivityStatus = 'online' | 'slow' | 'offline' | 'unknown'
  * 没有 NetInfo 的端(如 mobile-rn,刻意不引原生依赖)必须传 `unknown`,
  * 不得用"探测失败"反推设备无网 —— 那正是本判据要消除的并档。
  */
-export type DeviceNetworkSignal = 'online' | 'offline' | 'unknown'
+type DeviceNetworkSignal = 'online' | 'offline' | 'unknown'
 
 /** 单个探测目标本轮的观测结果(由端上 adapter 产出,纯数据)。 */
 export type ProbeSample =
@@ -198,7 +198,7 @@ export function classifyRound(
   }
 }
 
-export interface ConnectivityTracker {
+interface ConnectivityTracker {
   /** 喂入一轮观测,返回最新结论(状态机自持"连续失败轮数")。 */
   observe(round: ProbeRound): ConnectivitySnapshot
   peek(): ConnectivitySnapshot

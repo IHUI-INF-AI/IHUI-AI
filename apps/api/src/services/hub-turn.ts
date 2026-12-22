@@ -49,7 +49,7 @@ export interface HubTurnInput {
   threadId?: string
 }
 
-export interface HubTurnContext {
+interface HubTurnContext {
   /** 已鉴权请求里的主体。 */
   ownerUserId: string
   /** 随机源,单测可注入;缺省用 crypto.randomUUID。 */

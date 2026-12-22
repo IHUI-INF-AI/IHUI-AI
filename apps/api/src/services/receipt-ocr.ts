@@ -26,7 +26,7 @@ const DEFAULT_PYTHON =
 const DEFAULT_WORKER =
   process.env.RECEIPT_OCR_WORKER || 'C:\\IHUI-AI\\apps\\ai-service\\scripts\\ocr_receipt_worker.py'
 
-export interface ReceiptOcrResult {
+interface ReceiptOcrResult {
   text: string
   lines: Array<{ text: string; score: number | null }>
 }

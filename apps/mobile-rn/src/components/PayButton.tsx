@@ -26,7 +26,7 @@ import { formatPrice } from '@ihui/shared/utils/format'
 /** 购买图标形态(对齐 Uniapp pay_btn itemData.type) */
 export type PayButtonType = 'freeuse' | 'freetime' | 'hasbuy' | 'monthly'
 
-export interface PayButtonProps {
+interface PayButtonProps {
   /** 支付金额(单位:分,对齐后端 PaymentOrder.amount 语义;显示时 / 100 转元) */
   amount: number
   /** 货币符号,默认 ￥(对齐 Uniapp 全角 ￥) */

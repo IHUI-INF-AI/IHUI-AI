@@ -28,7 +28,7 @@ import type { ChatMessage } from '@ihui/types';
 import { runGoalLoop, type IterationVerdict, type LoopOutcome } from './goal-loop.js';
 
 /** 单轮执行的观测记录。 */
-export interface GoalIterationRecord {
+interface GoalIterationRecord {
   readonly iteration: number;
   /** 该轮的 stopReason(来自 runToolLoop)。 */
   readonly stopReason: string;
@@ -50,7 +50,7 @@ export interface GoalIterationRecord {
   readonly seconds: number;
 }
 
-export interface GoalRunResult {
+interface GoalRunResult {
   readonly outcome: LoopOutcome;
   readonly records: readonly GoalIterationRecord[];
   /** 最后一轮的助手文本(便于上层展示)。 */
@@ -67,7 +67,7 @@ export interface GoalRunResult {
 }
 
 /** 一轮执行的最小契约(runToolLoop 的子集,便于注入假实现测试)。 */
-export type RunIteration = (params: {
+type RunIteration = (params: {
   iteration: number;
   messages: ChatMessage[];
 }) => Promise<{
@@ -78,13 +78,13 @@ export type RunIteration = (params: {
 }>;
 
 /** 判定这一轮是否达成。 */
-export type JudgeIteration = (params: {
+type JudgeIteration = (params: {
   iteration: number;
   stopReason: string;
   assistantText: string;
 }) => IterationVerdict;
 
-export interface RunGoalWithAgentOptions {
+interface RunGoalWithAgentOptions {
   readonly maxIterations: number;
   readonly deadlineMs?: number;
   readonly now?: () => number;

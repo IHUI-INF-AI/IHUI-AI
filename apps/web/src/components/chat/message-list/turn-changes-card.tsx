@@ -67,7 +67,7 @@ function actionKeyByPath(toolCalls: readonly ToolCall[] | undefined): Map<string
   return map
 }
 
-export interface TurnChangesCardProps {
+interface TurnChangesCardProps {
   message: ChatMessage
   conversationId: string | null
 }

@@ -18,13 +18,13 @@ import {
 // 项目
 // =============================================================================
 
-export interface CreateProjectInput {
+interface CreateProjectInput {
   name: string
   description?: string
   userId: string
 }
 
-export interface UpdateProjectInput {
+interface UpdateProjectInput {
   name?: string
   description?: string
   status?: number
@@ -130,7 +130,7 @@ export async function deleteProject(id: string): Promise<string[]> {
 // 文件
 // =============================================================================
 
-export interface CreateFileInput {
+interface CreateFileInput {
   projectId: string
   name: string
   path: string

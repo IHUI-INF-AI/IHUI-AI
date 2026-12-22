@@ -13,7 +13,7 @@
 import { fetchApi } from '../client.js'
 
 /** 单轮用量条目(后端 checkpoint/trace 逐轮估算) */
-export interface AgentTokenUsageItem {
+interface AgentTokenUsageItem {
   /** 轮次标签(如 "I3" 或 session id 前 8 位) */
   sessionLabel: string
   /** 输入 token(user/tool/system 消息估算) */

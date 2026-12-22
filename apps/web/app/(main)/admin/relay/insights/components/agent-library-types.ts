@@ -27,7 +27,7 @@ export interface LibraryMcpServer {
   agents?: string[]
 }
 
-export interface LibrarySkill {
+interface LibrarySkill {
   name: string
   description: string
   source: string
@@ -52,7 +52,7 @@ export interface LibrarySubagent {
   agents?: string[]
 }
 
-export interface LibraryAgentTarget {
+interface LibraryAgentTarget {
   id: string
   label: string
   supports: string[]
@@ -82,7 +82,7 @@ export interface LibraryStatus {
   targets: LibraryAgentTarget[]
 }
 
-export interface LibraryApplyAgentResult {
+interface LibraryApplyAgentResult {
   agent: string
   label: string
   instructions: { file: string; action: string; managed?: boolean }

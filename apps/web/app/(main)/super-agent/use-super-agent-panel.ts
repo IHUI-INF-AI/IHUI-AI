@@ -39,7 +39,7 @@ export function useSuperAgentPanel() {
   return { ...query, failure }
 }
 
-export interface SuperAgentTicketDetail {
+interface SuperAgentTicketDetail {
   assignment: SuperAgentWorkerAssignment | null
   lease: SuperAgentTicketLease
 }

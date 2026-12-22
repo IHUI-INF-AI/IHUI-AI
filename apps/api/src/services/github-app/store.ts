@@ -40,7 +40,7 @@ interface DeliveryClaimInput {
 const DELIVERY_STALE_MS = 10 * 60 * 1000
 
 /** installation 事件落表后的行状态(GitHub 语义:装了/卸了;权限更新不换状态,只刷 updated_at) */
-export type GithubAppInstallationStatus = 'active' | 'removed'
+type GithubAppInstallationStatus = 'active' | 'removed'
 
 /** applyInstallationEvent 的入参:从 webhook installation 事件体映射而来 */
 export interface InstallationEventInput {
@@ -87,7 +87,7 @@ export interface GithubAppStore {
 const LIST_LIMIT = 500
 
 /** drizzle 实现:两张表各自的 upsert/去重语义都收敛在这里 */
-export function createDbGithubAppStore(db: Database): GithubAppStore {
+function createDbGithubAppStore(db: Database): GithubAppStore {
   return {
     async hasDelivery(deliveryId) {
       const rows = await db
@@ -211,7 +211,7 @@ export function createNullGithubAppStore(): GithubAppStore {
 }
 
 /** 解析日志:只依赖 warn 一个方法,避免把 fastify 类型拖进本模块 */
-export interface StoreResolveLogger {
+interface StoreResolveLogger {
   warn(message: string): void
 }
 

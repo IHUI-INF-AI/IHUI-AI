@@ -244,7 +244,7 @@ export function conclusionLine(dims: Dim[], total: number | null): string {
   return `POOL-ISOLATION state=${overallState(dims)} total=${total ?? '?'} ${kv}`
 }
 
-export interface AuditResult {
+interface AuditResult {
   ok: boolean
   state: 'ok' | 'breach' | 'undetermined'
   poolRows: number | null

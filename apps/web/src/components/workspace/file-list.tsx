@@ -22,11 +22,11 @@ export interface FileItem {
   createdAt: string | Date
 }
 
-export function isConvertibleToMarkdown(name: string): boolean {
+function isConvertibleToMarkdown(name: string): boolean {
   return MARKDOWN_CONVERT_EXTS.has(previewExtOf(name))
 }
 
-export interface FileListProps {
+interface FileListProps {
   files: FileItem[]
   downloadingId?: string | null
   onDownload: (file: FileItem) => void

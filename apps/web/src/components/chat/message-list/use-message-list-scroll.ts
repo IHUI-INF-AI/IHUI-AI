@@ -93,7 +93,7 @@ const PENDING_ANCHOR_MAX_COMMITS = 8
 /** 层栈 id(见 @/lib/overlay-stack):消息键盘导航焦点层,挂载即为一层、卸载即出栈 */
 const MESSAGE_LIST_KEYBOARD_NAV_OVERLAY_ID = 'message-list-keyboard-nav'
 
-export interface MessageListScrollOptions {
+interface MessageListScrollOptions {
   messages: ChatMessage[]
   isStreaming: boolean
   hasMoreHistory?: boolean

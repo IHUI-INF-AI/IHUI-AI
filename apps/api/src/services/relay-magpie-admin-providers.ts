@@ -117,7 +117,7 @@ interface UpstreamListing {
   apiModels: boolean
 }
 
-export interface MagpieKeyView {
+interface MagpieKeyView {
   id: string
   name: string
   key: string
@@ -136,7 +136,7 @@ export interface MagpieKeyView {
   createdAt?: string
 }
 
-export interface MagpieAccountView {
+interface MagpieAccountView {
   id: string
   uid: string
   name: string
@@ -194,7 +194,7 @@ export interface MagpieProviderView {
   updatedAt?: string
 }
 
-export interface MagpieProvidersState {
+interface MagpieProvidersState {
   providers: MagpieProviderView[]
   presets: unknown[]
   excluded: unknown[]
@@ -664,7 +664,7 @@ async function snapshotForId(
   return { snap: snapshotOf(code, data), data }
 }
 
-export async function getMagpieProvider(idRaw: unknown): Promise<MagpieProviderView> {
+async function getMagpieProvider(idRaw: unknown): Promise<MagpieProviderView> {
   const { snap } = await snapshotForId(idRaw)
   return providerViewOf(snap)
 }
@@ -694,7 +694,7 @@ export async function getRemoteMagpieConnection(
   return { rootUrl, apiKey, providerId: snap.code }
 }
 
-export interface RemoteMagpieRediscoverResult {
+interface RemoteMagpieRediscoverResult {
   provider: MagpieProviderView
   state: MagpieProvidersState
   rootUrl: string

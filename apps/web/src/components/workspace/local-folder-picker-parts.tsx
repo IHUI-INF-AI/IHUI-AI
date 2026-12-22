@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { isTauri, pickDirectory as pickTauriDirectory } from '@/lib/tauri-bridge'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
-export const PATH_NAV_INPUT_OVERLAY_ID = 'local-folder-picker-path-input'
+const PATH_NAV_INPUT_OVERLAY_ID = 'local-folder-picker-path-input'
 
 export interface LocalFolderPickerProps {
   open: boolean
@@ -60,7 +60,7 @@ export function detectPickerCapability(): {
  * 桌面端用户能拿到完整路径直接打开工作区;
  * 浏览器用户拿到文件夹名后,通过 pathDraft 预填到输入框,补全完整路径后回车跳转。
  */
-export interface NativePickResult {
+interface NativePickResult {
   path: string
   /** 浏览器场景下的 handle(Tauri 桌面端无) */
   handle?: FileSystemDirectoryHandle
@@ -104,11 +104,11 @@ export async function pickDirectoryNative(): Promise<NativePickResult | null> {
 // 路径工具
 // =============================================================================
 
-export function isWindowsPath(p: string): boolean {
+function isWindowsPath(p: string): boolean {
   return /^[A-Za-z]:[\\/]?/.test(p)
 }
 
-export function isUnixPath(p: string): boolean {
+function isUnixPath(p: string): boolean {
   return p.startsWith('/')
 }
 
@@ -135,7 +135,7 @@ export function parentPath(path: string): string {
   return ''
 }
 
-export function buildBreadcrumbs(path: string): Array<{ label: string; path: string }> {
+function buildBreadcrumbs(path: string): Array<{ label: string; path: string }> {
   if (!path) return []
   const p = normalizeSep(path)
   if (isWindowsPath(p)) {
@@ -178,7 +178,7 @@ export function basenameOf(p: string): string {
 // 子组件:PathNav — 面包屑 / 路径输入 二合一
 // =============================================================================
 
-export interface PathNavProps {
+interface PathNavProps {
   currentPath: string
   onNavigate: (path: string) => void
   onRefresh: () => void
@@ -409,7 +409,7 @@ export function PathNav({
 // 子组件:列表项
 // =============================================================================
 
-export interface EntryRowProps {
+interface EntryRowProps {
   entry: BrowseEntry
   isSelected: boolean
   onSelect: (entry: BrowseEntry) => void

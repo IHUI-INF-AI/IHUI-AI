@@ -20,7 +20,7 @@ export async function fetchAiWorldCategories(): Promise<AiWorldCategory[]> {
   return apiOrThrow<AiWorldCategory[]>('/api/ai-world/categories')
 }
 
-export interface FetchItemsParams {
+interface FetchItemsParams {
   kind: ItemKind
   category?: string
   region?: 'cn' | 'global'
@@ -45,7 +45,7 @@ export async function fetchAiWorldItems(params: FetchItemsParams): Promise<Pagin
   return apiOrThrow<PaginatedItems>(`/api/ai-world/${resource}${suffix ? `?${suffix}` : ''}`)
 }
 
-export interface FetchNewsParams {
+interface FetchNewsParams {
   provider?: 'aihot' | 'aihot-selected' | 'rss'
   newsCategory?: string
   source?: string
@@ -78,7 +78,7 @@ export async function fetchAiWorldNewsFacets(): Promise<AiWorldNewsFacets> {
   return apiOrThrow<AiWorldNewsFacets>('/api/ai-world/news/facets')
 }
 
-export interface FetchTrendingParams {
+interface FetchTrendingParams {
   kind?: ItemKind
   limit?: number
   offset?: number

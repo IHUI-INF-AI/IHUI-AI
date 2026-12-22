@@ -34,13 +34,13 @@ export async function findAgentById(agentId: string): Promise<Agent | undefined>
  * agent_tasks 可见性视图(2026-11-02,归属回填与 fail-open 收敛)。
  * `isAdmin` 由 utils/dispatch-ownership.ts 的 `isAdminViewer` 提供 —— 本文件不读 roleId。
  */
-export interface AgentTaskViewer {
+interface AgentTaskViewer {
   userId: string
   isAdmin: boolean
 }
 
 /** 查询可选过滤(全部下推 SQL;不传时行为与旧调用一致) */
-export interface AgentTaskQueryOptions {
+interface AgentTaskQueryOptions {
   /** 任务状态(单值或列表),非空时进入 WHERE */
   status?: string | string[]
   /** 偏移量,>0 时进入 OFFSET(配合 limit 分页) */

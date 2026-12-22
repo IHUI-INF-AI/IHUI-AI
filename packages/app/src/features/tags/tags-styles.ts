@@ -21,7 +21,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 标签云轮转色(与 web tags/page.tsx TAG_COLORS 同源:primary/emerald/amber/rose/violet/cyan,统一收编到 chart token)。 */
-export const TAG_CLOUD_COLORS = [
+const TAG_CLOUD_COLORS = [
   CHART_BLUE,
   CHART_GREEN,
   CHART_AMBER,
@@ -44,7 +44,7 @@ export const TAG_CHIP_COLORS = [
  * label 12 / body 14 / title 16 / subtitle 18 / display 24。
  * web 用连续像素值,RN 侧按档位映射(任务硬规则:字号必须走 token 档,不写裸像素)。
  */
-export const TAG_FONT_TIERS = [
+const TAG_FONT_TIERS = [
   rnType.label,
   rnType.body,
   rnType.title,

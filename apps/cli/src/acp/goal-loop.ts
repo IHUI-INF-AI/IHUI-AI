@@ -51,7 +51,7 @@ export type IterationVerdict =
   /** 判定为不可达成(不是"还没成",是"做不成")—— 立即终止并记为 exhausted。 */
   | { readonly done: false; readonly unrecoverable: string };
 
-export interface LoopOptions {
+interface LoopOptions {
   /** 硬上限。必须 >= 1,否则抛错 —— 无上限的循环是事故。 */
   readonly maxIterations: number;
   /** 墙钟上限(毫秒)。可选;给了就硬性生效。 */
@@ -63,7 +63,7 @@ export interface LoopOptions {
 }
 
 /** 循环体:跑一轮,返回本轮结论。 */
-export type IterateFn = (ctx: { iteration: number; startedAt: number }) => Promise<IterationVerdict>;
+type IterateFn = (ctx: { iteration: number; startedAt: number }) => Promise<IterationVerdict>;
 
 /**
  * 驱动循环。

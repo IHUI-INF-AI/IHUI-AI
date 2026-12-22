@@ -43,16 +43,16 @@ export function isOrgPolicyKey(v: string): v is OrgPolicyKey {
 }
 
 /** model_allowlist:mode='allow' 白名单(仅列内可用);mode='block' 黑名单(列内禁用) */
-export interface ModelAllowlistPolicy {
+interface ModelAllowlistPolicy {
   modelIds: string[]
   mode: 'allow' | 'block'
 }
 
 /** feature_flags:特性键 → 布尔(如 delegation / automations);缺键默认开 */
-export type FeatureFlagsPolicy = Record<string, boolean>
+type FeatureFlagsPolicy = Record<string, boolean>
 
 /** spend_budget_daily:组织每日积分(credits)花费上限 */
-export interface SpendBudgetDailyPolicy {
+interface SpendBudgetDailyPolicy {
   credits: number
 }
 

@@ -21,7 +21,7 @@
  *      模型仍然知道"这里有一个 key"，只是拿不到它。
  */
 
-export type SecretKind =
+type SecretKind =
   | 'openai-key'
   | 'anthropic-key'
   | 'github-token'
@@ -30,7 +30,7 @@ export type SecretKind =
   | 'bearer-token'
   | 'private-key'
 
-export interface SecretHit {
+interface SecretHit {
   kind: SecretKind
   /** 打码后的样子（便于报错与计数，不含原文） */
   masked: string

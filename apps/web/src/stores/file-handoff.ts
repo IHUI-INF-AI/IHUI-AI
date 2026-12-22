@@ -19,7 +19,7 @@ import { create } from 'zustand'
  * 查看器是全局组件,不知道用户想发到哪个窗格 ⇒ 统一投给根窗格(主对话),由根 MessageInput
  * 消费;其他窗格即使订阅到队列变化也不会把文件抢走。消费即删除,避免面板重开时重复上传。
  */
-export interface FileHandoffItem {
+interface FileHandoffItem {
   readonly id: string
   readonly file: File
   /** 可选预填正文;空字符串表示只带附件,不覆盖用户已有草稿。 */

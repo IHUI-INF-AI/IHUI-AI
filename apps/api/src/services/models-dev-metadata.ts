@@ -23,7 +23,7 @@ import {
 
 const CATALOG_TTL_MS = 6 * 3600 * 1000
 
-export interface ModelsDevModelMeta {
+interface ModelsDevModelMeta {
   id: string
   name: string
   description: string | null
@@ -91,7 +91,7 @@ let catalogCache: { value: Map<string, ModelsDevModelMeta>; expiresAt: number } 
 let inflight: Promise<Map<string, ModelsDevModelMeta>> | null = null
 
 /** 拉 models.dev 全量目录（6h 缓存；失败回上次快照，无快照则抛错）。 */
-export async function getModelsDevCatalog(): Promise<Map<string, ModelsDevModelMeta>> {
+async function getModelsDevCatalog(): Promise<Map<string, ModelsDevModelMeta>> {
   const now = Date.now()
   if (catalogCache && catalogCache.expiresAt > now) return catalogCache.value
   if (inflight) return inflight
@@ -122,7 +122,7 @@ export async function lookupModelsDevMeta(modelId: string): Promise<ModelsDevMod
 }
 
 /** 公开 /v1/models 附加字段的稳定形态(snake_case;无一手出处的字段整键省略)。 */
-export interface ModelsDevWireMeta {
+interface ModelsDevWireMeta {
   name: string
   description?: string
   reasoning: boolean
@@ -171,13 +171,13 @@ export async function lookupModelsDevMetaWithin(
   }
 }
 
-export interface ModelsDevSyncSample {
+interface ModelsDevSyncSample {
   id: number
   modelId: string
   changes: Record<string, string | number | boolean>
 }
 
-export interface ModelsDevSyncResult {
+interface ModelsDevSyncResult {
   dryRun: boolean
   totalRows: number
   matchedRows: number

@@ -22,9 +22,9 @@ import type { FrameLine, Segment, Tone } from './geometry.js'
 import { clipToWidth } from '../../util/text-width.js'
 
 /** 工具调用在转录里的三种终态。 */
-export type ToolState = 'running' | 'ok' | 'fail'
+type ToolState = 'running' | 'ok' | 'fail'
 
-export type TranscriptBlock =
+type TranscriptBlock =
   | { kind: 'user'; text: string }
   | { kind: 'assistant'; text: string; closed: boolean }
   | {

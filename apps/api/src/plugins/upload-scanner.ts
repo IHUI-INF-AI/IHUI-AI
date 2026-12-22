@@ -68,7 +68,7 @@ export const DEFAULT_ALLOWED_EXTS: ReadonlySet<string> = new Set(ALLOWED_EXTENSI
 
 const DEFAULT_MAX_SIZE = 50 * 1024 * 1024 // 50MB
 
-export interface UploadScanOptions {
+interface UploadScanOptions {
   /** 允许的扩展名集合（小写，不含点）。 */
   allowedExts?: ReadonlySet<string>
   /** 最大文件大小（字节）。 */
@@ -77,7 +77,7 @@ export interface UploadScanOptions {
   requireMagicCheck?: boolean
 }
 
-export interface ScannedFile {
+interface ScannedFile {
   buffer: Buffer
   filename: string
   mimetype: string

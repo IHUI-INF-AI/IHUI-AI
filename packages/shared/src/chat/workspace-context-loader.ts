@@ -288,7 +288,7 @@ interface LoadedFile {
   size: number
 }
 
-export interface WorkspaceContextResult {
+interface WorkspaceContextResult {
   /** 格式化后的 context 字符串(注入 system prompt) */
   text: string
   /** 统计信息 */
@@ -477,7 +477,7 @@ async function walkDir(
 // =============================================================================
 
 /** 可加载文件签名(mtime + size,用于检测变更触发重索引) */
-export interface WorkspaceFileSignature {
+interface WorkspaceFileSignature {
   path: string
   lastModified: number
   size: number
@@ -491,7 +491,7 @@ export interface WorkspaceFileSignature {
  * 源码文件的增删改不会使缓存失效 → AI 永远读到首次加载的旧快照。
  * 现在签名覆盖全部可加载文件:任何文本文件新增/修改/删除都会触发全量重索引。
  */
-export async function collectWorkspaceFileSignatures(
+async function collectWorkspaceFileSignatures(
   handle: FileSystemDirectoryHandle,
 ): Promise<WorkspaceFileSignature[]> {
   const sigs: WorkspaceFileSignature[] = []
@@ -546,7 +546,7 @@ export interface WorkspaceContextCacheEntry {
   fileSig: WorkspaceFileSignature[]
 }
 
-export type WorkspaceContextCacheLogger = (level: 'info' | 'warn', message: string) => void
+type WorkspaceContextCacheLogger = (level: 'info' | 'warn', message: string) => void
 
 let cached: WorkspaceContextCacheEntry | null = null
 

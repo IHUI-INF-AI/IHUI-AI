@@ -27,9 +27,9 @@ import { logger } from '../utils/logger.js'
  * - 命中记录写库失败不影响调用结果(fire-and-forget + catch);
  * - 规则查询异常按"无规则"处理(放行),保证审计不阻断业务。
  */
-export type PromptAuditAction = 'pass' | 'warn' | 'block'
+type PromptAuditAction = 'pass' | 'warn' | 'block'
 
-export interface PromptAuditHit {
+interface PromptAuditHit {
   ruleId: string
   ruleName: string
   keyword: string
@@ -37,7 +37,7 @@ export interface PromptAuditHit {
   severity: number
 }
 
-export interface PromptAuditResult {
+interface PromptAuditResult {
   action: PromptAuditAction
   hits: PromptAuditHit[]
 }

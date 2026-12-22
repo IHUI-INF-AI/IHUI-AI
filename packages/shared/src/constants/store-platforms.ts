@@ -183,7 +183,7 @@ const PLATFORMS = [
   },
 ] as const
 
-export type StoreProviderCode = (typeof PLATFORMS)[number]['providerCode']
+type StoreProviderCode = (typeof PLATFORMS)[number]['providerCode']
 
 export const STORE_PLATFORMS: readonly StorePlatform[] = PLATFORMS
 

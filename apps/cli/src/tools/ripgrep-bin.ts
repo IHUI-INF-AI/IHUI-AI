@@ -63,7 +63,7 @@ export function rgCandidates(
   return out
 }
 
-export interface ResolvedRg {
+interface ResolvedRg {
   /** 实际用于 spawn 的命令(可能是绝对路径,也可能是裸名兜底)。 */
   cmd: string
   /** 命中来源说明;裸名命中时为 null(它确实在 PATH 里,但没有"定位到的文件"可报)。 */

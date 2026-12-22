@@ -24,10 +24,10 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { magpieDirectUsageFilePaths } from './relay-magpie-usage-extras.js'
 
-export type LocalSessionAdapter =
+type LocalSessionAdapter =
   'claude-code' | 'codex' | 'pi' | 'oh-my-pi' | 'gemini-cli' | 'opencode'
 
-export interface LocalSessionUsageEntry {
+interface LocalSessionUsageEntry {
   rid: string
   t: string
   agent: LocalSessionAdapter
@@ -42,7 +42,7 @@ export interface LocalSessionUsageEntry {
   status: number
 }
 
-export interface ParsedLocalSession {
+interface ParsedLocalSession {
   entries: LocalSessionUsageEntry[]
   skippedLines: number
 }
@@ -549,7 +549,7 @@ function openCodeMessageEntry(
   }
 }
 
-export interface ParsedOpenCodeDatabase extends ParsedLocalSession {
+interface ParsedOpenCodeDatabase extends ParsedLocalSession {
   error?: string
   unavailable?: boolean
 }
@@ -699,7 +699,7 @@ export function parseOpenCodeLegacyDir(
   return { entries: [...entries.values()], skippedLines: skipped }
 }
 
-export function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] {
+function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
       .split(/[;,]/)
@@ -720,7 +720,7 @@ export function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): st
   return [...new Set(candidates.filter(Boolean))]
 }
 
-export function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
       .split(/[;,]/)

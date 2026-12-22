@@ -37,7 +37,7 @@ import {
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
-export interface LlmCompareModelView {
+interface LlmCompareModelView {
   id: number | string
   modelId: string
   displayName?: string | null
@@ -51,19 +51,19 @@ export interface LlmCompareModelView {
   defaultParams?: Record<string, unknown> | null
 }
 
-export interface LlmCompareProviderView {
+interface LlmCompareProviderView {
   name: string
   providerCode?: string
   apiFormat?: string
   healthStatus?: string
 }
 
-export interface LlmCompareOption {
+interface LlmCompareOption {
   model: LlmCompareModelView
   provider: LlmCompareProviderView
 }
 
-export interface LlmCompareDialogProps {
+interface LlmCompareDialogProps {
   visible: boolean
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: AppThemeMode

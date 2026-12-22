@@ -37,7 +37,7 @@ import { TOOLTIP_MOTION_CLASS } from '@ihui/ui-react/tooltip'
  * 面板默认没有任何外观样式,className 按需给(与旧手写浮层一致的
  * rounded/border/bg-popover/shadow 组合)。
  */
-export interface PortalPanelProps extends PortalPanelAnchor {
+interface PortalPanelProps extends PortalPanelAnchor {
   /** 浮层打开状态 */
   open: boolean
   /**

@@ -35,7 +35,7 @@ import {
   type QueueSendOutcome,
 } from '@ihui/shared/chat/input-notices'
 
-export interface InputNoticeBannerProps {
+interface InputNoticeBannerProps {
   /** 压缩不可用原始上下文;缺省 ⇒ 不渲染压缩提示面 */
   compactionCtx?: CompactionBlockContext
   /** 显式指定压缩不可用原因(跳过 resolve;供调用方已有结论时复用) */

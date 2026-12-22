@@ -30,7 +30,7 @@ import * as React from 'react'
 import type { JsonStorage, StringStorage, FlagStorage, HistoryStorage } from '../utils/storage'
 
 /** 通用 useStorage 返回值(只读 value + setter + refresh) */
-export interface UseStorageReturn<T> {
+interface UseStorageReturn<T> {
   /** 当前值(未 hydrate 完成时为 initialValue) */
   value: T
   /** 写入新值(异步) */
@@ -48,7 +48,7 @@ export interface UseStorageReturn<T> {
  *
  * 初始值(initialValue)用于 hydrate 前的占位,避免首帧渲染时 value 为 null 导致的闪烁。
  */
-export interface UseJsonStorageOptions<T> {
+interface UseJsonStorageOptions<T> {
   storage: JsonStorage<T>
   /** hydrate 前的占位值(默认 null) */
   initialValue?: T
@@ -97,7 +97,7 @@ export function createUseJsonStorage<T>(options: UseJsonStorageOptions<T>) {
 }
 
 /** 字符串 storage hook 工厂 */
-export interface UseStringStorageOptions {
+interface UseStringStorageOptions {
   storage: StringStorage
   initialValue?: string
 }
@@ -145,7 +145,7 @@ export function createUseStringStorage(options: UseStringStorageOptions) {
 }
 
 /** 布尔 flag storage hook 工厂(自动登录/首次启动等场景) */
-export interface UseFlagStorageOptions {
+interface UseFlagStorageOptions {
   storage: FlagStorage
   initialValue?: boolean
 }
@@ -193,7 +193,7 @@ export function createUseFlagStorage(options: UseFlagStorageOptions) {
 }
 
 /** History 列表 storage hook 工厂(登录历史/搜索历史等) */
-export interface UseHistoryStorageReturn<T> {
+interface UseHistoryStorageReturn<T> {
   /** 当前列表(最新在前) */
   list: T[]
   /** 追加条目(去重 + LRU + 截断 maxItems) */
@@ -208,7 +208,7 @@ export interface UseHistoryStorageReturn<T> {
   ready: boolean
 }
 
-export interface UseHistoryStorageOptions<T> {
+interface UseHistoryStorageOptions<T> {
   storage: HistoryStorage<T>
   initialList?: T[]
 }

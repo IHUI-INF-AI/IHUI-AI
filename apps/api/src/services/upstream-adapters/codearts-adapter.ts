@@ -245,7 +245,7 @@ interface RefreshEnvelope {
 }
 
 /** 刷新失败分类(与 classifyUpstreamFailure 同一套语义) */
-export type CodeArtsRefreshFailureKind =
+type CodeArtsRefreshFailureKind =
   'auth' | 'credit' | 'session_dead' | 'rate' | 'server' | 'client'
 
 /**

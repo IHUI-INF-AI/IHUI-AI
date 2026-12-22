@@ -30,16 +30,16 @@
  */
 
 /** 全量帧的两种上游写法:快照 / 首包。两者在协议里同义 —— 都表示"这一代次的完整状态"。 */
-export type BaselineKind = 'snapshot' | 'initial'
+type BaselineKind = 'snapshot' | 'initial'
 
 /** 增量帧。 */
-export type DeltaKind = 'delta'
+type DeltaKind = 'delta'
 
 /** 协议认识的全部帧种。 */
 export type FrameKind = BaselineKind | DeltaKind
 
 /** 收到的一帧。`baseId` 可选:上游没有 epoch 通道时它是 null,而不是被编出来。 */
-export interface BaselineFrame {
+interface BaselineFrame {
   readonly kind: BaselineKind
   /** 上游自带的基线身份(如会话 revision / 全量包 id)。没有 ⇒ null,由本地盖章代次。 */
   readonly baseId?: string | null
@@ -47,7 +47,7 @@ export interface BaselineFrame {
   readonly seq?: number | null
 }
 
-export interface DeltaFrame {
+interface DeltaFrame {
   readonly kind: DeltaKind
   /** 该 delta 声称属于的代次;上游无通道 ⇒ null/undefined。 */
   readonly baseId?: string | null
@@ -86,20 +86,20 @@ export type RejectReason =
   | 'gap' // 断档:fromSeq 落在水位之后,或部分重叠(协议禁止本地补偿)
 
 /** 静默丢弃的原因。 */
-export type DropReason =
+type DropReason =
   | 'duplicate' // 与已应用水位同一点的重复帧
   | 'late' // 整段在水位之前(迟到帧)
 
 /** 放行拼接的原因。 */
-export type ApplyReason =
+type ApplyReason =
   | 'baseline-established' // 全量帧落地 = 新基线
   | 'contiguous' // 同代次内序号恰好接着水位
   | 'resume-overlap' // resume 重发最后一条:拼接其余部分,首条须由调用方幂等去重
 
 /** 三个动作的 reason 合起来的封闭集:任何判决的 reason 都必须落在这里。 */
-export type WatermarkReason = ApplyReason | DropReason | RejectReason
+type WatermarkReason = ApplyReason | DropReason | RejectReason
 
-export type WatermarkVerdict =
+type WatermarkVerdict =
   | {
       readonly action: 'apply'
       readonly reason: ApplyReason
@@ -125,7 +125,7 @@ export type WatermarkVerdict =
       readonly dedupHead: boolean
     }
 
-export interface WatermarkTransition {
+interface WatermarkTransition {
   readonly state: ProjectionWatermarkState
   readonly verdict: WatermarkVerdict
 }
@@ -135,7 +135,7 @@ export interface WatermarkTransition {
  * 只有 `verdict.action === 'apply'` 的帧才允许被 ACK,且 ACK 本身不推进水位、不建基线 ——
  * 推进水位的唯一通道是 `applyFrame`。
  */
-export interface AcknowledgeResult {
+interface AcknowledgeResult {
   readonly acked: boolean
   readonly state: ProjectionWatermarkState
   readonly reason: 'applied' | 'not-applied' | 'unknown-frame'

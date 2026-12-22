@@ -42,7 +42,7 @@ interface TaroRequestResultLike {
   header?: Record<string, string>
 }
 
-export interface TaroDirectResponse<T = unknown> {
+interface TaroDirectResponse<T = unknown> {
   statusCode: number
   data: T
   header?: Record<string, string>
@@ -66,7 +66,7 @@ function isH5Runtime(): boolean {
 }
 
 /** 判断一个 API 基址是否属于可自动直连的生产域名 */
-export function isDirectRouteEligibleBase(baseUrl: string): boolean {
+function isDirectRouteEligibleBase(baseUrl: string): boolean {
   if (!baseUrl) return false
   const m = /^https:\/\/([^/?#]+)(?:[/?#]|$)/i.exec(baseUrl.trim())
   if (!m) return false
@@ -190,7 +190,7 @@ export function resolveDirectAwareWsUrl(
 }
 
 /** Promise 风格单次 Taro.request(保持与现有 taro-ws-ticket 等调用方的 await 语义一致) */
-export async function taroRequestOnce<T = unknown>(
+async function taroRequestOnce<T = unknown>(
   options: Record<string, unknown> & { url: string },
 ): Promise<TaroDirectResponse<T>> {
   if (typeof Taro.request !== 'function') throw new Error('Taro.request 不可用')

@@ -20,9 +20,9 @@ import os from 'node:os'
 import { existsSync, readFileSync } from 'node:fs'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
-export type TriBool = boolean | null
+type TriBool = boolean | null
 
-export interface VirtualizationVerdict {
+interface VirtualizationVerdict {
   hypervisor: TriBool
   container: TriBool
   wsl: TriBool
@@ -32,7 +32,7 @@ export interface VirtualizationVerdict {
   undetermined: string[]
 }
 
-export interface VirtualizationInput {
+interface VirtualizationInput {
   /** `/proc/cpuinfo` 全文;读不到 = null。 */
   cpuInfo: string | null
   /** `/proc/version` 全文;读不到 = null。 */
@@ -43,7 +43,7 @@ export interface VirtualizationInput {
   dockerEnvFile: boolean
 }
 
-export interface HostDiagnostics {
+interface HostDiagnostics {
   generatedAt: string
   os: { platform: string; release: string; arch: string; hostname: string; uptimeSec: number }
   cpu: { model: string; cores: number; loadavg1: number | null }
@@ -121,7 +121,7 @@ function readOrNull(path: string): string | null {
 }
 
 /** 风险启发式输入的可得事实(取不到的维度传 null,由判据自己进 undetermined)。 */
-export interface RiskFacts {
+interface RiskFacts {
   hypervisor: TriBool
   container: TriBool
   wsl: TriBool
@@ -135,7 +135,7 @@ export interface RiskFacts {
   hvci?: TriBool
 }
 
-export interface RiskScore {
+interface RiskScore {
   /** 0-100(越高越像"被风控盯上的自动化环境") */
   score: number
   level: 'low' | 'medium' | 'high'

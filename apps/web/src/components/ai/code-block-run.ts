@@ -41,7 +41,7 @@ export interface RunResult {
 }
 
 /** 可运行语言归一化集合(含别名) */
-export const RUNNABLE_LANGS: ReadonlySet<string> = new Set<string>([
+const RUNNABLE_LANGS: ReadonlySet<string> = new Set<string>([
   // JavaScript 家族(降级 node / tsx)
   'js',
   'javascript',
@@ -119,7 +119,7 @@ function hashString(input: string): string {
 }
 
 /** 执行计划:命令 + 工作区内相对路径(供沙箱 cwd 解析) */
-export interface ExecPlan {
+interface ExecPlan {
   command: string
   relPath: string
 }
@@ -138,7 +138,7 @@ export function buildExecPlan(language: string, code: string): ExecPlan {
 }
 
 /** useCodeBlockRun 返回值 */
-export interface UseCodeBlockRun {
+interface UseCodeBlockRun {
   result: RunResult | null
   run: (params: { language: string; code: string }) => Promise<void>
   clear: () => void

@@ -14,7 +14,7 @@ import { fetchApi } from '../client.js'
 // ===================== 类型定义 =====================
 
 /** 评分请求 */
-export interface SubmitExamMarkingInput {
+interface SubmitExamMarkingInput {
   recordId: string
   score: number
   /** 兼容 Java RecordResponse 扩展字段(当前 gradeExam 仅使用 recordId + score) */
@@ -25,7 +25,7 @@ export interface SubmitExamMarkingInput {
 }
 
 /** 评分响应(graded 状态的答题记录) */
-export interface ExamMarkingResult {
+interface ExamMarkingResult {
   id: string
   score: number
   status: string

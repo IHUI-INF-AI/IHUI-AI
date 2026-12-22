@@ -23,7 +23,7 @@ export interface SpillPolicyInput {
   mode: 'artifact' | 'inline' | 'truncate';
 }
 
-export type SpillPlan =
+type SpillPlan =
   | { kind: 'keep' }
   | { kind: 'truncate'; text: string }
   | { kind: 'spill' };

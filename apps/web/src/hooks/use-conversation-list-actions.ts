@@ -16,7 +16,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
 import { useToast } from '@/hooks/use-toast'
 
-export interface ConversationListActionItem {
+interface ConversationListActionItem {
   id: string
   title: string
 }

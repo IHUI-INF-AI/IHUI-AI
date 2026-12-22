@@ -8,7 +8,7 @@ import { ACCOUNT_POOL_PROVIDERS } from '@ihui/types'
 /** 号池可选平台统一取自 @ihui/types(codearts 无每日签到引擎,如实列出)。 */
 export const PROVIDERS = ACCOUNT_POOL_PROVIDERS
 
-export interface PoolDraft {
+interface PoolDraft {
   providerCode: string
   name: string
   token: string
@@ -17,7 +17,7 @@ export interface PoolDraft {
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string
 
-export interface AddFormProps {
+interface AddFormProps {
   t: Tx
   draft: PoolDraft
   busy: boolean

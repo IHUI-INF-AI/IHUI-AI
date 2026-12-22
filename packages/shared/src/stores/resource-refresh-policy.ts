@@ -24,14 +24,14 @@
 export const USAGE_ENTITLEMENT_REFRESH_FAILED = 'usage_entitlement_refresh_failed'
 
 /** 刷新结果监听器:成功 (snapshot, null);失败 (current?.snapshot ?? null, 失败 reason)。 */
-export type ResourceRefreshListener<T> = (snapshot: T | null, reason: string | null) => void
+type ResourceRefreshListener<T> = (snapshot: T | null, reason: string | null) => void
 
-export interface CreateResourceRefreshPolicyOptions<T> {
+interface CreateResourceRefreshPolicyOptions<T> {
   /** 按当前身份拉取最新快照(网络/存储 IO 由各端注入)。 */
   load: (identity: string) => Promise<T>
 }
 
-export interface ResourceRefreshPolicy<T> {
+interface ResourceRefreshPolicy<T> {
   /** 订阅刷新结果(成功与失败都广播到**所有**订阅者);返回退订函数。 */
   subscribe(listener: ResourceRefreshListener<T>): () => void
   /**

@@ -82,12 +82,12 @@ type Probe =
   { state: 'missing' } | { state: 'unreadable' } | { state: 'record'; record: StoredRecord }
 
 /** 本次请求持有的槽位。`recorded` = onSend 已把结果写回同键,onResponse 就不该再删。 */
-export interface IdempotencyHold {
+interface IdempotencyHold {
   key: string
   recorded: boolean
 }
 
-export interface OpenIdempotencyCounters {
+interface OpenIdempotencyCounters {
   /** 抢到槽位、正常进入 handler 的次数 */
   acquired: number
   /** 命中已完成记录、原样重放的次数 */
@@ -100,7 +100,7 @@ export interface OpenIdempotencyCounters {
   releasedUnrecorded: number
 }
 
-export interface OpenIdempotencyApi {
+interface OpenIdempotencyApi {
   counters: OpenIdempotencyCounters
   ttlSeconds: number
 }

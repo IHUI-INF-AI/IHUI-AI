@@ -25,13 +25,13 @@ import { buildChecksums, canonicalJson, CHECKSUM_EXCLUDED_FILES, CHECKSUMS_FILE,
 import { writeTar, type TarEntry } from './tar.js'
 import { assertManifestGate, createStructuralManifestGate, type ManifestGate } from './manifest-gate.js'
 
-export interface ExpertPackSkillSource {
+interface ExpertPackSkillSource {
   id: string
   /** 该技能已安装目录(内含 manifest.json 与 payload) */
   dir: string
 }
 
-export interface GenerateExpertPackInput {
+interface GenerateExpertPackInput {
   id: string
   name: string
   version: string
@@ -60,7 +60,7 @@ export interface GenerateExpertPackInput {
   stat?: (path: string) => fs.Stats
 }
 
-export interface GeneratedExpertPack {
+interface GeneratedExpertPack {
   ok: true
   outputPath: string
   /** checksums.json 的规范化字节(可重现性验收直接比对它) */

@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
 import type { ChannelState } from './remote-types'
 import { Button } from '@ihui/ui-react'
 
-export type RemoteT = (
+type RemoteT = (
   key:
     | 'agoJustNow'
     | 'agoMinutes'

@@ -42,10 +42,10 @@ import {
   OptionChip,
   Tappable,
 } from '@ihui/ui-native'
-export type ChatComposerToggleKey =
+type ChatComposerToggleKey =
   'webSearch' | 'deepThink' | 'imageGen' | 'fileContext' | 'agentMode'
 
-export interface ChatComposerToggle {
+interface ChatComposerToggle {
   key: ChatComposerToggleKey
   label: string
   active: boolean

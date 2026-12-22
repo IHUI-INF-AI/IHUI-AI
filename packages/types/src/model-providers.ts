@@ -18,7 +18,7 @@
  */
 
 /** 厂商归属分组。`other` 只用于兜底（目录里出现但未登记的厂商），不进静态表。 */
-export type ModelProviderGroup =
+type ModelProviderGroup =
   | 'international'
   | 'domestic'
   | 'inference'
@@ -183,7 +183,7 @@ const ORDER_OF: ReadonlyMap<string, number> = new Map(
 )
 
 /** 厂商 → 分组；未登记的返回 'other'（调用方自行决定是否显示"其他"） */
-export function modelProviderGroupOf(provider: string | undefined | null): ModelProviderGroup | 'other' {
+function modelProviderGroupOf(provider: string | undefined | null): ModelProviderGroup | 'other' {
   const raw = (provider ?? '').trim().toLowerCase()
   if (!raw) return 'other'
   return GROUP_OF.get(raw) ?? 'other'

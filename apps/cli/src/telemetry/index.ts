@@ -24,7 +24,7 @@ import type { TraceContext, TraceEvent } from '@ihui/types';
 import { stripUrlCredentialSegments } from '@ihui/shared/utils/sanitize-url';
 
 /** Telemetry 事件类型(枚举已知事件) */
-export type TelemetryEventType =
+type TelemetryEventType =
   | 'session_start'
   | 'session_end'
   | 'tool_call_completed'
@@ -143,7 +143,7 @@ export type TelemetrySetInterval = (
 export type TelemetryClearInterval = (handle: TelemetryTimerHandle) => void;
 
 /** TelemetryClient 配置 */
-export interface TelemetryConfig {
+interface TelemetryConfig {
   /** 上报端点 URL(如 https://api.example.com/v1/telemetry/ingest) */
   endpoint?: string;
   /** 是否启用(默认 false) */
@@ -380,7 +380,7 @@ export function _resetDefaultClientForTest(): void {
  * - TelemetryClient:批量上报业务事件到 api endpoint(feature flag 控制)
  * - TraceLogger:本地 trace 事件内存缓冲,用于端到端调用链串联(maxEvents FIFO 防泄漏)
  */
-export class TraceLogger {
+class TraceLogger {
   private events: TraceEvent[] = [];
   private readonly maxEvents: number;
 

@@ -120,7 +120,7 @@ const DEFINITION_STATUS_KEYS: Record<string, string> = {
   archived: 'archived',
 }
 
-export function unifiedStatusKey(status?: string | null): string {
+function unifiedStatusKey(status?: string | null): string {
   const key = (status ?? '').trim().toLowerCase()
   return DEFINITION_STATUS_KEYS[key] ?? 'unknown'
 }

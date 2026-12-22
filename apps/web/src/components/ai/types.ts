@@ -11,7 +11,7 @@
 export type AICapabilityMode = 'model' | 'agent' | 'agentic' | 'mcp' | 'generation'
 
 /** AI 能力类型（统一编排用） */
-export type AICapabilityType = 'model' | 'agent' | 'agentic' | 'mcp' | 'hybrid'
+type AICapabilityType = 'model' | 'agent' | 'agentic' | 'mcp' | 'hybrid'
 
 /** 模型分类 */
 export type ModelCategory = 'talk' | 'image' | 'video' | 'audio' | 'videoa' | 'other'
@@ -136,7 +136,7 @@ export interface SwarmData {
 }
 
 /** Swarm 执行结果 */
-export interface SwarmResult {
+interface SwarmResult {
   step_id: string
   step_action: string
   result?: string

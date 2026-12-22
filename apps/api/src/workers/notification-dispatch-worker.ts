@@ -32,7 +32,7 @@ import { db } from '../db/index.js'
  */
 
 /** 派发失败的处置分类:`retry` = 交给 BullMQ 重试,`fatal` = 终态不再重试。 */
-export type DispatchErrorClass = 'retry' | 'fatal'
+type DispatchErrorClass = 'retry' | 'fatal'
 
 /**
  * 明确不可重试的错误特征(先于重试族判定):

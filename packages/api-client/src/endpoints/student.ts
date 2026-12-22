@@ -112,7 +112,7 @@ export async function deleteMyResource(id: string): Promise<ApiResult<unknown>> 
 // ===================== 线下学习记录 =====================
 
 /** 线下学习记录附件(对齐 web components/form/AttachmentsUpload AttachmentItem)。 */
-export interface OfflineRecordAttachment {
+interface OfflineRecordAttachment {
   url: string
   name: string
   type: string
@@ -131,7 +131,7 @@ export interface OfflineRecord {
 }
 
 /** 新建/更新线下学习记录载荷(对齐 web offline-records/page.tsx:49-56 请求体)。 */
-export interface OfflineRecordInput {
+interface OfflineRecordInput {
   type: string
   title: string
   description?: string

@@ -56,7 +56,7 @@ const IHUI_EGRESS_UNJUDGED_REASONS_KEY = 'IHUI_EGRESS_UNJUDGED_REASONS';
 const IHUI_EGRESS_LEDGER_STATE_KEY = 'IHUI_EGRESS_LEDGER_STATE';
 const IHUI_EGRESS_LEDGER_REASON_KEY = 'IHUI_EGRESS_LEDGER_REASON';
 
-export interface EgressEnvExit {
+interface EgressEnvExit {
   readonly policy: EgressPolicy;
   readonly verdicts: readonly EgressJudgement[];
   readonly aggregate: EgressAggregate;

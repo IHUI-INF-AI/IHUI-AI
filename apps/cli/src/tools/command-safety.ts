@@ -128,7 +128,7 @@ export function isReadonlyCommand(command: string): boolean {
  * (`isReadonlyCommand` 判非只读 → 走 confirm → 而 `--allow-dangerous` 下的 confirm
  * 是一枚橡皮图章 → 静默执行)。
  */
-export interface CommandExecutionGate {
+interface CommandExecutionGate {
   /** 旧危险档等价面(结构化 danger ∪ 旧模式扫描)命中的模式;null = 未命中 */
   dangerousPattern: RegExp | null;
   /** 结构化"永远需要确认"子集:IHUI_YOLO 也不得静默放行 */

@@ -475,12 +475,12 @@ export const CAPABILITY_DOMAINS: CapabilityDomain[] = [
 
 export const CAPABILITY_TOTAL = CAPABILITY_DOMAINS.reduce((sum, d) => sum + d.items.length, 0)
 
-export interface PersonaSceneLink {
+interface PersonaSceneLink {
   label: string
   href: string
 }
 
-export interface PersonaScene {
+interface PersonaScene {
   id: string
   name: string
   /** 一句话说清「这个身份最常用什么」 */

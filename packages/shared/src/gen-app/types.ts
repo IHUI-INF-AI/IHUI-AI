@@ -8,13 +8,13 @@ import { z } from 'zod'
 
 // ---------------------------------------------------------------- constants ----
 
-export const GEN_APP_STATUSES = ['draft', 'published', 'archived', 'deleted'] as const
+const GEN_APP_STATUSES = ['draft', 'published', 'archived', 'deleted'] as const
 export type GenAppStatus = (typeof GEN_APP_STATUSES)[number]
 
-export const GEN_APP_ROLES = ['owner', 'data_manager', 'visitor'] as const
+const GEN_APP_ROLES = ['owner', 'data_manager', 'visitor'] as const
 export type GenAppRole = (typeof GEN_APP_ROLES)[number]
 
-export const GEN_APP_PAGE_KINDS = [
+const GEN_APP_PAGE_KINDS = [
   'home',
   'list',
   'detail',
@@ -23,9 +23,9 @@ export const GEN_APP_PAGE_KINDS = [
   'dashboard',
   'custom',
 ] as const
-export type GenAppPageKind = (typeof GEN_APP_PAGE_KINDS)[number]
+type GenAppPageKind = (typeof GEN_APP_PAGE_KINDS)[number]
 
-export const GEN_APP_BLOCK_TYPES = [
+const GEN_APP_BLOCK_TYPES = [
   'hero',
   'text',
   'image',
@@ -47,9 +47,9 @@ export const GEN_APP_BLOCK_TYPES = [
   'custom_html',
   'custom_react',
 ] as const
-export type GenAppBlockType = (typeof GEN_APP_BLOCK_TYPES)[number]
+type GenAppBlockType = (typeof GEN_APP_BLOCK_TYPES)[number]
 
-export const GEN_APP_FIELD_TYPES = [
+const GEN_APP_FIELD_TYPES = [
   'text',
   'long_text',
   'number',
@@ -72,10 +72,10 @@ export const GEN_APP_FIELD_TYPES = [
 ] as const
 export type GenAppFieldType = (typeof GEN_APP_FIELD_TYPES)[number]
 
-export const GEN_APP_RECORD_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const
+const GEN_APP_RECORD_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const
 export type GenAppRecordStatus = (typeof GEN_APP_RECORD_STATUSES)[number]
 
-export const GEN_APP_JOB_STATUSES = [
+const GEN_APP_JOB_STATUSES = [
   'queued',
   'running',
   'succeeded',
@@ -84,7 +84,7 @@ export const GEN_APP_JOB_STATUSES = [
 ] as const
 export type GenAppJobStatus = (typeof GEN_APP_JOB_STATUSES)[number]
 
-export const GEN_APP_JOB_TYPES = [
+const GEN_APP_JOB_TYPES = [
   'generate',
   'update',
   'schema_migration',
@@ -94,12 +94,12 @@ export const GEN_APP_JOB_TYPES = [
 ] as const
 export type GenAppJobType = (typeof GEN_APP_JOB_TYPES)[number]
 
-export const GEN_APP_AI_DATA_ACCESS = ['none', 'aggregate', 'masked', 'full'] as const
+const GEN_APP_AI_DATA_ACCESS = ['none', 'aggregate', 'masked', 'full'] as const
 export type GenAppAiDataAccess = (typeof GEN_APP_AI_DATA_ACCESS)[number]
 
 // ------------------------------------------------------------------ theme ----
 
-export const genAppThemeSchema = z.object({
+const genAppThemeSchema = z.object({
   palette: z.string().min(1).max(64).default('education-green'),
   mode: z.enum(['light', 'dark', 'auto']).default('light'),
   radius: z.enum(['none', 'sm', 'md', 'lg', 'xl']).default('md'),
@@ -110,13 +110,13 @@ export type GenAppTheme = z.infer<typeof genAppThemeSchema>
 
 // ------------------------------------------------------------------ fields ----
 
-export const genAppFieldOptionSchema = z.object({
+const genAppFieldOptionSchema = z.object({
   label: z.string().min(1),
   value: z.string().min(1),
   color: z.string().optional(),
 })
 
-export const genAppFieldValidationSchema = z.object({
+const genAppFieldValidationSchema = z.object({
   required: z.boolean().optional(),
   min: z.number().optional(),
   max: z.number().optional(),
@@ -128,7 +128,7 @@ export const genAppFieldValidationSchema = z.object({
 })
 export type GenAppFieldValidation = z.infer<typeof genAppFieldValidationSchema>
 
-export const genAppFieldSchema = z.object({
+const genAppFieldSchema = z.object({
   key: z
     .string()
     .min(1)
@@ -187,7 +187,7 @@ export type GenAppCollection = z.infer<typeof genAppCollectionSchema>
 
 // ----------------------------------------------------------------- blocks ----
 
-export const genAppBlockSchema = z.object({
+const genAppBlockSchema = z.object({
   id: z.string().min(1).max(64),
   type: z.enum(GEN_APP_BLOCK_TYPES),
   props: z.record(z.string(), z.unknown()).default({}),
@@ -201,7 +201,7 @@ export type GenAppBlock = z.infer<typeof genAppBlockSchema>
 
 // ------------------------------------------------------------------- page ----
 
-export const genAppPageSchema = z.object({
+const genAppPageSchema = z.object({
   id: z.string().min(1).max(64),
   path: z
     .string()
@@ -223,7 +223,7 @@ export type GenAppPage = z.infer<typeof genAppPageSchema>
 
 // ------------------------------------------------------------ permissions ----
 
-export const genAppVisitorPermissionsSchema = z.object({
+const genAppVisitorPermissionsSchema = z.object({
   submit: z.boolean().default(true),
   editOwn: z.boolean().default(true),
   viewOwn: z.boolean().default(true),
@@ -231,7 +231,7 @@ export const genAppVisitorPermissionsSchema = z.object({
 })
 export type GenAppVisitorPermissions = z.infer<typeof genAppVisitorPermissionsSchema>
 
-export const genAppDataManagerPermissionsSchema = z.object({
+const genAppDataManagerPermissionsSchema = z.object({
   viewAll: z.boolean().default(true),
   review: z.boolean().default(true),
   updateStatus: z.boolean().default(true),
@@ -239,7 +239,7 @@ export const genAppDataManagerPermissionsSchema = z.object({
 })
 export type GenAppDataManagerPermissions = z.infer<typeof genAppDataManagerPermissionsSchema>
 
-export const genAppPermissionsSchema = z.object({
+const genAppPermissionsSchema = z.object({
   visitor: genAppVisitorPermissionsSchema.default({
     submit: true,
     editOwn: true,
@@ -257,7 +257,7 @@ export type GenAppPermissions = z.infer<typeof genAppPermissionsSchema>
 
 // ---------------------------------------------------------- AI permission ----
 
-export const genAppAiConfigSchema = z.object({
+const genAppAiConfigSchema = z.object({
   dataAccess: z.enum(GEN_APP_AI_DATA_ACCESS).default('aggregate'),
   allowStatusChange: z.boolean().default(true),
   requireStatusConfirm: z.boolean().default(true),
@@ -268,7 +268,7 @@ export type GenAppAiConfig = z.infer<typeof genAppAiConfigSchema>
 
 // ------------------------------------------------ custom code manifest ----
 
-export const genAppCodeDataScopeSchema = z.object({
+const genAppCodeDataScopeSchema = z.object({
   collection: z.string().min(1).max(64),
   fields: z.array(z.string().min(1).max(64)).default([]),
   mode: z.enum(['none', 'aggregate', 'read', 'readwrite']).default('read'),
@@ -323,7 +323,7 @@ export type GenAppSpec = z.infer<typeof genAppSpecSchema>
 
 // --------------------------------------------------------------- summary ----
 
-export const genAppSummarySchema = z.object({
+const genAppSummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
   slug: z.string(),

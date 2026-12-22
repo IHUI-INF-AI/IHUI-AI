@@ -26,11 +26,11 @@ export const MAX_REVIEW_FILES = 100
 /** 翻页页数上限:到顶仍有下一页时如实标 truncated */
 export const MAX_REVIEW_PAGES = 10
 /** 拉取总量上限(10 页 × 100);预算按文件数设,与页数上限同源不打架 */
-export const MAX_REVIEW_FILES_TOTAL = MAX_REVIEW_PAGES * MAX_REVIEW_FILES
+const MAX_REVIEW_FILES_TOTAL = MAX_REVIEW_PAGES * MAX_REVIEW_FILES
 /** 单文件 patch 送入模型前的截断长度(防超大 PR 打爆上下文) */
-export const MAX_PATCH_CHARS_PER_FILE = 4000
+const MAX_PATCH_CHARS_PER_FILE = 4000
 /** 整份 diff 的总预算 */
-export const MAX_DIFF_TOTAL_CHARS = 40_000
+const MAX_DIFF_TOTAL_CHARS = 40_000
 
 // ---------------------------------------------------------------------------
 // 坐标
@@ -87,7 +87,7 @@ export function withInstallationAuth(
 // diff 获取
 // ---------------------------------------------------------------------------
 
-export interface PrFileChange {
+interface PrFileChange {
   filename: string
   status: string
   additions: number
@@ -133,7 +133,7 @@ function readLinkHeader(response: PrFilesResponse): string | null | undefined {
 }
 
 /** GitHub 只在确实还有下一页时才下发 rel="next" */
-export function hasNextPageLink(linkHeader: string): boolean {
+function hasNextPageLink(linkHeader: string): boolean {
   return NEXT_LINK_PATTERN.test(linkHeader)
 }
 
@@ -246,7 +246,7 @@ export interface ReviewPrompt {
   user: string
 }
 
-export type ReviewFindingLevel = 'COMMENT' | 'WARNING' | 'CRITICAL'
+type ReviewFindingLevel = 'COMMENT' | 'WARNING' | 'CRITICAL'
 
 export interface ReviewFinding {
   path: string
@@ -255,7 +255,7 @@ export interface ReviewFinding {
   body: string
 }
 
-export interface ReviewDraft {
+interface ReviewDraft {
   event: 'APPROVE' | 'COMMENT' | 'REQUEST_CHANGES'
   body: string
   comments: ReviewFinding[]
@@ -279,7 +279,7 @@ export function renderDiffForPrompt(diff: PrDiff): string {
     .join('\n\n')
 }
 
-export const REVIEW_SYSTEM_PROMPT = [
+const REVIEW_SYSTEM_PROMPT = [
   '你是 IHUI AI(智汇AI)的代码评审助手。',
   '只依据给出的 diff 评审,不得臆造未在 diff 中出现的文件或行号。',
   '输出**严格 JSON**,不要输出解释性前后缀、不要包裹 markdown 代码块:',
@@ -289,7 +289,7 @@ export const REVIEW_SYSTEM_PROMPT = [
 ].join('\n')
 
 /** 组装 review 提示词 */
-export function buildReviewPrompt(input: {
+function buildReviewPrompt(input: {
   title: string
   description?: string | null
   baseRef: string
@@ -329,7 +329,7 @@ const reviewDraftSchema = z.object({
  * 容错解析模型输出:优先 JSON(允许被 ``` 包裹),解不出来时降级为
  * COMMENT + 原文 body —— 宁可给出不可定位的评论,也不让整轮 review 静默消失。
  */
-export function parseReviewDraft(text: string): ReviewDraft {
+function parseReviewDraft(text: string): ReviewDraft {
   const candidates: string[] = []
   const trimmed = text.trim()
   const fenced = trimmed.match(FENCE_PATTERN)
@@ -378,13 +378,13 @@ export function createReviewModelFromText(complete: TextCompletion): ReviewModel
 // 接项目内 ai-service 的文本模型(唯一出网点,经注入的 call 隔离)
 // ---------------------------------------------------------------------------
 
-export interface LlmResponseLike {
+interface LlmResponseLike {
   ok: boolean
   status: number
   json: () => Promise<unknown>
 }
 
-export interface AiServiceCall {
+interface AiServiceCall {
   (
     path: string,
     init: { method: 'POST'; headers: Record<string, string>; body: string },
@@ -397,7 +397,7 @@ const llmCompleteResponseSchema = z.object({
   error_message: z.string().optional(),
 })
 
-export const LLM_COMPLETE_PATH = '/api/llm/complete'
+const LLM_COMPLETE_PATH = '/api/llm/complete'
 
 /**
  * 用 ai-service `/api/llm/complete` 实现文本模型。
@@ -440,7 +440,7 @@ export function createAiServiceTextModel(deps: {
 // 回写 review
 // ---------------------------------------------------------------------------
 
-export interface SubmitReviewResult {
+interface SubmitReviewResult {
   status: number
   reviewId: number | null
   ok: boolean
@@ -471,7 +471,7 @@ async function postReview(
  * 行级评论要求 line 落在 diff 的 hunk 内,模型给出的行号越界会被 GitHub 拒成 422。
  * 这里对 422 做一次**只保留总体结论**的降级重试:宁可少给逐行意见,也不整轮静默失败。
  */
-export async function submitPrReview(
+async function submitPrReview(
   transport: GithubTransport,
   coord: PrCoordinates,
   draft: ReviewDraft,
@@ -505,20 +505,20 @@ export async function submitPrReview(
 // 编排
 // ---------------------------------------------------------------------------
 
-export type PrReviewStage = 'diff' | 'model' | 'submit'
+type PrReviewStage = 'diff' | 'model' | 'submit'
 
 export type PrReviewOutcome =
   | { status: 'skipped'; reason: string }
   | { status: 'posted'; reviewId: number | null; findings: number; degraded: boolean }
   | { status: 'failed'; stage: PrReviewStage; message: string }
 
-export interface PrReviewDeps {
+interface PrReviewDeps {
   transport: GithubTransport
   /** null 表示模型未接线 —— 明确跳过,不得假装成功 */
   reviewModel: ((prompt: ReviewPrompt) => Promise<ReviewDraft>) | null
 }
 
-export interface PrReviewInput {
+interface PrReviewInput {
   title: string
   description?: string | null
   baseRef: string

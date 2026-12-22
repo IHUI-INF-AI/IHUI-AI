@@ -34,7 +34,7 @@ export interface PlotPoint {
   resolvedForeshadowIds?: string[]
 }
 
-export interface StoryState {
+interface StoryState {
   storyId: string
   title: string
   characters: Map<string, Character>
@@ -85,7 +85,7 @@ export function addPlotPoint(storyId: string, point: PlotPoint): void {
 }
 
 /** 角色一致性检查：跨章节冲突检测。 */
-export interface ConsistencyIssue {
+interface ConsistencyIssue {
   type: 'trait_conflict' | 'relation_conflict' | 'unresolved_foreshadow'
   message: string
   severity: 'info' | 'warning' | 'critical'
@@ -246,7 +246,7 @@ export async function checkConsistency(
 }
 
 /** 情节节奏分析：基于四幕结构的覆盖率评分。 */
-export interface PacingAnalysis {
+interface PacingAnalysis {
   totalPoints: number
   byType: Record<PlotPoint['type'], number>
   score: number // 0~100

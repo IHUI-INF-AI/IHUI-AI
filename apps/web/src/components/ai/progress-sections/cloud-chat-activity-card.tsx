@@ -25,11 +25,11 @@ import { cn } from '@/lib/utils'
 
 /** 五动作词表(矩阵唯一定义处,消费方只读) */
 export const CLOUD_CHAT_ACTIONS = ['attach', 'create', 'list', 'readTurns', 'sendMessage'] as const
-export type CloudChatAction = (typeof CLOUD_CHAT_ACTIONS)[number]
+type CloudChatAction = (typeof CLOUD_CHAT_ACTIONS)[number]
 
 /** 三相位词表(active 进行中 / completed 已完成 / following 等待中) */
 export const CLOUD_CHAT_PHASES = ['active', 'completed', 'following'] as const
-export type CloudChatPhase = (typeof CLOUD_CHAT_PHASES)[number]
+type CloudChatPhase = (typeof CLOUD_CHAT_PHASES)[number]
 
 export function isCloudChatAction(v: unknown): v is CloudChatAction {
   return typeof v === 'string' && (CLOUD_CHAT_ACTIONS as readonly string[]).includes(v)
@@ -50,7 +50,7 @@ export interface CloudChatEntry {
   turns?: number
 }
 
-export interface CloudChatActivityCardProps {
+interface CloudChatActivityCardProps {
   entries: readonly CloudChatEntry[]
   className?: string
   'data-testid'?: string

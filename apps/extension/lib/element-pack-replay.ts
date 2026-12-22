@@ -34,7 +34,7 @@ import { parseElementPackFrames } from '@ihui/shared/chat/element-pack-history'
 import type { ElementPackFrame } from '@ihui/shared/chat/element-pack-history'
 
 /** 历史回放消息的最小投影(ConversationMessage / 端内 ChatMessage 的结构子集) */
-export interface ElementPackReplayableMessage {
+interface ElementPackReplayableMessage {
   id: string
   role: string
   metadata?: unknown

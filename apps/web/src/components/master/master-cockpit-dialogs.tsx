@@ -30,7 +30,7 @@ const TITLE = 'text-sm font-medium text-master-ink'
 const CLOSE =
   'flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted hover:bg-master-soft'
 
-export interface MasterMemoryDialogProps {
+interface MasterMemoryDialogProps {
   open: boolean
   onClose: () => void
 }
@@ -66,7 +66,7 @@ function MasterMemoryDialogBody({ onClose }: { onClose: () => void }) {
   )
 }
 
-export interface MasterPersonaDialogProps {
+interface MasterPersonaDialogProps {
   open: boolean
   onClose: () => void
   persona: MasterPersonaValue

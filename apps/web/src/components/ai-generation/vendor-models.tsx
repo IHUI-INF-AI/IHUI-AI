@@ -60,7 +60,7 @@ const NON_TEXT_PATTERNS = [
   'rerank',
 ]
 
-export function isTextModel(id: string): boolean {
+function isTextModel(id: string): boolean {
   const mid = id.toLowerCase()
   return !NON_TEXT_PATTERNS.some((p) => mid.includes(p))
 }

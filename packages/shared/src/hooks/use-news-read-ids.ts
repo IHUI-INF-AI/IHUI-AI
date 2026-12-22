@@ -20,7 +20,7 @@ export interface NewsReadIdStorage {
   setItem(key: string, value: string): void | Promise<void>
 }
 
-export interface UseNewsReadIdsResult {
+interface UseNewsReadIdsResult {
   /** 已读文章 id 列表(点击过的文章,按首次点击顺序) */
   readIds: string[]
   /** 标记已读:幂等追加并写回存储(重复点击不重复写) */

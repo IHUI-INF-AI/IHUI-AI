@@ -271,15 +271,15 @@ export const runQoderSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-qoder-client-session.mjs')
 export const runWorkbuddySessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-workbuddy-client-session.mjs')
-export const runMinimaxSessionSync = (): Promise<ClientSyncOutcome> =>
+const runMinimaxSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-minimax-client-session.mjs')
-export const runLoomySessionSync = (): Promise<ClientSyncOutcome> =>
+const runLoomySessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-loomy-client-session.mjs')
-export const runZcodeSessionSync = (): Promise<ClientSyncOutcome> =>
+const runZcodeSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-zcode-client-session.mjs')
-export const runRaccoonSessionSync = (): Promise<ClientSyncOutcome> =>
+const runRaccoonSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-raccoon-client-session.mjs')
-export const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
+const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-doubao-client-session.mjs')
 
 /**
@@ -300,7 +300,7 @@ export const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
  */
 const CLIENT_PROBE_TIMEOUT_MS = 30_000
 
-export async function probeKeepAliveClientStates(): Promise<Record<string, boolean | null>> {
+async function probeKeepAliveClientStates(): Promise<Record<string, boolean | null>> {
   const traeUrl = pathToFileURL(
     resolvePath(REPO_ROOT, 'scripts', 'sync-trae-client-session.mjs'),
   ).href

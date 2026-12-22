@@ -32,7 +32,7 @@ export interface ActionAnchor {
 }
 
 /** extractActionAnchors 的返回单元:text = 原文片段,anchor = 校验通过的动作锚点 */
-export type ActionAnchorPart =
+type ActionAnchorPart =
   { kind: 'text'; text: string } | { kind: 'anchor'; anchor: ActionAnchor }
 
 /**

@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
  * `isM2MAllowed()` 返回 false → 运行时 403 M2M_FORBIDDEN;未登记 → 403 CAPABILITY_UNREGISTERED。
  * 这里只是把「为什么被拒」拆成两种可解释的原因。
  */
-export type ScopeStatus =
+type ScopeStatus =
   | { kind: 'open'; entry: CapabilityEntry }
   | { kind: 'platform-only'; entry: CapabilityEntry }
   | { kind: 'third-party-closed'; entry: CapabilityEntry }

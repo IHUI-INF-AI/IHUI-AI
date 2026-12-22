@@ -287,7 +287,7 @@ function buildReplPrompt(modelId: string, workspacePath: string): string {
   return `${ws} ${model} ${arrow} `;
 }
 
-export interface ReplOptions {
+interface ReplOptions {
   modelId: string;
   /** 当前模型的发送通道;来自统一目录的 channel,缺省 platform(旧行为) */
   modelChannel?: 'platform' | 'pool';
@@ -397,7 +397,7 @@ export const TOOL_ARGS_DISPLAY_MAX_CODEPOINTS = 100;
 export const NO_ARGS_PLACEHOLDER = '(无参数)';
 
 /** 入参投影结果:脱敏全文 + 上屏摘要 + 是否被截断 */
-export interface ToolArgsView {
+interface ToolArgsView {
   /** 脱敏后的全量 JSON(`/tool` 回看用) */
   readonly redacted: string;
   /** 上屏摘要:脱敏之后再按码点截断,超长补省略号 */
@@ -605,7 +605,7 @@ export function resolveEmbeddingProvider(): EmbeddingProvider | undefined {
   return new MockEmbeddingProvider();
 }
 
-export interface MemorySearchResult {
+interface MemorySearchResult {
   text: string;
   category: string;
   source: 'global' | 'project';

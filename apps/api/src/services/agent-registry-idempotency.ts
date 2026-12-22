@@ -37,7 +37,7 @@ interface ProcessingRecord {
 
 type StoredRecord = CompletedRecord | ProcessingRecord
 
-export interface IdempotentResponse {
+interface IdempotentResponse {
   statusCode: number
   body: unknown
 }

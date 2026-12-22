@@ -116,7 +116,7 @@ export function applyGoalFrame(prev: ChatGoal | null, frame: GoalUpdateEvent): C
   }
 }
 
-export interface ChatGoalApi {
+interface ChatGoalApi {
   goal: ChatGoal | null
   setGoal: (text: string) => void
   renameGoal: (text: string) => void

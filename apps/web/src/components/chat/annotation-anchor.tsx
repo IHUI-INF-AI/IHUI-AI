@@ -37,7 +37,7 @@ import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 export const ADD_TEXT_REFERENCE_EVENT = 'ihui:add-text-reference'
 
 /** 注事件采集来源(XLSX 单元格选区 / DOCX 文本选区 / PDF 文本选区 / PPTX 元素点击)。 */
-export type AnchorReferenceSource =
+type AnchorReferenceSource =
   'xlsx-selection' | 'docx-selection' | 'pdf-selection' | 'pptx-element' | 'ai-finding'
 
 /**
@@ -81,7 +81,7 @@ export function emitAnchorReference(detail: AnchorReferenceDetail): void {
   window.dispatchEvent(new CustomEvent<AnchorReferenceDetail>(ADD_TEXT_REFERENCE_EVENT, { detail }))
 }
 
-export interface AnchorCoordinateText {
+interface AnchorCoordinateText {
   /** 坐标主文案(如 `{sheet} · {range}` / `文档第 {paragraph} 段`) */
   readonly main: string
   /** 次文案(XLSX 有 range ⇒ `已选择 {range}`;其余类无) */
@@ -95,7 +95,7 @@ type AnchorT = (key: string, values?: Record<string, string | number>) => string
  * 与 shared `anchorLabel` 的键族按行为规格;DOCX 段锚用 D91 扩展键 `label.docxText`
  * (shared 的 docx 分型是页码坐标,预览器拿不到页码,按任务规格锚段落序号)。
  */
-export function anchorCoordinateText(
+function anchorCoordinateText(
   anchor: AnnotationAnchor,
   docxParagraph: number | undefined,
   t: AnchorT,
@@ -124,7 +124,7 @@ export function anchorCoordinateText(
   }
 }
 
-export interface AnnotationAnchorCaptureProps {
+interface AnnotationAnchorCaptureProps {
   /** 已采集的坐标锚(xlsx 带 sheet+range;docx 携 docxParagraph) */
   readonly anchor: AnnotationAnchor
   /** DOCX 段落锚(1 起);仅 kind='docx' 时生效 */

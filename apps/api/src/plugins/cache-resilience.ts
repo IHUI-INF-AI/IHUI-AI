@@ -60,10 +60,10 @@ type BreakerState = 'closed' | 'open' | 'half_open'
  * 只有等锁者自己知道"这份载荷少了哪个字段我就不能干活"，leader 不知道，缓存条目本身
  * 也不记录"我是按谁的投影回填的"，所以必需项只能由等锁者在调用点声明。
  */
-export type CacheRequiredPaths = readonly string[]
+type CacheRequiredPaths = readonly string[]
 
 /** 复检裁决三态：齐全 / 判缺 / 判不了。 */
-export type RecheckVerdict =
+type RecheckVerdict =
   | { kind: 'satisfied' }
   /** 共享结果缺了本调用方声明的必需项 ⇒ 不吃这份缓存，等锁者自己回源重算 */
   | { kind: 'violated'; missing: string[] }

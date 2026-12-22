@@ -155,7 +155,7 @@ function getNotifyNonceRedis(): IORedis | null {
  *               DEV/测试(未配置平台证书时验签放行)与显式跳过分支。把这一态并进
  *               `unavailable` 会让"没头"变成 500 —— 那是把测试环境与 Redis 故障混为一谈。
  */
-export type NotifyNonceVerdict = 'ok' | 'replayed' | 'unavailable' | 'absent'
+type NotifyNonceVerdict = 'ok' | 'replayed' | 'unavailable' | 'absent'
 
 /**
  * 消费一枚回调 nonce。
@@ -246,7 +246,7 @@ export interface AppPaySignData {
  * 签名串格式(微信 V3 APP 支付): appid\ntimestamp\nnoncestr\nprepayid\n
  * 返回 RN SDK 调起支付所需的完整参数(react-native-wechat-lib openWXAppPayment)。
  */
-export function buildAppSign(prepayId: string): AppPaySignData {
+function buildAppSign(prepayId: string): AppPaySignData {
   const appid = env.WX_APP_APPID ?? env.WX_MINI_APPID ?? ''
   const partnerid = env.WX_SHOP_ID ?? ''
   const timestamp = Math.floor(Date.now() / 1000).toString()

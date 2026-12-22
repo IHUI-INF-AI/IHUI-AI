@@ -48,7 +48,7 @@ import { createClientId } from '@ihui/shared/utils/client-id'
 // 对话
 // =============================================================================
 
-export interface CreateConversationInput {
+interface CreateConversationInput {
   userId: string
   title?: string
   model?: string
@@ -84,7 +84,7 @@ export async function createConversation(
   return row
 }
 
-export interface ListConversationsOpts {
+interface ListConversationsOpts {
   page: number
   pageSize: number
   search?: string
@@ -193,7 +193,7 @@ export async function findConversationById(id: string): Promise<ChatConversation
   return rows[0]
 }
 
-export interface UpdateConversationInput {
+interface UpdateConversationInput {
   title?: string
   model?: string
   systemPrompt?: string
@@ -520,7 +520,7 @@ export async function saveCompressedContext(
 // 消息
 // =============================================================================
 
-export interface ListMessagesOpts {
+interface ListMessagesOpts {
   page: number
   pageSize: number
   before?: string // 游标:返回此 message id 之前的消息(用于加载更早的历史)
@@ -546,10 +546,10 @@ export interface ListMessagesOpts {
 // =============================================================================
 
 /** keyset 比较方向:older=(createdAt,id) < 游标(向旧翻);newer=(createdAt,id) > 游标(向新翻)。 */
-export type KeysetDirection = 'older' | 'newer'
+type KeysetDirection = 'older' | 'newer'
 
 /** 把游标 (createdAt, id) 落成双列比较,并与调用方的会话过滤相与。 */
-export function keysetCursorCondition(
+function keysetCursorCondition(
   scope: SQL<unknown>,
   direction: KeysetDirection,
   cursor: { createdAt: Date; id: string },
@@ -567,7 +567,7 @@ export function keysetCursorCondition(
 }
 
 /** 与 keysetCursorCondition 同序的 ORDER BY 键(两列同向,保证 keyset 切分稳定)。 */
-export function keysetCursorOrderBy(direction: KeysetDirection): [SQL<unknown>, SQL<unknown>] {
+function keysetCursorOrderBy(direction: KeysetDirection): [SQL<unknown>, SQL<unknown>] {
   return direction === 'older'
     ? [desc(chatMessages.createdAt), desc(chatMessages.id)]
     : [asc(chatMessages.createdAt), asc(chatMessages.id)]
@@ -681,7 +681,7 @@ export interface MessageCursor {
   id: string
 }
 
-export interface FindMessagesCursorOpts {
+interface FindMessagesCursorOpts {
   /** 续传游标;initial 方向可省略(取最新一页) */
   cursor?: MessageCursor | null
   /** 单页条数(1..100) */
@@ -690,7 +690,7 @@ export interface FindMessagesCursorOpts {
   direction: 'initial' | 'older'
 }
 
-export interface FindMessagesCursorResult {
+interface FindMessagesCursorResult {
   /** 时间正序的消息列表 */
   messages: ChatMessage[]
   /** 下一页续传游标(本页最旧一条的 createdAt+id);无更多时为 null */
@@ -820,7 +820,7 @@ export async function findRecentUserAttachmentMessages(
   return rows.reverse()
 }
 
-export interface FindHistoryTurnPageOpts {
+interface FindHistoryTurnPageOpts {
   /** 每页 turn 数;路由层已夹取,这里再兜底夹取 */
   limit: number
   /** 回放断点(turn 序号);direction=newest 时忽略 */
@@ -829,12 +829,12 @@ export interface FindHistoryTurnPageOpts {
   direction: 'newest' | 'older' | 'newer'
 }
 
-export interface HistoryTurnGroup {
+interface HistoryTurnGroup {
   turnOrdinal: number
   messages: ChatMessage[]
 }
 
-export interface FindHistoryTurnPageResult {
+interface FindHistoryTurnPageResult {
   /** turnOrdinal 升序 */
   turns: HistoryTurnGroup[]
   nextCursor: { turnOrdinal: number } | null
@@ -1058,14 +1058,14 @@ export async function findHistoryTurnPage(
   }
 }
 
-export interface FindHistoryTurnWindowOpts {
+interface FindHistoryTurnWindowOpts {
   /** 中心轮次序号(turnId);路由层已校验为整数 */
   around: number
   /** 中心前后各取几轮;路由层已夹取,这里再兜底夹取 */
   window: number
 }
 
-export interface FindHistoryTurnWindowResult {
+interface FindHistoryTurnWindowResult {
   /** turnOrdinal 升序,含中心轮 */
   turns: HistoryTurnGroup[]
   /** 该方向窗口外是否还有轮次(true ⇒ 对应 cursor 可续翻) */
@@ -1935,7 +1935,7 @@ export class ForkIdempotencyConflictError extends Error {
   }
 }
 
-export interface BranchForkInput {
+interface BranchForkInput {
   userId: string
   title?: string
   model?: string
@@ -1960,7 +1960,7 @@ export interface BranchForkResult {
 }
 
 /** 分叉历史线性化只读这三列(纯函数入参形状,便于不连库测试)。 */
-export interface ForkHistoryRowShape {
+interface ForkHistoryRowShape {
   id: string
   parentMessageId: string | null
   siblingIndex: number | null
@@ -2294,7 +2294,7 @@ export async function unfavoriteConversation(
 export type MessageRating = 'like' | 'dislike'
 
 /** D64⑤ 问卷结构化答案(均可选;reason 五类点踩细分,comment 用户补充说明) */
-export interface MessageFeedbackSurvey {
+interface MessageFeedbackSurvey {
   reason?: 'inaccurate' | 'incomplete' | 'offTopic' | 'style' | 'other'
   comment?: string
 }

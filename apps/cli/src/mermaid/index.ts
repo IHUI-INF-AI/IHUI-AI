@@ -58,14 +58,14 @@ export function escapeLabel(text: string): string {
     .replace(/[\r\n]/g, ' ');
 }
 
-export interface MermaidNodeInput {
+interface MermaidNodeInput {
   /** 原始 id(任意用户派生文本;发射时净化,原文保留在标签) */
   id: string;
   /** 人读标签(缺省用原始 id) */
   label?: string;
 }
 
-export interface MermaidEdgeInput {
+interface MermaidEdgeInput {
   from: string;
   to: string;
   label?: string;
@@ -102,7 +102,7 @@ export interface MermaidEngine {
 }
 
 /** 渲染结果 */
-export interface MermaidRenderResult {
+interface MermaidRenderResult {
   /** 渲染后的二进制数据 */
   buffer: Buffer;
   /** MIME 类型(png/svg) */

@@ -8,7 +8,7 @@ import { db } from '../../db/index.js'
 import { clawdbotBots, type ClawdbotBot } from '@ihui/database'
 import { logger } from './logger.js'
 
-export interface BotConfig {
+interface BotConfig {
   id: string
   name: string
   description?: string
@@ -21,7 +21,7 @@ export interface BotConfig {
   updatedAt: number
 }
 
-export interface CreateBotInput {
+interface CreateBotInput {
   name: string
   description?: string
   model: string

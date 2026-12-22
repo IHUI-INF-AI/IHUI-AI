@@ -19,7 +19,7 @@ export interface ConfigChange {
 }
 
 /** 配置快照. */
-export interface HotConfigSnapshot {
+interface HotConfigSnapshot {
   version: number
   data: Record<string, unknown>
   history: ConfigChange[]

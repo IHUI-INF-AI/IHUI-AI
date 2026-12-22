@@ -12,7 +12,7 @@
  */
 import { MONETIZATION_PRODUCTS } from '@ihui/shared'
 
-export interface CatalogBenefitLevel {
+interface CatalogBenefitLevel {
   price: number
   durationDays: number
 }

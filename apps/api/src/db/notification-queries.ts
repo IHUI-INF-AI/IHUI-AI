@@ -795,7 +795,7 @@ export async function broadcastNotification(input: {
  * - resource → resources.title
  * - exam → exam_papers.title
  */
-export type NotificationTopicType =
+type NotificationTopicType =
   | 'order'
   | 'follow'
   | 'comment'
@@ -822,7 +822,7 @@ const TOPIC_ICONS: Record<NotificationTopicType, string> = {
 
 const TOPIC_SUMMARY_MAX = 50
 
-export interface NotificationTopic {
+interface NotificationTopic {
   topicTitle: string | null
   topicIcon: string | null
 }

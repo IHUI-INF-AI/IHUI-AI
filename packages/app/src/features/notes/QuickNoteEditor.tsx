@@ -16,7 +16,7 @@ import { createQuickNoteEditorStyles } from './quick-notes-styles'
 import type { QuickNoteDraft } from './QuickNotesScreen'
 
 import { Button, Dialog } from '@ihui/ui-native'
-export interface QuickNoteEditorProps {
+interface QuickNoteEditorProps {
   t: (key: string) => string
   colorScheme: AppThemeMode
   /** null = 关闭;'' = 新建;其余 = 编辑该 id */

@@ -37,7 +37,7 @@ import {
 import type { Tool, ToolResult } from './index.js';
 
 /** Stable precondition-gate code (HTTP 428 Precondition Required) for model/upper layers. */
-export const SKILL_PRECONDITION_CODE = 428;
+const SKILL_PRECONDITION_CODE = 428;
 /** Stable structured error type (matched by code, not by prose). */
 export const SKILL_PRECONDITION_ERROR_TYPE = 'skill_precondition_required';
 /** 分档声明存在但调用方未提供 model 时:明确拒绝,不静默按 full 执行。 */

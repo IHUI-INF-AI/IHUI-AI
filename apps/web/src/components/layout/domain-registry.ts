@@ -55,7 +55,7 @@ export interface DomainMeta {
 }
 
 /** 八域的静态命名空间表:供 FeaturePageShell 各建一个 useTranslations(接线门 C6 认字面量) */
-export const DOMAIN_NS = {
+const DOMAIN_NS = {
   edu: 'eduHub',
   ai: 'aiHub',
   content: 'contentHub',

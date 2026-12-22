@@ -41,7 +41,7 @@ export const TASK_ROSTER_LIMITS = {
  * 与 `BackgroundTaskMeta` 的字段差异是有意的:数据面哪天多长字段,这里不加就不出现在模型面;
  * 前四列永在,后三列可缺席(判据②)。
  */
-export interface TaskRosterRow {
+interface TaskRosterRow {
   id: string;
   command: string;
   status: BackgroundTaskStatus;
@@ -70,7 +70,7 @@ export function toTaskRosterRow(meta: BackgroundTaskMeta): TaskRosterRow {
   };
 }
 
-export interface TaskRosterProjection {
+interface TaskRosterProjection {
   /** 截断后保留的行(新到旧,沿用 listTasks 既有的排序)。 */
   tasks: TaskRosterRow[];
   /** 「截过」必须说出口(判据④):保留行数 < 输入行数 ⇒ true。 */

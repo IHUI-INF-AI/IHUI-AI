@@ -25,7 +25,7 @@
  * 判定分支逐字保持不变(等价性由对照 HEAD 原文的 58800 组随机+定向逐字比对钉死)。
  */
 
-export interface IncompleteMarkdownHeal {
+interface IncompleteMarkdownHeal {
   /** 补全后的文本(仅追加闭合符或前插零宽,绝不删改原内容) */
   healed: string
   /** 是否补了围栏(调用方用于流式代码块降透明度标记) */

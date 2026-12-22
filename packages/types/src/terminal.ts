@@ -248,10 +248,10 @@ export interface TerminalAiUnavailableError {
 // ==================== 操作录制与回放(2026-07-23 立) ====================
 
 /** 录制事件类型 */
-export type TerminalEventType = 'input' | 'output' | 'resize' | 'exit'
+type TerminalEventType = 'input' | 'output' | 'resize' | 'exit'
 
 /** 单条录制事件(按时序排列) */
-export interface TerminalEvent {
+interface TerminalEvent {
   /** 事件类型 */
   type: TerminalEventType
   /** 事件数据(input/output 为字符流,resize 为 "colsxrows",exit 为退出码字符串) */
@@ -261,7 +261,7 @@ export interface TerminalEvent {
 }
 
 /** 终端录制(超越 asciinema 的"只录不改":支持裁剪/合并/删除/编辑) */
-export interface TerminalRecording {
+interface TerminalRecording {
   /** 录制唯一 ID(UUID) */
   id: string
   /** 来源会话 ID */

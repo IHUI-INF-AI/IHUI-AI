@@ -18,7 +18,7 @@
  */
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
 
-export interface MasterOriginRouteEntry {
+interface MasterOriginRouteEntry {
   /** 该路由在 Web 端对应的 pathname;能命中的会由共享字典翻成中文 */
   pathname: string
   /** 字典未收录的端专属页中文名;字典能命中的路径不得写(测试对账) */

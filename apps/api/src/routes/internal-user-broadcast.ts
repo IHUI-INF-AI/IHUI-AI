@@ -52,7 +52,7 @@ const mcpStatusBodySchema = z.strictObject({
  * 由 `mcpStatusEvent` 抛出后归到 400。文案 `chat.mcp.state.reconnecting` 需要
  * {{attempt}}/{{maxAttempts}} 两格,只给一半会渲染成"第 2/ 次重连"。
  */
-export const mcpStatusIngestFailureMessage = (e: unknown): string =>
+const mcpStatusIngestFailureMessage = (e: unknown): string =>
   e instanceof Error ? e.message : 'mcp:status 载荷不合法'
 
 const internalUserBroadcastRoutes: FastifyPluginAsync = async (server) => {

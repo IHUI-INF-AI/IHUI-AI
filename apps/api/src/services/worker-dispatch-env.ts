@@ -92,7 +92,7 @@ export class WorkerGitConfigRejectedError extends Error {
   }
 }
 
-export interface GitConfigProbeResult {
+interface GitConfigProbeResult {
   stdout: string
   stderr: string
   code: number
@@ -101,7 +101,7 @@ export interface GitConfigProbeResult {
 export type GitConfigProbe = (directory: string) => Promise<GitConfigProbeResult>
 
 /** 默认探针：只跑 `git config --local --list`，探针自身也不继承凭据键。 */
-export const defaultGitConfigProbe: GitConfigProbe = async (directory) => {
+const defaultGitConfigProbe: GitConfigProbe = async (directory) => {
   try {
     const { stdout, stderr } = await execFileAsync(
       'git',

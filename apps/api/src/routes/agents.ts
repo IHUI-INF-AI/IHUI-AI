@@ -340,7 +340,7 @@ const AGENTS_PROTECTED_STATIC_SEGMENTS = new Set([
 // id→agent_settlements.id/agents.agentId、buyRecordId→buy_record_id/zhs_agent_buy.id。
 export const recordIdParam = z.object({ recordId: z.string().uuid() })
 export const idParam = z.object({ id: z.string().uuid() })
-export const buyRecordIdParam = z.object({ buyRecordId: z.string().uuid() })
+const buyRecordIdParam = z.object({ buyRecordId: z.string().uuid() })
 
 export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {

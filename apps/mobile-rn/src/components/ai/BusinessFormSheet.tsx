@@ -70,12 +70,12 @@ interface FormEntry {
   foldOpen: boolean
 }
 
-export interface UseBusinessFormQueueOptions {
+interface UseBusinessFormQueueOptions {
   /** 帧未带 messageId 时挂到哪条 assistant 消息(= 本轮流式消息 ID),由宿主给,端内不猜。 */
   fallbackMessageId: () => string
 }
 
-export interface UseBusinessFormQueueResult {
+interface UseBusinessFormQueueResult {
   /** 直接挂进 streamChat 的 options.onFormRequest */
   onFormRequest: (event: FormRequestFramePayload) => void
   /** 必须渲染在屏内:待决表单卡 */

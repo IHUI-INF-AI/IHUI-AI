@@ -27,7 +27,7 @@ export interface LeaderboardInsightEntry {
 
 export type LeaderboardSliceKey = 'all' | 'open-source' | 'domestic' | 'low-cost' | 'value'
 
-export interface LeaderboardSliceDef {
+interface LeaderboardSliceDef {
   key: LeaderboardSliceKey
   label: string
   description: string
@@ -84,14 +84,14 @@ const DOMESTIC_VENDOR_KEYS = new Set([
   '智源',
 ])
 
-export function isLeaderboardDomesticVendor(vendor: string | null | undefined): boolean {
+function isLeaderboardDomesticVendor(vendor: string | null | undefined): boolean {
   const key = String(vendor ?? '').trim().toLowerCase()
   if (!key) return false
   if (DOMESTIC_VENDOR_KEYS.has(key)) return true
   return Array.from(DOMESTIC_VENDOR_KEYS).some((item) => item.length >= 2 && key.includes(item))
 }
 
-export function isLeaderboardOpenWeights(license: string | null | undefined): boolean {
+function isLeaderboardOpenWeights(license: string | null | undefined): boolean {
   const text = String(license ?? '').trim().toLowerCase()
   if (!text) return false
   return (
@@ -106,7 +106,7 @@ export function isLeaderboardOpenWeights(license: string | null | undefined): bo
   )
 }
 
-export interface ParsedLeaderboardPrice {
+interface ParsedLeaderboardPrice {
   /** 原始展示值 */
   raw: string
   /** 折算成美元 / 百万 tokens 后的数值；非数字价（空 / N/A / 开源）为 null */
@@ -134,7 +134,7 @@ export function parseLeaderboardPrice(value: string | null | undefined): ParsedL
   return { raw, usd: Math.round(usd * 100) / 100, free: usd === 0, open: false }
 }
 
-export interface LeaderboardEntryTraits {
+interface LeaderboardEntryTraits {
   openWeights: boolean
   domestic: boolean
   inputUsd: number | null
@@ -173,7 +173,7 @@ export function applyLeaderboardSlice<T extends LeaderboardInsightEntry>(
   })
 }
 
-export interface LeaderboardVendorIndexRow {
+interface LeaderboardVendorIndexRow {
   vendor: string
   count: number
   categories: string[]
@@ -245,7 +245,7 @@ export function buildLeaderboardVendorIndex(
   return rows
 }
 
-export interface LeaderboardInsightsSummary {
+interface LeaderboardInsightsSummary {
   total: number
   openWeights: number
   domestic: number
@@ -287,7 +287,7 @@ export const LEADERBOARD_RULES: readonly string[] = [
   '本榜仅对现有模型榜条目做透明聚合与换算，不抓第三方新数据、不编造评分或价格；缺价格的模型只出现在全部榜，不进入价格切片。',
 ]
 
-export interface BuildLeaderboardMarkdownOptions {
+interface BuildLeaderboardMarkdownOptions {
   generatedAt?: string
   origin?: string
 }
@@ -345,9 +345,9 @@ function topCategoryLeader(entries: readonly LeaderboardInsightEntry[], category
   })[0]!
 }
 
-export interface BuildLeaderboardPricesMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
+interface BuildLeaderboardPricesMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
 
-export interface BuildLeaderboardCategoryMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
+interface BuildLeaderboardCategoryMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
 
 function formatUsdValue(usd: number | null | undefined, free = false): string {
   if (usd === null || usd === undefined) return '-'
@@ -518,7 +518,7 @@ export function buildLeaderboardPricesMarkdown(
   return lines.join('\n')
 }
 
-export const LEADERBOARD_CATEGORY_KEYS = [
+const LEADERBOARD_CATEGORY_KEYS = [
   'overall',
   'llm',
   'general',
@@ -532,7 +532,7 @@ export const LEADERBOARD_CATEGORY_KEYS = [
   'agent',
 ] as const
 
-export type LeaderboardCategoryKey = (typeof LEADERBOARD_CATEGORY_KEYS)[number]
+type LeaderboardCategoryKey = (typeof LEADERBOARD_CATEGORY_KEYS)[number]
 
 export function isLeaderboardCategoryKey(value: string): value is LeaderboardCategoryKey {
   return (LEADERBOARD_CATEGORY_KEYS as readonly string[]).includes(value)

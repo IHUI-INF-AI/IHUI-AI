@@ -34,22 +34,22 @@ import {
   stripTypesSupported,
 } from '../util/run-mode.js'
 
-export const SESSION_KIND_ENV = 'IHUI_SESSION_KIND'
+const SESSION_KIND_ENV = 'IHUI_SESSION_KIND'
 export const DAEMON_SESSION_KIND = 'daemon'
 export const SERVE_FLAG = '--serve'
 export const DEFAULT_HANDSHAKE_TIMEOUT_MS = 60_000
-export const SUPERVISOR_RUNNER_FLAG = '--ihui-daemon-supervisor'
+const SUPERVISOR_RUNNER_FLAG = '--ihui-daemon-supervisor'
 
 // ---------------------------------------------------------------------------
 // 准入判据
 // ---------------------------------------------------------------------------
 
-export type AdmissionReason =
+type AdmissionReason =
   | 'session-kind-unmeasured'
   | 'session-kind-mismatch'
   | 'command-form-invalid'
 
-export type AdmissionDecision = { admitted: true } | { admitted: false; reason: AdmissionReason }
+type AdmissionDecision = { admitted: true } | { admitted: false; reason: AdmissionReason }
 
 /**
  * worker 准入：会话类型必须是 daemon，命令形态必须带 `--serve`。
@@ -77,7 +77,7 @@ export function sessionKindFromEnv(env: NodeJS.ProcessEnv): string | null {
 // IPC 通道契约（注入点：测试喂假通道，判据层不碰 process.channel）
 // ---------------------------------------------------------------------------
 
-export interface SupervisorStartRequest {
+interface SupervisorStartRequest {
   readonly id: string
   readonly argv: readonly string[]
   readonly sessionKind: string
@@ -101,7 +101,7 @@ export interface SupervisorChannel {
 // 握手状态机（纯判据：通道与时钟全部注入）
 // ---------------------------------------------------------------------------
 
-export type HandshakeStatus =
+type HandshakeStatus =
   | 'idle'
   | 'pending'
   | 'started'
@@ -110,14 +110,14 @@ export type HandshakeStatus =
   | 'failed'
   | 'refused'
 
-export interface HandshakeState {
+interface HandshakeState {
   readonly status: HandshakeStatus
   readonly requestId: string | null
   readonly reason: string | null
   readonly startedAtMs: number | null
 }
 
-export interface HandshakeDeps {
+interface HandshakeDeps {
   readonly channel: SupervisorChannel
   readonly nowMs: () => number
   readonly timeoutMs: number
@@ -247,7 +247,7 @@ export function createDaemonSupervisorHandshake(
 // 薄 runner（唯一有 spawn 副作用的部分）
 // ---------------------------------------------------------------------------
 
-export interface SupervisorSpawnResult {
+interface SupervisorSpawnResult {
   readonly pid: number
 }
 
@@ -258,7 +258,7 @@ export type SupervisorSpawnFn = (
   options: SpawnOptions,
 ) => unknown
 
-export interface SupervisorSpawnDeps {
+interface SupervisorSpawnDeps {
   readonly spawn?: SupervisorSpawnFn
   readonly execPath?: string
   readonly entryPath?: string

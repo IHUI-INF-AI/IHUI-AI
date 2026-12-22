@@ -20,7 +20,7 @@ import type {
 import { db, dbRead } from '../../db/index.js'
 
 /** 单条待归档动态（由 operations 从桥返回的 WechatMomentView 归一化而来）。 */
-export interface MomentArchiveUpsertInput {
+interface MomentArchiveUpsertInput {
   momentKey: string
   authorId: string | null
   authorName: string
@@ -104,7 +104,7 @@ function momentMetadata(m: MomentArchiveUpsertInput): Record<string, unknown> {
   return metadata
 }
 
-export interface MomentArchiveStat {
+interface MomentArchiveStat {
   added: number
   updated: number
   total: number

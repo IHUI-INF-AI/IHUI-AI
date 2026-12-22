@@ -25,9 +25,9 @@ import { config } from '../config/index.js'
 import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 
-export const PRECHECK_TTL_MS = 10 * 60 * 1000
+const PRECHECK_TTL_MS = 10 * 60 * 1000
 
-export type PrecheckDomain =
+type PrecheckDomain =
   | 'runs'
   | 'dispatch'
   | 'jobs'

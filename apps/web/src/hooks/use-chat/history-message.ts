@@ -295,7 +295,7 @@ function readQueueItemsFromMetadata(raw: unknown): SideQueueItem[] | undefined {
  * 新增状态,复用 live 通道的写入 action;刷新后"发送→回放,元素仍在"由本函数闭合。
  * fallback 走消息字段(hydrateHistoryMessage 直接挂),不在此列。
  */
-export interface HistoryProcessInfoRow {
+interface HistoryProcessInfoRow {
   id: string
   /** ChatMessageMetadata(api-client)带索引签名,可直接传 getMessages 返回行 */
   metadata?: Record<string, unknown> | null

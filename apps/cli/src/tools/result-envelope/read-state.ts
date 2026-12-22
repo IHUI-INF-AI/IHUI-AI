@@ -23,7 +23,7 @@
 import { parseEnvelope, type ParsedEnvelope } from './envelope.js';
 
 /** 一条已读记录 */
-export interface ReadStateEntry {
+interface ReadStateEntry {
   /** 相对工作区根的路径(工具参数原样),信封化时是产物文件路径 */
   path: string;
   /** 记录来源:真实文件 / 落盘产物 */
@@ -39,7 +39,7 @@ export interface ReadStateEntry {
 }
 
 /** 提醒段的预算档位 */
-export interface ReadStateLimits {
+interface ReadStateLimits {
   /** 最多列几条 */
   maxEntries: number;
   /** 单文件上限:一条提醒允许给这个文件花多少字符 */
@@ -48,7 +48,7 @@ export interface ReadStateLimits {
   maxTotalChars: number;
 }
 
-export const READ_STATE_DEFAULT_LIMITS: ReadStateLimits = {
+const READ_STATE_DEFAULT_LIMITS: ReadStateLimits = {
   maxEntries: 12,
   maxCharsPerEntry: 200,
   maxTotalChars: 1_600,

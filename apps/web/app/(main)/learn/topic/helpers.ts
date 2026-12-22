@@ -30,9 +30,9 @@ export interface TopicDetail {
   lessonList?: TopicLesson[]
   lessons?: TopicLesson[]
 }
-export type TopicSource = 'lesson' | 'premium'
+type TopicSource = 'lesson' | 'premium'
 
-export interface LoadedTopic {
+interface LoadedTopic {
   source: TopicSource
   topic: TopicDetail
 }

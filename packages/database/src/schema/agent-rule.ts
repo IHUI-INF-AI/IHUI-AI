@@ -97,7 +97,7 @@ export type NewAgentRuleParam = typeof agentRuleParam.$inferInsert
  * 记录用户为智能体上传的文件(知识库/素材等)。
  * status: pending(处理中) / completed(完成) / failed(失败)。
  */
-export const agentUpload = pgTable(
+const agentUpload = pgTable(
   'agent_upload',
   {
     id: uuid('id').defaultRandom().primaryKey(),

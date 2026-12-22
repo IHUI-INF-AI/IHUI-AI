@@ -169,14 +169,14 @@ export async function appendMessages(
 }
 
 /** v2 分页信封:`items` 为时间正序的一页,`total` 为全量条数(不含 system)。 */
-export interface AgentMessagesPage {
+interface AgentMessagesPage {
   items: Array<Pick<AgentRuntimeSessionMessage, 'id' | 'role' | 'content'>>
   total: number
   hasMoreOlder: boolean
   nextCursor: number | null
 }
 
-export type AgentMessagesPageResult =
+type AgentMessagesPageResult =
   { ok: true; page: AgentMessagesPage } | { ok: false; reason: 'cursor-out-of-range' }
 
 /**

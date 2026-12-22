@@ -18,13 +18,13 @@ import { resolveWaitingText, type WaitingLocale, type WaitingPhase } from '@ihui
 export const TARO_THINKING_FALLBACK = '思考中...'
 
 /** 会话消息的最小结构:刻意不 import `@/api`(会把 Taro 运行时拖进 node 环境测试) */
-export interface TaroWaitingTurn {
+interface TaroWaitingTurn {
   role: 'user' | 'assistant'
   content: string
 }
 
 /** 等待池入料(全部来自渲染位既有状态,不新增采集成本) */
-export interface TaroWaitingTextInput {
+interface TaroWaitingTextInput {
   /** 本轮用户输入 —— 确定性 seed(同输入必同文案,禁用 Math.random) */
   prompt: string
   /** 会话内 user 消息条数(含本轮):≤1 判首轮,>1 判追问 */

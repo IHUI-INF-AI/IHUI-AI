@@ -6,7 +6,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { ToolContentBlock } from '../index.js';
 import { writeToolMediaArtifact } from './artifact-store.js';
 
-export interface MaterializedToolContent {
+interface MaterializedToolContent {
   content: ToolContentBlock[];
   /** 供模型/日志读的短说明；绝不包含 base64 正文。 */
   notes: string[];

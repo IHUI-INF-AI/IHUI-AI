@@ -10,7 +10,7 @@ import { resolveWaitingText, type WaitingPhase } from '@ihui/shared/chat';
 import { getLocale } from '../i18n/index.js';
 
 /** 渲染位传入的推导原料(全部为 repl 既有状态,不新增采集成本) */
-export interface WaitingSpinnerTextInput {
+interface WaitingSpinnerTextInput {
   /** 当前模型 id,保留在文案前缀(既有视觉约定) */
   modelId: string;
   /** 本轮用户输入 — 作为确定性 seed(同输入必同文案,禁用 Math.random) */

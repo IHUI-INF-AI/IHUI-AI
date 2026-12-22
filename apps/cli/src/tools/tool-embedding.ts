@@ -31,7 +31,7 @@ import path from 'node:path';
 import type { Tool } from './index.js';
 import { toolEmbeddingsEnabled } from './tool-vectors.js';
 
-export interface ToolEmbedderOptions {
+interface ToolEmbedderOptions {
   endpoint?: string;
   apiKey?: string;
   model?: string;

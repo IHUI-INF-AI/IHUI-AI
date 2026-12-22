@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchApi } from '@/lib/api'
 import type { AsyncTask } from '@/lib/ai-media'
 
-export interface AiTaskQueryOptions<TTask = AsyncTask> {
+interface AiTaskQueryOptions<TTask = AsyncTask> {
   /** 查询键前缀，默认统一任务接口的 ai-task；不同上游任务用独立键避免串缓存。 */
   key?: string
   /** 任务查询地址；默认统一 /api/ai/tasks/:id。 */

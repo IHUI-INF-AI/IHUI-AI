@@ -44,7 +44,7 @@ interface RuleForm {
   enabled: boolean
 }
 
-export const EMPTY_RULE_FORM: RuleForm = {
+const EMPTY_RULE_FORM: RuleForm = {
   name: '',
   matchType: 'contains',
   keywords: '',

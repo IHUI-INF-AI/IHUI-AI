@@ -26,7 +26,7 @@ export class OptimisticLockError extends AppError {
 }
 
 /** 带 version 字段的记录。 */
-export interface VersionedRecord<T = unknown> {
+interface VersionedRecord<T = unknown> {
   value: T
   version: number
 }
@@ -85,14 +85,14 @@ export class InMemoryVersionedStore<T = unknown> implements VersionedStore<T> {
   }
 }
 
-export interface OptimisticLockOptions {
+interface OptimisticLockOptions {
   /** 最大重试次数 (含首次)，默认 3。 */
   maxAttempts?: number
   /** 冲突重试前的退避毫秒，默认 0 (立即重试)。 */
   backoffMs?: number
 }
 
-export interface OptimisticLockResult<T> {
+interface OptimisticLockResult<T> {
   value: T
   version: number
   attempts: number

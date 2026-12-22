@@ -82,7 +82,7 @@ const BASE_CAPABILITIES: CapabilityItem[] = [
 ]
 
 /** F-157:平台 Key 大模型调用的准入结论。 */
-export interface PlatformKeyQuotaDecision {
+interface PlatformKeyQuotaDecision {
   allowed: boolean
   statusCode?: number
   message?: string

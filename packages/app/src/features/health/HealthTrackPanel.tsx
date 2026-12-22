@@ -17,7 +17,7 @@ import type { DeviceHealthNative } from './health-device-sync'
 import { HealthDeviceSyncPanel } from './HealthDeviceSyncPanel'
 import type { HealthStyles } from './health-styles'
 
-export interface HealthTrackPanelProps {
+interface HealthTrackPanelProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   locale: string

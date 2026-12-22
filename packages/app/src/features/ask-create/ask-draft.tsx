@@ -72,7 +72,7 @@ export async function clearAskDraft(draft: AsyncKvPort | null | undefined): Prom
   }
 }
 
-export interface UseAskDraftOptions<T extends object> {
+interface UseAskDraftOptions<T extends object> {
   draft: AsyncKvPort
   onRestore: (values: Partial<T>) => void
   /** 恢复提示文案由宿主给出;留空则不提示(RN 侧无既有草稿文案). */
@@ -81,7 +81,7 @@ export interface UseAskDraftOptions<T extends object> {
   debounceMs?: number
 }
 
-export interface UseAskDraftResult<T extends object> {
+interface UseAskDraftResult<T extends object> {
   save: (values: T) => void
   clear: () => Promise<void>
 }

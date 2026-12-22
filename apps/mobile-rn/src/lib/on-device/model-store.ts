@@ -21,7 +21,7 @@ import { MODEL_DIR_NAME } from './policy'
 import type { OnDeviceModelSpec } from './types'
 import { log } from '@ihui/ui-native'
 
-export function modelDirectory(): string {
+function modelDirectory(): string {
   return Paths.join(Paths.document, MODEL_DIR_NAME)
 }
 
@@ -46,7 +46,7 @@ export function getModelBytes(spec: OnDeviceModelSpec = DEFAULT_ON_DEVICE_MODEL)
   }
 }
 
-export interface DownloadProgress {
+interface DownloadProgress {
   bytesWritten: number
   bytesTotal: number | null
 }

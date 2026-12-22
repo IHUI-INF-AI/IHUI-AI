@@ -83,7 +83,7 @@ function buildFileFromAsset(asset: AssetLike, fallback: MessageInputFileType): M
   }
 }
 
-export interface UseChatInputResult {
+interface UseChatInputResult {
   inputFiles: MessageInputFile[]
   isVoiceMode: boolean
   isRecording: boolean
@@ -97,7 +97,7 @@ export interface UseChatInputResult {
   onInputVoiceEnd: () => Promise<void>
 }
 
-export interface UseChatInputOptions {
+interface UseChatInputOptions {
   /**
    * 录音不可用回调(2026-10-15:原失败路径走 Alert.alert,react-native-web 上是 no-op,
    * web 预览长按麦克风静默失效 —— 与 useVoiceRecorder 的 onUnavailable 同构收口)。

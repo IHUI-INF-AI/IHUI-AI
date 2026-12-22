@@ -109,7 +109,7 @@ export function filterNavItemsByTier(
  * `member` 不具备租户管理权限)。本仓前端此前不持有租户角色信号,这里只收口角色名判据,
  * 角色列表由调用方经「我的租户」接口取得后传入。
  */
-export const TENANT_ADMIN_ROLES = ['owner', 'admin'] as const
+const TENANT_ADMIN_ROLES = ['owner', 'admin'] as const
 
 /** 判断某租户角色是否属于租户管理员档位。空值/未知角色一律按非管理员处理。 */
 export function isTenantAdminRole(role: string | null | undefined): boolean {

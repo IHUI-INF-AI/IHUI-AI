@@ -2198,8 +2198,12 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     stats_task = asyncio.create_task(stats_loop())
 
     async def send_watchdog() -> None:
-        """发送通道卡死自愈：采集还在出帧但 6 秒内所有 lane 一帧都没发出去，
-        说明代理/边缘背压把 WS 写堵死了——主动断开让外层换新连接重连。"""
+        """发送通道卡死自愈：采集还在出帧但 8 秒内所有 lane 一帧都没发出去，
+        说明代理/边缘背压把 WS 写堵死了——主动断开让外层换新连接重连。
+
+        跳过 P2P 协商中/已直连：直连帧走 DataChannel、不累加 WS 的 sent 计数；
+        旧逻辑只判 p2p.active，协商阶段 pc 已建但 video 还没 open，会被误判成
+        「发送通道卡死」而每轮打洞都硬断开重连一次（手机端表现为反复掉线/等待）。"""
         last_count = sent["frames"]
         stall_since = 0.0
         while True:
@@ -2216,11 +2220,12 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 and cur.running
                 and time.time() - cur.last_frame_at < 2.0
             )
-            if viewer_watching and not p2p.active and producing:
+            p2p_busy = p2p.pc is not None
+            if viewer_watching and not p2p_busy and producing:
                 if stall_since == 0.0:
                     stall_since = now
-                elif now - stall_since >= 6.0:
-                    print("[host] 画面已产出但发送通道 6 秒无进展，主动断开重连自愈", flush=True)
+                elif now - stall_since >= 8.0:
+                    print("[host] 画面已产出但发送通道 8 秒无进展，主动断开重连自愈", flush=True)
                     for ws in conns:
                         try:
                             ws.transport.abort()

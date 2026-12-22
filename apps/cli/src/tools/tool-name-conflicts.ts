@@ -18,7 +18,7 @@
 
 import { normalizeToolName } from './tool-name-resolve.js'
 
-export interface ToolNameConflict {
+interface ToolNameConflict {
   /** 归一化键（同键即同冲突组） */
   key: string
   /** 'exact' = 完全同名；'normalized' = 只差格式 */
@@ -34,7 +34,7 @@ export interface ToolNameConflict {
 }
 
 /** 一条可参与冲突检测的最小形状（不依赖完整 Tool，便于注册期与测试复用） */
-export interface NamedToolLike {
+interface NamedToolLike {
   name: string
   /** 归属（MCP 服务器名 / 'builtin' / 'plugin:xxx'）；只在 exact 冲突里参与判定 */
   owner?: string

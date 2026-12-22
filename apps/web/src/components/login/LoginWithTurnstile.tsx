@@ -127,9 +127,9 @@ export function TurnstileSlot({ className }: { className?: string }): React.Reac
 /* -------------------------------------------------------------------------- */
 
 /** widget 落点模式，见文件头注释 */
-export type TurnstileWidgetPlacement = 'inline' | 'slot'
+type TurnstileWidgetPlacement = 'inline' | 'slot'
 
-export interface LoginWithTurnstileProps {
+interface LoginWithTurnstileProps {
   /** 原始登录表单 */
   children: React.ReactNode
   /** Turnstile 验证通过回调，接收 token */

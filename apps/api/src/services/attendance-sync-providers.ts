@@ -20,7 +20,7 @@ import type {
 import { parsePlatformDateTime } from './attendance-sync-types.js'
 import { asRecord } from '@ihui/types'
 
-export interface AttendancePullInput {
+interface AttendancePullInput {
   /** 业务日 YYYY-MM-DD */
   date: string
   /** 名册工号(飞书直接用作 user_ids) */
@@ -35,7 +35,7 @@ export interface AttendanceSyncProvider {
   pullAttendance(input: AttendancePullInput): Promise<NormalizedAttendanceRecord[]>
 }
 
-export interface ProviderEnv {
+interface ProviderEnv {
   FEISHU_APP_ID?: string
   FEISHU_APP_SECRET?: string
   FEISHU_API_BASE?: string

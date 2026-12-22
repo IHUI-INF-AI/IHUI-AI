@@ -14,13 +14,13 @@ import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 课程文件行的公共字段(附件 / 资源两种列表项语义相同)。 */
-export interface CourseFileRow {
+interface CourseFileRow {
   id: string
   name: string
   size: number
 }
 
-export interface CourseFileListBodyProps<T extends CourseFileRow> {
+interface CourseFileListBodyProps<T extends CourseFileRow> {
   t: TFunction
   items: T[]
   loading: boolean

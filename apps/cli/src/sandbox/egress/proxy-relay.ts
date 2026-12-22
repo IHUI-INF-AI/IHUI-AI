@@ -35,7 +35,7 @@ const FORWARD_METHODS = new Set(['GET', 'POST', 'PUT', 'HEAD', 'DELETE', 'OPTION
 type Dial = (host: string, port: number) => Socket;
 const defaultDial: Dial = (host, port) => connect({ host, port });
 
-export interface RelayRequestHead {
+interface RelayRequestHead {
   readonly kind: 'connect' | 'forward';
   /** 裁决用主机名(normalizeEgressHost 产物,无端口/无 userinfo/无 path)。 */
   readonly host: string;
@@ -127,7 +127,7 @@ function judgementForTunnel(proto: string | null): EgressJudgement {
   };
 }
 
-export interface EgressRelayOptions {
+interface EgressRelayOptions {
   readonly policy: EgressPolicy;
   /** 台账定根起点(与派生面同一 `startDir` 语义,§15)。 */
   readonly startDir: string;

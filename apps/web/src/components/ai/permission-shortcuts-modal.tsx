@@ -81,7 +81,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
   },
 ]
 
-export interface PermissionShortcutsModalProps {
+interface PermissionShortcutsModalProps {
   open: boolean
   onClose: () => void
 }

@@ -23,7 +23,7 @@ export interface PlazaIdentityOption {
   label: string
 }
 
-export interface PlazaIdentitySheetProps {
+interface PlazaIdentitySheetProps {
   t: TFunction
   visible: boolean
   colorScheme?: 'light' | 'dark'

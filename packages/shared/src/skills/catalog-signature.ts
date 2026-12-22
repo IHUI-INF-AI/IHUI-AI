@@ -15,28 +15,28 @@ import { CATALOG_EMPTY_STABLE } from './catalog-cache-schema'
 
 const SHA256_HEX = /^[0-9a-f]{64}$/
 
-export interface CatalogProbe {
+interface CatalogProbe {
   path: string
   present: boolean
   hash: string | null
 }
 
-export interface CatalogSignature {
+interface CatalogSignature {
   ok: true
   missing: string[]
   sum: number
   xor: string
 }
 
-export interface SignCatalogInput {
+interface SignCatalogInput {
   entries: CatalogProbe[] | null
   emptyMarker?: string | null
 }
 
-export type SignCatalogFailureReason =
+type SignCatalogFailureReason =
   'entries-unmeasured' | 'roster-invalid' | 'hash-unmeasured' | 'empty-unmarked'
 
-export type SignCatalogResult =
+type SignCatalogResult =
   | { ok: true; reason: 'signed' | 'empty-stable'; signature: CatalogSignature }
   | { ok: false; reason: 'missing-entries'; signature: null; missing: string[] }
   | { ok: false; reason: SignCatalogFailureReason; signature: null }

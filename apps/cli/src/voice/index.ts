@@ -32,7 +32,7 @@ import { spawnSync, spawn } from 'node:child_process';
 export const DEFAULT_RECORD_TIMEOUT_MS = 120_000;
 
 /** 录音选项 */
-export interface RecordAudioOptions {
+interface RecordAudioOptions {
   /** 录音时长(秒,默认 5) */
   durationSec?: number;
   /** 输出文件路径(默认临时文件) */
@@ -58,7 +58,7 @@ export interface RecordAudioResult {
 }
 
 /** 转写选项 */
-export interface TranscribeOptions {
+interface TranscribeOptions {
   /** ai-service API URL(如 http://localhost:8803) */
   apiUrl: string;
   /** API key(可选,透传 Authorization) */
@@ -82,10 +82,10 @@ export interface TranscribeResult {
 }
 
 /** Voice input 完整选项 */
-export interface VoiceInputOptions extends RecordAudioOptions, TranscribeOptions {}
+interface VoiceInputOptions extends RecordAudioOptions, TranscribeOptions {}
 
 /** Voice input 完整结果 */
-export interface VoiceInputResult {
+interface VoiceInputResult {
   /** 录音结果 */
   record: RecordAudioResult;
   /** 转写结果 */

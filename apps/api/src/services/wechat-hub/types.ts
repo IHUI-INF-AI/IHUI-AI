@@ -42,7 +42,7 @@ export interface WechatRuntimeAccount {
   allowlistEnabled: boolean
 }
 
-export interface WechatGroupMemberInput {
+interface WechatGroupMemberInput {
   memberId: string
   nickname: string
   role: 'owner' | 'admin' | 'member' | string

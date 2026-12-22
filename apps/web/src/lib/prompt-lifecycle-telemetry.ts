@@ -32,12 +32,12 @@ export interface UsageSnapshot {
 }
 
 /** 三类 agent step(思考/正文/工具),互斥序列由 chunk 流转驱动。 */
-export type LifecycleStepType = 'reasoning' | 'generation' | 'tool'
+type LifecycleStepType = 'reasoning' | 'generation' | 'tool'
 
-export type LifecycleStepStatus = 'success' | 'fail' | 'timeout'
+type LifecycleStepStatus = 'success' | 'fail' | 'timeout'
 
 /** step 关闭原因,供观测端核对互斥关闭顺序。 */
-export type LifecycleCloseCause =
+type LifecycleCloseCause =
   | 'reasoning_chunk' // 被思考 chunk 关闭(先关 generation)
   | 'content_chunk' // 被正文 chunk 关闭(先关 reasoning)
   | 'tool_start' // 被工具开始关闭(先关两者)
@@ -259,7 +259,7 @@ function normalizeStepStatus(status: string): LifecycleStepStatus {
   return 'success'
 }
 
-export interface PromptLifecycleTelemetryOptions {
+interface PromptLifecycleTelemetryOptions {
   /** 可注入时钟,测试用;默认 Date.now。 */
   now?: () => number
 }

@@ -40,13 +40,13 @@ import {
 import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
 
 /** wechat-hub 在 IM 出站口(/api/im-gateway/send)使用的内部平台名。 */
-export const WECHAT_HUB_IM_PLATFORM = 'wechat_hub'
+const WECHAT_HUB_IM_PLATFORM = 'wechat_hub'
 
 /** 本机小助手自动续约心跳：只用来到达平台刷新 iLink 上下文令牌与主动推送额度，不回复、不转给总管。 */
-export const WECHAT_MASTER_KEEPALIVE_TEXT = '[IHUI自动续约]'
+const WECHAT_MASTER_KEEPALIVE_TEXT = '[IHUI自动续约]'
 
 /** 总管绑定键前缀（与 ai-service master_notify.py 的 MASTER_BINDING_PREFIX 同值）。 */
-export const MASTER_BINDING_PREFIX = 'im:master:bind:'
+const MASTER_BINDING_PREFIX = 'im:master:bind:'
 
 /** 微信里可用的总管开关口令（大小写不敏感）。 */
 const MASTER_ON_COMMANDS = new Set(['/master', '/master on', 'master on', '绑定总管'])
@@ -68,7 +68,7 @@ const APPROVAL_APPROVE_RE = /^(?:确认|批准|同意|approve)\s+([0-9a-f]{4,36}
 const APPROVAL_REJECT_RE = /^(?:拒绝|驳回|reject)\s+([0-9a-f]{4,36})$/i
 
 /** 账号 metadata.master 的读后视图。 */
-export interface WechatMasterSettings {
+interface WechatMasterSettings {
   enabled: boolean
   /** 收件会话（该账号下最近一次私聊的 platformChatId）；业务通知/审批提醒按它推送。 */
   notifyChatId?: string
@@ -91,7 +91,7 @@ export interface WechatMasterRedis {
   ) => Promise<[string, string[]]>
 }
 
-export interface WechatMasterInboundDeps {
+interface WechatMasterInboundDeps {
   redis: WechatMasterRedis | null
   send: (userId: string, input: WechatSendInput) => Promise<WechatSendResult>
 }
@@ -352,7 +352,7 @@ function normalizeHhMm(raw: string): string | null {
  * 微信内「/汇报」指令：查看/临时切换汇报分类与免打扰，不走总管大模型。
  * 返回 null 表示不是 /汇报 指令。
  */
-export async function handleWechatReportCommand(
+async function handleWechatReportCommand(
   userId: string,
   rawText: string,
 ): Promise<string | null> {

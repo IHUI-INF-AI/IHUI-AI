@@ -46,7 +46,7 @@ const SOURCE_LABEL_KEY: Record<ImportProvenance['source'], string> = {
 /** 时间跨度的展示字段(短日期;跨年时自动带年,沿用运行环境语言) */
 const DATE_FIELDS = { year: 'numeric', month: '2-digit', day: '2-digit' } as const
 
-export interface ImportSourceBannerProps {
+interface ImportSourceBannerProps {
   readonly provenance: ImportProvenance
   /** 紧凑模式:只给一行(移动端/窗格拆分时用),隐藏发言人明细 */
   readonly compact?: boolean
@@ -135,7 +135,7 @@ export function ImportSourceBanner({
   )
 }
 
-export interface ImportProvenanceSlotProps {
+interface ImportProvenanceSlotProps {
   readonly provenance: ImportProvenance
   /**
    * 传入才渲染「用场景分析」入口。对话框(ImportAnalysisDialog)由调用方持有 ——

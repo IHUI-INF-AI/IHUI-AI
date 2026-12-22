@@ -52,7 +52,7 @@ import { asRecord } from '@ihui/types'
 type JsonRecord = Record<string, unknown>
 
 /** 朋友圈全量 DB 抓取会下载媒体，超过旧 60s 上限；单独给 moment.fetch 更长的动作超时。 */
-export function resolveBridgeActionTimeoutMs(action: WechatBridgeAction): number {
+function resolveBridgeActionTimeoutMs(action: WechatBridgeAction): number {
   if (action !== 'moment.fetch') return 60_000
   const configured = Number(process.env.WECHAT_HUB_MOMENT_TIMEOUT_MS)
   return Number.isFinite(configured) && configured > 0 ? configured : 360_000

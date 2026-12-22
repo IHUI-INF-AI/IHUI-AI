@@ -29,7 +29,7 @@ const API_KEY_PREFIX = 'ihui_'
 /** 组合形态的分隔符：`ihui_xxx.sk_yyy`（点号不会出现在两段自身的字符集里） */
 const CREDENTIAL_SEPARATOR = '.'
 
-export interface ParsedApiCredential {
+interface ParsedApiCredential {
   /**
    * 用于按行定位的公开标识。
    * 非 `ihui_` 形态的输入（如人用 JWT）原样返回，由调用方查库自然查不到 ——

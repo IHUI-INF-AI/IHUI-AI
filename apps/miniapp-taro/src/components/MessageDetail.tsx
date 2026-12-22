@@ -13,7 +13,7 @@ export interface MessageDetailItem {
   self: boolean
 }
 
-export interface MessageDetailProps {
+interface MessageDetailProps {
   userName: string
   userAvatar?: string
   messages: MessageDetailItem[]

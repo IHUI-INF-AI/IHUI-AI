@@ -24,11 +24,11 @@ import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
 
 import { degradeToGeminiSchema, type SchemaNote } from './gemini-tool-bridge.js';
 
-export type ProtocolId = 'anthropic' | 'openai' | 'gemini';
+type ProtocolId = 'anthropic' | 'openai' | 'gemini';
 
-export type PortabilitySeverity = 'loss' | 'risk' | 'note';
+type PortabilitySeverity = 'loss' | 'risk' | 'note';
 
-export interface PortabilityFinding {
+interface PortabilityFinding {
   protocol: ProtocolId;
   /** JSON Pointer，根为空串 */
   path: string;
@@ -38,13 +38,13 @@ export interface PortabilityFinding {
   fix: string;
 }
 
-export interface ProtocolVerdict {
+interface ProtocolVerdict {
   lossy: number;
   risky: number;
   dropped: string[];
 }
 
-export interface PortabilityReport {
+interface PortabilityReport {
   toolName: string;
   /** 三家都能无损表达 */
   portable: boolean;

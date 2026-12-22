@@ -416,7 +416,7 @@ export function isAutoApprovableCommand(input: string, options: { yolo?: boolean
 const RUN_SCRIPT_PROGRAMS = new Set(['npm', 'pnpm', 'yarn', 'bun']);
 const RUN_SCRIPT_ACTIONS = new Set(['run', 'run-script']);
 
-export interface CommandRuleSuggestion {
+interface CommandRuleSuggestion {
   /** 'prefix' = `前缀:*`(同前缀新命令命中);'exact' = 整命令精确规则 */
   kind: 'prefix' | 'exact';
   /** 规则正文:prefix 形如 `pnpm run lint:*`;exact 为 trim 后的整命令 */

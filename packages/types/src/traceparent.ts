@@ -42,7 +42,7 @@ export const TRACEPARENT_HEADER = 'traceparent'
 export const TRACE_ID_RESPONSE_HEADER = 'X-Trace-Id'
 
 /** flags:`01` = sampled(与本仓采样口径一致,维持 0.1,不改)。 */
-export const TRACEPARENT_FLAGS_SAMPLED = '01'
+const TRACEPARENT_FLAGS_SAMPLED = '01'
 /** flags:`00` = 未采样,但 trace 仍延续(留口子,当前不产出)。 */
 export const TRACEPARENT_FLAGS_UNSAMPLED = '00'
 
@@ -51,7 +51,7 @@ const TRACE_ID_HEX_LENGTH = 32
 const SPAN_ID_HEX_LENGTH = 16
 
 /** traceparent 的四个字段(已按 spec 校验过形态)。 */
-export interface W3cTraceparent {
+interface W3cTraceparent {
   version: string
   traceId: string
   parentId: string
@@ -89,7 +89,7 @@ export function createTraceId(): string {
 }
 
 /** 新生 parent/span id:16 位小写 hex,且不得全 0。 */
-export function createSpanId(): string {
+function createSpanId(): string {
   for (;;) {
     const hex = randomHex(SPAN_ID_HEX_LENGTH / 2)
     if (/^[0-9a-f]{16}$/.test(hex) && !/^0+$/.test(hex)) return hex

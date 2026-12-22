@@ -8,7 +8,7 @@ import * as React from 'react'
 import type { Phase, RemoteStats } from './remote-shared'
 import type { SetStateLike } from './use-remote-control-handler'
 
-export interface RemoteMseDecoderContext {
+interface RemoteMseDecoderContext {
   canvasRef: { current: HTMLCanvasElement | null }
   videoRef: { current: HTMLVideoElement | null }
   framesRef: { current: number }

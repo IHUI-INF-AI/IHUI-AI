@@ -52,7 +52,7 @@ export interface TaskItem {
   note?: string;
 }
 
-export interface WorkspaceTasks {
+interface WorkspaceTasks {
   /** workspace 绝对路径 */
   workspacePath: string;
   /** workspace 名称(basename) */
@@ -246,7 +246,7 @@ function markCancelled(workspacePath: string, id: string): TaskItem | null {
 }
 
 /** 标记任务未完成(撤销 done/cancel/block,回到 pending) */
-export function markUndone(workspacePath: string, id: string): TaskItem | null {
+function markUndone(workspacePath: string, id: string): TaskItem | null {
   const { store, baseline } = loadStore();
   const ws = store.workspaces[workspacePath];
   if (!ws) return null;
@@ -282,7 +282,7 @@ export function clearTasks(workspacePath: string): number {
 }
 
 /** 查看单个任务详情 */
-export function showTask(workspacePath: string, id: string): TaskItem | null {
+function showTask(workspacePath: string, id: string): TaskItem | null {
   const { store } = loadStore();
   const ws = store.workspaces[workspacePath];
   if (!ws) return null;
@@ -360,7 +360,7 @@ export function renderCompactProgress(workspacePath: string): string {
 }
 
 /** 渲染完整任务列表(供 /tasks list 使用) */
-export function renderTaskList(workspacePath: string): string {
+function renderTaskList(workspacePath: string): string {
   const tasks = listTasks(workspacePath);
   const wsName = path.basename(workspacePath);
   if (tasks.length === 0) {
@@ -392,7 +392,7 @@ export function renderTaskList(workspacePath: string): string {
 }
 
 /** 渲染单个任务详情 */
-export function renderTaskDetail(task: TaskItem): string {
+function renderTaskDetail(task: TaskItem): string {
   const lines: string[] = [];
   lines.push(chalk.cyan(`\n╭─ 任务 #${task.id}`));
   lines.push(`│  ${chalk.dim('状态:')} ${STATUS_ICON[task.status]} ${STATUS_LABEL[task.status]}`);
@@ -409,7 +409,7 @@ export function renderTaskDetail(task: TaskItem): string {
 }
 
 /** 渲染 /tasks 帮助 */
-export function renderTasksHelp(): string {
+function renderTasksHelp(): string {
   const lines: string[] = [
     chalk.cyan('\n╭─ /tasks 用法'),
     chalk.cyan('│'),

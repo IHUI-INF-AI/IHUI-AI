@@ -4,12 +4,12 @@
 
 import { CANVAS_GRID_GAP } from './constants'
 
-export interface CanvasGridItemSize {
+interface CanvasGridItemSize {
   width: number
   height: number
 }
 
-export interface CanvasGridLayout {
+interface CanvasGridLayout {
   columns: number
   rows: number
   columnWidths: number[]
@@ -20,7 +20,7 @@ export interface CanvasGridLayout {
   height: number
 }
 
-export interface CanvasGridColumnOptions {
+interface CanvasGridColumnOptions {
   gap?: number
   /** 当前画布容器宽高(像素);提供后按「适配全部节点时卡片最大」挑选列数 */
   viewportWidth?: number

@@ -98,12 +98,12 @@ export const ZHIHUI_VALUE_SOURCE = {
 
 export type ZhihuiValueSource = (typeof ZHIHUI_VALUE_SOURCE)[keyof typeof ZHIHUI_VALUE_SOURCE]
 
-export interface ZhihuiValueAmountRow {
+interface ZhihuiValueAmountRow {
   source: string
   amountCents: number
 }
 
-export interface ZhihuiValueFlowSummary {
+interface ZhihuiValueFlowSummary {
   totalRecharge: number
   totalConsume: number
   totalRefund: number
@@ -260,7 +260,7 @@ export interface RecordCallInput {
   upstreamCostUsd?: number | null
 }
 
-export interface RecordCallResult {
+interface RecordCallResult {
   logId: string
   costCents: number
   /** 扣减后的新余额(-1 = 无限,0 = 耗尽,>0 = 可用) */
@@ -330,7 +330,7 @@ export interface CalculateCostResult {
 }
 
 /** calculateCost 第 4 个参数:cache 折扣计费选项 + 多模态计费选项(2026-09-13) */
-export interface CalculateCostCacheOptions {
+interface CalculateCostCacheOptions {
   /** prompt cache 命中读取的 token 数(按 input price × 0.1 计费) */
   cacheReadTokens?: number
   /** prompt cache 创建写入的 token 数(按 input price × 1.25 计费) */
@@ -412,7 +412,7 @@ export interface TieredCallPrices {
 }
 
 /** 按 promptTokens 选 per_call 档位价;三档缺失时逐级回退(缺失档按最低非空档)。 */
-export function pickPerCallPrice(
+function pickPerCallPrice(
   tiered: unknown,
   promptTokens: number,
 ): { price: number; tier: 'le256k' | 'mid' | 'gt512k' } | null {
@@ -783,7 +783,7 @@ const PREFERRED_BILLING_MODES: Record<PricingCallType, string[]> = {
 }
 
 /** 纯选择器:同模式内保持传入顺序(调用方已按 effective_at DESC 排序),无兼容模式回退第一行。 */
-export function selectPricingRowForCallType<T extends { billingMode: string | null }>(
+function selectPricingRowForCallType<T extends { billingMode: string | null }>(
   rows: T[],
   callType: PricingCallType,
 ): T | undefined {
@@ -1199,7 +1199,7 @@ export function modelToProviderCode(model: string): string {
 }
 
 /** BYOK 成本计算结果 */
-export interface ByokCostResult {
+interface ByokCostResult {
   /** 大厂上游原价(分,用户直接付给大厂,平台不碰) */
   upstreamCostCents: number
   /** 平台手续费(分,永久为 0) */
@@ -2218,7 +2218,7 @@ export async function rechargeByKey(
  */
 export const REFUND_MAX_ATTEMPTS = 3
 
-export interface RefundTaskResult {
+interface RefundTaskResult {
   refunded: boolean
   /** 退款金额(分);refunded=false 时为 0 */
   refundedCents: number
@@ -2446,7 +2446,7 @@ export interface PreDeduction {
  * F-35(2026-11-11):结算结果。ok=false 表示有界重试后仍未完成对账,
  * 调用方必须把它当失败处理(标记待对账 / 返回计费错误),不得静默当成功。
  */
-export interface SettlePreDeductionResult {
+interface SettlePreDeductionResult {
   ok: boolean
   /** 实际尝试次数(0 = delta 为 0,无需动账) */
   attempts: number
@@ -2454,7 +2454,7 @@ export interface SettlePreDeductionResult {
   reason?: string
 }
 
-export interface PreDeductInput {
+interface PreDeductInput {
   apiKeyId: string
   model: string
   userId?: string

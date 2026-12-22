@@ -19,7 +19,7 @@ import {
   type NewsResetProviderId,
 } from '../news/resets'
 
-export interface UseNewsResetsResult {
+interface UseNewsResetsResult {
   overview: NewsResetOverview
   detail: NewsResetProviderDetail
   isLoading: boolean

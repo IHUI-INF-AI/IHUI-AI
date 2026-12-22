@@ -52,7 +52,7 @@ export { assertNoSecretLeak }
  * - now:换桶计划时刻(当日快照核对用它)
  * - runningProcs:客户端进程清单(缺省 detectClientProcesses 真实探测)
  */
-export interface SwitchMainDeps {
+interface SwitchMainDeps {
   movePaths?: MovePaths
   now?: Date
   runningProcs?: string[]
@@ -316,7 +316,7 @@ export function rollbackAuth(plan: SwitchPlan): { ok: boolean; sha12?: string; e
   }
 }
 
-export interface LinkedSwapResult {
+interface LinkedSwapResult {
   /**
    * - swapped:auth 已切 + 会话已换桶(ops 已记)
    * - skipped-same-account:目标=当前同账号,无需换桶(auth 保留切换结果)
@@ -471,7 +471,7 @@ export function fmtTarget(t: SwitchTarget): string {
 }
 
 /** 去重展示的一行:代表快照 + 被折叠的同账号更旧快照份数 */
-export interface DedupedDisplayRow {
+interface DedupedDisplayRow {
   target: SwitchTarget
   /** 同账号(同 accountId)被折叠的更旧快照份数 */
   hiddenOlder: number
@@ -558,7 +558,7 @@ function sleepSync(ms: number): void {
  * 只读枚举:按映像名取**当前在跑的 PID**(`tasklist /FI`)。
  * 取不到一律给空数组 ⇒ 调用方据此拒绝动手,绝不回落成"按名扫全场"。
  */
-export function listPidsByImage(imageName: string): number[] {
+function listPidsByImage(imageName: string): number[] {
   try {
     const out = execFileSync(
       'tasklist',
@@ -605,7 +605,7 @@ function killPid(pid: number, force: boolean): void {
 }
 
 /** 客户端生命周期依赖面(测试全部注入,绝不真关/真开本机程序) */
-export interface ClientLifecycle {
+interface ClientLifecycle {
   probe?: () => string[]
   close?: (imageName: string) => void
   forceClose?: (imageName: string) => void
@@ -627,7 +627,7 @@ export interface ClientLifecycle {
   timeoutMs?: number
 }
 
-export interface CloseClientResult {
+interface CloseClientResult {
   /** 关闭前检测到的进程数(0 = 本来就没开) */
   runningBefore: number
   ok: boolean
@@ -750,7 +750,7 @@ function queryClientExeFromRegistry(): string | undefined {
   return undefined
 }
 
-export interface ResolvedClientExe {
+interface ResolvedClientExe {
   path?: string
   source: string
 }

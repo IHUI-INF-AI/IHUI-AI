@@ -8,7 +8,7 @@
  * 共享层 `masterStatusLabel` / `masterLastRunLabel` / `masterStageText` 只能出中文；
  * Web 做五语言时统一走这里，渲染处用 `useTranslations('masterRunLabels')`。
  */
-export const MASTER_STATUS_LABEL_KEYS: Record<string, string> = {
+const MASTER_STATUS_LABEL_KEYS: Record<string, string> = {
   queued: 'statusQueued',
   running: 'statusRunning',
   paused: 'statusPaused',
@@ -19,7 +19,7 @@ export const MASTER_STATUS_LABEL_KEYS: Record<string, string> = {
   timeout: 'statusTimeout',
 }
 
-export const MASTER_LAST_RUN_LABEL_KEYS: Record<string, string> = {
+const MASTER_LAST_RUN_LABEL_KEYS: Record<string, string> = {
   succeeded: 'lastSucceeded',
   failed: 'lastFailed',
   canceled: 'lastCanceled',

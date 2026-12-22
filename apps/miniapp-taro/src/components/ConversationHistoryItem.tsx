@@ -4,7 +4,7 @@
 
 import { View, Text, Image } from '@tarojs/components'
 
-export interface ConversationHistoryItemProps {
+interface ConversationHistoryItemProps {
   /** 行 id:服务端来源=chat_conversations 主键(UUID),本机快照来源=hist_* (不可置顶) */
   id: string
   title: string

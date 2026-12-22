@@ -22,8 +22,8 @@ export interface MasterPulseSource {
   loadPending: () => Promise<number>
 }
 
-export type MasterPulsePhase = 'loading' | 'ready' | 'partial' | 'error'
-export type MasterPulseMissing = 'runs' | 'pending' | null
+type MasterPulsePhase = 'loading' | 'ready' | 'partial' | 'error'
+type MasterPulseMissing = 'runs' | 'pending' | null
 
 export interface MasterPulseMeta {
   phase: MasterPulsePhase
@@ -32,7 +32,7 @@ export interface MasterPulseMeta {
   errorText: string | null
 }
 
-export interface MasterPulseState extends MasterPulseCounts, MasterPulseMeta {
+interface MasterPulseState extends MasterPulseCounts, MasterPulseMeta {
   /** 立刻重读一轮（状态行/今日总账刷新钮用；不等 30 秒轮询） */
   refresh: () => void
 }

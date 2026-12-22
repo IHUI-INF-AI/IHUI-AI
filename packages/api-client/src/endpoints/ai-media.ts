@@ -109,14 +109,14 @@ export function extractText(data: unknown): string {
 // ===================== 豆包语音 API（doubao voice）=====================
 
 /** 语音对话结果(后端 /audio/chat 只回文本;音频需另调 fetchTextToSpeechAudio 合成) */
-export interface VoiceChatResult {
+interface VoiceChatResult {
   reply: string
   audio?: string
   audioUrl?: string
 }
 
 /** 语音模型 */
-export interface VoiceModel {
+interface VoiceModel {
   id: string
   name: string
   desc: string

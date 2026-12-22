@@ -48,7 +48,7 @@ import { useI18n } from '../i18n'
 import { Button, CloseButton, ShareButton, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES, rnCssLight, rnSpacing, rnType } from '@ihui/design-tokens'
 /** 盒尺寸(dp)。RN 的 onLayout / onLoad 给的都是这个量纲,与平移量同一坐标系。 */
-export interface ImagePreviewBox {
+interface ImagePreviewBox {
   readonly width: number
   readonly height: number
 }
@@ -78,7 +78,7 @@ export function containedImageBox(natural: ImagePreviewBox, box: ImagePreviewBox
  */
 const HUD_COLOR = rnCssLight.white95
 
-export interface ImagePreviewModalProps {
+interface ImagePreviewModalProps {
   visible: boolean
   source: ImageSourcePropType | null
   onClose: () => void

@@ -18,7 +18,7 @@
 
 export type FunctionCatalogGroupId = 'edu' | 'work' | 'content' | 'trade' | 'account' | 'developer'
 
-export interface FunctionCatalogGroup {
+interface FunctionCatalogGroup {
   id: FunctionCatalogGroupId
   labelKey: string
 }

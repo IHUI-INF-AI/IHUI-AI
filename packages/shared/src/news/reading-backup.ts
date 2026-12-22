@@ -15,10 +15,10 @@ import {
   parseNewsSearchRecent,
 } from './search'
 
-export const NEWS_READING_BACKUP_APP = 'ihui-news'
-export const NEWS_READING_BACKUP_VERSION = 1
+const NEWS_READING_BACKUP_APP = 'ihui-news'
+const NEWS_READING_BACKUP_VERSION = 1
 export const NEWS_READING_BACKUP_MAX_BYTES = 1_000_000
-export const NEWS_READING_BACKUP_MAX_ITEMS = 5000
+const NEWS_READING_BACKUP_MAX_ITEMS = 5000
 
 export interface NewsReadingSnapshot {
   readIds: string[]
@@ -45,7 +45,7 @@ export interface NewsReadingMergeDelta {
   recentSearches: number
 }
 
-export type NewsReadingBackupParseResult =
+type NewsReadingBackupParseResult =
   | { ok: true; backup: NewsReadingBackup; summary: NewsReadingBackupSummary }
   | { ok: false; error: string }
 
@@ -105,7 +105,7 @@ export function serializeNewsReadingBackup(
   return JSON.stringify(buildNewsReadingBackup(snapshot, exportedAt), null, 2)
 }
 
-export function summarizeNewsReadingBackup(backup: NewsReadingBackup): NewsReadingBackupSummary {
+function summarizeNewsReadingBackup(backup: NewsReadingBackup): NewsReadingBackupSummary {
   return {
     readCount: backup.readIds.length,
     favoriteCount: backup.favoriteIds.length,

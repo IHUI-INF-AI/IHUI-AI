@@ -6,7 +6,7 @@
 import * as React from 'react'
 import type { useWallboardModel } from './use-wallboard-model'
 
-export type WallboardModel = ReturnType<typeof useWallboardModel>
+type WallboardModel = ReturnType<typeof useWallboardModel>
 
 const WallboardContext = React.createContext<WallboardModel | null>(null)
 

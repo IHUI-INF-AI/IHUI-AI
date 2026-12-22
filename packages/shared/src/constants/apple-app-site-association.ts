@@ -30,22 +30,22 @@ export const APPLE_AASA_CONTENT_TYPE = 'application/json; charset=utf-8'
 export const APPLE_AASA_CACHE_CONTROL =
   'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400'
 
-export interface AppleUniversalLinkComponent {
+interface AppleUniversalLinkComponent {
   '/': string
 }
 
-export interface AppleAppSiteAssociationDetail {
+interface AppleAppSiteAssociationDetail {
   appIDs: string[]
   components: AppleUniversalLinkComponent[]
 }
 
-export interface AppleAppSiteAssociation {
+interface AppleAppSiteAssociation {
   applinks: {
     details: AppleAppSiteAssociationDetail[]
   }
 }
 
-export interface AppleAppIdOptions {
+interface AppleAppIdOptions {
   teamId?: string | null
   bundleId?: string | null
 }
@@ -67,7 +67,7 @@ export function readAppleAppIdOptions(
  * 由 Team ID + Bundle ID 拼出 appID = "<TeamID>.<BundleID>"。
  * 未配置 Team ID ⇒ 回退占位符 TEAMID.*(与 web 侧既有行为逐字一致)。
  */
-export function resolveAppleAppId(options: AppleAppIdOptions = {}): string {
+function resolveAppleAppId(options: AppleAppIdOptions = {}): string {
   const teamId = (options.teamId ?? '').trim()
   const bundleId = (options.bundleId ?? DEFAULT_APPLE_APP_BUNDLE_ID).trim()
   return teamId ? `${teamId}.${bundleId}` : `${APPLE_AASA_PLACEHOLDER_TEAM_ID}.${bundleId}`
@@ -93,7 +93,7 @@ export function buildAppleAppSiteAssociation(appId: string): AppleAppSiteAssocia
 }
 
 /** 序列化(2 空格缩进,与 web 线上响应体逐字节一致)。 */
-export function serializeAppleAppSiteAssociation(document: AppleAppSiteAssociation): string {
+function serializeAppleAppSiteAssociation(document: AppleAppSiteAssociation): string {
   return JSON.stringify(document, null, 2)
 }
 

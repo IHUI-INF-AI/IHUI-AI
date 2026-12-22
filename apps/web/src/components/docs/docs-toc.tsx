@@ -12,7 +12,7 @@ export interface DocsTocItem {
   level?: number
 }
 
-export interface DocsTocProps {
+interface DocsTocProps {
   items: DocsTocItem[]
   heading?: string
   className?: string

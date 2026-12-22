@@ -61,15 +61,15 @@ export const BOTTOM_DETACH_PX = 120
 export const BOTTOM_REATTACH_PX = 70
 
 /** 未记账位移的判定容差:小于该值的 scrollTop 回退视为亚像素抖动,不算用户上滚。 */
-export const UNOBSERVED_SCROLL_EPSILON_PX = 2
+const UNOBSERVED_SCROLL_EPSILON_PX = 2
 
 /** 前插历史触发阈值的下限(旧实现是固定 60px,量级沿用,只做亚像素余量归整)。 */
 export const HISTORY_PREFETCH_MIN_TRIGGER_PX = 64
 /** 提前两个视口补页:网络与渲染应在用户抵达窗口边界前完成(旧值 60px 必然让用户先撞到边界)。 */
-export const HISTORY_PREFETCH_VIEWPORTS = 2
+const HISTORY_PREFETCH_VIEWPORTS = 2
 
 /** 贴底动作的类型。`'hold'` = 保持用户当前阅读位置,一律不动 scrollTop。 */
-export type ContentAnchorAction = 'stickToBottom' | 'hold'
+type ContentAnchorAction = 'stickToBottom' | 'hold'
 
 /** 距底的剩余可滚动距离(内容不足一屏时为 0,故取 max)。 */
 export function distanceToBottom(metrics: ScrollMetrics): number {
@@ -97,7 +97,7 @@ function regressedBelowObservation(metrics: ScrollMetrics, lastObservedScrollTop
   return metrics.scrollTop < lastObservedScrollTop - UNOBSERVED_SCROLL_EPSILON_PX
 }
 
-export interface ScrollAuthorityEvent {
+interface ScrollAuthorityEvent {
   readonly source: ScrollEventSource
   readonly metrics: ScrollMetrics
   /** 事件层提前记账到的用户方向意图;缺省按 `'unknown'` 处理。 */
@@ -106,7 +106,7 @@ export interface ScrollAuthorityEvent {
   readonly lastObservedScrollTop: number
 }
 
-export interface AuthorityReconciliation {
+interface AuthorityReconciliation {
   readonly authority: ScrollAuthority
   /**
    * 几何账目:**任何**来源的 scroll 事件都要更新它(包括不改 following 的那两类)。
@@ -274,14 +274,14 @@ export function keyboardScrollIntent(input: {
  *    就是这一型,而且它只在高度差 >50px 时才补偿 —— 前插不足 50px 永不补偿)。
  * ③ 算出非正 ⇒ 不是前插(上面的行是被删掉的),不动。
  */
-export type PrependHoldReason =
+type PrependHoldReason =
   | 'no-rows'
   | 'first-row-unchanged'
   | 'anchor-unmeasurable'
   | 'not-a-prepend'
   | 'non-finite'
 
-export type PrependScrollOutcome =
+type PrependScrollOutcome =
   | { readonly kind: 'adjust'; readonly delta: number }
   | { readonly kind: 'hold'; readonly reason: PrependHoldReason }
 

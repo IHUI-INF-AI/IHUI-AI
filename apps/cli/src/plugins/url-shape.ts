@@ -38,7 +38,7 @@
 export type GitUrlKind = 'https' | 'loopbackHttp' | 'sshUrl' | 'scpLike';
 
 /** url 维度的稳定拒绝码 */
-export type GitUrlRejectReason =
+type GitUrlRejectReason =
   | 'urlNotString'
   | 'urlEmpty'
   | 'urlLeadingDash'
@@ -50,10 +50,10 @@ export type GitUrlRejectReason =
   | 'urlMalformed';
 
 /** ref 维度的稳定拒绝码 */
-export type GitRefRejectReason = 'refNotString' | 'refLeadingDash' | 'refControlChar';
+type GitRefRejectReason = 'refNotString' | 'refLeadingDash' | 'refControlChar';
 
 /** sha 维度的稳定拒绝码 */
-export type GitShaRejectReason = 'shaNotString' | 'shaMalformed';
+type GitShaRejectReason = 'shaNotString' | 'shaMalformed';
 
 export type GitUrlVerdict =
   | { ok: true; kind: GitUrlKind; host: string }
@@ -68,7 +68,7 @@ export type GitShaVerdict =
   | { ok: false; reasonCode: GitShaRejectReason; detail: string };
 
 /** 任何 git 入参维度的拒绝码合集(供错误对象携带) */
-export type GitInputRejectReason = GitUrlRejectReason | GitRefRejectReason | GitShaRejectReason;
+type GitInputRejectReason = GitUrlRejectReason | GitRefRejectReason | GitShaRejectReason;
 
 /** 允许按结构解析放行的 scheme(URL 协议名,不含冒号) */
 const ALLOWED_URL_SCHEMES: ReadonlyMap<string, 'https' | 'loopbackHttp' | 'sshUrl'> = new Map([

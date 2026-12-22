@@ -33,7 +33,7 @@ export interface PublicFreeTokenOffer {
   verifiedAt: string | null
 }
 
-export interface PublicFreeTokensPayload {
+interface PublicFreeTokensPayload {
   type: 'free-tokens'
   generatedAt: string
   webUrl: string

@@ -27,7 +27,7 @@ import { aiTaskStatusLabel } from '@/lib/ai-task-status-label'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
-export const GENERATION_TEXTAREA_CLS =
+const GENERATION_TEXTAREA_CLS =
   'flex w-full rounded-md border border-line-container bg-transparent px-3 py-2 text-sm shadow-elevation-sm placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus'
 
 /** AI 生成表单统一卡片外壳:标题 + 说明 + 4 间距内容区。 */
@@ -103,7 +103,7 @@ export function AiImageUrlField({
   )
 }
 
-export type AiSelectOption = string | { value: string; label: ReactNode }
+type AiSelectOption = string | { value: string; label: ReactNode }
 
 /** AI 生成表单共用的下拉选择字段。 */
 export function AiSelectField({

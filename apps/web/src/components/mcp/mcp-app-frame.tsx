@@ -15,7 +15,7 @@ import {
   rpcResult,
 } from '@/lib/mcp-app-bridge'
 
-export interface McpAppFrameProps {
+interface McpAppFrameProps {
   /** 资源所属的外部 MCP Server;缺省 ⇒ 只能渲染本地传入的 html,不能代理调用。 */
   server?: string
   uri: string

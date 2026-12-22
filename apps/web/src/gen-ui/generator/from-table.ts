@@ -24,7 +24,7 @@ import type { CapabilityDef } from '../spec/capabilities'
 import { isBooleanType as isBoolType, isNumericType as isNumberType } from './data-type'
 import { parseStaticDefault, type StaticDefault } from './defaults'
 
-export interface TableColumnMeta {
+interface TableColumnMeta {
   name: string
   /** information_schema.columns.data_type，如 'character varying' / 'timestamp with time zone' */
   dataType: string

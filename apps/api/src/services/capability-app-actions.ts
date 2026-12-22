@@ -30,11 +30,11 @@ import { countUnread, findNotificationsByUser } from '../db/notification-queries
 import { getDailyCreditsUsage } from './credits-usage-service.js'
 
 /** 已强转好的参数(数值 / 布尔已不是字符串) */
-export interface ResolvedCallArgs {
+interface ResolvedCallArgs {
   [key: string]: string | number | boolean | undefined
 }
 
-export interface CapabilityAppCallHandler {
+interface CapabilityAppCallHandler {
   /** 只读标记:本表禁止出现写操作;service 层不提供任何写能力入口 */
   readOnly: true
   run(userId: string, args: ResolvedCallArgs): Promise<CapabilityJsonValue>
@@ -139,12 +139,12 @@ export const CAPABILITY_APP_ACTION_HANDLERS: Record<
   },
 }
 
-export type CapabilityAppInvokeFailure =
+type CapabilityAppInvokeFailure =
   | { code: 'unknown_call'; message: string }
   | { code: 'undeclared_call'; message: string }
   | { code: 'invalid_args'; message: string }
 
-export type CapabilityAppInvokeOutcome =
+type CapabilityAppInvokeOutcome =
   | { ok: true; result: CapabilityJsonValue; elapsedMs: number }
   | { ok: false; failure: CapabilityAppInvokeFailure }
 

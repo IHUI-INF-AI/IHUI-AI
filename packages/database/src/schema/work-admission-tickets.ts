@@ -19,7 +19,7 @@
 
 import { bigint, index, pgTable, smallint, text } from 'drizzle-orm/pg-core'
 
-export const workAdmissionTickets = pgTable(
+const workAdmissionTickets = pgTable(
   'work_admission_tickets',
   {
     /** 工单号。super-agent 的 ticketId 就是它(Python 侧主键,text)。 */

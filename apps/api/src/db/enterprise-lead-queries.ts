@@ -11,7 +11,7 @@ import {
 } from '@ihui/database'
 
 /** 企业版询价线索。企业版卖的是人不是自助结账，留资即入队等销售跟进。 */
-export interface CreateEnterpriseLeadInput {
+interface CreateEnterpriseLeadInput {
   companyName: string
   contactName: string
   contactWay: string

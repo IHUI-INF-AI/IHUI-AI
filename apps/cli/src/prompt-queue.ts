@@ -35,7 +35,7 @@ import * as os from 'node:os';
 import { applyQueueEdit, reorderQueue } from '@ihui/shared/chat/queue-interactions';
 
 /** 队列项状态 */
-export type PromptQueueItemStatus = 'pending' | 'running' | 'completed' | 'cancelled';
+type PromptQueueItemStatus = 'pending' | 'running' | 'completed' | 'cancelled';
 
 /**
  * 队列条目的类型轴(G-815994):按上游 command-queue 的两组切,**不抄它的 priority 三档**
@@ -62,7 +62,7 @@ const PROMPT_QUEUE_NOTIFICATION_KINDS = [
   'control-only-turn',
 ] as const;
 
-export type PromptQueueNotificationKind = (typeof PROMPT_QUEUE_NOTIFICATION_KINDS)[number];
+type PromptQueueNotificationKind = (typeof PROMPT_QUEUE_NOTIFICATION_KINDS)[number];
 
 export function isNotificationKind(kind: PromptQueueKind): kind is PromptQueueNotificationKind {
   return (PROMPT_QUEUE_NOTIFICATION_KINDS as readonly string[]).includes(kind);
@@ -115,7 +115,7 @@ interface PersistFile {
 }
 
 /** 默认持久化路径:~/.ihui/state/prompt-queue.json */
-export function getDefaultPersistPath(): string {
+function getDefaultPersistPath(): string {
   return path.join(os.homedir(), '.ihui', 'state', 'prompt-queue.json');
 }
 

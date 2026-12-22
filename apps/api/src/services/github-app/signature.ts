@@ -35,10 +35,10 @@ export const WEBHOOK_SECRET_ENV_KEYS = [
 /** GitHub 的签名头形态固定为 `sha256=<64 位十六进制>` */
 const SIGNATURE_PATTERN = /^sha256=([0-9a-f]{64})$/i
 
-export type SignatureRejection =
+type SignatureRejection =
   'secret_not_configured' | 'missing_signature' | 'malformed_signature' | 'mismatch'
 
-export type SignatureVerification = { ok: true } | { ok: false; reason: SignatureRejection }
+type SignatureVerification = { ok: true } | { ok: false; reason: SignatureRejection }
 
 /**
  * 读取 webhook secret。

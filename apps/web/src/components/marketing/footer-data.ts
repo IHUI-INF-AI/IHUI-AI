@@ -236,8 +236,8 @@ export const DATABASES: readonly Icon[] = [
 // - TELEGRAM_GROUP_URL: 官方公开飞机群 https://t.me/aizhs_ai（2026-12-21 创建，群用户名 @aizhs_ai）
 //   填入后页脚主按钮与推广图标自动直接进群；为空时回落到已核实的官方机器人 @aizhs_ai_bot，绝不伪造群链接。
 // - TELEGRAM_OFFICIAL_BOT_URL: 仓库 .env 已配置的官方机器人用户名（TELEGRAM_BOT_USERNAME=aizhs_ai_bot）。
-export const TELEGRAM_OFFICIAL_BOT_URL = 'https://t.me/aizhs_ai_bot'
-export const TELEGRAM_GROUP_URL = 'https://t.me/aizhs_ai'
+const TELEGRAM_OFFICIAL_BOT_URL = 'https://t.me/aizhs_ai_bot'
+const TELEGRAM_GROUP_URL = 'https://t.me/aizhs_ai'
 export const TELEGRAM_COMMUNITY_URL = TELEGRAM_GROUP_URL || TELEGRAM_OFFICIAL_BOT_URL
 
 // 官方推广平台（16 个；2026-12-21 全部补齐可点击入口）：

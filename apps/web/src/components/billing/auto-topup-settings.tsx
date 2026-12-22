@@ -42,11 +42,11 @@ import {
 } from '@ihui/shared/chat/auto-topup'
 
 /** 组件 → 宿主动作(数据面请求 + 首充失败两条出路) */
-export type AutoTopupUiAction =
+type AutoTopupUiAction =
   | Extract<AutoTopupActionName, 'requestEnable' | 'requestDisable' | 'requestSave'>
   | AutoTopupRecoveryAction
 
-export interface AutoTopupSettingsProps {
+interface AutoTopupSettingsProps {
   /** 当前已提交设置(调用方持有;本卡不 fetch) */
   settings?: { enabled: boolean; targetCredits: string; thresholdCredits: string }
   /** 目标余额上限(额度数),校验 maximum 用 */

@@ -15,10 +15,10 @@
 import React from 'react'
 import { fetchAiServiceJson } from '@/lib/api'
 
-export type CommandHookConfigStatus =
+type CommandHookConfigStatus =
   'not-configured' | 'empty' | 'invalid' | 'untrusted' | 'trusted'
 
-export interface CommandHookSpecView {
+interface CommandHookSpecView {
   name: string
   event: string
   matcher: string
@@ -27,7 +27,7 @@ export interface CommandHookSpecView {
   argCount: number
 }
 
-export interface CommandHooksConfig {
+interface CommandHooksConfig {
   configured: boolean
   status: CommandHookConfigStatus
   error: string | null

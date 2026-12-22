@@ -219,7 +219,7 @@ function saveSettings(settings: Settings): void {
 // === 渲染 ===
 
 /** /config list 渲染(白名单字段 + 当前值 + 描述) */
-export function renderConfigList(): string {
+function renderConfigList(): string {
   const settings = loadSettings();
   const lines: string[] = [];
   lines.push(chalk.cyan(`\n╭─ 配置 · ${CONFIG_FIELDS.length} 项可修改`));

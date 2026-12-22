@@ -31,12 +31,12 @@ import type { Settings } from '../commands/settings.js';
 /** Ollama 默认端点(OpenAI 兼容层挂在 /v1 下) */
 export const OLLAMA_DEFAULT_BASE_URL = 'http://localhost:11434/v1';
 /** Ollama 原生 API 根(模型列表探测用 GET /api/tags) */
-export const OLLAMA_NATIVE_ROOT = 'http://localhost:11434';
+const OLLAMA_NATIVE_ROOT = 'http://localhost:11434';
 
-export type LocalProviderKind = 'ollama' | 'openai-compatible';
+type LocalProviderKind = 'ollama' | 'openai-compatible';
 
 /** provider 解析结果 */
-export interface ResolvedProvider {
+interface ResolvedProvider {
   /** undefined = 沿用远端后端(apiUrl);'ollama'/'openai-compatible' = 本地直连 */
   kind?: LocalProviderKind;
   /** OpenAI 兼容 chat/completions 完整 URL(kind 存在时有效) */
@@ -174,7 +174,7 @@ export interface OpenAiToolArgsDelta {
   argsComplete: boolean;
 }
 
-export interface OpenAiStreamResult {
+interface OpenAiStreamResult {
   /** 聚合后的完整文本 */
   text: string;
   /** 聚合后的 tool_calls(arguments 已 JSON.parse,失败保留原始字符串于 error 路径) */

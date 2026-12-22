@@ -819,7 +819,7 @@ export interface StatusChip {
 
 /** AI 需求广场 Screen Props */
 /** 端侧分类筛选项的最小面(端内 CategoryItem 的可选扩展字段不属于契约) */
-export interface PlazaFilterItem {
+interface PlazaFilterItem {
   id: string
   label: string
 }

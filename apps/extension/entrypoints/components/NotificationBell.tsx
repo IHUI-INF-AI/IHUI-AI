@@ -12,7 +12,7 @@ import { sendMessage } from '../../lib/message-router'
 import { getToken } from '../../lib/token'
 import { useNotificationStateSync } from '../../lib/use-notification-state-sync'
 
-export interface NotificationBellProps {
+interface NotificationBellProps {
   initialCount?: number
   onOpen?: () => void
 }

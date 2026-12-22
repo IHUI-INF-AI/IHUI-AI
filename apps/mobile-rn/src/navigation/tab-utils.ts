@@ -92,7 +92,7 @@ export function navigateDrawerTab(nav: NavigateLike, tab: DrawerTab): void {
  * `packages/shared/src/navigation/primary-nav.ts`(`ai/community/company/news/me`)
  * 语义一一对应;这里只做语义翻译,不改任一端对外契约。
  */
-export const TAB_BAR_TO_RN_SCREEN: Record<TabBarKey, MainTabKey> = {
+const TAB_BAR_TO_RN_SCREEN: Record<TabBarKey, MainTabKey> = {
   aiShop: 'AiMain',
   home: 'HomeMain',
   company: 'CompanyMain',

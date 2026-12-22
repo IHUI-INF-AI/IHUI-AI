@@ -51,7 +51,7 @@ export interface WriteBaseline {
 }
 
 /** 冲突的具体形态 —— 写进错误文案,让模型知道下一步该做什么。 */
-export type WriteConflictKind = 'modified' | 'created' | 'deleted'
+type WriteConflictKind = 'modified' | 'created' | 'deleted'
 
 export class WriteConflictError extends Error {
   readonly code = 'write_conflict'
@@ -218,7 +218,7 @@ function removeQuietly(p: string): void {
 }
 
 /** 原子整文件替换的注入面(生产不传,测试用它证 rename 失败分支)。 */
-export interface AtomicWriteOptions {
+interface AtomicWriteOptions {
   /** rename 退避表(毫秒);默认 RENAME_BACKOFF_MS,测试可传 [] 关掉重试 */
   readonly backoffMs?: readonly number[]
   /** 退避睡眠;默认 sleepSync(测试可替换成空实现,避免真等) */

@@ -25,7 +25,7 @@ import { createContract } from './hr-lifecycle.js'
  * 招聘:岗位 / 候选人 / 面试 / 录用入职
  * ------------------------------------------------------------------ */
 
-export interface OpeningInput {
+interface OpeningInput {
   code?: string | null
   title: string
   departmentId: string
@@ -111,7 +111,7 @@ export async function setOpeningStatus(id: string, status: 'draft' | 'open' | 'p
   return updated
 }
 
-export interface CandidateInput {
+interface CandidateInput {
   openingId: string
   name: string
   phone?: string | null
@@ -298,7 +298,7 @@ export async function listInterviews(params: { candidateId?: string; pending?: b
     .limit(300)
 }
 
-export interface HireInput {
+interface HireInput {
   employeeNo: string
   departmentId: string
   position?: string | null

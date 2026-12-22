@@ -37,11 +37,11 @@ import { MODEL_CONTENT_SANDBOX } from '@ihui/ui-react'
 export const PLUGIN_VIEW_SANDBOX = MODEL_CONTENT_SANDBOX
 
 /** 插件视图与宿主通信的消息通道字面量(两侧契约,改须同批)。 */
-export const PLUGIN_VIEW_MSG = 'ihui-plugin-view' as const
+const PLUGIN_VIEW_MSG = 'ihui-plugin-view' as const
 
 /** 允许插件视图使用的消息 kind(白名单,超出拒绝)。 */
-export const PLUGIN_VIEW_KINDS = ['ready', 'resize', 'navigate', 'error'] as const
-export type PluginViewKind = (typeof PLUGIN_VIEW_KINDS)[number]
+const PLUGIN_VIEW_KINDS = ['ready', 'resize', 'navigate', 'error'] as const
+type PluginViewKind = (typeof PLUGIN_VIEW_KINDS)[number]
 
 export interface PluginViewManifest {
   /** 插件 id(稳定标识)。 */
@@ -55,7 +55,7 @@ export interface PluginViewManifest {
   capabilities?: string[]
 }
 
-export interface PluginViewValidation {
+interface PluginViewValidation {
   ok: boolean
   problems: string[]
   manifest?: PluginViewManifest
@@ -117,7 +117,7 @@ export function validatePluginViewManifest(raw: unknown): PluginViewValidation {
   return { ok: true, problems: [], manifest }
 }
 
-export interface PluginViewMessage {
+interface PluginViewMessage {
   type: typeof PLUGIN_VIEW_MSG
   pluginId: string
   kind: PluginViewKind

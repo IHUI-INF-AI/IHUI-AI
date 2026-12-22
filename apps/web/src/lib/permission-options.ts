@@ -14,7 +14,7 @@
  *   full access 选项固定插在 1.5 槽位(allowAlways 与 rejectOnce 之间),同序保原 index。
  */
 
-export type PermissionOptionDisplayKind =
+type PermissionOptionDisplayKind =
   | 'allowOnce'
   | 'allowAlways'
   | 'rejectOnce'

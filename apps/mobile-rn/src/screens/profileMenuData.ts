@@ -80,7 +80,7 @@ type ProfileRoute = keyof RootStackParamList
 type RootRoute = keyof RootStackParamList
 
 /** 特殊菜单 key:M4 WebView 承载入口(非路由名,onNavigate 内单独处理) */
-export type MenuSpecialKey = 'CompanyHub' | 'AiMain'
+type MenuSpecialKey = 'CompanyHub' | 'AiMain'
 
 export type MenuItem =
   | {

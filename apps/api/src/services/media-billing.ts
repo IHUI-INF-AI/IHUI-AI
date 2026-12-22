@@ -40,7 +40,7 @@ export type { MediaCategory }
 export { requiredBillingMode }
 
 /** 积分流水 source 标识；幂等查重与对账都按它定位。 */
-export const MEDIA_BILLING_SOURCE = 'ai_media'
+const MEDIA_BILLING_SOURCE = 'ai_media'
 
 /** 媒体任务(尤其视频)排队+生成可能超过 15 分钟;冻结期放宽到 60 分钟。 */
 const MEDIA_HOLD_TTL_MS = 60 * 60 * 1000
@@ -82,7 +82,7 @@ export async function releaseMediaPointsHold(request: FastifyRequest): Promise<v
  * - `ai_pricing` 有匹配的 `per_image` / `per_video` / `per_call` 行 ⇒ 按分价报价；
  * - 没有匹配行、模式不匹配、单价 <= 0 ⇒ 返回 null（不可售）。
  */
-export async function resolveMediaPointsQuote(
+async function resolveMediaPointsQuote(
   modelId: string,
   category: MediaCategory,
   units = 1,

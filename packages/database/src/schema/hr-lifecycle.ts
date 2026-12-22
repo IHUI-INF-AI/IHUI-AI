@@ -35,7 +35,7 @@ export const HR_CONTRACT_TYPES = ['fixed', 'indefinite', 'internship', 'parttime
 export type HrContractType = (typeof HR_CONTRACT_TYPES)[number]
 
 /** 合同状态:draft(待签) / signed(生效) / expiring(即将到期,派生态不落库) / expired / terminated(解除) / renewed(已续签) */
-export const HR_CONTRACT_STATUS = ['draft', 'signed', 'expired', 'terminated', 'renewed'] as const
+const HR_CONTRACT_STATUS = ['draft', 'signed', 'expired', 'terminated', 'renewed'] as const
 export type HrContractStatus = (typeof HR_CONTRACT_STATUS)[number]
 
 /**
@@ -89,7 +89,7 @@ export const hrContract = pgTable(
 )
 
 /** 转正评估结果:pass(通过) / extend(延长试用) / fail(不予转正) */
-export const HR_PROBATION_RESULTS = ['pass', 'extend', 'fail'] as const
+const HR_PROBATION_RESULTS = ['pass', 'extend', 'fail'] as const
 export type HrProbationResult = (typeof HR_PROBATION_RESULTS)[number]
 
 /**
@@ -124,7 +124,7 @@ export const hrProbationReview = pgTable(
 )
 
 /** 离职原因:voluntary(主动) / contract_end(合同到期) / dismissal(辞退) / mutual(协商一致) / retire(退休) / other */
-export const HR_RESIGN_REASONS = [
+const HR_RESIGN_REASONS = [
   'voluntary',
   'contract_end',
   'dismissal',
@@ -135,7 +135,7 @@ export const HR_RESIGN_REASONS = [
 export type HrResignReason = (typeof HR_RESIGN_REASONS)[number]
 
 /** 离职状态:applied(申请) / approved(已批) / settled(已办结) / cancelled(撤销) */
-export const HR_RESIGN_STATUS = ['applied', 'approved', 'settled', 'cancelled'] as const
+const HR_RESIGN_STATUS = ['applied', 'approved', 'settled', 'cancelled'] as const
 export type HrResignStatus = (typeof HR_RESIGN_STATUS)[number]
 
 /**
@@ -180,7 +180,7 @@ export const hrResignation = pgTable(
 )
 
 /** 招聘岗位状态:draft / open(在招) / paused(暂停) / closed(关闭) */
-export const HR_OPENING_STATUS = ['draft', 'open', 'paused', 'closed'] as const
+const HR_OPENING_STATUS = ['draft', 'open', 'paused', 'closed'] as const
 export type HrOpeningStatus = (typeof HR_OPENING_STATUS)[number]
 
 /**
@@ -221,7 +221,7 @@ export const hrJobOpening = pgTable(
 )
 
 /** 候选人阶段:applied(已投递) / screening(筛选中) / interview(面试中) / offer(已发 offer) / hired(已入职) / rejected(淘汰) / withdrawn(放弃) */
-export const HR_CANDIDATE_STAGES = [
+const HR_CANDIDATE_STAGES = [
   'applied',
   'screening',
   'interview',
@@ -270,7 +270,7 @@ export const hrCandidate = pgTable(
 )
 
 /** 面试轮次结果:pending / pass / fail */
-export const HR_INTERVIEW_RESULTS = ['pending', 'pass', 'fail'] as const
+const HR_INTERVIEW_RESULTS = ['pending', 'pass', 'fail'] as const
 export type HrInterviewResult = (typeof HR_INTERVIEW_RESULTS)[number]
 
 /** 面试方式:onsite(现场) / phone(电话) / video(视频) */

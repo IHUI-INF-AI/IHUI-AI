@@ -17,7 +17,7 @@ import { startStopwatch } from '../../utils/elapsed-ms.js'
 
 /** 转义字符串中的正则元字符,防止用户输入注入 ReDoS(2026-08-02 安全加固) */
 
-export interface BrowserPage {
+interface BrowserPage {
   id: string
   url: string
   title?: string
@@ -25,7 +25,7 @@ export interface BrowserPage {
   statusCode?: number
 }
 
-export interface FormFillOptions {
+interface FormFillOptions {
   url: string
   fields: Record<string, string>
   submitSelector?: string
@@ -33,14 +33,14 @@ export interface FormFillOptions {
   timeout?: number
 }
 
-export interface ScrapeOptions {
+interface ScrapeOptions {
   url: string
   selector?: string
   extract?: Array<{ name: string; selector: string; attribute?: string }>
   headers?: Record<string, string>
 }
 
-export interface ScrapeResult {
+interface ScrapeResult {
   url: string
   statusCode: number
   title?: string

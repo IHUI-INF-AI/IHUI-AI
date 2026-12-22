@@ -34,7 +34,7 @@
  */
 
 /** 一帧会话更新的身份声明。 */
-export interface MessageFrame {
+interface MessageFrame {
   readonly sessionId: string
   readonly messageId: string
   /** 归一后的更新类型(见 `normalizeUpdateType`)。 */

@@ -276,9 +276,9 @@ export type SSEEventWithMeta<T extends Record<string, unknown>> = T & SSEEventMe
  * 的 `DENIAL_REASONS` 同集合(值表**只有一份语义**:后端产出的就是这三个词)。
  * 用 `as const` 数组派生联合,不用裸 `string` 兜底(AGENTS §3 类型零债)。
  */
-export const TOOL_APPROVAL_DENIAL_REASONS = ['not_allowed', 'not_allowed_local', 'denied'] as const
+const TOOL_APPROVAL_DENIAL_REASONS = ['not_allowed', 'not_allowed_local', 'denied'] as const
 
-export type ToolApprovalDenialReason = (typeof TOOL_APPROVAL_DENIAL_REASONS)[number]
+type ToolApprovalDenialReason = (typeof TOOL_APPROVAL_DENIAL_REASONS)[number]
 
 /**
  * 批次 2(2026-11-06):审批原因码封闭集。与生产侧
@@ -362,7 +362,7 @@ export type ToolApprovalNetworkTargetWire = {
  * 先例:D174 traceId 两侧同表)。刻意不进下方判别成员的必填清单 ——
  * 正常下发的审批帧没有这一格,只有重放帧带。
  */
-export const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
+const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
 
 /**
  * D-07(2026-10-26):断线失效审批**端上可见**标记键(值恒 true)。失效条目不再重发
@@ -372,7 +372,7 @@ export const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
  * (两侧同值由 apps/ai-service/tests/test_d07_approval_expired_visibility.py 现读钉)。
  * 与 replay 同理**不进必填清单** —— 只出现在失效留痕帧上。
  */
-export const SSE_APPROVAL_EXPIRED_PAYLOAD_KEY = 'expired'
+const SSE_APPROVAL_EXPIRED_PAYLOAD_KEY = 'expired'
 
 /**
  * D-07:失效原因值键。取值封闭集与 Python 侧
@@ -1298,7 +1298,7 @@ export const SSE_ALERT_EVENTS = {
 } as const
 
 /** 告警三档事件名联合。 */
-export type SSEAlertEventName = (typeof SSE_ALERT_EVENTS)[keyof typeof SSE_ALERT_EVENTS]
+type SSEAlertEventName = (typeof SSE_ALERT_EVENTS)[keyof typeof SSE_ALERT_EVENTS]
 
 /** 告警三档事件名数组(去重派生,用于契约对账/测试)。 */
 export const SSE_ALERT_EVENT_NAMES: readonly SSEAlertEventName[] = Object.values(SSE_ALERT_EVENTS)
@@ -1402,15 +1402,15 @@ export const SSE_FAILURE_KINDS = [
   'aborted',
 ] as const
 
-export type SseFailureKind = (typeof SSE_FAILURE_KINDS)[number]
+type SseFailureKind = (typeof SSE_FAILURE_KINDS)[number]
 
 /** 失败处置的有限枚举(字段级结论,消费方据此分流,不再读文案猜)。 */
-export const SSE_FAILURE_DISPOSITIONS = ['retry-same-path', 'switch-path', 'terminal'] as const
+const SSE_FAILURE_DISPOSITIONS = ['retry-same-path', 'switch-path', 'terminal'] as const
 
-export type SseFailureDisposition = (typeof SSE_FAILURE_DISPOSITIONS)[number]
+type SseFailureDisposition = (typeof SSE_FAILURE_DISPOSITIONS)[number]
 
 /** 失败判据的产出形状(消费方拿到的就是这份字段级结论)。 */
-export interface SseFailureDispositionResult {
+interface SseFailureDispositionResult {
   failureKind: SseFailureKind
   disposition: SseFailureDisposition
   /**
@@ -1424,9 +1424,9 @@ export interface SseFailureDispositionResult {
 }
 
 /** retry-same-path 档的最大重试次数(与 retry_scheduled 帧的 maxRetries 同口径)。 */
-export const SSE_FAILURE_RETRY_MAX_ATTEMPTS = 3
+const SSE_FAILURE_RETRY_MAX_ATTEMPTS = 3
 /** retry-same-path 档无 retry-after 提示时的退避基数(ms)。 */
-export const SSE_FAILURE_RETRY_BASE_MS = 1000
+const SSE_FAILURE_RETRY_BASE_MS = 1000
 
 /**
  * 把一个失败 kind 解析成字段级处置结论(纯函数,唯一出口)。

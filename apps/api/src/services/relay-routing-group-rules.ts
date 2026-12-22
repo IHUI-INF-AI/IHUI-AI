@@ -21,7 +21,7 @@ import { estimateTextTokens } from '../utils/token-estimate.js'
 export const ROUTING_GROUP_STAYS = ['auto', 'session', 'turn', 'off', 'strict'] as const
 export type RoutingGroupStays = (typeof ROUTING_GROUP_STAYS)[number]
 
-export function isValidRoutingGroupStays(raw: unknown): raw is RoutingGroupStays {
+function isValidRoutingGroupStays(raw: unknown): raw is RoutingGroupStays {
   return typeof raw === 'string' && (ROUTING_GROUP_STAYS as readonly string[]).includes(raw)
 }
 
@@ -163,7 +163,7 @@ export interface RoutingRequestFacts {
   now: Date
 }
 
-export interface AnalyzeRoutingRequestOptions {
+interface AnalyzeRoutingRequestOptions {
   agent?: string
   reasoningEffort?: string | number
   isSubagent?: boolean
@@ -176,7 +176,7 @@ export interface AnalyzeRoutingRequestOptions {
 const SYSTEM_REMINDER_RE = /<system-reminder>[\s\S]*?<\/system-reminder>/gi
 
 /** 把推理强度（字符串或数字）归一成档位；'off' 返回 'none'，识别不了返回 ''。 */
-export function normalizeEffort(raw: string | number | null | undefined): string {
+function normalizeEffort(raw: string | number | null | undefined): string {
   if (raw === null || raw === undefined) return ''
   if (typeof raw === 'number' && Number.isFinite(raw)) {
     const n = Math.trunc(raw)
@@ -482,7 +482,7 @@ function isInsideFolder(cwd: string, folder: string): boolean {
 }
 
 /** 事实里的工作目录是否落在规则列出的文件夹之一（或其子文件夹）。 */
-export function folderListMatches(
+function folderListMatches(
   ruleFolders: string[],
   cwds: string[],
   env: Record<string, string | undefined> = process.env,
@@ -545,7 +545,7 @@ function agentMatches(agents: string[], agent: string | undefined): boolean {
 /**
  * 规则的基础条件是否全部成立（不含 intent —— 意图由分类器判定；pause 型规则只按时段/星期/Agent/目录）。
  */
-export function ruleBaseMatches(
+function ruleBaseMatches(
   rule: RoutingGroupRule,
   facts: RoutingRequestFacts,
   env: Record<string, string | undefined> = process.env,
@@ -629,7 +629,7 @@ export function collectPausedModels(
 
 // ── 意图判断提示词与回答解析 ──
 
-export const DEFAULT_CLASSIFIER_SYSTEM_PROMPT = [
+const DEFAULT_CLASSIFIER_SYSTEM_PROMPT = [
   "You sort a user's message, sent to an AI assistant, into one of several kinds.",
   "Given numbered kinds and the user's message, answer with the number of the kind that fits the message best.",
   'The kinds may be topics, or levels such as how hard or how big a request is; when they are levels, every message has one, a greeting or a question about the assistant included.',
@@ -639,13 +639,13 @@ export const DEFAULT_CLASSIFIER_SYSTEM_PROMPT = [
 const CLASSIFIER_OVERRIDE_SUFFIX =
   "The user's message comes with numbered kinds. Answer with the number of the kind the message is by the instructions above, or 0 when it is none of them. Answer with the number only."
 
-export interface ClassifierPrompt {
+interface ClassifierPrompt {
   system: string
   user: string
 }
 
 /** 截短用户消息：超过 4000 字取前 3000 + … + 后 1000（与 Magpie 同口径）。 */
-export function truncateClassifierMessage(text: string): string {
+function truncateClassifierMessage(text: string): string {
   const t = String(text ?? '').trim()
   if (t.length <= 4000) return t
   return `${t.slice(0, 3000)}…${t.slice(-1000)}`

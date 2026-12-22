@@ -25,7 +25,7 @@ import { buildWorkspaceKey as buildNavWorkspaceKey } from './workspace-key'
 
 export { buildNavWorkspaceKey }
 
-export interface SessionNavEntry {
+interface SessionNavEntry {
   kind: 'session'
   workspacePath: string
   workspaceIdentity?: string
@@ -33,13 +33,13 @@ export interface SessionNavEntry {
 }
 
 /** 运行记录条目(工作区级主视图,不属于会话生命周期)。 */
-export interface RunsNavEntry {
+interface RunsNavEntry {
   kind: 'runs'
   workspacePath: string
   workspaceIdentity?: string
 }
 
-export type NavEntry = SessionNavEntry | RunsNavEntry
+type NavEntry = SessionNavEntry | RunsNavEntry
 
 export interface NavHistory {
   entries: NavEntry[]
@@ -51,7 +51,7 @@ export interface NavHistory {
 export const NAV_HISTORY_MAX_ENTRIES = 50
 
 /** 会话 meta 表的最小查询面:实体键 → 行存在性。 */
-export type NavSessionMetaTable = Record<string, { sessionId: string }>
+type NavSessionMetaTable = Record<string, { sessionId: string }>
 
 export function createNavHistory(): NavHistory {
   return { entries: [], cursor: -1 }

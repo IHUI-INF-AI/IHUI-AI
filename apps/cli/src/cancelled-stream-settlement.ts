@@ -25,7 +25,7 @@
 export const CANCELLED_STREAM_TERMINAL = 'cancelled' as const;
 
 /** 一次取消结算的最小事实集 */
-export interface CancelledStreamSettlement {
+interface CancelledStreamSettlement {
   /** 恒为 'cancelled':这不是 end_turn,也不是 error,是显式的已取消终态 */
   terminal: typeof CANCELLED_STREAM_TERMINAL;
   /**

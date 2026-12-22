@@ -30,7 +30,7 @@ import type { HookRunStats } from '@/hooks/hook-run-stats'
  * 这里把这两格显式收进类型,显示层由 `HookReadout` 负责标注;`linesRead` 不许
  * 冒充 `total`(截断时前者只是读到的份数)。
  */
-export type HookAuditStats = HookRunStats & {
+type HookAuditStats = HookRunStats & {
   /** 台账总行数超过读取上限 ⇒ 计数只覆盖尾部 */
   truncated: boolean
   /** 本次实际读到的台账行数(未截断时等于台账行数) */

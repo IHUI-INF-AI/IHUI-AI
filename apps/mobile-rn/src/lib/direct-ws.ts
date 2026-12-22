@@ -41,7 +41,7 @@ export function rewriteWsUrlToDirect(
   return rewriteUrlToDirect(url, toWebSocketBase(primaryBase), toWebSocketBase(directApiBase))
 }
 
-export interface DirectWebSocketOptions {
+interface DirectWebSocketOptions {
   primaryBase: string
   directApiBase: string
   timeoutMs?: number
@@ -191,7 +191,7 @@ export function createDirectWebSocketFactory(options: DirectWebSocketOptions) {
 }
 
 /** 用 REST 同一套直连优先传输换 WS 短期票（fetchApi 已带 401 续期与网络重试）。 */
-export async function fetchRnWsTicket(): Promise<string | null> {
+async function fetchRnWsTicket(): Promise<string | null> {
   try {
     const body = await fetchApi<{ wsToken?: string }>('/ws/ticket', { method: 'POST' })
     return body.success ? (body.data?.wsToken ?? null) : null

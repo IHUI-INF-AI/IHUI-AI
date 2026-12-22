@@ -14,7 +14,7 @@ import {
   recordGatewayRouteUpdate,
 } from './relay-magpie-route-events.js'
 
-export interface GatewayActiveRequest {
+interface GatewayActiveRequest {
   id: string
   agent: string
   model: string
@@ -24,7 +24,7 @@ export interface GatewayActiveRequest {
   phase?: 'slot' | 'rpm' | 'upstream'
 }
 
-export interface GatewayRouteEndPatch {
+interface GatewayRouteEndPatch {
   status?: number | null
   failed?: boolean
   ttft_ms?: number | null
@@ -33,7 +33,7 @@ export interface GatewayRouteEndPatch {
   fallback?: boolean
 }
 
-export interface GatewayActiveView {
+interface GatewayActiveView {
   id: string
   agent: string
   model: string
@@ -44,7 +44,7 @@ export interface GatewayActiveView {
   phase?: 'slot' | 'rpm' | 'upstream'
 }
 
-export interface MagpieConcurrencySnapshot {
+interface MagpieConcurrencySnapshot {
   requests: number
   waiting: number
   tools: number

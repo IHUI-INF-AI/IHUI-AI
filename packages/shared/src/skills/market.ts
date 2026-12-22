@@ -152,7 +152,7 @@ export interface SkillPurchaseRefundResponse {
 }
 
 /** 管理员购买账本列表项（GET /admin/skills-market/purchases）。 */
-export interface SkillMarketPurchaseAdminItem {
+interface SkillMarketPurchaseAdminItem {
   id: string
   skillName: string
   skillVersion: string
@@ -370,7 +370,7 @@ export interface SkillSellerAccountRow {
   flags: SkillSellerAccountFlag[]
 }
 
-export interface SkillSellerAccountsSummary {
+interface SkillSellerAccountsSummary {
   sellers: number
   platformBorneCents: number
   walletBalanceCents: number
@@ -423,7 +423,7 @@ export interface SkillPayoutManifestRow {
   flags: SkillPayoutManifestFlag[]
 }
 
-export interface SkillPayoutManifestSummary {
+interface SkillPayoutManifestSummary {
   sellers: number
   monthAuthorNetCents: number
   monthWithdrawnCents: number
@@ -444,7 +444,7 @@ export interface SkillPayoutManifestResponse {
 }
 
 /** 作者收益明细单条（不暴露买家身份；退款按实际扣回冲减）。 */
-export interface SkillEarningsItem {
+interface SkillEarningsItem {
   id: string
   skillName: string
   priceCents: number

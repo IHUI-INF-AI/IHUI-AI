@@ -30,7 +30,7 @@ const components: Components = {
   },
 }
 
-export interface MarkdownBodyProps {
+interface MarkdownBodyProps {
   content: string
   className?: string
 }

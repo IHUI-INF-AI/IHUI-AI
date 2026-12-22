@@ -505,7 +505,7 @@ export function argValue(argv: string[], flag: string): string | undefined {
 }
 
 /** CLI 面 IO 注入(测试注入假 exit,绝不真退进程;四腿可选,缺省走真 stdout/stderr/process.exit) */
-export interface MainIo {
+interface MainIo {
   exit?: (code: number) => void
   /** stderr 面 */
   write?: (text: string) => void

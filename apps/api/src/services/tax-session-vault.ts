@@ -38,7 +38,7 @@ import {
 export type { TaxCookie } from './tax-session-renewal.js'
 
 export const DEFAULT_ACCOUNT_KEY = 'admin'
-export const TAX_PLATFORM = 'tax_jilin'
+const TAX_PLATFORM = 'tax_jilin'
 export const TAX_HOME_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
 const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 
@@ -60,7 +60,7 @@ export interface TaxCredentials {
   note?: string
 }
 
-export interface PutOptions {
+interface PutOptions {
   accountKey?: string
   displayName?: string
   probeIntervalMinutes?: number
@@ -189,7 +189,7 @@ export async function putTaxSession(creds: TaxCredentials, opts: PutOptions = {}
   return { row: inserted[0], creds: payload as TaxCredentials }
 }
 
-export interface TaxSnapshotPushInput {
+interface TaxSnapshotPushInput {
   cookies?: TaxCookie[]
   localStorage?: Record<string, string>
   savedAt?: string
@@ -427,7 +427,7 @@ export interface ProbeResult {
   status?: number
 }
 
-export interface TaxProbeOutcome {
+interface TaxProbeOutcome {
   result: ProbeResult
   /** 是否由税局真实业务接口/门户确认（412/403 网关近似判断不算）。 */
   gatewayConfirmedOk: boolean

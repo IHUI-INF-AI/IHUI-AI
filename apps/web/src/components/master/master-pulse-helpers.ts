@@ -11,7 +11,7 @@
 import { ACTIVE_RUN_STATUSES, agentDisplayName } from '@ihui/shared'
 import { formatMonthDayTime } from '@/lib/format'
 
-export type PulseT = (key: string, values?: Record<string, string | number>) => string
+type PulseT = (key: string, values?: Record<string, string | number>) => string
 
 export const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 

@@ -34,7 +34,7 @@ export interface HealthState {
  * `type` 字段使用 string 联合（与 CrewStreamEvent['type'] 一致），
  * 避免通过 re-export 链跨包传递类型时出现的解析问题。
  */
-export type StreamEventType =
+type StreamEventType =
   | 'start'
   | 'planning'
   | 'plan'

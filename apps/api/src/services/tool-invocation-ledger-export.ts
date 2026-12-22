@@ -89,7 +89,7 @@ export interface ToolInvocationLedgerExportRow {
   metadata: Record<string, unknown> | null
 }
 
-export interface ToolInvocationLedgerExportFilters {
+interface ToolInvocationLedgerExportFilters {
   userId?: string
   toolName?: string
   sessionId?: string
@@ -109,12 +109,12 @@ export interface ToolInvocationLedgerExportFilters {
  * `truncated` 进载荷而不是只放响应头:它随载荷一起被签名,收件方验签即能确认
  * "少行"是导出方明说的上限截断,而不是传输途中被删掉的行。
  */
-export interface ToolInvocationLedgerExportPayload extends AuditExportPayload {
+interface ToolInvocationLedgerExportPayload extends AuditExportPayload {
   /** true = 命中行数超过本次 limit,`lines` 只含前 limit 行(仍有账行未导出)。 */
   truncated: boolean
 }
 
-export interface SignedToolInvocationLedgerExport {
+interface SignedToolInvocationLedgerExport {
   payload: ToolInvocationLedgerExportPayload
   signature: string
 }
@@ -177,7 +177,7 @@ const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/
  * 纯日期因此改判"次日零点、排他不含"。带时间的值原样返回并标 `inclusive`,
  * 调用方先前按时刻点传参的语义逐字不变。
  */
-export function resolveEndDateBound(endDate: string): { bound: Date; inclusive: boolean } {
+function resolveEndDateBound(endDate: string): { bound: Date; inclusive: boolean } {
   const bound = new Date(endDate)
   if (!DATE_ONLY_RE.test(endDate)) return { bound, inclusive: true }
   return { bound: new Date(bound.getTime() + 24 * 60 * 60 * 1000), inclusive: false }
@@ -225,7 +225,7 @@ async function defaultSelectRows(
   return rows.map(toExportRow)
 }
 
-export interface ToolInvocationLedgerExportDeps {
+interface ToolInvocationLedgerExportDeps {
   /** 默认 = 直查 tool_invocation_ledger;注入只为不触库单测(§5 测试隔离),生产调用方从不传。 */
   selectRows?: (
     filters: ToolInvocationLedgerExportFilters,

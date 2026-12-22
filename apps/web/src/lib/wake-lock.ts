@@ -26,9 +26,9 @@ import { isTauri } from './tauri-bridge'
 // L05:命令名统一从注册表取
 import { DESKTOP_COMMANDS } from './desktop-commands'
 
-export type WakeLockSource = 'desktop' | 'web' | 'none'
+type WakeLockSource = 'desktop' | 'web' | 'none'
 
-export interface WakeLockHandle {
+interface WakeLockHandle {
   readonly source: WakeLockSource
   release: () => void
 }

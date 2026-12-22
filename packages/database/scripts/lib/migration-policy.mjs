@@ -13,7 +13,7 @@
 import { stripSqlComments } from './split-sql.mjs'
 
 /** 可容忍的 SQLSTATE 全集；是否真的可跳过还要由语句形态二次确认。 */
-export const SKIPPABLE_SQLSTATE = new Set(['42P07', '42710', '42701', '42P01', '42703'])
+const SKIPPABLE_SQLSTATE = new Set(['42P07', '42710', '42701', '42P01', '42703'])
 
 const OBJECT_ALREADY_EXISTS_CODES = new Set(['42P07', '42710', '42701'])
 const OBJECT_MISSING_CODES = new Set(['42P01', '42703'])

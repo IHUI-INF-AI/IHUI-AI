@@ -39,7 +39,7 @@ const MODEL_TYPE_KEY: Record<string, string> = {
   sck: 'ModelTypeButtonGroup.m3',
 }
 
-export interface ModelTypeButtonGroupProps {
+interface ModelTypeButtonGroupProps {
   activeType?: ModelType | ''
   onSelect?: (type: ModelType) => void
   types?: ModelTypeConfig[]

@@ -189,7 +189,7 @@ export const zhsDeveloperLink = pgTable(
 )
 
 /** 用户模型聊天记录表 */
-export const zhsUserModelChat = pgTable('zhs_user_model_chat', {
+const zhsUserModelChat = pgTable('zhs_user_model_chat', {
   id: serial('id').primaryKey(),
   userUuid: varchar('user_uuid', { length: 64 }).notNull(),
   modelName: varchar('model_name', { length: 100 }).notNull(),
@@ -204,7 +204,7 @@ export const zhsUserModelChat = pgTable('zhs_user_model_chat', {
 // ---------------------------------------------------------------------------
 
 /** 轮播图表 */
-export const zhsBannerCarousel = pgTable(
+const zhsBannerCarousel = pgTable(
   'zhs_banner_carousel',
   {
     id: serial('id').primaryKey(),
@@ -272,7 +272,7 @@ export const zhsProduct = pgTable(
 // ---------------------------------------------------------------------------
 
 /** 课程主表 */
-export const zhsCourse = pgTable('zhs_course', {
+const zhsCourse = pgTable('zhs_course', {
   id: serial('id').primaryKey(),
   title: varchar('title', { length: 200 }).notNull(),
   subtitle: text('subtitle'),
@@ -583,7 +583,7 @@ export const zhsUserVideoLog = pgTable('zhs_user_video_log', {
 
 export type ZhsActivity = typeof zhsActivity.$inferSelect
 export type NewZhsActivity = typeof zhsActivity.$inferInsert
-export type ZhsAgentCategory = typeof zhsAgentCategory.$inferSelect
+type ZhsAgentCategory = typeof zhsAgentCategory.$inferSelect
 export type NewZhsAgentCategory = typeof zhsAgentCategory.$inferInsert
 // =============================================================================
 // M-63 Round 14 P0: 补 D 盘 zhs_agent_buy/Examine/Settlement/WithdrawalDetail 4 张表
@@ -595,7 +595,7 @@ export type NewZhsAgentCategory = typeof zhsAgentCategory.$inferInsert
 //      D 盘旧版本(Legacy)已彻底移除,避免命名冲突与表名重复(schema drift)
 
 /** 智能体审核记录表(D 盘 AgentExamine 16 字段) */
-export const zhsAgentExamine = pgTable(
+const zhsAgentExamine = pgTable(
   'zhs_agent_examine',
   {
     id: uuid('id')

@@ -17,11 +17,11 @@
  *  {"type":"error","message":"..."}
  */
 
-export interface GenUiSseSink {
+interface GenUiSseSink {
   write: (chunk: string) => void
 }
 
-export interface GenUiStreamResult {
+interface GenUiStreamResult {
   text: string
   done: boolean
   error?: string

@@ -16,9 +16,9 @@
  *   · 与对照程序的差集结论单列在 `gapNote`,写清"对方典型能力 / 本仓落点"。
  */
 
-export type CapabilityState = 'implemented' | 'derived' | 'unreproducible'
+type CapabilityState = 'implemented' | 'derived' | 'unreproducible'
 
-export interface UpstreamCapability {
+interface UpstreamCapability {
   id: string
   label: string
   state: CapabilityState
@@ -28,7 +28,7 @@ export interface UpstreamCapability {
   note?: string
 }
 
-export interface ProviderCapabilityRow {
+interface ProviderCapabilityRow {
   providerCode: 'qoder' | 'trae' | 'workbuddy'
   label: string
   realms: string[]

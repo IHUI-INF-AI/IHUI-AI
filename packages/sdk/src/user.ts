@@ -30,7 +30,7 @@ import type {
 } from '@ihui/types'
 
 /** Agent 工作流运行响应(透传上游)。 */
-export type V1RunAgentWorkflowResponse = Record<string, unknown>
+type V1RunAgentWorkflowResponse = Record<string, unknown>
 
 export interface UserModule {
   /** GET /v1/me(当前用户信息 + 配额)。 */

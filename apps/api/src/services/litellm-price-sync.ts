@@ -49,7 +49,7 @@ const PRICE_SCALE = 1_000_000
 /** modelId 列最大长度(与 schema varchar(128) 对齐) */
 const MAX_MODEL_ID_LENGTH = 128
 
-export interface SyncStats {
+interface SyncStats {
   fetched: number
   inserted: number
   updated: number

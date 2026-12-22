@@ -73,9 +73,9 @@ export function resolveSkinPresetId(theme: CustomThemeConfig): 'ink' | 'pink' | 
 }
 
 /** 主题卡五选一(2026-12-01 起):中性皮肤 × 明暗档 + 粉色皮肤 + 水墨山河 */
-export type SkinChoice = 'system' | 'pearl' | 'obsidian' | 'pink' | 'ink'
+type SkinChoice = 'system' | 'pearl' | 'obsidian' | 'pink' | 'ink'
 
-export type SkinThemeMode = 'system' | 'light' | 'dark'
+type SkinThemeMode = 'system' | 'light' | 'dark'
 
 /** 当前生效的皮肤选择:内置皮肤优先(它覆盖明暗两套),否则按 next-themes 的明暗档映射中性皮肤 */
 export function resolveSkinChoice(

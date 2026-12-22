@@ -69,14 +69,14 @@ export interface AnnotationPoint {
 }
 
 /** 一条自由笔画 */
-export interface AnnotationStroke {
+interface AnnotationStroke {
   readonly points: readonly AnnotationPoint[]
   readonly color: string
   readonly width: number
 }
 
 /** 一处文字标记(锚点取落点左上角) */
-export interface AnnotationText {
+interface AnnotationText {
   readonly x: number
   readonly y: number
   readonly text: string

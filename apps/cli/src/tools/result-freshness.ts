@@ -98,15 +98,15 @@ export interface Observation {
   reusedBy?: 'id' | 'args'
 }
 
-export interface FreshnessLedger {
+interface FreshnessLedger {
   observations: Observation[]
   nextId: number
   limit: number
 }
 
-export type FreshnessVerdict = 'fresh' | 'suspect' | 'stale' | 'missing'
+type FreshnessVerdict = 'fresh' | 'suspect' | 'stale' | 'missing'
 
-export type FreshnessReason =
+type FreshnessReason =
   | 'size-changed'
   | 'inode-replaced'
   | 'entries-changed'
@@ -116,7 +116,7 @@ export type FreshnessReason =
   | 'reused'
   | 'narrow-view'
 
-export interface RecheckFinding {
+interface RecheckFinding {
   observation: Observation
   /**
    * `fresh` 只会出现在"指纹没变、但有别的话要说"的条目里（复用快照 / 隔了很久 /
@@ -133,10 +133,10 @@ const FILE_TOOLS = new Set(['read_file', 'edit_file', 'write_file'])
 const DIR_TOOLS = new Set(['list_dir'])
 
 /** 默认窗口：最近 24 条观察 */
-export const DEFAULT_OBSERVATION_LIMIT = 24
+const DEFAULT_OBSERVATION_LIMIT = 24
 
 /** 超过这个时长没复查过，附加 'aged'（不代表变了，只代表"很久没核对"） */
-export const DEFAULT_AGED_MS = 30 * 60 * 1000
+const DEFAULT_AGED_MS = 30 * 60 * 1000
 
 export function createFreshnessLedger(limit = DEFAULT_OBSERVATION_LIMIT): FreshnessLedger {
   return { observations: [], nextId: 1, limit }
@@ -176,7 +176,7 @@ function dirFingerprint(names: string[]): Fingerprint {
   return { dirSignature: dirSignatureOf(names), entryCount: names.length }
 }
 
-export interface RecordInput {
+interface RecordInput {
   call: ParsedToolCall
   result: ToolResult
   workspacePath?: string
@@ -251,7 +251,7 @@ export function recordToolObservation(ledger: FreshnessLedger, input: RecordInpu
   return observation
 }
 
-export interface RecheckOptions {
+interface RecheckOptions {
   probe: FreshnessProbe
   now?: number
   agedMs?: number

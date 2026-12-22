@@ -51,7 +51,7 @@ export type UnifiedEntry =
 /** 与 git diff 默认上下文一致 */
 export const DEFAULT_CONTEXT_LINES = 3
 
-export interface LayoutOptions {
+interface LayoutOptions {
   /** 折叠段两侧各保留的上下文行数;`Infinity` 关闭折叠 */
   contextLines?: number
 }

@@ -20,7 +20,7 @@ function matchPermission(permissions: string[] | undefined, required: string): b
   })
 }
 
-export interface CompanyAccess {
+interface CompanyAccess {
   isAdmin: boolean
   can: (input?: { adminOnly?: boolean; permission?: string }) => boolean
 }

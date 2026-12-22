@@ -53,7 +53,7 @@ export const EMBEDDING_MAX_BATCH_ITEMS = 25
  * 单批 token 预算。OpenAI 单请求总 token 上限约 8191, 留余量取 8000;
  * 条数达标但文本过长时仍会超限, 故条数与 token 两个维度同时切分。
  */
-export const EMBEDDING_MAX_BATCH_TOKENS = 8_000
+const EMBEDDING_MAX_BATCH_TOKENS = 8_000
 
 /** 重试退避基数: 第 n 次重试等待 base * 2^(n-1) 毫秒。 */
 export const EMBEDDING_BATCH_RETRY_BASE_DELAY_MS = 200
@@ -74,7 +74,7 @@ export function estimateEmbeddingTokens(text: string): number {
   return cjkUnits + Math.ceil(otherUnits / 4)
 }
 
-export interface EmbeddingBatchPlanOptions {
+interface EmbeddingBatchPlanOptions {
   /** 单批条数上限, 默认 EMBEDDING_MAX_BATCH_ITEMS */
   maxItems?: number
   /** 单批 token 预算, 默认 EMBEDDING_MAX_BATCH_TOKENS */
@@ -111,7 +111,7 @@ export function planEmbeddingBatches(
   return batches
 }
 
-export interface EmbeddingRunOptions extends EmbeddingBatchPlanOptions {
+interface EmbeddingRunOptions extends EmbeddingBatchPlanOptions {
   /** 单批最多尝试次数 (含首次), 默认 1(不重试); 需要重试的调用方显式传入 */
   maxAttempts?: number
   /** 可注入的 sleep, 便于测试; 默认真实定时器 */
@@ -126,7 +126,7 @@ export interface EmbeddingRunOptions extends EmbeddingBatchPlanOptions {
  *   - 应答条数 ≠ 该批请求条数视为该批失败 (不按下标补齐);
  *   - 重试用尽仍失败 ⇒ **抛错**, 绝不返回空数组/缺项数组冒充成功。
  */
-export async function embedInBatches(
+async function embedInBatches(
   texts: readonly string[],
   embedBatch: (batch: string[]) => Promise<number[][]>,
   options: EmbeddingRunOptions = {},

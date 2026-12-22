@@ -19,7 +19,7 @@
  */
 
 /** 辅助面板记忆状态(每个工作区一份)。 */
-export interface SidePaneMemoryState {
+interface SidePaneMemoryState {
   /** 面板 tab 结构等自由状态(键控为工作区,跨会话复用)。 */
   paneState: Record<string, unknown> | null
   isPaneCollapsed: boolean

@@ -102,7 +102,7 @@ import {
   markRunning,
 } from './digest.js'
 
-export class WechatHubManager {
+class WechatHubManager {
   private adapters = new Map<string, WechatAdapter>()
   private rateWindows = new Map<string, { minute: number; count: number }>()
   private connecting = new Set<string>()

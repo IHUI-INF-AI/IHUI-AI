@@ -43,7 +43,7 @@ export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
 export type TeamKnowledgeAction = 'create' | 'revise' | 'publish' | 'archive'
 
 /** 改动前后的可比对摘要(不存正文本身,digest 为规范化正文 sha256 前 16 位) */
-export interface KnowledgeContentSummary {
+interface KnowledgeContentSummary {
   title: string
   status: string
   length: number
@@ -109,25 +109,25 @@ export interface KnowledgeSpaceMemberDTO {
 // 入参
 // =============================================================================
 
-export interface ListKnowledgeSpacesParams {
+interface ListKnowledgeSpacesParams {
   teamId: string
   includeArchived?: boolean
 }
 
-export interface CreateKnowledgeSpaceInput {
+interface CreateKnowledgeSpaceInput {
   teamId: string
   name: string
   settings?: Record<string, unknown>
   visibility?: 'team' | 'restricted'
 }
 
-export interface SetKnowledgeSpaceMemberInput {
+interface SetKnowledgeSpaceMemberInput {
   userId: string
   /** null = 撤权;必填,漏传会被当成"撤销",服务端同样强制 */
   role: TeamKnowledgeRole | null
 }
 
-export interface ListKnowledgeSpaceItemsParams {
+interface ListKnowledgeSpaceItemsParams {
   kind?: TeamKnowledgeKind
   status?: TeamKnowledgeStatus
   keyword?: string
@@ -135,7 +135,7 @@ export interface ListKnowledgeSpaceItemsParams {
   offset?: number
 }
 
-export interface CreateKnowledgeSpaceItemInput {
+interface CreateKnowledgeSpaceItemInput {
   kind: TeamKnowledgeKind
   title: string
   content: Record<string, unknown>
@@ -146,7 +146,7 @@ export interface CreateKnowledgeSpaceItemInput {
   changeNote?: string
 }
 
-export interface ReviseKnowledgeItemInput {
+interface ReviseKnowledgeItemInput {
   title?: string
   content?: Record<string, unknown>
   plainText?: string
@@ -156,12 +156,12 @@ export interface ReviseKnowledgeItemInput {
   expectedRevision: number
 }
 
-export interface SetKnowledgeItemStatusInput {
+interface SetKnowledgeItemStatusInput {
   status: TeamKnowledgeStatus
   changeNote?: string
 }
 
-export interface ListKnowledgeRevisionsParams {
+interface ListKnowledgeRevisionsParams {
   action?: TeamKnowledgeAction
   limit?: number
 }
@@ -196,7 +196,7 @@ export async function createKnowledgeSpace(
 }
 
 /** 空间详情(带调用人的 myRole) */
-export async function getKnowledgeSpace(spaceId: string): Promise<KnowledgeSpaceDTO> {
+async function getKnowledgeSpace(spaceId: string): Promise<KnowledgeSpaceDTO> {
   const res = await fetchApi<KnowledgeSpaceDTO>(
     `/api/knowledge-team/spaces/${encodeURIComponent(spaceId)}`,
   )
@@ -276,7 +276,7 @@ export async function createKnowledgeSpaceItem(
 }
 
 /** 条目详情 */
-export async function getKnowledgeItem(itemId: string): Promise<KnowledgeItemDTO> {
+async function getKnowledgeItem(itemId: string): Promise<KnowledgeItemDTO> {
   const res = await fetchApi<KnowledgeItemDTO>(
     `/api/knowledge-team/items/${encodeURIComponent(itemId)}`,
   )
@@ -323,7 +323,7 @@ export async function setKnowledgeItemStatus(
 // =============================================================================
 
 /** 空间审计流(按时间倒序) */
-export async function listKnowledgeSpaceRevisions(
+async function listKnowledgeSpaceRevisions(
   spaceId: string,
   params: ListKnowledgeRevisionsParams = {},
 ): Promise<KnowledgeRevisionDTO[]> {

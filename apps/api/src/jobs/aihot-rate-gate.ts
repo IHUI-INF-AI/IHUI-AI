@@ -11,11 +11,11 @@
  * 1) 纯函数判定 evaluateAihotResponse：命中 429/503/566/567 后给出冷却时长（优先尊重 Retry-After，缺省 60 分钟，封顶 2 小时）；
  * 2) 进程内共享冷却状态：任何一处（资讯同步 / 重置监控同步 / 按需富数据接口）撞上限流，全进程立即停发 AIHOT 请求。
  */
-export const AIHOT_RATE_LIMIT_STATUSES = new Set([429, 503, 566, 567])
+const AIHOT_RATE_LIMIT_STATUSES = new Set([429, 503, 566, 567])
 export const AIHOT_DEFAULT_COOLDOWN_MS = 60 * 60_000
 export const AIHOT_MAX_COOLDOWN_MS = 2 * 60 * 60_000
 
-export interface AihotCooldownDecision {
+interface AihotCooldownDecision {
   limited: boolean
   cooldownMs: number
 }

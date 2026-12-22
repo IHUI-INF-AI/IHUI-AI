@@ -16,7 +16,7 @@ interface UseHoverPreviewOptions<T> {
   offsetY?: number
 }
 
-export interface HoverPreviewGeometry {
+interface HoverPreviewGeometry {
   visible: boolean
   position: { x: number; y: number }
   content: React.ReactNode

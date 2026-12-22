@@ -36,7 +36,7 @@ const REFRESH_REUSE_LEEWAY_MS = 120_000
 type RefreshReplayVerdict = 'race' | 'reuse'
 
 /** 裁决结果(带观测用的吊销时长,便于日志定位是哪种重放)。 */
-export interface RefreshReplayAssessment {
+interface RefreshReplayAssessment {
   verdict: RefreshReplayVerdict
   revokedAgeMs: number
 }

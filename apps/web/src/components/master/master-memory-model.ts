@@ -9,7 +9,7 @@
 import type { MemoryEntry, MemoryLayerItem, MemoryLayerKey } from '@ihui/api-client'
 import { formatDateTimeFields } from '@/lib/format'
 
-export type MemoryT = (key: string, values?: Record<string, string | number>) => string
+type MemoryT = (key: string, values?: Record<string, string | number>) => string
 
 const SCOPE_KEYS: Record<string, string> = {
   working: 'scopeWorking',

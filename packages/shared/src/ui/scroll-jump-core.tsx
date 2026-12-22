@@ -23,7 +23,7 @@ import {
 } from './scroll-jump-spec'
 
 /** 图标字形原语的入参:方向已归一成 lucide 名,墨迹边长按该端单位换算后给数。 */
-export interface ScrollJumpGlyphProps {
+interface ScrollJumpGlyphProps {
   name: 'chevron-up' | 'chevron-down'
   size: number
   color: string
@@ -34,7 +34,7 @@ export interface ScrollJumpGlyphProps {
  * RN 的 pressed 只能经 children render prop 落到子 View 数组样式(守门 131);
  * 小程序只有静态 hoverClass。
  */
-export interface ScrollJumpPressableProps<B, S, E> {
+interface ScrollJumpPressableProps<B, S, E> {
   onActivate?: (event: E) => void
   accessibilityLabel: string
   testID?: string
@@ -46,7 +46,7 @@ export interface ScrollJumpPressableProps<B, S, E> {
 }
 
 /** 每端注入的平台原语集。`B` = 盒样式类型,`S` = 调用方样式类型,`E` = 原生事件类型。 */
-export interface ScrollJumpPlatform<B, S, E> {
+interface ScrollJumpPlatform<B, S, E> {
   /** 逻辑 px → 图标墨迹的平台单位**数值**(RN:dp;小程序:rpx 数) */
   glyphUnit: (px: number) => number
   Pressable: ComponentType<ScrollJumpPressableProps<B, S, E>>
@@ -54,7 +54,7 @@ export interface ScrollJumpPlatform<B, S, E> {
 }
 
 /** 核心入参:平台原语 + 两端 props 的并集(动作/配色/定位由壳与调用方持)。 */
-export interface ScrollJumpButtonCoreProps<B, S, E> {
+interface ScrollJumpButtonCoreProps<B, S, E> {
   platform: ScrollJumpPlatform<B, S, E>
   direction: ScrollJumpDirection
   onPress?: (event: E) => void

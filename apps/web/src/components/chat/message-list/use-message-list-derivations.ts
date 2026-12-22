@@ -146,7 +146,7 @@ function subAgentTimelineEvents(subAgentActivities: readonly SubAgentActivity[])
   }))
 }
 
-export interface MessageListDerivationsOptions {
+interface MessageListDerivationsOptions {
   messages: ChatMessage[]
   isStreaming: boolean
   subAgentActivitiesProp?: SubAgentActivity[]

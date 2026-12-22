@@ -68,7 +68,7 @@ const TITLE_FONT_SIZE = rnType.subtitle.size
 const REWARD_FONT_SIZE = rnType.displayXl.size
 const FOOTNOTE_FONT_SIZE = rnType.caption.size
 
-export interface ShareRewardDialogProps {
+interface ShareRewardDialogProps {
   /** 显隐(受控) */
   visible: boolean
   /** 首次分享奖励面额(展示用;领取结果以后端返回为准) */

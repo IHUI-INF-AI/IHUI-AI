@@ -62,7 +62,7 @@ export interface WritingBlockState {
 }
 
 /** 动作上下文:`accept` / `revert` 用 `blockId` 指定目标块;`accept` 可用 `draft` 覆盖定稿文本 */
-export interface WritingBlockActionContext {
+interface WritingBlockActionContext {
   /** 目标块 id;缺省时取首个块(单块场景免传) */
   readonly blockId?: string
   /** 用户编辑后的定稿文本;缺省时取该块当前 `draft` */
@@ -129,7 +129,7 @@ export function canRevert(block: WritingBlock): boolean {
 }
 
 /** 全部接受被拒的原因;`null` 表示允许整批接受 */
-export type AcceptAllRejection = 'empty' | 'failed' | 'notAcceptable'
+type AcceptAllRejection = 'empty' | 'failed' | 'notAcceptable'
 
 /**
  * 「全部接受」的整批前置判定。

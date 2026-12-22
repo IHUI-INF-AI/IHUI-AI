@@ -5,7 +5,7 @@
 import { t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 
-export interface PageLoadingProps {
+interface PageLoadingProps {
   text?: string
 }
 

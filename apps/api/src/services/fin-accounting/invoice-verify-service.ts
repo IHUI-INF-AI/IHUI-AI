@@ -20,13 +20,13 @@ import { finClient, finInvoice, finLedger } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 
-export interface LocalCheck {
+interface LocalCheck {
   name: string
   ok: boolean
   detail: string
 }
 
-export interface InvoiceVerifyProvider {
+interface InvoiceVerifyProvider {
   id: string
   label: string
   /** 返回 verified/failed;抛错由调用方落 unavailable 并保留原文 */

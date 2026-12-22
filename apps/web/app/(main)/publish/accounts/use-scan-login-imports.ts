@@ -13,7 +13,7 @@ const TIMEOUT_MS = 5 * 60 * 1000
 const TIMEOUT_SECONDS = 300
 type ImportPhase = 'idle' | 'chrome-import' | 'success'
 
-export interface UseScanLoginImportsArgs {
+interface UseScanLoginImportsArgs {
   platform: string
   t: (key: string) => string
   toast: ReturnType<typeof useToast>

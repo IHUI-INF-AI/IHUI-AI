@@ -78,7 +78,7 @@ async function callApplyDiffApi(
   return { ok: true }
 }
 
-export interface UseApplyDiffReturn {
+interface UseApplyDiffReturn {
   /** Accept:调 API 写入文件,更新 applyStatus */
   applyDiff: (messageId: string, toolCallId: string, diffInfo: InlineDiffInfo) => Promise<void>
   /** Reject:纯前端标记为 rejected,无 API 调用 */

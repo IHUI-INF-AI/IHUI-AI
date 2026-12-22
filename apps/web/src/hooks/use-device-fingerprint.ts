@@ -217,7 +217,7 @@ export const webDeviceFingerprintCollector = createDeviceFingerprintCollector({
 /* React Hook                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export interface UseDeviceFingerprintReturn {
+interface UseDeviceFingerprintReturn {
   /** 设备指纹(32 字符 hash),首次挂载完成前为 null */
   fingerprint: string | null
   /** 是否正在采集(首次挂载时为 true,采集完成后置 false) */

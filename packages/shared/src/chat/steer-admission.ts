@@ -22,10 +22,10 @@ export const RUNNING_STEER_REJECT_REASONS = [
   'noRunningTurn',
 ] as const
 
-export type RunningSteerRejectReason = (typeof RUNNING_STEER_REJECT_REASONS)[number]
+type RunningSteerRejectReason = (typeof RUNNING_STEER_REJECT_REASONS)[number]
 
 /** 能力声明三态。只有严格 boolean 才算声明；其余一律未声明。 */
-export type SteerCapability = 'supported' | 'unsupported' | 'undeclared'
+type SteerCapability = 'supported' | 'unsupported' | 'undeclared'
 
 export function steerCapabilityOf(declared: boolean | null | undefined): SteerCapability {
   if (declared === true) return 'supported'
@@ -45,7 +45,7 @@ export interface RunningSteerFacts {
   readonly hasRunningTurn: boolean
 }
 
-export type RunningSteerAdmission =
+type RunningSteerAdmission =
   | { readonly disposition: 'steer' }
   | {
       readonly disposition: 'queue'

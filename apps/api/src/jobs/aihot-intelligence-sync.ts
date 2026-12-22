@@ -16,7 +16,7 @@ import { newsArticles, newsHotTopics, newsReports } from '@ihui/database'
 import { newsStoryArchiveReportKey } from '../db/news-queries.js'
 import type { AihotHotTopic } from './aihot-news.js'
 
-export interface AihotStoryReport {
+interface AihotStoryReport {
   id?: string | null
   title?: string | null
   summary?: string | null
@@ -99,13 +99,13 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-export function reportPeriodOf(kind: NewsReportKind, report: AihotReportPayload): string {
+function reportPeriodOf(kind: NewsReportKind, report: AihotReportPayload): string {
   if (kind === 'daily') return clean(report.date, 32)
   if (kind === 'weekly') return clean(report.week, 32)
   return clean(report.month, 32)
 }
 
-export function reportSummaryOf(kind: NewsReportKind, report: AihotReportPayload): string {
+function reportSummaryOf(kind: NewsReportKind, report: AihotReportPayload): string {
   if (kind === 'daily') {
     const lead = report.lead ?? {}
     return [clean(lead.title, 200), clean(lead.leadParagraph, 500)].filter(Boolean).join('：')
@@ -307,7 +307,7 @@ export async function syncHotRankingToDb(
   return true
 }
 
-export interface AihotStoryArchiveSnapshot {
+interface AihotStoryArchiveSnapshot {
   entries?: unknown[] | null
   page?: number | null
   pageCount?: number | null

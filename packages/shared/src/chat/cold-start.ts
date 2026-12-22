@@ -9,12 +9,12 @@ import { isRecord } from '../utils/record-guard'
  * 列表没量到不得显示成空，深链没量到不得猜上次路径。
  */
 
-export interface ColdStartRow {
+interface ColdStartRow {
   id: string
   title: string
 }
 
-export interface ColdStartJudgement {
+interface ColdStartJudgement {
   list: 'shown' | 'unjudged'
   listReason:
     | 'ready'

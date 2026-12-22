@@ -50,7 +50,7 @@ export class ConsoleArchiveWriter implements ArchiveWriter {
 }
 
 /** 归档选项。 */
-export interface ArchiveOptions {
+interface ArchiveOptions {
   /** 每批处理记录数，默认 1000 */
   batchSize?: number
   /** 归档写入器，默认 ConsoleArchiveWriter */

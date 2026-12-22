@@ -66,7 +66,7 @@ export interface NewsEngineSourceConfig {
   adaptivePinned?: boolean
 }
 
-export interface NewsEngineSeedSource {
+interface NewsEngineSeedSource {
   name: string
   url: string
   kind: NewsEngineSourceKind
@@ -76,7 +76,7 @@ export interface NewsEngineSeedSource {
 }
 
 /** 种子信源：公开可达、零付费、覆盖官方一手与中英文行业媒体。 */
-export const NEWS_ENGINE_SEED_SOURCES: readonly NewsEngineSeedSource[] = [
+const NEWS_ENGINE_SEED_SOURCES: readonly NewsEngineSeedSource[] = [
   {
     name: 'OpenAI News',
     url: 'https://openai.com/news/rss.xml',
@@ -741,7 +741,7 @@ export function computeAdaptiveFetchIntervalMinutes(input: NewsAdaptiveFetchInpu
 }
 
 /** 依据上次抓取时间与自适应间隔判断当前是否到期。 */
-export function isNewsEngineSourceDue(source: NewsCrawlerSource, now = new Date()): boolean {
+function isNewsEngineSourceDue(source: NewsCrawlerSource, now = new Date()): boolean {
   const config = parseNewsEngineConfig(source.selectorConfig)
   if (config.adaptive === false) return true
   if (!source.lastFetchAt) return true
@@ -749,7 +749,7 @@ export function isNewsEngineSourceDue(source: NewsCrawlerSource, now = new Date(
   return now.getTime() - new Date(source.lastFetchAt).getTime() >= interval * 60_000
 }
 
-export interface NewsAdaptiveRefreshDecision {
+interface NewsAdaptiveRefreshDecision {
   sourceId: string
   sourceName: string
   previousMinutes: number | null
@@ -760,7 +760,7 @@ export interface NewsAdaptiveRefreshDecision {
   activeDays7d: number
 }
 
-export interface NewsAdaptiveRefreshSummary {
+interface NewsAdaptiveRefreshSummary {
   updated: number
   unchanged: number
   skipped: number
@@ -772,7 +772,7 @@ export interface NewsAdaptiveRefreshSummary {
  * 管理员显式固定（adaptivePinned）、关闭自适应（adaptive=false）、失败中的信源本轮跳过：
  * 失败间隔由采集失败分支固定 60 分钟，下次成功后恢复自动调频。
  */
-export async function refreshNewsEngineAdaptiveIntervals(
+async function refreshNewsEngineAdaptiveIntervals(
   now = new Date(),
 ): Promise<NewsAdaptiveRefreshSummary> {
   const sources = await ensureNewsEngineSeedSources()
@@ -879,7 +879,7 @@ export async function ensureNewsEngineSeedSources(): Promise<NewsCrawlerSource[]
   return db.select().from(newsCrawlerSources).orderBy(newsCrawlerSources.createdAt)
 }
 
-export interface IngestSourceResult {
+interface IngestSourceResult {
   sourceId: string
   sourceName: string
   status: 'ok' | 'error' | 'skipped'
@@ -889,7 +889,7 @@ export interface IngestSourceResult {
   error?: string
 }
 
-export interface NewsEngineIngestSummary {
+interface NewsEngineIngestSummary {
   ranAt: string
   sources: number
   fetched: number
@@ -1178,7 +1178,7 @@ export interface ExternalNewsIngestItem {
   raw?: unknown
 }
 
-export interface ExternalNewsIngestResult {
+interface ExternalNewsIngestResult {
   sourceId: string
   sourceName: string
   received: number

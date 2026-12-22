@@ -18,7 +18,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
 /** 用户基础档案(export 返回的 user 字段)。 */
-export interface GdprExportUser {
+interface GdprExportUser {
   id: string
   phone: string | null
   email: string | null
@@ -33,14 +33,14 @@ export interface GdprExportUser {
   updatedAt: string
 }
 
-export interface GdprExportSearchItem {
+interface GdprExportSearchItem {
   id: string
   query: string
   resultsCount: number
   createdAt: string
 }
 
-export interface GdprExportAuditItem {
+interface GdprExportAuditItem {
   id: string
   action: string
   resourceType: string | null
@@ -56,12 +56,12 @@ export interface GdprExportData {
 }
 
 /** portability 返回的 subject 结构。 */
-export interface GdprPortabilitySubject {
+interface GdprPortabilitySubject {
   id: string
   identifier: string | null
 }
 
-export interface GdprPortabilityProfile {
+interface GdprPortabilityProfile {
   username: string | null
   nickname: string | null
   email: string | null
@@ -74,13 +74,13 @@ export interface GdprPortabilityProfile {
   updatedAt: string
 }
 
-export interface GdprPortabilitySearchItem {
+interface GdprPortabilitySearchItem {
   query: string
   resultsCount: number
   createdAt: string
 }
 
-export interface GdprPortabilityAuditItem {
+interface GdprPortabilityAuditItem {
   action: string
   resourceType: string | null
   resourceId: string | null
@@ -106,7 +106,7 @@ export interface GdprPortabilityData {
 }
 
 /** POST /api/gdpr/erase 返回的 data 结构。 */
-export interface GdprEraseData {
+interface GdprEraseData {
   erased: boolean
   userId: string
 }

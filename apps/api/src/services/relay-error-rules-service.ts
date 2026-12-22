@@ -23,7 +23,7 @@ import { logger } from '../utils/logger.js'
  */
 
 /** 网关 error() 支持的状态码集合(response.ts 的字面量联合,勿随意扩充) */
-export type SupportedErrorStatus = 200 | 400 | 401 | 404 | 502 | 503
+type SupportedErrorStatus = 200 | 400 | 401 | 404 | 502 | 503
 const SUPPORTED: readonly number[] = [200, 400, 401, 404, 502, 503]
 
 /** 规则里配置的下游状态码若不在网关支持集合内,兜底为 502(避免调用方 TS/运行时报错) */
@@ -31,7 +31,7 @@ function toSupported(status: number): SupportedErrorStatus {
   return SUPPORTED.includes(status) ? (status as SupportedErrorStatus) : 502
 }
 
-export interface ResolvedErrorPassthrough {
+interface ResolvedErrorPassthrough {
   status: SupportedErrorStatus
   message: string
   /** 命中的规则 id(未命中为 null,便于排障/埋点) */

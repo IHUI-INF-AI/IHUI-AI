@@ -25,7 +25,7 @@ export interface PublicStatusModelRow {
 }
 
 /** /api/public/status/models 的信封 data 载荷。 */
-export interface PublicStatusModelsPayload {
+interface PublicStatusModelsPayload {
   models: PublicStatusModelRow[]
 }
 
@@ -47,7 +47,7 @@ export interface PublicStatusIncident {
 
 /** /api/public/status/incidents 的信封 data 载荷。
  * degraded=true 表示「查询失败所以列表为空」,必须优先于 incidents.length 判断(见 web 端 IncidentsUnavailableNotice)。 */
-export interface PublicStatusIncidentsPayload {
+interface PublicStatusIncidentsPayload {
   incidents: PublicStatusIncident[]
   degraded: boolean
 }

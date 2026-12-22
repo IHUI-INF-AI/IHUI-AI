@@ -21,7 +21,7 @@ import { contactLookupForSearch, decryptPublicContact } from '../utils/user-cont
  * 绑定生效后,自助端点仍按登录 userId 收口,不接受客户端传 employeeId。
  */
 
-export interface PendingLinkForUser {
+interface PendingLinkForUser {
   id: string
   employeeNo: string
   name: string
@@ -31,7 +31,7 @@ export interface PendingLinkForUser {
 }
 
 /** 自助面"我是谁"的档案投影(未绑定时调用方拿 null,不暴露任何线索)。 */
-export interface SelfEmployeeForUser {
+interface SelfEmployeeForUser {
   id: string
   employeeNo: string
   name: string
@@ -71,7 +71,7 @@ export async function getSelfEmployeeForUser(
 }
 
 /** 账号脱敏:手机号 138****0000;邮箱 a***@b.com;其它保留首字符。 */
-export function maskAccount(account: string | null | undefined): string | null {
+function maskAccount(account: string | null | undefined): string | null {
   if (!account) return null
   const value = account.trim()
   if (!value) return null

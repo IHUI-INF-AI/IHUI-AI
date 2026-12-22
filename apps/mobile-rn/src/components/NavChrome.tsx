@@ -42,7 +42,7 @@ export const NAV_CHROME_OVERLAY_HEIGHT = HEADER_HEIGHT_PX + rnSpacingFor.pagePad
  * (anchor='top')围住顶栏四周 —— 页底色实底托住顶栏整块(含左右留白),壳底往下 24px
  * 走现成 `EdgeFadeMask`(与左侧侧边栏同一份 bottom-fade-spec)渐隐到透明。
  */
-export interface NavChromeProps {
+interface NavChromeProps {
   children: ReactNode
   /**
    * 本屏明暗。缺省时取 App 内生效主题(`currentRnTheme()`),而不是系统值。

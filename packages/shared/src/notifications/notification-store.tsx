@@ -85,12 +85,12 @@ function writeLocalStorage(key: string, value: '1' | '0' | null): void {
 }
 
 /** 桌面通知开关是否开启(持久化在 localStorage) */
-export function isDesktopNotificationEnabled(): boolean {
+function isDesktopNotificationEnabled(): boolean {
   return readLocalStorage(DESKTOP_NOTIFICATION_KEY) === '1'
 }
 
 /** 设置桌面通知开关(持久化) */
-export function setDesktopNotificationEnabled(enabled: boolean): void {
+function setDesktopNotificationEnabled(enabled: boolean): void {
   writeLocalStorage(DESKTOP_NOTIFICATION_KEY, enabled ? '1' : null)
 }
 

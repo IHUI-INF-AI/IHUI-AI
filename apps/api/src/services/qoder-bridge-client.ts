@@ -48,7 +48,7 @@ const MAX_START_ATTEMPTS = Number(process.env.QODER_BRIDGE_START_ATTEMPTS || 3)
 const QODER_BRIDGE_UNAVAILABLE =
   'QODER_BRIDGE_UNAVAILABLE: Qoder chat 桥未就绪（需安装 Qoder CN 桌面端，或先跑 node scripts/qoder-sdk-portable.mjs 生成便携 SDK，或设 QODER_APP_DIR / QODER_SDK_DIR）'
 
-export interface QoderBridgeEndpoint {
+interface QoderBridgeEndpoint {
   baseUrl: string
   key: string
   pid: number
@@ -354,7 +354,7 @@ export async function ensureQoderBridge(): Promise<QoderBridgeEndpoint | null> {
  * - 带代表号 token + exp,桥缓存过期时据此跑一次最小 query 刷新;
  * - 永不抛:取不到返回 null(调用方据此回落 CLI,「取不到 ≠ 没模型」)。
  */
-export interface QoderBridgeModelEntry {
+interface QoderBridgeModelEntry {
   id: string
   value?: string
   displayName?: string

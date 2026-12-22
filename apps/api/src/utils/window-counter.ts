@@ -181,7 +181,7 @@ export async function refundWindows(specs: WindowSpec[]): Promise<void> {
 /** 一次性占位(幂等键):首次写入返回 acquired=true 并带回本次值;
  *  键已存在则返回 acquired=false 和**已有值**,让调用方能把第一次的结果告诉重试方。
  *  Redis 不可用时退进程内 Map —— 与计数同向降级,不假装成功。 */
-export interface OnceResult {
+interface OnceResult {
   acquired: boolean
   existing: string | null
 }

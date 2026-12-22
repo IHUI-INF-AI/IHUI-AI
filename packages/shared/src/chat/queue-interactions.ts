@@ -67,7 +67,7 @@ export function isQueueInteractionKind(value: string): value is QueueInteraction
 }
 
 /** 队列项文本编辑补丁:**只携带 text** —— 类型层面封死"编辑改元数据"的可能 */
-export interface QueueEditPatch {
+interface QueueEditPatch {
   readonly text: string
 }
 
@@ -243,7 +243,7 @@ export function applyQueueEdit<T extends EditableQueueItem>(
 }
 
 /** 当前流式运行状态的最小描述(调用方从 store isStreaming / streamingAssistantId 取) */
-export interface QueueRunningState {
+interface QueueRunningState {
   readonly streaming: boolean
   readonly streamingMessageId: string | null
 }
@@ -317,7 +317,7 @@ export function followUpAutoFlushAllowed(paused: boolean | null): boolean {
   return paused === false
 }
 
-export const CAPACITY_QUEUE_OPS = ['pause', 'resume', 'delete', 'move', 'sendNow'] as const
+const CAPACITY_QUEUE_OPS = ['pause', 'resume', 'delete', 'move', 'sendNow'] as const
 export type CapacityQueueOp = (typeof CAPACITY_QUEUE_OPS)[number]
 
 export type CapacityQueuePlan = {

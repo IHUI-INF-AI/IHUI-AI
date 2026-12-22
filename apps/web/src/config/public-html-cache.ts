@@ -32,7 +32,7 @@
  * 正文由客户端 i18n 渲染。要按语种分缓存需在 EO 配 Cookie: locale。
  */
 
-export interface PublicHtmlCacheRule {
+interface PublicHtmlCacheRule {
   source: string
   value: string
 }

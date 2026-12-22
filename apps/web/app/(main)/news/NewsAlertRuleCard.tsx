@@ -16,7 +16,7 @@ import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatAlertTime } from './NewsAlertCenterModel'
 
-export interface NewsAlertRuleCardProps {
+interface NewsAlertRuleCardProps {
   rule: NewsAlertRule
   busy: boolean
   onScan: () => void

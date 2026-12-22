@@ -27,7 +27,7 @@ import { MasterMemoryDialogs } from './master-memory-dialogs'
 import { MasterMemoryItemRow } from './master-memory-item-row'
 import { useMasterMemory } from './use-master-memory'
 
-export interface MasterMemoryPanelProps {
+interface MasterMemoryPanelProps {
   /** 初始是否自动拉取（默认是） */
   autoLoad?: boolean
   /** 每层最多展示的条数（默认 8，避免长表） */

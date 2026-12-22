@@ -19,7 +19,7 @@ import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useAuthStore } from '@/stores/auth'
 import type { Conversation } from '@/components/chat/conversation-list'
 
-export interface WorkbenchConversationsResponse {
+interface WorkbenchConversationsResponse {
   conversations: Conversation[]
 }
 

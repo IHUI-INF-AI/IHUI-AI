@@ -17,7 +17,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
 /** Browser Hub 会话信息 */
-export interface BrowserSessionInfo {
+interface BrowserSessionInfo {
   session_id: string
   url: string
   title: string
@@ -25,7 +25,7 @@ export interface BrowserSessionInfo {
 }
 
 /** 创建会话请求 */
-export interface CreateBrowserSessionRequest {
+interface CreateBrowserSessionRequest {
   url?: string
   viewport_width?: number
   viewport_height?: number
@@ -45,14 +45,14 @@ export interface BrowserCookie {
 }
 
 /** 导航结果 */
-export interface BrowserNavigateResult {
+interface BrowserNavigateResult {
   url?: string
   title?: string
   [key: string]: unknown
 }
 
 /** Browser Hub 会话列表(2026-11-25 补:桌面自动监看需要发现服务端新会话) */
-export interface BrowserSessionList {
+interface BrowserSessionList {
   session_ids: string[]
   count: number
 }
@@ -166,7 +166,7 @@ export async function browserHubForward(
 }
 
 /** 刷新结果(2026-08-02:风控墙重建时返回新 session_id) */
-export interface BrowserReloadResult {
+interface BrowserReloadResult {
   url: string
   session_id?: string
   recreated?: boolean
@@ -200,7 +200,7 @@ export interface BrowserTaskTemplate {
 }
 
 /** 自定义模板保存载荷(可视化编辑器提交;id 空=新建) */
-export interface SaveBrowserTaskTemplateRequest {
+interface SaveBrowserTaskTemplateRequest {
   id?: string
   name: string
   goal: string
@@ -214,7 +214,7 @@ export interface SaveBrowserTaskTemplateRequest {
 }
 
 /** 会话内检查点状态 */
-export interface BrowserTaskCheckpoint {
+interface BrowserTaskCheckpoint {
   id: string
   label: string
   label_key: string | null
@@ -227,7 +227,7 @@ export interface BrowserTaskCheckpoint {
 }
 
 /** 会话内任务快照 */
-export interface BrowserTaskSnapshot {
+interface BrowserTaskSnapshot {
   task_id: string
   template_id: string | null
   goal: string
@@ -239,7 +239,7 @@ export interface BrowserTaskSnapshot {
   created_at: string | null
 }
 
-export interface BindBrowserTaskRequest {
+interface BindBrowserTaskRequest {
   template_id?: string
   goal?: string
   requirements?: string[]
@@ -249,14 +249,14 @@ export interface BindBrowserTaskRequest {
 }
 
 /** 按模板开监看:没有现成会话时由服务端自动创建 */
-export interface StartBrowserTaskTemplateRequest {
+interface StartBrowserTaskTemplateRequest {
   session_id?: string
   url?: string
   goal?: string
   checkpoint_timeout_seconds?: number
 }
 
-export interface StartBrowserTaskTemplateResult {
+interface StartBrowserTaskTemplateResult {
   session_id: string
   url: string
   title: string

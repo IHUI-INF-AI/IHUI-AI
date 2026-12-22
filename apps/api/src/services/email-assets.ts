@@ -124,7 +124,7 @@ let missingCache: string[] = []
  * 命中不到的一律"缺席"处理,绝不抛错:缺图只是降级,绝不能让告警邮件或验证码邮件
  * 因为一张装饰图寄不出去(本仓禁令:装饰物不得阻断到人通道)。
  */
-export function loadInlineImages(): InlineImageAttachment[] {
+function loadInlineImages(): InlineImageAttachment[] {
   if (cache) return cache
   const dirs = candidatePublicDirs()
   const found: InlineImageAttachment[] = []
@@ -166,7 +166,7 @@ export function resetInlineImageCacheForTest(): void {
   missingCache = []
 }
 
-export interface PreparedEmailHtml {
+interface PreparedEmailHtml {
   html: string
   attachments: InlineImageAttachment[]
   /** 资产缺席、已退回公网外链的 cid(空 = 两图都以内嵌形式送出) */

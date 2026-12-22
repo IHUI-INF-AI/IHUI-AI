@@ -29,9 +29,9 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { HookEntry, HooksConfig } from './index.js'
 
 /** 配置来源形状 */
-export type HooksConfigSource = 'cursor' | 'claude' | 'native' | 'unknown'
+type HooksConfigSource = 'cursor' | 'claude' | 'native' | 'unknown'
 
-export interface DegradeNote {
+interface DegradeNote {
   /** 原始事件名 */
   from: string
   /** 落到的本仓事件名（可能是 null=完全无法承载） */
@@ -55,7 +55,7 @@ export interface DegradeNote {
   switchHint?: string
 }
 
-export interface NormalizeResult {
+interface NormalizeResult {
   config: HooksConfig
   source: HooksConfigSource
   /** 无法承载、被如实记录的事件（不静默丢弃） */
@@ -232,7 +232,7 @@ function fingerprint(event: string, entry: HookEntry): string {
   return `${event}\u0000${entry.command ?? ''}\u0000${entry.matchTool ?? ''}`
 }
 
-export interface NormalizeOptions {
+interface NormalizeOptions {
   /**
    * 把 Cursor 的三态前置事件（`beforeShellExecution` / `beforeMCPExecution`）落到
    * `permissionRequest`，换取 allow/deny/ask 完整表达（第六十轮）。

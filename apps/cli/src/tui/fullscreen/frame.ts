@@ -24,7 +24,7 @@ export interface HeaderInfo {
   permissionMode: string
 }
 
-export interface StatusInfo {
+interface StatusInfo {
   /** 由 `formatTaskStatusLine(viewModel())` 给出:共享层推导,端内不重算 */
   progress: string
   /** 工具活动行(toolActivityLabel 的产物) */
@@ -34,7 +34,7 @@ export interface StatusInfo {
   verbose: boolean
 }
 
-export interface InputInfo {
+interface InputInfo {
   text: string
   /** 码位下标 */
   caret: number
@@ -66,7 +66,7 @@ export function renderHeader(info: HeaderInfo, cols: number): FrameLine {
 }
 
 /** 状态区一行:进度 + 活动 + 滚动交代。任何一段为空都不硬凑占位符。 */
-export function renderStatus(info: StatusInfo, cols: number): FrameLine {
+function renderStatus(info: StatusInfo, cols: number): FrameLine {
   const parts: { text: string; tone: Tone }[] = []
   if (info.progress !== '') parts.push({ text: info.progress, tone: 'plain' })
   if (info.activity !== '') parts.push({ text: info.activity, tone: 'accent' })
@@ -109,7 +109,7 @@ export function inputCaretColumn(info: InputInfo): number {
 }
 
 /** 底栏快捷键提示(与解码表同源,见 actions.KEY_HINTS);超宽由 fitLine 统一裁。 */
-export function renderHints(cols: number): FrameLine {
+function renderHints(cols: number): FrameLine {
   return fitLine(plainLine(keyHintLine(), 'dim'), cols)
 }
 

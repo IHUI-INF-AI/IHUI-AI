@@ -27,7 +27,7 @@ import type IORedis from 'ioredis'
 import { getJwtSecret, AUDIENCE, type JWTPayload, ACCESS_TOKEN_TTL_SECONDS } from './jwt'
 
 /** 密钥版本 */
-export interface KeyVersion {
+interface KeyVersion {
   version: number
   /** 签名密钥 (Uint8Array) */
   key: Uint8Array
@@ -424,7 +424,7 @@ function fingerprint(key: Uint8Array): string {
 let defaultRotator: JwtKeyRotator | null = null
 
 /** 获取默认轮换器单例。 */
-export function getJwtKeyRotator(): JwtKeyRotator {
+function getJwtKeyRotator(): JwtKeyRotator {
   if (!defaultRotator) defaultRotator = new JwtKeyRotator()
   return defaultRotator
 }

@@ -14,7 +14,7 @@ export interface PaymentMethodOptionItem {
   icon?: string
 }
 
-export interface PaymentMethodOptionProps {
+interface PaymentMethodOptionProps {
   method: PaymentMethodOptionItem
   active: boolean
   onPress: () => void

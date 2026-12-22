@@ -30,7 +30,7 @@ export const CLIENT_PRESETS = [
   'nextchat',
   'curl',
 ] as const
-export type ClientPreset = (typeof CLIENT_PRESETS)[number]
+type ClientPreset = (typeof CLIENT_PRESETS)[number]
 
 export const PRESET_LABELS: Readonly<Record<ClientPreset, string>> = {
   'openai-sdk': 'OpenAI SDK',
@@ -42,7 +42,7 @@ export const PRESET_LABELS: Readonly<Record<ClientPreset, string>> = {
   curl: 'cURL',
 }
 
-export interface ClientConfigInput {
+interface ClientConfigInput {
   client: string
   /** 网关基址,必须由调用方给出(形如 https://host 或 http://192.168.1.10:8790) */
   baseUrl: string
@@ -53,9 +53,9 @@ export interface ClientConfigInput {
   region?: string | null
 }
 
-export type ConfigFormat = 'json' | 'env' | 'shell' | 'text'
+type ConfigFormat = 'json' | 'env' | 'shell' | 'text'
 
-export type ClientConfigResult =
+type ClientConfigResult =
   | {
       ok: true
       client: ClientPreset

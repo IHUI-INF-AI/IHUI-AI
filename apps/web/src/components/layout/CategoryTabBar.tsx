@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
 
-export interface CategoryTabItem {
+interface CategoryTabItem {
   key: string
   label: React.ReactNode
   active: boolean

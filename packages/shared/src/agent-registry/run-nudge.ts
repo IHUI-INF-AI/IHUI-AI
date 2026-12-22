@@ -10,7 +10,7 @@
  */
 import { TERMINAL_RUN_STATUSES } from './contracts'
 
-export const NUDGE_FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+const NUDGE_FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export interface NudgeRunLike {
   id?: string

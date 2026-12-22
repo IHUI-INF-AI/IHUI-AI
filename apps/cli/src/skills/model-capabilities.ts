@@ -56,7 +56,7 @@ export const BUILTIN_MODEL_PROFILES: readonly ModelCapabilityProfile[] = [
   },
 ]
 
-export interface ModelProfileLoadResult {
+interface ModelProfileLoadResult {
   profiles: Map<string, ModelCapabilityProfile>
   /** 配置侧错误(逐条点名,不吞掉) */
   errors: string[]

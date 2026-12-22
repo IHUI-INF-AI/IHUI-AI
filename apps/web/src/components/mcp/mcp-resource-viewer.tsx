@@ -32,7 +32,7 @@ export interface McpResource {
   server?: string
 }
 
-export interface McpResourceViewerProps {
+interface McpResourceViewerProps {
   resource: McpResource
 }
 

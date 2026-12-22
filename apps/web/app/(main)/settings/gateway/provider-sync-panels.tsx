@@ -169,7 +169,7 @@ export function SyncHistoryTimeline() {
   )
 }
 
-export function SyncHistoryItem({
+function SyncHistoryItem({
   rec,
   timeFmt,
 }: {
@@ -250,7 +250,7 @@ export function SummaryCard({
 
 // v4 3.1:重新启用按钮(用于 SyncHealthPanel 中永久禁用的 provider)
 // 点击 → 确认 Dialog → 调 resetProviderSync → toast + invalidate health query
-export function ResetProviderButton({
+function ResetProviderButton({
   provider,
   disabled,
 }: {
@@ -461,7 +461,7 @@ export function SyncStatsCard() {
   )
 }
 
-export function SyncStatsGrid({
+function SyncStatsGrid({
   data,
   timeFmt,
 }: {
@@ -558,7 +558,7 @@ export function SyncStatsGrid({
 
 // v4 3.4:清理旧日志按钮(用于 SyncHistoryTimeline 展开区域底部)
 // 点击 → 确认 Dialog(含 before_days 输入)→ 调 cleanupSyncHistory → toast + invalidate history query
-export function CleanupHistoryButton() {
+function CleanupHistoryButton() {
   const tm = useTranslations('settings.gateway.modelSync')
   const queryClient = useQueryClient()
   const [open, setOpen] = React.useState(false)

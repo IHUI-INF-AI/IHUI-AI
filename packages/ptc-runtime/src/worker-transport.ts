@@ -21,7 +21,7 @@ export interface WorkerChannel {
   isConnected(): boolean
 }
 
-export interface WorkerLaunchOptions {
+interface WorkerLaunchOptions {
   workerPath: string
   cwd: string
   env: NodeJS.ProcessEnv

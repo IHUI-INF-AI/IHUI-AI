@@ -22,7 +22,7 @@
 const CLIENT_SIGN_HEADER = 'x-ihui-client'
 
 /** 端注册进来的签名提供者:每次请求现算(时间戳随时间变,不能缓存)。 */
-export type ClientSignatureProvider = () => string
+type ClientSignatureProvider = () => string
 
 let provider: ClientSignatureProvider | null = null
 
@@ -51,7 +51,7 @@ export function resolveClientSignature(): string {
 
 /** 客户端平台标识(2026-11-24 立):三端会话统一入库后,后端按此 header 记录「哪一端录入」 */
 export const CLIENT_PLATFORM_HEADER = 'X-Client-Platform'
-export type ClientPlatform = 'web' | 'rn' | 'miniapp'
+type ClientPlatform = 'web' | 'rn' | 'miniapp'
 let clientPlatform: ClientPlatform | null = null
 
 /** 各端启动时注册一次;共享层不读 Platform.OS,避免平台分支进共享代码 */

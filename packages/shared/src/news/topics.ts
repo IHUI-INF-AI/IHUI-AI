@@ -9,13 +9,13 @@
  * 后端采集入库打标、API 主题过滤、Web/RN 主题条全部消费这一份字典，禁止各端另写关键词表。
  */
 
-export interface NewsTopic {
+interface NewsTopic {
   slug: string
   label: string
   keywords: readonly string[]
 }
 
-export interface NewsTopicGroup {
+interface NewsTopicGroup {
   id: string
   label: string
   description: string

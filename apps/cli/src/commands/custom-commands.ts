@@ -65,7 +65,7 @@ const COMMAND_NAME_PATTERN = /^[a-z][a-z0-9]*([-_][a-z0-9]+)*$/;
 const DESCRIPTION_LINE_PATTERN = /^description\s*:\s*(.*)$/;
 
 /** 失败种类 —— 每一种都有一句可操作文案,没有一种会被静默吞掉 */
-export type CustomCommandErrorCode =
+type CustomCommandErrorCode =
   | 'not_found'
   | 'reserved_name'
   | 'invalid_name'
@@ -128,7 +128,7 @@ export interface CustomCommandDefinition {
 }
 
 /** 展开结果 */
-export interface CustomCommandExpansion {
+interface CustomCommandExpansion {
   readonly prompt: string;
   readonly argumentCount: number;
   readonly usedArgumentsPlaceholder: boolean;
@@ -153,7 +153,7 @@ export type CustomCommandInvocation =
     };
 
 /** 保存入参 */
-export interface SaveCustomCommandInput {
+interface SaveCustomCommandInput {
   readonly name: string;
   readonly description?: string;
   readonly body: string;

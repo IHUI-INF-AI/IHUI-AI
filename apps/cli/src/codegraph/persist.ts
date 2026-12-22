@@ -28,14 +28,14 @@ export const CODEGRAPH_SCHEMA_VERSION = 1
 export const CODEGRAPH_MAGIC = 'IHUI-CG'
 
 /** 序列化后的快照(Map 转为数组) */
-export interface SerializedSnapshot {
+interface SerializedSnapshot {
   definitions: Array<[string, DefinitionEntry[]]>
   references: Array<[string, ReferenceEntry[]]>
   fileMeta: Array<[string, FileMeta]>
   version: number
 }
 
-export interface PersistedGraph {
+interface PersistedGraph {
   magic: string
   version: number
   savedAt: string

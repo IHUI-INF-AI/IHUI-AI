@@ -7,7 +7,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useState } from 'react'
 import { LocalAuthentication } from '@/platform/biometrics'
 
-export interface BiometricResult {
+interface BiometricResult {
   success: boolean
   error?: string
 }

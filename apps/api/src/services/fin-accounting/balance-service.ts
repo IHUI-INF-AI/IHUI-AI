@@ -243,13 +243,13 @@ function pick(net: Map<string, number>, codes: string[]): number {
   return codes.reduce((s, c) => s + (net.get(c) ?? 0), 0)
 }
 
-export interface StatementLine {
+interface StatementLine {
   label: string
   amount: string
   codes: string[]
 }
 
-export interface PnlLine extends StatementLine {
+interface PnlLine extends StatementLine {
   /** 本年累计(从 max(startPeriod, 当年 01) 至本期间) */
   ytd: string
 }

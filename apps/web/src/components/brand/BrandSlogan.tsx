@@ -12,7 +12,7 @@ import type { ReactNode } from 'react'
  * 全局 `HarmonyOS Sans SC`，两侧同源。版式只做层级：主句重、紧、大，
  * 副句轻、宽、静；只给 `AI` 一处品牌青。全站只此一处实现。
  */
-export interface BrandSloganProps {
+interface BrandSloganProps {
   /** 已翻译的整句口号，形如「智汇AI · 不止于办公」 */
   text: string
   /** hero=首页大标题尺度；panel=AI 面板窄栏尺度 */

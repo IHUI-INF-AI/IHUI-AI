@@ -79,7 +79,7 @@ export function snapshotRootDir(sessionId: string): string {
   );
 }
 
-export type SnapshotRootProbe = 'missing' | 'present' | 'unreadable';
+type SnapshotRootProbe = 'missing' | 'present' | 'unreadable';
 
 /** 快照根三态:不存在、是目录、读不到。读不到不得并进「不存在」。 */
 export function probeSnapshotRoot(baseDir: string, io: { statSync?: typeof fs.statSync } = {}): SnapshotRootProbe {

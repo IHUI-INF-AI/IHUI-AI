@@ -45,7 +45,7 @@ export const CRON_FIELDS: readonly FieldConfig[] = [
   { key: 'weekday', min: 0, max: 6 },
 ]
 
-export function defaultFieldState(cfg: FieldConfig): FieldState {
+function defaultFieldState(cfg: FieldConfig): FieldState {
   return { mode: 'every', step: 2, rangeStart: cfg.min, rangeEnd: cfg.max, specific: [cfg.min] }
 }
 
@@ -141,4 +141,3 @@ export function resolveCronForVisualEditor(expr: string): string | null {
   if (canVisualizeCron(expr)) return expr.trim()
   return null
 }
-

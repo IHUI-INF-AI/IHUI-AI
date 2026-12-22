@@ -22,7 +22,7 @@ import { notifyDockExtensionsChanged } from './dock-extension-events'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockExtensionsPanelProps {
+interface DockExtensionsPanelProps {
   t: Translate
   onCountChange?: (count: number) => void
 }

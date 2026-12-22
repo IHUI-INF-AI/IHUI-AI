@@ -26,7 +26,7 @@ import type { PreviewNoticeKind } from './use-preview-staleness'
  * 文案取词一律走 previewCopyText(有键取键、无键回落),缺词也不喷键名。
  */
 
-export type PreviewCopy = (key: PreviewCopyKey, values?: Record<string, string | number>) => string
+type PreviewCopy = (key: PreviewCopyKey, values?: Record<string, string | number>) => string
 
 interface PreviewSnapshotNoticeProps {
   readonly isRecord: boolean

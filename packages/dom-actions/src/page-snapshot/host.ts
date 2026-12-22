@@ -110,7 +110,7 @@ export function runPageAction(
   return runPageActionWithApi(holder, action, params, budgetInput)
 }
 
-export interface PageSnapshotOutcome {
+interface PageSnapshotOutcome {
   ok: boolean
   raw?: PageSnapshotRaw
   errorCode?: PageActionErrorCode
@@ -149,7 +149,7 @@ export function buildSnapshotResult(
  * 参数不合法/句柄取不到 ⇒ 一律 `none`（还没派发过任何事件）；派发过 ⇒ `uncertain`。
  * 失败时给 `hint`：让模型知道该重拍快照，而不是换个选择器再赌一次。
  */
-export function runPageActionWithApi(
+function runPageActionWithApi(
   holder: IhuiPageApiHolder,
   action: PageActionType,
   params: Record<string, unknown>,

@@ -43,7 +43,7 @@ export const CONTRACT_BYTES_PER_CHAR = 3;
 /** 预算最终从哪儿来 —— 如实标出来,免得"契约没生效"表现为静默走默认档。 */
 export type BudgetSource = 'override' | 'contract' | 'table' | 'default';
 
-export interface ProjectedContractBudget {
+interface ProjectedContractBudget {
   budget: ToolOutputBudget;
   /** 契约声明的处置档(信封据此分支) */
   policy: ToolResultBudgetContract['policy'];

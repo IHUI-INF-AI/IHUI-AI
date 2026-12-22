@@ -61,7 +61,7 @@ export interface RecordAuditLogParams {
  *   `prev_hash` 起算,所以区间内每一行都参与邻接判定)。
  * - `subset`:传入的是链的**子序列**(按用户查就是这一档 —— 见 `verifyUserChain`)。
  */
-export type AuditChainVerificationMode = 'span' | 'subset'
+type AuditChainVerificationMode = 'span' | 'subset'
 
 export interface IntegrityVerificationResult {
   valid: boolean
@@ -87,7 +87,7 @@ export interface IntegrityVerificationResult {
 }
 
 /** 统计结果。 */
-export interface AuditLogStatsResult {
+interface AuditLogStatsResult {
   total: number
   byAction: { action: string; count: number }[]
   byUser: { userId: string; count: number }[]
@@ -366,7 +366,7 @@ export function toolInvokeAuditResult(fact: ToolLedgerAuditFact): string {
 }
 
 /** 摄入结果:写成功条数 + 逐条落库失败(undefined=事务降级)计数。 */
-export interface ToolLedgerAuditIngestResult {
+interface ToolLedgerAuditIngestResult {
   recorded: number
   failed: number
 }
@@ -376,7 +376,7 @@ export interface ToolLedgerAuditIngestResult {
  * 注入不是为了"绕开链"——生产调用方从不传 deps;它让"逐条字段映射 / 失败计数"
  * 这类判据可以在不触碰 DB 的单测里被逐参数断言(§5 测试隔离铁律)。
  */
-export interface RecordToolLedgerAuditDeps {
+interface RecordToolLedgerAuditDeps {
   write?: (params: RecordAuditLogParams) => Promise<string | undefined>
 }
 
@@ -613,7 +613,7 @@ export const DEFAULT_RAW_RETENTION_DAYS = 30
 const DEFAULT_PURGE_BATCH = 500
 
 /** 生效的留存策略(已由 env 解析、钳制)。 */
-export interface RawRetentionPolicy {
+interface RawRetentionPolicy {
   /** 未显式指定 raw_retention_days 的行使用的天数(>=0;0 = 不留存原文)。 */
   defaultDays: number
   /** 按 key 关闭原文留存的 key id 列表(命中即视为 0 天)。`all=true` 时忽略列表。 */
@@ -666,7 +666,7 @@ export function effectiveRetentionDays(
 }
 
 /** 写入口的原文列取值(O5,2026-09-21 收尾补:留存关闭时**根本不写原文**)。 */
-export interface RawTextColumns {
+interface RawTextColumns {
   /** 写入 prompt 列的原文(关闭留存时为空串 —— 该列 NOT NULL,不允许写 NULL 破坏旧读端) */
   prompt: string
   /** 写入 response 列的原文(关闭留存时置 NULL,与清除器口径一致) */
@@ -711,7 +711,7 @@ export function buildRawTextColumns(
 }
 
 /** 清除结果。 */
-export interface PurgeRawResult {
+interface PurgeRawResult {
   /** 本次被清除原文的行数 */
   purged: number
   /** 使用的策略(回显便于审计日志留痕) */

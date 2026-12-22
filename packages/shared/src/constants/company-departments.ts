@@ -21,7 +21,7 @@ export type CompanyDepartmentId =
   | 'ops'
   | 'cs'
 
-export interface CompanyDepartmentMeta {
+interface CompanyDepartmentMeta {
   readonly id: CompanyDepartmentId
   readonly name: string
   readonly summary: string

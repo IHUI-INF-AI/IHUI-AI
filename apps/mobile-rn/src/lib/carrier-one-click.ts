@@ -58,7 +58,7 @@ export class CarrierOneClickError extends Error {
 export type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
 
 /** carrierLogin 返回体:phone 供回填/展示,accessToken+operator 供 loginByCarrierOneClick 换 JWT */
-export interface CarrierLoginResult {
+interface CarrierLoginResult {
   /** 本机手机号(原生/H5 均可能透传;部分原生通道只有 token,此时可能为空串,UI 用 getRecentPhone 兜底) */
   phone: string
   /** 运营商 SDK 校验成功后下发的 accessCode(闪验)或网关 token */
@@ -77,7 +77,7 @@ export interface CarrierLoginResult {
  * 闪验(FlashVerify/创蓝闪验)开放平台应用 AppID(EXPO_PUBLIC_CARRIER_APP_ID)。
  * 原生 SDK 初始化必须有 appId;未配置则视为"未接入",UI 隐藏一键登录入口。
  */
-export function getCarrierAppId(): string | null {
+function getCarrierAppId(): string | null {
   const appId = process.env.EXPO_PUBLIC_CARRIER_APP_ID
   return appId && appId.length > 0 ? appId : null
 }
@@ -123,7 +123,7 @@ function getNativeModule(): CarrierOneClickNative | null {
 }
 
 /** 是否已装入原生桥接模块(仅 native,同步判断;不含 appId 校验) */
-export function isCarrierNativeAvailable(): boolean {
+function isCarrierNativeAvailable(): boolean {
   return getNativeModule() !== null
 }
 
@@ -133,7 +133,7 @@ export function isCarrierNativeAvailable(): boolean {
  */
 let initPromise: Promise<boolean> | null = null
 
-export async function ensureCarrierInitialized(): Promise<boolean> {
+async function ensureCarrierInitialized(): Promise<boolean> {
   const native = getNativeModule()
   const appId = getCarrierAppId()
   if (!native || !appId) return false

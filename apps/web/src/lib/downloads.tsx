@@ -39,7 +39,7 @@ import {
 export type { DownloadPlatform } from '@/config/downloads.config'
 
 /** 下载状态(2026-08-06 新增,配合 sidebar Popover 占位状态) */
-export type DownloadStatus = 'available' | 'coming-soon'
+type DownloadStatus = 'available' | 'coming-soon'
 
 /** 单个下载条目完整元数据(UI 渲染层用,从 DOWNLOADS 数组 map 渲染)
  * - `version` / `sizeBytes` 从 PLATFORM_META 同步(2026-08-06)
@@ -70,7 +70,7 @@ export interface DownloadEntry {
 /* -------------------------------------------------------------------------- */
 
 /** Apple 品牌 logo */
-export function AppleIcon({ className }: { className?: string }) {
+function AppleIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
       <path d="M17.05 20.28c-.98.95-2.05.86-3.08.4-1.09-.47-2.09-.49-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
@@ -79,7 +79,7 @@ export function AppleIcon({ className }: { className?: string }) {
 }
 
 /** Android 机器人 logo(品牌色单色) */
-export function AndroidIcon({ className }: { className?: string }) {
+function AndroidIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
       <path d="M17.523 15.341c-.572 0-1.04-.469-1.04-1.04s.468-1.04 1.04-1.04 1.04.469 1.04 1.04-.468 1.04-1.04 1.04m-11.045 0c-.572 0-1.04-.469-1.04-1.04s.468-1.04 1.04-1.04 1.04.469 1.04 1.04-.468 1.04-1.04 1.04m11.461-6.354 2.093-3.625a.479.479 0 0 0-.176-.652.477.477 0 0 0-.652.176l-2.114 3.662C15.683 7.964 13.954 7.5 12 7.5s-3.683.464-5.089 1.048L4.797 4.886a.477.477 0 0 0-.652-.176.479.479 0 0 0-.176.652L6.06 8.987C3.302 10.65 1.5 13.668 1.5 17h21c0-3.332-1.802-6.35-4.561-8.013" />
@@ -88,7 +88,7 @@ export function AndroidIcon({ className }: { className?: string }) {
 }
 
 /** 微信小程序 logo(对话气泡+放大镜) */
-export function WechatMiniIcon({ className }: { className?: string }) {
+function WechatMiniIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
       <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.328.328 0 0 0 .166-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .55-.012.822-.034-.17-.585-.26-1.204-.26-1.844 0-3.97 3.842-7.19 8.583-7.19.235 0 .466.013.696.035C17.917 4.084 13.604 2.188 8.691 2.188zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 10.435 7.17c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-3.94 0-7.135 2.7-7.135 6.027 0 3.328 3.195 6.027 7.135 6.027a8.34 8.34 0 0 0 2.018-.252.578.578 0 0 1 .476.066l1.27.737a.218.218 0 0 0 .11.036.195.195 0 0 0 .194-.197.218.218 0 0 0-.032-.108l-.26-.984a.39.39 0 0 1 .142-.443C21.78 19.39 23 17.78 23 15.885c0-3.328-3.196-6.027-7.062-6.027zm-2.378 3.594c.483 0 .875.395.875.882a.879.879 0 0 1-.875.882.879.879 0 0 1-.875-.882c0-.487.392-.882.875-.882zm4.756 0c.483 0 .875.395.875.882a.879.879 0 0 1-.875.882.879.879 0 0 1-.875-.882c0-.487.392-.882.875-.882z" />
@@ -181,7 +181,7 @@ export const DOWNLOADS: readonly DownloadEntry[] = [
 ] as const
 
 /** 根据 platform 查表,UI 组件用 `useTranslations` 翻译 labelKey/descKey 后展示 */
-export function getDownloadEntry(platform: DownloadPlatform): DownloadEntry | undefined {
+function getDownloadEntry(platform: DownloadPlatform): DownloadEntry | undefined {
   return DOWNLOADS.find((d) => d.platform === platform)
 }
 

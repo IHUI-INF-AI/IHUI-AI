@@ -322,12 +322,12 @@ function parseInvocableFlag(front: string, keys: readonly string[]): boolean | n
   return undefined;
 }
 
-export type SkillInvocationCaller = 'user' | 'model';
+type SkillInvocationCaller = 'user' | 'model';
 
 /** 词表本体由 `@ihui/types` 单源维护,此处 re-export 供既有消费方按原路径引用。 */
 export { SKILL_LISTING_STATES };
 
-export type SkillListingPlan =
+type SkillListingPlan =
   | { disposition: 'listed'; reason: 'absent' }
   | { disposition: 'unlisted'; reason: SkillListingState }
   | { disposition: 'unjudged'; reason: 'listing-unrecognized' };
@@ -831,7 +831,7 @@ function realKey(file: string): string {
  * lstat 自身失败(无权限/竞态)返回 false ⇒ 交回调用方按"该路径不可读"的既有路径处理 ——
  * 不得把"判不出"伪装成"确实是链接"而静默拒绝。
  */
-export type PathPresence =
+type PathPresence =
   | { disposition: 'present'; kind: 'file' | 'directory' | 'other' }
   | { disposition: 'link'; kind: 'link'; dangling: boolean }
   | { disposition: 'absent'; kind: 'absent' }
@@ -1099,7 +1099,7 @@ function buildSkillCatalogSection(progressive: readonly Skill[]): string {
 export const SKILL_INVOCATION_TOOL_NAME = 'Skill';
 
 /** Optional gate inputs for {@link formatSkillsForPrompt}. */
-export interface SkillsPromptGateOptions {
+interface SkillsPromptGateOptions {
   /**
    * Tool names registered for the agent whose prompt is being built. When
    * provided and `Skill` is absent, the skills section is withheld and the

@@ -21,7 +21,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { resolveViewFailure } from '@ihui/shared/utils/view-failure-taxonomy'
 import { cn } from '@/lib/utils'
 
-export interface McpViewFailureProps {
+interface McpViewFailureProps {
   /** 失败源:Error / SSE 响应 json / 裸字符串均可,由 `readViewFailureSignal` 归一。 */
   error: unknown
   /** 统一恢复动作。缺省回落整页重载 —— 恢复按钮在任何分类下都不得消失或禁用。 */

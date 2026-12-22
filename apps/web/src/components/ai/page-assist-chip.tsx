@@ -30,7 +30,7 @@ import {
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface PageAssistChipProps {
+interface PageAssistChipProps {
   /** 收到拼好的提示词(宿主把它写进输入框即可;是否发送由用户决定) */
   onAnalyze: (prompt: string) => void
   className?: string

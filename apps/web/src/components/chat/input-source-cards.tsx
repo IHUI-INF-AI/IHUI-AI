@@ -36,7 +36,7 @@ import { Tooltip } from '@/components/feedback'
 // ① 智能快照卡
 // ---------------------------------------------------------------------------
 
-export interface SnapshotSourceCardProps {
+interface SnapshotSourceCardProps {
   /** 快照三态(disabled/enabled/failed),由调用方按真实能力状态注入 */
   state: SnapshotState
   /** 当前应用名(有值才渲染「附加 {appName}」片段) */
@@ -114,7 +114,7 @@ export function SnapshotSourceCard({
 // ② 队列命令卡 + Undo 行
 // ---------------------------------------------------------------------------
 
-export interface QueueCommandCardProps {
+interface QueueCommandCardProps {
   /** Undo 恢复相位;缺省 = 无恢复之事,不渲染 Undo 行 */
   undoPhase?: UndoRestorePhase
   /** Undo 文案变体(queue=队列 / queued=排队),缺省 queue */
@@ -190,7 +190,7 @@ export function QueueCommandCard({
 // ③ 记忆引用计数卡(含 goal 成就耗时行)
 // ---------------------------------------------------------------------------
 
-export interface MemoryRefCardProps {
+interface MemoryRefCardProps {
   /** 记忆引用条数(0/非法 ⇒ 空态,不显示「0 条」) */
   count: number
   /** goal 成就耗时毫秒数;缺省 = 不渲染耗时行 */

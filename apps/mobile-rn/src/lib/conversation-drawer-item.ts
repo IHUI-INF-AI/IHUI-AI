@@ -33,7 +33,7 @@ import type { ConversationDetail } from '@ihui/api-client'
 import { plainTitleText } from '@ihui/shared/utils/conversation-title-text'
 import type { DrawerConversationItem } from '../components/Drawer'
 
-export interface DrawerConversationItemOptions {
+interface DrawerConversationItemOptions {
   /**
    * 标题截断上限(按字符数,`Array.from` 计,emoji 不会被切成半个)。
    * 缺省 0 = 不截断,只做 trim + 去噪。

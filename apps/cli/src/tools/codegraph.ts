@@ -244,7 +244,7 @@ export function clearCodegraphWorkspaceIndex(workspaceRoot: string): { removed: 
 }
 
 /** 禁用增量索引(清空模块级状态) */
-export function disableCodegraphIncremental(): void {
+function disableCodegraphIncremental(): void {
   incrementalEnabled = false;
   incrementalIndex = undefined;
   incrementalManager = undefined;

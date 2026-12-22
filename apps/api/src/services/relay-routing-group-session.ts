@@ -24,7 +24,7 @@ export const ROUTING_GROUP_SESSION_TTL_MS = 24 * 60 * 60 * 1000
 export const ROUTING_GROUP_AUTO_IDLE_MS = 30 * 60 * 1000
 const SESSION_CACHE_MAX = 5_000
 
-export interface RoutingGroupSessionEntry {
+interface RoutingGroupSessionEntry {
   model: string
   /** 命中规则指定的推理强度（没有则无） */
   effort?: string
@@ -44,7 +44,7 @@ export function resetRoutingGroupSessionForTest(): void {
 }
 
 /** 会话记忆键：slug + 会话键 + 会话第一句哈希。 */
-export function routingGroupSessionKey(
+function routingGroupSessionKey(
   slug: string,
   sessionKey: string,
   firstUserHash: string,
@@ -70,7 +70,7 @@ function pruneSessions(now: number): void {
   }
 }
 
-export interface RecallRoutingGroupSessionArgs {
+interface RecallRoutingGroupSessionArgs {
   slug: string
   sessionKey: string
   firstUserHash: string
@@ -79,7 +79,7 @@ export interface RecallRoutingGroupSessionArgs {
   now?: number
 }
 
-export interface RecalledRoutingGroupSession extends RoutingGroupSessionEntry {
+interface RecalledRoutingGroupSession extends RoutingGroupSessionEntry {
   /** true = 同一轮里的后续请求；false = 新一轮（用户刚发了新消息） */
   sameTurn: boolean
   /** 距最后一次请求的空闲毫秒数 */
@@ -108,7 +108,7 @@ export function recallRoutingGroupSession(
   }
 }
 
-export interface RememberRoutingGroupSessionArgs {
+interface RememberRoutingGroupSessionArgs {
   slug: string
   sessionKey: string
   firstUserHash: string

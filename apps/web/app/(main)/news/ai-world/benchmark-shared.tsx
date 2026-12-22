@@ -52,7 +52,7 @@ export const SOURCE_ORDER: AiWorldLeaderboardSourceId[] = [
   'epoch',
 ]
 
-export function rankClass(rank: number): string {
+function rankClass(rank: number): string {
   if (rank === 1) return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-400'
   if (rank === 2) return 'bg-gray-200 text-gray-600 dark:bg-gray-800/60 dark:text-gray-300'
   if (rank === 3) return 'bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-500'
@@ -157,7 +157,7 @@ export function SourceValue({ value, sub }: { value: string | null; sub?: string
 }
 
 /** 厂商图标：全部走真实官方/机构素材，不再用首字母色块冒充 logo。 */
-export function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
+function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
   const t = useTranslations('aiNews.authority')
   const brand = resolveVendorBrand(vendor, model)
   return (

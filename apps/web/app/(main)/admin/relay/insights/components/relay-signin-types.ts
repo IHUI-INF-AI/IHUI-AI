@@ -11,7 +11,7 @@ import {
 } from '@/lib/relay-web-login'
 import { WB_WEB_LOGIN_URL, checkinWorkbuddyWebLoginProbe } from '@/lib/tauri-bridge'
 
-export interface SignInSummary {
+interface SignInSummary {
   providerCode: string
   total: number
   imported: number
@@ -38,7 +38,7 @@ export const SIGNIN_STATUS_LABEL: Record<SignInSession['status'], string> = {
   expired: '已过期',
 }
 
-export interface SignInBrowserCapability {
+interface SignInBrowserCapability {
   loginUrl: string
   tabTitle: string
   probe: () => Promise<RelayWebLoginProbe>

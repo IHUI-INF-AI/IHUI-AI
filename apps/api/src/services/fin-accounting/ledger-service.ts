@@ -27,7 +27,7 @@ const STANDARDS = ['small_business', 'general'] as const
 const DIRECTIONS = ['debit', 'credit'] as const
 const CATEGORIES: AccountCategory[] = [...FIN_ACCOUNT_CATEGORIES]
 
-export interface ClientInput {
+interface ClientInput {
   name: string
   shortName?: string | undefined
   taxNo?: string | undefined

@@ -27,7 +27,7 @@ export async function findAiWorldCategories(): Promise<AiWorldCategory[]> {
     .orderBy(asc(aiWorldCategories.sort), asc(aiWorldCategories.id))
 }
 
-export async function findAiWorldCategoryBySlug(
+async function findAiWorldCategoryBySlug(
   slug: string,
 ): Promise<AiWorldCategory | undefined> {
   const rows = await db
@@ -49,7 +49,7 @@ export async function findAiWorldItemById(id: string): Promise<AiWorldItem | und
   return rows[0]
 }
 
-export interface ListItemsOptions {
+interface ListItemsOptions {
   kind?: ItemKind
   categorySlug?: string
   region?: 'cn' | 'global'
@@ -266,7 +266,7 @@ export async function incrementViewCount(id: string): Promise<void> {
 
 // ===== 模型排行榜查询(2026-07-22 新增) =====
 
-export interface ListRankingsOptions {
+interface ListRankingsOptions {
   leaderboard?: string
   category?: string
   limit?: number
@@ -330,7 +330,7 @@ export async function listLeaderboards(): Promise<
 
 // ===== 热度排行查询(2026-07-22 新增) =====
 
-export interface ListTrendingOptions {
+interface ListTrendingOptions {
   kind?: ItemKind
   limit?: number
   offset?: number
@@ -370,7 +370,7 @@ export async function countTrendingItems(opts: ListTrendingOptions = {}): Promis
  * 收藏记录存 userFavorites(resourceType='aiworld'),经 aiWorldItems 关联取展示字段。
  */
 /** 收藏列表条目(精简展示字段) */
-export interface AiWorldFavoriteItem {
+interface AiWorldFavoriteItem {
   id: string
   slug: string | null
   title: string

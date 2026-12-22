@@ -36,14 +36,14 @@ import { AppError } from '../errors/AppError.js'
 /** running 租约:5 分钟;设备每次进度上报/心跳都续租 */
 export const TASK_LEASE_MS = 5 * 60_000
 
-export interface AttachedTaskMessage {
+interface AttachedTaskMessage {
   taskId: string
   conversationId: string
   messageId: string
   content: string
 }
 
-export interface TaskStreamFrame {
+interface TaskStreamFrame {
   taskId: string
   conversationId: string
   messageId: string

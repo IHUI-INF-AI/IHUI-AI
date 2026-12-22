@@ -85,7 +85,7 @@ function provenanceLabelKey(p: SuggestionProvenance): string {
   }
 }
 
-export interface UnifiedSuggestionPanelProps {
+interface UnifiedSuggestionPanelProps {
   open: boolean
   /** 锚点(输入区容器),PortalPanel 以它定位(与三浮层同一契约) */
   anchorRef: React.RefObject<HTMLElement | null>

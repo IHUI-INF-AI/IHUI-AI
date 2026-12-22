@@ -52,7 +52,7 @@ export interface SupportTicket {
 }
 
 /** 工单沟通记录(对齐 web types.ts Comment)。 */
-export interface SupportTicketComment {
+interface SupportTicketComment {
   id: string
   ticketId: string
   userId: string
@@ -63,20 +63,20 @@ export interface SupportTicketComment {
 }
 
 /** 工单服务评价(对齐 web types.ts Rating)。 */
-export interface SupportTicketRating {
+interface SupportTicketRating {
   id: string
   rating: number
   comment: string | null
 }
 
 /** GET /customer-service/tickets 的信封 data。 */
-export interface SupportTicketListData {
+interface SupportTicketListData {
   list: SupportTicket[]
   total: number
 }
 
 /** GET /customer-service/categories 的信封 data。 */
-export interface SupportCategoryListData {
+interface SupportCategoryListData {
   list: SupportCategory[]
 }
 

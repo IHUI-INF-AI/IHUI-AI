@@ -40,7 +40,7 @@ type Result<T> = { success: true; data: T } | { success: false; reason: string }
 // 1. 企业认证
 // ---------------------------------------------------------------------------
 
-export interface EnterpriseProfileInput {
+interface EnterpriseProfileInput {
   companyName: string
   creditCode: string
   legalPerson?: string
@@ -151,7 +151,7 @@ export async function listEnterpriseProfiles(filters: {
 // 2. 发票(绑已支付订单)
 // ---------------------------------------------------------------------------
 
-export interface InvoiceRequestInput {
+interface InvoiceRequestInput {
   orderId: string
   invoiceType: 'plain' | 'vat_special'
   title: string
@@ -361,7 +361,7 @@ export async function listPendingOrders(userId: string) {
 // 3. 企业合同
 // ---------------------------------------------------------------------------
 
-export interface ContractInput {
+interface ContractInput {
   userId: string
   title: string
   contractType: 'api_subscription' | 'custom'
@@ -469,7 +469,7 @@ export async function listContracts(filters: {
 // 4. 对公打款凭证(确认即走既有支付闭环)
 // ---------------------------------------------------------------------------
 
-export interface CorporatePaymentInput {
+interface CorporatePaymentInput {
   orderNo: string
   amountCents?: number
   payerCompany: string

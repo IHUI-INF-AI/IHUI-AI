@@ -26,7 +26,7 @@ import { buildWorkspaceKey as buildUnreadWorkspaceKey } from './workspace-key'
 export { buildUnreadWorkspaceKey }
 
 /** 未读同步涉及的行字段(只保留对账需要的最小面)。 */
-export interface UnreadSyncRow {
+interface UnreadSyncRow {
   sessionId: string
   workspacePath: string
   workspaceIdentity?: string
@@ -47,13 +47,13 @@ export interface UnreadStatusEvent {
   meta?: { unreadAt?: number }
 }
 
-export interface UnreadActiveScope {
+interface UnreadActiveScope {
   workspacePath: string
   workspaceIdentity?: string
   sessionId: string | null
 }
 
-export interface UnreadSyncDeps {
+interface UnreadSyncDeps {
   /** 持久化未读(写持久索引);resolve 可携带服务端权威 unreadAt。 */
   setUnread(params: {
     workspacePath: string
@@ -67,7 +67,7 @@ export interface UnreadSyncDeps {
   warn?(message: string, error: unknown): void
 }
 
-export interface UnreadSyncStateSnapshot {
+interface UnreadSyncStateSnapshot {
   rowsByEntityKey: Record<string, UnreadSyncRow>
   overlayByEntityKey: Record<string, number>
   badgeByEntityKey: Record<string, boolean>
@@ -80,7 +80,7 @@ export interface UnreadSyncStateSnapshot {
   noContentKeyPassThrough: number
 }
 
-export type UnreadSyncOutcome = 'skipped' | 'reconciled' | 'deduped' | 'optimistic'
+type UnreadSyncOutcome = 'skipped' | 'reconciled' | 'deduped' | 'optimistic'
 
 const UNREAD_DEDUPE_WINDOW_MS = 1_000
 /** 去重键上限:超出按插入序淘汰最旧,防长会话无界增长。 */

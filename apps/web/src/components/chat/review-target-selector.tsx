@@ -36,7 +36,7 @@ import { Button, Input, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import type { ReviewSourceKind, ReviewSourceSelection } from './review-context'
 
-export interface ReviewTargetSelectorProps {
+interface ReviewTargetSelectorProps {
   /** 是否渲染(生产 = currentMode === 'review';组件不读 mode store,见头注) */
   visible: boolean
   /** 当前选择(受控);null = 未选 */

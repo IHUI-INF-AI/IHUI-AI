@@ -198,9 +198,9 @@ function atomicWriteText(file: string, content: string): void {
 /** Swarm 内部席位（coordinator/worker/reviewer），不是注册表 AgentRole 的 10+custom。 */
 type SwarmSeat = 'coordinator' | 'worker' | 'reviewer'
 export type SwarmAgentRole = SwarmSeat
-export type SwarmStatus = 'planning' | 'executing' | 'completed' | 'failed'
+type SwarmStatus = 'planning' | 'executing' | 'completed' | 'failed'
 
-export interface SwarmAgent {
+interface SwarmAgent {
   agentId: string
   role: SwarmAgentRole
   name: string
@@ -370,7 +370,7 @@ export const swarmManager = new SwarmManager()
 // 2. Subagents — 子代理委派
 // =============================================================================
 
-export interface SubagentConfig {
+interface SubagentConfig {
   name: string
   description: string
   systemPrompt: string
@@ -705,7 +705,7 @@ export const subagentManager = new SubagentManager()
 
 export type AgentTaskStatus = 'running' | 'completed' | 'failed' | 'canceled'
 
-export interface AgentStep {
+interface AgentStep {
   iteration: number
   type: 'llm' | 'tool_call' | 'tool_result'
   content: string
@@ -792,7 +792,7 @@ export interface AgentLlmResult {
   model?: string
 }
 
-export interface AgentToolAuthorizationContext {
+interface AgentToolAuthorizationContext {
   taskId: string
   iteration: number
   tool: string
@@ -804,7 +804,7 @@ export interface AgentToolAuthorizationContext {
   onApprovalRequested?: (requestId: string) => void
 }
 
-export interface AgentToolAuthorization {
+interface AgentToolAuthorization {
   allowed: boolean
   reason?: string
   /** 授权决策快照，供 AgentStep.permission 回读；不参与执行判定 */
@@ -815,7 +815,7 @@ export interface AgentToolAuthorization {
   permissionDecision?: PermissionDecision
 }
 
-export interface AgentToolExecutionContext {
+interface AgentToolExecutionContext {
   /** 任务取消信号：工具应尽快停止并在结果里说明；不强制所有工具实现 */
   signal?: AbortSignal
 }
@@ -1759,7 +1759,7 @@ export const DEPENDENCY_INSTALL_COMMAND = ['pnpm', ...DEPENDENCY_INSTALL_ARGV].j
  * 显式授权标记:只允许自愈依赖修复这一条服务端内建链路填它。
  * 它既不是 `isAdmin`(那是路由层按登录用户算的),也不会让 execute() 的解释器闸放行。
  */
-export type DependencyInstallAuthorization = 'self-healing:dependency-repair'
+type DependencyInstallAuthorization = 'self-healing:dependency-repair'
 
 const DEPENDENCY_INSTALL_AUTHORIZATION: DependencyInstallAuthorization =
   'self-healing:dependency-repair'
@@ -1778,7 +1778,7 @@ const NODE_LOADABLE_ENTRY_RE = /\.[cm]?js$/i
  * 为什么需要候选表:API 可能被 `node dist/index.js` 拉起(此时 npm_execpath 为空),
  * 而 Windows 上裸 `pnpm` 只是 `.cmd` shim,`execFile(shell:false)` 会直接 ENOENT。
  */
-export function resolvePnpmLaunch(): { command: string; prefix: string[] } | null {
+function resolvePnpmLaunch(): { command: string; prefix: string[] } | null {
   const execPathHint = process.env.npm_execpath
   if (execPathHint && /\.exe$/i.test(execPathHint) && existsSync(execPathHint)) {
     return { command: execPathHint, prefix: [] }
@@ -1804,14 +1804,14 @@ export function resolvePnpmLaunch(): { command: string; prefix: string[] } | nul
   return null
 }
 
-export interface DependencyInstallPlan {
+interface DependencyInstallPlan {
   args: string[]
   cwd: string
   timeout: number
 }
 
 /** 测试注入点:替换真实派生,plan.args 恒为固定 argv */
-export type DependencyInstallRun = (plan: DependencyInstallPlan) => Promise<{
+type DependencyInstallRun = (plan: DependencyInstallPlan) => Promise<{
   stdout: string
   stderr: string
   exitCode: number | null
@@ -2424,7 +2424,7 @@ const MAX_FILE_SIZE = 1024 * 1024
  */
 const MAX_GLOB_SCAN_ENTRIES = 50_000
 
-export interface FileIndex {
+interface FileIndex {
   path: string
   name: string
   ext: string
@@ -2577,13 +2577,13 @@ export const codebaseIndexer = new CodebaseIndexer()
 // 7. CodebaseIncremental — 增量索引
 // =============================================================================
 
-export interface IndexDiff {
+interface IndexDiff {
   added: string[]
   modified: string[]
   deleted: string[]
 }
 
-export interface IndexStatus {
+interface IndexStatus {
   workspace: string
   symbolIndexAge: number
   symbolFiles: number
@@ -2666,7 +2666,7 @@ interface VectorChunk {
 }
 
 /** 外部向量 DB 接口（预留） */
-export interface VectorDBAdapter {
+interface VectorDBAdapter {
   embed(text: string): Promise<number[]>
   upsert(chunks: VectorChunk[]): Promise<void>
   search(query: number[], topK: number): Promise<VectorChunk[]>
@@ -3201,7 +3201,7 @@ export type PermissionMode = PermissionModeId
  * 兜底分支是 `{ allowed: true }`,任何新工具名一落地就自动免批 —— 授权判定的默认值
  * 只能是"更严",不能是"更松"。
  */
-export type PermissionToolFamily = 'read' | 'edit' | 'exec' | 'unknown'
+type PermissionToolFamily = 'read' | 'edit' | 'exec' | 'unknown'
 
 const READ_TOOL_NAMES: ReadonlySet<string> = new Set([
   'read',
@@ -3255,7 +3255,7 @@ export function permissionToolFamilyOf(tool: string): PermissionToolFamily {
 }
 
 /** AgentLoop 工具参数判定视图归一：path/file_path/filePath 与 dir/directory 都收敛到 path。 */
-export function normalizeAgentPermissionArgs(
+function normalizeAgentPermissionArgs(
   tool: string,
   args: Record<string, unknown>,
 ): Record<string, unknown> {

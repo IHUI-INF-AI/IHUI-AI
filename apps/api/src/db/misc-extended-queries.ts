@@ -36,7 +36,7 @@ export async function findActiveHotWords(limit: number): Promise<HotWord[]> {
     .limit(Math.max(1, Math.min(200, Math.trunc(limit))))
 }
 
-export interface CreateHotWordInput {
+interface CreateHotWordInput {
   word: string
   sort?: number
   status?: string
@@ -56,7 +56,7 @@ export async function createHotWord(data: CreateHotWordInput): Promise<HotWord> 
   return row
 }
 
-export interface UpdateHotWordInput {
+interface UpdateHotWordInput {
   word?: string
   sort?: number
   status?: string
@@ -111,7 +111,7 @@ export async function findNewsTopByNewsId(newsId: string): Promise<NewsTop | und
   return rows[0]
 }
 
-export interface CreateNewsTopInput {
+interface CreateNewsTopInput {
   newsId: string
   sort?: number
 }
@@ -190,7 +190,7 @@ export async function findNewsRecommendByNewsId(
   return rows[0]
 }
 
-export interface CreateNewsRecommendInput {
+interface CreateNewsRecommendInput {
   newsId: string
   sort?: number
 }

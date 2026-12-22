@@ -37,7 +37,7 @@ const publicFields = {
   updatedAt: eduSettings.updatedAt,
 }
 
-export type EduSettingPublicRow = {
+type EduSettingPublicRow = {
   id: string
   group: string
   key: string
@@ -127,7 +127,7 @@ export async function findEduSettingsByGroup(group: string): Promise<EduSettingP
 // 写入
 // =============================================================================
 
-export interface CreateEduSettingInput {
+interface CreateEduSettingInput {
   group?: string
   key: string
   value?: string | null
@@ -177,7 +177,7 @@ export async function createEduSetting(
   return decryptSettingCredentials(rows[0])
 }
 
-export interface UpdateEduSettingInput {
+interface UpdateEduSettingInput {
   group?: string
   key?: string
   value?: string | null

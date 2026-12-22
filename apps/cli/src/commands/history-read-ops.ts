@@ -54,7 +54,7 @@ type HistoryFetch = (
 ) => Promise<ApiResult<ConversationHistoryResult>>
 
 /** 一页里真正收到的量(逐页留痕,这就是"页与页之间没有重复下载"的证据)。 */
-export interface HistoryPageMetric {
+interface HistoryPageMetric {
   direction: HistoryTurnDirection
   turns: number
   messages: number
@@ -78,7 +78,7 @@ export const HISTORY_TURNS_PER_PAGE_MAX = 100
 /** 一次最多翻多少页(默认 20 页 × 100 轮),防失控护栏而不是性能预算。 */
 export const HISTORY_MAX_PAGES_DEFAULT = 20
 
-export type HistoryReadStop =
+type HistoryReadStop =
   | 'exhausted'
   | 'max-pages'
   | 'stale-cursor'
@@ -103,7 +103,7 @@ export interface HistoryReadOutcome {
   status: number | null
 }
 
-export function emptyHistoryTally(): HistoryTally {
+function emptyHistoryTally(): HistoryTally {
   return { requests: 0, receivedTurns: 0, receivedMessages: 0, receivedBytes: 0 }
 }
 
@@ -156,7 +156,7 @@ const EMPTY_BOUNDARY: HistoryBoundary = {
 }
 
 /** 一页未取时的投影;唯一构造点(各分支各写一份字面量必然漏字段)。 */
-export function emptyHistoryProjection(): HistoryProjection<ConversationMessage> {
+function emptyHistoryProjection(): HistoryProjection<ConversationMessage> {
   return { turns: [], droppedUnordained: 0, replacedTurns: 0, boundary: EMPTY_BOUNDARY }
 }
 

@@ -55,7 +55,7 @@ const DETAIL_TAB_I18N: Record<DetailTab, string> = {
   changes: 'tabChanges',
 }
 
-export interface TaskDetailDialogProps {
+interface TaskDetailDialogProps {
   task: KanbanTask | null
   open: boolean
   onOpenChange: (open: boolean) => void

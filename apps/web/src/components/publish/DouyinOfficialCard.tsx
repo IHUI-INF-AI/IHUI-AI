@@ -18,7 +18,7 @@ import { ArrowUpRight, Loader2, RefreshCw } from 'lucide-react'
 
 import { Card, CardContent } from '@ihui/ui-react'
 
-export interface DouyinSnapshot {
+interface DouyinSnapshot {
   snapshotDate: string
   capturedAt: string
   videoCount: number

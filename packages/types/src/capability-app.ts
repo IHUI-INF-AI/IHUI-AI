@@ -67,7 +67,7 @@ export const CAPABILITY_APP_CALL_NAMES = [
 ] as const
 export type CapabilityAppCallName = (typeof CAPABILITY_APP_CALL_NAMES)[number]
 
-export interface CapabilityAppCallParam {
+interface CapabilityAppCallParam {
   key: string
   kind: 'number' | 'string' | 'boolean'
   required?: boolean
@@ -77,7 +77,7 @@ export interface CapabilityAppCallParam {
   description: string
 }
 
-export interface CapabilityAppCallSpec {
+interface CapabilityAppCallSpec {
   name: CapabilityAppCallName
   summary: string
   params: readonly CapabilityAppCallParam[]
@@ -108,18 +108,18 @@ export const CAPABILITY_APP_CALLS: Record<CapabilityAppCallName, CapabilityAppCa
   },
 }
 
-export const CAPABILITY_APP_CALL_NAME_SET = new Set<string>(CAPABILITY_APP_CALL_NAMES)
+const CAPABILITY_APP_CALL_NAME_SET = new Set<string>(CAPABILITY_APP_CALL_NAMES)
 
 /** 调用入参统一用字符串承载(表单值天然是字符串),服务端按 param.kind 强转。 */
 export type CapabilityAppCallArgs = Record<string, string>
 
-export interface CapabilityAppCallArgIssue {
+interface CapabilityAppCallArgIssue {
   /** 出问题的参数键;null = 整个 args 对象的问题 */
   key: string | null
   message: string
 }
 
-export type CapabilityAppCallArgsParse =
+type CapabilityAppCallArgsParse =
   { ok: true; value: CapabilityAppCallArgs } | { ok: false; errors: CapabilityAppCallArgIssue[] }
 
 /**
@@ -246,7 +246,7 @@ export interface CapabilityAppInvokeResult {
 // JSON 值
 // ===========================================================================
 
-export type CapabilityJsonPrimitive = string | number | boolean | null
+type CapabilityJsonPrimitive = string | number | boolean | null
 export type CapabilityJsonValue =
   CapabilityJsonPrimitive | CapabilityJsonValue[] | { [key: string]: CapabilityJsonValue }
 
@@ -282,7 +282,7 @@ export type CapabilityAppTone = 'info' | 'success' | 'warn' | 'error'
 // 块
 // ===========================================================================
 
-export interface CapabilityAppBaseBlock {
+interface CapabilityAppBaseBlock {
   /** 可选稳定 id,用于表单 `setField` 定位与 React key */
   id?: string
   /** 数据绑定名(键必须存在于 spec.data);声明后该块从绑定取数 */
@@ -291,52 +291,52 @@ export interface CapabilityAppBaseBlock {
   valueKey?: string
 }
 
-export interface CapabilityAppHeadingBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppHeadingBlock extends CapabilityAppBaseBlock {
   kind: 'heading'
   text: string
   level?: 1 | 2 | 3
 }
 
-export interface CapabilityAppTextBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppTextBlock extends CapabilityAppBaseBlock {
   kind: 'text'
   text: string
 }
 
-export interface CapabilityAppCalloutBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppCalloutBlock extends CapabilityAppBaseBlock {
   kind: 'callout'
   text: string
   title?: string
   tone?: CapabilityAppTone
 }
 
-export interface CapabilityAppBadgeBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppBadgeBlock extends CapabilityAppBaseBlock {
   kind: 'badge'
   text: string
   tone?: CapabilityAppTone
 }
 
-export interface CapabilityAppDividerBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppDividerBlock extends CapabilityAppBaseBlock {
   kind: 'divider'
 }
 
-export interface CapabilityAppKeyValueBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppKeyValueBlock extends CapabilityAppBaseBlock {
   kind: 'keyValue'
   items?: Array<{ label: string; value: string }>
 }
 
-export interface CapabilityAppStatBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppStatBlock extends CapabilityAppBaseBlock {
   kind: 'stat'
   items?: Array<{ label: string; value: string; hint?: string }>
 }
 
-export interface CapabilityAppProgressBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppProgressBlock extends CapabilityAppBaseBlock {
   kind: 'progress'
   label: string
   value: number
   max?: number
 }
 
-export interface CapabilityAppListBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppListBlock extends CapabilityAppBaseBlock {
   kind: 'list'
   items?: string[]
   ordered?: boolean
@@ -344,50 +344,50 @@ export interface CapabilityAppListBlock extends CapabilityAppBaseBlock {
   labelKey?: string
 }
 
-export interface CapabilityAppTableBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppTableBlock extends CapabilityAppBaseBlock {
   kind: 'table'
   columns: Array<{ key: string; label: string }>
   rows?: Array<Record<string, string | number>>
 }
 
-export interface CapabilityAppCodeBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppCodeBlock extends CapabilityAppBaseBlock {
   kind: 'code'
   code: string
   language?: string
 }
 
-export interface CapabilityAppImageBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppImageBlock extends CapabilityAppBaseBlock {
   kind: 'image'
   src: string
   alt: string
   caption?: string
 }
 
-export interface CapabilityAppButtonBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppButtonBlock extends CapabilityAppBaseBlock {
   kind: 'button'
   label: string
   variant?: 'primary' | 'secondary' | 'ghost'
   action: CapabilityAppAction
 }
 
-export interface CapabilityAppChartBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppChartBlock extends CapabilityAppBaseBlock {
   kind: 'chart'
   chartType: 'bar' | 'line' | 'pie'
   items?: Array<{ label: string; value: number }>
   title?: string
 }
 
-export interface CapabilityAppTabsBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppTabsBlock extends CapabilityAppBaseBlock {
   kind: 'tabs'
   tabs: Array<{ label: string; blocks: CapabilityAppBlock[] }>
 }
 
-export interface CapabilityAppColumnsBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppColumnsBlock extends CapabilityAppBaseBlock {
   kind: 'columns'
   columns: Array<{ label?: string; blocks: CapabilityAppBlock[] }>
 }
 
-export interface CapabilityAppFieldBase {
+interface CapabilityAppFieldBase {
   name: string
   label: string
   placeholder?: string
@@ -401,7 +401,7 @@ export type CapabilityAppField =
   | (CapabilityAppFieldBase & { kind: 'select'; options: Array<{ label: string; value: string }> })
   | (CapabilityAppFieldBase & { kind: 'toggle'; defaultChecked?: boolean })
 
-export interface CapabilityAppFormBlock extends CapabilityAppBaseBlock {
+interface CapabilityAppFormBlock extends CapabilityAppBaseBlock {
   kind: 'form'
   fields: CapabilityAppField[]
   submitLabel: string
@@ -428,7 +428,7 @@ export type CapabilityAppBlock =
   | CapabilityAppFormBlock
 
 /** 块词表。渲染器以 Record<Kind, …> 承接,新增一档而渲染器未跟上 ⇒ 编译期即红。 */
-export const CAPABILITY_APP_BLOCK_KINDS = [
+const CAPABILITY_APP_BLOCK_KINDS = [
   'heading',
   'text',
   'callout',
@@ -468,7 +468,7 @@ export interface CapabilityAppDataSource {
   args?: CapabilityAppCallArgs
 }
 
-export interface CapabilityAppSpec {
+interface CapabilityAppSpec {
   /** 应用级说明,显示在页头(可选) */
   description?: string
   /** 数据绑定表:键 = blocks 里 `from` 的取值 */
@@ -477,7 +477,7 @@ export interface CapabilityAppSpec {
 }
 
 /** 落库前的最小草稿(id 由调用方给定或服务端生成)。 */
-export interface CapabilityAppDraft {
+interface CapabilityAppDraft {
   id: string
   title: string
   description?: string
@@ -537,15 +537,15 @@ export const CAPABILITY_APP_LIMITS = {
 } as const
 
 export const CAPABILITY_APP_ID_RE = /^[a-z][a-z0-9-]{1,63}$/
-export const CAPABILITY_APP_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+const CAPABILITY_APP_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 /** 绑定键:应用内 `data` 的键 / 动作 `into` 的目标(两处同一口径) */
-export const CAPABILITY_APP_BINDING_KEY_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
+const CAPABILITY_APP_BINDING_KEY_RE = /^[A-Za-z][A-Za-z0-9_-]{0,31}$/
 
 /**
  * manifest 任何层级出现这些键都拒绝(与 capability-extensions 同一份黑名单口径)。
  * 声明式 UI 只能**描述**,不能携带入口。
  */
-export const CAPABILITY_APP_FORBIDDEN_KEYS = [
+const CAPABILITY_APP_FORBIDDEN_KEYS = [
   'exec',
   'script',
   'command',
@@ -565,7 +565,7 @@ export const CAPABILITY_APP_FORBIDDEN_KEYS = [
 // 校验
 // ===========================================================================
 
-export interface CapabilityAppIssue {
+interface CapabilityAppIssue {
   path: string
   code:
     | 'invalid_type'
@@ -590,7 +590,7 @@ export interface CapabilityAppIssue {
   message: string
 }
 
-export type CapabilityAppValidation =
+type CapabilityAppValidation =
   | { ok: true; value: CapabilityAppDraft; bytes: number }
   | { ok: false; errors: CapabilityAppIssue[] }
 

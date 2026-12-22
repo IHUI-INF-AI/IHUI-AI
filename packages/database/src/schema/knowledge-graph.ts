@@ -29,7 +29,7 @@ import {
   index,
 } from 'drizzle-orm/pg-core'
 
-export const knowledgeEntity = pgTable(
+const knowledgeEntity = pgTable(
   'zhs_knowledge_entity',
   {
     id: serial('id').primaryKey(),
@@ -56,7 +56,7 @@ export const knowledgeEntity = pgTable(
   }),
 )
 
-export const knowledgeRelation = pgTable(
+const knowledgeRelation = pgTable(
   'zhs_knowledge_relation',
   {
     id: serial('id').primaryKey(),

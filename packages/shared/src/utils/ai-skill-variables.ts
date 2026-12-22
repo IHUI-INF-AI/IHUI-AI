@@ -25,7 +25,7 @@
  */
 
 /** 把变量名映射到 i18n key(aiSkillDetail 命名空间) */
-export const VARIABLE_LABEL_KEY: Record<string, string> = {
+const VARIABLE_LABEL_KEY: Record<string, string> = {
   content: 'inputContent',
   style: 'inputStyle',
   requirements: 'inputRequirements',
@@ -47,7 +47,7 @@ export const VARIABLE_LABEL_KEY: Record<string, string> = {
 }
 
 /** 变量 → placeholder i18n key(aiSkillDetail 命名空间) */
-export const VARIABLE_PLACEHOLDER_KEY: Record<string, string> = {
+const VARIABLE_PLACEHOLDER_KEY: Record<string, string> = {
   content: 'placeholderContent',
   style: 'placeholderStyle',
   requirements: 'placeholderRequirements',
@@ -69,7 +69,7 @@ export const VARIABLE_PLACEHOLDER_KEY: Record<string, string> = {
 }
 
 /** 变量 → 最大长度(防止超长输入) */
-export const VARIABLE_MAX_LEN: Record<string, number> = {
+const VARIABLE_MAX_LEN: Record<string, number> = {
   content: 4000,
   style: 200,
   requirements: 1000,
@@ -91,7 +91,7 @@ export const VARIABLE_MAX_LEN: Record<string, number> = {
 }
 
 /** 多行 textarea 变量集合(长文本输入) */
-export const LONG_TEXT_VARS = new Set<string>([
+const LONG_TEXT_VARS = new Set<string>([
   'content',
   'requirements',
   'topic',

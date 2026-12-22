@@ -54,13 +54,13 @@ export interface Actor {
   userId: string
 }
 
-export interface EffectiveAccess {
+interface EffectiveAccess {
   role: TeamKnowledgeRole
   /** 判定依据,回给前端做按钮致灰与审计定位;不泄露他人身份 */
   reason: 'team_default' | 'space_member' | 'creator' | 'space_owner'
 }
 
-export interface SpaceDTO {
+interface SpaceDTO {
   id: string
   teamId: string
   name: string
@@ -74,7 +74,7 @@ export interface SpaceDTO {
   myRole: TeamKnowledgeRole
 }
 
-export interface ItemDTO {
+interface ItemDTO {
   id: string
   spaceId: string
   kind: TeamKnowledgeKind
@@ -91,7 +91,7 @@ export interface ItemDTO {
   updatedAt: string
 }
 
-export interface RevisionDTO {
+interface RevisionDTO {
   id: string
   itemId: string
   spaceId: string
@@ -111,7 +111,7 @@ export interface RevisionDTO {
  * interface 没有隐式索引签名,赋值时会以"未知属性"的形式报在 insert 那一行,
  * 把真实的类型不匹配伪装成 Drizzle 重载问题(本文件踩过一次)。
  */
-export type ContentSummary = {
+type ContentSummary = {
   title: string
   status: string
   /** 正文字符数(不存正文本身,见 schema 注释) */
@@ -164,7 +164,7 @@ async function loadSpaceOr404(spaceId: string): Promise<TeamKnowledgeSpace> {
  * 团队默认档只在 visibility='team' 时存在;'restricted' 空间**不认团队默认**,
  * 否则"限制可见"就成了空话(团队成员全员可读的空间和它就没区别了)。
  */
-export async function resolveEffectiveAccess(
+async function resolveEffectiveAccess(
   actorUserId: string,
   space: TeamKnowledgeSpace,
 ): Promise<EffectiveAccess | null> {
@@ -206,7 +206,7 @@ export async function resolveEffectiveAccess(
   return candidates.reduce((acc, cur) => (ROLE_RANK[cur.role] > ROLE_RANK[acc.role] ? cur : acc))
 }
 
-export function isTeamKnowledgeRole(value: unknown): value is TeamKnowledgeRole {
+function isTeamKnowledgeRole(value: unknown): value is TeamKnowledgeRole {
   return value === 'owner' || value === 'editor' || value === 'viewer'
 }
 
@@ -329,7 +329,7 @@ function toRevisionDTO(row: TeamKnowledgeRevision): RevisionDTO {
 // 空间
 // =============================================================================
 
-export interface CreateSpaceInput {
+interface CreateSpaceInput {
   teamId: string
   name: string
   settings?: Record<string, unknown>
@@ -375,7 +375,7 @@ export async function createSpace(actor: Actor, input: CreateSpaceInput): Promis
   return toSpaceDTO(row, 'owner')
 }
 
-export interface ListSpacesFilter {
+interface ListSpacesFilter {
   teamId: string
   includeArchived?: boolean
   limit?: number
@@ -428,7 +428,7 @@ export async function getSpace(actor: Actor, spaceId: string): Promise<SpaceDTO>
 // 成员与角色
 // =============================================================================
 
-export interface SpaceMemberDTO {
+interface SpaceMemberDTO {
   userId: string
   role: TeamKnowledgeRole
   grantedBy: string | null
@@ -502,7 +502,7 @@ export async function setSpaceMember(input: {
 // 条目
 // =============================================================================
 
-export interface CreateItemInput {
+interface CreateItemInput {
   spaceId: string
   kind: TeamKnowledgeKind
   title: string
@@ -558,7 +558,7 @@ export async function createItem(actor: Actor, input: CreateItemInput): Promise<
   })
 }
 
-export interface ReviseItemInput {
+interface ReviseItemInput {
   itemId: string
   title?: string
   content?: Record<string, unknown>
@@ -664,7 +664,7 @@ async function readCurrentRevision(itemId: string): Promise<number> {
   return row?.revision ?? 0
 }
 
-export interface SetItemStatusInput {
+interface SetItemStatusInput {
   itemId: string
   status: TeamKnowledgeStatus
   changeNote?: string
@@ -721,7 +721,7 @@ export async function setItemStatus(actor: Actor, input: SetItemStatusInput): Pr
   })
 }
 
-export interface ListItemsFilter {
+interface ListItemsFilter {
   spaceId: string
   kind?: TeamKnowledgeKind
   status?: TeamKnowledgeStatus
@@ -787,7 +787,7 @@ export async function getItem(actor: Actor, itemId: string): Promise<ItemDTO> {
 // 审计流
 // =============================================================================
 
-export interface ListRevisionsFilter {
+interface ListRevisionsFilter {
   /** 二选一:条目面(按版本序)或空间面(按时间倒序) */
   itemId?: string
   spaceId?: string

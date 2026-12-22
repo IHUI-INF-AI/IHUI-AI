@@ -53,7 +53,7 @@ import {
 
 const SPEC = MASTER_COMPOSER_SPEC
 
-export interface MasterComposerProps {
+interface MasterComposerProps {
   value: string
   onChangeText: (text: string) => void
   placeholder?: string

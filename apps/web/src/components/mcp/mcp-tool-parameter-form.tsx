@@ -30,7 +30,7 @@ export interface McpToolParameter {
   enum?: string[]
 }
 
-export interface McpToolParameterFormProps {
+interface McpToolParameterFormProps {
   schema: McpToolParameter[]
   onSubmit: (values: Record<string, unknown>) => void
   onCancel?: () => void

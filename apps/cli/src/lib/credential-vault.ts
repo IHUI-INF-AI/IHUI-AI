@@ -38,15 +38,15 @@ import * as path from 'node:path';
 
 /** 信封顶层字段:与 local-vault.ts 同形,结构判据只认这唯一一层 */
 export const VAULT_ENVELOPE_FIELD = 'ihuiVaultV1';
-export const VAULT_ALG = 'A256GCM';
+const VAULT_ALG = 'A256GCM';
 /** Object.keys().sort() 的比对基准 —— 必须是排好序的同一份名单 */
-export const VAULT_ENVELOPE_KEYS_SORTED: readonly string[] = ['alg', 'ct', 'iv', 'kid'];
+const VAULT_ENVELOPE_KEYS_SORTED: readonly string[] = ['alg', 'ct', 'iv', 'kid'];
 export const VAULT_KEY_BYTES = 32;
-export const VAULT_IV_BYTES = 12;
-export const VAULT_TAG_BYTES = 16;
-export const VAULT_KID_BYTES = 8;
+const VAULT_IV_BYTES = 12;
+const VAULT_TAG_BYTES = 16;
+const VAULT_KID_BYTES = 8;
 /** OS 档单次 PowerShell 调用的硬超时:取"引擎冷启动"最差档的数倍,挂住不等于可用 */
-export const DPAPI_TIMEOUT_MS = 15_000;
+const DPAPI_TIMEOUT_MS = 15_000;
 
 export interface CredentialEnvelopeBody {
   alg: typeof VAULT_ALG;
@@ -55,7 +55,7 @@ export interface CredentialEnvelopeBody {
   ct: string;
 }
 
-export function toBase64Url(bytes: Uint8Array): string {
+function toBase64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes)
     .toString('base64')
     .replace(/\+/g, '-')
@@ -63,7 +63,7 @@ export function toBase64Url(bytes: Uint8Array): string {
     .replace(/=+$/, '');
 }
 
-export function fromBase64Url(text: string): Uint8Array | null {
+function fromBase64Url(text: string): Uint8Array | null {
   try {
     const padded = text.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (text.length % 4)) % 4);
     const buf = Buffer.from(padded, 'base64');
@@ -78,7 +78,7 @@ function sortedKeys(value: Record<string, unknown>): string[] {
   return Object.keys(value).sort();
 }
 
-export function hasExactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
+function hasExactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
   const got = sortedKeys(value);
   if (got.length !== expected.length) return false;
   return got.every((k, i) => k === expected[i]);
@@ -126,7 +126,7 @@ export function deriveDomainKey(master: Uint8Array, info: string): Uint8Array {
 }
 
 /** AES-256-GCM 密封:ct 尾部含 16 字节 tag —— 与 WebCrypto 的产出字节同形。 */
-export function aesGcmSeal(key: Uint8Array, plain: string): { iv: string; ct: string } {
+function aesGcmSeal(key: Uint8Array, plain: string): { iv: string; ct: string } {
   const iv = new Uint8Array(randomBytes(VAULT_IV_BYTES));
   const cipher = createCipheriv('aes-256-gcm', key, iv);
   const enc = Buffer.concat([cipher.update(Buffer.from(plain, 'utf-8')), cipher.final()]);
@@ -134,7 +134,7 @@ export function aesGcmSeal(key: Uint8Array, plain: string): { iv: string; ct: st
   return { iv: toBase64Url(iv), ct: toBase64Url(new Uint8Array(Buffer.concat([enc, tag]))) };
 }
 
-export function aesGcmOpen(key: Uint8Array, iv: string, ct: string): string | null {
+function aesGcmOpen(key: Uint8Array, iv: string, ct: string): string | null {
   const ivBytes = fromBase64Url(iv);
   const ctBytes = fromBase64Url(ct);
   if (!ivBytes || !ctBytes || ctBytes.length <= VAULT_TAG_BYTES) return null;
@@ -175,7 +175,7 @@ export function openVaultEnvelope(
 
 // ==================== 机器绑定口令文件 ====================
 
-export function machineMaterialLabel(): string {
+function machineMaterialLabel(): string {
   let user = '';
   try {
     user = os.userInfo().username;
@@ -191,7 +191,7 @@ export function machineBindingFingerprint(): string {
 }
 
 /** 机器绑定密钥信封的形状(与凭据信封同族,但字段是 mb/iv/ct) */
-export interface KeyEnvelopeBody {
+interface KeyEnvelopeBody {
   mb: string;
   iv: string;
   ct: string;
@@ -251,7 +251,7 @@ export function openKeyEnvelope(env: KeyEnvelopeBody, keyWrapInfo: string): Uint
  */
 export const OS_TIER_EVIDENCE = 'pwsh7=OK;windows-powershell5.1=FAIL(assembly-not-found;2026-09-28 实测)';
 
-export const DPAPI_PS_SCRIPT = [
+const DPAPI_PS_SCRIPT = [
   "$ErrorActionPreference='Stop'",
   '$mode=$args[0]',
   'try {',
@@ -270,7 +270,7 @@ export const DPAPI_PS_SCRIPT = [
   '}',
 ].join('\n');
 
-export interface DpapiOutcome {
+interface DpapiOutcome {
   ok: boolean;
   payload: string | null;
   engine: string;

@@ -89,7 +89,7 @@ export const REA_CATEGORIES = [
 export type ReaCategory = (typeof REA_CATEGORIES)[number]
 
 /** 逆向证据引用:全部为 2026-11-15 用 REA(js_app_map)对 app.asar 的现场取证。 */
-export interface ReaEvidence {
+interface ReaEvidence {
   /** 源程序(取证里 subject.name + 版本)。 */
   program: ReaSource
   /** 实测标识:取证的 saved evidence_id(js_app_map 记录)。 */

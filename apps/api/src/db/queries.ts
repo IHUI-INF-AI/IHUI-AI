@@ -24,7 +24,7 @@ export interface CreateUserInput {
   status?: number
 }
 
-export interface UpdateUserInput {
+interface UpdateUserInput {
   nickname?: string
   avatar?: string
   email?: string
@@ -355,7 +355,7 @@ export async function revokeRefreshTokenFamily(
 }
 
 /** 合并账户的库确认回执(守门 134 格 2 收口,2026-10-30):计数全部由库答复推出,不是请求侧。 */
-export interface MergeAccountsAck {
+interface MergeAccountsAck {
   /** 迁移成功的表数(EXECUTE UPDATE 计数,异常跳过的表不计) */
   readonly migratedTables: number
   /** 迁移 UPDATE 的总影响行数(GET DIAGNOSTICS ROW_COUNT 逐表累加) */

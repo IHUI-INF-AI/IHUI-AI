@@ -222,7 +222,7 @@ export const RN_TEXTAREA_LINE_HEIGHT = 21
  * `size:14px`(非法 CSS),浏览器整条丢弃、全部文字退回根字号 20.8px ⇒ 字号层级全平。
  * `.size` 仍被大量屏当只读取值用,故以**不可枚举 getter** 保留别名:可读、但不参与 spread。
  */
-export type RnTypeStep = {
+type RnTypeStep = {
   fontSize: number
   lineHeight: number
   fontWeight: (typeof FONT_WEIGHTS)[keyof typeof FONT_WEIGHTS]

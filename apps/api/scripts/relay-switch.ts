@@ -48,7 +48,7 @@ import {
 import { resolveTargets } from './relay-switch-profiles.js'
 
 /** CLI 运行参数注入面(测试用临时目录;实机走默认值) */
-export interface RelaySwitchOptions {
+interface RelaySwitchOptions {
   /** 用户主目录(默认 homedir()) */
   home?: string
   /** 外部 profile 目录(默认 <home>/.wb-switch/switch-profiles) */
@@ -60,7 +60,7 @@ export interface RelaySwitchOptions {
 }
 
 /** 目标总目录(内置 + 外部) */
-export interface CatalogResult {
+interface CatalogResult {
   /** 全部目标(内置在前,外部在后) */
   targets: SwitchTarget[]
   /** 外部 profile 被跳过的文件及原因(逐条如实报) */
@@ -72,7 +72,7 @@ export interface CatalogResult {
 }
 
 /** 外部 profile 默认目录 */
-export function defaultProfileDir(home: string): string {
+function defaultProfileDir(home: string): string {
   return join(home, '.wb-switch', 'switch-profiles')
 }
 
@@ -135,7 +135,7 @@ export function fmtState(target: SwitchTarget): string {
 }
 
 /** 目标定义的一行摘要(路径/形态/命中口径/是否支持;零凭据) */
-export function fmtDefinition(target: SwitchTarget): string {
+function fmtDefinition(target: SwitchTarget): string {
   const base = resolveBaseDir(target)
   const support =
     target.supported === false ? `未支持(${target.unsupportedReason ?? '未实现'})` : '支持'

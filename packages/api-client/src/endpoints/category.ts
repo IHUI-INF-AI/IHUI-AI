@@ -5,7 +5,7 @@
 import { getCategories as getSystemCategories } from './system.js'
 import { getCategories as getCourseCategories } from './course.js'
 
-export type CategoryType =
+type CategoryType =
   'lesson' | 'live' | 'article' | 'ask' | 'circle' | 'resource' | 'exam' | 'news'
 
 export interface CategoryNode {
@@ -20,7 +20,7 @@ export interface CategoryNode {
 const CACHE_TTL = 10 * 60 * 1000
 const cache = new Map<string, { data: CategoryNode[]; ts: number }>()
 
-export async function getAllCategories(
+async function getAllCategories(
   types: CategoryType[] = [
     'lesson',
     'live',

@@ -18,14 +18,14 @@ export const REPO_ROOT = path.resolve(
   '..',
 )
 
-export interface MachineInspectItem {
+interface MachineInspectItem {
   name: string
   status: 'ready' | 'missing-file' | 'no-ref' | string
   registered: boolean | null
   missing: string[]
 }
 
-export interface MachineInspectReport {
+interface MachineInspectReport {
   summary: {
     generatedAt?: string
     repoRoot?: string
@@ -57,7 +57,7 @@ export interface MachineInspectReport {
   install?: unknown[]
 }
 
-export interface MachineInspectResult {
+interface MachineInspectResult {
   ok: boolean
   report?: MachineInspectReport
   error?: string

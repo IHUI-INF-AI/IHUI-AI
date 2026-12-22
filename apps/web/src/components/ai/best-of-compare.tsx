@@ -73,7 +73,7 @@ function diffLines(
   return out
 }
 
-export interface BestOfCompareProps {
+interface BestOfCompareProps {
   /** 落盘回调:宿主决定选中内容如何持久化(如写入会话 assistant 消息) */
   onAdopt?: (content: string, candidateId: number) => void
   /** P3 #36(2026-09-16 立):按 runId 从 results 映射取数(消息流内对比卡用);

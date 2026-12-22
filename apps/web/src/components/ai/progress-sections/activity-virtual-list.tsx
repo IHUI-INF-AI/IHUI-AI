@@ -34,7 +34,7 @@ import {
   resolveRevealTarget,
 } from './activity-virtual-window'
 
-export interface ActivityVirtualListProps<T> {
+interface ActivityVirtualListProps<T> {
   items: readonly T[]
   /** 每条的稳定键(与 `revealItemKey` 配对;缺省按下标)。 */
   itemKeys?: readonly string[]

@@ -16,7 +16,7 @@
  *   · 分省电子税务局的界面行号可能有差异,导出前以当地表样复核。
  */
 
-export interface TemplateLine {
+interface TemplateLine {
   /** 行次(表样上的序号) */
   lineNo: string
   /** 行名(表样原文) */
@@ -25,7 +25,7 @@ export interface TemplateLine {
   fill: 'base' | 'tax' | 'surtax_city' | 'surtax_edu' | 'surtax_local' | null
 }
 
-export interface FormTemplate {
+interface FormTemplate {
   code: string
   name: string
   /** 表样版本(按表样年度/公告) */
@@ -224,7 +224,7 @@ export function templateFor(formCode: string): FormTemplate | null {
   return TEMPLATES.find((t) => t.code === code) ?? null
 }
 
-export interface MaterializedLine {
+interface MaterializedLine {
   code: string
   lineNo: string
   name: string

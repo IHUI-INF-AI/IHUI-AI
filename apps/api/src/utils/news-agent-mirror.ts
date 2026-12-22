@@ -12,13 +12,13 @@
 export type NewsMirrorFields = 'default' | 'minimal'
 export type NewsMirrorScope = 'selected' | 'all'
 
-export interface NewsMirrorSyncCursor {
+interface NewsMirrorSyncCursor {
   seq: number
   fields: NewsMirrorFields
   scope: NewsMirrorScope
 }
 
-export interface NewsMirrorSnapshotPageCursor {
+interface NewsMirrorSnapshotPageCursor {
   asOfSeq: number
   time: Date
   id: string
@@ -43,7 +43,7 @@ export interface NewsMirrorLookupEntry {
   article: Record<string, unknown>
 }
 
-export interface NewsLedgerChange {
+interface NewsLedgerChange {
   seq: number
   action: 'upsert' | 'remove'
   id: string

@@ -36,9 +36,9 @@ export const DEFAULT_MAX_COMPLETION_TOKENS = 4096
 /** 硬上限,防止客户端塞一个超大 max_tokens 把余额冻结成负数。 */
 export const MAX_COMPLETION_TOKENS = 131_072
 
-export type LlmPricingSource = 'points_multiplier' | 'ai_pricing' | 'unknown_default'
+type LlmPricingSource = 'points_multiplier' | 'ai_pricing' | 'unknown_default'
 
-export interface LlmPointsQuote {
+interface LlmPointsQuote {
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -96,7 +96,7 @@ export function readMaxCompletionTokens(
 }
 
 /** 预扣快照里的费率(结算按它算,避免调价影响在途请求)。 */
-export interface LlmRatesOverride {
+interface LlmRatesOverride {
   inputPointsPer1k: number
   outputPointsPer1k: number
   pricingModelId?: string | null
@@ -124,6 +124,8 @@ export async function quoteLlmPoints(input: {
   modelId: string
   promptTokens: number
   completionTokens: number
+  /** 号池实际命中的上游平台;按上游 credits 独立计价的平台据此取自己的倍率 */
+  providerCode?: string | null
   /** 结算时传预扣快照;缺省才读当前倍率 */
   ratesOverride?: LlmRatesOverride | null
 }): Promise<LlmPointsQuote> {
@@ -150,7 +152,7 @@ export async function quoteLlmPoints(input: {
             }
           }
         }
-        const multiplier = await getPointsMultiplier(input.modelId)
+        const multiplier = await getPointsMultiplier(input.modelId, null, input.providerCode)
         return {
           inputPointsPer1k: multiplier,
           outputPointsPer1k: multiplier,
@@ -179,7 +181,7 @@ export async function quoteLlmPoints(input: {
 }
 
 /** 预检失败的结构化结果:HTTP/WS 共用同一套错误码与文案,避免两条通道漂移。 */
-export interface LlmReservationFailure {
+interface LlmReservationFailure {
   ok: false
   status: number
   errorCode: string
@@ -187,7 +189,7 @@ export interface LlmReservationFailure {
   data?: Record<string, unknown>
 }
 
-export interface LlmReservationSuccess {
+interface LlmReservationSuccess {
   ok: true
   userId: string
   referenceId: string
@@ -196,7 +198,7 @@ export interface LlmReservationSuccess {
   reservation: ReservePointsUsageResult
 }
 
-export type LlmReservationResult = LlmReservationSuccess | LlmReservationFailure
+type LlmReservationResult = LlmReservationSuccess | LlmReservationFailure
 
 /**
  * 预检 + 冻结的结构化入口(不直接写 HTTP 响应)。
@@ -211,12 +213,14 @@ export async function reserveLlmPoints(input: {
   maxCompletionTokens?: number
   source?: string
   referenceId: string
+  providerCode?: string | null
 }): Promise<LlmReservationResult> {
   const maxCompletionTokens = input.maxCompletionTokens ?? DEFAULT_MAX_COMPLETION_TOKENS
   const quote = await quoteLlmPoints({
     modelId: input.modelId,
     promptTokens: input.promptTokens,
     completionTokens: maxCompletionTokens,
+    providerCode: input.providerCode,
   })
   // 0 倍率是后台显式免费档:quote.points = 0 直接放行,reservePointsUsage 会返回零冻结。
   const source = input.source ?? 'llm_chat'
@@ -291,7 +295,7 @@ export async function ensureLlmPointsBalance(
   modelId: string,
   estimatedPromptTokens: number,
   maxCompletionTokens = DEFAULT_MAX_COMPLETION_TOKENS,
-  options: { source?: string; referenceId?: string } = {},
+  options: { source?: string; referenceId?: string; providerCode?: string | null } = {},
 ): Promise<boolean> {
   const userId = request.userId
   if (!userId) return true
@@ -303,6 +307,7 @@ export async function ensureLlmPointsBalance(
       maxCompletionTokens,
       source: options.source ?? 'llm_chat',
       referenceId: options.referenceId ?? request.id,
+      providerCode: options.providerCode,
     })
     if (!result.ok) {
       reply.status(result.status).send({
@@ -339,6 +344,8 @@ export async function settleLlmPointsUsage(input: {
   referenceId?: string
   holdReferenceId?: string
   holdSource?: string
+  /** 实际命中的上游平台;无预扣快照时据此取 WorkBuddy 等平台自己的倍率 */
+  providerCode?: string | null
   /** 调用方已单独写平台成本账时置 true,跳过本函数内的 llm_chat 成本自动落账,避免双记。 */
   costRecordedByCaller?: boolean
 }): Promise<LlmPointsSettlement> {

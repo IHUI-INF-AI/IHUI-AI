@@ -27,10 +27,10 @@ import { fromCents, toCents } from './fin-accounting/money.js'
 import { createVoucher } from './fin-accounting/voucher-service.js'
 import { resolveExpenseApproverChain } from './hr-expense-approvers.js'
 
-export const EXPENSE_PAYMENT_METHODS = ['bank', 'cash'] as const
-export type ExpensePaymentMethod = (typeof EXPENSE_PAYMENT_METHODS)[number]
+const EXPENSE_PAYMENT_METHODS = ['bank', 'cash'] as const
+type ExpensePaymentMethod = (typeof EXPENSE_PAYMENT_METHODS)[number]
 
-export interface DecideOutcome {
+interface DecideOutcome {
   status: string
   currentStep: number
   finished: boolean
@@ -103,7 +103,7 @@ export function buildExpenseVoucherLines(
 }
 
 /** 一票一单:fileId 是否已被其他未删报销单占用(逐条真查;数据量到万级前不引表达式索引) */
-export async function findVoucherReuse(fileIds: readonly string[], selfId?: string) {
+async function findVoucherReuse(fileIds: readonly string[], selfId?: string) {
   const rows = await db
     .select({
       id: hrExpenseClaim.id,
@@ -129,7 +129,7 @@ export async function findVoucherReuse(fileIds: readonly string[], selfId?: stri
   return hits
 }
 
-export interface SubmitExpenseInput {
+interface SubmitExpenseInput {
   employeeId: string
   ledgerId?: string | null
   category: string

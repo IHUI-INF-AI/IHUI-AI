@@ -35,7 +35,7 @@ const FETCH_TIMEOUT_MS = 20000
 const MAX_SYNC_BATCH = 100
 const DEFAULT_SYNC_BATCH = 25
 
-export type AgentSyncErrorCode =
+type AgentSyncErrorCode =
   | 'AGENT_TOKEN_MISSING'
   | 'AGENT_BOT_ID_MISSING'
   | 'AGENT_AGENT_NOT_FOUND'
@@ -66,7 +66,7 @@ export class AgentSyncError extends Error {
   }
 }
 
-export interface AgentCredentialStatus {
+interface AgentCredentialStatus {
   configured: boolean
   mode: 'pat' | 'oauth' | 'none'
   envName: string | null
@@ -81,7 +81,7 @@ function resolveAgentBaseUrl(): string {
   ).replace(/\/$/, '')
 }
 
-export function getAgentCredentialStatus(): AgentCredentialStatus {
+function getAgentCredentialStatus(): AgentCredentialStatus {
   if (!AGENT_PLATFORM_INTEGRATION_ENABLED) {
     return { configured: false, mode: 'none', envName: null, baseUrl: resolveAgentBaseUrl() }
   }
@@ -342,7 +342,7 @@ export interface SyncAgentResult {
   message: string
 }
 
-export interface SyncAgentOptions {
+interface SyncAgentOptions {
   isPublished?: boolean
   allowDraft?: boolean
 }
@@ -478,13 +478,13 @@ export async function syncAgentAgentConfig(
   }
 }
 
-export interface SyncManyOptions extends SyncAgentOptions {
+interface SyncManyOptions extends SyncAgentOptions {
   agentIds?: string[]
   limit?: number
   concurrency?: number
 }
 
-export interface SyncManyResult {
+interface SyncManyResult {
   requested: number
   synced: number
   partial: number
@@ -568,7 +568,7 @@ export async function syncManyAgentAgents(opts: SyncManyOptions = {}): Promise<S
   }
 }
 
-export interface AgentAgentConfigView {
+interface AgentAgentConfigView {
   agentId: string
   name: string
   botId: string | null
@@ -713,7 +713,7 @@ export async function getAgentAgentConfigView(agent: Agent): Promise<AgentAgentC
   }
 }
 
-export interface AgentCoverage {
+interface AgentCoverage {
   credentials: AgentCredentialStatus
   totalBots: number
   status: {

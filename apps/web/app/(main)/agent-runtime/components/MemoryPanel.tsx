@@ -22,7 +22,7 @@ export interface MemoryEntry {
   importance: number
 }
 
-export interface LayerData {
+interface LayerData {
   layer: MemoryLayerName
   count: number
   entries: MemoryEntry[]

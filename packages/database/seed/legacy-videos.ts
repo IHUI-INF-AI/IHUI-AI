@@ -61,14 +61,14 @@ export function legacyVideoUrl(rel: string): string {
 const introOf = (c: Course) =>
   `历史存档课程(2026-10 自旧项目视频语料重建)。小节按原始文件序号命名,时长与分辨率为实测值,标题待人工校订。命名依据:${c.namingEvidence}`
 
-export interface SeedLegacyVideosOptions {
+interface SeedLegacyVideosOptions {
   apply?: boolean
   publish?: boolean
   databaseUrl?: string
   log?: (line: string) => void
 }
 
-export interface SeedLegacyVideosResult {
+interface SeedLegacyVideosResult {
   courses: number
   sections: number
   addedLessons: number

@@ -50,7 +50,7 @@ export function segmentChineseQuery(q: string): string[] {
   return [...tokens]
 }
 
-export interface SearchUserRow {
+interface SearchUserRow {
   id: string
   nickname: string | null
   email: string | null
@@ -58,7 +58,7 @@ export interface SearchUserRow {
   avatar: string | null
 }
 
-export interface SearchProjectRow {
+interface SearchProjectRow {
   id: string
   name: string
   description: string | null
@@ -67,7 +67,7 @@ export interface SearchProjectRow {
   updatedAt: Date
 }
 
-export interface SearchFileRow {
+interface SearchFileRow {
   id: string
   name: string
   mimeType: string
@@ -77,7 +77,7 @@ export interface SearchFileRow {
   projectName: string | null
 }
 
-export interface GlobalSearchResult {
+interface GlobalSearchResult {
   users: SearchUserRow[]
   projects: SearchProjectRow[]
   files: SearchFileRow[]
@@ -319,7 +319,7 @@ export async function globalSearch(
  * - 中文 query 使用 segmentChineseQuery 的 2-gram 分词结果匹配。
  * - 多个 token 用单条正则交替匹配，长 token 优先，避免嵌套 <mark>。
  */
-export function highlightText(text: string, query: string): string {
+function highlightText(text: string, query: string): string {
   if (!text || !query) return text ?? ''
 
   const escaped = escapeHtml(text)
@@ -338,16 +338,16 @@ export function highlightText(text: string, query: string): string {
   return escaped.replace(new RegExp(`(${pattern})`, 'gi'), '<mark>$1</mark>')
 }
 
-export interface HighlightedFields {
+interface HighlightedFields {
   highlightedTitle?: string
   highlightedContent?: string
 }
 
-export type HighlightedUserRow = SearchUserRow & HighlightedFields
-export type HighlightedProjectRow = SearchProjectRow & HighlightedFields
-export type HighlightedFileRow = SearchFileRow & HighlightedFields
+type HighlightedUserRow = SearchUserRow & HighlightedFields
+type HighlightedProjectRow = SearchProjectRow & HighlightedFields
+type HighlightedFileRow = SearchFileRow & HighlightedFields
 
-export interface HighlightedGlobalSearchResult {
+interface HighlightedGlobalSearchResult {
   users: HighlightedUserRow[]
   projects: HighlightedProjectRow[]
   files: HighlightedFileRow[]
@@ -387,12 +387,12 @@ export function highlightSearchResult(
 // 搜索 Facets 聚合
 // =============================================================================
 
-export interface FacetValue {
+interface FacetValue {
   value: string
   count: number
 }
 
-export interface Facet {
+interface Facet {
   field: string
   values: FacetValue[]
 }

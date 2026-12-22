@@ -39,7 +39,7 @@ export type AcpReplayOutcome =
     }
   | { readonly ok: false; readonly code: string; readonly message: string }
 
-export interface AcpReplayNotification {
+interface AcpReplayNotification {
   readonly sessionUpdate: string
   readonly content: { readonly type: 'text'; readonly text: string }
 }

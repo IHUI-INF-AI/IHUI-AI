@@ -79,7 +79,7 @@ export type DataScopeErrorCode =
   (typeof DATA_SCOPE_ERROR_CODES)[keyof typeof DATA_SCOPE_ERROR_CODES]
 
 /** 违规细分原因(排障与审计用;与对外 errorCode 分离,客户端只需认三个码)。 */
-export type DataScopeDenyReason = DataScopeErrorCode | 'PROBE_UNAVAILABLE' | 'PROBE_FAILED'
+type DataScopeDenyReason = DataScopeErrorCode | 'PROBE_UNAVAILABLE' | 'PROBE_FAILED'
 
 /**
  * 数据闸违规错误。继承 AppError → 全局 errorHandler 透传 statusCode + errorCode,
@@ -172,14 +172,14 @@ function dataIsolationUnavailable(
 // ============================================================================
 
 /** SQL 语句类别(由编译产物文本推导;不采信 metadata.type —— drizzle 把 update 也标成 'insert')。 */
-export const STATEMENT_KINDS = ['select', 'insert', 'update', 'delete', 'other'] as const
-export type StatementKind = (typeof STATEMENT_KINDS)[number]
+const STATEMENT_KINDS = ['select', 'insert', 'update', 'delete', 'other'] as const
+type StatementKind = (typeof STATEMENT_KINDS)[number]
 
 /** compute dataClass 下可触达的自有运行记录表(判据来自能力目录,单一事实源)。 */
 const COMPUTE_ALLOWED_TABLE_SET: ReadonlySet<string> = new Set<string>(COMPUTE_ALLOWED_TABLES)
 
 /** 该表是否属于 compute 白名单。 */
-export function isComputeAllowedTable(table: string): boolean {
+function isComputeAllowedTable(table: string): boolean {
   return COMPUTE_ALLOWED_TABLE_SET.has(table)
 }
 
@@ -211,7 +211,7 @@ export function isDataScopeEnforced(
 }
 
 /** `assertDbAccessAllowed` 的补充判据入参。 */
-export interface DbAccessAssertion {
+interface DbAccessAssertion {
   /**
    * 该语句是否已带 owner 谓词。
    * **默认 false**(缺省即拒绝):scoped-* 模式不会因为"调用方没说"而被放行。
@@ -255,7 +255,7 @@ export function assertDbAccessAllowed(
 }
 
 /** 多表语句的整体判据(拦截层调用;任一表不合规即拒)。 */
-export function assertQueryAccessAllowed(input: {
+function assertQueryAccessAllowed(input: {
   tables: readonly string[]
   mode: DbAccessMode
   kind: StatementKind
@@ -278,7 +278,7 @@ export function assertQueryAccessAllowed(input: {
 // ============================================================================
 
 /** 未登记表的默认 owner 列(与库内绝大多数业务表一致)。 */
-export const DEFAULT_OWNER_COLUMN = 'user_id'
+const DEFAULT_OWNER_COLUMN = 'user_id'
 
 /**
  * 表名 → owner 列名。仅登记"列名不叫 user_id"的例外,其余走默认值。
@@ -291,7 +291,7 @@ const OWNER_COLUMN_BY_TABLE: Record<string, string> = {
   files: 'uploaded_by',
 }
 
-export function ownerColumnOf(table: string): string {
+function ownerColumnOf(table: string): string {
   return OWNER_COLUMN_BY_TABLE[table] ?? DEFAULT_OWNER_COLUMN
 }
 
@@ -299,7 +299,7 @@ export function ownerColumnOf(table: string): string {
 // 依赖注入(生产由 db/index.ts 注入探针;测试注入替身)
 // ============================================================================
 
-export interface DataScopeGuardDeps {
+interface DataScopeGuardDeps {
   /**
    * 探测当前连接角色是否超级用户(必须走原始 postgres 客户端,避免经被包装的 drizzle 出口递归)。
    * 用 `createSuperuserProbe()` 构造可保证「只读常量 SQL + 形态异常抛错」。
@@ -355,7 +355,7 @@ export function isProductionDataScope(): boolean {
 export const SUPERUSER_PROBE_SQL = "SELECT current_setting('is_superuser') AS is_superuser" as const
 
 /** 探针执行器:只接受上面那条常量 SQL,永不接受拼接(避免探针本身成为注入面)。 */
-export type SuperuserProbeRunner = (
+type SuperuserProbeRunner = (
   sqlText: typeof SUPERUSER_PROBE_SQL,
 ) => Promise<readonly unknown[]>
 
@@ -410,7 +410,7 @@ export function lastProbeUnavailableReason(): DataScopeDenyReason | undefined {
  * "结果缓存"是硬要求:10 分钟内所有请求复用同一次探测,**不给每个请求加一次往返**;
  * 并发请求合流到同一个 in-flight promise,不会因并发而重复打库。
  */
-export async function probeIsSuperuser(): Promise<boolean | undefined> {
+async function probeIsSuperuser(): Promise<boolean | undefined> {
   const cached = cachedProbeConclusion()
   if (cached) return cached.value
   if (superuserInFlight) return superuserInFlight
@@ -521,7 +521,7 @@ function assertNonSuperuserForScopedModeSync(mode: DbAccessMode): void {
 const DRIZZLE_ORIGINAL_NAME: symbol = Symbol.for('drizzle:OriginalName')
 
 /** 从 drizzle 表对象取物理表名(别名 `users.as('u')` 也还原为 users)。 */
-export function tableNameFromTableObject(candidate: unknown): string | undefined {
+function tableNameFromTableObject(candidate: unknown): string | undefined {
   if (!isTable(candidate)) return undefined
   const original = (candidate as unknown as Record<symbol, unknown>)[DRIZZLE_ORIGINAL_NAME]
   if (typeof original === 'string' && original.length > 0) return original
@@ -1029,7 +1029,7 @@ export function createScopedDb<TDb extends object>(dbOrValue: TDb | (() => TDb))
 // scopedWhere —— 强制 owner 条件生成器(路由复用)
 // ============================================================================
 
-export interface ScopedWhereOptions {
+interface ScopedWhereOptions {
   /** 该表的 owner 列(如 projects.userId / files.uploadedBy / users.id) */
   ownerColumn: PgColumn
   /** 主体覆盖:省略时取当前请求上下文 */

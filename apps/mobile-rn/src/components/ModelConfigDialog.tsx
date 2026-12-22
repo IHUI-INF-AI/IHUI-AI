@@ -53,14 +53,14 @@ import { ICON_SIZES } from '@ihui/design-tokens'
 export type { ModelConfig } from '../lib/model-config'
 
 /** 模型配置弹窗变体 */
-export type ModelConfigDialogVariant = 'index'
+type ModelConfigDialogVariant = 'index'
 
 /**
  * 动态配置变量(对齐原 index.vue parseModelInfo 解析出的 {name, desc, value})。
  * value 支持:字符串 / 数字 / [true,false](布尔开关) / 数组(选项列表) /
  * 尺寸对象数组(如 [{ '1k': { '1:1': '1024x1024', ... } }],触发 ratio 两级选择)。
  */
-export interface ModelConfigVariable {
+interface ModelConfigVariable {
   name: string
   desc: string
   value: string | number | boolean | unknown[]

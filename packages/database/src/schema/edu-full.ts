@@ -51,7 +51,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /** 用户表 */
-export const eduUser = pgTable('edu_user', {
+const eduUser = pgTable('edu_user', {
   id: serial('id').primaryKey(),
   mobile: varchar('mobile', { length: 20 }),
   name: varchar('name', { length: 100 }),
@@ -80,7 +80,7 @@ export const eduUser = pgTable('edu_user', {
 /** 课程作业表 */
 
 /** 学习记录表 */
-export const eduLessonStudyRecord = pgTable(
+const eduLessonStudyRecord = pgTable(
   'edu_lesson_study_record',
   {
     id: serial('id').primaryKey(),
@@ -100,7 +100,7 @@ export const eduLessonStudyRecord = pgTable(
 )
 
 /** 课程专题表 */
-export const eduLessonTopic = pgTable('edu_lesson_topic', {
+const eduLessonTopic = pgTable('edu_lesson_topic', {
   id: serial('id').primaryKey(),
   title: varchar('title', { length: 200 }).notNull(),
   coverImage: varchar('cover_image', { length: 500 }),
@@ -114,7 +114,7 @@ export const eduLessonTopic = pgTable('edu_lesson_topic', {
 })
 
 /** 报名记录表 */
-export const eduSignUp = pgTable(
+const eduSignUp = pgTable(
   'edu_sign_up',
   {
     id: serial('id').primaryKey(),
@@ -288,7 +288,7 @@ export const eduNotification = pgTable(
 )
 
 /** 通知设备表 */
-export const eduNotificationDevice = pgTable('edu_notification_device', {
+const eduNotificationDevice = pgTable('edu_notification_device', {
   id: serial('id').primaryKey(),
   memberId: integer('member_id').notNull(),
   deviceType: varchar('device_type', { length: 50 }),

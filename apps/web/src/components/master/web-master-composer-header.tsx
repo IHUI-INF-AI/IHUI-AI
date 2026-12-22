@@ -7,7 +7,7 @@ import { X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 
-export interface WebComposerReference {
+interface WebComposerReference {
   id: string
   label: string
   uploadState?: string

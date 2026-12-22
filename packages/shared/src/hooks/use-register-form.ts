@@ -35,7 +35,7 @@ import {
 } from './use-countdown'
 
 /** 注册类型 */
-export type RegisterType = 'account' | 'email' | 'phone'
+type RegisterType = 'account' | 'email' | 'phone'
 
 /** 注册表单值 */
 export interface RegisterFormValues {
@@ -57,7 +57,7 @@ export interface RegisterApiResult {
 }
 
 /** 注册用户信息(与 LoginUser 一致) */
-export interface RegisterUser {
+interface RegisterUser {
   id: string
   nickname: string
   avatar?: string
@@ -69,7 +69,7 @@ export interface SendCodeApiResult {
   error?: string
 }
 
-export interface UseRegisterFormOptions {
+interface UseRegisterFormOptions {
   /** 注册类型:account(账号)/ email(邮箱)/ phone(手机) */
   type: RegisterType
   /** 注册 API(各端注入) */
@@ -106,7 +106,7 @@ export interface UseRegisterFormOptions {
   initialCountdown?: number
 }
 
-export interface UseRegisterFormReturn {
+interface UseRegisterFormReturn {
   /** 表单状态 */
   values: RegisterFormValues
   setAccount: (v: string) => void

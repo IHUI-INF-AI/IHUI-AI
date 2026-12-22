@@ -16,7 +16,7 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 
-export interface LivenessAlias {
+interface LivenessAlias {
   path: string
   text: string
   scope: 'liveness' | 'liveness-only'

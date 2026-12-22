@@ -98,7 +98,7 @@ export default function NotificationPanel() {
 /* PushBanner:顶部横幅推送通知(对齐原 PushNotification/index.vue 单条横幅)     */
 /* -------------------------------------------------------------------------- */
 
-export interface PushBannerProps {
+interface PushBannerProps {
   visible: boolean
   /** 标题,默认「新消息」(对齐原 show() 的 options.title 缺省值) */
   title?: string

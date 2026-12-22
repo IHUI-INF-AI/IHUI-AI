@@ -149,7 +149,7 @@ export interface ModelOption {
 }
 
 /** 实测能力(与后端 `caps_verified` 同形) */
-export interface CapsVerified {
+interface CapsVerified {
   stream: boolean | null
   tools: boolean | null
   context: { ok: boolean | null; tokens: number }

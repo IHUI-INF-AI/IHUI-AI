@@ -18,7 +18,7 @@ export interface PasswordStrength {
 
 const commonPatterns = [/123456/, /password/i, /qwerty/i, /abc123/i, /111111/, /000000/]
 
-export function calculateStrength(password: string): PasswordStrength {
+function calculateStrength(password: string): PasswordStrength {
   if (!password) return { score: 0, feedback: [], suggestions: [] }
 
   let score = 0

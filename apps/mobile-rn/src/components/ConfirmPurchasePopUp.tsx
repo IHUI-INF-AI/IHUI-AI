@@ -53,14 +53,14 @@ export interface ConfirmPurchaseProduct {
   originalPrice?: number
 }
 
-export interface ConfirmPaymentMethod {
+interface ConfirmPaymentMethod {
   id: string
   name: string
   /** 支付图标区文字(如微信 "微"),默认取 name 首字 */
   icon?: string
 }
 
-export interface ConfirmPurchasePopUpProps {
+interface ConfirmPurchasePopUpProps {
   visible: boolean
   title: string
   message: string

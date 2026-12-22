@@ -34,7 +34,7 @@ const GITHUB_SPEC_RE = /^github:([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/
 const NPM_SPEC_RE = /^npm:((?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+)$/
 const NPM_NAME_RE = /^(?:@[A-Za-z0-9_.-]+\/)?[A-Za-z0-9_.-]+$/
 
-export interface InstalledPluginInfo {
+interface InstalledPluginInfo {
   name: string
   path: string
   enabled: boolean
@@ -43,14 +43,14 @@ export interface InstalledPluginInfo {
   source?: string
 }
 
-export interface InstallPluginResult {
+interface InstallPluginResult {
   source: 'github' | 'npm'
   name: string
   path: string
   dependenciesInstalled: boolean
 }
 
-export interface InstallPluginOptions {
+interface InstallPluginOptions {
   fetchImpl?: typeof fetch
   timeoutMs?: number
 }
@@ -289,7 +289,7 @@ export async function listInstalledPlugins(): Promise<InstalledPluginInfo[]> {
   })
 }
 
-export interface PluginUpdateResult {
+interface PluginUpdateResult {
   updated: Array<{ name: string; source: string; path: string }>
   failed: Array<{ name: string; error: string }>
 }

@@ -56,7 +56,7 @@ async function sweepOnce(server: FastifyInstance): Promise<number> {
   return processed
 }
 
-export interface PushRetrySweeper {
+interface PushRetrySweeper {
   stop: () => void
 }
 

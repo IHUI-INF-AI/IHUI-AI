@@ -65,7 +65,7 @@ import { Tappable } from '@ihui/ui-native'
 export type TabBarKey = 'aiShop' | 'home' | 'company' | 'news' | 'mine'
 
 /** Tab 渲染数据(2026-12-14 起统一矢量线稿,2026-12-19 起带三色无外圈轻立体色调) */
-export interface TabBarItemConfig {
+interface TabBarItemConfig {
   key: TabBarKey
   label: string
   /** 底栏图标:lucide 矢量线稿;选中/未选中同一根图,只换颜色与淡染填充 */

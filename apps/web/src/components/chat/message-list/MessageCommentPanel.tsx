@@ -41,7 +41,7 @@ import { CollabManagePanel } from '../collab/CollabManagePanel'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
-export interface MessageCommentPanelProps {
+interface MessageCommentPanelProps {
   conversationId: string
   messageId: string
   onClose: () => void

@@ -124,7 +124,7 @@ async function fetchSourceItems(source: RemoteSourceKind): Promise<UnifiedSugges
   }
 }
 
-export interface UseUnifiedSuggestionsResult {
+interface UseUnifiedSuggestionsResult {
   /** 固定六源顺序的状态数组(file 源为宿主注入条目 + ready 态) */
   states: SuggestionSourceState[]
   /** 重试单个失败源(仅远端五源有效) */

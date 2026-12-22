@@ -52,7 +52,7 @@ export class MockEmbeddingProvider implements EmbeddingProvider {
   }
 }
 
-export interface ApiEmbeddingProviderOptions {
+interface ApiEmbeddingProviderOptions {
   apiBase: string
   apiKey: string
   model?: string

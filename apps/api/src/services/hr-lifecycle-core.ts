@@ -64,7 +64,7 @@ export function computeProbationEndDate(startDate: string, probationMonths: numb
   return computePeriodEnd(startDate, probationMonths)
 }
 
-export type ContractExpiryState = 'indefinite' | 'active' | 'expiring' | 'expired'
+type ContractExpiryState = 'indefinite' | 'active' | 'expiring' | 'expired'
 
 /** 合同到期态(派生态,不落库):无 end_date = 无固定期限。 */
 export function contractExpiryState(
@@ -123,7 +123,7 @@ export function buildCertificateNo(settledAtIso: string, resignationId: string):
   return `RESIGN-${ymd}-${tail}`
 }
 
-export interface CertificateMeta {
+interface CertificateMeta {
   companyName: string
   employeeName: string
   employeeNo: string

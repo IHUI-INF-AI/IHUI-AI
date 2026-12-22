@@ -12,7 +12,7 @@ import { secretsEqual } from '../plugins/internal-service-token.js'
 import { updateLiveChannelStatusByStreamName } from '../db/live-queries.js'
 
 /** 回调时间戳容忍窗口(5 分钟,防重放攻击)。 */
-export const CALLBACK_TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1000
+const CALLBACK_TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1000
 
 /** 幂等去重窗口(回调事件 ID 重复处理不产生副作用)。 */
 const IDEMPOTENCY_WINDOW_MS = 10 * 60 * 1000
@@ -28,12 +28,12 @@ export interface CallbackSignatureHeaders {
   nonce?: string
 }
 
-export interface CallbackVerifyResult {
+interface CallbackVerifyResult {
   ok: boolean
   reason?: string
 }
 
-export interface CallbackEventResult {
+interface CallbackEventResult {
   ok: boolean
   event?: string
   streamName?: string

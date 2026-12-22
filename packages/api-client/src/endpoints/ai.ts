@@ -27,7 +27,7 @@ export interface AiModel {
   [key: string]: unknown
 }
 
-export interface AiModelInfo {
+interface AiModelInfo {
   id: string
   name: string
   url: string
@@ -37,7 +37,7 @@ export interface AiModelInfo {
   [key: string]: unknown
 }
 
-export interface AiBotSite {
+interface AiBotSite {
   id: string
   name: string
   url: string
@@ -47,7 +47,7 @@ export interface AiBotSite {
   [key: string]: unknown
 }
 
-export interface AiCareerItem {
+interface AiCareerItem {
   id: string
   title: string
   company?: string
@@ -77,7 +77,7 @@ export interface AiChatType {
   [key: string]: unknown
 }
 
-export interface AiFeedItem {
+interface AiFeedItem {
   id: string
   title: string
   content?: string
@@ -97,7 +97,7 @@ export interface AiWorldItem {
   [key: string]: unknown
 }
 
-export interface AiTeamItem {
+interface AiTeamItem {
   id: string
   name: string
   description?: string
@@ -106,7 +106,7 @@ export interface AiTeamItem {
   [key: string]: unknown
 }
 
-export interface AiCommunityItem {
+interface AiCommunityItem {
   id: string
   title: string
   content?: string
@@ -116,7 +116,7 @@ export interface AiCommunityItem {
   [key: string]: unknown
 }
 
-export interface AiEducationItem {
+interface AiEducationItem {
   id: string
   title: string
   description?: string
@@ -125,7 +125,7 @@ export interface AiEducationItem {
   [key: string]: unknown
 }
 
-export interface AiProxyParams {
+interface AiProxyParams {
   model?: string
   messages?: Array<{ role: string; content: unknown }>
   prompt?: string
@@ -475,7 +475,7 @@ export async function cancelAigcTask(taskId: string): Promise<ApiResult<{ succes
 
 // ===================== ai-career-advice =====================
 
-export interface CareerAdviceInput {
+interface CareerAdviceInput {
   school: string
   classLevel: string
   scoreRange: string
@@ -486,7 +486,7 @@ export interface CareerAdviceInput {
   target: string
 }
 
-export interface CareerAdviceResult {
+interface CareerAdviceResult {
   content: string
 }
 

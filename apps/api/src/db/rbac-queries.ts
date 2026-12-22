@@ -19,7 +19,7 @@ import {
 // Roles
 // =============================================================================
 
-export interface CreateRoleInput {
+interface CreateRoleInput {
   name: string
   displayName: string
   description?: string
@@ -27,7 +27,7 @@ export interface CreateRoleInput {
   isSystem?: boolean
 }
 
-export interface UpdateRoleInput {
+interface UpdateRoleInput {
   displayName?: string
   description?: string
   scope?: string
@@ -105,7 +105,7 @@ export async function deleteRole(id: string): Promise<void> {
 // Permissions
 // =============================================================================
 
-export interface CreatePermissionInput {
+interface CreatePermissionInput {
   name: string
   displayName: string
   resource: string
@@ -155,7 +155,7 @@ export async function findPermissionByName(name: string): Promise<Permission | u
   return rows[0]
 }
 
-export interface UpdatePermissionInput {
+interface UpdatePermissionInput {
   displayName?: string
   description?: string
 }
@@ -246,7 +246,7 @@ export async function replaceRolePermissions(
 // User <-> Roles
 // =============================================================================
 
-export interface UserRoleDetail {
+interface UserRoleDetail {
   id: string
   userId: string
   roleId: string

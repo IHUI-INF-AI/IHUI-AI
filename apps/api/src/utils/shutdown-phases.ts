@@ -26,7 +26,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { logger } from './logger.js'
 
-export type PhaseStatus = 'ok' | 'failed' | 'timedOut' | 'notRun'
+type PhaseStatus = 'ok' | 'failed' | 'timedOut' | 'notRun'
 
 export interface ShutdownPhase {
   /** 相位名(进摘要清单,失败时点名靠它) */
@@ -37,7 +37,7 @@ export interface ShutdownPhase {
   run: () => unknown | Promise<unknown>
 }
 
-export interface PhaseOutcome {
+interface PhaseOutcome {
   phase: string
   status: PhaseStatus
   /** 该相实测耗时(ms);notRun 恒 0 */
@@ -46,7 +46,7 @@ export interface PhaseOutcome {
   reason?: string
 }
 
-export interface ShutdownPhasesResult {
+interface ShutdownPhasesResult {
   outcomes: PhaseOutcome[]
   failedPhases: string[]
   timedOutPhases: string[]
@@ -62,7 +62,7 @@ export interface ShutdownPhasesLogger {
   warn: (msg: string, meta?: object) => void
 }
 
-export interface RunShutdownPhasesOptions {
+interface RunShutdownPhasesOptions {
   phases: ShutdownPhase[]
   /** 总预算(ms)。默认 = Σ 各相 timeoutMs + max(timeoutMs)("再加一档") */
   totalBudgetMs?: number
@@ -229,7 +229,7 @@ function memoizeClose<T extends { close: () => unknown | Promise<unknown> }>(ins
   }
 }
 
-export interface ServingGate {
+interface ServingGate {
   /** 关停开始:此后 assertServing() 抛、guardCreate() 进回收路径 */
   beginShutdown(): void
   isServing(): boolean
@@ -282,14 +282,14 @@ export function createServingGate(label = 'service'): ServingGate {
 /* 迟到句柄闸(G-662):关停信号不等卡住的 init,init 之后才建成的句柄走 disposeLate */
 /* -------------------------------------------------------------------------- */
 
-export interface LateDisposeRecord {
+interface LateDisposeRecord {
   name: string
   ok: boolean
   /** ok=false 时的可读原因(close 抛错原文) */
   reason?: string
 }
 
-export interface LateDisposeGate {
+interface LateDisposeGate {
   /** 关停信号:立即生效,**不等待任何 in-flight 的 init/create**(那是 G-662 的第一条判据) */
   beginShutdown(): void
   isShutdown(): boolean

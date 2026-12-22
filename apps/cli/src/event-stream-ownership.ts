@@ -29,7 +29,7 @@
  */
 
 /** 写者角色:`resident` 跨回合存活;`per-turn` 只活过一次调用。 */
-export type StreamWriterKind = 'resident' | 'per-turn';
+type StreamWriterKind = 'resident' | 'per-turn';
 
 /**
  * 并存声明:第二条写者接入的唯一合法出口。
@@ -41,7 +41,7 @@ export interface CoexistenceDeclaration {
   readonly with: string;
 }
 
-export interface StreamLease {
+interface StreamLease {
   readonly streamId: string;
   readonly kind: StreamWriterKind;
   readonly label: string;
@@ -240,7 +240,7 @@ export async function runPerTurnSink<T>(args: {
   }
 }
 
-export interface StreamWritersReport {
+interface StreamWritersReport {
   readonly streamId: string;
   /** 当前在位的写者(已 release 的不在此列) */
   readonly writers: readonly { kind: StreamWriterKind; label: string; attachOrdinal: number }[];

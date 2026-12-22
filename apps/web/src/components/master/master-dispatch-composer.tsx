@@ -24,7 +24,7 @@ import { MasterButton, type MasterButtonProps } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
 /** 真正派活的那一下：打开总管面板，把「@名字 任务」放进 followup 队列由对话面板取走即发。 */
-export function dispatchToMaster(agentName: string, task: string): boolean {
+function dispatchToMaster(agentName: string, task: string): boolean {
   const name = agentName.trim()
   const body = task.trim()
   if (!name || !body) return false
@@ -133,7 +133,7 @@ function DispatchComposerPopover({
   )
 }
 
-export type MasterDispatchButtonProps = {
+type MasterDispatchButtonProps = {
   agentName: string
   onSubmitted?: () => void
   /** 按钮文字，默认「派活」；履历抽屉里沿用「派一件活」。 */

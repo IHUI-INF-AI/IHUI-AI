@@ -113,7 +113,7 @@ export interface ModelListGroup {
 }
 
 /** 选中模式 */
-export type ModelListSelectionMode = 'single' | 'multiple'
+type ModelListSelectionMode = 'single' | 'multiple'
 
 export interface ModelListProps {
   groups?: ModelListGroup[]

@@ -51,7 +51,7 @@ export function normalizeHm(raw: unknown): string | null {
   return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
-export interface ConflictResult {
+interface ConflictResult {
   conflicts: string[]
   /** 时间格式非法而被排除出检测的行数(不静默:调用方要把它显示出来) */
   malformedTimes: number

@@ -24,9 +24,9 @@ import { resolve } from 'node:path'
 export const FS_NOT_OBSERVED = 'FS_NOT_OBSERVED' as const
 export const FS_STALE_VERSION = 'FS_STALE_VERSION' as const
 
-export type FsDenialCode = typeof FS_NOT_OBSERVED | typeof FS_STALE_VERSION
+type FsDenialCode = typeof FS_NOT_OBSERVED | typeof FS_STALE_VERSION
 
-export interface FsWriteDenial {
+interface FsWriteDenial {
   ok: false
   code: FsDenialCode
   error: string

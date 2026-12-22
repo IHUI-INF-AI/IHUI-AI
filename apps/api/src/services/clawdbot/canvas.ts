@@ -57,7 +57,7 @@ export interface Canvas {
   updatedAt: number
 }
 
-export interface CanvasExecutionResult {
+interface CanvasExecutionResult {
   canvasId: string
   success: boolean
   outputs: Record<string, unknown>

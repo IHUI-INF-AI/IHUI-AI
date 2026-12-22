@@ -35,8 +35,8 @@ type GrantsTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 const GRANTS_KEY = 'grants'
 const MAX_HISTORY_PER_USER = 200
 /** 授权默认 TTL:24h。显式过期是硬要求,不允许生成"永不过期"的授权。 */
-export const DEFAULT_GRANT_TTL_SECONDS = 24 * 60 * 60
-export const MAX_GRANT_TTL_SECONDS = 30 * 24 * 60 * 60
+const DEFAULT_GRANT_TTL_SECONDS = 24 * 60 * 60
+const MAX_GRANT_TTL_SECONDS = 30 * 24 * 60 * 60
 
 const recentApprovals = new Map<string, ApprovalHistoryEntry[]>()
 
@@ -160,7 +160,7 @@ async function writeGrants(tx: GrantsTx, userId: string, grants: ApprovalGrant[]
     })
 }
 
-export interface CreateGrantInput {
+interface CreateGrantInput {
   tool: string
   matchPattern: string
   scope: ApprovalGrantScope

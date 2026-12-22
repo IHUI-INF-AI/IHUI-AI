@@ -97,7 +97,7 @@ const MAX_EVENTS = 200
 const MAX_RECONNECT_ATTEMPTS = 5
 const RECONNECT_BASE_DELAY_MS = 3000
 
-export interface UseAgentStreamOptions {
+interface UseAgentStreamOptions {
   threadId: string
   onEvent?: (event: SSEEvent) => void
   onInterrupt?: (event: SSEEvent) => void
@@ -107,7 +107,7 @@ export interface UseAgentStreamOptions {
   autoReconnect?: boolean
 }
 
-export interface UseAgentStreamReturn {
+interface UseAgentStreamReturn {
   /** 全部已收到事件(截断保留最近 MAX_EVENTS 条) */
   events: SSEEvent[]
   /** 是否正在流式接收 */

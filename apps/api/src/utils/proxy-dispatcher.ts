@@ -201,7 +201,7 @@ const EGRESS_PROP = 'egress'
 const EGRESS_HOPS_PROP = 'egressHops'
 
 /** 一趟有界链走完后的末跳事实(`readEgressHops` 的读面)。*/
-export interface EgressHops {
+interface EgressHops {
   /** 末跳 hostname(小写,不含端口/路径/userinfo);末跳 URL 解析失败为 null。*/
   readonly finalHostname: string | null
   /** 实际发生的重定向跳数(0 = 一跳未跟)。*/
@@ -269,12 +269,12 @@ export function readEgressFacts(response: unknown): EgressFacts | null {
 /** 默认跳数上限(上游取 5,保守档照抄)。*/
 export const EGRESS_MAX_REDIRECTS = 5
 /** 默认响应字节上限(上游 10MB)。*/
-export const EGRESS_MAX_RESPONSE_BYTES = 10 * 1024 * 1024
+const EGRESS_MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 /**
  * 默认超时(上游 180s)。语义:**整条重定向链共用一份预算**,不是逐跳重置 ——
  * 逐跳重置等于让"跳数上限 × 超时"成为最坏挂起时长,那已不是超时而是建议。
  */
-export const EGRESS_TIMEOUT_MS = 180_000
+const EGRESS_TIMEOUT_MS = 180_000
 
 /** 覆盖档的天花板:超过它一律拒(见文件上方说明)。*/
 const REDIRECTS_CEILING = 20
@@ -285,7 +285,7 @@ const TIMEOUT_CEILING_MS = 15 * 60_000
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308])
 
 /** 三条上限的类别:错误必须自述"撞的是哪一道",不得只写"超限"。*/
-export type EgressLimitKind = 'redirects' | 'bytes' | 'timeout'
+type EgressLimitKind = 'redirects' | 'bytes' | 'timeout'
 
 /**
  * 触限错误(稳定类型,不是文案)。
@@ -388,7 +388,7 @@ export interface EgressRequestInit {
  */
 export type EgressTransport = (url: string, init: EgressRequestInit) => Promise<Response>
 
-export interface BoundedEgressOptions {
+interface BoundedEgressOptions {
   method?: string
   headers?: Record<string, string>
   body?: string
@@ -652,7 +652,7 @@ export function boundedOptionsFromRequestInit(init: RequestInit): {
 
 /** 直连传输(G-749):与 `proxiedFetch` 的代理传输同一条 `EgressRequestInit` 契约,
  * 差异只有两处 —— 不带 dispatcher,`redirect:'manual'`(跟随由主循环做,不由 undici 做)。*/
-export const directEgressTransport: EgressTransport = (targetUrl, init) =>
+const directEgressTransport: EgressTransport = (targetUrl, init) =>
   fetch(targetUrl, {
     method: init.method,
     headers: init.headers,

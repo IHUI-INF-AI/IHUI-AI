@@ -145,9 +145,9 @@ export const CONTEXT_BUDGET_THRESHOLD = 0.7
 export const MAX_OUTPUT_RESERVE_TOKENS = 8_192
 
 /** 调用方没提供 maxOutputTokens 时的保守预留(一轮典型 assistant 回复 + 工具参数) */
-export const DEFAULT_OUTPUT_RESERVE_TOKENS = 2_048
+const DEFAULT_OUTPUT_RESERVE_TOKENS = 2_048
 
-export interface EffectiveContextWindowOptions {
+interface EffectiveContextWindowOptions {
   /** provider 声明的共享上下文窗口(tokens) */
   contextWindow: number
   /** 本轮模型可用输出上限;缺省用 DEFAULT_OUTPUT_RESERVE_TOKENS */
@@ -231,11 +231,11 @@ export function isCompactionDecisionReason(value: unknown): value is CompactionD
 
 // 截断降级(truncate-fallback)常量:常规压缩无效时对最后一条消息做内容截断
 /** 截断保留的最小字符数(下限) */
-export const MIN_TRUNCATE_CHARS = 100
+const MIN_TRUNCATE_CHARS = 100
 /** 截断标记(追加在被截断内容末尾) */
-export const TRUNCATION_MARKER = '…[已截断]'
+const TRUNCATION_MARKER = '…[已截断]'
 /** 截断迭代最大次数 */
-export const MAX_TRUNCATE_ATTEMPTS = 8
+const MAX_TRUNCATE_ATTEMPTS = 8
 // SUMMARY_MARKER 已收口到 src/markers.ts 单源(见本文件顶部 re-export),此处不再定义
 
 // 分层金字塔摘要常量:按时间距离分层 —— 越近的保留越多细节,越远的越浓缩,
@@ -413,12 +413,12 @@ function splitPairGroups(nonSystem: ChatMessage[]): ChatMessage[][] {
 //   - pinned:组内任一消息 pinned=true(或 metadata.pinned=true)的**整组**按原文保留,
 //     按组而非按条,是为了不拆散 assistant(tool_calls) 与 tool 结果的配对(拆开会 400)。
 // 锚点原文放在 system 之后、摘要之前,并从摘要输入中剔除:不重复计 token,也不会被摘要吞掉。
-export const ANCHOR_REASON_TASK = 'task_anchor'
-export const ANCHOR_REASON_PINNED = 'pinned'
+const ANCHOR_REASON_TASK = 'task_anchor'
+const ANCHOR_REASON_PINNED = 'pinned'
 export const ANCHOR_MAX_TASK_TOKENS = 2000
 // 任务锚还必须 ≤ 窗口的 10%:在 1000 token 级的极小窗口里,一条 600 token 的
 // 任务陈述原样保留会让压缩永远达不到目标,这类窗口宁可不锚(与 ai-service 同策略)。
-export const ANCHOR_MAX_CONTEXT_RATIO = 0.1
+const ANCHOR_MAX_CONTEXT_RATIO = 0.1
 
 function taskAnchorBudget(contextLimit: number): number {
   if (contextLimit <= 0) return ANCHOR_MAX_TASK_TOKENS

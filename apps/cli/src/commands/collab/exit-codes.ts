@@ -32,7 +32,7 @@ export const COLLAB_EXIT_CODES = {
 } as const;
 
 /** 一次协作操作的七种结局。后三档统称"结果未知"。 */
-export type CollabOutcome =
+type CollabOutcome =
   | 'ok'
   | 'refused'
   | 'partial'
@@ -66,13 +66,13 @@ export function mustQueryBeforeRetry(outcome: CollabOutcome): boolean {
   return outcome === 'outcome_unknown' || outcome === 'disconnected' || outcome === 'oversize';
 }
 
-export interface CollabErrorBody {
+interface CollabErrorBody {
   code: string;
   message: string;
 }
 
 /** 响应形:成功与失败**互斥**,失败侧没有 data 字段。 */
-export type CollabResponse<T> =
+type CollabResponse<T> =
   | { success: true; data: T }
   | { success: false; error: CollabErrorBody };
 
@@ -84,7 +84,7 @@ export function collabError(code: string, message: string): CollabResponse<never
   return { success: false, error: { code, message } };
 }
 
-export interface CollabPage<T> {
+interface CollabPage<T> {
   items: T[];
   /** 由 `nextOffset` 推导:nextOffset 为 null 才是 complete。 */
   complete: boolean;

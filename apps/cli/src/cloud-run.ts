@@ -33,7 +33,7 @@ import { randomUUID } from 'node:crypto';
 import { LEDGER_FAILURE_CODES } from './util/inflight-ledger.js';
 import { fetchWithCliAuthRefresh, isUnauthorized } from './lib/auth-refresh.js';
 
-export interface CloudRunStartInput {
+interface CloudRunStartInput {
   task: string;
   agentType?: string;
   sessionAlias?: string;
@@ -43,7 +43,7 @@ export interface CloudRunStartInput {
   signal?: AbortSignal;
 }
 
-export interface CloudRunCompleteInput {
+interface CloudRunCompleteInput {
   runId: string;
   status: 'done' | 'error';
   output?: string;
@@ -57,16 +57,16 @@ export interface CloudRunCompleteInput {
 /** 云写入失败原因码 = 台账封闭集四档 + 'server'(非 401/403 的服务端拒绝)。 */
 export const CLOUD_RUN_FAILURE_CODES = [...LEDGER_FAILURE_CODES, 'server'] as const;
 
-export type CloudRunFailureCode = (typeof CLOUD_RUN_FAILURE_CODES)[number];
+type CloudRunFailureCode = (typeof CLOUD_RUN_FAILURE_CODES)[number];
 
 /** 一条结构化的失败事实。message 恒为 ASCII 诊断文本(不落新的中文文案,见测试词表锁)。 */
-export interface CloudRunFailure {
+interface CloudRunFailure {
   readonly code: CloudRunFailureCode;
   readonly message: string;
   readonly atMs: number;
 }
 
-export interface CloudRunDegradeOpFacts {
+interface CloudRunDegradeOpFacts {
   /** 该操作累计的降级次数 —— "没人用"与"一直在写失败"从此不长得一样 */
   failures: number;
   lastFailure: CloudRunFailure | null;

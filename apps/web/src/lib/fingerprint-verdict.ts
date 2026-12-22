@@ -12,7 +12,7 @@
 // `discriminating: true` 只说明"命中数落在单台设备的合理量级",**不等于**"这些账号共用一台设备"
 // —— 哈希全程由客户端自报,谁都能抄。所以具区分度时**不出任何断言性徽章**,只在 false 时喊。
 /** 列表项里与本判读相关的四键(全部可选:旧响应或其他列表复用时可能缺席)。 */
-export interface FingerprintVerdictField {
+interface FingerprintVerdictField {
   readonly type?: 'user' | 'ip' | 'device' | string
   readonly discriminating?: boolean
   readonly matchedUserCount?: number
@@ -20,7 +20,7 @@ export interface FingerprintVerdictField {
   readonly nonDiscriminationNote?: string | null
 }
 
-export interface FingerprintVerdict {
+interface FingerprintVerdict {
   /** 徽章文案;null = 不渲染徽章(非设备行 / 具区分度 / 字段缺席)。 */
   readonly label: string | null
   /** 成因说明(服务端原文);null = 没有可说的。 */

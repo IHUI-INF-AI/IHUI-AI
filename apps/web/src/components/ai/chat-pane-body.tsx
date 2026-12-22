@@ -74,7 +74,7 @@ const AiSidePanelTools = dynamic(
  *  与 API 的 historyListSchema 默认 20 同档 —— 不为投影另立一套分页常量。 */
 const PROJECTION_PAGE_TURNS = 25
 
-export interface ChatPaneBodyProps {
+interface ChatPaneBodyProps {
   /** 布局树叶 id(= chat-panes 注册表键) */
   paneId: string
   /** 该窗格承载的会话 id(来自布局树) */

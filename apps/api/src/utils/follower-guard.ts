@@ -13,7 +13,7 @@
  */
 
 /** Follower 保护配置。 */
-export interface FollowerGuardConfig {
+interface FollowerGuardConfig {
   /** 允许的最大复制延迟（秒），超过则拉黑 follower，默认 5 */
   maxLagSec: number
   /** 允许的最大并发查询数，超过则拒绝新请求，默认 100 */
@@ -33,7 +33,7 @@ export const DEFAULT_FOLLOWER_GUARD_CONFIG: FollowerGuardConfig = {
 }
 
 /** Follower 运行状态。 */
-export interface FollowerStatus {
+interface FollowerStatus {
   /** 是否被拉黑 */
   blocked: boolean
   /** 当前并发查询数 */
@@ -45,7 +45,7 @@ export interface FollowerStatus {
 }
 
 /** 拉黑事件记录。 */
-export interface BlockEvent {
+interface BlockEvent {
   /** 时间戳（epoch ms） */
   ts: number
   /** follower 节点 ID */

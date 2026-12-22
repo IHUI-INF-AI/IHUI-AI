@@ -48,7 +48,7 @@ export const EDIT_RESEND_FAILURE_PHASES = [
   'syncFailed',
   'replaceFailed',
 ] as const
-export type EditResendFailurePhase = (typeof EDIT_RESEND_FAILURE_PHASES)[number]
+type EditResendFailurePhase = (typeof EDIT_RESEND_FAILURE_PHASES)[number]
 
 /** 编排步骤(取值即 i18n 键无关,仅用于"停在哪一步"的报告) */
 export const EDIT_RESEND_STEPS = [
@@ -59,11 +59,11 @@ export const EDIT_RESEND_STEPS = [
   'sync',
   'replace',
 ] as const
-export type EditResendStep = (typeof EDIT_RESEND_STEPS)[number]
+type EditResendStep = (typeof EDIT_RESEND_STEPS)[number]
 
 /** 可落失败态的步骤(preview / confirm 是门,不落失败态) */
-export const EDIT_RESEND_FAIL_STEPS = ['edit', 'rollback', 'sync', 'replace'] as const
-export type EditResendFailStep = (typeof EDIT_RESEND_FAIL_STEPS)[number]
+const EDIT_RESEND_FAIL_STEPS = ['edit', 'rollback', 'sync', 'replace'] as const
+type EditResendFailStep = (typeof EDIT_RESEND_FAIL_STEPS)[number]
 
 /** 固定文案键(非层级键,直接取词;与词包 `ai.pane.editResend.<key>` 对齐) */
 export const EDIT_RESEND_FIXED_KEYS = [
@@ -80,7 +80,7 @@ export const EDIT_RESEND_FIXED_KEYS = [
   'detailAction',
   'detailLabel',
 ] as const
-export type EditResendFixedKey = (typeof EDIT_RESEND_FIXED_KEYS)[number]
+type EditResendFixedKey = (typeof EDIT_RESEND_FIXED_KEYS)[number]
 
 /** 部分回退警示键(`ai.pane.editResend.warning.partialRollback`) */
 export const EDIT_RESEND_WARNING_KEY = 'warning.partialRollback'
@@ -89,7 +89,7 @@ export const EDIT_RESEND_WARNING_KEY = 'warning.partialRollback'
 export const EDIT_RESEND_EMPTY_DRAFT = 'emptyDraft'
 
 /** 本轮单个文件改动( recorded = 是否被检查点记录,部分回退警示的判据) */
-export interface EditResendImpactFile {
+interface EditResendImpactFile {
   readonly path: string
   readonly recorded: boolean
   readonly added?: number
@@ -120,13 +120,13 @@ export type EditResendRollbackResult =
   | { readonly kind: 'failed'; readonly error?: string | null }
 
 /** 判定层动作上下文(宿主持有的输入;判定层只读,不取数) */
-export interface EditResendActionContext {
+interface EditResendActionContext {
   /** 既有 checkpoint 影响通道取回的影响面;未取到(加载中 / 失败)为 null */
   readonly impact: EditResendImpact | null
 }
 
 /** 组合动作状态 */
-export interface EditResendState {
+interface EditResendState {
   readonly phase: EditResendPhase
   readonly preview: EditResendPreview | null
   readonly impact: EditResendImpact | null
@@ -222,7 +222,7 @@ export function createEditResendState(): EditResendState {
 }
 
 /** 组合动作输入(动作 id 即语义,各端自取词) */
-export type EditResendAction =
+type EditResendAction =
   | { readonly type: 'startPreview' }
   | { readonly type: 'confirm' }
   | { readonly type: 'cancel' }
@@ -320,7 +320,7 @@ function assertNeverAction(action: never): never {
 }
 
 /** 组合编排上下文:回退执行体一律回调注入(宿主接既有 checkpoint 通道),判定层只管编排 */
-export interface EditResendComposeContext extends EditResendActionContext {
+interface EditResendComposeContext extends EditResendActionContext {
   /** 编辑落稿(宿主接既有编辑通道);失败 ⇒ editFailed */
   readonly onEditResend: () => Promise<unknown> | unknown
   /** 确认门(宿主接既有 checkpoint-rollback-confirm 弹层);缺省视为直接确认;false ⇒ 干净中止 */
@@ -334,7 +334,7 @@ export interface EditResendComposeContext extends EditResendActionContext {
 }
 
 /** 组合编排结果:终态 + 停在哪一步(null = 全程走完)+ 是否确认门干净中止 */
-export interface EditResendComposeResult {
+interface EditResendComposeResult {
   readonly state: EditResendState
   readonly stoppedAt: EditResendStep | null
   readonly aborted: boolean

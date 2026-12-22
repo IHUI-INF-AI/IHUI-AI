@@ -25,7 +25,7 @@ export interface NewsStoriesArchiveQuery {
   sort?: 'latest' | 'reports' | 'sources'
 }
 
-export interface UseNewsStoriesArchiveResult {
+interface UseNewsStoriesArchiveResult {
   data: NewsStoryArchiveResponse
   isLoading: boolean
   isFetching: boolean

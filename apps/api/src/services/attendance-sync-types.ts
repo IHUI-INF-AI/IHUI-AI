@@ -14,7 +14,7 @@
 
 export const HR_ATTENDANCE_SYNC_JOB_NAME = 'hr-attendance-sync-daily'
 /** 总开关:仅显式 true/1/yes 才开;缺省关闭。 */
-export const ATTENDANCE_SYNC_ENABLED_ENV = 'HR_ATTENDANCE_SYNC_ENABLED'
+const ATTENDANCE_SYNC_ENABLED_ENV = 'HR_ATTENDANCE_SYNC_ENABLED'
 
 export type AttendanceSyncProviderId = 'feishu' | 'dingtalk'
 export const ATTENDANCE_SYNC_PROVIDER_IDS: readonly AttendanceSyncProviderId[] = [
@@ -25,7 +25,7 @@ export const ATTENDANCE_SYNC_PROVIDER_IDS: readonly AttendanceSyncProviderId[] =
 export type ApprovalKind = 'leave' | 'overtime' | 'outgoing'
 
 /** 枚举映射结果:system=系统值(未核实时为 null),raw=平台原值。 */
-export interface EnumMapping {
+interface EnumMapping {
   system: string | null
   raw: string
   known: boolean

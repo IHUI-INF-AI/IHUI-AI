@@ -7,7 +7,7 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import ProgressCircle from './ProgressCircle'
 
-export interface StudyStatsData {
+interface StudyStatsData {
   totalMinutes?: number
   totalLessons?: number
   streakDays?: number
@@ -15,7 +15,7 @@ export interface StudyStatsData {
   weekTarget?: number
 }
 
-export interface StudyStatsProps {
+interface StudyStatsProps {
   data?: StudyStatsData
 }
 

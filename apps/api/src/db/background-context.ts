@@ -46,7 +46,7 @@ import { currentPrincipalScope } from '../plugins/principal.js'
 import { db } from './index.js'
 
 /** 与 @ihui/database 的 BYPASS_RLS_REASON_WHITELIST 同集合(双保险,漂移即红在类型层)。 */
-export type OpsBypassReason = 'migration' | 'seed' | 'cleanup' | 'test-cleanup' | 'background'
+type OpsBypassReason = 'migration' | 'seed' | 'cleanup' | 'test-cleanup' | 'background'
 
 const OPS_BYPASS_REASONS: readonly OpsBypassReason[] = [
   'migration',
@@ -57,10 +57,10 @@ const OPS_BYPASS_REASONS: readonly OpsBypassReason[] = [
 ] as const
 
 /** 作用域内允许发查询的事务句柄类型(withBypassRls 注入的那一个);只此一条连接带旁路 GUC。 */
-export type OpsBypassTx = Parameters<Parameters<Database['transaction']>[0]>[0]
+type OpsBypassTx = Parameters<Parameters<Database['transaction']>[0]>[0]
 
 /** 唯一出口的调用形态。 */
-export type OpsBypassRunner = <T>(
+type OpsBypassRunner = <T>(
   reason: OpsBypassReason,
   fn: (tx: OpsBypassTx) => Promise<T>,
 ) => Promise<T>
@@ -102,5 +102,5 @@ export function createOpsBypassRunner(target: Database): OpsBypassRunner {
 }
 
 /** 绑定主池(写库 `db`)的默认出口 —— worker / 定时器 / scripts 一律用它。 */
-export const runWithOpsBypass: OpsBypassRunner = createOpsBypassRunner(db)
+const runWithOpsBypass: OpsBypassRunner = createOpsBypassRunner(db)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -187,7 +187,7 @@ export interface SkillSyncResponse {
 // ============================================================================
 
 /** Skill 测试用例 */
-export interface SkillTestCase {
+interface SkillTestCase {
   /** 测试名 */
   name: string
   /** 测试输入 */
@@ -211,7 +211,7 @@ export interface SkillTestRequest {
 }
 
 /** 单个测试用例结果 */
-export interface SkillTestCaseResult {
+interface SkillTestCaseResult {
   /** 测试名 */
   name: string
   /** 实际输出 */
@@ -225,7 +225,7 @@ export interface SkillTestCaseResult {
 }
 
 /** Skill 测试结果 */
-export interface SkillTestResult {
+interface SkillTestResult {
   /** skill 名 */
   skillName: string
   /** 测试用例结果列表 */
@@ -261,7 +261,7 @@ export interface SkillUsageFeedback {
 }
 
 /** Skill 使用统计 */
-export interface SkillUsageStats {
+interface SkillUsageStats {
   /** skill 名 */
   skillName: string
   /** 总使用次数 */

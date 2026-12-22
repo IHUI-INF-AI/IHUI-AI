@@ -178,7 +178,7 @@ export function extractAccountsFromJson(raw: unknown): unknown[] {
 // =============================================================================
 
 /** resolveImportOwner 的输入面(CliArgs 的归属两枚旗标;测试可直接传字面量)。 */
-export interface ImportOwnerFlags {
+interface ImportOwnerFlags {
   /** 显式 `--owner <users.id>`;空/缺省 = 未给 */
   owner?: string
   /** 显式 `--ops-pool` */

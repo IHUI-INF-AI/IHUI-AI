@@ -13,7 +13,7 @@ import type { VipLevel } from '@/api'
  * 等级名 + 当前等级徽章 + 时长 + 价格 + 权益数 + 开通按钮;levels 为空时给空态。
  * 数据 = GET /api/vip/levels 的 items(price 单位为分,展示时折成元)。
  */
-export interface LevelsSectionProps {
+interface LevelsSectionProps {
   levels: VipLevel[]
   currentLevel: number
   /** 首屏还没拿到等级时不冒充「暂无等级」(空态只属于「取到了但确实没有」) */

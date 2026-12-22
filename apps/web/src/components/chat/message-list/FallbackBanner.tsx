@@ -20,7 +20,7 @@ import {
   type TFunction,
 } from './retry-countdown'
 
-export interface FallbackBannerProps {
+interface FallbackBannerProps {
   fallbackNotice: FallbackEvent
   onClearFallbackNotice?: () => void
   t: (key: string, values?: Record<string, string | number | Date>) => string
@@ -37,7 +37,7 @@ export interface FallbackBannerProps {
 }
 
 /** D56① 续跑询问状态(额度恢复后是否提示继续中断任务) */
-export interface ResumePromptState {
+interface ResumePromptState {
   /** 为 true 才渲染续跑行 */
   visible: boolean
   /** 中断任务一句话描述(可选,如轮次摘要;缺省只显示通用询问) */

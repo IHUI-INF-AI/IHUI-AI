@@ -42,7 +42,7 @@ export const PLATFORM_EXCLUSIVE = 'miniapp' as const
 export const MIC_ERROR_KINDS = ['noPermission', 'noDevice', 'occupied', 'startFailed'] as const
 export type MicErrorKind = (typeof MIC_ERROR_KINDS)[number]
 
-export interface MicErrorView {
+interface MicErrorView {
   readonly kind: MicErrorKind
   /** 语义色档:无权限 / 无设备 = 环境问题(warning);被占用 = 可等待(info);启动失败 = 未知(danger) */
   readonly tone: 'warning' | 'info' | 'danger'
@@ -123,7 +123,7 @@ export function micErrorAriaKey(kind: MicErrorKind): string {
 
 /** 语音活动三态:idle = 无活动;recordingSummary = 录音纪要进行中;speaking = 播报(TTS)进行中 */
 export const VOICE_ACTIVITIES = ['idle', 'recordingSummary', 'speaking'] as const
-export type VoiceActivity = (typeof VOICE_ACTIVITIES)[number]
+type VoiceActivity = (typeof VOICE_ACTIVITIES)[number]
 
 /**
  * 「录音纪要进行中」与「播报(TTS)进行中」**不得同时激活**(状态机层面互斥)。
@@ -137,7 +137,7 @@ export function voiceModeConflict(a: VoiceActivity, b: VoiceActivity): boolean {
   )
 }
 
-export type VoiceModeDecision =
+type VoiceModeDecision =
   | { readonly ok: true; readonly activity: VoiceActivity }
   | {
       readonly ok: false
@@ -169,9 +169,9 @@ export function conflictMessageKey(): string {
 // ---------------------------------------------------------------------------
 
 export const SUBTITLE_STATES = ['hidden', 'live', 'mutedSubtitles'] as const
-export type SubtitleState = (typeof SUBTITLE_STATES)[number]
+type SubtitleState = (typeof SUBTITLE_STATES)[number]
 
-export interface SubtitleView {
+interface SubtitleView {
   readonly visible: boolean
   readonly state: SubtitleState
   /** `ai.pane.voiceSubtitles` 内的标题键 */

@@ -53,7 +53,7 @@ import {
 } from '@ihui/shared/import-analysis/scenarios-slim'
 import type { TtFn } from '@/i18n'
 
-export interface ImportAnalysisPanelProps {
+interface ImportAnalysisPanelProps {
   visible: boolean
   onClose: () => void
   /** 导入来源(决定推荐场景);null = 非导入会话,只给全库 */

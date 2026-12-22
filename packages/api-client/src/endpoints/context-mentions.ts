@@ -48,7 +48,7 @@ export async function getContextCompressionStats(): Promise<ApiResult<ContextCom
 // =============================================================================
 
 /** 提及类型:file | dir | table | symbol | url(web /context 同源) */
-export type ContextMentionType = 'file' | 'dir' | 'table' | 'symbol' | 'url'
+type ContextMentionType = 'file' | 'dir' | 'table' | 'symbol' | 'url'
 
 /** 上下文提及条目(对齐 @ihui/types ContextMention 核心字段) */
 export interface ContextMention {

@@ -24,14 +24,14 @@ import { chatConversations, zhsAiUserModelChatHistory } from '@ihui/database'
 import { db } from '../db/index.js'
 
 /** 统一表里一行会话的最小形状:回写只需要"它是不是小程序镜像"与"镜像指向哪个历史行" */
-export type MiniappSourceConversation = {
+type MiniappSourceConversation = {
   id: string
   source: string | null
   sourceRef: string | null
 }
 
 /** 可回写的字段:与小程序历史表列一一对应(改名 / 置顶 / 归档时间) */
-export type MiniappBackflowPatch = {
+type MiniappBackflowPatch = {
   title?: string
   pinned?: boolean
   archivedAt?: Date | null
@@ -40,7 +40,7 @@ export type MiniappBackflowPatch = {
 const MINIAPP_SOURCE = 'miniapp'
 
 /** 单条:是不是小程序镜像(不是 → 无需回写) */
-export function isMiniappMirror(row: { source: string | null; sourceRef: string | null }): boolean {
+function isMiniappMirror(row: { source: string | null; sourceRef: string | null }): boolean {
   return row.source === MINIAPP_SOURCE && typeof row.sourceRef === 'string' && row.sourceRef.length > 0
 }
 

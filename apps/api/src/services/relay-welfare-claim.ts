@@ -21,12 +21,12 @@
  */
 
 export const WELFARE_KINDS = ['credits', 'pro_upgrade', 'other'] as const
-export type WelfareKind = (typeof WELFARE_KINDS)[number]
+type WelfareKind = (typeof WELFARE_KINDS)[number]
 
 export const WELFARE_STATES = ['claimable', 'claimed', 'closed', 'not_eligible', 'unknown'] as const
-export type WelfareState = (typeof WELFARE_STATES)[number]
+type WelfareState = (typeof WELFARE_STATES)[number]
 
-export interface WelfareCampaignSnapshot {
+interface WelfareCampaignSnapshot {
   id: string
   title?: string
   /** 宽松输入:上游写什么的都有,本层归一 */
@@ -35,7 +35,7 @@ export interface WelfareCampaignSnapshot {
   state?: string | null
 }
 
-export interface WelfarePlanInput {
+interface WelfarePlanInput {
   campaigns: WelfareCampaignSnapshot[]
   /** 上游领取端点是否已在本机实证(未实证 ⇒ 整批拒发起) */
   providerVerified: boolean
@@ -43,13 +43,13 @@ export interface WelfarePlanInput {
   alreadyClaimedIds?: readonly string[]
 }
 
-export type WelfareStep = 'claim' | 'eligibility_then_claim'
+type WelfareStep = 'claim' | 'eligibility_then_claim'
 
-export type WelfareAction =
+type WelfareAction =
   | { campaignId: string; action: 'claim'; step: WelfareStep; why: string }
   | { campaignId: string; action: 'skip'; why: string }
 
-export interface WelfarePlan {
+interface WelfarePlan {
   /** 端点未实证 ⇒ true,此时 actions 为空(一枚都不拨) */
   refused: boolean
   refusal?: { code: 'endpoint-unverified' | 'no-campaigns'; reason: string }
@@ -189,7 +189,7 @@ export function planWelfareClaim(input: WelfarePlanInput): WelfarePlan {
   }
 }
 
-export type ClaimOutcome = 'claimed' | 'replayed' | 'failed'
+type ClaimOutcome = 'claimed' | 'replayed' | 'failed'
 
 /**
  * 归一领取结果。官方幂等在"已领过"时返回 `replayed` —— 那**不是失败**,

@@ -28,7 +28,7 @@ export interface FeatureCenterCategory {
   label?: string
 }
 
-export interface FeatureCenterListPageProps<T extends FeatureCenterListItem> {
+interface FeatureCenterListPageProps<T extends FeatureCenterListItem> {
   namespace: string
   queryKey: string
   fetchItems: () => Promise<T[]>

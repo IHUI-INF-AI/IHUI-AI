@@ -27,14 +27,14 @@ export const CONVERSATION_DATE_GROUP_ORDER: readonly ConversationDateGroupKey[] 
 ]
 
 /** 当前时刻的日历切界(毫秒时间戳)。 */
-export interface ConversationDateBounds {
+interface ConversationDateBounds {
   startOfToday: number
   startOfWeek: number
   startOfMonth: number
 }
 
 /** 由运行时刻派生三个切界(本地时区)。 */
-export function getConversationDateBounds(now: Date = new Date()): ConversationDateBounds {
+function getConversationDateBounds(now: Date = new Date()): ConversationDateBounds {
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
   // getDay():0=周日 ⇒ 距本周一的天数 = (getDay()+6)%7;setDate 负数会自动跨月/跨年
   const daysSinceMonday = (now.getDay() + 6) % 7
@@ -66,7 +66,7 @@ export function resolveConversationTimestamp(
 }
 
 /** 单个时间锚点落哪个桶。 */
-export function classifyConversationDateGroup(
+function classifyConversationDateGroup(
   t: number | null,
   bounds: ConversationDateBounds,
 ): ConversationDateGroupKey {

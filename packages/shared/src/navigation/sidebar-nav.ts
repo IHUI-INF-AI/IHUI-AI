@@ -17,7 +17,7 @@
  */
 
 /** 图标身份（各端映射到本端图标库的同义图形，不是组件本身） */
-export type SidebarNavIconKey =
+type SidebarNavIconKey =
   | 'home'
   | 'layoutGrid'
   | 'usersRound'
@@ -29,9 +29,9 @@ export type SidebarNavIconKey =
   | 'terminal'
 
 /** 高级/运维分档（web 端降噪用；iOS/安卓/小程序不消费，继承规则由 web filterNavItemsByTier 负责） */
-export type SidebarNavAdvancedTier = 'developer' | 'relayOps' | 'advancedAi' | 'experimental'
+type SidebarNavAdvancedTier = 'developer' | 'relayOps' | 'advancedAi' | 'experimental'
 
-export interface SidebarNavSourceEntry {
+interface SidebarNavSourceEntry {
   /** 稳定身份：各端「key → 本端目标」映射表的键（不用 href/label 当 key，文案改名不漂移） */
   key: string
   /** 分组稳定键（同组多条时按清单出现顺序聚组） */
@@ -174,10 +174,10 @@ export const SIDEBAR_NAV_SOURCE: readonly SidebarNavSourceEntry[] = [
  * 这一份是侧栏顶部的常驻功能面（三端同序同形，web / RN / 小程序都画）。
  * 收敛只许收「一域多入口」，**不许收这些端内原始功能**。
  */
-export type SidebarEntryIconKey =
+type SidebarEntryIconKey =
   'cart' | 'users' | 'bulb' | 'share' | 'cap' | 'hand' | 'gift' | 'msg'
 
-export interface SidebarEntrySource {
+interface SidebarEntrySource {
   /** 稳定身份：端内「key → 本端动作」映射表的键 */
   key: string
   /** menu = 普通入口行；label = 带右箭头的标签行（有二级落点） */
@@ -199,7 +199,7 @@ export interface SidebarEntrySource {
   attachTo: 'hot' | 'content' | 'edu' | 'personal'
 }
 
-export const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
+const SIDEBAR_ENTRY_SOURCE: readonly SidebarEntrySource[] = [
   {
     key: 'appStore',
     kind: 'menu',

@@ -23,7 +23,7 @@ import {
 } from '../utils/retired-providers.js'
 
 /** 一次生成最多尝试几个模型：覆盖「主 + 备 + 末位」，再多只是拖长失败耗时 */
-export const MAX_GEN_UI_MODELS = 3
+const MAX_GEN_UI_MODELS = 3
 
 /** 单次尝试的留痕：成功也记，便于前端/日志说明「到底是谁出的结果」 */
 export interface GenUiModelAttempt {
@@ -83,7 +83,7 @@ export function defaultGenUiModelPlan(requested?: string | null): string[] {
   return buildGenUiModelPlan({ requested, chain })
 }
 
-export interface OpenGenUiStreamResult {
+interface OpenGenUiStreamResult {
   /** 建连成功且 body 可读时才有（探针模式下 response.body 已被消费，读 body 字段） */
   response?: Response
   /** 可交给下游消费的流：探针成功时是「已读字节 + 剩余流」的回放 */
@@ -105,7 +105,7 @@ export interface GenUiStreamProbe {
 }
 
 /** 探针注入：路由传入真实实现，单测可传假实现 */
-export type GenUiStreamInspector = (
+type GenUiStreamInspector = (
   response: Response,
   signal: AbortSignal,
 ) => Promise<GenUiStreamProbe>

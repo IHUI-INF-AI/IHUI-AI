@@ -66,7 +66,7 @@ export const MERMAID_RENDER_BUDGET = {
  * 新增一档必须同时补 `MERMAID_SKIP_NOTICE_KEYS` 的取值(它是 Record<该类型, …>,
  * 少一条直接编译不过),以及三语言以上词表。
  */
-export type MermaidSkipReason =
+type MermaidSkipReason =
   /** 页面在后台:不是内容问题,回到前台即渲,调用方应显示占位而非降级提示 */
   'page-hidden' | 'source-too-large' | 'line-count-too-large' | 'structural-complexity-too-large'
 
@@ -83,14 +83,14 @@ export type MermaidRenderDecision =
   { readonly outcome: 'render' } | { readonly outcome: 'skip'; readonly reason: MermaidSkipReason }
 
 /** 三条量纲的测量结果。 */
-export interface MermaidSourceMetrics {
+interface MermaidSourceMetrics {
   readonly sourceChars: number
   readonly lineCount: number
   readonly structuralComplexity: number
 }
 
 /** 决策入参:测量结果 + 页面可见性(由调用方读 DOM 后喂进来)。 */
-export interface MermaidRenderBudgetInput extends MermaidSourceMetrics {
+interface MermaidRenderBudgetInput extends MermaidSourceMetrics {
   readonly pageVisible: boolean
 }
 
@@ -183,7 +183,7 @@ export function decideMermaidRender(input: MermaidRenderBudgetInput): MermaidRen
 }
 
 /** 三档"内容超限"原因(= 需要落 `<pre>` 源码 + 提示的那些)。 */
-export type MermaidContentSkipReason = Exclude<MermaidSkipReason, 'page-hidden'>
+type MermaidContentSkipReason = Exclude<MermaidSkipReason, 'page-hidden'>
 
 /**
  * 内容超限原因 → `a11y` 命名空间下的提示文案键。

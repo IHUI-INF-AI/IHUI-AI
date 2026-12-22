@@ -66,7 +66,7 @@ function canPopBackWithinSite(history: readonly string[]): boolean {
 }
 
 /** 固定地址承载：仅用于手机远控电脑画面（web /remote），不再承载任何自有业务页。 */
-export interface WebViewScreenProps {
+interface WebViewScreenProps {
   fixedUrl: string
   fixedTitle?: string
   fixedImmersive?: boolean

@@ -64,7 +64,7 @@ export interface WebInputCoreHandle {
  * 不能直接 import @ihui/app;详细论证见 2026-07-29 方案 A)。
  * 职责:渲染 textarea + 字符计数 + 清除按钮
  * 不包含:slash 触发按钮、@ 文件提及、模型选择、语音输入(由主组件工具栏承担) */
-export interface WebInputCoreProps {
+interface WebInputCoreProps {
   text: string
   placeholder: string
   isStreaming: boolean

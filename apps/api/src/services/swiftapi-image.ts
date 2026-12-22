@@ -20,7 +20,7 @@ export function isSwiftApiImageModel(bareModel: string): boolean {
 }
 
 /** 上游只接受 1024x1024 / 1536x1024 / 1024x1536;把比例与档位折成这三档。 */
-export function swiftApiImageSize(size?: string, ratio?: string): string {
+function swiftApiImageSize(size?: string, ratio?: string): string {
   const r = (ratio ?? '').trim()
   if (r === '16:9' || r === '4:3' || r === '3:2' || r === '21:9') return '1536x1024'
   if (r === '9:16' || r === '3:4' || r === '2:3') return '1024x1536'
@@ -30,7 +30,7 @@ export function swiftApiImageSize(size?: string, ratio?: string): string {
   return '1024x1024'
 }
 
-export interface SwiftApiImageInput {
+interface SwiftApiImageInput {
   model: string
   prompt: string
   size?: string

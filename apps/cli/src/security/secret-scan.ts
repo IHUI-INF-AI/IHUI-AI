@@ -39,12 +39,12 @@ import { execFileSync } from 'node:child_process';
 // 判据值域
 // ============================================================================
 
-export type SecretScanSeverity = 'HIGH' | 'MEDIUM' | 'LOW';
+type SecretScanSeverity = 'HIGH' | 'MEDIUM' | 'LOW';
 
 /** 三态值域:findings=判出命中 / clean=扫过且零命中 / undetermined=**没判成**(绝不等于安全)。 */
-export type SecretScanStatus = 'findings' | 'clean' | 'undetermined';
+type SecretScanStatus = 'findings' | 'clean' | 'undetermined';
 
-export interface SecretScanFinding {
+interface SecretScanFinding {
   ruleId: string;
   severity: SecretScanSeverity;
   /** 1-based 行号 */
@@ -64,7 +64,7 @@ export interface SecretScanOutcome {
 }
 
 /** 模式表:id/严重度/正则源串/告警文案(对齐对照程序 security-patterns 的字段形态)。 */
-export interface SecretScanPattern {
+interface SecretScanPattern {
   id: string;
   severity: SecretScanSeverity;
   source: string;
@@ -346,7 +346,7 @@ export function scanEditedFile(output: unknown, baseDir?: string): SecretScanOut
 // 收场层:整轮聚合改动审查(对齐对照程序 commit/push 前的 diff review 层,零外发)
 // ============================================================================
 
-export interface CollectedDiffInput {
+interface CollectedDiffInput {
   /** 已跟踪文件的 unified diff(added lines 是判据输入) */
   trackedDiff: string | null;
   /** 未跟踪新文件的路径清单(null = 采集失败 ⇒ 未判定) */

@@ -31,7 +31,7 @@ interface AiBudgetDefaults {
 }
 
 /** 应用结果(用于日志/调试) */
-export interface EntitlementResult {
+interface EntitlementResult {
   userId: string
   vipLevelId: string
   levelValue: number
@@ -45,7 +45,7 @@ export interface EntitlementResult {
  * 读取 VIP 等级的配额配置。
  * @returns 配额对象;vipLevelId 不存在时返回 null
  */
-export async function getVipLevelEntitlements(vipLevelId: string): Promise<{
+async function getVipLevelEntitlements(vipLevelId: string): Promise<{
   levelValue: number
   aiBudgetDefaults: AiBudgetDefaults
   apiQps: number

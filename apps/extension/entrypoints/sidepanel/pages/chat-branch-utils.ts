@@ -16,7 +16,7 @@
  */
 
 /** 端内本地消息的最小投影(与 @ihui/shared ChatMessage 结构兼容) */
-export interface LocalMessageLike {
+interface LocalMessageLike {
   id: string
   role: string
   content: string
@@ -25,7 +25,7 @@ export interface LocalMessageLike {
 /** 服务端已落库消息的最小投影(ConversationMessage 的结构子集)。
  *  D64⑤ 消费票:metadata 一并透传 —— 元素包历史帧就在里面,原样丢弃等于
  *  历史子代理卡永远无法回放。 */
-export interface PersistedMessageLike {
+interface PersistedMessageLike {
   id: string
   role: string
   content: string

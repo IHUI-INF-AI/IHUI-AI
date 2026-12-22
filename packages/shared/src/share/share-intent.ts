@@ -21,7 +21,7 @@ import * as React from 'react'
  */
 
 /** 屏发布给宿主的分享正文;字段全可选,缺的由宿主按本页路由兜底。 */
-export interface ShareIntent {
+interface ShareIntent {
   /** 转发卡标题(通常 = 内容标题) */
   title?: string
   /**
@@ -39,7 +39,7 @@ export interface ShareIntent {
 }
 
 /** 宿主侧拿到的两句:包装器 + 现读入口 */
-export interface ShareIntentHost {
+interface ShareIntentHost {
   /** 把屏包进宿主树,使屏的发布落到本宿主 */
   Wrapper: React.ComponentType<{ children?: React.ReactNode }>
   /** 分享回调里现读(渲染期快照会拿到旧数据,点了才读才是当下正文) */

@@ -16,7 +16,7 @@
  */
 
 /** 死锁重试配置。 */
-export interface DeadlockRetryConfig {
+interface DeadlockRetryConfig {
   /** 最大尝试次数（含首次执行），默认 5 */
   maxAttempts: number
   /** 基础退避延迟（毫秒），默认 20 */
@@ -38,7 +38,7 @@ export const DEFAULT_DEADLOCK_RETRY_CONFIG: DeadlockRetryConfig = {
 }
 
 /** 重试统计。 */
-export interface DeadlockRetryStats {
+interface DeadlockRetryStats {
   /** 已重试次数 */
   retried: number
   /** 成功次数 */

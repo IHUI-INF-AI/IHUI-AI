@@ -177,7 +177,7 @@ export const DECISION_STATE_LABEL_KEYS: Record<ApprovalCardState, string> = {
 }
 
 /** 审批门认识的危险档(与 @ihui/types ToolApprovalDangerLevel 同源)。 */
-export const KNOWN_DANGER_LEVELS: ReadonlySet<string> = new Set(['high', 'medium', 'low'])
+const KNOWN_DANGER_LEVELS: ReadonlySet<string> = new Set(['high', 'medium', 'low'])
 
 /**
  * whyNow(为什么现在):审批门在执行前拦下该调用、未决策不执行 —— 这两条都是
@@ -246,7 +246,7 @@ export const INITIAL_STATE: ApprovalDialogState = { current: null, queue: [], se
 // ---------------------------------------------------------------------------
 
 let pendingApprovalRequest: ToolApprovalRequest | null = null
-export const pendingApprovalListeners = new Set<() => void>()
+const pendingApprovalListeners = new Set<() => void>()
 
 export function publishToolApprovalPending(req: ToolApprovalRequest | null): void {
   if (pendingApprovalRequest === req) return
@@ -267,7 +267,7 @@ export function getToolApprovalPending(): ToolApprovalRequest | null {
   return typeof window === 'undefined' ? null : pendingApprovalRequest
 }
 
-export function getToolApprovalPendingSnapshot(): boolean {
+function getToolApprovalPendingSnapshot(): boolean {
   return pendingApprovalRequest !== null
 }
 

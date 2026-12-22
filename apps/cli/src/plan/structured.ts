@@ -68,7 +68,7 @@ export function planFilePath(workspacePath: string, sessionId: string): string {
 }
 
 /** 解析持久化 JSON 为 StructuredPlan(结构非法/损坏返回 null) */
-export function parseStructuredPlan(raw: string): StructuredPlan | null {
+function parseStructuredPlan(raw: string): StructuredPlan | null {
   const parsed = tryParseJson(raw);
   if (!isRecord(parsed)) return null;
   if (typeof parsed.sessionId !== 'string' || !isJsonArray(parsed.steps)) return null;

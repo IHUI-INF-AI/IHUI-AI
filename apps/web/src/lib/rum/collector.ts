@@ -54,7 +54,7 @@ export interface RumEvent {
 export type RumTransport = (events: RumEvent[]) => Promise<unknown> | unknown
 
 /** 采样判定：candidateIndex 从 1 开始递增。返回 true 才入队。 */
-export type RumSampler = (candidateIndex: number, samplingRate: number, offset: number) => boolean
+type RumSampler = (candidateIndex: number, samplingRate: number, offset: number) => boolean
 
 export interface RumCollectorOptions {
   transport: RumTransport
@@ -399,7 +399,7 @@ export class RumCollector {
  * 优先 PerformanceObserver 的 `long-animation-frame`（LoAF），不支持时退回 `longtask`；
  * 两者都没有时返回 0，不伪造读数。
  */
-export interface RumLongTaskWindow {
+interface RumLongTaskWindow {
   stop(): number
 }
 

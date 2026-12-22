@@ -74,7 +74,7 @@ const RAW_CATEGORY_MAP: Record<string, string> = {
   opinion: 'AI 产业动态',
 }
 
-export const AIHOT_MARKER = '<!-- data-ihui-news-source="aihot" -->'
+const AIHOT_MARKER = '<!-- data-ihui-news-source="aihot" -->'
 
 const cleanText = normalizeSingleLineText
 
@@ -125,7 +125,7 @@ export async function fetchAihotCover(item: AihotItem): Promise<string | null> {
   return aihotOgCover(item.id)
 }
 
-export function aihotOgCover(itemId: string | null | undefined): string | null {
+function aihotOgCover(itemId: string | null | undefined): string | null {
   const id = (itemId ?? '').trim()
   if (!id || !/^[a-zA-Z0-9_-]{6,64}$/.test(id)) return null
   return `https://aihot.news/og/items/${encodeURIComponent(id)}.png`
@@ -301,7 +301,7 @@ export interface AihotArticleInput {
   remoteCover: string | null
 }
 
-export interface AihotArticleMirrorResult {
+interface AihotArticleMirrorResult {
   inserted: number
   updated: number
   skipped: number
@@ -327,7 +327,7 @@ function linkStoryId(item: AihotItem): string | null {
 }
 
 /** 把上游条目里可解释情报字段抽成统一写库形状（新插入与存量回填共用）。 */
-export function buildIntelligencePatch(item: AihotItem, now = new Date()) {
+function buildIntelligencePatch(item: AihotItem, now = new Date()) {
   const title = cleanText(item.title, 200)
   const summary = cleanText(item.summary, 500)
   const originalUrl = item.links?.original?.trim() || ''

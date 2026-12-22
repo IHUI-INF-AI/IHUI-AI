@@ -40,7 +40,7 @@ import {
  * 刻意只有两档、不设第三档 "safe-replay":上游契约即 `none | uncertain`,
  * "确定可重放"已由 `none` 表达,第三档只会与 `none` 语义重叠。
  */
-export type ReplaySafety = 'none' | 'uncertain'
+type ReplaySafety = 'none' | 'uncertain'
 
 /** 枚举全集(封闭面;消费方漏档分支由 `never` 检查或此长度断言兜住)。 */
 export const REPLAY_SAFETIES: readonly ReplaySafety[] = Object.freeze(['none', 'uncertain'])

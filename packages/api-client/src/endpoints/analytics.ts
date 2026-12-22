@@ -13,7 +13,7 @@
 import { fetchApi } from '../client.js'
 
 /** 与 web 端 AnalyticsEvent 同形;`value` 是数值型指标(如停留秒数),`label` 是页面路径。 */
-export interface AnalyticsEventInput {
+interface AnalyticsEventInput {
   name: string
   category?: string
   label?: string
@@ -21,7 +21,7 @@ export interface AnalyticsEventInput {
   props?: Record<string, unknown>
 }
 
-export interface AnalyticsTrackResult {
+interface AnalyticsTrackResult {
   inserted?: number
 }
 

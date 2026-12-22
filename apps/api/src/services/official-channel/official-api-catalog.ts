@@ -13,7 +13,7 @@ const STATIC_EXT_RE =
   /\.(?:js|mjs|css|png|jpe?g|gif|svg|ico|woff2?|ttf|eot|map|html?|webp|mp4|pdf)(?:[?#]|$)/i
 const API_PATH_HINT_RE = /\/(?:api|apigw|hsa-pss-pw|zuul|hsa-|svc|gateway)\//i
 
-export interface OfficialApiObservationInput {
+interface OfficialApiObservationInput {
   channel: OfficialChannel
   method: string
   url: string
@@ -24,7 +24,7 @@ export interface OfficialApiObservationInput {
   responseArrayPaths?: string[]
 }
 
-export interface OfficialApiEntry {
+interface OfficialApiEntry {
   id: string
   channel: OfficialChannel
   method: string
@@ -46,7 +46,7 @@ interface CatalogFile {
   entries: OfficialApiEntry[]
 }
 
-export function officialSessionStorageDir(): string {
+function officialSessionStorageDir(): string {
   return (
     process.env.IHUI_OFFICIAL_SESSION_DIR || join(process.cwd(), 'storage', 'official-sessions')
   )
@@ -230,7 +230,7 @@ export async function recordOfficialApiObservation(
   await catalogWriteChain
 }
 
-export interface OfficialApiDirectObservation {
+interface OfficialApiDirectObservation {
   method: string
   url: string
   status?: number

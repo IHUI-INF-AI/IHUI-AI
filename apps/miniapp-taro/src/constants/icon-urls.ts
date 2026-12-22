@@ -24,7 +24,7 @@ function _env(name: string, fallback: string): string {
 }
 
 /** 新 CDN 基础 URL(替换已失效的 file.aizhs.top / bspapp.com) */
-export const AIZHS_BASE: string = _env('IMAGE_CDN_BASE', 'https://aizhs.top')
+const AIZHS_BASE: string = _env('IMAGE_CDN_BASE', 'https://aizhs.top')
 /** 第二 CDN 基础 URL(保留兼容,默认与新 CDN 相同) */
 export const BSPAPP_BASE: string = _env('IMAGE_CDN_BASE_2', AIZHS_BASE)
 

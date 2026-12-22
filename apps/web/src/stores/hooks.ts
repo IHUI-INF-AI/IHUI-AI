@@ -27,7 +27,7 @@ import type {
  */
 
 /** 编辑器模式:创建新 Hook / 编辑已有 Hook / 关闭 */
-export type HookEditorMode = 'closed' | 'create' | 'edit'
+type HookEditorMode = 'closed' | 'create' | 'edit'
 
 /** Hook 编辑器草稿(表单字段,允许部分缺失) */
 export interface HookDraft {
@@ -56,7 +56,7 @@ export interface HookDraft {
 }
 
 /** 空 Hook 草稿(创建模式默认值) */
-export const EMPTY_HOOK_DRAFT: HookDraft = {
+const EMPTY_HOOK_DRAFT: HookDraft = {
   name: '',
   description: '',
   event: 'tool.before',
@@ -100,7 +100,7 @@ export function draftToUpdateInput(draft: HookDraft): Partial<CreateHookInput> {
 const FALLBACK_HOOK_ACTION: HookAction = { type: 'log', config: {} }
 
 /** 从 Hook 实体构建草稿(编辑模式回填) */
-export function hookToDraft(hook: Hook): HookDraft {
+function hookToDraft(hook: Hook): HookDraft {
   const action = hook.action || FALLBACK_HOOK_ACTION
   const config = action.config || {}
   let webhookHeadersText = '{\n  "Content-Type": "application/json"\n}'

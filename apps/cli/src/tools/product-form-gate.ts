@@ -79,7 +79,7 @@ export function capabilityOfToolName(name: string): ProductCapability | undefine
   return undefined;
 }
 
-export interface ToolProductFormGate {
+interface ToolProductFormGate {
   /** 该工具在本形态下是否允许挂载 */
   readonly allowed: boolean;
   /** 该工具归属的能力面(undefined = 不受形态门管) */

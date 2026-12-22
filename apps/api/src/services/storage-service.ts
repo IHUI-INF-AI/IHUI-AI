@@ -45,7 +45,7 @@ function ensureDirs(): void {
   }
 }
 
-export interface SavedFile {
+interface SavedFile {
   id: string
   size: number
   hash: string
@@ -62,7 +62,7 @@ export interface FileInfo {
   metadata?: Record<string, unknown>
 }
 
-export interface StorageStats {
+interface StorageStats {
   totalFiles: number
   totalSize: number
   uploadsDir: string
@@ -257,7 +257,7 @@ function getSigningSecret(): string {
  * @param key 文件 ID 或对象 key
  * @param expiresIn 有效期（秒），默认 3600
  */
-export function getSignedUrl(key: string, expiresIn = 3600): string {
+function getSignedUrl(key: string, expiresIn = 3600): string {
   const secret = getSigningSecret()
   const expires = Math.floor(Date.now() / 1000) + expiresIn
   const payload = `${key}:${expires}`
@@ -361,7 +361,7 @@ export function getOssConfig(): OssConfig | null {
   }
 }
 
-export interface OssObjectConfig {
+interface OssObjectConfig {
   accessKeyId: string
   accessKeySecret: string
   bucket: string
@@ -388,7 +388,7 @@ export function getOssObjectConfig(): OssObjectConfig | null {
   }
 }
 
-export interface StsCredentialsResult {
+interface StsCredentialsResult {
   AccessKeyId: string
   AccessKeySecret: string
   SecurityToken: string
@@ -1029,7 +1029,7 @@ function ensureCleanupTimer(): void {
 // 分片上传操作
 // =============================================================================
 
-export interface MultipartInitResult {
+interface MultipartInitResult {
   uploadId: string // 我们的 sessionId(UUID v4)
   key: string
   ossUploadId: string
@@ -1086,7 +1086,7 @@ export async function initiateMultipartUpload(
   return { uploadId: sessionId, key, ossUploadId, bucket: config.bucket }
 }
 
-export interface MultipartUploadResult {
+interface MultipartUploadResult {
   etag: string
   partNumber: number
 }
@@ -1122,7 +1122,7 @@ export async function uploadMultipartPart(
   return { etag: etag.replace(/"/g, ''), partNumber }
 }
 
-export interface MultipartCompleteResult {
+interface MultipartCompleteResult {
   url: string
   key: string
   bucket: string

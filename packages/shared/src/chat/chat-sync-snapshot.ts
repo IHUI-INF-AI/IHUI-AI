@@ -31,7 +31,7 @@ export function chatSyncSnapshotPath(conversationId: string, messageId: string):
 }
 
 /** 端内 `request` 的最小返回面(与 `@ihui/api-client` 的 ApiResult 结构兼容) */
-export interface ChatSyncSnapshotRequestResult {
+interface ChatSyncSnapshotRequestResult {
   success: boolean
   data?: unknown
   status?: number

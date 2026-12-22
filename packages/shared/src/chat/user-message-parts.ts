@@ -41,18 +41,18 @@ const FENCE = /^```[ \t]*$/
 const QUOTE_OPEN = /^> 💬 (.*):[ \t]*$/
 const QUOTE_LINE = /^> ?(.*)$/
 
-export interface UserMessageQuote {
+interface UserMessageQuote {
   /** 发送侧写入的角色标签(如「用户」「助手」),本身来自词包,这里只透传不翻译。 */
   label: string
   lines: string[]
 }
 
-export interface UserMessageImage {
+interface UserMessageImage {
   alt: string
   url: string
 }
 
-export interface UserMessageParts {
+interface UserMessageParts {
   /** 摘走安全附件行之后剩下的用户正文(仍是纯文本,**不进 markdown 边界**)。 */
   text: string
   images: UserMessageImage[]

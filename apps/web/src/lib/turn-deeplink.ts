@@ -31,7 +31,7 @@
 
 import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
 
-export interface TurnDeepLinkTarget {
+interface TurnDeepLinkTarget {
   conversationId: string
   turnOrdinal: number
 }
@@ -141,7 +141,7 @@ export function pickTurnAnchorMessageId(
 /** 深链锚点没有解析出来时写入 store 的错误码。渲染位把它翻成五语言文案,不把码当句子显示。 */
 export const TURN_ANCHOR_UNRESOLVED_ERROR = 'turn-anchor-unresolved'
 
-export type AroundLoadDecision =
+type AroundLoadDecision =
   | { readonly action: 'apply-window'; readonly anchorMessageId: string }
   | { readonly action: 'unresolved-empty' }
 

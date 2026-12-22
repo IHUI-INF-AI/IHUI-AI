@@ -33,13 +33,13 @@ import { readTodoList, writeTodoList, type TodoItem } from '../tools/todo-write.
 
 export type PlanBuildMode = 'plan' | 'build' | 'review';
 
-export interface PlanBuildHistoryEntry {
+interface PlanBuildHistoryEntry {
   ts: number;
   from: PlanBuildMode;
   to: PlanBuildMode;
 }
 
-export interface PlanBuildState {
+interface PlanBuildState {
   mode: PlanBuildMode;
   plan: string | null;
   /** 结构化计划会话 ID(plan-<sessionId>.json 的锚点,null 表示纯文本计划/无计划) */

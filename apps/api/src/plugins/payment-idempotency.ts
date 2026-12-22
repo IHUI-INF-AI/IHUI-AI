@@ -43,7 +43,7 @@ end
 return 0
 `
 
-export type IdempotencyStatus = 'new' | 'processing' | 'completed' | 'unknown'
+type IdempotencyStatus = 'new' | 'processing' | 'completed' | 'unknown'
 
 export interface IdempotencyResult {
   status: IdempotencyStatus

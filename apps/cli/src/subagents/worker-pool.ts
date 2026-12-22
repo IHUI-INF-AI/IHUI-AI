@@ -152,7 +152,7 @@ export function resolveSubagentIdleTimeoutMs(raw?: string): number {
  * 出口:`getResidualKills()` / `getResidualPid(subagentId)`;同时以
  * `residualPid=<pid>` 形态进 spawn/awaitResult 响应的 error 字段。
  */
-export interface ResidualKillRecord {
+interface ResidualKillRecord {
   subagentId: string
   /** 信号派发失败或 exit 超预算时仍未确认退出的 pid */
   pid: number
@@ -172,7 +172,7 @@ export interface WorkerPoolDeps {
 }
 
 /** G-998115(b76-08a):子进程退出归因三态 —— 判据不接受"非零 code 即异常"。 */
-export type TerminationKind = 'expected' | 'watchdog_recycle' | 'unexpected'
+type TerminationKind = 'expected' | 'watchdog_recycle' | 'unexpected'
 
 /** G-998115:诊断尾巴上限(先脱敏再限长;上限与上游 zcodeAgentProcessManager 同值)。 */
 export const DIAGNOSTIC_TAIL_MAX_LINES = 20
@@ -223,7 +223,7 @@ type WorkerIPCMessage =
 const SUBAGENT_PROGRESS_LOG_MAX = 12;
 
 /** 父进程 → 子进程的追加指令（双向消息，2026-11-30）。 */
-export interface FollowupIPCMessage {
+interface FollowupIPCMessage {
   type: 'followup';
   /** 追加指令原文（子进程在轮次边界消费） */
   text: string;
@@ -1390,11 +1390,11 @@ export class SubagentWorkerPool {
  */
 const LIVE_POOLS = new Set<SubagentWorkerPool>();
 
-export function registerLivePool(pool: SubagentWorkerPool): void {
+function registerLivePool(pool: SubagentWorkerPool): void {
   LIVE_POOLS.add(pool);
 }
 
-export function dropLivePool(pool: SubagentWorkerPool): void {
+function dropLivePool(pool: SubagentWorkerPool): void {
   LIVE_POOLS.delete(pool);
 }
 
@@ -1534,7 +1534,7 @@ export interface WorkerKillEvidence {
 }
 
 /** 进程退出证据(G-998112):回答"进程真退否 + exit code/signal"。 */
-export interface WorkerExitEvidence {
+interface WorkerExitEvidence {
   pid: number;
   /** OS 是否确认进程已退(exit 事件 code/signal 非空,或存活探针确认已不在)。 */
   exited: boolean;
@@ -1547,7 +1547,7 @@ export interface WorkerExitEvidence {
 }
 
 /** 退出归因(G-998112):有 OS 证据才定终态,无证据记未判定并报名。 */
-export type WorkerExitAttribution =
+type WorkerExitAttribution =
   | { kind: 'decided'; terminal: 'failed' | 'completed'; evidence: WorkerExitEvidence; reason: string }
   | { kind: 'undetermined'; reason: string; evidence: WorkerExitEvidence };
 
@@ -1607,7 +1607,7 @@ export function probeWorkerLiveness(proc: KillableProcLike): boolean | null {
 }
 
 /** shouldMarkDeadAfterKill 的输入(OS 证据快照)。 */
-export interface DeadGateInput {
+interface DeadGateInput {
   exitCode?: number | null;
   signalCode?: NodeJS.Signals | null;
   /** 存活探针结果(true=仍在,false=已不在,null=未探/未知)。 */
@@ -1637,7 +1637,7 @@ export function shouldMarkDeadAfterKill(input: DeadGateInput): { markDead: boole
 }
 
 /** attributeWorkerExit 的输入(纯数据,单测直接喂)。 */
-export interface AttributeWorkerExitInput {
+interface AttributeWorkerExitInput {
   pid: number;
   code: number | null;
   signal: NodeJS.Signals | null;

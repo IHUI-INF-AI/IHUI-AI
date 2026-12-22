@@ -46,7 +46,7 @@ function isMeasured(value: number): boolean {
 }
 
 /** 视口与内容(均为**未缩放**的自然像素)的测量输入。 */
-export interface DiagramFitInput {
+interface DiagramFitInput {
   readonly viewportW: number
   readonly viewportH: number
   readonly naturalW: number
@@ -98,7 +98,7 @@ function clampAxis(desired: number, original: number, scaledSpan: number, viewpo
 }
 
 /** 定点缩放的输入:`point` 为内容坐标,`scroll` 为**当前**滚动位置。 */
-export interface DiagramKeepPointInput extends DiagramFitInput {
+interface DiagramKeepPointInput extends DiagramFitInput {
   readonly zoomFrom: number
   readonly zoomTo: number
   readonly point: DiagramContentPoint
@@ -130,7 +130,7 @@ export function scrollToKeepPoint(input: DiagramKeepPointInput): DiagramScroll {
 }
 
 /** 拖拽平移的输入:`delta` 是**本次要移动的滚动增量**(已按「拖向右 = 看左边」换过号)。 */
-export interface DiagramPanInput extends DiagramFitInput {
+interface DiagramPanInput extends DiagramFitInput {
   readonly zoom: number
   readonly scroll: DiagramScroll
   readonly delta: { readonly dx: number; readonly dy: number }
@@ -205,7 +205,7 @@ export function zoomFromKey(
 }
 
 /** 双指捏合的输入:两指间距(与倍率同为像素,单位两侧一致即可,不做换算)。 */
-export interface DiagramPinchInput {
+interface DiagramPinchInput {
   readonly prevDistance: number
   readonly nextDistance: number
   readonly baseZoom: number

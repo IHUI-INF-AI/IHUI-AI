@@ -29,7 +29,7 @@ import type {
 export type PanelTicket = PanelView['tickets'][number]
 
 /** 投影结果:除归属主体外的一整行。ownerUserId 由调用方(已鉴权的路由)填。 */
-export type ProjectedTicket = Omit<NewWorkItem, 'ownerUserId'>
+type ProjectedTicket = Omit<NewWorkItem, 'ownerUserId'>
 
 /** 标题上限。卡片一眼能读完的长度,超出截断并加省略号。 */
 const TITLE_MAX = 60
@@ -100,7 +100,7 @@ export function titleFromGoal(goal: string): string {
 }
 
 /** person 阶段的行动档直接取 stage.action;其余阶段没有"要人做什么",一律 null。 */
-export function attentionOf(stage: PanelTicket['stage']): WorkItemAttention | null {
+function attentionOf(stage: PanelTicket['stage']): WorkItemAttention | null {
   return stage.stage === 'person' ? stage.action : null
 }
 
@@ -149,7 +149,7 @@ export function projectPanelTicket(ticket: PanelTicket, now: number = Date.now()
   }
 }
 
-export interface InboxView {
+interface InboxView {
   /** 要人处理(person 阶段,按 attention 分组不拆,统一进这一档)。 */
   needsPerson: WorkItem[]
   working: WorkItem[]

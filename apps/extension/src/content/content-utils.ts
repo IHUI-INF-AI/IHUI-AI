@@ -116,7 +116,7 @@ export function clearHighlights(root: Element): number {
  * 输入:rect(Selection.getRangeAt().getBoundingClientRect())
  * 输出:相对 viewport 的 {top, left, placement: 'top'|'bottom'|'hidden'}
  */
-export interface ToolbarPosition {
+interface ToolbarPosition {
   top: number
   left: number
   placement: 'top' | 'bottom'

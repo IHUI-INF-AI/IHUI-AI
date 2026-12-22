@@ -27,7 +27,7 @@
  *     拿它判回归会让闸门天天红。只有"慢 3 倍以上且绝对值超过 500ms"才进说明。
  */
 
-export interface BenchCheck {
+interface BenchCheck {
   name: string;
   ok: boolean;
 }
@@ -45,9 +45,9 @@ export interface BenchReading {
   checks?: BenchCheck[];
 }
 
-export type BenchStatus = 'ok' | 'improved' | 'regressed' | 'new' | 'invalid';
+type BenchStatus = 'ok' | 'improved' | 'regressed' | 'new' | 'invalid';
 
-export interface BenchVerdict {
+interface BenchVerdict {
   bench: string;
   status: BenchStatus;
   current: BenchReading | null;
@@ -65,7 +65,7 @@ export interface BenchVerdict {
   detail: string;
 }
 
-export interface RegressionReport {
+interface RegressionReport {
   verdicts: BenchVerdict[];
   summary: {
     benches: number;
@@ -114,7 +114,7 @@ function parseChecks(raw: unknown): BenchCheck[] | undefined {
  * 本轮起 `{bench, startedAt, elapsedMs, pass, total, checks}`。回归闸必须吃得下两种，
  * 否则基线里只剩最近五份，所谓"历史比较"就是假的历史。
  */
-export function benchNameFromFile(file: string | undefined): string {
+function benchNameFromFile(file: string | undefined): string {
   if (!file) return '';
   const base = file.replace(/\\/g, '/').split('/').pop() ?? '';
   return base.replace(/-\d{10,}(?:\.json)?$/i, '').replace(/\.json$/i, '').trim();

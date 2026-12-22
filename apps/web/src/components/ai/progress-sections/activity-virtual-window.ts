@@ -49,9 +49,9 @@ export const ACTIVITY_VIRTUAL_THRESHOLD = 20
 export const ACTIVITY_OVERSCAN = 4
 
 /** 揭示对齐:`center` = 用户显式指定某条;`end` = 新条目到达贴底。 */
-export type RevealAlign = 'center' | 'end'
+type RevealAlign = 'center' | 'end'
 
-export interface RevealTarget {
+interface RevealTarget {
   /** 目标行下标;`-1` 表示没有可揭示的行(空列表),调用方据此不滚动。 */
   readonly target: number
   readonly align: RevealAlign
@@ -130,7 +130,7 @@ export function resolveRevealScrollTop(input: {
   return Math.min(max, Math.max(0, Math.round(desired)))
 }
 
-export interface ActivityWindowPlan {
+interface ActivityWindowPlan {
   /** 是否真的按几何收窄了挂载面(三态里的第二态)。 */
   readonly virtualized: boolean
   readonly start: number

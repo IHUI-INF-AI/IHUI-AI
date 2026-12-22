@@ -40,7 +40,7 @@ export function validateFamilyId(familyId: string): boolean {
  *     }
  *   }
  */
-export interface FamilyRevoker {
+interface FamilyRevoker {
   /** 撤销指定 family 下所有未吊销的 refresh token */
   revoke(familyId: string): Promise<void>
 }

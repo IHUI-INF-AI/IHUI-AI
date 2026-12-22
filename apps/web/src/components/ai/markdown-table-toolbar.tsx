@@ -150,7 +150,7 @@ export function MarkdownTableBlock({ children }: { children: React.ReactNode }) 
   )
 }
 
-export interface MarkdownTableToolbarProps {
+interface MarkdownTableToolbarProps {
   /** 渲染后的真实 <table> 元素;复制/CSV 一律从它回读,不走 markdown 源码 */
   tableRef: React.RefObject<HTMLTableElement | null>
 }

@@ -12,11 +12,11 @@
 import { estimateTextTokens } from '../utils/token-estimate.js'
 
 export const CONTEXT_BREAKDOWN_MAX_ENTRIES = 10
-export const CONTEXT_SCORE_BASE_TOKENS = 8_000
-export const CONTEXT_SCORE_ZERO_TOKENS = 128_000
+const CONTEXT_SCORE_BASE_TOKENS = 8_000
+const CONTEXT_SCORE_ZERO_TOKENS = 128_000
 const CONTEXT_IMAGE_TOKEN_ESTIMATE = 800
 
-export const CONTEXT_CATEGORIES = [
+const CONTEXT_CATEGORIES = [
   'system',
   'tools',
   'instructions',
@@ -24,9 +24,9 @@ export const CONTEXT_CATEGORIES = [
   'toolOutputs',
   'conversation',
 ] as const
-export type ContextCategory = (typeof CONTEXT_CATEGORIES)[number]
+type ContextCategory = (typeof CONTEXT_CATEGORIES)[number]
 
-export const CONTEXT_CATEGORY_LABELS: Record<ContextCategory, string> = {
+const CONTEXT_CATEGORY_LABELS: Record<ContextCategory, string> = {
   system: '系统提示词',
   tools: '工具定义',
   instructions: '指令与技能',
@@ -35,19 +35,19 @@ export const CONTEXT_CATEGORY_LABELS: Record<ContextCategory, string> = {
   conversation: '对话',
 }
 
-export interface ContextBucket {
+interface ContextBucket {
   category: ContextCategory
   tokens: number
   share: number
 }
 
-export interface ContextTopItem {
+interface ContextTopItem {
   category: ContextCategory
   label: string
   tokens: number
 }
 
-export interface ContextBreakdownEntry {
+interface ContextBreakdownEntry {
   id: string
   at: string
   model: string
@@ -60,7 +60,7 @@ export interface ContextBreakdownEntry {
   topItems: ContextTopItem[]
 }
 
-export interface ContextAgentSummary {
+interface ContextAgentSummary {
   agent: string
   requests: number
   avgTokens: number
@@ -70,7 +70,7 @@ export interface ContextAgentSummary {
   lastAt: string
 }
 
-export interface ContextRecordInput {
+interface ContextRecordInput {
   model: string
   agent?: string | undefined
   endpoint?: string | undefined

@@ -37,7 +37,7 @@ import {
  * 通用动态表（D 盘: t_dynamic）
  * 字段与 circle_dynamic 一致，作为通用动态备份/旧版。
  */
-export const tDynamic = pgTable(
+const tDynamic = pgTable(
   't_dynamic',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -63,7 +63,7 @@ export const tDynamic = pgTable(
  * 收藏表（D 盘: t_favorite）
  * 用户对各类资源（课程/知识评论等）的收藏记录。
  */
-export const tFavorite = pgTable(
+const tFavorite = pgTable(
   't_favorite',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -84,7 +84,7 @@ export const tFavorite = pgTable(
  * 会员之间的关注关系。
  * status: 'follow' | 'unfollow' 等状态字符串。
  */
-export const tFollow = pgTable(
+const tFollow = pgTable(
   't_follow',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -105,7 +105,7 @@ export const tFollow = pgTable(
  * 用户对各类主题的点赞记录。
  * status: 0=取消赞, 1=有效赞。
  */
-export const tLike = pgTable(
+const tLike = pgTable(
   't_like',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),

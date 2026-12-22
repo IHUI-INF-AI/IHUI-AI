@@ -53,7 +53,7 @@ export async function findNoteById(id: string): Promise<EduNote | undefined> {
   return rows[0]
 }
 
-export interface CreateNoteInput {
+interface CreateNoteInput {
   lessonId?: string | null
   userId: string
   title?: string | null
@@ -80,7 +80,7 @@ export async function createNote(data: CreateNoteInput): Promise<EduNote> {
   return row
 }
 
-export interface UpdateNoteInput {
+interface UpdateNoteInput {
   lessonId?: string | null
   title?: string | null
   content?: string
@@ -147,7 +147,7 @@ export async function findOfflineRecordById(id: string): Promise<EduOfflineRecor
   return rows[0]
 }
 
-export interface CreateOfflineRecordInput {
+interface CreateOfflineRecordInput {
   userId: string
   type: string
   title: string
@@ -177,7 +177,7 @@ export async function createOfflineRecord(
   return row
 }
 
-export interface UpdateOfflineRecordInput {
+interface UpdateOfflineRecordInput {
   type?: string
   title?: string
   description?: string | null
@@ -252,7 +252,7 @@ export async function findUploadedCertById(id: string): Promise<EduUploadedCert 
   return rows[0]
 }
 
-export interface CreateUploadedCertInput {
+interface CreateUploadedCertInput {
   userId: string
   certName: string
   certUrl?: string | null
@@ -276,7 +276,7 @@ export async function createUploadedCert(data: CreateUploadedCertInput): Promise
   return row
 }
 
-export interface UpdateUploadedCertInput {
+interface UpdateUploadedCertInput {
   certName?: string
   certUrl?: string | null
   issuer?: string | null
@@ -371,7 +371,7 @@ export async function findUploadedPaperById(id: string): Promise<EduUploadedPape
   return rows[0]
 }
 
-export interface CreateUploadedPaperInput {
+interface CreateUploadedPaperInput {
   userId: string
   paperTitle: string
   paperUrl?: string | null
@@ -395,7 +395,7 @@ export async function createUploadedPaper(
   return row
 }
 
-export interface UpdateUploadedPaperInput {
+interface UpdateUploadedPaperInput {
   paperTitle?: string
   paperUrl?: string | null
   courseId?: string | null

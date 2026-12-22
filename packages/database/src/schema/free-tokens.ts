@@ -34,7 +34,7 @@ import { users } from './users.js'
  */
 
 /** 信源类型：官方活动页 / 官方账号 / 羊毛博主 / 社区合集。 */
-export const FREE_TOKEN_SOURCE_TYPES = [
+const FREE_TOKEN_SOURCE_TYPES = [
   'official_page',
   'official_account',
   'blogger',
@@ -124,7 +124,7 @@ export const FREE_TOKEN_CADENCES = ['daily', 'weekly', 'monthly', 'once'] as con
 export type FreeTokenCadence = (typeof FREE_TOKEN_CADENCES)[number]
 
 /** 一次性福利的再分类，用于"其他福利"分组下的细分筛选。 */
-export const FREE_TOKEN_CATEGORIES = ['newcomer', 'limited_free', 'long_free', 'other'] as const
+const FREE_TOKEN_CATEGORIES = ['newcomer', 'limited_free', 'long_free', 'other'] as const
 export type FreeTokenCategory = (typeof FREE_TOKEN_CATEGORIES)[number]
 
 /**
@@ -316,7 +316,7 @@ export const freeTokenReports = pgTable(
  *   机器停在这里等，等不到就超时收尾——绝不试着绕过。
  * 两个停点都必须能被用户看见并继续，否则「一键代领」就变成了「一键卡住」。
  */
-export const FREE_TOKEN_CLAIM_RUN_STATUSES = [
+const FREE_TOKEN_CLAIM_RUN_STATUSES = [
   'queued',
   'running',
   'needs_login',

@@ -51,7 +51,7 @@ export interface EducationExamSource {
   createdAt?: string | null
 }
 
-export interface EducationAnnouncementSources {
+interface EducationAnnouncementSources {
   notices?: readonly EducationNoticeSource[]
   courses?: readonly EducationCourseSource[]
   lives?: readonly EducationLiveSource[]

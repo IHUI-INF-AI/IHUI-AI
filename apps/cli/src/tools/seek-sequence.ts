@@ -21,7 +21,7 @@
 
 export type MatchLevel = 'exact' | 'rstrip' | 'trim' | 'unicode';
 
-export interface SeekResult {
+interface SeekResult {
   /** 匹配在 haystack 中的字符起始位置 */
   index: number;
   /** 匹配的原始长度(用于 slice 替换) */

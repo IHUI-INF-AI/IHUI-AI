@@ -19,7 +19,7 @@ import { AI_SERVICE_BASE_URL } from './api-config'
  * 实现策略:录音用 Taro.RecorderManager(原生),停止后整段上传到
  * ai-service 转写(非流式)。原流式帧上传已废弃(豆包 API 付费 + 复杂)。
  */
-export interface RecognizerConfig {
+interface RecognizerConfig {
   /** ai-service 基础 URL(默认 http://localhost:8803) */
   aiServiceUrl?: string
   sampleRate?: number
@@ -27,7 +27,7 @@ export interface RecognizerConfig {
   language?: string
 }
 
-export type RecognitionEventType = 'partial' | 'final' | 'error' | 'done'
+type RecognitionEventType = 'partial' | 'final' | 'error' | 'done'
 
 type ResultCallback = (text: string) => void
 type ErrorCallback = (message: string) => void

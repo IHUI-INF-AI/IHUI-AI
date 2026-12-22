@@ -130,7 +130,7 @@ function leefEscape(v: string): string {
 }
 
 /** 格式化为 CEF 单行。 */
-export function formatCEF(log: AuditLogChainRow): string {
+function formatCEF(log: AuditLogChainRow): string {
   const name = eventName(log.action)
   const sev = severityOf(log)
   const ext = cefExtension(log)
@@ -138,7 +138,7 @@ export function formatCEF(log: AuditLogChainRow): string {
 }
 
 /** 格式化为 LEEF 单行。 */
-export function formatLEEF(log: AuditLogChainRow): string {
+function formatLEEF(log: AuditLogChainRow): string {
   const eventClass = eventName(log.action)
   const sev = severityOf(log)
   const kvs = [
@@ -158,7 +158,7 @@ export function formatLEEF(log: AuditLogChainRow): string {
 }
 
 /** 格式化为 JSON 单行(JSON Lines,每行一个独立 JSON 对象)。 */
-export function formatJSON(log: AuditLogChainRow): string {
+function formatJSON(log: AuditLogChainRow): string {
   // 用 canonicalStringify(递归排序 key)而不是 JSON.stringify:
   // 交付字节必须只由内容决定,否则同一份审计日志两次导出会得到不同的行文本。
   return canonicalStringify({
@@ -178,7 +178,7 @@ export function formatJSON(log: AuditLogChainRow): string {
 }
 
 /** 按格式分发格式化函数。 */
-export function formatLog(log: AuditLogChainRow, format: SiemFormat): string {
+function formatLog(log: AuditLogChainRow, format: SiemFormat): string {
   switch (format) {
     case 'cef':
       return formatCEF(log)
@@ -277,7 +277,7 @@ export async function* streamExport(
 /** 签名算法固定一档:收件方无需读本文件即可自验。要扩算法必须同时改验签侧。 */
 export const AUDIT_EXPORT_SIGNATURE_ALGORITHM = 'RSA-SHA256' as const
 
-export type AuditExportSignatureAlgorithm = typeof AUDIT_EXPORT_SIGNATURE_ALGORITHM
+type AuditExportSignatureAlgorithm = typeof AUDIT_EXPORT_SIGNATURE_ALGORITHM
 
 /** 载荷里锁定的过滤条件快照(六维全部落字段,未设置的落空串)。 */
 export interface AuditExportFilterSnapshot {
@@ -296,7 +296,7 @@ export interface AuditExportFilterSnapshot {
  * 数据体逐行证明:prevHash→currentHash 首尾衔接、端点与行数对得上 —— 证明不
  * 成立即新判据 `chain_anchor_invalid`(与"签名被改""摘要不匹配"分开归因)。
  */
-export interface AuditExportChainAnchor {
+interface AuditExportChainAnchor {
   /** 区间首行的 currentHash */
   startHash: string
   /** 区间末行的 currentHash */
@@ -338,7 +338,7 @@ export interface SignedAuditExport {
 }
 
 /** 验签结论分类 —— 三态必须可分辨,"没登记"与"签名被改"的处置动作相反(86G-2)。 */
-export type AuditExportVerifyStatus =
+type AuditExportVerifyStatus =
   | 'verified'
   | 'malformed_envelope'
   | 'content_inconsistent'
@@ -353,7 +353,7 @@ export type AuditExportVerifyStatus =
   | 'chain_anchor_invalid'
 
 /** 验签结论:`ok=false` 时 `reason` 必非空(不得给一个没有原因的"不通过")。 */
-export interface AuditExportVerifyResult {
+interface AuditExportVerifyResult {
   ok: boolean
   /**
    * 分类结论。`unknown_key`(登记表里没这一把)与 `signature_invalid`(有这一把、签名不对)
@@ -369,7 +369,7 @@ export interface AuditExportVerifyResult {
 }
 
 /** 失败原因分类 —— 为了"可归因",而不是把四类压成一句"签名失败"。 */
-export type AuditExportSignatureFailureReason =
+type AuditExportSignatureFailureReason =
   | 'private_key_unavailable'
   | 'public_key_unavailable'
   | 'sign_operation_failed'
@@ -516,7 +516,7 @@ export function getAuditExportPublicKeyInfo(): {
  * 也不按 status 过滤 —— `retired` 的键必须仍可取,这就是本函数的全部用途。
  * 表里有什么**数量**都不回给匿名侧:密钥标识虽是公开材料,但枚举对核验无收益。
  */
-export type AuditExportPublicKeyLookup =
+type AuditExportPublicKeyLookup =
   | {
       found: true
       keyId: string

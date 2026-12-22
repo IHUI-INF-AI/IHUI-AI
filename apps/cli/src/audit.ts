@@ -73,7 +73,7 @@ function tightenPermissions(target: string, mode: number): void {
  * (而不是写死 true/false),所以"超长时标 (truncated)、量值可信"这条判据有牙,
  * 恒真标注会被用例咬出来。
  */
-export interface AuditTruncationReading {
+interface AuditTruncationReading {
   /** 输入总字符数(**含**被截掉的那部分) */
   bytesRead: number;
   /** 实际保留进审计日志的字符数 */
@@ -130,7 +130,7 @@ export function auditLog(entry: AuditEntry): void {
 
 // ==================== P1-3 Audit log query(查询/过滤审计日志)====================
 
-export interface AuditQueryOptions {
+interface AuditQueryOptions {
   /** 按工具名过滤(子串匹配,大小写不敏感) */
   tool?: string;
   /** 起始时间(ISO 字符串或相对时间如 "1h"/"30m"/"1d") */
@@ -141,7 +141,7 @@ export interface AuditQueryOptions {
   limit?: number;
 }
 
-export interface AuditQueryResult {
+interface AuditQueryResult {
   entries: AuditEntry[];
   total: number;
   filtered: number;

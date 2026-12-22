@@ -363,7 +363,7 @@ export function __setRegistryFactoryForTest(factory: () => DaemonRegistry): void
   registryFactory = factory;
 }
 
-export interface ExistingInstanceCheck {
+interface ExistingInstanceCheck {
   readonly status: 'running' | 'none' | 'unjudged';
   readonly entry: DaemonRegistryEntry | null;
   readonly storeError: string | null;

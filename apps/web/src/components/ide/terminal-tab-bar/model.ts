@@ -5,7 +5,7 @@
 import { formatDateByTemplate } from '@ihui/shared'
 import type { TerminalSshParams, TerminalSession } from '@ihui/types'
 
-export type SshAuthMethod = 'password' | 'privateKey'
+type SshAuthMethod = 'password' | 'privateKey'
 
 /** 可选 shell 列表(Windows 优先,仅本地会话时显示) */
 export const SHELL_OPTIONS = [
@@ -37,7 +37,7 @@ export interface SshFormValues {
   passphrase: string
 }
 
-export interface SshValidationError {
+interface SshValidationError {
   error: 'host' | 'port' | 'username' | 'password' | 'privateKey'
 }
 

@@ -17,7 +17,7 @@ import { join } from 'node:path'
 import { db } from '../db/index.js'
 import { auditLogs } from '@ihui/database'
 
-export interface AlertCheckResult {
+interface AlertCheckResult {
   checked: number
   /** 已恢复数:上一窗口(24h~48h 前)有错、本窗口(最近 24h)已无 —— 不是建表以来的 error 全量 */
   resolved: number
@@ -65,7 +65,7 @@ export interface BackupTarget {
   suffix: string
 }
 
-export interface BackupAlert {
+interface BackupAlert {
   /** 库名(与 BackupTarget.name 同值) */
   target: string
   /** 含库名的告警标题 ⇒ 每个库各自一条去重身份 */
@@ -74,7 +74,7 @@ export interface BackupAlert {
   lines: string[]
 }
 
-export interface BackupFilesystemCheck {
+interface BackupFilesystemCheck {
   issues: string[]
   undetermined: string[]
   alerts: BackupAlert[]
@@ -116,7 +116,7 @@ function isBackupFile(name: string, t: BackupTarget): boolean {
  * 两态**不得并桶**:`issues` 是"看清了、确实有问题",`undetermined` 是"没看清"。
  * 合成一列就会把"备份目录读不到"写成"备份没问题"(本仓最高频失效型),或反过来造赝红。
  */
-export interface BackupTargetOutcome {
+interface BackupTargetOutcome {
   issues: string[]
   undetermined: string[]
 }
@@ -209,7 +209,7 @@ export async function checkBackupTarget(t: BackupTarget, now: Date): Promise<Bac
  * 标题时,keycloak 的缺失会在 ihui_dev 那条告警的窗口里被吞掉(§5e:去重只许按身份)。
  * 为什么导出:调度侧与测试都只看这个函数给的结构,不再各自拼第二份标题(两处算同一件事必漂移)。
  */
-export async function checkBackupFilesystemFreshness(now: Date): Promise<BackupFilesystemCheck> {
+async function checkBackupFilesystemFreshness(now: Date): Promise<BackupFilesystemCheck> {
   const issues: string[] = []
   const undetermined: string[] = []
   const alerts: BackupAlert[] = []

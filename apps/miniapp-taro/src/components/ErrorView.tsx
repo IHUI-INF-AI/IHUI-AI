@@ -6,7 +6,7 @@ import { useTt, t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface ErrorViewProps {
+interface ErrorViewProps {
   title?: string
   desc?: string
   onRetry?: () => void

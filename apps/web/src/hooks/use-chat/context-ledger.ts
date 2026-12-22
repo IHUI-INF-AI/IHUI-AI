@@ -30,7 +30,7 @@ interface ContextLedgerApiResponse {
   items: ContextLedgerRecord[]
 }
 
-export interface ContextLedgerState {
+interface ContextLedgerState {
   latest: ContextLedgerRecord | null
   items: ContextLedgerRecord[]
   loading: boolean

@@ -52,7 +52,7 @@ export type AgentOnlineInfoData = {
 }
 
 /** 允许被"拉取详情"刷新的列 —— 与 updateAgentDetails 的参数类型同源,收窄到这一组。 */
-export type AgentDetailPatch = {
+type AgentDetailPatch = {
   agentPrompt?: string
   agentVersion?: string
   agentMaxTokens?: number

@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 
 /** 能力评分五维数据（0-100） */
-export interface CapabilityScores {
+interface CapabilityScores {
   coding: number
   math: number
   reasoning: number
@@ -15,7 +15,7 @@ export interface CapabilityScores {
   chinese: number
 }
 
-export interface CapabilityMatrixSeries {
+interface CapabilityMatrixSeries {
   id: string
   label?: string
   color?: string

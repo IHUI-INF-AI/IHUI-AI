@@ -89,7 +89,7 @@ const preferredNameSchema = z
   .max(MAX_PREFERRED_NAME, `称呼最多 ${MAX_PREFERRED_NAME} 个字符`)
   .regex(/^[\u4e00-\u9fffA-Za-z0-9·\- ]+$/, '称呼只能包含中英文、数字、空格、下划线或中间点')
 
-export interface MasterProfile {
+interface MasterProfile {
   displayName: string
   style: (typeof STYLE_VALUES)[number] | null
   proactivity: (typeof PROACTIVITY_VALUES)[number] | null

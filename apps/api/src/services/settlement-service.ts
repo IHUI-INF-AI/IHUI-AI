@@ -22,7 +22,7 @@ import { agentSettlements, agents, type AgentSettlement } from '@ihui/database'
 // =============================================================================
 
 /** 月度结算周期。 */
-export interface MonthlyPeriod {
+interface MonthlyPeriod {
   /** 周期起始时间（含） */
   start: Date
   /** 周期结束时间（含） */
@@ -32,7 +32,7 @@ export interface MonthlyPeriod {
 }
 
 /** 结算周期生成结果。 */
-export interface PeriodResult {
+interface PeriodResult {
   /** 原始起始时间 */
   from: Date
   /** 原始结束时间 */
@@ -42,7 +42,7 @@ export interface PeriodResult {
 }
 
 /** 结算记录创建入参。 */
-export interface CreateSettlementRecordInput {
+interface CreateSettlementRecordInput {
   agentId: string
   /** 关联的购买记录 ID */
   buyRecordId?: string | null
@@ -61,7 +61,7 @@ export interface CreateSettlementRecordInput {
 }
 
 /** 结算汇总。 */
-export interface SettlementSummary {
+interface SettlementSummary {
   orderNo: string
   totalPeriods: number
   settledPeriods: number
@@ -171,7 +171,7 @@ function formatPeriodLabel(date: Date): string {
  * @param input 结算记录入参
  * @returns 创建的结算记录；冲突返回 null
  */
-export async function createSettlementRecord(
+async function createSettlementRecord(
   input: CreateSettlementRecordInput,
 ): Promise<AgentSettlement | null> {
   const rows = await db
@@ -203,7 +203,7 @@ export async function createSettlementRecord(
  * @param options 附加字段（orderNo / buyRecordId / amount / commission*）
  * @returns 创建的结算记录列表
  */
-export async function createSettlementRecords(
+async function createSettlementRecords(
   agentId: string,
   period: MonthlyPeriod,
   options?: Omit<CreateSettlementRecordInput, 'agentId' | 'period'>,

@@ -58,7 +58,7 @@ function writeLastRunAt(iso: string): void {
   }
 }
 
-export interface AutoUpdateResult {
+interface AutoUpdateResult {
   ran: boolean
   reason?: string
   updated?: string[]

@@ -29,7 +29,7 @@ import type {
 } from '@ihui/shared/master'
 import type { MasterRequest } from './master-chat-types'
 
-export interface MasterReportExecuteResult {
+interface MasterReportExecuteResult {
   ok: boolean
   message: string
 }

@@ -23,9 +23,9 @@ import {
   type OfficialChannel,
 } from './official-domains.js'
 
-export type OfficialApiHttpMethod = 'GET' | 'POST'
+type OfficialApiHttpMethod = 'GET' | 'POST'
 
-export interface OfficialApiRawInput {
+interface OfficialApiRawInput {
   channel: OfficialChannel
   path: string
   method?: OfficialApiHttpMethod

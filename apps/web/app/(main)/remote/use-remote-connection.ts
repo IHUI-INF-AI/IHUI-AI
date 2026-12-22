@@ -72,8 +72,14 @@ export function useRemoteConnection(ctx: RemoteConnectionContext) {
       // P2P 在线时帧只认 DataChannel（WS 上的兜底帧丢掉，避免双解码）
       if (linkRef.current === 'p2p') return
       handleVideoBinary(buffer)
+      // 被控端重连后服务端可能漏发 ready，但视频帧已经从中继恢复：收到帧就把
+      // 状态从「等待」拉回「传输中」，避免画面已在动、操作台却全部禁用。
+      if (phaseRef.current === 'waiting') {
+        setPhase('streaming')
+        setMessage('')
+      }
     },
-    [handleControl, handleVideoBinary],
+    [handleControl, handleVideoBinary, setMessage, setPhase],
   )
 
   // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）

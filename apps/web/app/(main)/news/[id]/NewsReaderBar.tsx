@@ -52,7 +52,7 @@ import { useNewsReaderAnnotations } from './use-news-reader-annotations'
 const TOOL_COMPACT = 'gap-1 px-2'
 const TOOL_CLASS = `${TOOL_COMPACT} text-muted-foreground hover:text-foreground`
 
-export interface NewsReaderBarProps {
+interface NewsReaderBarProps {
   article: NewsArticleDetail
   readingHtml: string
   focusMode: boolean

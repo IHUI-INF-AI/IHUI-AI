@@ -157,7 +157,7 @@ export function consumeReadQuota(userId: string, now = Date.now()): void {
   readQuotaByUser.set(userId, state)
 }
 
-export function resolveCliBin(): string {
+function resolveCliBin(): string {
   const explicit = process.env.DOUYIN_OPEN_CLI_BIN
   if (explicit && existsSync(explicit)) return explicit
 

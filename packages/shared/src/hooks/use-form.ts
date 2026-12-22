@@ -7,7 +7,7 @@
 import * as React from 'react'
 import type { ZodType } from 'zod'
 
-export interface UseFormOptions<T> {
+interface UseFormOptions<T> {
   initial: T
   schema?: ZodType<T>
   validateOn?: 'onChange' | 'onBlur' | 'onSubmit'

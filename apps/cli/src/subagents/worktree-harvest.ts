@@ -76,14 +76,14 @@ function gitRaw(args: string[], cwd: string): RawGitResult {
 export const MAX_HARVEST_PATCH_BYTES = 8 * 1024 * 1024;
 
 /** 单个文件改动的字节上限：超过记进 notes，不进 patch。 */
-export const MAX_HARVEST_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_HARVEST_FILE_BYTES = 4 * 1024 * 1024;
 
-export type HarvestChangeStatus = 'added' | 'modified' | 'deleted' | 'renamed' | 'other';
+type HarvestChangeStatus = 'added' | 'modified' | 'deleted' | 'renamed' | 'other';
 
 /** 父工作区同路径的对照结论 */
-export type HarvestParentState = 'untouched' | 'modified' | 'deleted' | 'already_exists';
+type HarvestParentState = 'untouched' | 'modified' | 'deleted' | 'already_exists';
 
-export type HarvestConflictReason = 'both_modified' | 'parent_deleted' | 'parent_file_exists';
+type HarvestConflictReason = 'both_modified' | 'parent_deleted' | 'parent_file_exists';
 
 export interface HarvestChange {
   path: string;
@@ -102,7 +102,7 @@ export interface HarvestConflict {
   reason: HarvestConflictReason;
 }
 
-export interface HarvestResult {
+interface HarvestResult {
   ok: boolean;
   agentId: string;
   worktreePath: string;

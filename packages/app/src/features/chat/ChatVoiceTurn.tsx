@@ -38,9 +38,9 @@ import {
   useDialogMaxHeightStyle,
   Tappable,
 } from '@ihui/ui-native'
-export type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
+type ChatVoicePhase = 'idle' | 'listening' | 'processing' | 'speaking' | 'error'
 
-export interface ChatVoiceTurnProps {
+interface ChatVoiceTurnProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   phase: ChatVoicePhase
@@ -176,7 +176,7 @@ export function ChatVoiceTurn({
   )
 }
 
-export interface ChatVoicePanelProps {
+interface ChatVoicePanelProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   open: boolean

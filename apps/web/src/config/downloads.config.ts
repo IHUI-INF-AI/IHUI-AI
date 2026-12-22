@@ -214,7 +214,7 @@ export interface PlatformMeta {
   docsUrl?: string
 }
 
-export interface DownloadsConfig {
+interface DownloadsConfig {
   /** iOS App Store 数字 ID(纯数字);空字符串表示未上架,自动用占位 URL */
   appStoreId: string
   /** APK 文件路径;以 http(s):// 开头视为 CDN 绝对 URL,否则视为 /public 下相对路径 */
@@ -259,22 +259,22 @@ function readEnv(value: string | undefined): string | null {
 }
 
 /** iOS App Store 纯数字 ID;未配置返回 null */
-export function getAppStoreId(): string | null {
+function getAppStoreId(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_APPSTORE_ID)
 }
 
 /** 显式 App Store URL;未配置返回 null */
-export function getAppStoreUrl(): string | null {
+function getAppStoreUrl(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_APPSTORE_URL)
 }
 
 /** Google Play 商店入口;未配置返回 null */
-export function getGooglePlayUrl(): string | null {
+function getGooglePlayUrl(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_GOOGLE_PLAY_URL)
 }
 
 /** CDN 基础地址(用于拼接 APK 直链);未配置返回 null */
-export function getCdnBase(): string | null {
+function getCdnBase(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_CDN_BASE)
 }
 
@@ -284,17 +284,17 @@ export function getApkUrl(): string | null {
 }
 
 /** APK 文件名(配合 CDN_BASE 拼接);默认保留历史值 'ihui-ai-latest.apk' */
-export function getApkFileName(): string {
+function getApkFileName(): string {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_APK_FILE_NAME) ?? 'ihui-ai-latest.apk'
 }
 
 /** 微信小程序二维码落地页 URL 或 scheme;未配置返回 null */
-export function getWechatQr(): string | null {
+function getWechatQr(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_WECHAT_QR)
 }
 
 /** 微信小程序入口 URL(优先于 QR);未配置返回 null */
-export function getWechatEntryUrl(): string | null {
+function getWechatEntryUrl(): string | null {
   return readEnv(process.env.NEXT_PUBLIC_DOWNLOAD_WECHAT_URL)
 }
 
@@ -305,7 +305,7 @@ export function getWechatEntryUrl(): string | null {
  *  2. NEXT_PUBLIC_DOWNLOAD_CDN_BASE 非空 → `${CDN_BASE}/${apkFileName}`(遗留兼容,部署不设置);
  *  3. 均未配置 → 返回空字符串(未上架)。
  */
-export function getApkPath(): string {
+function getApkPath(): string {
   const apkUrl = getApkUrl()
   if (apkUrl) return apkUrl
   const cdnBase = getCdnBase()
@@ -321,7 +321,7 @@ export function getApkPath(): string {
  * 由 env 计算完整下载配置。
  * 推荐新代码使用本 getter;`DOWNLOADS_CONFIG` 常量仅保留兼容现有调用方。
  */
-export function getDownloadsConfig(): DownloadsConfig {
+function getDownloadsConfig(): DownloadsConfig {
   return {
     appStoreId: getAppStoreId() ?? '',
     apkPath: getApkPath(),
@@ -661,7 +661,7 @@ export function getLaunchedPlatforms(): DownloadPlatform[] {
 }
 
 /** 单端配置状态(运营接入自检用,2026-08-06 新增)。 */
-export interface DownloadsStatusItem {
+interface DownloadsStatusItem {
   platform: DownloadPlatform
   /** 该端是否已配置可下载资源(assets 非空 = 可下载) */
   configured: boolean

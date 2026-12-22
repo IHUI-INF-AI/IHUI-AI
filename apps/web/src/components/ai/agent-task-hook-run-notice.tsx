@@ -6,7 +6,7 @@ import type { AgentHookRunEvent } from '@ihui/shared'
 import type { HookReadoutTranslate } from '@/components/ai/hook-readout'
 import { HookRunDetail } from '@/components/ai/hook-run-detail'
 
-export interface AgentTaskHookRunNoticeProps {
+interface AgentTaskHookRunNoticeProps {
   run: AgentHookRunEvent
   t: HookReadoutTranslate
 }

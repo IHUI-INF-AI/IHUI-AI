@@ -78,9 +78,9 @@ const EMPTY_BOUNDARY: HistoryBoundary = {
  * `ai.pane.historyCursorInvalid` / `ai.pane.historyLoadFailed`
  * (键值已登记 `.ihui-agent/tmp/i18n-d35.json`,messages 由主会话单写)。
  */
-export type ChatHistoryErrorCode = 'cursor-invalid' | 'load-failed'
+type ChatHistoryErrorCode = 'cursor-invalid' | 'load-failed'
 
-export interface ChatHistoryProjectionSummary {
+interface ChatHistoryProjectionSummary {
   /** 被丢弃的序数缺失分片数(必须可见,绝不静默)。累计口径,不随翻页重置。 */
   droppedUnordained: number
   /**
@@ -91,7 +91,7 @@ export interface ChatHistoryProjectionSummary {
   replacedTurns: number
 }
 
-export interface UseChatHistoryProjectionResult {
+interface UseChatHistoryProjectionResult {
   /** turnOrdinal 升序的连贯时间线。 */
   turns: MutableTurn[]
   boundary: HistoryBoundary

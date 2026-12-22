@@ -73,7 +73,7 @@ type PredictiveEditUndeterminedReason =
  * (网络/后端未启/超时),后者是后端**明确判定"判不出来"**并给出原因码。
  * 两者都不得折算成 `no_action`(模型明说没有编辑意图)—— 本仓最高频失效型。
  */
-export type PredictiveEditOutcome =
+type PredictiveEditOutcome =
   | {
       status: 'suggested'
       actions: PredictiveEditAction[]
@@ -87,7 +87,7 @@ export type PredictiveEditOutcome =
   | { status: 'failed'; reason: string }
 
 /** 请求入参(只暴露 web 输入区真正会用到的字段,其余走服务端默认)。 */
-export interface PredictiveEditRequest {
+interface PredictiveEditRequest {
   content: string
   cursor: number
   language?: string
@@ -95,7 +95,7 @@ export interface PredictiveEditRequest {
   budget_ms?: number
 }
 
-export interface PredictiveEditRequestOptions {
+interface PredictiveEditRequestOptions {
   signal?: AbortSignal
   timeoutMs?: number
 }
@@ -242,7 +242,7 @@ export function applyPredictedEditActions(
 }
 
 /** 一次预测终点事件的指标增量(「应用/忽略」各算一次;见 `reportPredictiveEditMetric`)。 */
-export interface PredictiveEditMetricEvent {
+interface PredictiveEditMetricEvent {
   /** true = 应用(acceptedCount+1);false = 忽略(dismissedCount+1)。 */
   accepted: boolean
   /** 实际使用的模型 id;缺省 'auto'(与后端 `FIMMetricsReport.model` 缺省同义)。 */
@@ -297,7 +297,7 @@ function reportPredictiveEditMetric(event: PredictiveEditMetricEvent): void {
 // ---------------------------------------------------------------------------
 
 /** 一次终点结算上报所需的载荷字段(预测响应回显的 model/latencyMs)。 */
-export interface PredictiveEditSettlementPayload {
+interface PredictiveEditSettlementPayload {
   model?: string
   latencyMs?: number
 }

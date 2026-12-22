@@ -15,14 +15,14 @@ import type { ApiResult, HistoryItem } from '@ihui/types'
 import { fetchApi } from '../client.js'
 import { buildQs } from '../utils.js'
 
-export interface VisitLogPayload {
+interface VisitLogPayload {
   /** 页面路径;RN 为 `/rn/<screen>`,小程序为 `/mp/<route>`,插件为 `/ex/<view>` */
   url: string
   referer?: string
   sessionId?: string
 }
 
-export interface VisitLogResult {
+interface VisitLogResult {
   visitLog?: { id?: string }
 }
 
@@ -45,13 +45,13 @@ export function recordVisitLog(payload: VisitLogPayload) {
  */
 
 /** GET /api/browse-history 的查询参数。 */
-export interface BrowseHistoryQuery {
+interface BrowseHistoryQuery {
   page?: number
   pageSize?: number
 }
 
 /** GET /api/browse-history 的分页回包。 */
-export interface BrowseHistoryResult {
+interface BrowseHistoryResult {
   list: HistoryItem[]
   total: number
   page?: number
@@ -59,7 +59,7 @@ export interface BrowseHistoryResult {
 }
 
 /** POST /api/browse-history/visit 的上报体。 */
-export interface BrowseVisitInput {
+interface BrowseVisitInput {
   targetType: string
   targetId: string
   title?: string

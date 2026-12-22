@@ -18,7 +18,7 @@ import type { ConversationDetail } from '@ihui/api-client'
 /** Tab 标识(1=文本, 2=图片, 3=视频, 4=音频,对齐 Uniapp tabList id) */
 export type ProfileTabId = 1 | 2 | 3 | 4
 
-export interface ProfileTabItem {
+interface ProfileTabItem {
   id: ProfileTabId
   name: string
 }
@@ -67,7 +67,7 @@ export interface AudioContent {
 }
 
 /** 分页状态(对齐 Uniapp 每个 Tab 的 pageNum/pageSize/hasMore/loading,行 331-347) */
-export interface ContentPagination {
+interface ContentPagination {
   pageNum: number
   pageSize: number
   hasMore: boolean
@@ -84,7 +84,7 @@ export function createInitialPagination(): ContentPagination {
  * 后端在对话元数据中可选写入 contentType / 媒体 URL / 尺寸等字段。
  * 若后端未返回,所有字段保持 undefined,ProfileScreen 走 text tab fallback。
  */
-export interface ConversationMetadataShape {
+interface ConversationMetadataShape {
   contentType?: 'text' | 'image' | 'video' | 'audio'
   /** 图片缩略图 URL(也作为单图 imageList 兜底) */
   thumbnailUrl?: string

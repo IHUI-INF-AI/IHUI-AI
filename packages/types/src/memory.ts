@@ -15,7 +15,7 @@
  */
 
 /** 记忆层枚举 */
-export type MemoryLayer = 'working' | 'episodic' | 'semantic' | 'procedural'
+type MemoryLayer = 'working' | 'episodic' | 'semantic' | 'procedural'
 
 /**
  * 记忆条目(通用接口,跨层共用)。
@@ -24,7 +24,7 @@ export type MemoryLayer = 'working' | 'episodic' | 'semantic' | 'procedural'
  * 用于 CLI/api/ai-service 三端 memory sync),本接口为四层记忆系统的 agent 记忆条目,
  * 故命名为 AgentMemoryEntry 以避免命名冲突(2026-07-22 立)。
  */
-export interface AgentMemoryEntry {
+interface AgentMemoryEntry {
   id: string
   layer: MemoryLayer
   userId: string

@@ -10,7 +10,7 @@ import { eduLessonTopics, lessons, type EduLessonTopic, type Lesson } from '@ihu
 // Topics（课程专题）
 // =============================================================================
 
-export interface FindTopicsOpts {
+interface FindTopicsOpts {
   page: number
   pageSize: number
   title?: string
@@ -118,7 +118,7 @@ export async function findTopicDetail(
   return { ...topic, lessons: topicLessons }
 }
 
-export interface CreateTopicInput {
+interface CreateTopicInput {
   title: string
   coverImage?: string | null
   description?: string | null
@@ -146,7 +146,7 @@ export async function createTopic(data: CreateTopicInput): Promise<EduLessonTopi
   return row
 }
 
-export interface UpdateTopicInput {
+interface UpdateTopicInput {
   title?: string
   coverImage?: string | null
   description?: string | null

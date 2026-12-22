@@ -35,9 +35,9 @@ interface ServerDesktopPrefs {
   prefs?: unknown
 }
 
-export type DesktopPrefsSyncState = 'off' | 'on' | 'unknown'
+type DesktopPrefsSyncState = 'off' | 'on' | 'unknown'
 
-export interface DesktopPrefsSyncRead {
+interface DesktopPrefsSyncRead {
   state: DesktopPrefsSyncState
   prefs: DesktopPrefs | null
 }
@@ -71,7 +71,7 @@ export async function fetchRoamingPrefs(): Promise<DesktopPrefsSyncRead> {
  * 写账号侧。`enabled:false` 只关掉漫游,不动本机值;`enabled:true` 必须带整份 prefs。
  * 返回 false 表示没写成(网络/鉴权/校验),调用方必须把它显示出来而不是静默。
  */
-export async function pushRoamingPrefs(body: {
+async function pushRoamingPrefs(body: {
   enabled: boolean
   prefs?: DesktopPrefs
 }): Promise<boolean> {
@@ -86,7 +86,7 @@ export async function pushRoamingPrefs(body: {
   }
 }
 
-export interface UseDesktopPrefsSyncArgs {
+interface UseDesktopPrefsSyncArgs {
   /** 当前生效的本机偏好(null = 宿主还没给值,此时既不拉也不推)。 */
   prefs: DesktopPrefs | null
   /** 宿主可用(IPC 就绪且真在 Tauri 里)。 */
@@ -97,7 +97,7 @@ export interface UseDesktopPrefsSyncArgs {
   applyRemote: (remote: DesktopPrefs) => Promise<DesktopPrefs | null>
 }
 
-export interface UseDesktopPrefsSyncResult {
+interface UseDesktopPrefsSyncResult {
   /** `unknown` 只在读失败时出现,UI 据此把开关标成"状态未知"而不是"已关闭"。 */
   state: DesktopPrefsSyncState
   busy: boolean

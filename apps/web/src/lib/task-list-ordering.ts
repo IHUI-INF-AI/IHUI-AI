@@ -14,7 +14,7 @@
  *    本模块只管排序结构,不绑具体活动字段。
  */
 
-export type TaskRowSortKey = 'created-at' | 'updated-at'
+type TaskRowSortKey = 'created-at' | 'updated-at'
 
 export interface TaskListSortableRow {
   taskId: string
@@ -22,7 +22,7 @@ export interface TaskListSortableRow {
   updatedAt: number
 }
 
-export interface TaskRowSortContext<T> {
+interface TaskRowSortContext<T> {
   /** 用户时间偏好:created-at / updated-at(只作用于非运行层) */
   sortKey: TaskRowSortKey
   /** 运行层成员判定:回合在跑或挂后台工作的任务都应返回 true */

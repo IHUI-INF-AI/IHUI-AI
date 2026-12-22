@@ -29,7 +29,7 @@ export interface SysUser {
   [key: string]: unknown
 }
 
-export interface SysRole {
+interface SysRole {
   id: string
   name: string
   displayName: string
@@ -167,18 +167,18 @@ export interface SysOperlog {
   [key: string]: unknown
 }
 
-export interface MenuTreeSelect {
+interface MenuTreeSelect {
   menus: SysMenu[]
   checkedKeys?: string[]
   roleId?: string
 }
 
-export interface DeptTreeSelect {
+interface DeptTreeSelect {
   depts: SysDept[]
   checkedKeys?: number[]
 }
 
-export interface AuthRoleResult {
+interface AuthRoleResult {
   user: SysUser
   roles: SysRole[]
   roleIds: string[]
@@ -186,7 +186,7 @@ export interface AuthRoleResult {
 
 // ===================== user 模块 =====================
 
-export interface SysUserListQuery extends PageQuery {
+interface SysUserListQuery extends PageQuery {
   search?: string
   username?: string
   phone?: string
@@ -300,7 +300,7 @@ export async function deptTreeSelect(): Promise<ApiResult<SysDept[]>> {
 
 // ===================== role 模块 =====================
 
-export interface SysRoleListQuery extends PageQuery {
+interface SysRoleListQuery extends PageQuery {
   search?: string
   name?: string
   displayName?: string
@@ -371,7 +371,7 @@ export async function delRole(
   })
 }
 
-export interface RoleAuthUserQuery extends PageQuery {
+interface RoleAuthUserQuery extends PageQuery {
   roleId?: string | number
   userName?: string
   phonenumber?: string
@@ -425,7 +425,7 @@ export async function roleDeptTreeSelect(
 
 // ===================== menu 模块 =====================
 
-export interface SysMenuListQuery {
+interface SysMenuListQuery {
   menuName?: string
   visible?: string
   status?: string
@@ -473,7 +473,7 @@ export async function delMenu(menuId: string): Promise<ApiResult<SysMenu>> {
 
 // ===================== dept 模块 =====================
 
-export interface SysDeptListQuery {
+interface SysDeptListQuery {
   deptName?: string
   status?: string
 }
@@ -518,7 +518,7 @@ export async function delDept(deptId: string | number): Promise<ApiResult<{ succ
 
 // ===================== config 模块 =====================
 
-export interface SysConfigListQuery extends PageQuery {
+interface SysConfigListQuery extends PageQuery {
   configName?: string
   configKey?: string
   configType?: string
@@ -576,7 +576,7 @@ export async function refreshConfigCache(): Promise<ApiResult<{ success: boolean
 
 // ===================== post 模块 =====================
 
-export interface SysPostListQuery extends PageQuery {
+interface SysPostListQuery extends PageQuery {
   postCode?: string
   postName?: string
   status?: string
@@ -614,7 +614,7 @@ export async function delPost(postIds: string | number): Promise<ApiResult<{ del
 
 // ===================== notice 模块 =====================
 
-export interface SysNoticeListQuery extends PageQuery {
+interface SysNoticeListQuery extends PageQuery {
   noticeTitle?: string
   noticeType?: string
   createBy?: string
@@ -654,7 +654,7 @@ export async function delNotice(
 
 // ===================== dict type 模块 =====================
 
-export interface SysDictTypeListQuery extends PageQuery {
+interface SysDictTypeListQuery extends PageQuery {
   dictName?: string
   dictType?: string
   status?: string
@@ -708,7 +708,7 @@ export async function optionselectDictType(): Promise<ApiResult<{ list: SysDictT
 
 // ===================== dict data 模块 =====================
 
-export interface SysDictDataListQuery extends PageQuery {
+interface SysDictDataListQuery extends PageQuery {
   dictType?: string
   dictLabel?: string
   status?: string
@@ -760,7 +760,7 @@ export async function delDictData(
 
 // ===================== logininfor 模块 =====================
 
-export interface SysLogininforListQuery extends PageQuery {
+interface SysLogininforListQuery extends PageQuery {
   loginName?: string
   ipaddr?: string
   status?: string
@@ -795,7 +795,7 @@ export async function cleanLogininfor(): Promise<ApiResult<{ success: boolean }>
 
 // ===================== operlog 模块 =====================
 
-export interface SysOperlogListQuery extends PageQuery {
+interface SysOperlogListQuery extends PageQuery {
   title?: string
   businessType?: number
   operName?: string
@@ -820,18 +820,18 @@ export async function cleanOperlog(): Promise<ApiResult<{ success: boolean }>> {
 
 // ===================== circles/posts 模块（圈子动态管理） =====================
 
-export interface SysCirclePostAuthor {
+interface SysCirclePostAuthor {
   id: string
   nickname: string
   avatar: string | null
 }
 
-export interface SysCirclePostCircle {
+interface SysCirclePostCircle {
   id: string
   name: string
 }
 
-export interface SysCirclePost {
+interface SysCirclePost {
   id: string
   content: string
   images: string[]
@@ -845,13 +845,13 @@ export interface SysCirclePost {
   createdAt: string
 }
 
-export interface SysCirclePostListQuery extends PageQuery {
+interface SysCirclePostListQuery extends PageQuery {
   keyword?: string
   status?: 'published' | 'deleted'
   circleId?: string
 }
 
-export type SysCirclePostListResponse = PageData<SysCirclePost>
+type SysCirclePostListResponse = PageData<SysCirclePost>
 
 export async function listCirclePosts(
   params: SysCirclePostListQuery = {},

@@ -12,10 +12,10 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
  */
 import { apiOrThrow } from '@/lib/api'
 
-export type SpecEventAction = 'publish' | 'rollback' | 'reconcile'
-export type SpecEventSource = 'manual' | 'ai-generate' | 'ai-revise' | 'rollback'
+type SpecEventAction = 'publish' | 'rollback' | 'reconcile'
+type SpecEventSource = 'manual' | 'ai-generate' | 'ai-revise' | 'rollback'
 
-export interface SpecEventEntry {
+interface SpecEventEntry {
   version: number
   at: string
   action: SpecEventAction
@@ -68,7 +68,7 @@ export interface SpecEventAudit {
   integrity: SpecEventIntegrity
 }
 
-export interface SpecEventInput {
+interface SpecEventInput {
   specId: string
   action: Exclude<SpecEventAction, 'reconcile'>
   source: SpecEventSource
@@ -110,13 +110,13 @@ export async function listSpecEvents(specId: string): Promise<SpecEventEntry[]> 
   return (await getSpecEventAudit(specId)).list
 }
 
-export interface SpecEventsExportPage {
+interface SpecEventsExportPage {
   specId: string
   total: number
   events: SpecEventEntry[]
 }
 
-export interface SpecEventsExport {
+interface SpecEventsExport {
   exportedAt: string
   totalEvents: number
   pages: SpecEventsExportPage[]
@@ -126,7 +126,7 @@ export async function exportAllSpecEvents(): Promise<SpecEventsExport> {
   return apiOrThrow<SpecEventsExport>('/api/gen-ui/spec-events/export')
 }
 
-export interface SpecEventExportVerifyResult {
+interface SpecEventExportVerifyResult {
   valid: boolean
   reason?: string
   computedHash?: string

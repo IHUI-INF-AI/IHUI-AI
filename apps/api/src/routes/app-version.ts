@@ -129,7 +129,7 @@ const idParamSchema = z.object({ id: z.uuid({ error: '无效的 ID' }) })
  * store 缺省 ⇒ `store is null`,即加列前的那一格 ⇒ 现有发布腿(不带 store)行为逐字不变。
  * 读侧(/latest、/check-update)不带 store 时**不加任何 store 谓词**,同样与加列前同形。
  */
-export function storeScopeCondition(store: string | undefined) {
+function storeScopeCondition(store: string | undefined) {
   return store === undefined ? isNull(appVersions.store) : eq(appVersions.store, store)
 }
 
@@ -155,13 +155,13 @@ export function storeScopeCondition(store: string | undefined) {
 const MIN_VERSION_RE = /^\d+\.\d+\.\d+$/
 
 /** 环境变量名与配置文件默认候选路径（IHUI_CLI_MIN_VERSION_FILE 可覆盖，见 candidateConfigPaths）。 */
-export const CLI_MIN_VERSION_ENV = 'IHUI_CLI_MIN_VERSION'
-export const CLI_MIN_VERSION_FILE_ENV = 'IHUI_CLI_MIN_VERSION_FILE'
-export const CLI_MIN_VERSION_RELATIVE_PATH = join('config', 'cli-min-version.json')
+const CLI_MIN_VERSION_ENV = 'IHUI_CLI_MIN_VERSION'
+const CLI_MIN_VERSION_FILE_ENV = 'IHUI_CLI_MIN_VERSION_FILE'
+const CLI_MIN_VERSION_RELATIVE_PATH = join('config', 'cli-min-version.json')
 
-export type CliMinVersionSource = 'env' | 'file' | 'none'
+type CliMinVersionSource = 'env' | 'file' | 'none'
 
-export interface CliMinVersionDecision {
+interface CliMinVersionDecision {
   /** null = 服务端没有要求 ⇒ CLI 一律放行。 */
   minimumVersion: string | null
   source: CliMinVersionSource
@@ -265,7 +265,7 @@ export function decideCliMinVersion(input: CliMinVersionInputs): CliMinVersionDe
  * 配置文件候选路径：显式 env 覆盖 > cwd 相对 > cwd 上两级相对（仓库根）。
  * 两候选的写法照抄 `feature-center.ts` 的 DOCS_DIR（同一 cwd 假设在 dev/nssm/容器下不同）。
  */
-export function candidateConfigPaths(cwd: string = process.cwd()): string[] {
+function candidateConfigPaths(cwd: string = process.cwd()): string[] {
   const override = process.env[CLI_MIN_VERSION_FILE_ENV]?.trim()
   if (override) return [override]
   return [

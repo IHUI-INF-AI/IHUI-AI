@@ -22,14 +22,14 @@ import { wechatHubManager } from './manager.js'
 import { readWechatMasterSettings } from './master-channel.js'
 import { isMasterReportEnabled } from './master-reporting.js'
 
-export interface WechatMasterTarget {
+interface WechatMasterTarget {
   accountId: string
   /** 平台会话 ID（即 wechat_hub_accounts.metadata.master.notifyChatId） */
   chatId: string
 }
 
 /** 列出该用户当前可收总管微信消息的会话（账号开启接管 + 有收件会话 + 未静音）。 */
-export async function listWechatMasterTargets(userId: string): Promise<WechatMasterTarget[]> {
+async function listWechatMasterTargets(userId: string): Promise<WechatMasterTarget[]> {
   const rows = await dbRead
     .select({ id: wechatHubAccounts.id, metadata: wechatHubAccounts.metadata })
     .from(wechatHubAccounts)
@@ -46,7 +46,7 @@ export async function listWechatMasterTargets(userId: string): Promise<WechatMas
   return targets
 }
 
-export interface WechatMasterPushResult {
+interface WechatMasterPushResult {
   attempted: number
   sent: number
   /** 命中用户的汇报设置关闭或免打扰，本次主动推送被有意跳过 */
@@ -54,14 +54,14 @@ export interface WechatMasterPushResult {
 }
 
 /** 任意站内通知的最小形态（notifications 表行满足）。 */
-export interface WechatMasterNotificationInput {
+interface WechatMasterNotificationInput {
   userId: string
   title?: string | null
   content?: string | null
 }
 
 /** 微信单条消息上限 4000 字；超长时保留开头并明确告知去站内看全文，避免正文被无声截断。 */
-export const WECHAT_MASTER_TEXT_LIMIT = 4000
+const WECHAT_MASTER_TEXT_LIMIT = 4000
 const WECHAT_MASTER_TRUNCATED_SUFFIX = '\n\n…（内容较长，已截断；完整内容请到站内查看）'
 
 export function clipWechatMasterText(text: string): string {
@@ -93,7 +93,7 @@ export function wechatMasterNotificationText(
 }
 
 /** 把一段文本推到该用户绑定的总管微信会话。失败只记日志、不抛：通知不能拖垮业务。 */
-export async function pushWechatMasterText(
+async function pushWechatMasterText(
   userId: string,
   text: string,
   category: WechatMasterReportCategory = 'siteNotice',

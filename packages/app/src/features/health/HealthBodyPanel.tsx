@@ -25,7 +25,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { HealthBody3D } from './HealthBody3D'
 import type { HealthStyles } from './health-styles'
 
-export interface HealthBodyPanelProps {
+interface HealthBodyPanelProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   colorScheme?: 'light' | 'dark'

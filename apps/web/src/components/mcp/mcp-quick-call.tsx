@@ -74,7 +74,7 @@ function schemaToFormParams(tool: McpTool): McpToolParameter[] {
   }))
 }
 
-export interface McpQuickCallProps {
+interface McpQuickCallProps {
   serverId?: string
 }
 

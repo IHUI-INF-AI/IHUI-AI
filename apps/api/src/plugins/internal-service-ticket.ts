@@ -144,7 +144,7 @@ type TicketSignalFailureReason =
   | 'too_long_lived'
 
 /** 验票结论。失败原因只给内部日志用,对客户端一律同一个 401 形状 (见调用方)。 */
-export type TicketVerifyResult =
+type TicketVerifyResult =
   | {
       ok: true
       /** 两条验票路径的判别位:true = 已登记并消费 jti(鉴权路径)。 */
@@ -161,7 +161,7 @@ export type TicketVerifyResult =
  * 非消耗式验签结论(`verifyInternalServiceTicketSignature` 的返回)。
  * `consumed: false` 是刻意保留的判别位:调用方不得把它当成授权结论。
  */
-export type TicketSignatureResult =
+type TicketSignatureResult =
   | {
       ok: true
       consumed: false
@@ -176,7 +176,7 @@ export type TicketSignatureResult =
  * 单次使用登记表。生产实现是 Redis (两侧共享的那台),测试注入内存替身。
  * **一律禁止测试连生产 Redis(8811)** —— 见 AGENTS §5 测试隔离铁律,所以它是注入点而不是模块内单例。
  */
-export interface ReplayStore {
+interface ReplayStore {
   /** `'consumed'` = 这次是第一次见到该 jti;`'replayed'` = 见过。抛错 = 共享状态不可用。 */
   consume(jti: string, ttlSeconds: number): Promise<'consumed' | 'replayed'>
 }

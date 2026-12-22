@@ -28,13 +28,13 @@ import type { GestureResponderEvent } from './index'
 
 type PressHandler = ((e: GestureResponderEvent) => void) | undefined
 
-export interface PressHandlers {
+interface PressHandlers {
   onTouchStart: (e: GestureResponderEvent) => void
   onTouchEnd: (e: GestureResponderEvent) => void
   onTouchCancel: (e: GestureResponderEvent) => void
 }
 
-export interface PressHandlerDeps {
+interface PressHandlerDeps {
   /** 必须由调用方用 useRef 持有:跨渲染存活的"按下中"标记 */
   down: { current: boolean }
   disabled?: boolean

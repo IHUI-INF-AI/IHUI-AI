@@ -15,7 +15,7 @@ import { runResumableSSEStream } from '@ihui/api-client'
 import type { MasterReply } from './master-chat-panel-types'
 import { masterErrorText } from './master-error-text'
 
-export interface MasterStreamHandlers {
+interface MasterStreamHandlers {
   onToken: (text: string) => void
   /** stage 事件：stage 名 + 工具名清单（调用方决定怎么翻译成人话）。 */
   onStage: (stage: string, tools: string[]) => void
@@ -29,7 +29,7 @@ export interface MasterStreamHandlers {
  * runResumableSSEStream 之后，回调里抛错会被 runner 当成「本次尝试失败」触发重连 ——
  * 而 error 事件是**业务结论**，重连没有意义。所以解析层不允许抛。
  */
-export function parseMasterFrame(
+function parseMasterFrame(
   frame: string,
   handlers: MasterStreamHandlers,
   onProtocolError: (message: string) => void,

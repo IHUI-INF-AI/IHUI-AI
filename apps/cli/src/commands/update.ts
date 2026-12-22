@@ -14,7 +14,7 @@ import {
 } from '../update-installer.js'
 import { RestartCoordinator, type RestartAttemptResult, type RestartDeps } from '../daemon/graceful-restart.js'
 
-export interface ApplyUpdateDeps {
+interface ApplyUpdateDeps {
   install?: (plan: NpmInstallPlan) => Promise<NpmInstallResult>
   coordinator?: RestartCoordinator
   restartDeps?: RestartDeps
@@ -23,7 +23,7 @@ export interface ApplyUpdateDeps {
   beforeExit?: (outcome: Pick<ApplyUpdateOutcome, 'install' | 'handoff'>) => void
 }
 
-export interface ApplyUpdateOutcome {
+interface ApplyUpdateOutcome {
   install: NpmInstallResult
   handoff: UpdateHandoffPlan
   restart: RestartAttemptResult | null

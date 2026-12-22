@@ -14,7 +14,7 @@
 import type { FastifyRequest } from 'fastify'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 
-export type NewsStatusProxyResult =
+type NewsStatusProxyResult =
   { ok: true; status: number; payload: unknown } | { ok: false; status: number; message: string }
 
 // R62:首页杂志板块每次登录加载都会拉这条统计;此前无超时、无缓存,ai-service

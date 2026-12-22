@@ -82,7 +82,7 @@ export const OUTBOUND_CIRCUIT_OPEN_MS = 60_000
 export const INBOUND_DEDUP_TTL_MS = 120_000
 
 /** 去重键前缀(Redis 命名空间;内存兜底档也用它当键前缀,保证两档同形)。 */
-export const INBOUND_DEDUP_KEY_PREFIX = 'im:inbound:dedup'
+const INBOUND_DEDUP_KEY_PREFIX = 'im:inbound:dedup'
 
 // ------ G-815416 ①:可分辨的投递结论 ------
 
@@ -91,7 +91,7 @@ export const INBOUND_DEDUP_KEY_PREFIX = 'im:inbound:dedup'
  * 「2xx 但业务码非 0」「2xx 且 code=0 但没回 message_id」在上报里全被压成 false,
  * 而其中最后两型的处置动作完全不同(前者该改内容,后者该查平台回执字段)。
  */
-export type ImDeliveryStatus =
+type ImDeliveryStatus =
   | 'delivered'
   | 'partial'
   | 'business-rejected'
@@ -115,7 +115,7 @@ export interface ImDeliveryOutcome {
 }
 
 /** HTTP 状态码 ⇒ 是否值得重试。429/408/5xx 是暂时性;其余 4xx 是永久拒绝。 */
-export function isRetryableHttpStatus(status: number): boolean {
+function isRetryableHttpStatus(status: number): boolean {
   if (status === 408 || status === 425 || status === 429) return true
   return status >= 500
 }
@@ -268,7 +268,7 @@ export function computeBackoffDelayMs(
   return Math.min(raw, capMs)
 }
 
-export type CircuitDecision =
+type CircuitDecision =
   { allowed: true; halfOpen: boolean } | { allowed: false; retryAfterMs: number }
 
 interface CircuitEntry {
@@ -352,7 +352,7 @@ export class OutboundCircuitBreaker {
 /** 进程级单例(与旧 `doFetch` 同为"每次请求即发"的形态,不引入新的持久状态)。 */
 export const imOutboundCircuitBreaker = new OutboundCircuitBreaker()
 
-export function circuitOpenOutcome(retryAfterMs: number): ImDeliveryOutcome {
+function circuitOpenOutcome(retryAfterMs: number): ImDeliveryOutcome {
   return {
     ok: false,
     status: 'circuit-open',
@@ -364,15 +364,15 @@ export function circuitOpenOutcome(retryAfterMs: number): ImDeliveryOutcome {
 
 // ------ G-815417:长文本分段(边界优先 + 有标记硬切 + 折叠计数)------
 
-export type SegmentSeam = 'newline' | 'space' | 'hard-cut'
+type SegmentSeam = 'newline' | 'space' | 'hard-cut'
 
-export interface PlannedSegment {
+interface PlannedSegment {
   text: string
   /** 这一段与**上一段**之间的接缝类型;首段为 null。 */
   seam: SegmentSeam | null
 }
 
-export interface TextSegmentPlan {
+interface TextSegmentPlan {
   segments: PlannedSegment[]
   /** 无边界可用而被迫硬切的次数(>0 时每一处都有 OUTBOUND_HARD_CUT_MARK 标记)。 */
   hardCutCount: number
@@ -431,7 +431,7 @@ export function planTextSegments(
   return { segments, hardCutCount }
 }
 
-export interface RenderedOutbound {
+interface RenderedOutbound {
   /** 实际要逐段发出的文本(已补硬切标记;折叠时最后一段带剩余段数告知)。 */
   messages: string[]
   /** 折叠掉的段数(未投递的尾部段数;>0 时最后一条消息已写明)。 */
@@ -473,7 +473,7 @@ export function renderOutboundSegments(
 
 // ------ G-815415:入站去重键 + 存储(claim / release)------
 
-export interface InboundDedupInput {
+interface InboundDedupInput {
   platform: string
   /** 归属用户(由服务端验签结果算出,不得取请求体自报值 —— 见 G-815418)。 */
   userId: string
@@ -484,7 +484,7 @@ export interface InboundDedupInput {
 }
 
 /** 稳定哈希(sha256 十六进制前 16 位足够区分同会话内的两条同文消息)。 */
-export function hashInboundText(text: string | undefined): string {
+function hashInboundText(text: string | undefined): string {
   return createHash('sha256')
     .update(text ?? '')
     .digest('hex')
@@ -516,7 +516,7 @@ export function buildInboundDedupKey(input: InboundDedupInput): string {
   return `${INBOUND_DEDUP_KEY_PREFIX}::${input.platform}::${input.userId}::${scope}::msg:${deriveInboundMessageId(input)}`
 }
 
-export type DedupClaim = 'claimed' | 'duplicate' | 'unknown'
+type DedupClaim = 'claimed' | 'duplicate' | 'unknown'
 
 /**
  * 去重存储出口。两条实现:
@@ -555,7 +555,7 @@ export function createRedisDedupStore(redis: DedupRedisLike): InboundDedupStore 
   }
 }
 
-export interface MemoryDedupStore extends InboundDedupStore {
+interface MemoryDedupStore extends InboundDedupStore {
   /** 当前未被回收的标记数(容量测试用)。 */
   size(): number
 }
@@ -598,14 +598,14 @@ export function createMemoryDedupStore(
   }
 }
 
-export interface InboundIntakeSteps {
+interface InboundIntakeSteps {
   /** 落库(失败 ⇒ 本次 intake 没成立)。 */
   persist: () => Promise<void>
   /** 交给下游消费队列(ai-service im_bridge)。 */
   handoff: () => Promise<{ queued: boolean; reason?: string }>
 }
 
-export interface InboundIntakeResult {
+interface InboundIntakeResult {
   disposition: 'accepted' | 'duplicate' | 'failed-released'
   /** 去重判不出(Redis 命令失败):放行但必须上报,不得当成"重复"吞掉。 */
   dedupUndetermined: boolean
@@ -651,7 +651,7 @@ export async function runInboundIntake(
 
 // ------ G-815417 ② + G-815416 ③:出站编排(有界重试 + 退避 + 熔断 + 分段)的唯一执行处 ------
 
-export interface OutboundPlan<T> {
+interface OutboundPlan<T> {
   /** 逐份要发出的对象(短消息/非文本消息只有一份,与改造前逐字节同形)。 */
   items: T[]
   /** 分段渲染结果;未发生分段时为 null。 */
@@ -687,12 +687,12 @@ export function planOutboundMessages<T extends ImOutboundMessageLike>(
 }
 
 /** 路由侧需要的最小消息形状(不绑 `@ihui/types`,便于构造面用例直接喂)。 */
-export interface ImOutboundMessageLike {
+interface ImOutboundMessageLike {
   messageType: string
   text?: string
 }
 
-export interface DeliverWithPolicyDeps<T> {
+interface DeliverWithPolicyDeps<T> {
   /** 发**一份**并返回结论(传输细节在调用方;这里重写的 `attempts` 是"第几次")。 */
   sendItem: (item: T) => Promise<ImDeliveryOutcome>
   circuit: OutboundCircuitBreaker
@@ -701,7 +701,7 @@ export interface DeliverWithPolicyDeps<T> {
   sleep?: (ms: number) => Promise<void>
 }
 
-export interface DeliveryReport {
+interface DeliveryReport {
   outcome: ImDeliveryOutcome
   /** 逐段结论(熔断时每一份都同形;折叠时被折叠的那份根本不在数组里,由 omittedSegmentCount 说明)。 */
   perSegment: ImDeliveryOutcome[]

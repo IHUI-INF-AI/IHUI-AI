@@ -23,7 +23,7 @@
 
 import { clampLine } from './stream-monitor.js'
 
-export interface DeltaSource {
+interface DeltaSource {
   id: string
   status: string
   totalStdoutChars: number

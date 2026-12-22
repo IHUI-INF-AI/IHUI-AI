@@ -17,15 +17,15 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 
 export const NATIVE_HOST_NAME = 'ai.ihui.bridge';
 
-export type NativeHostOp = 'ping' | 'capabilities' | 'shutdown';
+type NativeHostOp = 'ping' | 'capabilities' | 'shutdown';
 
-export interface NativeHostRequest {
+interface NativeHostRequest {
   readonly op: NativeHostOp;
   readonly payload?: unknown;
   readonly timeoutMs?: number;
 }
 
-export interface NativeHostReply<T = unknown> {
+interface NativeHostReply<T = unknown> {
   readonly ok: boolean;
   readonly op: string;
   readonly data?: T;
@@ -41,7 +41,7 @@ export interface NativePortLike {
   disconnect?(): void;
 }
 
-export interface NativeHostClientDeps {
+interface NativeHostClientDeps {
   readonly connect: (name: string) => NativePortLike;
   readonly now?: () => number;
   readonly setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;

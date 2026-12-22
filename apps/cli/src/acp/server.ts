@@ -123,7 +123,7 @@ interface CheckpointSummary {
 }
 
 /** 审批选项入参(kind 收敛为 ACP PermissionOptionKind 子集) */
-export interface PermissionOptionInput {
+interface PermissionOptionInput {
   optionId: string;
   name: string;
   kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
@@ -293,7 +293,7 @@ async function emitCancelledToolCallFrames(
 export const ACP_TOOL_DELTA_PREVIEW_MARKER = '[D113 流中预览 · 非终态结果]';
 
 /** 一帧要落到 ACP 卡上的预览(已按卡 id 重划、已读"当前累积值") */
-export interface AcpToolDeltaPreviewPlan {
+interface AcpToolDeltaPreviewPlan {
   /** 按 seq 收敛追加后的累计预览文本(本帧即当前全量) */
   text: string;
   /** 帧序(来自 ToolDeltaEvent,原样带上以便追溯) */
@@ -395,7 +395,7 @@ export async function emitAcpToolDeltaPreview(
  */
 
 /** 一个可回收的迟到句柄(close 抛错 = dispose 失败) */
-export interface LateInitHandle {
+interface LateInitHandle {
   name: string;
   close: () => unknown | Promise<unknown>;
 }
@@ -443,7 +443,7 @@ export async function disposeLateInitHandles(
   await disposeLateHandles(label, handles);
 }
 
-export type InitRaceOutcome<T> = { kind: 'ready'; value: T } | { kind: 'aborted' };
+type InitRaceOutcome<T> = { kind: 'ready'; value: T } | { kind: 'aborted' };
 
 /**
  * abort 胜出路径的迟到回收接线:init 在后台继续,resolve 后句柄走 disposeLate。

@@ -35,7 +35,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 const PAGE_SIZE = 10
 
-export interface BannerItem {
+interface BannerItem {
   id: string
   title: string
   position?: string | null
@@ -46,7 +46,7 @@ export interface BannerItem {
   createdAt?: string
 }
 
-export interface BannerForm {
+interface BannerForm {
   title: string
   position?: string
   imageUrl: string
@@ -61,7 +61,7 @@ export interface BannerExportColumn {
   formatter?: (value: unknown) => string
 }
 
-export interface BannerCopy {
+interface BannerCopy {
   title: string
   exportLabel: string
   addLabel: string
@@ -103,7 +103,7 @@ export interface BannerCopy {
   deleteSuccess: string
 }
 
-export interface BannerAdminPageProps {
+interface BannerAdminPageProps {
   /** 查询缓存分区，通常与业务名一致 */
   queryKey: string
   apiBase: string

@@ -30,7 +30,7 @@ import { useChatStore } from '@/stores/chat'
  *   卡片无边框、单一圆角与间距令牌；悬停用黑底反白，不使用彩色渐变与发光
  */
 
-export const HOME_ATLAS_SECTION_ID = 'home-capability-atlas'
+const HOME_ATLAS_SECTION_ID = 'home-capability-atlas'
 
 const ALL = 'all'
 

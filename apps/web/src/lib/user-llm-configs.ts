@@ -36,12 +36,12 @@ import type {
 export type { PlatformTemplate, UserLlmConfig, UpstreamModel, TestResult, FetchModelsResult }
 export type ApiFormat = PlatformTemplate['apiFormat']
 
-export interface FetchConfigsResult {
+interface FetchConfigsResult {
   list: UserLlmConfig[]
   total: number
 }
 
-export interface FetchTemplatesResult {
+interface FetchTemplatesResult {
   templates: PlatformTemplate[]
 }
 

@@ -49,7 +49,7 @@ export interface DrawerChatItem {
   date: string
 }
 
-export interface DrawerDateGroup {
+interface DrawerDateGroup {
   date: string
   chats: DrawerChatItem[]
 }
@@ -71,7 +71,7 @@ export interface DrawerUserInfo {
   nickname?: string
 }
 
-export interface DrawerComponentProps {
+interface DrawerComponentProps {
   visible: boolean
   onClose?: () => void
   /** 底部弹层高度(side='bottom' 时生效) */

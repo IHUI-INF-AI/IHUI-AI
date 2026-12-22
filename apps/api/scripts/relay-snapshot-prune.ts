@@ -23,7 +23,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { defaultSwitchPaths, listSwitchTargets, type SwitchTarget } from './relay-account-switch.js'
 
-export interface PrunePlan {
+interface PrunePlan {
   /** 该账号保留的那份(组内最新) */
   keep: SwitchTarget
   /** 被清理(移入 .pruned/)的更旧同账号快照 */

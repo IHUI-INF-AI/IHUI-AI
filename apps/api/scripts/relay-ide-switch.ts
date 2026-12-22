@@ -268,7 +268,7 @@ export function captureCurrent(
   }
 }
 
-export interface IdeSwitchPlan {
+interface IdeSwitchPlan {
   ide: IdeId
   targetName: string
   targetDir: string
@@ -316,7 +316,7 @@ export function planIdeSwitch(
   }
 }
 
-export interface IdeSwitchApplyResult {
+interface IdeSwitchApplyResult {
   ok: boolean
   preSwitchBackupDir?: string
   newSha12s?: Record<string, string>

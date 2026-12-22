@@ -23,7 +23,7 @@ export type ToolChoice =
   | 'required'
   | { type: 'function'; function: { name: string } }
 
-export interface ProviderToolSchemaLike {
+interface ProviderToolSchemaLike {
   type: 'function'
   function: {
     name: string

@@ -30,7 +30,7 @@ export const PANE_LIMITS = {
 
 export type PaneSide = keyof typeof PANE_LIMITS
 
-export interface PaneWidths {
+interface PaneWidths {
   left: number
   right: number
 }

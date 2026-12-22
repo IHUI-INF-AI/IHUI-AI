@@ -55,7 +55,7 @@ export function forceExitCodeForSignal(signal: string): number | null {
   return n === undefined ? null : SIGNAL_EXIT_OFFSET + n
 }
 
-export interface ShutdownSignalDeps {
+interface ShutdownSignalDeps {
   /** 有序停机(与 index.ts 的 shutdown 同一入口;由首信号触发一次)。 */
   shutdown: (signal: string) => void | Promise<void>
   /** 注入退出动作:生产面 process.exit,测试面 spy。 */

@@ -15,7 +15,7 @@ export interface PriceOption {
   discount?: string
 }
 
-export interface VipPriceSelectorProps {
+interface VipPriceSelectorProps {
   options?: PriceOption[]
   selectedId?: string
   onSelect?: (option: PriceOption) => void

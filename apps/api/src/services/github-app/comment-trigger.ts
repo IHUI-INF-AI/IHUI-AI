@@ -27,14 +27,14 @@ import {
  * 机器人 GitHub 登录名(**显式列举**,不做前缀/模糊匹配)。
  * GitHub 用户名只允许 ASCII,`@智汇AI` 这种中文提及会走 MENTION_LOGINS 的展示名分支。
  */
-export const BOT_USERNAMES = ['zhihui-ai', 'ihui-ai-bot', 'ihui-ai', 'ihui'] as const
+const BOT_USERNAMES = ['zhihui-ai', 'ihui-ai-bot', 'ihui-ai', 'ihui'] as const
 /** 评论正文里允许出现的中文/展示形态提及名 */
-export const BOT_DISPLAY_MENTIONS = ['智汇AI', '智汇ai', 'IHUI AI', 'IHUI-AI'] as const
+const BOT_DISPLAY_MENTIONS = ['智汇AI', '智汇ai', 'IHUI AI', 'IHUI-AI'] as const
 
 /** 机器人自己发的评论里带的署名(防自触发死循环) */
-export const BOT_COMMENT_SIGNATURE = '> 由 IHUI AI(智汇AI)GitHub App 自动生成'
+const BOT_COMMENT_SIGNATURE = '> 由 IHUI AI(智汇AI)GitHub App 自动生成'
 
-export interface BotMention {
+interface BotMention {
   /** 命中的提及原文,如 `@ihui-ai-bot` */
   matched: string
   /** 提及所在行剩余的指令文本(已 trim) */
@@ -45,7 +45,7 @@ const FENCE_BLOCK_PATTERN = /```[\s\S]*?```/g
 const INLINE_CODE_PATTERN = /`[^`\n]*`/g
 
 /** 剥掉代码块与行内代码:代码里的 `@ihui` 是示例,不构成呼叫 */
-export function stripCodeSegments(body: string): string {
+function stripCodeSegments(body: string): string {
   return body.replace(FENCE_BLOCK_PATTERN, '').replace(INLINE_CODE_PATTERN, '')
 }
 
@@ -60,7 +60,7 @@ function mentionPattern(): RegExp {
  * 提取机器人提及。
  * 命中多个时取**第一个**(同一条评论只处理一次,避免重复回帖)。
  */
-export function extractMention(body: string): BotMention | null {
+function extractMention(body: string): BotMention | null {
   if (typeof body !== 'string' || !body.trim()) return null
   const cleaned = stripCodeSegments(body)
   const matched = mentionPattern().exec(cleaned)
@@ -75,7 +75,7 @@ export function extractMention(body: string): BotMention | null {
 }
 
 /** 归一化后的请求类型(白名单;识别不出的一律按 chat 处理,不执行任何指令) */
-export type CommentRequestKind = 'review' | 'explain' | 'risk' | 'chat'
+type CommentRequestKind = 'review' | 'explain' | 'risk' | 'chat'
 
 const REVIEW_WORDS = ['review', '评审', '审一下', '看看这个 pr', 'code review']
 const EXPLAIN_WORDS = ['解释', '说明', '讲一下', 'explain', '做了什么']
@@ -86,7 +86,7 @@ function containsAny(haystack: string, needles: readonly string[]): boolean {
 }
 
 /** 把自然语言指令归成有限类别 */
-export function classifyRequest(instruction: string): CommentRequestKind {
+function classifyRequest(instruction: string): CommentRequestKind {
   const text = instruction.toLowerCase()
   if (!text) return 'review'
   if (containsAny(text, RISK_WORDS)) return 'risk'
@@ -95,10 +95,10 @@ export function classifyRequest(instruction: string): CommentRequestKind {
   return 'chat'
 }
 
-export type TriggerRejection =
+type TriggerRejection =
   'not_created_action' | 'not_discussion_on_pr' | 'author_is_bot' | 'self_mention' | 'no_mention'
 
-export type TriggerDecision =
+type TriggerDecision =
   { handle: true; mention: BotMention } | { handle: false; reason: TriggerRejection }
 
 /**
@@ -135,7 +135,7 @@ const issueCommentsPath = (coord: PrCoordinates): string =>
 const createdCommentSchema = z.object({ id: z.number().int().optional() })
 
 /** GitHub 单条评论内容上限 65536,留余量截断 */
-export const MAX_COMMENT_BODY_CHARS = 60_000
+const MAX_COMMENT_BODY_CHARS = 60_000
 
 export async function postIssueComment(
   transport: GithubTransport,
@@ -164,13 +164,13 @@ export async function postIssueComment(
 // 派发
 // ---------------------------------------------------------------------------
 
-export const COMMENT_SYSTEM_PROMPT = [
+const COMMENT_SYSTEM_PROMPT = [
   '你是 IHUI AI(智汇AI)的代码助手,正在 GitHub PR 讨论区回复开发者的提问。',
   '只依据给出的 PR 上下文回答,不得臆造未出现的文件或行号。',
   '用中文 Markdown,结论先行、简洁可执行,不要输出 JSON。',
 ].join('\n')
 
-export function buildCommentPrompt(input: {
+function buildCommentPrompt(input: {
   requestKind: CommentRequestKind
   instruction: string
   prTitle: string
@@ -200,7 +200,7 @@ export type CommentTriggerOutcome =
   | { status: 'replied'; commentId: number | null; requestKind: CommentRequestKind }
   | { status: 'failed'; stage: 'diff' | 'model' | 'post'; message: string }
 
-export interface CommentTriggerDeps {
+interface CommentTriggerDeps {
   transport: GithubTransport
   /** null 表示模型未接线 => 明确跳过,不静默 */
   complete: TextCompletion | null

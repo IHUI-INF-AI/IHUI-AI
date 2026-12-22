@@ -27,7 +27,7 @@ export type SectionComponentType =
   | 'magazine' // 资讯 + SiteFooter(可选)
 
 /** 单个 section 的 schema 描述 */
-export interface HomeSectionSchema {
+interface HomeSectionSchema {
   /** 唯一标识(admin 排序/显隐用) */
   id: string
   /** 渲染哪个 section 组件 */
@@ -47,7 +47,7 @@ export interface HomeSchema {
 }
 
 /** 所有可用的 section 组件类型(用于 admin UI 列表 + 校验) */
-export const ALL_SECTION_COMPONENTS: readonly SectionComponentType[] = [
+const ALL_SECTION_COMPONENTS: readonly SectionComponentType[] = [
   'hero',
   'capabilityAtlas',
   'personas',
@@ -85,7 +85,7 @@ export function getEnabledSectionCount(schema: HomeSchema): number {
 }
 
 /** 校验 schema 合法性(后端返回的 schema 可能损坏,前端需防御) */
-export function validateHomeSchema(schema: unknown): schema is HomeSchema {
+function validateHomeSchema(schema: unknown): schema is HomeSchema {
   if (typeof schema !== 'object' || schema === null) return false
   const s = schema as Record<string, unknown>
   if (typeof s.version !== 'string') return false

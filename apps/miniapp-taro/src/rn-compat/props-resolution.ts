@@ -19,7 +19,7 @@
  *  · onRefresh 不是函数 ⇒ null(refresher 开了也没人接,开了只会转圈不止);
  *  · enabled:false(RN 1.x 的禁用位)⇒ enabled=false。
  */
-export interface ResolvedRefreshControl {
+interface ResolvedRefreshControl {
   refreshing: boolean
   enabled: boolean
   onRefresh?: () => void
@@ -52,7 +52,7 @@ export function resolveRefreshControl(rc: unknown): ResolvedRefreshControl | nul
  *
  * 负向边界:显式 `height`(竖向)/`width`(横向)已经是确定尺寸,不再包一层,避免改变既有盒模型。
  */
-export interface ResolvedScrollViewBox {
+interface ResolvedScrollViewBox {
   wrapperStyle: { flex: number; minHeight: number; minWidth: number } | null
   innerStyle: { width?: '100%'; height?: '100%' }
 }

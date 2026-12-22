@@ -32,7 +32,7 @@ import {
   type MagpieAdminCaller,
 } from './relay-magpie-admin-auth.js'
 
-export const MAGPIE_MODELS_NONE = '__magpie_none__'
+const MAGPIE_MODELS_NONE = '__magpie_none__'
 const PREFIX_ACCOUNTS = 'magpie:accounts:'
 const PREFIX_MCP = 'magpie:mcp:'
 const PREFIX_ACCESS = 'magpie:access:'
@@ -41,7 +41,7 @@ const TOKEN_MODELS_NONE = 'magpie:models:none'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-export function maskGatewayKey(key: string): string {
+function maskGatewayKey(key: string): string {
   if (key.length <= 14) return `${key.slice(0, 4)}***`
   return `${key.slice(0, 10)}…${key.slice(-4)}`
 }
@@ -93,7 +93,7 @@ function modelListOf(row: DeveloperApiKey): string[] | null {
   return list
 }
 
-export interface SerializedGatewayKey {
+interface SerializedGatewayKey {
   id: string
   name: string
   key: string
@@ -121,7 +121,7 @@ export interface SerializedGatewayKey {
   permissions: string[]
 }
 
-export function serializeGatewayKey(row: DeveloperApiKey): SerializedGatewayKey {
+function serializeGatewayKey(row: DeveloperApiKey): SerializedGatewayKey {
   const permissions = permissionsOf(row.permissions)
   const models = modelListOf(row)
   return {
@@ -289,7 +289,7 @@ export async function rotateMagpieGatewayKey(
   }
 }
 
-export async function updateMagpieGatewayKey(
+async function updateMagpieGatewayKey(
   caller: MagpieAdminCaller,
   idRaw: unknown,
   patch: Partial<typeof developerApiKeys.$inferInsert>,

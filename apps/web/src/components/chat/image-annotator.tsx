@@ -36,14 +36,14 @@ import { dataUrlToFile } from '@/lib/image-data-url'
 
 export { dataUrlToFile }
 
-export type AnnotationTool = 'rect' | 'arrow' | 'pen' | 'text'
+type AnnotationTool = 'rect' | 'arrow' | 'pen' | 'text'
 
 export interface AnnotationPoint {
   x: number
   y: number
 }
 
-export interface AnnotationShape {
+interface AnnotationShape {
   tool: AnnotationTool
   color: string
   lineWidth: number

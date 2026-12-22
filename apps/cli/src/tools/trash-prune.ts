@@ -264,7 +264,7 @@ export function resetTrashExpiryRun(workspacePath: string, reason: string, nowIs
   return resetExpiryRunLedger(getExpiryLedgerPath(workspacePath), reason, nowIso);
 }
 
-export type SentinelReceiptPlan = {
+type SentinelReceiptPlan = {
   disposition: 'complete' | 'unjudged' | 'refused';
   reason:
     | 'receipt-complete'

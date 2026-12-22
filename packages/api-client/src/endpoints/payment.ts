@@ -35,7 +35,7 @@ export interface PaymentOrder {
 }
 
 /** 支付宝创建参*/
-export interface AliPayCreateParams {
+interface AliPayCreateParams {
   orderNo?: string
   amount?: number
   subject?: string
@@ -45,7 +45,7 @@ export interface AliPayCreateParams {
 }
 
 /** 支付宝支付响*/
-export interface AlipayPayResponse {
+interface AlipayPayResponse {
   orderNo?: string
   status?: string
   message?: string
@@ -54,7 +54,7 @@ export interface AlipayPayResponse {
 }
 
 /** 支付宝通知参数 */
-export interface AlipayNotifyParams {
+interface AlipayNotifyParams {
   outTradeNo: string
   tradeNo: string
   tradeStatus: string
@@ -63,7 +63,7 @@ export interface AlipayNotifyParams {
 }
 
 /** 退款申请请*/
-export interface RefundRequest {
+interface RefundRequest {
   orderNo: string
   reason: string
   amount?: number
@@ -97,7 +97,7 @@ export interface RefundRecord {
 }
 
 /** 退款申请响*/
-export interface RefundResponse {
+interface RefundResponse {
   refundNo: string
   orderNo: string
   amount: number
@@ -106,14 +106,14 @@ export interface RefundResponse {
 }
 
 /** 退款审核请*/
-export interface RefundAuditRequest {
+interface RefundAuditRequest {
   refundNo: string
   action: 'approve' | 'reject'
   comment?: string
 }
 
 /** 充值订*/
-export interface TopUpOrder {
+interface TopUpOrder {
   orderId: string
   amount: number
   paymentMethod: PaymentMethod
@@ -124,7 +124,7 @@ export interface TopUpOrder {
 }
 
 /** 充值状*/
-export interface TopUpStatus {
+interface TopUpStatus {
   orderId: string
   status: 'pending' | 'paid' | 'failed' | 'cancelled'
   amount: number
@@ -132,7 +132,7 @@ export interface TopUpStatus {
 }
 
 /** 提现记录 */
-export interface WithdrawalRecord {
+interface WithdrawalRecord {
   id: string
   amount: number
   status: string
@@ -145,13 +145,13 @@ export interface WithdrawalRecord {
 }
 
 /** 发票信息 */
-export interface InvoiceInfo {
+interface InvoiceInfo {
   invoiceId: string
   downloadUrl: string
 }
 
 /** 发票请求参数 */
-export interface InvoiceParams {
+interface InvoiceParams {
   type: 'personal' | 'company'
   title?: string
   taxNumber?: string
@@ -232,7 +232,7 @@ export interface WechatAppPaySignData {
 }
 
 /** 微信 APP 支付下单响应 */
-export interface WechatAppPayResponse {
+interface WechatAppPayResponse {
   outTradeNo: string
   amount?: number
   /** 未配置微信支付时为 true（DEV 环境 mock） */
@@ -263,7 +263,7 @@ export async function createWechatAppPayment(params: {
 // ===================== alipay-app（支付宝 APP 支付，mobile-rn 端） =====================
 
 /** 支付宝 APP 支付下单响应 */
-export interface AlipayAppPayResponse {
+interface AlipayAppPayResponse {
   outTradeNo: string
   /** 未配置支付宝时为 true（DEV 环境 mock） */
   mock?: boolean
@@ -291,7 +291,7 @@ export async function createAlipayAppPayment(params: {
 }
 
 /** 支付宝网页支付下单响应（PC/H5，mobile-rn 端用 expo-web-browser 打开 payUrl） */
-export interface AlipayPagePayResponse {
+interface AlipayPagePayResponse {
   outTradeNo: string
   /** 未配置支付宝时为 true（DEV 环境 mock） */
   mock?: boolean
@@ -335,7 +335,7 @@ export interface AlipayMiniappPayResponse {
  * 小程序授权码兑换买家 user_id(从 my.getAuthCode 拿 authCode 调后端换 user_id)。
  * 返回 2088 开头的 user_id 或 open_id,用于 alipay.trade.create 的 buyer_id 必传参数。
  */
-export interface AlipayExchangeResponse {
+interface AlipayExchangeResponse {
   userId?: string
   openId?: string
   accessToken?: string

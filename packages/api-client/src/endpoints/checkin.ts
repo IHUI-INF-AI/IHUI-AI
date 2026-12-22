@@ -168,11 +168,11 @@ export async function updateCheckinAccountDeviceMap(
  * 任务族 kind 全集(与 ai-service `TaskRunIn.kind` 的 Literal 逐字一致)。
  * 目前只有 WorkBuddy 账号有任务族实现;其余平台返回 ok:false + reason(不冒充空列表)。
  */
-export type CheckinTaskKind =
+type CheckinTaskKind =
   'growth' | 'travel' | 'activity' | 'blackcat' | 'redeem' | 'lottery' | 'all'
 
 /** GET /accounts/{id}/tasks 响应(只读清单;上游形态读不懂 ⇒ unjudged=true) */
-export interface CheckinTaskListResponse {
+interface CheckinTaskListResponse {
   ok: boolean
   kind: 'list'
   tasks: Array<Record<string, unknown>>
@@ -181,7 +181,7 @@ export interface CheckinTaskListResponse {
 }
 
 /** POST /accounts/{id}/task-run 响应(delta 读不出 = null,绝不用 0 冒充) */
-export interface CheckinTaskRunResponse {
+interface CheckinTaskRunResponse {
   ok: boolean
   kind: string
   accepted: string[]
@@ -193,7 +193,7 @@ export interface CheckinTaskRunResponse {
 }
 
 /** POST /accounts/{id}/autopilot 响应(全量自动驾驶一轮摘要) */
-export interface CheckinAutopilotResponse {
+interface CheckinAutopilotResponse {
   ok: boolean
   reason?: string
   dry_run: boolean

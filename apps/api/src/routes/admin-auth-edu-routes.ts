@@ -99,10 +99,10 @@ export const MAX_ACCOUNTS_PER_DISCRIMINATING_FINGERPRINT = 10
 export const NON_DISCRIMINATING_USER_ID_SAMPLE_SIZE = 5
 
 /** 触发时写进响应的成因说明,不让下一个读响应的人重新猜一遍。 */
-export const NON_DISCRIMINATING_FINGERPRINT_NOTE =
+const NON_DISCRIMINATING_FINGERPRINT_NOTE =
   '该指纹关联的账号数已超过单台设备的合理上限，不具设备区分度，不得据此判定为同一设备，也不得用于拉黑或跨账号关联。已知成因：移动端采集器只上报 Platform.OS 一个字段，同一操作系统的全部真机会算出同一枚哈希（见 apps/mobile-rn/src/lib/device-fingerprint.ts 与 packages/types/src/device.ts）。'
 
-export interface FingerprintAffiliation {
+interface FingerprintAffiliation {
   /** false = 命中集合大到这枚指纹不可能指代单台设备,此时 userIds 只是样本。 */
   readonly discriminating: boolean
   /** 外发的账号 id:判定具区分度时是全集,否则是前 N 个样本。 */

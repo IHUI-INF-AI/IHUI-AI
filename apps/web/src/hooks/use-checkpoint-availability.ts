@@ -26,7 +26,7 @@ import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import { subscribeListener } from '@ihui/shared/utils/listener-set'
 import { clearMapAndNotify } from '@ihui/shared/utils/map-reset'
 
-export interface CheckpointAvailabilityEntry {
+interface CheckpointAvailabilityEntry {
   workspacePath: string
   state: CheckpointAvailabilityState
   /** `available` 时才有:刚可用的检查点 id */

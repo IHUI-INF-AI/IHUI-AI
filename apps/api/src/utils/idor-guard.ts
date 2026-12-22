@@ -23,7 +23,7 @@ import {
 } from '@ihui/database'
 
 /** 已注册的资源类型。 */
-export type RegisteredResourceType =
+type RegisteredResourceType =
   'order' | 'payment' | 'refund' | 'invoice-title' | 'invoice-application' | 'file' | 'project'
 
 /**

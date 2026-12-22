@@ -14,14 +14,14 @@
 // ============================================================================
 
 /** 任务分解策略 */
-export type TaskDecompositionStrategy =
+type TaskDecompositionStrategy =
   | 'sequential' // 顺序分解(简单流水线)
   | 'parallel' // 并行分解(独立子任务)
   | 'dag' // DAG 分解(有依赖关系的子任务图)
   | 'recursive' // 递归分解(复杂任务层层拆解)
 
 /** 子任务依赖关系 */
-export interface SubTaskDependency {
+interface SubTaskDependency {
   /** 依赖的子任务 ID */
   dependsOn: string
   /** 依赖类型 */
@@ -32,7 +32,7 @@ export interface SubTaskDependency {
 }
 
 /** 分解出的子任务 */
-export interface SubTask {
+interface SubTask {
   /** 子任务 ID */
   id: string
   /** 任务描述 */
@@ -98,7 +98,7 @@ export interface BlackboardEntry {
 }
 
 /** 调度决策 */
-export interface ScheduleDecision {
+interface ScheduleDecision {
   /** 子任务 ID */
   subTaskId: string
   /** 分配的 agent 名 */

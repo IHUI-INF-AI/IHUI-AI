@@ -61,7 +61,7 @@ export interface IntegrationConfig {
   config: Record<string, unknown>
 }
 
-export interface IntegrationRequest {
+interface IntegrationRequest {
   integrationId: string
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   path: string
@@ -70,7 +70,7 @@ export interface IntegrationRequest {
   headers?: Record<string, string>
 }
 
-export interface IntegrationResponse {
+interface IntegrationResponse {
   status: number
   data: unknown
   headers: Record<string, string>

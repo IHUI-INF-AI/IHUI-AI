@@ -26,7 +26,7 @@ export interface RevisionDocument {
   revisedText: string
 }
 
-export interface RevisionStats {
+interface RevisionStats {
   added: number
   removed: number
   hunks: number
@@ -108,7 +108,7 @@ export function revisionFileName(name: string, ext: string): string {
   return `${base}-修订稿.${ext}`
 }
 
-export interface RevisionExportInput {
+interface RevisionExportInput {
   name: string
   mergedText: string
   originalText: string
@@ -116,7 +116,7 @@ export interface RevisionExportInput {
   originalBytes?: Uint8Array | null
 }
 
-export interface RevisionExportResult {
+interface RevisionExportResult {
   blob: Blob
   filename: string
   /** `docx` = 已把接受的行写回 Word 段落;`text` = 按文本格式导出;`markdown` = 降级 */

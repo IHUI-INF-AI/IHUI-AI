@@ -12,7 +12,7 @@ import {
 } from '@ihui/shared'
 
 /** 写一条漏斗事件。stage 认不出时返回 null 且不入库——归错层会让漏斗数据说谎，宁可丢也不要错。 */
-export interface RecordFunnelEventInput {
+interface RecordFunnelEventInput {
   userId?: string | null
   stage: string
   productId?: string | null
@@ -130,7 +130,7 @@ export async function getFunnelSummary(params: {
 }
 
 /** 按天汇总某一层的事件量，用来看趋势。 */
-export interface FunnelDailyPoint {
+interface FunnelDailyPoint {
   day: string
   events: number
   amountCents: number

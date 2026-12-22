@@ -324,7 +324,7 @@ export function absentCandidatePairsForRule(args: {
 export type ScheduleGateState = 'gated' | 'no-schedule' | 'unjudged'
 
 /** 单个班级的门控判定结果;`state !== 'gated'` 时 `weekdays` 为空集(照旧判,不据此排除)。 */
-export interface ClassScheduleGate {
+interface ClassScheduleGate {
   readonly state: ScheduleGateState
   /** `gated` 时 = 该班有效排课覆盖的星期几(1=周一…7=周日,与 `edu_course_schedule.weekday` 同键) */
   readonly weekdays: ReadonlySet<number>

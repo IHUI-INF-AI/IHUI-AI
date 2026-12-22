@@ -218,7 +218,7 @@ export function findMissingChunkNumbers(received: Iterable<number>, totalChunks:
 }
 
 /** 缺失分片在响应里的展示上限:超档时只列前 N 片,避免 `join('、')` 构造巨串(修 F-28)。 */
-export const MAX_REPORTED_MISSING_CHUNKS = 50
+const MAX_REPORTED_MISSING_CHUNKS = 50
 
 /** 缺失分片编号 → 响应文案片段(超过展示上限时截断并给出剩余片数)。 */
 export function formatMissingChunkNumbers(
@@ -284,7 +284,7 @@ export interface UploadReapPort {
   removeSessions(ids: readonly string[]): Promise<void>
 }
 
-export const dbUploadReapPort: UploadReapPort = {
+const dbUploadReapPort: UploadReapPort = {
   async listOpenSessions() {
     return await db
       .select({
@@ -351,7 +351,7 @@ export function selectReapableUploadIds(
     .map((r) => r.uploadId)
 }
 
-export interface UploadReapResult {
+interface UploadReapResult {
   /** 删掉的会话行数 */
   sessions: number
   /** 删掉的分片目录数 */

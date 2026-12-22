@@ -390,7 +390,7 @@ export function CustomRolesPanel() {
   )
 }
 
-export function CustomRoleForm({
+function CustomRoleForm({
   existing,
   onDone,
   onCancel,

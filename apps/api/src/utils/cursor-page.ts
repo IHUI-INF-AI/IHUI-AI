@@ -63,7 +63,7 @@ export interface CursorBinding {
   readonly ownerKey: string
 }
 
-export type CursorReject = 'malformed' | 'signature' | 'foreign-scope'
+type CursorReject = 'malformed' | 'signature' | 'foreign-scope'
 export type CursorDecode = { ok: true; id: string } | { ok: false; reason: CursorReject }
 
 /** 分页请求(路由层解析出来的内核入参)。 */
@@ -81,7 +81,7 @@ export type HasMoreRule =
   /** 本页填满 → true(batches 既有语义:SCAN 提前收口,拿不到总长度,只能看填满与否) */
   | 'page-full'
 
-export interface PageOptions<T> {
+interface PageOptions<T> {
   readonly request: PageRequest
   readonly idOf: (item: T) => string
   readonly hasMoreRule: HasMoreRule

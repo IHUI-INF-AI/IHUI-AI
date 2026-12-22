@@ -38,7 +38,7 @@ interface RunResult {
   articles?: { title?: string; content?: string }[]
 }
 
-export type ChannelPanelTab = 'wechat' | 'koubo'
+type ChannelPanelTab = 'wechat' | 'koubo'
 
 export function SelfMediaChannelPanel({
   tab,

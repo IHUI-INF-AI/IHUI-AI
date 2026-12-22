@@ -68,14 +68,14 @@ function retireClaim(id: string, root: string = getIhuiRoot()): void {
   }
 }
 
-export interface StartClaimOptions {
+interface StartClaimOptions {
   readonly port: number;
   readonly productVersion?: string;
   readonly root?: string;
   readonly heartbeatMs?: number;
 }
 
-export interface RunningClaim {
+interface RunningClaim {
   readonly id: string;
   readonly generation: string;
   readonly file: string;
@@ -200,7 +200,7 @@ export function pruneStaleClaims(
   return { removed, kept, scanned: claims.length + broken.length, state: 'ok' };
 }
 
-export interface DiscoverResult {
+interface DiscoverResult {
   readonly usable: ReadonlyArray<{ id: string; port: number; url: string }>;
   readonly rejected: ReadonlyArray<{ id: string | null; reason: string }>;
   readonly state: 'ok' | 'unjudged';

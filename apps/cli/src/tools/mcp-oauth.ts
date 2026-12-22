@@ -87,7 +87,7 @@ export function getRefreshLockPath(): string {
  */
 export type McpRefreshFailureKind = 'temporary' | 'invalid_grant' | 'invalid_client' | 'undetermined';
 
-export class McpRefreshError extends Error {
+class McpRefreshError extends Error {
   readonly mcpRefreshKind: McpRefreshFailureKind;
   readonly retryable: boolean;
   constructor(kind: McpRefreshFailureKind, message: string, options?: { cause?: unknown }) {
@@ -155,7 +155,7 @@ function detectOauthErrorCode(text: string): string | undefined {
  * 客户端再拿 ID-JAG 到 MCP 授权服务器换 access token（RFC 7523 jwt-bearer）。
  * 身份断言（OIDC ID token / SAML assertion）来自企业 SSO 登录，本模块不负责登录。
  */
-export interface EnterpriseManagedAuthConfig {
+interface EnterpriseManagedAuthConfig {
   /** MCP server URL，凭据 key */
   serverUrl: string;
   /** 企业 IdP token endpoint（RFC 8693 token exchange） */
@@ -223,7 +223,7 @@ export interface OAuthConfig {  authorizationEndpoint: string;
   refreshLockWaitMs?: number;
 }
 
-export interface OAuthResult {
+interface OAuthResult {
   accessToken: string;
   refreshToken?: string;
   /** 过期时间(ms epoch) */

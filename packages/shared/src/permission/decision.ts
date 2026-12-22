@@ -19,15 +19,15 @@
 import type { ApprovalDecision } from './rules.js'
 
 /** 三类入口。新增入口必须同时扩这里与 api 侧 `decidePermission` 的 scope 分支。 */
-export const PERMISSION_SCOPES = ['builtin', 'mcp', 'terminal'] as const
+const PERMISSION_SCOPES = ['builtin', 'mcp', 'terminal'] as const
 export type PermissionScope = (typeof PERMISSION_SCOPES)[number]
 
 /** 决策档:与判定引擎同一套词汇(allow / ask / deny)。 */
-export type PermissionKind = ApprovalDecision
+type PermissionKind = ApprovalDecision
 
 /** 凭据种类:授权记忆、自动复核、规则命中。 */
-export const PERMISSION_EVIDENCE_KINDS = ['grant', 'auto-review', 'rule'] as const
-export type PermissionEvidenceKind = (typeof PERMISSION_EVIDENCE_KINDS)[number]
+const PERMISSION_EVIDENCE_KINDS = ['grant', 'auto-review', 'rule'] as const
+type PermissionEvidenceKind = (typeof PERMISSION_EVIDENCE_KINDS)[number]
 
 export interface PermissionEvidenceRef {
   readonly kind: PermissionEvidenceKind
@@ -53,7 +53,7 @@ export interface PermissionDecision {
 /** 默认有效期:一分钟内可复用同一结论,避免同一轮里同一工具反复重判。 */
 export const PERMISSION_DECISION_DEFAULT_TTL_MS = 60_000
 
-export type PermissionDecisionViolationCode =
+type PermissionDecisionViolationCode =
   'bad-scope' | 'missing-session' | 'allow-without-evidence' | 'expired'
 
 /** 决策形态不合法。调用方只能按拒绝处理,不得吞掉后继续执行。 */

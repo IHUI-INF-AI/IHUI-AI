@@ -41,12 +41,12 @@ import { useTheme } from '../../context/ThemeContext'
 
 import { copyText } from '../../lib/clipboard-copy'
 
-export type StreamInspectorToast = (
+type StreamInspectorToast = (
   message: string,
   type?: 'info' | 'success' | 'warning' | 'error',
 ) => void
 
-export interface StreamInspectorSheetProps {
+interface StreamInspectorSheetProps {
   visible: boolean
   t: TFunction
   onClose: () => void

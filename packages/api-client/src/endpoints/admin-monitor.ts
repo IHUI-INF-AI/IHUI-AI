@@ -70,7 +70,7 @@ export interface SysJobLog {
   [key: string]: unknown
 }
 
-export interface OnlineSession {
+interface OnlineSession {
   tokenId: string
   userId: string
   username?: string
@@ -83,7 +83,7 @@ export interface OnlineSession {
   [key: string]: unknown
 }
 
-export interface OnlineUserRow {
+interface OnlineUserRow {
   id: string
   username: string
   ip_address?: string

@@ -19,17 +19,17 @@
 import type { TerminalTask, ToolCall } from '@ihui/types'
 
 /** 单条工具入参/结果的最大 JSON 字符数(与 API 侧执行面预算同值)。 */
-export const DEVICE_EXECUTION_VALUE_MAX_CHARS = 6000
+const DEVICE_EXECUTION_VALUE_MAX_CHARS = 6000
 
 /** 会被额外投影成终端卡的命令类工具(与 CLI `run_command` / 沙箱终端同名)。 */
 const TERMINAL_TOOL_NAMES = new Set(['run_command', 'terminal_exec_sandboxed'])
 
-export interface DeviceExecutionSnapshot {
+interface DeviceExecutionSnapshot {
   toolCalls: ToolCall[]
   terminalTasks: TerminalTask[]
 }
 
-export interface DeviceExecutionTracker {
+interface DeviceExecutionTracker {
   /** 记录一次工具开始;返回本次调用的稳定 id。 */
   onToolCall(name: string, args?: Record<string, unknown>): string
   /** 记录一次工具结束;按 name 找到最近一张 running 卡就地收口。 */

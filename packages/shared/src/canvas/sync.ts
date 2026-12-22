@@ -35,12 +35,12 @@ export interface CanvasSyncState {
   lastSyncedAt: string | null
 }
 
-export interface CanvasSyncOptions {
+interface CanvasSyncOptions {
   debounceMs?: number
   pollIntervalMs?: number
 }
 
-export function errorStatusOf(error: unknown): number | null {
+function errorStatusOf(error: unknown): number | null {
   if (!error || typeof error !== 'object') return null
   const record = error as { status?: unknown; statusCode?: unknown; response?: { status?: unknown } }
   const value = record.status ?? record.statusCode ?? record.response?.status

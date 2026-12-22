@@ -33,7 +33,7 @@ import type { WechatInboundEvent } from './types.js'
 import { assertAccountForUser } from './guards.js'
 import { asRecord } from './views.js'
 
-export interface WechatCommandContext {
+interface WechatCommandContext {
   userId: string
   accountId: string
   event: WechatInboundEvent
@@ -41,7 +41,7 @@ export interface WechatCommandContext {
   conversationId: string | null
 }
 
-export interface WechatCommand {
+interface WechatCommand {
   name: string
   aliases: string[]
   description: string
@@ -64,7 +64,7 @@ export function registerWechatCommand(command: WechatCommand): void {
   })
 }
 
-export function listRegisteredCommands(): WechatCommand[] {
+function listRegisteredCommands(): WechatCommand[] {
   return [...REGISTRY.values()]
 }
 
@@ -281,7 +281,7 @@ function registerBuiltins(): void {
 
 registerBuiltins()
 
-export interface CommandPolicy {
+interface CommandPolicy {
   enabled: boolean
   groupEnabled: boolean
   disabled: string[]

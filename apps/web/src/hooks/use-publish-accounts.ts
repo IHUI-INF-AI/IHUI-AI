@@ -17,7 +17,7 @@ import * as React from 'react'
 import { apiOrThrow, isAbortError, type ApiFailure } from '@/lib/api'
 import { useToast } from '@/hooks/use-toast'
 
-export type PublishAccountStatus = 'active' | 'disabled' | 'expired'
+type PublishAccountStatus = 'active' | 'disabled' | 'expired'
 
 export interface PublishAccount {
   id: number
@@ -30,7 +30,7 @@ export interface PublishAccount {
   credentials?: Record<string, unknown>
 }
 
-export interface AccountInput {
+interface AccountInput {
   platform: string
   displayName: string
   credentials: Record<string, unknown>

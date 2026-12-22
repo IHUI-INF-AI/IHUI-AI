@@ -60,7 +60,7 @@ interface RowOutcome {
   error?: string
 }
 
-export interface ClientSyncSummary {
+interface ClientSyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: RelayProviderCode

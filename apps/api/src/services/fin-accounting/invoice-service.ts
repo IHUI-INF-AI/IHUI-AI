@@ -24,14 +24,14 @@ import { fromCents, toCents } from './money.js'
 import { assertPeriod } from './period.js'
 import { getLedger } from './ledger-service.js'
 
-export type InvoiceDirection = 'output' | 'input'
-export type InvoiceStatus = 'unchecked' | 'checked' | 'certified' | 'voided'
+type InvoiceDirection = 'output' | 'input'
+type InvoiceStatus = 'unchecked' | 'checked' | 'certified' | 'voided'
 
 const DIRECTIONS: InvoiceDirection[] = ['output', 'input']
 const STATUSES: InvoiceStatus[] = ['unchecked', 'checked', 'certified', 'voided']
 const TYPES = ['special', 'general', 'electronic', 'electronic_special'] as const
 
-export interface InvoiceInput {
+interface InvoiceInput {
   direction: InvoiceDirection
   invoiceType?: (typeof TYPES)[number] | undefined
   invoiceCode?: string | undefined

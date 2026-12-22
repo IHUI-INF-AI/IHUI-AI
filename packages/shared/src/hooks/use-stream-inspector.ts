@@ -15,17 +15,17 @@ import {
 /** 原始流帧列表最多渲染的帧数（完整数据仍可导出 JSONL）。 */
 export const STREAM_FRAME_RENDER_CAP = 300
 /** 展开帧的正文最多显示字符数。 */
-export const STREAM_FRAME_RAW_PREVIEW_CAP = 2000
+const STREAM_FRAME_RAW_PREVIEW_CAP = 2000
 
 /** 提取当前帧集合里出现过的类型并排序。 */
-export function collectStreamFrameKinds(frames: readonly RawStreamFrame[]): string[] {
+function collectStreamFrameKinds(frames: readonly RawStreamFrame[]): string[] {
   const set = new Set<string>()
   for (const frame of frames) set.add(frame.kind)
   return Array.from(set).sort()
 }
 
 /** 按类型筛选并截取最近若干帧用于渲染。 */
-export function selectVisibleStreamFrames(
+function selectVisibleStreamFrames(
   frames: readonly RawStreamFrame[],
   kindFilter: string,
 ): readonly RawStreamFrame[] {
@@ -40,14 +40,14 @@ export function formatStreamFrameRawPreview(raw: string): string {
     : raw
 }
 
-export interface UseStreamInspectorOptions {
+interface UseStreamInspectorOptions {
   /** 面板是否处于可交互状态（移动端弹层隐藏时传 false）。 */
   active?: boolean
   /** 面板隐藏时是否自动关闭采集（移动端关闭即停采集）。 */
   stopCaptureOnHide?: boolean
 }
 
-export interface UseStreamInspectorResult {
+interface UseStreamInspectorResult {
   on: boolean
   frames: readonly RawStreamFrame[]
   total: number

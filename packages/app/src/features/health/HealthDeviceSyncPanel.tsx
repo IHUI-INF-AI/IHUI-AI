@@ -16,7 +16,7 @@ import {
 } from './health-device-sync'
 import type { HealthStyles } from './health-styles'
 
-export interface HealthDeviceSyncPanelProps {
+interface HealthDeviceSyncPanelProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   native: DeviceHealthNative | null | undefined

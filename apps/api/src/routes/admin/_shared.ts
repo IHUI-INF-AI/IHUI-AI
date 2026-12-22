@@ -403,7 +403,7 @@ export function exposeRelayPoolRoutesToPublicNetwork(server: FastifyInstance) {
   })
 }
 
-export type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'json'
+type FieldType = 'string' | 'number' | 'boolean' | 'date' | 'json'
 export function fields(fc: Record<string, FieldType>) {
   return (b: Record<string, unknown>) => {
     const o: Record<string, unknown> = {}

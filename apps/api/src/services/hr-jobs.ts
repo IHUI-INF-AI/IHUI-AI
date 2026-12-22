@@ -37,12 +37,12 @@ export const HR_JOB_NAMES = {
   insuranceWatch: 'hr.insurance.watch',
 } as const
 
-export type HrJobName = (typeof HR_JOB_NAMES)[keyof typeof HR_JOB_NAMES]
+type HrJobName = (typeof HR_JOB_NAMES)[keyof typeof HR_JOB_NAMES]
 
 export const ALL_HR_JOB_NAMES: HrJobName[] = Object.values(HR_JOB_NAMES)
 
 /** 任务元数据(供 GET /jobs 列表展示:名字 + 说明 + cron 表达式) */
-export interface HrJobMeta {
+interface HrJobMeta {
   name: HrJobName
   description: string
   cron: string
@@ -74,7 +74,7 @@ export const HR_JOBS: HrJobMeta[] = [
 ]
 
 /** 统一执行结果:调用方(cron / 端点)按 ok 区分成败 */
-export interface HrJobRunOutcome {
+interface HrJobRunOutcome {
   ok: boolean
   /** skipped=true 表示幂等命中,本轮未执行(重复触发) */
   skipped: boolean

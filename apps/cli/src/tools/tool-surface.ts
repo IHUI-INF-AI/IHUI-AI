@@ -57,7 +57,7 @@ export function recordToolSurfaceUsage(name: string): void {
 }
 
 /** 只读快照(测试与会话之间不共享可变引用) */
-export function recentlyUsedSnapshot(): ReadonlySet<string> {
+function recentlyUsedSnapshot(): ReadonlySet<string> {
   return new Set(recentlyUsedTools);
 }
 
@@ -75,7 +75,7 @@ export interface ToolDeprecation {
   reason?: string;
 }
 
-export interface ToolSurface {
+interface ToolSurface {
   /** 常驻 prompt 的工具(完整 schema 会逐条渲染) */
   promptTools: Tool[];
   /** 延迟工具(只出现在目录里,不带参数 schema) */
@@ -88,7 +88,7 @@ export interface ToolSurface {
   deprecatedHidden: string[];
 }
 
-export interface ToolSurfaceOptions {
+interface ToolSurfaceOptions {
   /** 会话级已揭示集合(命中即回到常驻面) */
   revealed?: ReadonlySet<string>;
   /** 常驻面上限;0 或 undefined 走默认 `DEFAULT_TOOL_SURFACE_BUDGET`,-1 = 不限 */
@@ -139,7 +139,7 @@ function oneLineDescription(description: string): string {
 }
 
 /** 工具是否声明了弃用 */
-export function isDeprecatedTool(tool: Pick<Tool, 'deprecation'>): boolean {
+function isDeprecatedTool(tool: Pick<Tool, 'deprecation'>): boolean {
   return tool.deprecation !== undefined;
 }
 

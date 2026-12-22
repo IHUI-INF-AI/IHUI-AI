@@ -11,7 +11,7 @@
  *   - 负例优先:寒暄、纯查询、工具失败但未修复这类轮次不应污染长期记忆。
  */
 
-export const MEMORY_TRIGGER_KINDS = [
+const MEMORY_TRIGGER_KINDS = [
   'decision',
   'correction',
   'convention',
@@ -20,7 +20,7 @@ export const MEMORY_TRIGGER_KINDS = [
   'explicit-remember',
 ] as const;
 
-export type MemoryTriggerKind = (typeof MEMORY_TRIGGER_KINDS)[number];
+type MemoryTriggerKind = (typeof MEMORY_TRIGGER_KINDS)[number];
 
 export interface MemoryToolCall {
   name: string;
@@ -40,13 +40,13 @@ export interface MemoryTurnSignals {
   turnOrdinal: number;
 }
 
-export interface MemoryWriteDecision {
+interface MemoryWriteDecision {
   shouldWrite: boolean;
   triggers: MemoryTriggerKind[];
   reason: string;
 }
 
-export interface MemoryTriggerThresholds {
+interface MemoryTriggerThresholds {
   minFilesChanged?: number;
   minTextLength?: number;
 }
@@ -56,7 +56,7 @@ export interface MemoryTriggerThresholds {
  * 理由:单文件修复大多是局部笔误,重复遇到时直接重跑即可;跨 ≥2 个文件的改动才更可能
  * 携带「项目结构/接口约定」这类可复用信息,值得占用长期记忆预算。
  */
-export const DEFAULT_MIN_FILES_CHANGED = 2;
+const DEFAULT_MIN_FILES_CHANGED = 2;
 
 /**
  * 最短文本长度:24 字符。
@@ -64,7 +64,7 @@ export const DEFAULT_MIN_FILES_CHANGED = 2;
  * 信息密度不足以形成可复用记忆;达到这个长度才像一个完整的决策/约定/根因陈述。
  * 偏好、纠错、明确要求记住属于强信号,不受此门槛限制。
  */
-export const DEFAULT_MIN_TEXT_LENGTH = 24;
+const DEFAULT_MIN_TEXT_LENGTH = 24;
 
 /** 决策落定:明确结论(选了哪个方案、按什么做),而不是还在比较 */
 const DECISION_PATTERN =

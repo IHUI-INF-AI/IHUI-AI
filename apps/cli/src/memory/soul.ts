@@ -13,7 +13,7 @@ import { tryParseJson, isRecord } from '../util/json.js';
 // DBG-44:soul 画像是整份快照,裸写中断会留半截 JSON(load 侧 catch 会把它折成空画像)。
 import { writeFileAtomicSync } from '../util/atomic-write.js';
 
-export interface SoulProfile {
+interface SoulProfile {
   preferences: string[];
   values: string[];
   goals: string[];

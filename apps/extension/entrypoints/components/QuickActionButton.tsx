@@ -10,7 +10,7 @@ import { createElement, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { isComponentType } from '../../lib/is-component-type'
 
-export interface QuickActionButtonProps {
+interface QuickActionButtonProps {
   label: string
   icon: LucideIcon | ReactNode
   onClick: () => void

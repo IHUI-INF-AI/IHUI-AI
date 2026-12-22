@@ -29,7 +29,7 @@ import { TapTarget } from '@ihui/ui-react'
  * 关闭钮有 aria-label;禁用原生 title(§4)。
  */
 
-export interface EditIntentBarProps {
+interface EditIntentBarProps {
   prediction: EditorEditIntentPrediction
   /** 应用勾选的动作子集(索引数组;宿主执行 executeEdits)。 */
   onApplySelected: (indices: number[]) => void

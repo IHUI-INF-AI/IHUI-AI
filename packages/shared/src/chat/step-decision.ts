@@ -57,7 +57,7 @@ export const STEP_DECISIONS = [
   'eval_shadow_skip_approval',
 ] as const
 
-export type StepDecision = (typeof STEP_DECISIONS)[number]
+type StepDecision = (typeof STEP_DECISIONS)[number]
 
 /** 徽章归并态(配色/语义分组由各端渲染层决定,这里只给事实分类) */
 export type StepDecisionState = 'approved' | 'rejected' | 'needsUser' | 'unknown'
@@ -151,7 +151,7 @@ export function stepDecisionState(value: unknown): StepDecisionState {
 }
 
 /** 取词函数由各端注入(组件内不 useTranslations,保证跨端可复用) */
-export type StepDecisionTranslate = (key: string) => string
+type StepDecisionTranslate = (key: string) => string
 
 /**
  * 决策徽章文案。三类返回值:
@@ -209,4 +209,3 @@ export function permissionDecisionWord(value: unknown, t: StepDecisionTranslate)
   return typeof value === 'string' ? value : ''
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

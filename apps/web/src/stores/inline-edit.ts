@@ -23,7 +23,7 @@ export interface InlineEditSelection {
 }
 
 /** Inline edit 会话历史条目(用于撤销/审计) */
-export interface InlineEditHistoryItem {
+interface InlineEditHistoryItem {
   id: string
   selection: InlineEditSelection
   instruction: string
@@ -33,20 +33,20 @@ export interface InlineEditHistoryItem {
 }
 
 /** 多轮迭代单轮记录(1-6:inline chat 多轮上下文) */
-export interface InlineEditTurn {
+interface InlineEditTurn {
   instruction: string
   patch: string
 }
 
 /** 编辑会话状态机:idle → loading → done/error → idle */
-export type InlineEditStatus = 'idle' | 'loading' | 'done' | 'error'
+type InlineEditStatus = 'idle' | 'loading' | 'done' | 'error'
 
 /**
  * 把 AI 生成结果应用回 Monaco editor 的回调签名。
  * 由 CodeEditor 组件在 onMount 时注册,acceptPatch 时调用。
  * 实现方用 editor.executeEdits 替换选区文本。
  */
-export type ApplyPatchCallback = (patch: string, selection: InlineEditSelection) => void
+type ApplyPatchCallback = (patch: string, selection: InlineEditSelection) => void
 
 interface InlineEditState {
   /** 对话框是否打开 */

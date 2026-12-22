@@ -15,7 +15,7 @@ export const SHARE_CARD_WIDTH = 720
 export const SHARE_CARD_HEIGHT = 360
 export const SHARE_CARD_BRAND_COLOR = '#3b6cff'
 
-export interface ShareCardInput {
+interface ShareCardInput {
   /** 会话标题 */
   title: string
   /** 首条用户消息前 80 字 */
@@ -40,7 +40,7 @@ function charWidth(ch: string, fontSize: number): number {
 }
 
 /** 按估算宽度把文本断行,超过 maxLines 时末行截断并追加 "…"。返回行数组。 */
-export function fitText(
+function fitText(
   text: string,
   maxWidthPx: number,
   fontSize: number,

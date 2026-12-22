@@ -23,7 +23,7 @@
  *   - USD 按 AI_PRICE_USD_TO_CNY(默认 7.2)折算后写入
  */
 
-export type OfficialBillingMode =
+type OfficialBillingMode =
   | 'token'
   | 'per_image'
   | 'per_video'
@@ -981,7 +981,7 @@ const dynamicCost: OfficialPriceEntry[] = [
   },
 ]
 
-export const OFFICIAL_PRICE_CATALOG: readonly OfficialPriceEntry[] = [
+const OFFICIAL_PRICE_CATALOG: readonly OfficialPriceEntry[] = [
   ...gemini,
   ...xai,
   ...agnes,

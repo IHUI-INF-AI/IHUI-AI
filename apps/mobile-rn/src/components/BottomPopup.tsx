@@ -29,7 +29,7 @@ import { OptionChip } from '@ihui/ui-native'
 import { Crown } from 'lucide-react-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
-export interface BottomPopupProps {
+interface BottomPopupProps {
   visible: boolean
   onClose: () => void
   levels: VipLevelItem2[]

@@ -88,7 +88,7 @@ const DOMINANT_SHARE_FOR_SUSPECT = 0.8;
 // ==================== 记录形态 ====================
 
 /** 错误类别与校验器同源(不另立第二套名字)。 */
-export type ArgRejectionReason = ValidationError['reason'];
+type ArgRejectionReason = ValidationError['reason'];
 
 const REASONS: readonly ArgRejectionReason[] = [
   'missing_required',
@@ -123,7 +123,7 @@ export interface ArgRejectionRecord {
  * `observed` 的闭集。列出来是为了让"清单腐烂"可被机器发现:出现集外的值就说明
  * 有分支把原值往这里塞(那正是本模块存在的理由所要防的事)。
  */
-export const OBSERVED_SHAPES = [
+const OBSERVED_SHAPES = [
   'undefined',
   'null',
   'boolean',
@@ -142,7 +142,7 @@ export const OBSERVED_SHAPES = [
   'no-group',
 ] as const;
 
-export type ObservedShape = (typeof OBSERVED_SHAPES)[number];
+type ObservedShape = (typeof OBSERVED_SHAPES)[number];
 
 const OBSERVED_SET: ReadonlySet<string> = new Set<string>(OBSERVED_SHAPES);
 
@@ -253,7 +253,7 @@ function recordOne(schema: ToolSchema, args: unknown, err: ValidationError): Arg
 
 // ==================== 台账读写(默认不写)====================
 
-export interface LedgerSwitchReading {
+interface LedgerSwitchReading {
   /** true = 开账(显式开关词或改道路径);false = 一行都不写 */
   on: boolean;
   /** on=true 时非空:开关词已归一到 `DEFAULT_LEDGER_RELATIVE_PATH`,路径值原样透传(由写侧再验落点) */
@@ -345,7 +345,7 @@ export function appendArgRejectionLedger(
   }
 }
 
-export interface LedgerRead {
+interface LedgerRead {
   records: ArgRejectionRecord[];
   /** 解析不了 / 形态不对的行数 —— 必须打印,不得静默当成"没有记录" */
   malformedLines: number;
@@ -399,9 +399,9 @@ function parseRecordLine(line: string): ArgRejectionRecord | null {
 // ==================== 聚合 ====================
 
 /** 结论闭集:不存在"看起来没问题"的第四态 —— 判不了就是 undetermined 且必须报名。 */
-export type ArgRejectionVerdict = 'description-suspect' | 'caller-error' | 'undetermined';
+type ArgRejectionVerdict = 'description-suspect' | 'caller-error' | 'undetermined';
 
-export interface ArgRejectionRow {
+interface ArgRejectionRow {
   tool: string;
   field: string;
   expected: string;
@@ -420,7 +420,7 @@ export interface ArgRejectionRow {
   coarse: boolean;
 }
 
-export interface AggregateResult {
+interface AggregateResult {
   rows: ArgRejectionRow[];
   /** 未判定/被剔证的行逐条点名 */
   undetermined: string[];

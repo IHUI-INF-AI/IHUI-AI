@@ -26,7 +26,7 @@ import {
 
 export type DesignTemplateCategory = 'blank' | 'marketing' | 'app' | 'content' | 'commerce'
 
-export interface DesignTemplate {
+interface DesignTemplate {
   id: string
   nameKey: string
   descriptionKey: string

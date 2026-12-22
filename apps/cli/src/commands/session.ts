@@ -140,7 +140,7 @@ function migrateLoadedSession(
 }
 
 /** 备份文件路径；与主文件同目录、同 id 段，后缀不是 `.json`，listSessions 不会把它当会话。 */
-export function sessionBackupPath(id: string, fromVersion: number): string {
+function sessionBackupPath(id: string, fromVersion: number): string {
   return `${sessionFilePath(id)}.v${fromVersion}.bak`;
 }
 

@@ -37,7 +37,7 @@ export {
   type AdminActionKind,
 } from './admin-approval-config'
 
-export interface AdminActionDetailProps {
+interface AdminActionDetailProps {
   kind: AdminActionKind
   id: string
   initialRow?: Record<string, unknown> | null

@@ -68,7 +68,7 @@ const LEDGER_STATES = ['registered', 'started', 'settled', 'lost'] as const
  *  - unknown: 宿主未回报可判定的收尾原因。
  * Python 侧 apps/ai-service/app/services/tool_invocation_ledger.py 是同集镜像。
  */
-export const TOOL_INVOCATION_TERMINAL_REASONS = [
+const TOOL_INVOCATION_TERMINAL_REASONS = [
   'completed',
   'error',
   'rejected_by_user',
@@ -135,7 +135,7 @@ export type ToolInvocationLedgerEntry = z.infer<typeof toolInvocationLedgerEntry
 /** 结果档导出给测试与后续导出器对齐(值集 = toolInvokeAuditResult 输出集)。 */
 export const TOOL_INVOCATION_LEDGER_OUTCOMES = ['success', 'failure', 'lost', 'unknown'] as const
 
-export interface RecordToolInvocationLedgerMeta {
+interface RecordToolInvocationLedgerMeta {
   ip?: string
   userAgent?: string
 }
@@ -147,7 +147,7 @@ export interface RecordToolInvocationLedgerDeps {
   insertLedger?: (row: NewToolInvocationLedger) => Promise<string | undefined>
 }
 
-export interface ToolInvocationLedgerRecordResult {
+interface ToolInvocationLedgerRecordResult {
   status: 'recorded' | 'duplicate' | 'chain_failed'
   ledgerId?: string
   chainEntryId?: string

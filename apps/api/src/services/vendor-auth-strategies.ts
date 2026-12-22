@@ -28,7 +28,7 @@ export interface VendorCredentials {
   secret?: string
 }
 
-export interface AuthRequestContext {
+interface AuthRequestContext {
   method: string
   url: string
   body?: unknown
@@ -38,7 +38,7 @@ export interface AuthRequestContext {
 }
 
 /** 简单 header 鉴权返回 */
-export interface SimpleAuthResult {
+interface SimpleAuthResult {
   url?: string
   headers: Record<string, string>
   body?: string
@@ -208,7 +208,7 @@ export class VolcengineV4AuthStrategy implements AuthStrategy {
  * 实现：直接复用 V1 VENDORS 注册表的 authHeader(key) 产出鉴权头，新增厂商零维护。
  * 前提：调用方（vendor-caller-service）在 ctx.config 中注入 vendorCode。
  */
-export class CustomHeadersAuthStrategy implements AuthStrategy {
+class CustomHeadersAuthStrategy implements AuthStrategy {
   readonly authType = 'custom_headers'
 
   buildHeaders(credentials: VendorCredentials, ctx: AuthRequestContext): SimpleAuthResult {

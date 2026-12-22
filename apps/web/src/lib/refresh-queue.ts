@@ -18,9 +18,9 @@
  * key 用于请求合并与 stale 判定(workspace 切换等场景)。
  */
 
-export type SkipReason = string | null
+type SkipReason = string | null
 
-export interface RefreshQueueOptions<TInput, TResult> {
+interface RefreshQueueOptions<TInput, TResult> {
   /** 实际刷新动作;input 为本次请求参数 */
   fetcher: (input: TInput) => Promise<TResult>
   /** workspace / scope key;返回 null 表示"无 scope,不做合并" */
@@ -35,7 +35,7 @@ export interface RefreshQueueOptions<TInput, TResult> {
   onSkip?: (reason: string, source: 'manual' | 'auto') => void
 }
 
-export interface RefreshQueue<TInput> {
+interface RefreshQueue<TInput> {
   /** 触发一次刷新;manual=true 绕过 in-flight 自动去重 */
   refresh: (input: TInput, opts?: { manual?: boolean }) => Promise<void>
   /** 当前是否有请求在飞 */
@@ -106,4 +106,3 @@ export function createRefreshQueue<TInput, TResult>(
     isInFlight: () => inFlight,
   }
 }
-

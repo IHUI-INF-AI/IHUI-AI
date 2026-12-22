@@ -28,7 +28,7 @@ export interface PromptVersion {
   created_at: string
 }
 
-export interface PromptDetail {
+interface PromptDetail {
   name: string
   description: string | null
   latest_version: number
@@ -37,44 +37,44 @@ export interface PromptDetail {
   updated_at: string
 }
 
-export interface PromptContent {
+interface PromptContent {
   name: string
   version: number
   content: string
 }
 
-export interface CreatePromptInput {
+interface CreatePromptInput {
   name: string
   content: string
   description?: string
 }
 
 /** POST /api/prompts 的载荷。 */
-export interface PromptCreated {
+interface PromptCreated {
   name: string
   description: string
   latest_version: number
   created_at: string
 }
 
-export interface UpdatePromptInput {
+interface UpdatePromptInput {
   content: string
   description?: string
 }
 
 /** PUT /api/prompts/:name 的载荷。 */
-export interface PromptUpdated {
+interface PromptUpdated {
   name: string
   latest_version: number
   updated_at: string
 }
 
-export interface RollbackPromptInput {
+interface RollbackPromptInput {
   target_version: number
 }
 
 /** POST /api/prompts/:name/rollback 的载荷。 */
-export interface PromptRolledBack {
+interface PromptRolledBack {
   name: string
   latest_version: number
   rollback_to_version: number
@@ -82,7 +82,7 @@ export interface PromptRolledBack {
 }
 
 /** DELETE /api/prompts/:name 的载荷。 */
-export interface PromptDeleted {
+interface PromptDeleted {
   deleted: boolean
   name: string
 }

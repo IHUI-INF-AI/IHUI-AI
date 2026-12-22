@@ -98,7 +98,7 @@ export function notePoolClosed(): void {
   poolsClosed = Math.min(poolsClosed + 1, poolsCreated)
 }
 
-export interface ConcurrencyBudgetSnapshot {
+interface ConcurrencyBudgetSnapshot {
   /** 迄今创建的池数 */
   poolsCreated: number
   /** 迄今关闭的池数 */
@@ -145,7 +145,7 @@ export function concurrencyBudgetSnapshot(): ConcurrencyBudgetSnapshot {
 // 本文件其余裸数字只能是结构性的 0/1/-1(见 tests/concurrency-aimd-guard.test.ts)。
 
 /** cap 调整原因(5 值;change 载荷见 ConcurrencyChange)。 */
-export type ConcurrencyChangeReason =
+type ConcurrencyChangeReason =
   | 'throttle-429'
   | 'timeout'
   | 'retry-after'
@@ -170,7 +170,7 @@ export interface ConcurrencyChange {
  * - 'slot':闸门外排队(cap 满,取决于他人释放,无确定时刻)
  * - 'backoff':已排定退避(Retry-After cooldown 生效中,有确定截止时刻)
  */
-export interface AskWaitInfo {
+interface AskWaitInfo {
   cause: 'slot' | 'backoff'
   /** 预计可重试时刻(epoch ms);slot 因果时为 0 */
   retryAtMs: number
@@ -217,7 +217,7 @@ interface ProviderAimdState {
 export type AimdAskMode = 'gated' | 'observer'
 
 /** release 的事件:outcome + 事件发生时的 epoch(判 stale)+ 对端 Retry-After(ms)。 */
-export interface AimdReleaseEvent {
+interface AimdReleaseEvent {
   outcome: 'success' | 'throttled' | 'timeout'
   /** 事件发生时的 epoch;低于当前 epoch ⇒ stale:只清 streak 不动 cap */
   eventEpoch?: number
@@ -225,7 +225,7 @@ export interface AimdReleaseEvent {
   retryAfterMs?: number
 }
 
-export interface ProviderAimdSnapshot {
+interface ProviderAimdSnapshot {
   cap: number
   inflight: number
   waiting: number

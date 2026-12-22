@@ -19,7 +19,7 @@
  */
 
 /** 计费提交所需的最小结构化输入(共享包不依赖宿主字段全集) */
-export interface ModelEditBillingInput {
+interface ModelEditBillingInput {
   saleType: string
   price: string | number
 }
@@ -35,7 +35,7 @@ export interface ModelEditUpdateResult {
   error?: string
 }
 
-export type ModelEditSaveOutcome = { ok: true } | { ok: false; error: Error }
+type ModelEditSaveOutcome = { ok: true } | { ok: false; error: Error }
 
 /** 表单 → PUT /agents/:agentId 的可落库两列(与 web 编辑页字段名一致) */
 export function buildModelEditBillingPayload(

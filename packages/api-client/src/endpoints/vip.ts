@@ -75,7 +75,7 @@ export async function getVipLevels(): Promise<ApiResult<{ items: VipLevel[] }>> 
 }
 
 /** 佣金台账一行。金额一律按分存储，展示时再换算。 */
-export interface ReferralCommissionRow {
+interface ReferralCommissionRow {
   id: string
   orderNo: string | null
   productId: string | null
@@ -87,7 +87,7 @@ export interface ReferralCommissionRow {
 }
 
 /** 佣金三档汇总：待结算、已结算、已冲销。 */
-export interface ReferralSummary {
+interface ReferralSummary {
   pendingCents: number
   settledCents: number
   reversedCents: number
@@ -261,7 +261,7 @@ export async function getVipRenewalReminders(): Promise<ApiResult<{ reminders: R
 }
 
 /** 漏斗五层，顺序即漏斗顺序（与共享层 FUNNEL_STAGES 同一份口径）。 */
-export interface FunnelTrackInput {
+interface FunnelTrackInput {
   stage: string
   productId?: string
   channel?: string

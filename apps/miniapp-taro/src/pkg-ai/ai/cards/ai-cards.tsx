@@ -572,7 +572,7 @@ function SubagentCard({ tasks }: { tasks: readonly SubagentTaskView[] }) {
 }
 
 /* ===================== 容器:折叠 / 三类卡片汇总 ===================== */
-export interface StreamActivityCardsProps {
+interface StreamActivityCardsProps {
   planSteps: PlanStepView[]
   toolCalls: ToolCallView[]
   terminalTasks: TerminalTaskView[]

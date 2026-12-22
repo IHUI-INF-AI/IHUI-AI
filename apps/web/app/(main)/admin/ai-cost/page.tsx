@@ -137,7 +137,7 @@ export function formatDayLabel(fmt: Intl.DateTimeFormat, dateKey: string): strin
 }
 
 /** 图表的一行。`isOther` 为真的那一行是被折叠出来的"其他"余量片。 */
-export interface ModelChartRow {
+interface ModelChartRow {
   readonly model: string
   /** 费用,单位分(与 API 原值同单位,渲染时再 /100)。 */
   readonly cost: number
@@ -148,7 +148,7 @@ export interface ModelChartRow {
   readonly mergedCount: number
 }
 
-export interface ModelChartData {
+interface ModelChartData {
   readonly rows: readonly ModelChartRow[]
   /** 全母:参与统计的模型总数(含被折叠进"其他"的那些)。 */
   readonly totalModelCount: number

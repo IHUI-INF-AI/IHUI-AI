@@ -19,7 +19,7 @@ import { db } from '../db/index.js'
 import { conversationMessageArchives } from '@ihui/database'
 
 /** 归档列表项(列表接口不返回 messages 大字段) */
-export interface MessageArchiveListItem {
+interface MessageArchiveListItem {
   id: string
   conversationId: string
   messageCount: number

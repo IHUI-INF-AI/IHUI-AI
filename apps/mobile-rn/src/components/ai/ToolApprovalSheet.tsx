@@ -78,7 +78,7 @@ interface ApprovalEntry {
   decided: 'approve' | 'reject' | null
 }
 
-export interface UseToolApprovalQueueResult {
+interface UseToolApprovalQueueResult {
   /** 直接挂进 streamChat 的 options.onToolApproval */
   onToolApproval: (event: ToolApprovalEvent) => void
   /** 必须渲染在屏内:面板 + 常驻待审批胶囊 */

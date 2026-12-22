@@ -43,7 +43,7 @@ export interface VoiceSttResponse {
 }
 
 /** STT 请求参数。 */
-export interface VoiceSttParams {
+interface VoiceSttParams {
   /** 音频数据(Blob/File/ArrayBuffer,web/extension 用) */
   blob?: Blob | File | ArrayBuffer
   /** 音频文件路径(miniapp-taro tempFilePath / mobile-rn URI) */
@@ -161,7 +161,7 @@ export async function voiceSttFromBlob(params: VoiceSttParams): Promise<string> 
  * expo-file-system 的 `File` 实现了 Blob 接口(bytes()/name/type)，由 RN 宿主在调用前
  * 包好传进来即可被正确编码；不传时保持旧式对象(旧 RN fetch / 测试环境)。
  */
-export type VoiceSttRnFile =
+type VoiceSttRnFile =
   | Blob
   | { bytes(): Promise<Uint8Array>; name?: string; type?: string }
 

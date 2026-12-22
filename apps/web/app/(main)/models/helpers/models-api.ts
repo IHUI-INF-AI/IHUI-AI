@@ -78,7 +78,7 @@ interface RelayMeta {
  * / `openrouter/gemini-2.5-flash-image`)。按最长后缀逐级回退匹配,避免已付费模型因 id 不匹配而
  * 显示成「免费」或「—」。精确命中永远优先。
  */
-export function relayLookupCandidates(modelId: string): string[] {
+function relayLookupCandidates(modelId: string): string[] {
   const segments = modelId.trim().toLowerCase().split('/').filter(Boolean)
   return segments.map((_, index) => segments.slice(index).join('/'))
 }

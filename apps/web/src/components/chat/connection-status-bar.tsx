@@ -32,7 +32,7 @@ import {
 } from '@/components/ai/progress-sections/connection-status'
 import { subscribeListener } from '@ihui/shared/utils/listener-set'
 
-export interface ConnectionSignal {
+interface ConnectionSignal {
   state: ConnectionState
   attempt: number
   totalAttempts: number
@@ -98,7 +98,7 @@ export function isAbnormalConnectionState(state: ConnectionState): boolean {
   return state === 'reconnecting' || state === 'disconnected'
 }
 
-export interface ConnectionStatusBarProps {
+interface ConnectionStatusBarProps {
   /** 主对话流的运行标志(chat store 的 isStreaming);true→false 触发兜底清账 */
   isStreaming: boolean
   /** 当前会话标识:缺省(null)⇒ 无从谈"连着",按 deriveConnectionState 落 disconnected */

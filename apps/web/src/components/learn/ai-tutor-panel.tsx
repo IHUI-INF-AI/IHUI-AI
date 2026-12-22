@@ -22,7 +22,7 @@ import {
 
 type Mode = 'explain' | 'hint' | 'quiz'
 
-export interface AiTutorPanelProps {
+interface AiTutorPanelProps {
   /** 所在课程/章节标题 — 作为 context.chapter 注入学科 persona prompt(2026-09-30,G-978072) */
   chapterTitle?: string
   /** 章节知识点 — 作为 context.knowledge_points 注入 */

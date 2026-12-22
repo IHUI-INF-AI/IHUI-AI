@@ -36,7 +36,7 @@ export const AGENT_COMBO_LIMITS = {
 } as const
 
 /** 组合承载的参数集合(全部可选:缺省 = 套用时不动该项) */
-export interface AgentComboParams {
+interface AgentComboParams {
   temperature?: number
   topP?: number
   topK?: number
@@ -76,12 +76,12 @@ export interface AgentComboDeleteResponse {
   removed: true
 }
 
-export interface AgentComboIssue {
+interface AgentComboIssue {
   path: string
   message: string
 }
 
-export type AgentComboValidationResult =
+type AgentComboValidationResult =
   { ok: true; value: AgentComboDraft } | { ok: false; errors: AgentComboIssue[] }
 
 const PARAM_KEYS = new Set([

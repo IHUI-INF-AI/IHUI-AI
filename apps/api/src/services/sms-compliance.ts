@@ -63,7 +63,7 @@ export function isUnsubscribeReply(content: string): boolean {
   return cleaned.startsWith('退订') || cleaned.startsWith('TD')
 }
 
-export interface SmsUnsubscribeState {
+interface SmsUnsubscribeState {
   /** 查询本身是否成功。false = 存储不可用,不能当作"未退订" */
   known: boolean
   unsubscribed: boolean

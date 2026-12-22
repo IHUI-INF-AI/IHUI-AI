@@ -42,7 +42,7 @@ import type { Redis } from 'ioredis'
 import { logger } from '../utils/logger.js'
 import { getIpReputationService } from '../services/ip-reputation.js'
 
-export interface SqliGuardRouteConfig {
+interface SqliGuardRouteConfig {
   /** 是否启用本插件,默认 true */
   enabled?: boolean
 }

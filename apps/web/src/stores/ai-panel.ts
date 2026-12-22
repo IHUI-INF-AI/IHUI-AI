@@ -54,7 +54,7 @@ export const FLOAT_DEFAULT_POSITION = { x: -1, y: -1 }
 /** 浮窗默认尺寸(首次打开 / 刷新后回默认;用户拖拽任意边角后持久化偏好)。
  *  高度这一档固定 600 只作"SSR 与服务端首帧"的一致性值:真实默认高度按视口 88% 由
  *  ai-side-panel 挂载时用 isStaleDefaultFloatSize 识别旧默认后重算(2026-12-10)。 */
-export const FLOAT_DEFAULT_SIZE: AiFloatSize = {
+const FLOAT_DEFAULT_SIZE: AiFloatSize = {
   width: AI_FLOAT_DEFAULT_WIDTH,
   height: AI_FLOAT_DEFAULT_HEIGHT,
 }

@@ -9,7 +9,7 @@
  * 各端薄封装注入 apiBase / clientId,平台独占逻辑留在各端。
  */
 
-export interface SsoUser {
+interface SsoUser {
   id: string
   phone: string
   email: string
@@ -27,7 +27,7 @@ export interface SsoTokenData {
   user: SsoUser
 }
 
-export interface SsoValidateResponse {
+interface SsoValidateResponse {
   valid: boolean
   user: SsoUser
 }

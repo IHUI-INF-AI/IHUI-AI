@@ -20,7 +20,7 @@
  * })
  * ```
  */
-export interface ReviewData {
+interface ReviewData {
   /** 被评价对象名称(必填,例如产品/服务名) */
   itemReviewedName: string
   /** 被评价对象的 URL(必填) */

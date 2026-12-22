@@ -19,7 +19,7 @@ import {
   type MasterStreamStarter,
 } from './master-chat-types'
 
-export interface StreamReplyOptions {
+interface StreamReplyOptions {
   apiBase: string
   body: string
   stream: MasterStreamStarter
@@ -35,7 +35,7 @@ export interface StreamReplyOptions {
   signal?: AbortSignal
 }
 
-export interface StreamReplyResult {
+interface StreamReplyResult {
   /** 流式这条路是否走通（false = 该回落非流式） */
   handled: boolean
   /** 服务端在 error 帧里给的回执，空串表示没有 */

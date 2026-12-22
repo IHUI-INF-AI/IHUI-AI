@@ -19,13 +19,13 @@
 export const FOCUS_INK_BORDER = 'var(--color-line-focus)'
 
 /** 常态为聚焦预留的描边位(调用方自己没画 border 时才补) */
-export const RESTING_BORDER_PLACEHOLDER = {
+const RESTING_BORDER_PLACEHOLDER = {
   borderWidth: '2rpx',
   borderStyle: 'solid',
   borderColor: 'transparent',
 } as const
 
-export type FieldInlineStyle = { borderWidth?: string; borderStyle?: string; borderColor?: string }
+type FieldInlineStyle = { borderWidth?: string; borderStyle?: string; borderColor?: string }
 
 /**
  * 调用方这一串 class 里是否已经自己画了描边(有 ⇒ 常态不得覆盖它,否则可见边框会消失)。

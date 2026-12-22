@@ -235,7 +235,7 @@ export function readableAgentName(
  * 病灶：同一批运行，Web「我的任务」详情能译成「调研员」，共享屏列表却译不出，
  * 因为这张表只长在 Web 一个文件里。三端要同一套说法，所以唯一源放这里。
  */
-export const AGENT_ROLE_LABELS: Record<string, string> = {
+const AGENT_ROLE_LABELS: Record<string, string> = {
   master: '总管',
   researcher: '调研员',
   architect: '架构师',

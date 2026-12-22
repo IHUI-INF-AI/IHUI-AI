@@ -42,7 +42,7 @@ export interface QuestionOption {
 }
 
 /** 多题批里的单个子题(服务端 questions[] 原样形状) */
-export interface QuestionSubQuestion {
+interface QuestionSubQuestion {
   id: string
   prompt: string
   header?: string
@@ -178,7 +178,7 @@ export interface ChatMessageMetadata {
  * 本包只声明消费所需的形状并做**结构级**收窄:kind 不在封闭集内的帧在出口被丢弃
  * (不冒充判过 —— 与共享层守卫同一方针,但判据本体以 shared 为准)。
  */
-export interface ConversationElementPackFrame {
+interface ConversationElementPackFrame {
   kind: 'subagent_spawn' | 'subagent_progress' | 'subagent_end'
   id: string
   timestamp: string
@@ -254,7 +254,7 @@ export function createConversation(input: { title?: string; model?: string } = {
 }
 
 /** auto 模式号池决策结果(2026-11-22 立):pool=走 /ws/relay/chat;platform=照旧上行 'auto' */
-export interface AutoResolveChatResult {
+interface AutoResolveChatResult {
   channel: 'pool' | 'platform'
   /** channel='pool' 时的号池模型 id;platform 恒 null(平台侧由 ai-service 现场解析) */
   model: string | null
@@ -290,7 +290,7 @@ export function autoResolveChat(
 }
 
 /** D176:交接文档生成结果 */
-export interface RecapHandoffResult {
+interface RecapHandoffResult {
   summary: string | null
   nextAction: string | null
 }
@@ -334,7 +334,7 @@ export interface ConversationGroup {
 }
 
 /** 移动结果:affected 是**库确认数**,missedIds 逐条点名没动成的那些。 */
-export interface MoveConversationsResult {
+interface MoveConversationsResult {
   requested: number
   affected: number
   missedIds: string[]
@@ -383,7 +383,7 @@ export function moveConversationsToGroup(conversationIds: string[], groupId: str
 }
 
 /** 对话列表查询参数 */
-export interface ListConversationsParams {
+interface ListConversationsParams {
   page?: number
   pageSize?: number
   search?: string
@@ -574,7 +574,7 @@ export function branchConversation(
  *  - 默认加载最新页(page=1, pageSize=20)
  *  - before:游标模式,返回此 message id 之前的消息(用于滚动到顶部加载更多历史)
  *  - 返回 hasMore/nextCursor 用于前端判断是否还有更早的历史 */
-export interface GetMessagesParams {
+interface GetMessagesParams {
   page?: number
   pageSize?: number
   before?: string
@@ -633,7 +633,7 @@ export interface ConversationHistoryTurn {
  * 本包**刻意不 import 那个类型**(与 `GetConversationHistoryParams.direction` 同一处置:
  * 为一个类型把 `@ihui/shared` 拖进发布物依赖不划算)。
  */
-export type ConversationHistoryCursorState =
+type ConversationHistoryCursorState =
   { status: 'ok' } | { status: 'stale'; reason: 'anchor-missing' }
 
 /**
@@ -698,7 +698,7 @@ export function getMessages(id: string, params: GetMessagesParams = {}) {
  * 按 (conversationId, messageId) 取这一条 —— 一次一条,不批量,避免把懒取做成
  * 列表读面的第二个全量副本。
  */
-export interface MessageMetadataResult {
+interface MessageMetadataResult {
   messageId: string
   /** 完整 metadata;null = 该消息确实没有 metadata(不是"服务端没给")。 */
   metadata: ChatMessageMetadata | null
@@ -790,7 +790,7 @@ export function unfavoriteConversation(id: string) {
   )
 }
 
-export interface BatchOperateResult {
+interface BatchOperateResult {
   action: BatchConversationAction
   affected: number
 }
@@ -852,7 +852,7 @@ export interface CompactionArchiveMessage {
   [key: string]: unknown
 }
 
-export interface CompactionArchiveDetail extends CompactionArchiveItem {
+interface CompactionArchiveDetail extends CompactionArchiveItem {
   messages: CompactionArchiveMessage[]
 }
 
@@ -885,7 +885,7 @@ export function compressConversation(id: string, targetChars: 200000 | 1000000) 
 }
 
 /** POST /api/chat/compact 手动压缩响应(与后端契约一致,2026-09-02 立) */
-export interface CompactConversationResult {
+interface CompactConversationResult {
   compressed: boolean
   /** compressed=false 时的原因:too_few_messages(消息太少) / incompressible(无可压缩空间) */
   reason?: 'too_few_messages' | 'incompressible'
@@ -905,7 +905,7 @@ export function compactConversation(conversationId: string) {
 }
 
 /** Steer(中途引导)入队结果:ai-service 原样转发的 ok/queued 计数 */
-export interface SteerChatStreamResult {
+interface SteerChatStreamResult {
   ok: boolean
   /** 入队后队列长度(仅 ok=true 时有意义) */
   queued?: number
@@ -939,7 +939,7 @@ export function steerChatStream(input: {
 }
 
 /** 差距③ Phase1(2026-10-30 立):steer 撤回结果三档 —— 撤回成功 / 已被注入(不可撤) / 未找到 */
-export interface WithdrawSteerResult {
+interface WithdrawSteerResult {
   ok: boolean
   status: 'withdrawn' | 'already_injected' | 'not_found'
 }
@@ -964,7 +964,7 @@ export function withdrawSteer(input: {
 
 /** 差距③(2026-10-30 立):steer 队列重排结果 —— orderApplied 为上游实际生效顺序
  *  (已 drain 条目被竞态豁免,不在其列);422(覆盖不符)走 ApiResult 失败信封。 */
-export interface ReorderSteerQueueResult {
+interface ReorderSteerQueueResult {
   ok: boolean
   /** 重排后队列长度(仅 ok=true 时有意义) */
   queued?: number
@@ -1026,7 +1026,7 @@ export interface ChatResult {
 
 export type MessageRating = 'like' | 'dislike'
 
-export interface RateChatMessageResult {
+interface RateChatMessageResult {
   rated: boolean
   rating: MessageRating
 }
@@ -1145,7 +1145,7 @@ export interface AgentTerminalInfo {
 }
 
 /** 屏面上的一条超链接(OSC 8)。`text` 与 `url` **必须一起展示**:两者可完全不同(钓鱼面)。 */
-export interface AgentTerminalLink {
+interface AgentTerminalLink {
   url: string
   text: string
   line_no: number
@@ -1153,7 +1153,7 @@ export interface AgentTerminalLink {
 }
 
 /** `prompt` 子块:程序现在在等谁(shell 集成没开时 `prompt_state` 恒 `unknown`)。 */
-export interface AgentTerminalPrompt {
+interface AgentTerminalPrompt {
   at_prompt: boolean
   prompt_state: 'unknown' | 'prompt' | 'input' | 'running' | 'done'
   shell_integration: boolean
@@ -1267,14 +1267,14 @@ export async function getAgentTerminalFace(
 }
 
 /** 会话输入草稿(I-03,2026-11-27):同一账号三端共享的待发送文本。 */
-export interface ChatDraft {
+interface ChatDraft {
   text: string
   attachments?: unknown[]
   updatedAt: string | null
   source: 'web' | 'rn' | 'miniapp' | null
 }
 
-export interface ChatDraftKey {
+interface ChatDraftKey {
   conversationId?: string
   /** 非会话桶(如 'new');优先于 conversationId,供多窗格等自定 key 使用。 */
   draftKey?: string
@@ -1313,7 +1313,7 @@ export async function clearChatDraft(input: ChatDraftKey) {
 }
 
 /** 跨设备接力凭证（10 分钟一次性，服务端不落库） */
-export interface ChatSessionHandoff {
+interface ChatSessionHandoff {
   token: string
   expiresAt: number
   deepLink: string

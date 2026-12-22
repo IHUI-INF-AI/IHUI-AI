@@ -16,7 +16,7 @@ import { eq, and, lt } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { activities } from '@ihui/database'
 
-export interface ActivityStatusResult {
+interface ActivityStatusResult {
   scanned: number
   endedActivities: number
   errors: string[]

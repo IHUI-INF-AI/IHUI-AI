@@ -38,7 +38,7 @@ export const UNDO_CLAIM_KEYS = [
   'undoFailedUnverifiable',
 ] as const;
 
-export type UndoClaimKey = (typeof UNDO_CLAIM_KEYS)[number];
+type UndoClaimKey = (typeof UNDO_CLAIM_KEYS)[number];
 
 /** i18n 里八键挂在 cliEntry 下;渲染时才拼前缀,键表本身保持与 web 侧同名。 */
 export const UNDO_CLAIM_KEY_PREFIX = 'cliEntry.';
@@ -50,7 +50,7 @@ type UndoVerdictLike = 'unchanged' | 'changed' | 'unknown';
 type UndoCheckpointStatusLike = 'available' | 'missing' | 'unreadable' | 'corrupt';
 
 /** `selectUndoClaimKey` 的入参:只要"已经跑完的回退"这一份结论。 */
-export interface UndoClaimInput {
+interface UndoClaimInput {
   readonly verdict: UndoVerdictLike;
   /** 有文件没撤成 ⇒ 撤销结果不完整 */
   readonly partial: boolean;
@@ -237,13 +237,13 @@ function renderUndoFailureLines(
 }
 
 /** 终端整段报告的入参。 */
-export interface UndoReportInput extends UndoClaimInput, UndoFailureLinesInput {
+interface UndoReportInput extends UndoClaimInput, UndoFailureLinesInput {
   readonly remaining: number;
   readonly changes: readonly UndoReportedChange[];
 }
 
 /** 终端整段报告:一句结论 + 成功清单 + 失败清单(三者互不串台)。 */
-export interface UndoReport {
+interface UndoReport {
   /** 选中的文案键:机器可读的上层出口(--json 事件里带上,免得再猜一遍文案) */
   readonly claimKey: UndoClaimKey;
   readonly claim: string;

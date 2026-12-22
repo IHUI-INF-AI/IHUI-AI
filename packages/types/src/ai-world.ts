@@ -54,7 +54,7 @@ export const AI_WORLD_LEADERBOARD_SOURCE_IDS = [
 export type AiWorldLeaderboardSourceId = (typeof AI_WORLD_LEADERBOARD_SOURCE_IDS)[number]
 
 /** 通用榜单列定义；用于承载不同平台的异构字段。 */
-export interface AiWorldLeaderboardBoardColumn {
+interface AiWorldLeaderboardBoardColumn {
   key: string
   label: string
   /** score=0-100 分；percent=百分比；usd=美元；tokens=token 数；params=参数量；seconds=秒；date=日期；text=文本；int=整数；bool=布尔 */
@@ -107,7 +107,7 @@ export interface AiWorldLeaderboardSource {
 }
 
 /** 综合位次里某一家榜单的坐标。 */
-export interface AiWorldLeaderboardCrossSource {
+interface AiWorldLeaderboardCrossSource {
   rank: number
   score?: number
   tokens?: number
@@ -129,7 +129,7 @@ export interface AiWorldLeaderboardCrossRow {
 }
 
 /** 全源平均总榜里某一家榜单的坐标。 */
-export interface AiWorldLeaderboardOverallSource {
+interface AiWorldLeaderboardOverallSource {
   rank: number
   total: number
   /** 该榜内百分位，0-100；第一名为 100，末位为 0。 */

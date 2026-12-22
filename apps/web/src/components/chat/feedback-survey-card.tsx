@@ -35,7 +35,7 @@ import {
 } from '@ihui/shared/chat/element-pack'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface FeedbackSurveyCardProps {
+interface FeedbackSurveyCardProps {
   /** 被评价的那条回复的 id(空/空白 ⇒ 判定层拒建载荷,本卡不渲染) */
   messageId: string
   /** 免打扰判据三元组(已答过 / 本会话已问过 / 失败轮次) */

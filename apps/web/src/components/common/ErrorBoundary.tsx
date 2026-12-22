@@ -41,7 +41,7 @@ interface ErrorBoundaryState {
   error?: Error
 }
 
-export function ErrorFallback({ error, onReset }: { error?: Error; onReset: () => void }) {
+function ErrorFallback({ error, onReset }: { error?: Error; onReset: () => void }) {
   const t = useTranslations('common')
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-destructive/5 p-3 text-center">

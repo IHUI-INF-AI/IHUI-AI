@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 export type ScheduleMode = 'now' | 'schedule'
 
-export interface ScheduleCardProps {
+interface ScheduleCardProps {
   readonly scheduleMode: ScheduleMode
   readonly onScheduleModeChange: (v: ScheduleMode) => void
   readonly scheduledAt: string

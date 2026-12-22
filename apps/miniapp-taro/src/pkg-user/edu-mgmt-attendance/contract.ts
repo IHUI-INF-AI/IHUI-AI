@@ -20,7 +20,7 @@ import { EDU_ATTENDANCE_STATUS_CODES } from '@ihui/types'
 /** 考勤日期列口径(与后端 attendanceDateSchema 的正则逐字一致)。 */
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 /** 时间选择器给的时刻形态 HH:mm(24 小时制,含取值范围:25:00 这种墙上钟面不存在的时刻一律拒收)。 */
-export const HM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+const HM_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /** 上海 = UTC+8,且中国无夏令时 ⇒ 固定偏移可直书;日期算法仍单源在 @/utils/time。 */
 const SHANGHAI_OFFSET = '+08:00'
@@ -149,7 +149,7 @@ export interface BatchCheckInPayload {
 }
 
 /** 签退入参:时刻由服务器落,端上只交归属三件 + 方式。 */
-export interface CheckOutPayload {
+interface CheckOutPayload {
   studentId: string
   classId: string
   date: string

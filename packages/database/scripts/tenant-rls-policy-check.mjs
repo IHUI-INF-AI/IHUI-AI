@@ -95,7 +95,7 @@ export function stripLineComments(sql) {
  * 都能通过形态判据,是典型的双真相假绿。判据取剥注释后的逐行比对,不做语义归一:
  * 宁可对一行注释之外的空白变更报红,也不放过一次真正的策略漂移。
  */
-export function checkMigrationPayloadParity(installSql, legacySql) {
+function checkMigrationPayloadParity(installSql, legacySql) {
   const a = stripLineComments(installSql).trimEnd()
   const b = stripLineComments(legacySql).trimEnd()
   if (a === b) return { ok: true, problems: [] }
@@ -112,7 +112,7 @@ export function checkMigrationPayloadParity(installSql, legacySql) {
 }
 
 /** 按 drizzle 的语句分割约定切成语句;顺带保留原文位置便于点名。 */
-export function splitStatements(sql) {
+function splitStatements(sql) {
   return sql
     .split(/-->\s*statement-breakpoint/)
     .map((chunk) => chunk.trim())

@@ -73,7 +73,7 @@ export const MEDICAL_PERSONAL_PORTAL_ENTRY =
 export const HRSS_PERSONAL_PORTAL_ENTRY = HRSS_PORTAL_ENTRY
 
 /** 每类事项在哪个官方平台办理:税务、人社(社保)、医保 */
-export const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
+const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
   salary: 'tax',
   personnel: 'tax',
   personnel_change: 'tax',
@@ -96,7 +96,7 @@ export const OFFICIAL_JOB_CHANNEL: Record<string, OfficialChannel> = {
 }
 
 /** 单位职工停保类事项:必须指定职工档案,成功后把结果写回职工台账 */
-export const EMPLOYEE_STOP_JOB_TYPES = new Set<string>(['personnel_stop', 'medical_stop'])
+const EMPLOYEE_STOP_JOB_TYPES = new Set<string>(['personnel_stop', 'medical_stop'])
 
 /** 个人停保类事项:必须指定个人参保档案,成功后把结果写回个人台账 */
 export const PROFILE_STOP_JOB_TYPES = new Set<string>([
@@ -106,12 +106,12 @@ export const PROFILE_STOP_JOB_TYPES = new Set<string>([
 ])
 
 /** 全部停保类事项 */
-export const STOP_JOB_TYPES = new Set<string>([
+const STOP_JOB_TYPES = new Set<string>([
   ...EMPLOYEE_STOP_JOB_TYPES,
   ...PROFILE_STOP_JOB_TYPES,
 ])
 
-export type StopSubjectKind = 'employee' | 'profile'
+type StopSubjectKind = 'employee' | 'profile'
 
 /**
  * 停保原因官方口径(2026-12-19 对照官方页面与官方答复整理):
@@ -145,7 +145,7 @@ export const STOP_NOTE_HINT: Record<string, string> = {
  * 官方答复明确的停保备注默认值：按“事项 + 停保原因”自动带出，
  * 用户未填写备注时前后端都使用这一份，不再让人手抄官方固定话术。
  */
-export const STOP_NOTE_DEFAULTS: Record<string, Record<string, string>> = {
+const STOP_NOTE_DEFAULTS: Record<string, Record<string, string>> = {
   resident_medical_stop: {
     其他原因中断缴费: '转参加灵活就业职工保险',
   },
@@ -177,13 +177,13 @@ export function stopSubjectKind(jobType: string): StopSubjectKind | null {
   return null
 }
 
-export interface StopProfileLike {
+interface StopProfileLike {
   insuredType: string
   pensionStatus: string
   medicalStatus: string
 }
 
-export type ProfileStopEligibility =
+type ProfileStopEligibility =
   | { ok: true }
   | { ok: false; code: string; message: string }
 

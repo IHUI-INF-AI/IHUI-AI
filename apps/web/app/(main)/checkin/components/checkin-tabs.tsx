@@ -28,7 +28,7 @@ import { formatIsoDateTimeText } from '@ihui/shared/utils/date-utils'
 import { TruncatedText } from '@/components/common/TruncatedText'
 import { useCheckinResultLabel } from './use-checkin-result-label'
 
-export interface CheckinBoardData {
+interface CheckinBoardData {
   ranked: Array<{ name: string; credits: number }>
   trend: Array<{ day: string; cumulative: number }>
   todayGain: number

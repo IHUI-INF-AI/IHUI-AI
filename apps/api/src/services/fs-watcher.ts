@@ -21,9 +21,9 @@ import { randomUUID } from 'node:crypto'
 import { relative, sep } from 'node:path'
 import { fsBridge } from './workspace-ai-service.js'
 
-export type FsWatchEventType = 'change' | 'rename' | 'error'
+type FsWatchEventType = 'change' | 'rename' | 'error'
 
-export interface FsWatchEvent {
+interface FsWatchEvent {
   seq: number
   type: FsWatchEventType
   path: string
@@ -44,7 +44,7 @@ interface WatchEntry {
   debounce: Map<string, number>
 }
 
-export interface CreateWatcherInput {
+interface CreateWatcherInput {
   owner: string
   path: string
   workspacePath: string
@@ -52,7 +52,7 @@ export interface CreateWatcherInput {
   debounceMs?: number
 }
 
-export interface WatcherEventsInput {
+interface WatcherEventsInput {
   owner: string
   watcherId: string
   cursor?: number

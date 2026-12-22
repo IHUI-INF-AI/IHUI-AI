@@ -19,7 +19,7 @@ export type { ToolCallEvent } from '@ihui/api-client'
 export type { PlanStepStatus } from '@ihui/types'
 
 /** 工具调用状态(前端聚合视图) */
-export type ToolCallViewStatus = 'running' | 'done' | 'error'
+type ToolCallViewStatus = 'running' | 'done' | 'error'
 
 /** 工具调用卡片数据(由 chat.tsx 从 StreamEventCallbacks 聚合) */
 export interface ToolCallView {
@@ -342,7 +342,7 @@ export function readSteerAppliedFromMetadata(raw: unknown): SteerNoticeView[] | 
  * 历史恢复行的最小结构面(不 import ChatMessage,避免 types ↔ api 循环依赖;
  * permission-stamp.ts 同款做法)。
  */
-export interface SteerHistoryMessageLike {
+interface SteerHistoryMessageLike {
   role: string
   metadata?: Record<string, unknown> | null
   aiCards?: AICardsData

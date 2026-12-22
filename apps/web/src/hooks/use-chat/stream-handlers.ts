@@ -434,7 +434,7 @@ export function createToolSummaryHandler(
  *   { promptTokens, completionTokens, totalTokens, reasoningTokens?, messageId?,
  *     timing?:{ firstTokenMs,durationMs }|null, model?, costUsd? }
  * 旧 OpenAI 协议 usage chunk 路径 messageId/timing/model/costUsd 为 null(徽章相应分段不渲染)。 */
-export type MessageUsagePayload = UsageEvent
+type MessageUsagePayload = UsageEvent
 
 /**
  * D1 消息级计量(2026-09-19 立):onUsage 消费工厂。

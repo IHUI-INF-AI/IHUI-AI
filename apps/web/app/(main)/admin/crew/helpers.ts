@@ -33,7 +33,7 @@ export function statusBadgeClass(status: string): string {
 }
 
 /** 把 StreamEvent 转为日志文本 */
-export function eventToLogText(evt: CrewStreamEvent): string {
+function eventToLogText(evt: CrewStreamEvent): string {
   switch (evt.type) {
     case 'start':
       return `会话启动 (${evt.sessionId ?? ''})`

@@ -29,7 +29,7 @@ export interface ObservedVisitorFields {
   userAgent: string | null
 }
 
-export interface SaveVisitLogInput {
+interface SaveVisitLogInput {
   userId?: string
   city?: string
   url?: string
@@ -137,7 +137,7 @@ export type VisitScope = 'public' | 'admin' | 'auth'
 
 /** 允许的 scope 入参;`all` 表示不分桶(明细取证面用)。 */
 export const VISIT_SCOPE_VALUES = ['public', 'admin', 'auth', 'all'] as const
-export type VisitScopeQuery = VisitScope | 'all'
+type VisitScopeQuery = VisitScope | 'all'
 
 const ADMIN_PATH_PREFIX = '/admin'
 const AUTH_PATH_PREFIXES = ['/login', '/register', '/sso'] as const
@@ -221,7 +221,7 @@ export async function getVisitSummary(
   }
 }
 
-export interface DayPvItem {
+interface DayPvItem {
   visitDate: string
   pv: number
 }
@@ -247,7 +247,7 @@ export async function getDayPvList(
   return rows.map((r) => ({ visitDate: r.visitDate ?? '', pv: r.pv }))
 }
 
-export interface DayUvItem {
+interface DayUvItem {
   visitDate: string
   uv: number
 }
@@ -273,14 +273,14 @@ export async function getDayUvList(
   return rows.map((r) => ({ visitDate: r.visitDate ?? '', uv: r.uv }))
 }
 
-export interface IpCityItem {
+interface IpCityItem {
   ip: string | null
   city: string | null
   pv: number
   uv: number
 }
 
-export interface FindIpCityOpts {
+interface FindIpCityOpts {
   startTime?: string
   endTime?: string
   page: number
@@ -328,7 +328,7 @@ export async function findIpCityList(
 // 页面使用排行(2026-10-25 立)
 // =============================================================================
 
-export interface PageUsageItem {
+interface PageUsageItem {
   url: string
   /** 该页面归属的访问面(按 url 前缀现算,不是存储列) */
   scope: VisitScope
@@ -338,7 +338,7 @@ export interface PageUsageItem {
   uv: number
 }
 
-export interface FindPageUsageOpts {
+interface FindPageUsageOpts {
   startTime?: string
   endTime?: string
   scope?: VisitScopeQuery
@@ -349,7 +349,7 @@ export interface FindPageUsageOpts {
   pageSize: number
 }
 
-export interface PageUsageResult {
+interface PageUsageResult {
   list: PageUsageItem[]
   /** 区间内出现过的不同页面数 */
   total: number
@@ -508,7 +508,7 @@ export interface PlatformUsageLiveRow {
 }
 
 /** 端接入史的窗口天数。 */
-export const PLATFORM_HISTORY_DAYS = 90
+const PLATFORM_HISTORY_DAYS = 90
 
 /**
  * 24h 端计数与 90 日接入史合并成大屏那一块。
@@ -548,7 +548,7 @@ export function mergePlatformRows(
 }
 
 /** 端筛选:端值 + 'all'。 */
-export type VisitPlatformQuery = VisitPlatform | 'all'
+type VisitPlatformQuery = VisitPlatform | 'all'
 export const VISIT_PLATFORM_VALUES = ['web', 'rn', 'mp', 'ex', 'all'] as const
 
 /**
@@ -608,7 +608,7 @@ export function classifyVisitPlatform(url: string | null | undefined): VisitPlat
   return 'web'
 }
 
-export interface PageUsageLiveSnapshot {
+interface PageUsageLiveSnapshot {
   /** 近 24h PV 最高的页面(降序,最多 PAGE_USAGE_TOP_N 条) */
   top: PageUsageLiveRow[]
   /** 近 24h 各访问面的 PV/UV —— 回答"后台/登录页各被用了多少次" */
@@ -627,13 +627,13 @@ export interface PageUsageLiveSnapshot {
 }
 
 /** 与访客快照同一个 5 秒 TTL:大屏 5s 轮询,多个观众共享一轮聚合。 */
-export const PAGE_USAGE_LIVE_TTL_MS = 5_000
+const PAGE_USAGE_LIVE_TTL_MS = 5_000
 
 let pageUsageCache: { atMs: number; value: PageUsageLiveSnapshot } | null = null
 let pageUsageInflight: Promise<PageUsageLiveSnapshot> | null = null
 
 /** 现算一份;任一 SQL 抛错就整块上抛,由调用方折成 null(渲染"—"),绝不兜成 0。 */
-export async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
+async function computePageUsageLiveSnapshot(): Promise<PageUsageLiveSnapshot> {
   const start = sql`now() - make_interval(hours => ${PAGE_USAGE_WINDOW_HOURS})`
   const inWindow = sql`${visitLogs.createdAt} >= ${start}`
   const pvExpr = sql<number>`count(*)::int`

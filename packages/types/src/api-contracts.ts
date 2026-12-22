@@ -180,7 +180,7 @@ export const CrossEndEventSchema = z.strictObject({
   at: z.number().optional(),
 })
 
-export type CrossEndEvent = z.infer<typeof CrossEndEventSchema>
+type CrossEndEvent = z.infer<typeof CrossEndEventSchema>
 
 /** 跨端事件解析唯一入口:先 scrub 再 strict,失败抛 ContractValidationError。 */
 export function parseCrossEndEvent(input: unknown): CrossEndEvent {
@@ -204,7 +204,7 @@ export function parseCrossEndEvent(input: unknown): CrossEndEvent {
 // —— 响应包络面(api-client fetchOnce 的 2xx 入站载荷) ——
 
 /** 包络的已撤销字段注册表:历史载荷曾以布尔 `ok` 表达成功位,已撤销。 */
-export const API_ENVELOPE_REVOKED_KEYS: RevokedKeysByKind = {
+const API_ENVELOPE_REVOKED_KEYS: RevokedKeysByKind = {
   envelope: ['ok'],
 }
 
@@ -217,9 +217,9 @@ export const ApiResponseEnvelopeSchema = z.strictObject({
   errorCode: z.string().optional(),
 })
 
-export type ApiResponseEnvelope = z.infer<typeof ApiResponseEnvelopeSchema>
+type ApiResponseEnvelope = z.infer<typeof ApiResponseEnvelopeSchema>
 
-export type ApiResponseEnvelopeParseResult =
+type ApiResponseEnvelopeParseResult =
   | { success: true; data: ApiResponseEnvelope }
   | { success: false; issues: readonly string[] }
 
@@ -264,7 +264,7 @@ export const PaginatedResponseSchema = z.strictObject({
   pageSize: z.number(),
 })
 
-export type PaginatedResponseEnvelope = z.infer<typeof PaginatedResponseSchema>
+type PaginatedResponseEnvelope = z.infer<typeof PaginatedResponseSchema>
 
 /** 列表响应解析唯一入口。 */
 export function parsePaginatedResponse(input: unknown): PaginatedResponseEnvelope {
@@ -286,7 +286,7 @@ export const ApiResultFailureSchema = z.strictObject({
   retryAfter: z.number().optional(),
 })
 
-export type ApiResultFailureWire = z.infer<typeof ApiResultFailureSchema>
+type ApiResultFailureWire = z.infer<typeof ApiResultFailureSchema>
 
 /** ErrorCode 载荷解析唯一入口。 */
 export function parseApiResultFailure(input: unknown): ApiResultFailureWire {

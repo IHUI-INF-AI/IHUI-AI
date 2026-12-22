@@ -48,11 +48,11 @@ export const AUTOMATION_TERMINAL_REASON_TONES = {
 } as const satisfies Record<AutomationTerminalReason, AutomationTerminalTone>
 
 /** i18n 键后缀的字面量联合(消费端拼命名空间时保持字面量类型,避免把键名退化成 string) */
-export type AutomationTerminalI18nSuffix =
+type AutomationTerminalI18nSuffix =
   (typeof AUTOMATION_TERMINAL_REASON_I18N_SUFFIXES)[AutomationTerminalReason]
 
 /** 终态徽章视图模型 —— 渲染层只读这两个字段,不再自行推导 */
-export interface AutomationTerminalReasonView {
+interface AutomationTerminalReasonView {
   /** i18n 键后缀(web `terminalReason.<suffix>` / RN `automations.terminalReason.<suffix>`) */
   i18nSuffix: AutomationTerminalI18nSuffix
   /** 语义色调档 */

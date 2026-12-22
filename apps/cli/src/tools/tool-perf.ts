@@ -94,7 +94,7 @@ const BASH_COMMAND_REGISTRY: Readonly<Record<string, true>> = Object.freeze({
 });
 
 /** {@link classifySafeCommandIdentity} 的产出:count/name 两个字段直接并进遥测 props。 */
-export interface SafeCommandIdentity {
+interface SafeCommandIdentity {
   /** 拆得出的命令段数;超长跳过解析时缺省(宁可少一个 count,不为此扫 8MB) */
   count?: number;
   /** 注册表内的静态名 / 'compound' / 'empty' / 'other'(表外与判不出的唯一去向) */

@@ -144,7 +144,7 @@ export const TERMINAL_CLI_CREDENTIAL_ALLOWLIST: readonly string[] = [
   'GIT_*_KEY_FILE', 'GIT_SSH_KEY_FILE', 'SSH_KEY_PATH', 'SSH_KEY_FILE', // git / ssh 私钥路径
 ];
 
-export type FolderTrustLevel = 'trusted' | 'read-only' | 'forbidden';
+type FolderTrustLevel = 'trusted' | 'read-only' | 'forbidden';
 
 /**
  * 路径模式 → 信任级别映射。
@@ -193,7 +193,7 @@ export function checkFolderTrust(filePath: string, trustMap: FolderTrustMap | un
 export type { SandboxProfile } from '../config/sandbox-profile.js';
 import { DEFAULT_SANDBOX_PROFILE, isSandboxProfile, type SandboxProfile } from '../config/sandbox-profile.js';
 
-export interface SandboxProfileConfig {
+interface SandboxProfileConfig {
   description: string;
   overrides: Partial<SandboxOptions>;
 }
@@ -289,7 +289,7 @@ export function resolveSandboxOptions(
  * 失效方向恒为"多喊一次":判不出类型的落 `unattributed` 并保留原始信息,
  * **绝不**把未知归成 `timed_out` 或归成正常完成(null)。
  */
-export type SandboxFailureKind =
+type SandboxFailureKind =
   /** 子进程根本没被拉起(ENOENT/EACCES/…,命令与 cwd 其中之一不存在) */
   | 'spawn_error'
   /** 真超时(ETIMEDOUT,或无归因错误码时被 SIGTERM/SIGKILL 杀掉) */
@@ -306,7 +306,7 @@ export type SandboxFailureKind =
   | 'unattributed';
 
 /** fs_exhausted 的根因维度:space=字节已尽 / inodes=inode 已尽 / both=两轴都尽。 */
-export type SandboxFsExhaustion = 'space' | 'inodes' | 'both';
+type SandboxFsExhaustion = 'space' | 'inodes' | 'both';
 
 export interface SandboxResult {
   stdout: string;
@@ -326,7 +326,7 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_OUTPUT_BYTES = 1024 * 1024;
 
 /** 一条报名:点名"疑似凭据形态"变量名与命中模式(语义随喂入集合:生产路径喂被剥键集 ⇒ 即被剥凭据名单)。 */
-export interface SuspiciousEnvVarReport {
+interface SuspiciousEnvVarReport {
   /** 变量名(剥离侧报名:被 buildFilteredEnv 剥掉的键 —— 幸存侧已无凭据形态敞口)。 */
   name: string;
   /** 命中的报名模式(纯分类器走 SUSPICIOUS_CREDENTIAL_ENV_PATTERNS;剥离侧报名走完整 deny 形态集)。 */
@@ -605,7 +605,7 @@ function extractPathsFromCommand(commandLine: string): string[] {
   return tokens.filter((t) => t.includes('/') || t.includes('\\') || t.includes(path.sep));
 }
 
-export interface SandboxAuditEntry {
+interface SandboxAuditEntry {
   timestamp: string;
   command: string;
   cwd: string;
@@ -696,7 +696,7 @@ export interface FsSpaceProbeResult {
 }
 
 /** 文件系统探针出口(可注入):生产默认走 fs.statfsSync(bigint:true)。 */
-export type StatfsSyncProbe = (path: string) => FsSpaceProbeResult;
+type StatfsSyncProbe = (path: string) => FsSpaceProbeResult;
 
 function defaultStatfsProbe(target: string): FsSpaceProbeResult {
   const s = fs.statfsSync(target, { bigint: true });
@@ -760,7 +760,7 @@ export function classifySpawnSyncFailure(
   return outcome.status !== 0 ? 'failed' : null;
 }
 
-export interface SpawnSyncSettlementOptions {
+interface SpawnSyncSettlementOptions {
   /** 命令工作目录 —— 文件系统诊断量这条路径(命令真正落盘/写输出的"现场")。 */
   cwd: string;
   /** 喂给 maxBuffer 的**字节**预算:截断标志必须与之同量纲(票面判据②)。 */
@@ -772,7 +772,7 @@ export interface SpawnSyncSettlementOptions {
 }
 
 /** settleSpawnSyncOutcome 的输出 —— runSandboxed 的同步返回即由它逐字段映射。 */
-export interface SpawnSyncSettlement {
+interface SpawnSyncSettlement {
   stdout: string;
   stderr: string;
   exitCode: number | null;
@@ -1076,7 +1076,7 @@ export function runSandboxed(commandLine: string, opts: SandboxOptions): Sandbox
 
 // ==================== 异步变体(后台任务用) ====================
 
-export interface SandboxPrecheckResult {
+interface SandboxPrecheckResult {
   blocked: boolean;
   blockReason?: string;
 }
@@ -1097,7 +1097,7 @@ export function precheckSandbox(commandLine: string, opts: SandboxOptions): Sand
   return { blocked: false };
 }
 
-export interface SandboxAsyncHandle {
+interface SandboxAsyncHandle {
   process: ChildProcess;
   result: Promise<SandboxResult>;
 }

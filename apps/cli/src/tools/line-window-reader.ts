@@ -51,13 +51,13 @@ const LF = 0x0a;
 const REPLACEMENT_CHAR = '\uFFFD';
 
 /** 一次行扫描的预算 */
-export interface LineScanBudget {
+interface LineScanBudget {
   /** 扫描字节上限,缺省 `MAX_LINE_SCAN_BYTES` */
   byteCap?: number;
 }
 
 /** 行数统计结果 */
-export interface LineCount {
+interface LineCount {
   /** 真实总行数(换行符数 + 1);`totalLinesExact=false` 时是**下界** */
   totalLines: number;
   /** 是否扫到了文件末尾(false = 撞上 `byteCap`,上面的数是下界而不是结论) */
@@ -69,7 +69,7 @@ export interface LineCount {
 }
 
 /** 行窗口读取参数 */
-export interface ReadLineWindowOptions extends LineScanBudget {
+interface ReadLineWindowOptions extends LineScanBudget {
   /** 起始行号(1-based);缺省 1 */
   offset?: number;
   /** 最多取多少行;缺省读到文件尾 */
@@ -83,10 +83,10 @@ export interface ReadLineWindowOptions extends LineScanBudget {
  * 前者是"文件确实没这么长"这一条事实,后者是"我只数到 64MB,判不了"——
  * 把判不了说成事实,正是本票要修的那个失效方向。
  */
-export type LineWindowOffsetResolution = 'ok' | 'beyond-eof' | 'indeterminate';
+type LineWindowOffsetResolution = 'ok' | 'beyond-eof' | 'indeterminate';
 
 /** 行窗口读取结果 */
-export interface LineWindow extends LineCount {
+interface LineWindow extends LineCount {
   /** 窗口内的行(不含行尾换行符);空窗口 = `offset` 越界 */
   lines: string[];
   /** 窗口起始行号(1-based) */

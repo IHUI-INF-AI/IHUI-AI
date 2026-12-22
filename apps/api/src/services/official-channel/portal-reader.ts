@@ -140,7 +140,7 @@ interface PageSnapshot {
   tables: OfficialPaymentTableSnapshot[]
 }
 
-export interface OfficialQueryPage {
+interface OfficialQueryPage {
   channel: OfficialChannel
   channelLabel: string
   url: string
@@ -150,7 +150,7 @@ export interface OfficialQueryPage {
   matchedQuery: string | null
 }
 
-export interface OfficialQueryReaderResult {
+interface OfficialQueryReaderResult {
   available: boolean
   loggedIn: boolean
   pages: OfficialQueryPage[]
@@ -159,7 +159,7 @@ export interface OfficialQueryReaderResult {
   message: string
 }
 
-export interface OfficialQueryReaderOptions {
+interface OfficialQueryReaderOptions {
   queries: string[]
   /** 命中指定页面正文时抓取当前结果页截图留痕 */
   captureWhenText?: (text: string, url: string) => boolean
@@ -168,7 +168,7 @@ export interface OfficialQueryReaderOptions {
 let portalQueue: Promise<unknown> = Promise.resolve()
 
 /** 官方网厅页面串行访问:多个只读查询/回查同时触发时依次进行,避免互相抢页面 */
-export function withOfficialPortalLock<T>(task: () => Promise<T>): Promise<T> {
+function withOfficialPortalLock<T>(task: () => Promise<T>): Promise<T> {
   const run = portalQueue.then(task, task)
   portalQueue = run.then(
     () => undefined,

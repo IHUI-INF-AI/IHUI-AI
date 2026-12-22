@@ -34,7 +34,7 @@ import {
 export type { OAuthRedirectResult }
 
 /** OAuth deep link URI 前缀(完整匹配 ihui://oauth/callback) */
-export const OAUTH_DEEPLINK_PREFIX = OAUTH_APP_RETURN_URI
+const OAUTH_DEEPLINK_PREFIX = OAUTH_APP_RETURN_URI
 
 /** OAuthPlatform 合法值集合(用于运行时类型守卫,避免不安全的字符串断言) */
 const OAUTH_PLATFORMS: ReadonlySet<string> = new Set<OAuthPlatform>([
@@ -61,7 +61,7 @@ function getParam(params: QueryParams | null, key: string): string | undefined {
 }
 
 /** 从 deep link URL 解析 OAuth 回调参数 */
-export function parseOAuthDeepLink(url: string): {
+function parseOAuthDeepLink(url: string): {
   platform?: OAuthPlatform
   code?: string
   state?: string
@@ -85,7 +85,7 @@ export function parseOAuthDeepLink(url: string): {
 }
 
 /** 判断 URL 是否是 OAuth deep link */
-export function isOAuthDeepLink(url: string): boolean {
+function isOAuthDeepLink(url: string): boolean {
   return url.startsWith(OAUTH_DEEPLINK_PREFIX)
 }
 

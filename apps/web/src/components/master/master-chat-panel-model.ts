@@ -25,7 +25,7 @@ export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
  * 空行整行省略 —— 采集不到标题/提示时不写"页面标题:"这种空壳,免得模型以为
  * 那是一个空字符串的事实。
  */
-export function buildPageContextLine(ctx: {
+function buildPageContextLine(ctx: {
   pageName: string
   pathname: string
   heading?: string | null

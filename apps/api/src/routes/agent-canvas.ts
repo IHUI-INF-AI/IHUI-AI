@@ -175,7 +175,7 @@ async function requireCanvasUser(
  * 与 drizzle/20261216230000_ai_canvases.sql 保持同一份 DDL;失败不缓存 rejected promise。
  */
 let canvasSchemaPromise: Promise<void> | null = null
-export async function ensureAgentCanvasSchema(): Promise<void> {
+async function ensureAgentCanvasSchema(): Promise<void> {
   if (!canvasSchemaPromise) {
     const created = (async () => {
       await db.execute(sql`

@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface VipUpgradeToastProps {
+interface VipUpgradeToastProps {
   visible?: boolean
   desc?: string
   onUpgrade?: () => void

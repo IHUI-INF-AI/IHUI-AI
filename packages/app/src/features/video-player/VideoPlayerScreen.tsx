@@ -35,7 +35,7 @@ export type { VideoPlayerProgress, VideoPlayerScreenProps }
  * 全部可选:一个都不注入时,本屏渲染与 mobile-rn 观感与接入端口前逐节点一致。
  * 新增可视文案一律由端口带入(label / title / description),屏内不新增中文硬编码。
  */
-export interface VideoPlayerPorts {
+interface VideoPlayerPorts {
   /**
    * 首屏加载期间是否保留 header 与播放器区(只把正文区换成骨架)。
    * 缺省 false ⇒ 整屏骨架,RN 现状零变化;true ⇒ 播放器常驻、正文区出骨架
@@ -102,7 +102,7 @@ export interface VideoPlayerPorts {
   showHeader?: boolean
 }
 
-export type VideoPlayerScreenWithPortsProps = VideoPlayerScreenProps & {
+type VideoPlayerScreenWithPortsProps = VideoPlayerScreenProps & {
   ports?: VideoPlayerPorts
 }
 

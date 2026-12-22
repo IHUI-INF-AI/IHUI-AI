@@ -27,7 +27,7 @@ import { setToken, setRefreshToken, setUserInfo, type UserInfo, type LoginResult
 import { useUserStore } from '../stores/user'
 import { requireLoginSession, type LoginSessionReply } from './login-session'
 
-export interface MiniAppLoginOptions {
+interface MiniAppLoginOptions {
   /** 是否同时获取用户头像/昵称 */
   withProfile?: boolean
   /** 邀请码(分销场景) */

@@ -43,7 +43,7 @@ export function splitGraphemes(text: string): string[] {
   return Array.from(text)
 }
 
-export interface TruncateTextOptions {
+interface TruncateTextOptions {
   /** 省略号文案,默认 `…`。 */
   ellipsis?: string
   /** 省略号是否计入总长度上限,默认 false(先截到 max 再追加省略号)。 */

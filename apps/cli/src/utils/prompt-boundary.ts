@@ -35,7 +35,7 @@ export function neutralizeBoundaries(text: string): string {
 
 /** 提醒类型封闭集:新增一档必须同时在这里登记,否则编译期不通过。 */
 export const SYSTEM_REMINDER_KINDS = ['context_budget', 'iteration_progress', 'tool_failure_reflection'] as const;
-export type SystemReminderKind = (typeof SYSTEM_REMINDER_KINDS)[number];
+type SystemReminderKind = (typeof SYSTEM_REMINDER_KINDS)[number];
 
 /**
  * 产出一条宿主级提醒。空正文一律拒发(返回空串,调用方按"没有提醒"处理)——
@@ -140,18 +140,18 @@ export function sanitizeSkillName(name: string): string {
 }
 
 /** 单个技能正文的字节预算(UTF-8)。超出即截断并留可见标记,不得静默丢尾。 */
-export const SKILL_BODY_MAX_BYTES = 24_000;
+const SKILL_BODY_MAX_BYTES = 24_000;
 /** 全部技能段的总字节预算。超出后剩余技能整块省略,并在输出里如实计数。 */
-export const SKILLS_TOTAL_MAX_BYTES = 96_000;
+const SKILLS_TOTAL_MAX_BYTES = 96_000;
 
-export type SkillSkipReason = 'empty_body' | 'total_budget_exhausted';
+type SkillSkipReason = 'empty_body' | 'total_budget_exhausted';
 
-export interface SkillPromptEntry {
+interface SkillPromptEntry {
   name: string;
   body: string;
 }
 
-export interface SkillPromptBuildResult {
+interface SkillPromptBuildResult {
   text: string;
   /** 实际入段的技能数 */
   included: number;

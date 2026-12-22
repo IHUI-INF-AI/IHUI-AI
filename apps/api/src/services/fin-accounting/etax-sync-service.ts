@@ -19,7 +19,7 @@ import { finClient, finTaxFilingHistory, finTaxProfile, users, type FinTaxFiling
 import type { TaxCredentials } from '../tax-session-vault.js'
 import type { EtaxFilingRecord, EtaxTaxProfile } from './etax-pull.js'
 
-export interface EtaxSyncCounts {
+interface EtaxSyncCounts {
   created: number
   updated: number
   unchanged: number
@@ -95,7 +95,7 @@ export async function syncEtaxTaxProfiles(
   return counts
 }
 
-export type ClientForSession =
+type ClientForSession =
   | { ok: true; clientId: string; matchedBy: 'taxNo' | 'owner' }
   | { ok: false; reason: string }
 
@@ -175,7 +175,7 @@ export async function syncEtaxFilingHistory(
   return { inserted }
 }
 
-export interface FilingHistoryQuery {
+interface FilingHistoryQuery {
   clientId?: string | undefined
   taxType?: string | undefined
   period?: string | undefined

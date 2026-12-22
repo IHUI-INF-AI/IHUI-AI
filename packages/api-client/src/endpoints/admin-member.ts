@@ -33,7 +33,7 @@ export interface MemberUser {
   [key: string]: unknown
 }
 
-export interface MemberPermission {
+interface MemberPermission {
   id: string
   name: string
   displayName: string
@@ -45,7 +45,7 @@ export interface MemberPermission {
   [key: string]: unknown
 }
 
-export interface AdminProject {
+interface AdminProject {
   id: string
   userId: string
   name: string
@@ -73,7 +73,7 @@ export interface AdminStats {
   [key: string]: unknown
 }
 
-export interface AiUser {
+interface AiUser {
   uuid?: string
   username?: string
   phone?: string
@@ -316,7 +316,7 @@ export async function addAiUserSysLink(body: {
 
 // ===================== 批量导入会员 =====================
 
-export interface MemberImportResultItem {
+interface MemberImportResultItem {
   serialNum: number
   rowNum: number
   success: boolean
@@ -325,7 +325,7 @@ export interface MemberImportResultItem {
   memberMobile?: string
 }
 
-export interface MemberImportResult {
+interface MemberImportResult {
   imported: number
   failed: number
   errors: MemberImportResultItem[]

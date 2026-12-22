@@ -397,7 +397,7 @@ function windowResetAt(win: Record<string, unknown>, now: number): string | unde
  * 解析 `/wham/usage` 的额度窗口（printf 百分比口径）。
  * 找不到任何可读 `used_percent` 窗口时返回 null（未判定），不拿 0 冒充额度用尽。
  */
-export function parseCodexUsageQuota(
+function parseCodexUsageQuota(
   payload: unknown,
   now: number = Date.now(),
 ): NonNullable<RelayQuotaResult['quota']> | null {

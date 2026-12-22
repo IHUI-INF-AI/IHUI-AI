@@ -27,7 +27,7 @@ export const dynamic = 'force-static'
 
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 
-export const SUPPORTED_LANGS = UI_LOCALES
+const SUPPORTED_LANGS = UI_LOCALES
 export type Lang = Locale
 
 const LANGUAGE_MAP: Record<Lang, string> = {
@@ -81,7 +81,7 @@ const FEED_META: Record<
 }
 
 /** 构建指定语言 JSON Feed 1.1 数据 */
-export function buildFeedForLang(lang: Lang) {
+function buildFeedForLang(lang: Lang) {
   const meta = FEED_META[lang]
   const items = getAllRoutesForFeed()
 

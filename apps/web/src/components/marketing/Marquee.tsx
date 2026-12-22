@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import type { TickerKind } from '@/lib/home-ticker'
 import { useHomeTickerItems } from '@/hooks/use-announcements'
 
-export interface MarqueeItem {
+interface MarqueeItem {
   id: string
   text: string
   kind?: TickerKind

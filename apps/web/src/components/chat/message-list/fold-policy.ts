@@ -140,7 +140,7 @@ export function resolveInitialStepsOpen(mode: FoldPolicyMode, input: FoldPolicyI
 // 故 'collapsed' 档也不会把最终答复折起来。
 
 /** 差距⑥ 过程文本折叠类目的输入 */
-export interface ProcessTextFoldInput {
+interface ProcessTextFoldInput {
   /** 该段是否为**过程叙述文本**(回合内非最终答复的助手消息段;最终答复段恒 false) */
   isProcessText: boolean
   /**

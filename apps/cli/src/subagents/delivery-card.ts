@@ -21,7 +21,7 @@
 import type { FanoutArtifact, MergePlan } from './merge-plan.js';
 
 /** 卡片需要的、与扫描结果无关的运行时事实 */
-export interface RuntimeFact {
+interface RuntimeFact {
   agentId: string;
   status: string;
   pid: number;

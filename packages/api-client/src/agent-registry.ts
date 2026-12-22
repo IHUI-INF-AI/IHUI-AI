@@ -15,9 +15,9 @@ import { fetchApi } from './client.js'
 
 // 值集不在本包重写：@ihui/types 的 agent-registry 镜像是契约扫描器的合法镜像，
 // 这里只做面向调用方的命名别名，避免 api-client 成为第 5 份枚举源。
-export type AgentScope = Scope
+type AgentScope = Scope
 export type AgentDefinitionStatus = DefinitionStatus
-export type RegistryAgentRole = AgentRole
+type RegistryAgentRole = AgentRole
 export type AgentApprovalStatus = ApprovalStatus
 export type AgentApprovalAction = 'delete' | 'purge' | 'rollback'
 export type AgentRunStatus = RunStatus
@@ -64,7 +64,7 @@ export interface AgentDefinitionView {
   stats?: AgentDefinitionStats
 }
 
-export interface AgentDefinitionListParams {
+interface AgentDefinitionListParams {
   scope?: AgentScope
   status?: AgentDefinitionStatus
   role?: RegistryAgentRole
@@ -76,7 +76,7 @@ export interface AgentDefinitionListParams {
   [key: string]: string | number | boolean | null | undefined
 }
 
-export interface AgentDefinitionListResponse {
+interface AgentDefinitionListResponse {
   items: AgentDefinitionView[]
   total: number
   nextCursor: string | null
@@ -138,7 +138,7 @@ export interface CloneAgentDefinitionInput {
   reason?: string
 }
 
-export interface AgentDefinitionVersionSummary {
+interface AgentDefinitionVersionSummary {
   version: number
   changeKind: string
   changeSummary: string
@@ -146,7 +146,7 @@ export interface AgentDefinitionVersionSummary {
   createdAt: string
 }
 
-export interface AgentDefinitionVersionDetail {
+interface AgentDefinitionVersionDetail {
   version: number
   changeKind: string
   snapshot: Record<string, unknown>
@@ -209,7 +209,7 @@ export interface AgentApprovalView {
   errorMessage: string | null
 }
 
-export interface AgentApprovalListResponse {
+interface AgentApprovalListResponse {
   items: AgentApprovalView[]
   total: number
   nextCursor: string | null
@@ -250,13 +250,13 @@ export interface AgentRunEventView {
   createdAt: string
 }
 
-export interface AgentRunLogsResponse {
+interface AgentRunLogsResponse {
   items: AgentRunEventView[]
   nextSeq: number | null
   truncated: boolean
 }
 
-export interface AgentRunArtifactsResponse {
+interface AgentRunArtifactsResponse {
   items: Array<Record<string, unknown>>
   count: number
 }

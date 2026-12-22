@@ -25,7 +25,7 @@ import { wrapTool } from './adapter.js';
 import type { ToolContext, ToolResult } from '../index.js';
 import type { ToolHandle, ToolRegistry } from './registry.js';
 
-export interface RegisterMcpToolsOptions {
+interface RegisterMcpToolsOptions {
   /** Hub 注册表(通常是 InMemoryRegistry 实例,作为 CompoundResolver 的 remote) */
   hub: ToolRegistry;
   /** MCP server 连接(已完成 initialize + tools/list) */
@@ -69,7 +69,7 @@ export function isMcpToolReadonlyWhitelisted(
  * G-422:从两轴工具 id 解析 MCP 归属 server 名。
  * id 形状 `mcp__<serverName>__<toolName>`;非该形状(内置工具等)返回 undefined。
  */
-export function mcpServerOfId(id: string): string | undefined {
+function mcpServerOfId(id: string): string | undefined {
   if (!id.startsWith('mcp__')) return undefined;
   const sep = id.indexOf('__', 5);
   if (sep < 0) return undefined;
@@ -80,7 +80,7 @@ export function mcpServerOfId(id: string): string | undefined {
 }
 
 /** G-422:碰撞消息里对一方的归属点名(MCP 服务器名 / 非 MCP 来源)。 */
-export function describeOwner(id: string): string {
+function describeOwner(id: string): string {
   const server = mcpServerOfId(id);
   return server ? `服务器 '${server}'` : `非 MCP 来源(id '${id}')`;
 }
@@ -90,7 +90,7 @@ export function describeOwner(id: string): string {
  * 替代 InMemoryRegistry 的 newest-wins 静默跨服覆盖(对齐上游 mcp/index.ts:74-78 的事故面)。
  * 处置指引:检查 mcpServers 是否配置了两台同名 serverName。
  */
-export function assertNoCollision(existingId: string, incomingId: string): void {
+function assertNoCollision(existingId: string, incomingId: string): void {
   const msg =
     `MCP 工具注册冲突:两轴键 '${existingId}' 已由 ${describeOwner(existingId)} 注册,` +
     `拒收 ${describeOwner(incomingId)} 的同名注册。` +

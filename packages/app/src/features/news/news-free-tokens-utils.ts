@@ -9,32 +9,33 @@ import type {
   FreeTokenOffer,
 } from '@ihui/api-client'
 import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
+import type { TFunction } from '../../types'
 
 export type FreeTokenFilter = 'all' | FreeTokenCadence
 
-export const FREE_TOKEN_FILTERS: Array<{ value: FreeTokenFilter; label: string }> = [
-  { value: 'all', label: '全部' },
-  { value: 'once', label: '一次性' },
-  { value: 'daily', label: '每日' },
-  { value: 'weekly', label: '每周' },
-  { value: 'monthly', label: '每月' },
+export const FREE_TOKEN_FILTERS: Array<{ value: FreeTokenFilter; labelKey: string }> = [
+  { value: 'all', labelKey: 'aiNews.freeTokens.filters.all' },
+  { value: 'once', labelKey: 'aiNews.freeTokens.filters.once' },
+  { value: 'daily', labelKey: 'aiNews.freeTokens.filters.daily' },
+  { value: 'weekly', labelKey: 'aiNews.freeTokens.filters.weekly' },
+  { value: 'monthly', labelKey: 'aiNews.freeTokens.filters.monthly' },
 ]
 
 export const FREE_TOKEN_CADENCES: FreeTokenCadence[] = ['once', 'daily', 'weekly', 'monthly']
 
-export const FREE_TOKEN_CADENCE_LABELS: Record<FreeTokenCadence, string> = {
-  once: '一次性新人福利',
-  daily: '每日可领',
-  weekly: '每周可领',
-  monthly: '每月可领',
+export const FREE_TOKEN_CADENCE_LABEL_KEYS: Record<FreeTokenCadence, string> = {
+  once: 'aiNews.freeTokens.cadences.once',
+  daily: 'aiNews.freeTokens.cadences.daily',
+  weekly: 'aiNews.freeTokens.cadences.weekly',
+  monthly: 'aiNews.freeTokens.cadences.monthly',
 }
 
-export const FREE_TOKEN_LEVEL_LABELS: Record<FreeTokenCardLevel, string> = {
-  paper: '未点亮',
-  lit: '已点亮',
-  blue: '蓝卡',
-  gold: '金卡',
-  rainbow: '闪卡',
+export const FREE_TOKEN_LEVEL_LABEL_KEYS: Record<FreeTokenCardLevel, string> = {
+  paper: 'aiNews.freeTokens.levels.paper',
+  lit: 'aiNews.freeTokens.levels.lit',
+  blue: 'aiNews.freeTokens.levels.blue',
+  gold: 'aiNews.freeTokens.levels.gold',
+  rainbow: 'aiNews.freeTokens.levels.rainbow',
 }
 
 /** 分 → 元展示：整数不带小数，其余最多两位并去掉尾随 0。与 Web 免费额度雷达同一口径。 */
@@ -63,18 +64,24 @@ export function formatFreeTokenDay(value: string | null | undefined): string {
   }
 }
 
-/** 距下次刷新还有多久，写成「x 小时 y 分」。 */
-export function formatFreeTokenUntil(iso: string | null | undefined, now = Date.now()): string {
+/** 距下次刷新还有多久，按当前语言写成「x 小时 y 分」。 */
+export function formatFreeTokenUntil(
+  iso: string | null | undefined,
+  t: TFunction,
+  now = Date.now(),
+): string {
   if (!iso) return '—'
   const ms = new Date(iso).getTime() - now
   if (!Number.isFinite(ms) || ms <= 0) return '—'
   const mins = Math.floor(ms / 60_000)
   const h = Math.floor(mins / 60)
   const m = mins % 60
-  return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`
+  return h > 0
+    ? t('aiNews.freeTokens.until.hoursMinutes', { h, m })
+    : t('aiNews.freeTokens.until.minutes', { m })
 }
 
-export interface FreeTokenCardStats {
+interface FreeTokenCardStats {
   total: number
   rainbow: number
   gold: number
@@ -93,7 +100,7 @@ export function summarizeFreeTokenCards(cards: readonly FreeTokenCard[]): FreeTo
   }
 }
 
-export interface FreeTokenOfferGroup {
+interface FreeTokenOfferGroup {
   cadence: FreeTokenCadence
   items: FreeTokenOffer[]
 }

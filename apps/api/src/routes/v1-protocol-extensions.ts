@@ -31,7 +31,7 @@ export interface ChatCompletionRequest {
   [key: string]: unknown
 }
 
-export interface ProtocolExtensionResult {
+interface ProtocolExtensionResult {
   openaiBody: Record<string, unknown>
   streamUsageEnabled: boolean
 }
@@ -109,7 +109,7 @@ export function applyJsonSchemaResponseFormat(request: ChatCompletionRequest): {
  * seed 为 number 且在 0-999999 范围内时返回 { seed },否则返回 {}。
  * NaN/Infinity/负数/超出范围均不透传。
  */
-export function applySeedParameter(request: ChatCompletionRequest): { seed?: number } {
+function applySeedParameter(request: ChatCompletionRequest): { seed?: number } {
   const { seed } = request
   if (typeof seed === 'number' && seed >= 0 && seed <= 999999) {
     return { seed }
@@ -123,7 +123,7 @@ export function applySeedParameter(request: ChatCompletionRequest): { seed?: num
  * - 数组 content(多模态):追加 { type: 'text', text } 内容块
  * 不修改原数组,返回新数组。
  */
-export function injectSystemMessage(
+function injectSystemMessage(
   messages: Array<{ role: string; content: string | unknown[] }>,
   additionalContent: string,
 ): Array<{ role: string; content: string | unknown[] }> {

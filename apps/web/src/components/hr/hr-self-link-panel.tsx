@@ -20,7 +20,7 @@ import { Check, Loader2, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 
-export interface HrSelfEmployee {
+interface HrSelfEmployee {
   id: string
   employeeNo: string
   name: string
@@ -31,7 +31,7 @@ export interface HrSelfEmployee {
   status?: string
 }
 
-export interface HrPendingLink {
+interface HrPendingLink {
   id: string
   employeeNo: string
   name: string
@@ -40,16 +40,16 @@ export interface HrPendingLink {
   invitedAt: string
 }
 
-export interface HrSelfMe {
+interface HrSelfMe {
   employee: HrSelfEmployee | null
   today?: unknown
   pendingLinks: HrPendingLink[]
 }
 
 /** 自助页 /me 查询的单一真相源:三个自助页与确认面板共用同一 queryKey(命中同一份缓存)。 */
-export const HR_SELF_ME_KEY = ['hr', 'self', 'me'] as const
+const HR_SELF_ME_KEY = ['hr', 'self', 'me'] as const
 
-export function useHrSelfMe(enabled: boolean) {
+function useHrSelfMe(enabled: boolean) {
   return useQuery({
     queryKey: HR_SELF_ME_KEY,
     queryFn: () => api<HrSelfMe>('/api/hr-attendance/me'),

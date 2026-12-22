@@ -18,9 +18,9 @@ import { and, eq, ne, desc, sql, inArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { tourContent, tourRecommendations } from '@ihui/database'
 
-export type RecommendationStrategy = 'hot' | 'nearby' | 'similar_user' | 'content_based'
+type RecommendationStrategy = 'hot' | 'nearby' | 'similar_user' | 'content_based'
 
-export interface RecommendationRequest {
+interface RecommendationRequest {
   userId: string
   limit?: number
   strategy?: RecommendationStrategy
@@ -28,7 +28,7 @@ export interface RecommendationRequest {
   destination?: string
 }
 
-export interface RecommendationItem {
+interface RecommendationItem {
   contentId: string
   score: number
   reason: string[]

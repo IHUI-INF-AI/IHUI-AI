@@ -8,7 +8,7 @@
  */
 import type { AttributionSource } from '@ihui/shared/attribution'
 
-export interface AttributionDecoration {
+interface AttributionDecoration {
   range: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number }
   options: { isWholeLine: boolean; className: string; hoverMessage: { value: string } }
 }

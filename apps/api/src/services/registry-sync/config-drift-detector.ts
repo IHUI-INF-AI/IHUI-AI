@@ -99,7 +99,7 @@ export function parseEnvKeys(content: string): Map<string, string> {
 }
 
 /** 解析 config.py 的字段(Pydantic Settings 的 `field: type = default` 行) */
-export function parseConfigPyKeys(content: string): Map<string, string> {
+function parseConfigPyKeys(content: string): Map<string, string> {
   const map = new Map<string, string>()
   const re = /^ {4}([a-z_][a-z0-9_]*):\s*[^=\n]+(?:=\s*(.+?))?$/gm
   let m: RegExpExecArray | null
@@ -111,7 +111,7 @@ export function parseConfigPyKeys(content: string): Map<string, string> {
 }
 
 /** 解析 package.json 的 dependencies/devDependencies key 列表 */
-export function parsePackageJsonKeys(content: string): {
+function parsePackageJsonKeys(content: string): {
   deps: Map<string, string>
   devDeps: Map<string, string>
 } {
@@ -131,7 +131,7 @@ export function parsePackageJsonKeys(content: string): {
 }
 
 /** 解析 docker-compose.yml 的 services + environment key 列表(键格式 `service:KEY`) */
-export function parseDockerComposeKeys(content: string): Map<string, string> {
+function parseDockerComposeKeys(content: string): Map<string, string> {
   const map = new Map<string, string>()
   let currentService = ''
   for (const rawLine of content.split('\n')) {

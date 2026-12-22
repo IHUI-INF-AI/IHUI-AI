@@ -43,7 +43,7 @@ const PKG_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = resolve(PKG_DIR, '..', '..')
 
 /** 与迁移 specs 一一对应。漂移由 tests/app-role-privileges.test.ts 机械挡住(§22c 思路)。 */
-export const APP_ROLE = 'ihui_app'
+const APP_ROLE = 'ihui_app'
 export const MIGRATION_TAG = '20260921160000_scoped_app_role_owner_rls'
 
 /**
@@ -88,7 +88,7 @@ export function enableSqlOf(table) {
 export function disableSqlOf(table) {
   return `ALTER TABLE "${table}" DISABLE ROW LEVEL SECURITY`
 }
-export function dropPolicySqlOf(table, kind) {
+function dropPolicySqlOf(table, kind) {
   return `DROP POLICY IF EXISTS "${policyNameOf(table, kind)}" ON "${table}"`
 }
 export function dropPoliciesOf(table, privs) {

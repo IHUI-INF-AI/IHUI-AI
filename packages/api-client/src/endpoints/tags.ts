@@ -26,12 +26,12 @@ export interface TagItem {
 }
 
 /** /api/tags 的信封 data 载荷。 */
-export interface TagsListPayload {
+interface TagsListPayload {
   tags: TagItem[]
 }
 
 /** /api/tags/:slug 的信封 data 载荷。 */
-export interface TagDetailPayload {
+interface TagDetailPayload {
   tag: TagItem
 }
 
@@ -46,7 +46,7 @@ export interface TagResourceItem {
 }
 
 /** /api/tags/:id/resources 的信封 data 载荷。 */
-export interface TagResourcesPayload {
+interface TagResourcesPayload {
   list: TagResourceItem[]
   total: number
   page: number

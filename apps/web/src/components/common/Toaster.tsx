@@ -90,7 +90,7 @@ const toastProxy = Object.assign(
 ) as unknown as typeof sonnerToast
 
 export { toastProxy as toast }
-export type ToasterProps = ComponentProps<typeof SonnerToaster>
+type ToasterProps = ComponentProps<typeof SonnerToaster>
 
 /**
  * 从 toast 实参里取出「要留痕的那句话」。

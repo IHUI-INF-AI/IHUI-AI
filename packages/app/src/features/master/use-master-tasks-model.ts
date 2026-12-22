@@ -36,7 +36,7 @@ const GROUP_MATCH: Record<MasterTaskStatusGroup, (status: string) => boolean> = 
   endedOther: (status) => ENDED_OTHER.has(status),
 }
 
-export interface MasterTasksModel {
+interface MasterTasksModel {
   sorted: MasterRunView[]
   visible: MasterRunView[]
   groups: Array<{ key: string; title: string; runs: MasterRunView[] }>

@@ -17,7 +17,7 @@ export interface PrivateMessageItem {
   online?: boolean
 }
 
-export interface PrivateMessageListProps {
+interface PrivateMessageListProps {
   list: PrivateMessageItem[]
   onClick?: (item: PrivateMessageItem) => void
 }

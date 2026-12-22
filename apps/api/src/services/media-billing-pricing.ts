@@ -21,7 +21,7 @@
 export type MediaCategory = 'image' | 'video' | 'audio' | 'voiceprint' | 'video_compose'
 
 /** `ai_pricing` 中与媒体报价有关的字段快照(避免纯模块依赖数据库类型)。 */
-export interface MediaPricingSnapshot {
+interface MediaPricingSnapshot {
   billingMode: string
   perUnitPrice: number | null
   videoUnit: string | null

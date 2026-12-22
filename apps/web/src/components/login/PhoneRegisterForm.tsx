@@ -9,7 +9,7 @@ import { RegisterAccountForm } from './RegisterAccountForm'
 
 export type { RegisterAccountFormProps } from './RegisterAccountForm'
 
-export interface PhoneRegisterFormProps {
+interface PhoneRegisterFormProps {
   onSuccess?: () => void
   agreed: boolean
   onAgreedChange: (v: boolean) => void

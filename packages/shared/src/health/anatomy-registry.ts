@@ -782,7 +782,7 @@ const RAW: Array<[string, string, string, AnatomyStructureKind, string | null]> 
 
 export const ANATOMY_STRUCTURES: AnatomyStructure[] = RAW.map(([id, name, system, kind, parentId]) => ({ id, name, system, kind, parentId }))
 
-export const ANATOMY_STRUCTURE_BY_ID: Record<string, AnatomyStructure> = Object.fromEntries(
+const ANATOMY_STRUCTURE_BY_ID: Record<string, AnatomyStructure> = Object.fromEntries(
   ANATOMY_STRUCTURES.map((s) => [s.id, s]),
 )
 

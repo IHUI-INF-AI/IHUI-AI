@@ -28,7 +28,7 @@ export interface PeakWindowSource {
 }
 
 /** 对外宣告的窗口(snake_case,与 /v1/models 其余字段同风格)。 */
-export interface DeclaredPeakWindow {
+interface DeclaredPeakWindow {
   rule_name: string
   days_of_week: number[]
   start_minute: number
@@ -50,7 +50,7 @@ export interface DeclaredPeakWindow {
 export const PEAK_WINDOWS_LIMIT = 5
 
 /** 下一个价档切换点(对外宣告用)。 */
-export interface PeakSwitchPoint {
+interface PeakSwitchPoint {
   /** 切换发生的时刻(ISO 8601,UTC)。客户端按本地时区展示。 */
   at: string
   /** 切换之后的生效倍率(1 = 原价)。 */

@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
-export interface ArrearsRow {
+interface ArrearsRow {
   enrollmentId: string
   studentName: string
   businessLine: string
@@ -41,7 +41,7 @@ export interface ArrearsRow {
   dueAmount: number
 }
 
-export interface ReminderRecordView {
+interface ReminderRecordView {
   id: string
   channel: string
   dueAmount: number
@@ -50,7 +50,7 @@ export interface ReminderRecordView {
   createdAt: string
 }
 
-export interface ReminderStatsView {
+interface ReminderStatsView {
   total: number
   delivery: { buckets: Record<string, number>; unknownReminders: number }
   caveat: string

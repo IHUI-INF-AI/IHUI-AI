@@ -34,11 +34,11 @@ import {
  *     键名清单见受版本控制的 `scripts/data/i18n-d41-preview-keys.json`。
  */
 
-export const PREVIEW_VIEW_NAMESPACE = 'chat' as const
+const PREVIEW_VIEW_NAMESPACE = 'chat' as const
 
 export type PreviewViewMode = 'preview' | 'source'
 
-export type PreviewViewCopyKey =
+type PreviewViewCopyKey =
   | 'previewViewGroupLabel'
   | 'previewViewPreview'
   | 'previewViewSource'
@@ -52,7 +52,7 @@ export type PreviewViewCopyKey =
   | 'previewSourceUnavailableBinary'
 
 /** 源码档不可用的原因键(是 PreviewViewCopyKey 的子集,别处不得自造新串)。 */
-export type PreviewSourceUnavailableReason = Extract<
+type PreviewSourceUnavailableReason = Extract<
   PreviewViewCopyKey,
   | 'previewSourceUnavailableLoad'
   | 'previewSourceUnavailableTooLarge'
@@ -133,10 +133,10 @@ const PREVIEW_VIEW_COPY: Record<PreviewViewCopyKey, { readonly zh: string; reado
   }
 
 /** 与 `PreviewValues` 同形,保留本模块自有名以便调用点语义清晰(别名而非第二份声明)。 */
-export type PreviewViewValues = PreviewValues
-export type PreviewViewTranslator = (key: string, values?: PreviewViewValues) => string
+type PreviewViewValues = PreviewValues
+type PreviewViewTranslator = (key: string, values?: PreviewViewValues) => string
 
-export function previewViewCopyText(
+function previewViewCopyText(
   t: PreviewViewTranslator | undefined,
   key: PreviewViewCopyKey,
   values?: PreviewViewValues,
@@ -154,7 +154,7 @@ export function previewViewCopyText(
 }
 
 /** 组件侧取词适配器:调用点只需一个 copy(key[, values])。 */
-export function usePreviewViewCopy(): (
+function usePreviewViewCopy(): (
   key: PreviewViewCopyKey,
   values?: PreviewViewValues,
 ) => string {
@@ -165,7 +165,7 @@ export function usePreviewViewCopy(): (
   )
 }
 
-export interface PreviewViewSwitchProps {
+interface PreviewViewSwitchProps {
   readonly mode: PreviewViewMode
   readonly onModeChange: (mode: PreviewViewMode) => void
   readonly source: PreviewSourceAvailability
@@ -235,7 +235,7 @@ export function PreviewViewSwitch({
   )
 }
 
-export interface PreviewSourceTextProps {
+interface PreviewSourceTextProps {
   readonly status: 'extracting' | 'failed' | 'ready'
   readonly text: string
   /** @deprecated G-647(2026-09-29 立):布尔不再作披露判据(标志与真实维度会漂移),

@@ -23,7 +23,7 @@ import { AddPanel, type AddPanelItem } from '../AddPanel'
 import { InputDock } from '../InputDock'
 import type { VoiceWaveformLevel } from '../VoiceWaveform'
 
-export interface MasterInputSlotProps {
+interface MasterInputSlotProps {
   state: MasterComposerSlotState
   /**
    * 按住说话、松手即发送（总管页）：按下即录音，松手结束；输入卡自动隐藏发送钮。

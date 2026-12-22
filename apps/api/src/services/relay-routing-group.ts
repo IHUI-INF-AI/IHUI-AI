@@ -55,10 +55,10 @@ import {
   resetRoutingGroupSessionForTest,
 } from './relay-routing-group-session.js'
 
-export const ROUTING_GROUP_PREFIX = 'group/'
+const ROUTING_GROUP_PREFIX = 'group/'
 
 /** auto/<model> 同名自动组前缀（2026-12-20，对标 Magpie auto/<model>）。 */
-export const AUTO_GROUP_PREFIX = 'auto/'
+const AUTO_GROUP_PREFIX = 'auto/'
 
 export const ROUTING_GROUP_STRATEGIES = [
   'order',
@@ -74,7 +74,7 @@ export const ROUTING_GROUP_STRATEGIES = [
   // 2026-12-20 对标 Magpie 意图路由:按本轮输入复杂度分派——简单走便宜成员,复杂走主力成员。
   'intent',
 ] as const
-export type RoutingGroupStrategy = (typeof ROUTING_GROUP_STRATEGIES)[number]
+type RoutingGroupStrategy = (typeof ROUTING_GROUP_STRATEGIES)[number]
 
 /** slug：小写字母/数字开头，后可接小写字母/数字/点/下划线/连字符，最长 64。 */
 const ROUTING_GROUP_SLUG_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/
@@ -112,7 +112,7 @@ export function parseAutoGroupModel(model: string | null | undefined): string | 
   return inner
 }
 
-export interface RoutingGroupMemberPlan {
+interface RoutingGroupMemberPlan {
   model: string
   weight: number
   priority: number
@@ -154,7 +154,7 @@ const GROUP_CACHE_MAX = 500
 const groupCache = new Map<string, { value: ResolvedRoutingGroup | null; expiresAt: number }>()
 
 /** 写路径（建/改/删/换成员）后失效对应 slug；不传 = 全清。 */
-export function invalidateRoutingGroupCache(slug?: string): void {
+function invalidateRoutingGroupCache(slug?: string): void {
   if (slug) groupCache.delete(slug)
   else groupCache.clear()
 }
@@ -254,7 +254,7 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
   }
 }
 
-export interface PlanOrderOptions {
+interface PlanOrderOptions {
   /** rotate 策略起点（每次请求自增，取模决定从谁开头） */
   rotateSeed?: number
   /** weight 策略的随机源（测试注入；默认 Math.random） */
@@ -628,7 +628,7 @@ export function planIntentOrder(
 
 // ── 路由组规则决策（2026-12-21，对标 Magpie routing group rules / stays / 意图判断模型）──
 
-export interface ClassifierCallArgs {
+interface ClassifierCallArgs {
   model: string
   system: string
   user: string
@@ -645,7 +645,7 @@ export interface ClassifierCallResult {
 /** 意图判断模型调用器（由转发器注入，走本网关把提示词发给 classifier 模型）。 */
 export type ClassifierCall = (args: ClassifierCallArgs) => Promise<ClassifierCallResult>
 
-export interface RoutingGroupDecisionTrace {
+interface RoutingGroupDecisionTrace {
   turn: {
     isNewTurn: boolean
     isToolContinuation: boolean
@@ -681,7 +681,7 @@ export interface RoutingGroupDecisionTrace {
   overflow: { from: string; to: string } | null
 }
 
-export interface RoutingGroupDecision {
+interface RoutingGroupDecision {
   ordered: RoutingGroupMemberPlan[]
   /** 命中规则的 useEffort（本轮强制推理强度；undefined = 不覆盖） */
   effort?: string
@@ -1088,7 +1088,7 @@ export async function planRoutingGroupForRequest(
   return decision.ordered
 }
 
-export interface RoutingGroupPlanPreview {
+interface RoutingGroupPlanPreview {
   slug: string
   strategy: RoutingGroupStrategy
   /** 仅 intent 策略有值：本轮 messages 的复杂度判定结果（source/model 标明规则/内置小模型/外部小模型） */
@@ -1251,7 +1251,7 @@ export const ROUTING_GROUP_MAX_DEPTH = 8
  * 校验某路由组的成员引用：不能引用自己、不能形成环、嵌套链不超过 8 层。
  * 违规抛 Error('ROUTING_GROUP_SELF_REFERENCE' | 'ROUTING_GROUP_CYCLE' | 'ROUTING_GROUP_TOO_DEEP')。
  */
-export async function assertRoutingGroupMembersValid(
+async function assertRoutingGroupMembersValid(
   slug: string,
   memberModels: string[],
 ): Promise<void> {
@@ -1539,7 +1539,7 @@ export async function deleteRoutingGroup(id: string): Promise<boolean> {
 }
 
 /** 整组替换成员（先删后插，同一事务）。返回新成员行（已按 priority 排序）。 */
-export async function replaceRoutingGroupMembers(
+async function replaceRoutingGroupMembers(
   groupId: string,
   inputs: RoutingGroupMemberInput[],
 ): Promise<AiRelayRoutingGroupMember[]> {

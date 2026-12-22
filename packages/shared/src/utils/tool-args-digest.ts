@@ -271,7 +271,7 @@ export const TOOL_ARG_SHAPE_KINDS = [
   'object',
   'opaque',
 ] as const
-export type ToolArgShapeKind = (typeof TOOL_ARG_SHAPE_KINDS)[number]
+type ToolArgShapeKind = (typeof TOOL_ARG_SHAPE_KINDS)[number]
 
 /**
  * 档2 的归类档(封闭集)。**只允许出现下列字面量** —— 任何一项都不得由入参文本派生。
@@ -319,7 +319,7 @@ export const TOOL_ARG_SHAPE_BUCKETS = [
   // opaque(function / symbol / 其它不可序列化宿主对象)
   'opaque-value',
 ] as const
-export type ToolArgShapeBucket = (typeof TOOL_ARG_SHAPE_BUCKETS)[number]
+type ToolArgShapeBucket = (typeof TOOL_ARG_SHAPE_BUCKETS)[number]
 
 /** 一条参数的定性描述。`len` 语义按 `shape` 分档,见 `summarizeToolArgs` 上方注释。 */
 export interface ToolArgShape {
@@ -505,7 +505,7 @@ function shapeOfRaw(key: string, value: unknown): ToolArgShape {
  * ------------------------------------------------------------------ */
 
 /** 一次调用的两档摘要:`digest` 用于等值对账,`shape` 用于定性归类。二者都不含原值。 */
-export interface ToolArgsSummary {
+interface ToolArgsSummary {
   readonly digest: string
   /** 键 = 入参名(属工具 schema,已对模型公开,不是用户数据);值 = 该条参数的形态。 */
   readonly shape: Readonly<Record<string, ToolArgShape>>

@@ -64,7 +64,7 @@ export interface RepoWikiFile {
 }
 
 /** 按顶层模块分组后的文件集合 */
-export interface RepoWikiModule {
+interface RepoWikiModule {
   /** 模块名(路径首段;根目录文件归入 '(root)') */
   name: string
   files: RepoWikiFile[]
@@ -73,7 +73,7 @@ export interface RepoWikiModule {
 }
 
 /** 预算分组结果(纯函数输出,不涉及 IO) */
-export interface RepoWikiBudgetResult {
+interface RepoWikiBudgetResult {
   /** 预算内的模块(按采样体积降序) */
   modules: RepoWikiModule[]
   /** 超出总预算被整体跳过的模块名 */
@@ -87,13 +87,13 @@ export interface RepoWikiBudgetResult {
  * from/to 均为顶层模块名(规则同 budgetRepoFiles:路径首段;无 '/' → '(root)'),
  * count 为该依赖在源码中被引用的次数。
  */
-export interface RepoWikiModuleEdge {
+interface RepoWikiModuleEdge {
   from: string
   to: string
   count: number
 }
 
-export interface GenerateRepoWikiInput {
+interface GenerateRepoWikiInput {
   /** 所属用户(NULL = 全局 wiki) */
   userId: string | null
   repoName: string
@@ -108,7 +108,7 @@ export interface RepoWikiDocRef {
   modulePath: string | null
 }
 
-export interface GenerateRepoWikiResult {
+interface GenerateRepoWikiResult {
   docs: RepoWikiDocRef[]
   skippedModules: string[]
   /** P1-8(2026-09-13 立):确定性静态解析出的模块依赖边(纯新增字段,非 LLM 推断) */

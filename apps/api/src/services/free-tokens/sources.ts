@@ -22,7 +22,7 @@
  */
 
 /** 种子信源定义。 */
-export interface SeedSource {
+interface SeedSource {
   slug: string
   name: string
   sourceType: 'official_page' | 'official_account' | 'blogger' | 'community'

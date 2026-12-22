@@ -17,21 +17,21 @@
  *   - token 是**事后记账**(采样用量在回合末才知道),不能假装是事前硬闸。
  */
 
-export interface SubagentBudgetLimits {
+interface SubagentBudgetLimits {
   readonly maxTurns?: number
   readonly maxTokens?: number
   readonly maxToolCalls?: number
 }
 
-export type SubagentBudgetKind = 'turns' | 'tokens' | 'tool-calls'
+type SubagentBudgetKind = 'turns' | 'tokens' | 'tool-calls'
 
-export interface SubagentBudgetUsage {
+interface SubagentBudgetUsage {
   readonly turns: number
   readonly tokens: number
   readonly toolCalls: number
 }
 
-export interface SubagentBudgetExhaustion {
+interface SubagentBudgetExhaustion {
   readonly kind: SubagentBudgetKind
   readonly limit: number
   readonly used: number

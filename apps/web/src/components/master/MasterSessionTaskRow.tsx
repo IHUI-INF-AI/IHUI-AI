@@ -25,7 +25,7 @@ import { isPausableRunMode, masterStatusStyle } from './master-utils'
 import { masterStatusLabelKey } from './master-run-label-keys'
 import { clockOf, titleOf } from './session-tasks-feed'
 
-export interface MasterSessionTaskRowProps {
+interface MasterSessionTaskRowProps {
   run: MasterRunView
   busy: string | null
   logState?: { items: MasterRunLogItem[]; error?: string }

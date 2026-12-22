@@ -8,13 +8,13 @@
 import type JSZip from 'jszip'
 import { imageMimeOfFile } from '@ihui/shared/utils'
 
-export const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-export const DEFAULT_CX = 12192000
-export const DEFAULT_CY = 6858000
+const R_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+const DEFAULT_CX = 12192000
+const DEFAULT_CY = 6858000
 /** 版式坐标系基准宽度:1pt 恰好 1px,字号用 cqw 随容器等比缩放。 */
 export const SLIDE_BASE_PX = 960
 
-export interface PptxBox {
+interface PptxBox {
   readonly x: number
   readonly y: number
   readonly w: number
@@ -25,7 +25,7 @@ export interface PptxBox {
   readonly name?: string
 }
 
-export interface PptxRun {
+interface PptxRun {
   readonly text: string
   readonly sizePt: number
   readonly bold: boolean
@@ -34,7 +34,7 @@ export interface PptxRun {
   readonly color?: string
 }
 
-export interface PptxParagraph {
+interface PptxParagraph {
   readonly align: 'left' | 'center' | 'right' | 'justify'
   readonly bullet: string | null
   readonly runs: readonly PptxRun[]
@@ -51,7 +51,7 @@ export interface PptxTextShape extends PptxBox {
   readonly color: string
 }
 
-export interface PptxImageShape extends PptxBox {
+interface PptxImageShape extends PptxBox {
   readonly kind: 'image'
   readonly src: string
 }
@@ -77,17 +77,17 @@ export interface PptxVisualDeck {
   readonly slides: readonly PptxVisualSlide[]
 }
 
-export interface RelTarget {
+interface RelTarget {
   readonly target: string
   readonly type: string
 }
 
-export interface ColorContext {
+interface ColorContext {
   readonly theme: ReadonlyMap<string, string> | null
   readonly clrMap: ReadonlyMap<string, string>
 }
 
-export const DEFAULT_CLR_MAP: ReadonlyMap<string, string> = new Map([
+const DEFAULT_CLR_MAP: ReadonlyMap<string, string> = new Map([
   ['bg1', 'lt1'],
   ['tx1', 'dk1'],
   ['bg2', 'lt2'],
@@ -102,12 +102,12 @@ export const DEFAULT_CLR_MAP: ReadonlyMap<string, string> = new Map([
   ['folHlink', 'folHlink'],
 ])
 
-export const DEFAULT_COLOR_CONTEXT: ColorContext = {
+const DEFAULT_COLOR_CONTEXT: ColorContext = {
   theme: null,
   clrMap: DEFAULT_CLR_MAP,
 }
 
-export interface RawBox {
+interface RawBox {
   readonly x: number
   readonly y: number
   readonly w: number
@@ -128,27 +128,27 @@ export function kids(root: Element, localName: string): Element[] {
   return Array.from(root.children).filter((el) => el.localName === localName)
 }
 
-export function firstKid(root: Element | undefined, localName: string): Element | undefined {
+function firstKid(root: Element | undefined, localName: string): Element | undefined {
   return root ? kids(root, localName)[0] : undefined
 }
 
-export function firstDesc(root: Element | undefined, localName: string): Element | undefined {
+function firstDesc(root: Element | undefined, localName: string): Element | undefined {
   return root ? descendants(root, localName)[0] : undefined
 }
 
-export function numAttr(el: Element | undefined, name: string): number | null {
+function numAttr(el: Element | undefined, name: string): number | null {
   const raw = el?.getAttribute(name)
   if (raw === null || raw === undefined || raw === '') return null
   const n = Number(raw)
   return Number.isFinite(n) ? n : null
 }
 
-export function boolAttr(el: Element | undefined, name: string): boolean {
+function boolAttr(el: Element | undefined, name: string): boolean {
   const raw = el?.getAttribute(name)
   return raw === '1' || raw === 'true'
 }
 
-export function relAttr(el: Element | undefined, localName: 'id' | 'embed'): string | null {
+function relAttr(el: Element | undefined, localName: 'id' | 'embed'): string | null {
   if (!el) return null
   const byNs = Array.from(el.attributes).find(
     (attr) => attr.localName === localName && attr.namespaceURI === R_NS,
@@ -157,7 +157,7 @@ export function relAttr(el: Element | undefined, localName: 'id' | 'embed'): str
   return byNs?.value ?? byPrefixed?.value ?? null
 }
 
-export function resolvePart(baseDir: string, target: string): string {
+function resolvePart(baseDir: string, target: string): string {
   const out = baseDir.split('/').filter(Boolean)
   for (const part of target.replace(/\\/g, '/').split('/')) {
     if (!part || part === '.') continue
@@ -170,7 +170,7 @@ export function resolvePart(baseDir: string, target: string): string {
   return out.join('/')
 }
 
-export async function readRels(
+async function readRels(
   zip: JSZip,
   relPath: string,
   baseDir: string,
@@ -192,7 +192,7 @@ export async function readRels(
 }
 
 let zipPromise: ReturnType<typeof importZip> | null = null
-export async function importZip() {
+async function importZip() {
   const mod = await import('jszip')
   return mod.default
 }
@@ -201,13 +201,13 @@ export function loadZip() {
   return zipPromise
 }
 
-export function normalizeHex(value: string | null | undefined): string | undefined {
+function normalizeHex(value: string | null | undefined): string | undefined {
   if (!value) return undefined
   const hex = value.replace(/^#/, '').trim()
   return /^[0-9a-fA-F]{6}$/.test(hex) ? `#${hex.toUpperCase()}` : undefined
 }
 
-export function parseThemeColors(doc: Document | null): Map<string, string> {
+function parseThemeColors(doc: Document | null): Map<string, string> {
   const colors = new Map<string, string>()
   if (!doc) return colors
   const scheme = firstDesc(doc.documentElement, 'clrScheme')
@@ -221,7 +221,7 @@ export function parseThemeColors(doc: Document | null): Map<string, string> {
   return colors
 }
 
-export function parseClrMap(doc: Document | null): ReadonlyMap<string, string> {
+function parseClrMap(doc: Document | null): ReadonlyMap<string, string> {
   const clrMap = doc ? firstDesc(doc.documentElement, 'clrMap') : undefined
   if (!clrMap) return DEFAULT_CLR_MAP
   const map = new Map(DEFAULT_CLR_MAP)
@@ -229,14 +229,14 @@ export function parseClrMap(doc: Document | null): ReadonlyMap<string, string> {
   return map
 }
 
-export async function readThemeDoc(zip: JSZip): Promise<Document | null> {
+async function readThemeDoc(zip: JSZip): Promise<Document | null> {
   const candidates = ['ppt/theme/theme1.xml']
   const themeFile = candidates.map((path) => zip.file(path)).find(Boolean)
   if (!themeFile) return null
   return parseXml(await themeFile.async('string'))
 }
 
-export function schemeColor(
+function schemeColor(
   val: string | null,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): string | undefined {
@@ -266,7 +266,7 @@ export function schemeColor(
   return palette[val]
 }
 
-export function colorOfFill(
+function colorOfFill(
   fill: Element | undefined,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): string | undefined {
@@ -294,14 +294,14 @@ export function colorOfFill(
   }
 }
 
-export function solidFillOf(
+function solidFillOf(
   root: Element | undefined,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): string | undefined {
   return colorOfFill(firstKid(root, 'solidFill'), context)
 }
 
-export function gradientFillCss(
+function gradientFillCss(
   fill: Element,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): string | undefined {
@@ -325,7 +325,7 @@ export function gradientFillCss(
   return `radial-gradient(circle, ${colorStops})`
 }
 
-export async function pictureFillCss(
+async function pictureFillCss(
   blipFill: Element,
   zip: JSZip | undefined,
   rels: Map<string, RelTarget> | undefined,
@@ -374,7 +374,7 @@ export function isDark(hex: string | undefined): boolean {
   return (r * 299 + g * 587 + b * 114) / 1000 < 132
 }
 
-export function readBackground(
+function readBackground(
   doc: Document | null,
   context: ColorContext = DEFAULT_COLOR_CONTEXT,
 ): string | undefined {
@@ -385,7 +385,7 @@ export function readBackground(
   return solidFillOf(bgPr, context)
 }
 
-export async function readBackgroundImage(
+async function readBackgroundImage(
   doc: Document | null,
   zip: JSZip,
   rels: Map<string, RelTarget>,
@@ -405,7 +405,7 @@ export async function readBackgroundImage(
   return `url("data:${mimeOfPath(rel.target)};base64,${base64}")`
 }
 
-export function readBox(el: Element | undefined): RawBox | null {
+function readBox(el: Element | undefined): RawBox | null {
   const xfrm = firstDesc(el, 'xfrm')
   const off = firstKid(xfrm, 'off')
   const ext = firstKid(xfrm, 'ext')
@@ -417,12 +417,12 @@ export function readBox(el: Element | undefined): RawBox | null {
   return { x, y, w, h }
 }
 
-export function rotationOf(el: Element | undefined): number | undefined {
+function rotationOf(el: Element | undefined): number | undefined {
   const rot = numAttr(firstDesc(el, 'xfrm'), 'rot')
   return rot === null ? undefined : rot / 60000
 }
 
-export function toBox(raw: RawBox, cx: number, cy: number): PptxBox | null {
+function toBox(raw: RawBox, cx: number, cy: number): PptxBox | null {
   if (cx <= 0 || cy <= 0) return null
   const w = raw.w / cx
   const h = raw.h / cy
@@ -441,7 +441,7 @@ export function placeholderKey(sp: Element): string | null {
   return `${ph.getAttribute('type') ?? 'body'}:${ph.getAttribute('idx') ?? '0'}`
 }
 
-export function defaultPtFor(phType: string | null): number {
+function defaultPtFor(phType: string | null): number {
   switch (phType) {
     case 'title':
     case 'ctrTitle':
@@ -457,7 +457,7 @@ export function defaultPtFor(phType: string | null): number {
   }
 }
 
-export function heuristicBox(phType: string | null, idx: string): PptxBox | null {
+function heuristicBox(phType: string | null, idx: string): PptxBox | null {
   switch (phType) {
     case 'title':
     case 'ctrTitle':
@@ -472,7 +472,7 @@ export function heuristicBox(phType: string | null, idx: string): PptxBox | null
   }
 }
 
-export function firstRunSize(root: Element): number | null {
+function firstRunSize(root: Element): number | null {
   const rPr = descendants(root, 'rPr')[0]
   const sz = numAttr(rPr, 'sz')
   return sz && sz > 0 ? sz / 100 : null
@@ -546,7 +546,7 @@ export function lineStyle(
   return { line: color, lineWidth: Math.max(1, Math.round(w / 12700)) }
 }
 
-export function shapeRadius(spPr: Element | undefined): number | string | undefined {
+function shapeRadius(spPr: Element | undefined): number | string | undefined {
   const preset = firstDesc(spPr, 'prstGeom')?.getAttribute('prst')
   if (preset === 'ellipse') return '50%'
   if (preset === 'roundRect') return 10
@@ -554,12 +554,12 @@ export function shapeRadius(spPr: Element | undefined): number | string | undefi
 }
 
 /** PPTX 自带的形状名(通常为“标题 1”“文本框 2”等),用于稳定批注锚点。 */
-export function shapeName(el: Element): string | undefined {
+function shapeName(el: Element): string | undefined {
   const name = firstDesc(el, 'cNvPr')?.getAttribute('name')?.trim()
   return name || undefined
 }
 
-export async function parseTextShape(
+async function parseTextShape(
   sp: Element,
   layoutPlaceholders: Map<string, { box: RawBox; fontSize: number | null }>,
   cx: number,
@@ -597,11 +597,11 @@ export async function parseTextShape(
   }
 }
 
-export function mimeOfPath(path: string): string {
+function mimeOfPath(path: string): string {
   return imageMimeOfFile(path, 'image/png')
 }
 
-export async function parsePictureShape(
+async function parsePictureShape(
   zip: JSZip,
   pic: Element,
   rels: Map<string, RelTarget>,
@@ -628,7 +628,7 @@ export async function parsePictureShape(
   }
 }
 
-export function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
+function parseTableShape(frame: Element, cx: number, cy: number): PptxTableShape | null {
   const raw = readBox(frame)
   const box = raw ? toBox(raw, cx, cy) : null
   if (!box) return null

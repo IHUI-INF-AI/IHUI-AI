@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url'
 // =============================================================================
 
 /** 自定义模型条目(CLI 显示的 id 被截断,完整 id 无一手来源) */
-export interface QoderCustomModelEntry {
+interface QoderCustomModelEntry {
   /** 括号前的展示名(如 glm-5.3-flash) */
   name: string
   /** 括号内截断的 id 前缀(如 qoder-custom-e2bfa2ec-9e7c-48e5-8c51-68…) */
@@ -42,7 +42,7 @@ export interface QoderCustomModelEntry {
   idTruncated: true
 }
 
-export interface QoderModelTable {
+interface QoderModelTable {
   /** CLI 是否输出 Auto(自动路由)行;Auto 不进 official */
   auto: boolean
   /** 官方模型名(逐行,去表头/Auto/custom 行) */
@@ -133,7 +133,7 @@ export function resolveQoderModelsCliPath(override?: string): string {
   return candidates[0]!
 }
 
-export interface QoderModelsOptions {
+interface QoderModelsOptions {
   /** exec 注入(测试假实现);缺省 node:child_process.execFileSync */
   spawnImpl?: QoderCliExecImpl
   /** CLI 路径覆写;缺省 resolveQoderModelsCliPath 探测 */
@@ -142,7 +142,7 @@ export interface QoderModelsOptions {
   timeoutMs?: number
 }
 
-export interface QoderModelsSuccess {
+interface QoderModelsSuccess {
   ok: true
   /** 清单语义:本机 CLI 登录态的当前用户(不是号池任意账号) */
   scope: 'local-cli-login'
@@ -153,12 +153,12 @@ export interface QoderModelsSuccess {
   source: 'cli --list-models'
 }
 
-export interface QoderModelsFailure {
+interface QoderModelsFailure {
   ok: false
   error: string
 }
 
-export type QoderModelsResult = QoderModelsSuccess | QoderModelsFailure
+type QoderModelsResult = QoderModelsSuccess | QoderModelsFailure
 
 const DEFAULT_TIMEOUT_MS = 30_000
 const MAX_BUFFER = 16 * 1024 * 1024

@@ -19,7 +19,7 @@ import { createRedisClient, FAST_FAIL_REDIS_OPTIONS } from '../plugins/redis.js'
 
 export const AGENT_REGISTRY_CHANNEL = 'ihui:agent-registry:v1:changed'
 
-export interface AgentRegistryChangedPayload {
+interface AgentRegistryChangedPayload {
   /** 快照版本：定义为 updatedAt 的毫秒；拿不到就退化为 Date.now() */
   version: number
   ids: string[]

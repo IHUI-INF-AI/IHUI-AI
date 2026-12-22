@@ -25,7 +25,7 @@ import {
   USER_PREFERENCE_GROUPS,
 } from '../db/user-preferences-queries.js'
 
-export const REMOTE_TERMINAL_FLAG_KEY = 'remote_terminal'
+const REMOTE_TERMINAL_FLAG_KEY = 'remote_terminal'
 
 export interface RemoteAccessState {
   enabled: boolean
@@ -115,7 +115,7 @@ export async function listRemoteAccessGrants(): Promise<
   return out
 }
 
-export type RemoteAuditEvent =
+type RemoteAuditEvent =
   | {
       type: 'session.create'
       userId: string

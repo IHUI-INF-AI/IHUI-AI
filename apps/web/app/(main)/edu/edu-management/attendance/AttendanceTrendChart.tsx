@@ -37,7 +37,7 @@ import {
 /** 与后端 eduAttendanceRecord.status 协议码逐字一致;新增码不在此列,归 other */
 export const TREND_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
 
-export type AttendanceTrendStatusCode = (typeof TREND_STATUS_CODES)[number]
+type AttendanceTrendStatusCode = (typeof TREND_STATUS_CODES)[number]
 
 /** 图上每一段的颜色键:5 个协议码 + other(后端新增状态码的收口段) */
 export type AttendanceTrendSegmentKey = AttendanceTrendStatusCode | 'other'
@@ -134,7 +134,7 @@ const SEGMENT_COLORS: Readonly<Record<AttendanceTrendSegmentKey, string>> = {
 
 const SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [...TREND_STATUS_CODES, 'other']
 
-export interface AttendanceTrendChartProps {
+interface AttendanceTrendChartProps {
   /** /attendance/stats 的 periodBreakdown 原样传入,组件自己聚合 */
   breakdown: ReadonlyArray<AttendancePeriodRow | null | undefined>
   /** 段键 → 已取词文案(取词一律在页面侧完成后经 props 传入,组件不接 i18n hook) */

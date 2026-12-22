@@ -20,7 +20,7 @@ import { Button } from '@ihui/ui-react'
  * 门禁（!isUser && !hasError && selectionText）留在组件内,
  * 父件只需无条件渲染 <SelectionActions/>。
  */
-export interface SelectionActionsProps {
+interface SelectionActionsProps {
   /** 消息 id,只用于拼 data-testid */
   messageId: string
   /** 该消息是否带错误 —— 有错误时不提供选区动作 */

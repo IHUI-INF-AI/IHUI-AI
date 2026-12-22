@@ -76,11 +76,11 @@ export type OrderStatus = 'pending' | 'paid' | 'cancelled' | 'refunded'
  * - payment.failed: 支付失败
  * - payment.refunded: 退款完成
  */
-export type PaymentEventType = 'payment.paid' | 'payment.failed' | 'payment.refunded'
+type PaymentEventType = 'payment.paid' | 'payment.failed' | 'payment.refunded'
 
-export type PlaceOrderInput = CreateOrderInput
+type PlaceOrderInput = CreateOrderInput
 
-export interface OrderOperationResult {
+interface OrderOperationResult {
   success: boolean
   order?: Order
   reason?: string
@@ -554,7 +554,7 @@ async function replayPaidSideEffects(order: Order, tradeNo?: string): Promise<vo
 }
 
 /** Saga 编排结果。 */
-export interface SagaOrderResult extends OrderOperationResult {
+interface SagaOrderResult extends OrderOperationResult {
   /** Saga 执行详情（含完成/补偿步骤） */
   saga?: SagaResult
 }

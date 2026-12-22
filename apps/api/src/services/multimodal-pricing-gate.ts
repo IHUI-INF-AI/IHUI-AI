@@ -12,9 +12,9 @@
  *
  * 返回 null 表示 preHandler 不拦价(例如 GET 轮询、请求体没有 model 的 400 请求)。
  */
-export type MultimodalPriceCallType = 'chat' | 'image' | 'video' | 'audio'
+type MultimodalPriceCallType = 'chat' | 'image' | 'video' | 'audio'
 
-export interface MultimodalPriceContext {
+interface MultimodalPriceContext {
   model: string
   callType: MultimodalPriceCallType
   units: number

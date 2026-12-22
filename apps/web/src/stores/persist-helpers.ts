@@ -38,7 +38,7 @@ export function cancelCoalescedPersistWrites(): void {
   }
 }
 
-export interface CoalescedPersistStorageOptions {
+interface CoalescedPersistStorageOptions {
   /**
    * true = 前导 + 节流：安静期后的第一次变更立即落盘（保留「切会话/改偏好立刻可恢复」），
    * 随后的高频变更合并为每 delayMs 最多一次尾随写（流式 token / 拖拽 / 连续输入）。

@@ -3,7 +3,7 @@
 
 export type FiatPayMethod = 'wechat' | 'alipay' | 'usdt_trc20' | 'usdt_erc20'
 
-export interface FiatRechargeChannelOption {
+interface FiatRechargeChannelOption {
   code: string
   name: string
   available: boolean

@@ -130,7 +130,7 @@ interface MonthlyUsageResult {
 }
 
 /** recordUsage 单条输入(批量用)。 */
-export interface RecordUsageInput {
+interface RecordUsageInput {
   keyPoolId: string
   tokens: number
   costCents: number
@@ -476,7 +476,7 @@ export async function recordUsage(
  *
  * @param inputs 多条用量记录
  */
-export async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Promise<void> {
+async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Promise<void> {
   if (inputs.length === 0) return
   const todayDateStr = getUtc8DateStr()
   try {
@@ -520,7 +520,7 @@ export async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Pro
 // =============================================================================
 
 /** 单个渠道的当日 + 当月用量。 */
-export interface ChannelUsageSummary {
+interface ChannelUsageSummary {
   daily: DailyUsageResult
   monthly: MonthlyUsageResult
 }
@@ -534,7 +534,7 @@ const EMPTY_DAILY: DailyUsageResult = {
 const EMPTY_MONTHLY: MonthlyUsageResult = { callCount: 0, totalTokens: 0, totalCostCents: 0 }
 
 /** F-702:月度 SUM 聚合行；`::bigint` 后驱动可能返回 string，故入参放宽。 */
-export interface MonthlyUsageAggRow {
+interface MonthlyUsageAggRow {
   callCount: string | number | null
   totalTokens: string | number | null
   totalCostCents: string | number | null
@@ -691,7 +691,7 @@ export async function resetDailyQuota(): Promise<number> {
  *
  * @param keyPoolId 渠道 id
  */
-export async function invalidateQuotaCache(keyPoolId: string): Promise<void> {
+async function invalidateQuotaCache(keyPoolId: string): Promise<void> {
   const redis = getRedis()
   if (!redis) return
   try {

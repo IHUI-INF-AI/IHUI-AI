@@ -719,6 +719,7 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsAgentBoard
+              t={t}
               colorScheme={resolvedTheme}
               header={deskHeader}
               onCopy={(text) => copyText(text)}
@@ -746,7 +747,7 @@ export default function NewsScreenWrapper() {
               },
             ]}
           >
-            <NewsFreeTokensBoard colorScheme={resolvedTheme} header={deskHeader} />
+            <NewsFreeTokensBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'subscriptions' ? (
           <View

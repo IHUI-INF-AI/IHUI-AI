@@ -23,7 +23,7 @@ import { fetchAiServiceJson } from '../client.js'
 // ===================== 类型定义(镜像 services/self_healing.py dataclass) =====================
 
 /** 单次修复尝试记录(HealOutcome.run_history 元素) */
-export interface SelfHealingAttemptRecord {
+interface SelfHealingAttemptRecord {
   attempt: number
   passed: number
   failed: number
@@ -32,7 +32,7 @@ export interface SelfHealingAttemptRecord {
 }
 
 /** 自愈循环最终结果(HealOutcome) */
-export interface SelfHealingOutcome {
+interface SelfHealingOutcome {
   ok: boolean
   final_passed: boolean
   attempts: number
@@ -41,7 +41,7 @@ export interface SelfHealingOutcome {
 }
 
 /** POST /run 统一信封(后端所有分支都包 {code, message, data},含未开启/非法路径) */
-export interface SelfHealingRunResponse {
+interface SelfHealingRunResponse {
   code: number
   message: string
   data: SelfHealingOutcome | { enabled: boolean } | null

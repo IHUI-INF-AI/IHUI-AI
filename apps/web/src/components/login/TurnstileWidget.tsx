@@ -96,7 +96,7 @@ const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api
  */
 let turnstileScriptPromise: Promise<void> | null = null
 
-export function ensureTurnstileScript(): Promise<void> {
+function ensureTurnstileScript(): Promise<void> {
   if (readTurnstileApi()) return Promise.resolve()
   if (turnstileScriptPromise) return turnstileScriptPromise
 

@@ -27,29 +27,29 @@ export interface MfaSetupData {
 }
 
 /** POST /api/mfa/enable 的入参。 */
-export interface MfaEnableInput {
+interface MfaEnableInput {
   secret: string
   token: string
 }
 
 /** POST /api/mfa/enable 的载荷(恢复码明文只返回这一次)。 */
-export interface MfaEnableData {
+interface MfaEnableData {
   enabled: boolean
   recoveryCodes: string[]
 }
 
 /** POST /api/mfa/recovery-codes 的载荷(恢复码明文只返回这一次)。 */
-export interface MfaRecoveryCodesData {
+interface MfaRecoveryCodesData {
   recoveryCodes: string[]
 }
 
 /** POST /api/mfa/disable 的入参(后端要求当前密码二次确认)。 */
-export interface MfaDisableInput {
+interface MfaDisableInput {
   password: string
 }
 
 /** POST /api/mfa/disable 的载荷。 */
-export interface MfaDisableData {
+interface MfaDisableData {
   enabled: boolean
 }
 

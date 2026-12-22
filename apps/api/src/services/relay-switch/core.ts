@@ -40,14 +40,14 @@ import { assertNoSecretLeak } from '../../utils/secret-leak-guard.js'
 export { assertNoSecretLeak }
 
 /** 目标标识(通用:string,不再限定枚举) */
-export type SwitchTargetId = string
+type SwitchTargetId = string
 /** 目标形态 */
-export type SwitchTargetKind = 'ide' | 'cli' | 'desktop'
+type SwitchTargetKind = 'ide' | 'cli' | 'desktop'
 /** 登录特征命中口径 */
-export type SwitchHintMode = 'file-count' | 'content-scan'
+type SwitchHintMode = 'file-count' | 'content-scan'
 
 /** 一致性规则:一组文件里同名字段必须取同一值(否则是半切换态) */
-export interface SwitchCoherenceRule {
+interface SwitchCoherenceRule {
   /** 参与比对的相对文件集(相对基址) */
   files: string[]
   /** JSON 字段名(深层同名键都算数) */
@@ -110,7 +110,7 @@ export function resolveBaseDir(target: SwitchTarget): string {
 }
 
 /** 旁证文件解析:绝对路径原样用,相对路径挂基址下 */
-export function resolveAuxFiles(target: SwitchTarget, baseDir: string): string[] {
+function resolveAuxFiles(target: SwitchTarget, baseDir: string): string[] {
   return (target.auxFiles ?? []).map((f) => (isAbsolute(f) ? f : join(baseDir, f)))
 }
 
@@ -178,7 +178,7 @@ export function readCurrentState(target: SwitchTarget): CurrentState {
   }
 }
 
-export interface CoherenceCheck {
+interface CoherenceCheck {
   ok: boolean
   /** 不一致时的原因(字段名/文件名,绝不含字段值) */
   detail: string
@@ -546,7 +546,7 @@ export interface ExternalTargetError {
 }
 
 /** 外部 profile 装载总结果 */
-export interface ExternalTargetLoadResult {
+interface ExternalTargetLoadResult {
   /** 通过校验的目标 */
   targets: SwitchTarget[]
   /** 被跳过的文件及原因(逐条如实报,不整体崩) */
@@ -554,7 +554,7 @@ export interface ExternalTargetLoadResult {
 }
 
 /** 目标 id 规则:与快照名校验同风格(小写字母数字开头,允许 . _ -) */
-export const SWITCH_TARGET_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/
+const SWITCH_TARGET_ID_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
 /** 相对文件项安全校验:不得是绝对路径、不得含 .. 段(防越界读写) */
 function isSafeRelFile(p: unknown): p is string {

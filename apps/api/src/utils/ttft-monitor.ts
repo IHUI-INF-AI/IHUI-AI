@@ -35,7 +35,7 @@ import { inferenceLatencyFromTimestamps, type InferenceLatencyStats } from './in
 // =============================================================================
 
 /** 单次 TTFT 记录。 */
-export interface TtftRecord {
+interface TtftRecord {
   /** 模型名称 */
   model: string
   /** 调用端点 */
@@ -55,7 +55,7 @@ export interface TtftRecord {
 }
 
 /** 分位数统计结果。 */
-export interface PercentileStats {
+interface PercentileStats {
   p50: number
   p90: number
   p95: number

@@ -35,7 +35,7 @@ export type AgentAgentPatch = Partial<typeof agents.$inferInsert>
 
 export type AgentConfigSource = 'get_bot_config' | 'get_online_info' | 'legacy_cache'
 
-export interface AgentMappedConfig {
+interface AgentMappedConfig {
   patch: AgentAgentPatch
   variables: AgentBotVariable[]
   payload: Record<string, unknown>

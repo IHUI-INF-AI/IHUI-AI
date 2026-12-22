@@ -69,7 +69,7 @@ export interface SkillCatalogOutcome {
   readonly signature: CatalogCacheSignature;
 }
 
-export interface SkillCatalogCacheOptions {
+interface SkillCatalogCacheOptions {
   readonly cwd: string;
   readonly repoRoot?: string;
   readonly includeUserHome?: boolean;

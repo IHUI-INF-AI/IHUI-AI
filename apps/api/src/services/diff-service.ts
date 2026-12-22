@@ -20,7 +20,7 @@ import {
   type RustDiffSummary,
 } from './diff-bridge.js'
 
-export type DiffType = 'add' | 'delete' | 'modify' | 'equal'
+type DiffType = 'add' | 'delete' | 'modify' | 'equal'
 
 /**
  * F-261:差异计算的资源预算。
@@ -64,7 +64,7 @@ export interface DiffLine {
   diffType: DiffType
 }
 
-export interface DiffResult {
+interface DiffResult {
   additions: number
   deletions: number
   changes: number
@@ -100,7 +100,7 @@ export function isTextFile(filePath: string, sampleSize = 8192): boolean {
 }
 
 /** 读取文件内容，返回行数组与原始字符串。 */
-export function readFileContent(filePath: string): { lines: string[]; content: string } {
+function readFileContent(filePath: string): { lines: string[]; content: string } {
   try {
     const content = readFileSync(filePath, 'utf-8')
     return { lines: content.split(/\r?\n/), content }

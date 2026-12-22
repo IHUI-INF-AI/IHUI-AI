@@ -59,7 +59,7 @@ export function readablePageText(html: string): string {
 }
 
 /** 页面抽出来的一条候选。 */
-export interface PageItem {
+interface PageItem {
   title: string
   url: string
   text: string

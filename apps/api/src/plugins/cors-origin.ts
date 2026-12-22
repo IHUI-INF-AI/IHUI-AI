@@ -18,7 +18,7 @@
  *   按精确 ID 放行;未配置时一律拒绝,并标记 `unconfiguredExtension` 供调用方记 warn
  *   (便于运维区分「扩展端突然调不通 = 配置缺失」而非代码 bug)。
  */
-export interface OriginAllowanceInput {
+interface OriginAllowanceInput {
   /** 请求 Origin 头;非浏览器客户端可能为 undefined / 空 */
   origin: string | undefined
   /** 已 lowercased 并过滤空串的 config.CORS_ORIGIN 条目 */
@@ -31,7 +31,7 @@ export interface OriginAllowanceInput {
   extensionIds: string[]
 }
 
-export interface OriginAllowanceResult {
+interface OriginAllowanceResult {
   /** 是否放行该 Origin */
   allow: boolean
   /** 是否为「未配置 IHUI_EXTENSION_IDS 而被拒绝的 chrome-extension」(供调用方记 warn) */

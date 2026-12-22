@@ -15,7 +15,7 @@ import { aiRelayModelCatalog, type AiRelayModelCatalog } from '@ihui/database'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 
-export interface ResolvedModel {
+interface ResolvedModel {
   upstreamModel: string
   displayName: string
 }
@@ -105,7 +105,7 @@ export async function listModelCatalog(providerCode?: string): Promise<AiRelayMo
     .sort((a, b) => a.providerCode.localeCompare(b.providerCode) || a.alias.localeCompare(b.alias))
 }
 
-export interface CreateModelCatalogInput {
+interface CreateModelCatalogInput {
   providerCode: string
   upstreamModel: string
   alias: string

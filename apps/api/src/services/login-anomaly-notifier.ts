@@ -39,9 +39,9 @@ import { ipRegionKey } from '../utils/ip-region.js'
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
 
-export type AnomalyEventType = 'remote_login' | 'new_device_login' | 'frequent_login_failure'
+type AnomalyEventType = 'remote_login' | 'new_device_login' | 'frequent_login_failure'
 
-export interface LoginAnomalyInput {
+interface LoginAnomalyInput {
   userId: string
   eventType: AnomalyEventType
   ip?: string
@@ -58,14 +58,14 @@ export interface LoginAnomalyInput {
   metadata?: Record<string, unknown>
 }
 
-export interface LoginAttemptInput {
+interface LoginAttemptInput {
   userId: string
   ip: string
   success: boolean
   userAgent?: string
 }
 
-export interface AnomalyRecord {
+interface AnomalyRecord {
   id: string
   action: string
   ip: string | null
@@ -214,7 +214,7 @@ export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<v
  * key: login:attempt:{userId}:{ip},TTL 5 分钟,INCR。
  * 成功登录时重置计数。
  */
-export async function recordLoginAttempt(input: LoginAttemptInput): Promise<void> {
+async function recordLoginAttempt(input: LoginAttemptInput): Promise<void> {
   const { userId, ip, success } = input
 
   if (success) {

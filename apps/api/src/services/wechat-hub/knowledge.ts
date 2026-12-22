@@ -14,7 +14,7 @@ import { dbRead } from '../../db/index.js'
 import { knowledgeRagService } from '../knowledge-rag-service.js'
 import { assertAccountForUser } from './guards.js'
 
-export function knowledgeCollection(accountId: string): string {
+function knowledgeCollection(accountId: string): string {
   return `wechat-hub:${accountId}`
 }
 

@@ -38,7 +38,7 @@ export type PreviewNoticeKind =
 /** D163:预览正文的字节硬阈值 —— 超过即落"过大"态,不给正文,给"打开原文"出口。 */
 export const PREVIEW_MAX_BYTES = 2 * 1024 * 1024
 
-export interface FeedState {
+interface FeedState {
   readonly loading: boolean
   readonly content: string
   readonly readAt: number | null
@@ -47,7 +47,7 @@ export interface FeedState {
   readonly pending: string | null
 }
 
-export type ReadOutcome =
+type ReadOutcome =
   | {
       readonly kind: 'ok'
       readonly text: string
@@ -189,7 +189,7 @@ async function readRemoteResource(
   }
 }
 
-export interface PreviewTextFeed {
+interface PreviewTextFeed {
   readonly loading: boolean
   readonly content: string
   readonly readAt: number | null
@@ -201,7 +201,7 @@ export interface PreviewTextFeed {
   readonly dismissFileUpdated: () => void
 }
 
-export interface PreviewFeedOptions {
+interface PreviewFeedOptions {
   /** false = 只探"这个地址现在还能不能取到"(图片等二进制用),不读正文、不假装读全了 */
   readonly readBody?: boolean
 }
@@ -283,7 +283,7 @@ export function usePreviewTextFeed(url: string, options?: PreviewFeedOptions): P
   }
 }
 
-export interface PreviewMediaProbe {
+interface PreviewMediaProbe {
   readonly readAt: number | null
   readonly isRecord: boolean
   readonly notice: PreviewNoticeKind

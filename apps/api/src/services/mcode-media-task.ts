@@ -30,7 +30,7 @@ import {
   type McodeCallAuth,
 } from './upstream-adapters/minimax-mcode-media.js'
 
-export const MCODE_TASK_PREFIX = 'mcode_'
+const MCODE_TASK_PREFIX = 'mcode_'
 
 export interface McodeVideoRequestInput {
   prompt: string
@@ -40,7 +40,7 @@ export interface McodeVideoRequestInput {
   ratio?: string
 }
 
-export interface McodeTaskResult {
+interface McodeTaskResult {
   videos: Array<{ url: string; bytes: number; ext: string }>
   upstreamUrls: string[]
   model: string
@@ -68,7 +68,7 @@ async function readCreditsNumber(auth: McodeCallAuth): Promise<number | null> {
 }
 
 /** 本地任务号:前缀 + 20 位 hex,总长 26,落在表列宽 36 内 */
-export function createMcodeTaskId(): string {
+function createMcodeTaskId(): string {
   return MCODE_TASK_PREFIX + randomBytes(10).toString('hex')
 }
 
@@ -134,7 +134,7 @@ export async function enqueueMcodeVideoTask(input: {
 }
 
 /** 真正干活的函数:执行 → 转存 → 落状态。异常一律转 failed,绝不吞成 succeeded */
-export async function runMcodeVideoTask(
+async function runMcodeVideoTask(
   taskId: string,
   auth: McodeCallAuth,
   req: McodeVideoRequestInput,

@@ -25,7 +25,7 @@ export interface NewsIssueCandidate {
   clusterSourceCount?: number
 }
 
-export interface NewsIssueItem {
+interface NewsIssueItem {
   id: string
   title: string
   summary: string
@@ -42,7 +42,7 @@ export interface NewsIssueItem {
   appearances?: number
 }
 
-export interface NewsIssueSection {
+interface NewsIssueSection {
   key: string
   title: string
   intro: string
@@ -64,13 +64,13 @@ export interface NewsEngineIssue {
   generatedAt: string
 }
 
-export const NEWS_ISSUE_KIND_LABELS: Record<NewsIssueKind, string> = {
+const NEWS_ISSUE_KIND_LABELS: Record<NewsIssueKind, string> = {
   daily: '日报',
   weekly: '周报',
   monthly: '月报',
 }
 
-export const NEWS_ISSUE_MAX_ITEMS: Record<NewsIssueKind, number> = {
+const NEWS_ISSUE_MAX_ITEMS: Record<NewsIssueKind, number> = {
   daily: 12,
   weekly: 20,
   monthly: 30,
@@ -78,11 +78,11 @@ export const NEWS_ISSUE_MAX_ITEMS: Record<NewsIssueKind, number> = {
 
 /** 日报正文最多 12 条、同一信源正文最多 2 条，其余最多 10 条进入快讯。 */
 export const NEWS_ISSUE_DAILY_MAX_FLASHES = 10
-export const NEWS_ISSUE_DAILY_MAX_PER_SOURCE = 2
+const NEWS_ISSUE_DAILY_MAX_PER_SOURCE = 2
 /** 最近 7 期日报已经报过的事件默认不再重复，只有明确新进展才允许跟进。 */
 export const NEWS_ISSUE_REPEAT_LOOKBACK_DAYS = 7
 /** 非官方一手进展至少需要 4 家独立来源同时报道才重新进入日报。 */
-export const NEWS_ISSUE_FOLLOWUP_MIN_SOURCES = 4
+const NEWS_ISSUE_FOLLOWUP_MIN_SOURCES = 4
 
 const SHANGHAI_OFFSET_MS = 8 * 3_600_000
 const SECTION_META: ReadonlyArray<{ key: string; title: string }> = [
@@ -111,7 +111,7 @@ export function formatNewsIssueDate(date: Date | string): string {
 }
 
 /** 返回指定时间所在 ISO 周（北京时间），例如 2026-W52。 */
-export function newsIssueIsoWeek(date: Date | string): string {
+function newsIssueIsoWeek(date: Date | string): string {
   const d = typeof date === 'string' ? new Date(date) : date
   const p = shanghaiDateParts(d)
   const utc = Date.UTC(p.y, p.m - 1, p.d)
@@ -176,7 +176,7 @@ const CATEGORY_RULES: ReadonlyArray<{ key: string; pattern: RegExp }> = [
   { key: 'industry', pattern: /(融资|并购|收购|上市|股价|营收|利润|投资|政策|监管|合作|芯片|算力|数据中心)/i },
 ]
 
-export function classifyNewsIssueCategory(candidate: Pick<NewsIssueCandidate, 'title' | 'summary' | 'category'>): string {
+function classifyNewsIssueCategory(candidate: Pick<NewsIssueCandidate, 'title' | 'summary' | 'category'>): string {
   const explicit = candidate.category?.trim()
   if (explicit) {
     if (/模型|产品/.test(explicit)) return 'models'
@@ -523,7 +523,7 @@ export function buildPeriodNewsIssue(
   return issue
 }
 
-export interface NewsIssueNarrative {
+interface NewsIssueNarrative {
   overview: string
   sectionIntros: Record<string, string>
 }

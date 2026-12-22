@@ -38,7 +38,7 @@ const IGNORED_LOGIN_ALERT_USER_IDS = new Set(
 // 采用函数内动态 import + try/catch 降级 —— 表不存在或 DB 暂不可用时回退内存 Map。
 
 /** 风控动作 */
-export type RiskAction = 'ALLOW' | 'DENY' | 'REVIEW' | 'CHALLENGE' | 'SCORE'
+type RiskAction = 'ALLOW' | 'DENY' | 'REVIEW' | 'CHALLENGE' | 'SCORE'
 
 /**
  * 风控上下文。所有字段可选，规则按需读取。
@@ -98,7 +98,7 @@ export interface RiskHit {
 }
 
 /** 未判定记录(F-379:规则所需字段缺失,既不是命中也不是「判定通过」) */
-export interface RiskUndetermined {
+interface RiskUndetermined {
   ruleId: string
   name: string
   /** 缺失的上下文字段名 */

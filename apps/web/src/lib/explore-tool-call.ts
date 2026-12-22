@@ -19,14 +19,14 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
  *  - execute = shell 族且非等待输入(提取不到任何命令 = 还没补命令)且非探查。
  */
 
-export interface AgentToolCallShape {
+interface AgentToolCallShape {
   /** 工具种类词元(read / write / execute / bash / search / explore 等) */
   kind?: string | null
   /** 工具入参,形态不定:string / string[] / 记录 / 记录数组 */
   input?: unknown
 }
 
-export type AgentToolFamily =
+type AgentToolFamily =
   | 'file-read'
   | 'file-write'
   | 'search'

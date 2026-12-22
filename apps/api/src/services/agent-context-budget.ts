@@ -11,9 +11,9 @@
  * `tool_call_id`。
  */
 
-export const AGENT_CONTEXT_MAX_CHARS_DEFAULT = 120_000
-export const AGENT_CONTEXT_MIN_CHARS = 20_000
-export const AGENT_CONTEXT_MAX_CHARS_LIMIT = 500_000
+const AGENT_CONTEXT_MAX_CHARS_DEFAULT = 120_000
+const AGENT_CONTEXT_MIN_CHARS = 20_000
+const AGENT_CONTEXT_MAX_CHARS_LIMIT = 500_000
 
 export function resolveAgentContextMaxChars(raw = process.env.IHUI_AGENT_CONTEXT_MAX_CHARS): number {
   const parsed = Number(raw)
@@ -21,7 +21,7 @@ export function resolveAgentContextMaxChars(raw = process.env.IHUI_AGENT_CONTEXT
   return Math.max(AGENT_CONTEXT_MIN_CHARS, Math.min(AGENT_CONTEXT_MAX_CHARS_LIMIT, Math.floor(parsed)))
 }
 
-export function estimateMessagesChars(messages: Array<Record<string, unknown>>): number {
+function estimateMessagesChars(messages: Array<Record<string, unknown>>): number {
   return JSON.stringify(messages).length
 }
 

@@ -131,7 +131,7 @@ const RULES: readonly AttributionRule[] = [
 /** 规则 id 有序表(只读快照,给测试与对账用;不是第二份规则表 —— 它派生自 RULES)。 */
 export const ERROR_ATTRIBUTION_RULE_IDS: readonly string[] = Object.freeze(RULES.map((r) => r.id))
 
-export interface AttributionRuleInfo {
+interface AttributionRuleInfo {
   readonly id: string
   readonly needles: readonly string[]
   readonly errnos: readonly string[]

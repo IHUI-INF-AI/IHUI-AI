@@ -1956,7 +1956,7 @@ export const __test__ = {
 }
 
 /** chat/completions 共享处理核签名 */
-export type V1ChatCore = (
+type V1ChatCore = (
   request: FastifyRequest,
   reply: FastifyReply,
   body: z.infer<typeof chatCompletionSchema>,

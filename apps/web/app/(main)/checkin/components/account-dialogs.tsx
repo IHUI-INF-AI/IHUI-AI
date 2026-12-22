@@ -19,7 +19,7 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 
-export interface JwtDialogState {
+interface JwtDialogState {
   open: boolean
   text: string
   submitting: boolean
@@ -29,7 +29,7 @@ export interface JwtDialogState {
   onSubmit: () => void
 }
 
-export interface GroupDialogState {
+interface GroupDialogState {
   open: boolean
   value: string
   submitting: boolean
@@ -39,7 +39,7 @@ export interface GroupDialogState {
   onSubmit: () => void
 }
 
-export interface DeviceMapDialogState {
+interface DeviceMapDialogState {
   open: boolean
   platform?: string
   text: string
@@ -50,7 +50,7 @@ export interface DeviceMapDialogState {
   onSubmit: () => void
 }
 
-export interface DeleteDialogState {
+interface DeleteDialogState {
   open: boolean
   name: string
   deleting: boolean

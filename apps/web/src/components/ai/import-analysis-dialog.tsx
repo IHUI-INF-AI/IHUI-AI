@@ -48,7 +48,7 @@ import type {
 } from '@ihui/shared/import-analysis/scenarios'
 import { cn } from '@/lib/utils'
 
-export interface ImportAnalysisDialogProps {
+interface ImportAnalysisDialogProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   /** 会话来源(决定推荐场景);null = 非导入会话,只给全库 */

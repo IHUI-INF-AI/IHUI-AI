@@ -52,7 +52,7 @@ const COMMISSION_CONFIG_KEY_PREFIX = 'relay_commission.'
 // 1. 返佣率配置读写
 // =============================================================================
 
-export interface CommissionConfig {
+interface CommissionConfig {
   /** 父级返佣率(0.05=5%) */
   level1Rate: number
   /** 祖父级返佣率(0.01=1%) */
@@ -224,7 +224,7 @@ function parseNumber(raw: string | undefined, fallback: number): number {
 // 2. getReferralChain — 查邀请链(父级 + 祖父级)
 // =============================================================================
 
-export interface ReferralChainEntry {
+interface ReferralChainEntry {
   userId: string
   level: 1 | 2
 }
@@ -239,7 +239,7 @@ export interface ReferralChainEntry {
  * 若 parent_id 为空或用户不存在 → 返佣链到此终止(不报错,返回已查到的层级)。
  * 最多返回 2 条(父级 + 祖父级)。
  */
-export async function getReferralChain(userId: string): Promise<ReferralChainEntry[]> {
+async function getReferralChain(userId: string): Promise<ReferralChainEntry[]> {
   const chain: ReferralChainEntry[] = []
 
   // 查当前用户的父级(level 1)
@@ -270,7 +270,7 @@ export async function getReferralChain(userId: string): Promise<ReferralChainEnt
 // 3. recordRelayCommission — 记录返佣(relay 扣费后调)
 // =============================================================================
 
-export interface RecordCommissionInput {
+interface RecordCommissionInput {
   sourceUserId: string
   sourceCallLogId: string
   sourceCostCents: number
@@ -331,7 +331,7 @@ export async function recordRelayCommission(input: RecordCommissionInput): Promi
 // 4. releaseExpiredCommissions — 释放冻结返佣
 // =============================================================================
 
-export interface ReleaseResult {
+interface ReleaseResult {
   /** 本次释放的条数 */
   releasedCount: number
   /** 本次释放的返佣总额(分) */
@@ -504,7 +504,7 @@ export async function releaseExpiredCommissions(batchSize = 100): Promise<Releas
 // 5. listUserCommissions — 查用户返佣记录(作为 beneficiary,分页)
 // =============================================================================
 
-export interface ListUserCommissionsResult {
+interface ListUserCommissionsResult {
   records: RelayCommissionRecord[]
   total: number
 }
@@ -543,7 +543,7 @@ export async function listUserCommissions(
 // 6. listAllCommissions — admin 查全平台返佣记录(支持筛选)
 // =============================================================================
 
-export interface ListAllCommissionsFilter {
+interface ListAllCommissionsFilter {
   sourceUserId?: string
   beneficiaryUserId?: string
   status?: string
@@ -586,7 +586,7 @@ export async function listAllCommissions(
 // 7. getCommissionStats — admin 统计
 // =============================================================================
 
-export interface CommissionStats {
+interface CommissionStats {
   /** 今日返佣总额(分) */
   todayCents: number
   /** 近 7 天返佣总额(分) */

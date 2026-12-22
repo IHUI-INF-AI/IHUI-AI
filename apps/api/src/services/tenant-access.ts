@@ -9,9 +9,9 @@ import { tenantMembers } from '@ihui/database'
 import { isJwtSystemAdmin } from '../plugins/require-permission.js'
 import { error } from '../utils/response.js'
 
-export type TenantRole = 'owner' | 'admin' | 'member'
+type TenantRole = 'owner' | 'admin' | 'member'
 
-export const TENANT_ROLE_RANK: Record<TenantRole, number> = { owner: 3, admin: 2, member: 1 }
+const TENANT_ROLE_RANK: Record<TenantRole, number> = { owner: 3, admin: 2, member: 1 }
 
 export function tenantRoleRank(role: string): number {
   return TENANT_ROLE_RANK[role as TenantRole] ?? 0

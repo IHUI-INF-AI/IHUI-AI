@@ -40,7 +40,7 @@ const MENU_LABEL_KEYS: Record<DesktopTrayMenuItemKey, string> = {
   relay_switch: 'desktopMenuRelaySwitch',
 }
 
-export interface DesktopTrayMenuSectionProps {
+interface DesktopTrayMenuSectionProps {
   /** 宿主回传的有效集合(顺序按本地封闭集渲染,未知项不参与呈现) */
   items: readonly DesktopTrayMenuItemKey[]
   disabled: boolean

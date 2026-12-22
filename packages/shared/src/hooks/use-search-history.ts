@@ -20,9 +20,9 @@ import { createUseHistoryStorage } from './use-storage'
 
 /** 两端共用同一 key 与同一上限 —— 换端、换设备看到的都是同一份口径。 */
 export const SEARCH_HISTORY_KEY = 'searchHistory'
-export const SEARCH_HISTORY_MAX_ITEMS = 10
+const SEARCH_HISTORY_MAX_ITEMS = 10
 
-export interface SearchHistorySpec {
+interface SearchHistorySpec {
   /** 本端存储通道(web: localStorage 包装,RN: AsyncStorage 包装)。 */
   readonly transport: CreateHistoryStorageOptions<string>['transport']
   /** 读服务端权威历史(只给条数上限;是否去重由本工厂统一做)。 */

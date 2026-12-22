@@ -27,7 +27,7 @@ export interface FxCurrencyMeta {
   stablecoin?: boolean
 }
 
-export const FX_CURRENCY_META: Record<string, FxCurrencyMeta> = {
+const FX_CURRENCY_META: Record<string, FxCurrencyMeta> = {
   USD: { code: 'USD', nameZh: '美元', nameEn: 'US Dollar', symbol: '$', decimals: 2 },
   CNY: { code: 'CNY', nameZh: '人民币', nameEn: 'Chinese Yuan', symbol: '¥', decimals: 2 },
   EUR: { code: 'EUR', nameZh: '欧元', nameEn: 'Euro', symbol: '€', decimals: 2 },

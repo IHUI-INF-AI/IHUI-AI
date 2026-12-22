@@ -29,7 +29,7 @@ import { ensureProviderConfigRow } from '../../jobs/relay-models-sync.js'
 import {
   invalidatePointsMultiplierOverrides,
   loadPointsMultiplierOverrides,
-  lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
 } from '../../services/points-multiplier-resolver.js'
 import {
   findPointsMultiplierGroupMembers,
@@ -169,7 +169,12 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
         getActivePointsPromotions(),
       ])
       const hydrated = list.map((row) => {
-        const canonical = lookupPointsMultiplierOverride(overrides, row.modelId, row.displayName)
+        const canonical = lookupPointsMultiplierForProvider(
+          overrides,
+          row.providerCode,
+          row.modelId,
+          row.displayName,
+        )
         const base =
           canonical ??
           parsePointsMultiplierOverride(row.pointsMultiplier) ??

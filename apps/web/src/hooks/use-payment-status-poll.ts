@@ -25,7 +25,7 @@ interface PaymentPollResult {
   paid?: boolean
 }
 
-export interface UsePaymentStatusPollOptions {
+interface UsePaymentStatusPollOptions {
   enabled: boolean
   orderNo: string
   fetcher: (orderNo: string) => Promise<PaymentPollResult | null>
@@ -34,7 +34,7 @@ export interface UsePaymentStatusPollOptions {
   maxAttempts?: number
 }
 
-export interface PaymentPollState {
+interface PaymentPollState {
   /** 达到次数上限后停止轮询;调用方应展示「自动刷新已停止」提示 */
   exhausted: boolean
 }

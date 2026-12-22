@@ -28,14 +28,14 @@ export const DURABLE_REPLAY_HISTORY_CAP = 20_000
 /** 本仓回放游标类型。不沿用对照的厂商私有类型串。 */
 export const DURABLE_REPLAY_CURSOR_TYPE = 'ihui.replay/turn' as const
 
-export type DurableReplayCode =
+type DurableReplayCode =
   | 'history_too_large'
   | 'invalid_replay'
   | 'invalid_history'
   | 'cursor_not_found'
   | 'invalid_boundary'
 
-export interface DurableReplayFailure {
+interface DurableReplayFailure {
   readonly ok: false
   readonly code: DurableReplayCode
   readonly message: string
@@ -43,7 +43,7 @@ export interface DurableReplayFailure {
   readonly messageId?: string
 }
 
-export type DurableTranscriptKind =
+type DurableTranscriptKind =
   'user' | 'steer' | 'assistant' | 'tool' | 'custom' | 'terminal' | 'other'
 
 export interface DurableTranscriptItem {
@@ -56,25 +56,25 @@ export interface DurableTranscriptItem {
   readonly usedTokens?: number
 }
 
-export interface DurableReplayCursor {
+interface DurableReplayCursor {
   readonly type: typeof DURABLE_REPLAY_CURSOR_TYPE
   readonly last: number
   readonly before?: string
   readonly meta?: Readonly<Record<string, unknown>> | null
 }
 
-export interface CanonicalTurn {
+interface CanonicalTurn {
   readonly cursor: string
   readonly index: number
   readonly requestId?: string
 }
 
-export interface TurnBoundary {
+interface TurnBoundary {
   readonly before?: string
   readonly after?: string
 }
 
-export interface RewindHead {
+interface RewindHead {
   readonly ok: true
   readonly headMessageId: string | null
   readonly history: readonly DurableTranscriptItem[]
@@ -94,7 +94,7 @@ export type DurableReplayUpdate =
       readonly modelId?: string
     }
 
-export interface DurableReplayWindow {
+interface DurableReplayWindow {
   readonly ok: true
   readonly kind: 'window'
   readonly history: readonly DurableTranscriptItem[]
@@ -105,13 +105,13 @@ export interface DurableReplayWindow {
   readonly updates: readonly DurableReplayUpdate[]
 }
 
-export interface DurableReplaySkip {
+interface DurableReplaySkip {
   readonly ok: true
   readonly kind: 'skip'
   readonly reason: 'no-cursor'
 }
 
-export interface DurableReplayEmpty {
+interface DurableReplayEmpty {
   readonly ok: true
   readonly kind: 'empty'
   readonly reason: 'reverted-without-head'
@@ -121,7 +121,7 @@ export interface DurableReplayEmpty {
 export type DurableReplayPlan =
   DurableReplaySkip | DurableReplayEmpty | DurableReplayWindow | DurableReplayFailure
 
-export interface DurableReplayRequest {
+interface DurableReplayRequest {
   readonly items: readonly DurableTranscriptItem[]
   readonly replayFrom?: unknown
   readonly conversationReverted?: boolean
@@ -130,7 +130,7 @@ export interface DurableReplayRequest {
   readonly contextSize?: (modelId: string | undefined) => number | undefined
 }
 
-export interface ChatMessageReplaySource {
+interface ChatMessageReplaySource {
   readonly id: string
   readonly role: string
   readonly tokens: number | null

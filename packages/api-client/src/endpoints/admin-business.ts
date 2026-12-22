@@ -54,7 +54,7 @@ import { buildQs, type PageData, type PageQuery } from '../utils.js'
 
 // ===================== articles(文章管理) =====================
 
-export interface AdminArticleQuery {
+interface AdminArticleQuery {
   page?: number
   pageSize?: number
   search?: string
@@ -99,7 +99,7 @@ export async function deleteAdminArticle(id: string): Promise<ApiResult<{ succes
 
 // ===================== news(资讯管理) =====================
 
-export interface AdminNewsArticleQuery {
+interface AdminNewsArticleQuery {
   page?: number
   pageSize?: number
   search?: string
@@ -179,7 +179,7 @@ export async function deleteAdminNewsInformation(
 
 // ===================== members(会员管理 - /api/admin/members 路径) =====================
 
-export interface AdminMemberQuery {
+interface AdminMemberQuery {
   page?: number
   pageSize?: number
   username?: string
@@ -246,7 +246,7 @@ export async function batchImportAdminMembers(file: File): Promise<ApiResult<Adm
 
 // ===================== live(直播管理) =====================
 
-export interface AdminLiveChannelQuery {
+interface AdminLiveChannelQuery {
   page?: number
   pageSize?: number
   search?: string
@@ -305,7 +305,7 @@ export async function getAdminLiveStatistics(): Promise<ApiResult<LiveStatistics
 
 // ===================== resources(资源管理) =====================
 
-export interface AdminResourceQuery {
+interface AdminResourceQuery {
   page?: number
   pageSize?: number
   search?: string
@@ -353,7 +353,7 @@ export async function listAdminResourceCategories(
 
 // ===================== customer-service(客服管理) =====================
 
-export interface AdminTicketQuery {
+interface AdminTicketQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -439,7 +439,7 @@ export async function deleteAdminInvoiceTitle(
 
 // ===================== orders/refunds(订单与退款管理) =====================
 
-export interface AdminOrderQueryV2 {
+interface AdminOrderQueryV2 {
   page?: number
   pageSize?: number
   status?: OrderStatus
@@ -457,7 +457,7 @@ export async function getAdminOrderDetail(id: string): Promise<ApiResult<EduOrde
   return fetchApi<EduOrder>(`/api/admin/orders/${id}`)
 }
 
-export interface AdminRefundQuery {
+interface AdminRefundQuery {
   page?: number
   pageSize?: number
   status?: RefundStatus
@@ -493,7 +493,7 @@ export async function listAdminInvoiceApplications(
 
 // ===================== shop/withdrawals(提现管理) =====================
 
-export interface AdminWithdrawalQuery {
+interface AdminWithdrawalQuery {
   page?: number
   pageSize?: number
   status?: string

@@ -42,7 +42,7 @@ export interface DedupeRow {
   order?: number
 }
 
-export interface DedupePlan {
+interface DedupePlan {
   survivorId: string
   dropIds: string[]
   /** 凭证取自哪一行;null ⇒ 幸存行自己的票就是最新的,不搬 */
@@ -51,7 +51,7 @@ export interface DedupePlan {
   sharedToOps: boolean
 }
 
-export interface DedupeGroupResult {
+interface DedupeGroupResult {
   providerCode: string
   /** uid 只回前 4 位:日志与返回值不进完整账号标识 */
   uidHead: string
@@ -60,7 +60,7 @@ export interface DedupeGroupResult {
   credMoved: boolean
 }
 
-export interface DedupeReport {
+interface DedupeReport {
   /** 扫到的重复组数 */
   groups: number
   /** 实际合并的组数 */

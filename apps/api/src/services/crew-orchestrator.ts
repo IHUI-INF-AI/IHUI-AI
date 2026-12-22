@@ -26,7 +26,7 @@ import { knowledgeRagService } from './knowledge-rag-service.js'
 import { callRealLlm, type LlmMessage } from './crew-llm-adapter.js'
 import { getCrewToolDefinitions, executeCrewTool } from './crew-tools.js'
 
-export interface TaskPlan {
+interface TaskPlan {
   role: string
   description: string
   expectedOutput: string
@@ -76,7 +76,7 @@ export interface SessionConfig {
 }
 
 /** F-200: 一次执行的分步成败统计 */
-export interface CrewStepStats {
+interface CrewStepStats {
   total: number
   completed: number
   failed: number
@@ -84,7 +84,7 @@ export interface CrewStepStats {
 }
 
 /** G7: 会话级 LLM 用量汇总 */
-export interface UsageAccumulator {
+interface UsageAccumulator {
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -92,7 +92,7 @@ export interface UsageAccumulator {
   calls: number
 }
 
-export interface SessionResult {
+interface SessionResult {
   success: boolean
   sessionId?: string
   /** SDB-30: 本次执行的唯一 runId —— 计费幂等键按 run 而非 session,重跑同一会话须独立计费 */
@@ -107,7 +107,7 @@ export interface SessionResult {
   userId?: string
 }
 
-export interface SessionDetail {
+interface SessionDetail {
   id: string
   userId: string
   title: string

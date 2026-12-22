@@ -101,7 +101,7 @@ export async function reportToolApprovalDecisionToAudit(fact: ToolApprovalAuditF
 }
 
 /** createDangerGate 的全部入参 + 审计会话标识。 */
-export interface AuditedDangerGateOptions extends DangerGateOptions {
+interface AuditedDangerGateOptions extends DangerGateOptions {
   /** 落链用的会话 ID;缺省 ⇒ TOOL_APPROVAL_AUDIT_FALLBACK_SESSION(不得发空串) */
   auditSessionId?: string | null;
 }

@@ -15,7 +15,7 @@ export interface UserGrowthPoint {
   newCount: number
 }
 
-export interface UserGrowthChartProps {
+interface UserGrowthChartProps {
   data?: UserGrowthPoint[]
   height?: number
 }

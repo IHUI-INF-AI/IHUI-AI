@@ -16,7 +16,7 @@ import { apiKeyQuotas } from '@ihui/database'
 import { bizDayStartUtc } from './biz-day.js'
 
 /** 配额检查结果。 */
-export interface QuotaCheckResult {
+interface QuotaCheckResult {
   /** 是否允许调用 */
   allowed: boolean
   /** 当前周期剩余可用次数（取小时/天配额中较小者） */

@@ -35,7 +35,7 @@ export type JsonRecord = Record<string, unknown>
 export type AccountRow = typeof wechatHubAccounts.$inferSelect
 export type ConversationRow = typeof wechatHubConversations.$inferSelect
 export type MessageRow = typeof wechatHubMessages.$inferSelect
-export type AnalysisRow = typeof wechatHubAnalysisRuns.$inferSelect
+type AnalysisRow = typeof wechatHubAnalysisRuns.$inferSelect
 export type ActionRow = typeof wechatHubActionLogs.$inferSelect
 
 export const BACKEND_CAPABILITIES: WechatBackendCapability[] = [
@@ -131,7 +131,7 @@ function isAnalysisResult(value: unknown): value is WechatAnalysisResult {
   return typeof asRecord(value).summary === 'string'
 }
 
-export function publicMetadata(metadata: JsonRecord): JsonRecord {
+function publicMetadata(metadata: JsonRecord): JsonRecord {
   const safe: JsonRecord = { ...metadata }
   delete safe.contacts
   delete safe.token

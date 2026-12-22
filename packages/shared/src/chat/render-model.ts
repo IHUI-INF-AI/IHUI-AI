@@ -52,14 +52,14 @@ export type { FormattedSSEError, SSEErrorInfo } from '@ihui/api-client'
 export type RenderBlockKind = 'markdown' | 'reasoning' | 'tool' | 'plan' | 'terminal' | 'subagent'
 
 /** Token 用量(自 ChatMessage.meta.usage 提取) */
-export interface RenderUsage {
+interface RenderUsage {
   promptTokens: number
   completionTokens: number
   totalTokens: number
 }
 
 /** 正文块:Markdown 原文,由各端 Markdown 渲染器消费 */
-export interface MarkdownRenderBlock {
+interface MarkdownRenderBlock {
   kind: 'markdown'
   id: string
   text: string
@@ -115,7 +115,7 @@ export interface RenderPlanStep {
 }
 
 /** 执行计划块:整条消息的 planSteps 聚合为 1 块 */
-export interface PlanRenderBlock {
+interface PlanRenderBlock {
   kind: 'plan'
   id: string
   steps: RenderPlanStep[]
@@ -163,7 +163,7 @@ export type RenderBlock =
   | SubagentRenderBlock
 
 /** 消息级渲染模型 */
-export interface RenderModel {
+interface RenderModel {
   id: string
   role: ChatRole
   /** 消息正文(Markdown 原文);空字符串表示无正文 */
@@ -181,7 +181,7 @@ export interface RenderModel {
 }
 
 /** buildRenderModel 可选参数(显式传入以保持纯函数) */
-export interface RenderModelOptions {
+interface RenderModelOptions {
   /** 该消息是否仍在流式输出(影响 markdown/reasoning 块 streaming 标记) */
   streaming?: boolean
 }

@@ -85,7 +85,7 @@ function getOrigin(): string {
 /**
  * 第三方登录平台配置接口
  */
-export interface ThirdPartyPlatformConfig {
+interface ThirdPartyPlatformConfig {
   /** 是否启用 */
   enabled: boolean
   /** OAuth client_id（Google/GitHub/Apple 等） */
@@ -112,7 +112,7 @@ export interface ThirdPartyPlatformConfig {
  * Google 登录配置
  * 官方文档: https://developers.google.com/identity/protocols/oauth2/web-server
  */
-export const GOOGLE_CONFIG: ThirdPartyPlatformConfig = {
+const GOOGLE_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_GOOGLE_ENABLED', true),
   clientId: getEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID'),
   redirectUri: getEnv('NEXT_PUBLIC_GOOGLE_REDIRECT_URI', `${getOrigin()}/google/callback`),
@@ -124,7 +124,7 @@ export const GOOGLE_CONFIG: ThirdPartyPlatformConfig = {
  * Apple 登录配置
  * 官方文档: https://developer.apple.com/documentation/sign_in_with_apple/sign_in_with_apple_js
  */
-export const APPLE_CONFIG: ThirdPartyPlatformConfig = {
+const APPLE_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_APPLE_ENABLED', true),
   clientId: getEnv('NEXT_PUBLIC_APPLE_CLIENT_ID'),
   redirectUri: getEnv('NEXT_PUBLIC_APPLE_REDIRECT_URI', `${getOrigin()}/apple/callback`),
@@ -136,7 +136,7 @@ export const APPLE_CONFIG: ThirdPartyPlatformConfig = {
  * 钉钉登录配置
  * 官方文档: https://open.dingtalk.com/document/orgapp/tutorial-obtaining-user-personal-information
  */
-export const DINGTALK_CONFIG: ThirdPartyPlatformConfig = {
+const DINGTALK_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_DINGTALK_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_DINGTALK_APP_ID'),
   clientId: getEnv('NEXT_PUBLIC_DINGTALK_CLIENT_ID'),
@@ -152,7 +152,7 @@ export const DINGTALK_CONFIG: ThirdPartyPlatformConfig = {
  * 企业微信登录配置
  * 官方文档: https://developer.work.weixin.qq.com/document/path/91022
  */
-export const ENTERPRISE_WECHAT_CONFIG: ThirdPartyPlatformConfig = {
+const ENTERPRISE_WECHAT_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_ENTERPRISE_WECHAT_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_APP_ID'),
   agentId: getEnv('NEXT_PUBLIC_ENTERPRISE_WECHAT_AGENT_ID'),
@@ -195,7 +195,7 @@ export function resolveWechatRedirectUri(configured: string, origin: string): st
  * 微信登录配置
  * 官方文档: https://open.weixin.qq.com/cgi-bin/showdocument?action=dir_list&t=resource/res_list&verify=1&id=open1419316505
  */
-export const WECHAT_CONFIG: ThirdPartyPlatformConfig = {
+const WECHAT_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_WECHAT_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_WECHAT_APP_ID'),
   redirectUri: resolveWechatRedirectUri(
@@ -223,7 +223,7 @@ export const GITHUB_CONFIG: ThirdPartyPlatformConfig = {
  * 飞书登录配置
  * 官方文档: https://open.feishu.cn/document/common-capabilities/sso/web-application-sso/qr-sdk-documentation
  */
-export const FEISHU_CONFIG: ThirdPartyPlatformConfig = {
+const FEISHU_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_FEISHU_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_FEISHU_APP_ID'),
   clientId: getEnv('NEXT_PUBLIC_FEISHU_CLIENT_ID'),
@@ -270,7 +270,7 @@ export const APP_CONFIG: ThirdPartyPlatformConfig = {
  *     后端 exchangeCode → 写 httpOnly cookie → redirect 回前端,浏览器自带闭环
  *   因此本配置仅需 enabled + 后端代理入口即可。
  */
-export const OIDC_CONFIG: ThirdPartyPlatformConfig = {
+const OIDC_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_OIDC_ENABLED', false),
   redirectUri: '',
   proxyPath: '/api/auth/oauth/oidc/redirect', // method: GET

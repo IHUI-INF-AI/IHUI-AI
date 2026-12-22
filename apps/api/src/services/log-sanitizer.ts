@@ -49,7 +49,7 @@ import { SECRET_RULES, redactEmails, redactIps, redactUrl } from '@ihui/shared/u
 // 类型定义
 // =============================================================================
 
-export interface SanitizeOptions {
+interface SanitizeOptions {
   /** 默认 true,把 sk-xxx 替换为 sk-***xxx(同时脱敏 Bearer JWT) */
   redactApiKey?: boolean
   /** 默认 true,把 messages content 替换为 [REDACTED length=N] */

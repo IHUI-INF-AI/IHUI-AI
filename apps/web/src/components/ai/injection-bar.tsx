@@ -34,14 +34,14 @@ import { cn } from '@/lib/utils'
 import { readFoldPolicyMode, type FoldPolicyMode } from '@/components/chat/message-list/fold-policy'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface ContextAssemblyInjection {
+interface ContextAssemblyInjection {
   kind: string
   collapsed: string
   fullText?: string
   count?: number
 }
 
-export interface ContextAssemblyBarProps {
+interface ContextAssemblyBarProps {
   injections: readonly ContextAssemblyInjection[]
   citations?: ReadonlyArray<{ source: string; label: string; url?: string }>
   retryNotice?: { attempt: number; maxRetries: number; retryInMs: number; httpStatus?: number }

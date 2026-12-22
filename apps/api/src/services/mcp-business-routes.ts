@@ -23,14 +23,14 @@ import type { IncomingMessage } from 'node:http'
 
 import type { McpLoopbackHost, McpRouteContext } from './mcp-loopback-host.js'
 
-export interface McpInjectRequest {
+interface McpInjectRequest {
   method: string
   url: string
   headers: Record<string, string | string[] | undefined>
   payload?: string
 }
 
-export interface McpInjectResponse {
+interface McpInjectResponse {
   statusCode: number
   headers: Record<string, string | string[] | number | undefined>
   payload: string

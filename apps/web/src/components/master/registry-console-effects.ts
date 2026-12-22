@@ -13,7 +13,7 @@ import { masterApi as api } from './master-api'
 import { isMasterOpsView } from './registry-console-meta'
 import { type ConsoleView, type MasterProfileView } from './registry-console-shared'
 
-export interface RegistryConsoleEffectsArgs {
+interface RegistryConsoleEffectsArgs {
   embedded: boolean
   view: ConsoleView
   approvalTab: 'pending' | 'history'

@@ -18,7 +18,7 @@ import { eq, sql, desc } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { aiCapabilities } from '@ihui/database'
 
-export interface CapabilityStats {
+interface CapabilityStats {
   capabilityId: string
   name: string
   category: string

@@ -22,7 +22,7 @@
  * })
  * ```
  */
-export interface CourseInstance {
+interface CourseInstance {
   /** 课程开始日期 ISO 8601 */
   startDate: string
   /** 课程结束日期 ISO 8601(可选) */
@@ -35,7 +35,7 @@ export interface CourseInstance {
   inLanguage: string
 }
 
-export interface CourseData {
+interface CourseData {
   /** 课程名称(必填) */
   name: string
   /** 课程描述(必填) */

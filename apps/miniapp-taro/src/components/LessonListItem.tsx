@@ -9,7 +9,7 @@ import LineIcon from '@/components/LineIcon'
 import './LessonListItem.css'
 import { icon } from '@/constants/remote-icons'
 
-export interface LessonListItemData {
+interface LessonListItemData {
   id: string
   title: string
   duration?: string
@@ -35,9 +35,9 @@ export interface LessonListItemData {
 }
 
 /** 变体类型:list1/list2 对齐 PopularCoursesList1/2.vue,carousel 对齐 CourseCarousel/UpToDate.vue */
-export type LessonListItemVariant = 'list1' | 'list2' | 'carousel'
+type LessonListItemVariant = 'list1' | 'list2' | 'carousel'
 
-export interface LessonListItemProps {
+interface LessonListItemProps {
   data: LessonListItemData
   index?: number
   active?: boolean

@@ -32,29 +32,29 @@
 
 export const ROUTE_INTENTS = ['session', 'branch', 'checkpoint', 'all'] as const
 
-export type RouteIntent = (typeof ROUTE_INTENTS)[number]
+type RouteIntent = (typeof ROUTE_INTENTS)[number]
 
-export type CleanReason =
+type CleanReason =
   | 'ok'
   | 'unknown_intent'
   | 'scope_missing'
   | 'scope_mismatch'
   | 'confirm_required'
 
-export interface CleanScope {
+interface CleanScope {
   readonly sessionId?: unknown
   readonly branchId?: unknown
   readonly checkpointId?: unknown
   readonly confirmAll?: unknown
 }
 
-export interface CleanPlan {
+interface CleanPlan {
   readonly intent: RouteIntent
   readonly targets: readonly string[]
   readonly keep: readonly string[]
 }
 
-export interface CleanDecision {
+interface CleanDecision {
   readonly allowed: boolean
   readonly intent: RouteIntent | null
   readonly reason: CleanReason

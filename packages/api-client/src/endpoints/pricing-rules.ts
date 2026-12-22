@@ -26,13 +26,13 @@ import { fetchApi } from '../client.js'
 export type PricingRuleMode = 'token' | 'per_call' | 'per_image' | 'per_video'
 
 /** 错峰窗口配置:系数 + 可选 IANA 时区(缺省 Asia/Shanghai) */
-export interface TimeOfDayWindowSpec {
+interface TimeOfDayWindowSpec {
   factor: number
   tz?: string
 }
 
 /** pricing_rules 行(服务端 drizzle camelCase) */
-export interface PricingRuleRow {
+interface PricingRuleRow {
   id: string
   ruleKey: string
   displayName: string
@@ -58,7 +58,7 @@ export interface PricingRuleUserView extends Omit<PricingRuleRow, 'enabled' | 'c
 }
 
 /** 新建规则入参(对齐服务端 createRuleSchema) */
-export interface CreatePricingRuleInput {
+interface CreatePricingRuleInput {
   ruleKey: string
   displayName: string
   currency?: string
@@ -72,7 +72,7 @@ export interface CreatePricingRuleInput {
 }
 
 /** 更新规则入参(局部更新;ruleKey 不可改,改键请新建 + 下线旧规则) */
-export type UpdatePricingRuleInput = Partial<CreatePricingRuleInput>
+type UpdatePricingRuleInput = Partial<CreatePricingRuleInput>
 
 // =============================================================================
 // 用户面

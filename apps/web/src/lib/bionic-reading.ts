@@ -11,12 +11,12 @@
  *   - 纯函数,渲染层只负责把 bold 段包成 <b data-bionic>,样式在 globals.css 一处。
  */
 
-export interface BionicSegment {
+interface BionicSegment {
   text: string
   bold: boolean
 }
 
-export interface BionicSplit {
+interface BionicSplit {
   lead: string
   rest: string
 }

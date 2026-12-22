@@ -19,7 +19,7 @@
  * 边界(刻意):不实现凭据管道、不做身份切换、不读磁盘/网络;本层是纯判据,零 I/O。
  */
 
-export type CollabIdentityTier = 'user' | 'runtime-owner' | 'runtime-agent';
+type CollabIdentityTier = 'user' | 'runtime-owner' | 'runtime-agent';
 
 /** 三档全集(顺序即文档顺序,测试按它校验完备性)。 */
 export const COLLAB_IDENTITY_TIERS: readonly CollabIdentityTier[] = [
@@ -40,7 +40,7 @@ export const COLLAB_IDENTITY_RANK: Readonly<Record<CollabIdentityTier, number>> 
 };
 
 /** 协作 CLI 命令面(枚举;每个都必须有身份映射)。 */
-export type CollabCommand =
+type CollabCommand =
   | 'subagent.topology-read'
   | 'subagent.dispatch'
   | 'subagent.spawn'
@@ -68,12 +68,12 @@ export const COLLAB_FORBIDDEN_ARGV_FLAGS: readonly string[] = [
   '--role',
 ];
 
-export type CollabIdentityCode =
+type CollabIdentityCode =
   | 'identity_unknown'
   | 'identity_self_selected'
   | 'identity_insufficient';
 
-export interface CollabIdentityGate {
+interface CollabIdentityGate {
   ok: boolean;
   /** 0 = 放行;3 = 拒绝(与协作 CLI 退出码契约一致,见 `./exit-codes.ts`)。 */
   exitCode: 0 | 3;

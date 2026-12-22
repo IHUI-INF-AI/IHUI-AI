@@ -105,7 +105,7 @@ export function toolCategory(toolName: string): ActivityCategory {
 }
 
 /** 工具调用状态(与 @ihui/types 的 AgentToolCall['status'] 同集合,此处不引类型包以免成环) */
-export type ToolActivityStatus = 'running' | 'success' | 'error' | 'cancelled'
+type ToolActivityStatus = 'running' | 'success' | 'error' | 'cancelled'
 
 /** 类目全集(顺序即摘要展示顺序:文件 → 图像 → 检索 → 分析 → 其他) */
 export const ACTIVITY_CATEGORIES: readonly ActivityCategory[] = [
@@ -124,7 +124,7 @@ export interface ToolActivitySummary {
   byCategory: Record<ActivityCategory, number>
 }
 
-export interface ToolActivitySummaryItem {
+interface ToolActivitySummaryItem {
   toolName: string
   status: ToolActivityStatus
 }
@@ -157,13 +157,13 @@ export function summarizeToolActivity(
  * 状态 → 时态。**error / cancelled 一律 null**:
  * 失败或被撤回的调用显示"已 X"是假陈述,宁可只显示中性功能名。
  */
-export function toolCategoryState(status: ToolActivityStatus): 'running' | 'completed' | null {
+function toolCategoryState(status: ToolActivityStatus): 'running' | 'completed' | null {
   if (status === 'running') return 'running'
   if (status === 'success') return 'completed'
   return null
 }
 
-export interface DescribeToolCategoryActivityInput {
+interface DescribeToolCategoryActivityInput {
   toolName: string
   status: ToolActivityStatus
   /** 端内取词函数:必须接受 params 第二参(web=next-intl t、miniapp/rn/cli=共享 translate 包装) */

@@ -20,7 +20,7 @@ import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 // 类型定义
 // =============================================================================
 
-export interface CurrentTierResult {
+interface CurrentTierResult {
   /** 当前阶梯倍率(1.00 = 原价,0.80 = 8折) */
   multiplier: number
   /** 当月累计 token 数 */
@@ -31,7 +31,7 @@ export interface CurrentTierResult {
   nextTierMultiplier: number | null
 }
 
-export interface TieredProgressResult {
+interface TieredProgressResult {
   /** 规范化后的模型名(去 LiteLLM 前缀) */
   model: string
   /** 当前阶梯倍率 */
@@ -132,7 +132,7 @@ function parseMultiplier(value: unknown): number {
  * llm_call_logs.model 可能存带 LiteLLM 前缀的原始模型名(如 'stepfun/gpt-4o'),
  * 也会存不带前缀的(如 'gpt-4o'),两者都计入累计。
  */
-export async function getMonthlyTokenUsage(userId: string, model: string): Promise<number> {
+async function getMonthlyTokenUsage(userId: string, model: string): Promise<number> {
   const dbModelId = stripLiteLLMPrefix(model)
   const monthStart = getCurrentMonthStartUtc8()
 

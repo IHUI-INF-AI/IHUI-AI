@@ -51,7 +51,7 @@ function RailButton({
   )
 }
 
-export interface MobileDockRailProps {
+interface MobileDockRailProps {
   panelOpen: boolean
   tab: DockTab
   compact: boolean

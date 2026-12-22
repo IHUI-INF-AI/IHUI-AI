@@ -22,7 +22,7 @@ import type { ToolApprovalScope } from '@ihui/types'
 /** 带回退的取词函数(与 useTt 同签名,便于组件直接传入 tt)。 */
 export type TranslateWithFallback = (key: string, fallback: string) => string
 
-export interface PermissionTierText {
+interface PermissionTierText {
   label: string
   title: string
   desc: string

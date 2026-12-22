@@ -119,7 +119,7 @@ export function useHomeTickerItems(): TickerItem[] | null {
 }
 
 /** 最新一条面向用户的公告(工作台首页公告条用):过滤内部研发公告,无则返回 null */
-export function useLatestAnnouncement(): { id: string; title: string } | null {
+function useLatestAnnouncement(): { id: string; title: string } | null {
   const { data } = useWebAnnouncements()
   const first = data?.find(isPublicAnnouncement)
   return first ? { id: first.id, title: first.title } : null
@@ -133,7 +133,7 @@ export function useLatestAnnouncementTitle(): string | null {
 export type PlatformUpdateKind =
   'update' | 'feature' | 'app-update' | 'warning' | 'maintenance' | 'notice'
 
-export interface PlatformUpdateItem {
+interface PlatformUpdateItem {
   id: string
   kind: PlatformUpdateKind
   title: string

@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface AgentTipDialogProps {
+interface AgentTipDialogProps {
   visible: boolean
   onClose: () => void
 }

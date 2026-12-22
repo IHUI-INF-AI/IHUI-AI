@@ -53,7 +53,7 @@ export interface SubscriptionWindowStatus {
 }
 
 /** 当前订阅实例(含有效期)。 */
-export interface ActiveSubscription {
+interface ActiveSubscription {
   id: string
   planId: string | null
   planName: string
@@ -85,13 +85,13 @@ export interface UserSubscriptionStatus {
 }
 
 /** 订阅页面 GET 返回结构。 */
-export interface SubscriptionsData {
+interface SubscriptionsData {
   status: UserSubscriptionStatus
   plans: PlanInfo[]
 }
 
 /** 创建订阅订单返回结构。 */
-export interface SubscribeResult {
+interface SubscribeResult {
   orderNo: string
   amount: number
   planId: string

@@ -17,11 +17,11 @@ import { beijingDayKey } from './trends'
 export const NEWS_TOPIC_CHRONICLE_RANGES = [7, 14, 30, 60, 90] as const
 export type NewsTopicChronicleDays = (typeof NEWS_TOPIC_CHRONICLE_RANGES)[number]
 export const DEFAULT_NEWS_TOPIC_CHRONICLE_DAYS: NewsTopicChronicleDays = 30
-export const NEWS_TOPIC_CHRONICLE_MAX_EVENTS = 24
+const NEWS_TOPIC_CHRONICLE_MAX_EVENTS = 24
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export interface NewsTopicChronicleTopic {
+interface NewsTopicChronicleTopic {
   slug: string
   label: string
 }
@@ -60,13 +60,13 @@ export interface NewsTopicChronicleEvent {
   matchedTopics: string[]
 }
 
-export interface NewsTopicChronicleDay {
+interface NewsTopicChronicleDay {
   date: string
   count: number
   eventCount: number
 }
 
-export interface NewsTopicChronicleStats {
+interface NewsTopicChronicleStats {
   totalArticles: number
   totalEvents: number
   majorEvents: number

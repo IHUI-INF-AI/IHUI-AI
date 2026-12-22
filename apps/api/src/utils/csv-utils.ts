@@ -29,7 +29,7 @@ export function sanitizeCsvCell(v: string): string {
   return v
 }
 
-export interface EscapeCsvCellOptions {
+interface EscapeCsvCellOptions {
   /** 是否把裸 TAB 也纳入引号包裹范围（表格软件中 TAB 是分隔符候选）。 */
   quoteTab?: boolean
 }

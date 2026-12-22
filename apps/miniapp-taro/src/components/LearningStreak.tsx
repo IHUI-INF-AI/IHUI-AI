@@ -12,7 +12,7 @@ export interface StreakDay {
   isToday: boolean
 }
 
-export interface LearningStreakProps {
+interface LearningStreakProps {
   streakDays: number
   totalSigned: number
   weekDays: StreakDay[]

@@ -17,7 +17,7 @@ import { mergeMessages } from '@ihui/i18n/loader'
 import type { Messages } from '@ihui/i18n/types'
 import type { LocaleCode } from '@/lib/locale-cookie'
 
-export type LocaleMessageBundle = {
+type LocaleMessageBundle = {
   shared: AbstractIntlMessages
   full: AbstractIntlMessages
 }

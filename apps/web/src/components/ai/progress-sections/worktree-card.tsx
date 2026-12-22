@@ -36,7 +36,7 @@ const TONE_CLASS: Record<WorktreeTone, string> = {
   danger: 'text-destructive',
 }
 
-export interface WorktreeCardProps {
+interface WorktreeCardProps {
   /** 生命周期事件(数据面接入前由调用方构造);缺省 ⇒ 本卡不渲染任何内容 */
   event?: WorktreeLifecycleEvent
   /** 动作回调。**数据面在调用方**,本卡只负责触发;不传则不渲染动作行 */

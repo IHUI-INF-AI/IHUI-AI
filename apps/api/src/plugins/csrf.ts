@@ -328,7 +328,7 @@ function verifyCsrfToken(token: string | undefined, cookieValue: string | undefi
   return secretsEqual(sig, expected) && secretsEqual(sig, sigB)
 }
 
-export interface CsrfPluginOptions {
+interface CsrfPluginOptions {
   /** 额外的公开白名单路径前缀。 */
   publicPrefixes?: readonly string[]
 }

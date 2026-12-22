@@ -17,15 +17,15 @@ import type {
 } from '@ihui/types'
 
 /** 与 @/components/feedback 的 Alert variant 对齐的可告警档位。 */
-export type MomentStatusTone = 'success' | 'warning' | 'danger'
+type MomentStatusTone = 'success' | 'warning' | 'danger'
 
-export interface MomentStatusMeta {
+interface MomentStatusMeta {
   tone: MomentStatusTone
   title: string
   description: string
 }
 
-export interface MomentStatusInput {
+interface MomentStatusInput {
   stopReason: WechatMomentStopReason | null
   limitReached: boolean
   occludedBy: string | null

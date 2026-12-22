@@ -20,7 +20,7 @@ export type ArtifactKind = 'html_report' | 'slides' | 'sheet' | 'doc' | 'video_r
 // ===================== 类型定义 =====================
 
 /** 产物访问 token 签发响应 */
-export interface ArtifactTokenResponse {
+interface ArtifactTokenResponse {
   /** 短期签名 token(30 分钟,HS256 + 独立 aud=ihui-artifacts) */
   token: string
   /** iframe 可直接加载的产物地址(/api/artifacts/f/<token>,无需 Authorization header) */

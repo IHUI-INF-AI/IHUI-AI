@@ -30,7 +30,7 @@ import type { Socket } from 'node:net'
 /** CONNECT 信封的原始形态(与 Node http.Agent.createConnection 的异步回调约定对齐) */
 type CreateConnectionCb = (err: Error | null, stream?: Socket) => void
 
-export interface ConnectProxyAgentOptions {
+interface ConnectProxyAgentOptions {
   /** 目标是否为 TLS(wss:// / https://)。决定隧道建立后是否再套一层 tls.connect */
   secureTarget: boolean
   /** CONNECT 请求超时(ms),非隧道内 IO 超时 */

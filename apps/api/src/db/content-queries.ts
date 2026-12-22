@@ -211,7 +211,7 @@ export async function findHelpCategoryBySlug(slug: string): Promise<HelpCategory
   return rows[0]
 }
 
-export interface CreateHelpCategoryInput {
+interface CreateHelpCategoryInput {
   name: string
   slug: string
   description?: string
@@ -235,7 +235,7 @@ export async function createHelpCategory(data: CreateHelpCategoryInput): Promise
   return row
 }
 
-export interface UpdateHelpCategoryInput {
+interface UpdateHelpCategoryInput {
   name?: string
   slug?: string
   description?: string | null
@@ -299,7 +299,7 @@ export async function findHelpArticleById(id: string): Promise<HelpArticle | und
   return rows[0]
 }
 
-export interface CreateHelpArticleInput {
+interface CreateHelpArticleInput {
   category?: string
   title: string
   slug: string
@@ -325,7 +325,7 @@ export async function createHelpArticle(data: CreateHelpArticleInput): Promise<H
   return row
 }
 
-export interface UpdateHelpArticleInput {
+interface UpdateHelpArticleInput {
   category?: string
   title?: string
   slug?: string
@@ -431,7 +431,7 @@ export async function findDocById(id: string): Promise<Doc | undefined> {
   return rows[0]
 }
 
-export interface CreateDocInput {
+interface CreateDocInput {
   category?: string
   title: string
   slug: string
@@ -459,7 +459,7 @@ export async function createDoc(data: CreateDocInput): Promise<Doc> {
   return row
 }
 
-export interface UpdateDocInput {
+interface UpdateDocInput {
   category?: string
   title?: string
   slug?: string

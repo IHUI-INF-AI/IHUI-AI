@@ -26,7 +26,7 @@ export interface NotificationStateSnapshot {
   deletedIds: string[]
 }
 
-export interface ReconcileDeps {
+interface ReconcileDeps {
   /** 本地已知通知 ids(挂载层从通知 store 现读) */
   getLocalIds: () => string[]
   /** 权威查询:与 web 共用的 @ihui/api-client.queryNotificationStates */

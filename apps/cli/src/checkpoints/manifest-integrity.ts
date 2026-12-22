@@ -19,7 +19,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { tryParseJson } from '../util/json.js';
 
-export type CorruptManifestReason = 'io-error' | 'parse-failed' | 'shape-invalid';
+type CorruptManifestReason = 'io-error' | 'parse-failed' | 'shape-invalid';
 
 export interface CorruptManifestEntry {
   /** 检查点目录名(即原 checkpointId) */

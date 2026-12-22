@@ -19,7 +19,7 @@ export type SiteCoverageKind =
   | 'admin-guard'
   | 'seo-shell'
 
-export interface SiteCoverageItem {
+interface SiteCoverageItem {
   /** Web 路由键（与台账 excluded 行的 web 字段逐字一致，admin 键不带前导斜杠） */
   web: string
   kind: SiteCoverageKind

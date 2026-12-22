@@ -35,7 +35,7 @@
  */
 
 /** 单步定义(与 ai_task_executor.TaskStep 按行为规格) */
-export interface HrPayrollTemplateStep {
+interface HrPayrollTemplateStep {
   method: string
   path: string
   params?: Record<string, unknown>
@@ -55,7 +55,7 @@ export interface HrPayrollTemplateStep {
   }
 }
 
-export interface HrPayrollTemplateSeed {
+interface HrPayrollTemplateSeed {
   name: string
   goal: string
   steps: HrPayrollTemplateStep[]
@@ -271,7 +271,7 @@ export function summarizePayrollRun(
  * 幂等由 dedupeKey 保证:`sourceRef`(月份)+ 问题类型。
  * 同一月重复跑流程,只会刷新影响规模与 lastSeenAt,不会堆重复待办。
  */
-export interface TodoDraft {
+interface TodoDraft {
   dedupeKey: string
   sourceType: string
   sourceRef: string

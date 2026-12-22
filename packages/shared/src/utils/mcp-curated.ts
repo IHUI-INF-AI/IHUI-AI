@@ -34,7 +34,7 @@ export interface McpServer {
   scopes?: string[]
 }
 
-export type McpCategory =
+type McpCategory =
   | 'filesystem'
   | 'search'
   | 'database'
@@ -45,7 +45,7 @@ export type McpCategory =
   | 'other'
 
 /** 精选 MCP 服务器列表 */
-export const CURATED_MCP_LIST: McpServer[] = [
+const CURATED_MCP_LIST: McpServer[] = [
   {
     id: 'mcp-filesystem',
     name: 'Filesystem',

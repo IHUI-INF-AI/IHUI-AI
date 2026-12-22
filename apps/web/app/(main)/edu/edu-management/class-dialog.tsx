@@ -19,7 +19,7 @@ import {
 } from '@ihui/ui-react'
 import { type EduClass } from './study-plan/types'
 
-export interface ClassDialogLabels {
+interface ClassDialogLabels {
   title: string
   empty: string
   createTitle: string

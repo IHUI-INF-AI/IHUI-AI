@@ -5,7 +5,7 @@
 
 import { ListTodo } from 'lucide-react'
 
-export interface AgentTaskEmptyStateProps {
+interface AgentTaskEmptyStateProps {
   t: (key: string) => string
 }
 

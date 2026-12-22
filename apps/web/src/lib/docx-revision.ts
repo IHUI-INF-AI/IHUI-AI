@@ -28,7 +28,7 @@ export type DocxPatchReason =
   | 'layout-mismatch'
   | 'empty-document'
 
-export interface DocxPatchResult {
+interface DocxPatchResult {
   bytes: Uint8Array | null
   reason?: DocxPatchReason
   /** 改写文字的段落数 */

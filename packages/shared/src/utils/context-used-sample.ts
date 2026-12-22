@@ -39,17 +39,17 @@ export type ContextTrustedZeroPhase = (typeof CONTEXT_TRUSTED_ZERO_PHASES)[numbe
 export type ContextSamplePhase = ContextTrustedZeroPhase | 'streaming' | 'unknown'
 
 /** 一次采样:used=undefined 表示"这一帧没带用量"(未收到),与 0 严格两态。 */
-export interface ContextUsedSample {
+interface ContextUsedSample {
   readonly used: number | undefined
 }
 
 /** 投影结果:held=true ⇔ 这一枚 0 被判为瞬时噪声,returned.used 是上一个可信采样。 */
-export interface ResolvedContextUsedSample {
+interface ResolvedContextUsedSample {
   readonly used: number | undefined
   readonly held: boolean
 }
 
-export interface ResolveContextUsedSampleOptions {
+interface ResolveContextUsedSampleOptions {
   /** 例外表覆盖口 —— 仅供测试构造正反例;生产面一律用默认表,不得在端内自立第二份。 */
   readonly exceptions?: readonly ContextTrustedZeroPhase[]
 }

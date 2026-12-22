@@ -15,7 +15,7 @@ import type {
 export type RegistryT = (key: string, values?: Record<string, string | number>) => string
 
 /** 运营四屏（2026-12-18 并入总管工作区同一条页签）：体检 / 经营账本 / 扩编 / 变现。 */
-export const MASTER_OPS_VIEWS: readonly MasterOpsView[] = ['health', 'ledger', 'expand', 'monetize']
+const MASTER_OPS_VIEWS: readonly MasterOpsView[] = ['health', 'ledger', 'expand', 'monetize']
 
 export function isMasterOpsView(view: ConsoleView): view is MasterOpsView {
   return (MASTER_OPS_VIEWS as readonly string[]).includes(view)

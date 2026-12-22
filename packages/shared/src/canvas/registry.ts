@@ -121,7 +121,7 @@ export const AI_PANEL_TOOL_TABS = [
 
 export type AiPanelToolTabKey = (typeof AI_PANEL_TOOL_TABS)[number]['key']
 
-export interface CanvasNodeSpec {
+interface CanvasNodeSpec {
   type: string
   category: CanvasNodeCategory
   label: string
@@ -144,7 +144,7 @@ export interface CanvasNodeSpec {
 
 export const AI_PANEL_CHAT_TYPE = 'ai-panel:chat'
 
-export const MEDIA_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const MEDIA_NODE_SPECS: readonly CanvasNodeSpec[] = [
   {
     type: 'text',
     category: 'media',
@@ -212,7 +212,7 @@ export const MEDIA_NODE_SPECS: readonly CanvasNodeSpec[] = [
   },
 ]
 
-export const AI_PANEL_CHAT_SPEC: CanvasNodeSpec = {
+const AI_PANEL_CHAT_SPEC: CanvasNodeSpec = {
   type: AI_PANEL_CHAT_TYPE,
   category: 'ai-panel',
   label: 'AI 对话',
@@ -457,7 +457,7 @@ export const CONTROL_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 上下文、提示词、模型与规格节点 */
-export const CONTEXT_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const CONTEXT_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'context:pack',
     category: 'context',
@@ -596,7 +596,7 @@ export const CONTEXT_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 知识、记忆与来源节点 */
-export const KNOWLEDGE_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const KNOWLEDGE_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'knowledge:source',
     category: 'knowledge',
@@ -652,7 +652,7 @@ export const KNOWLEDGE_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 文档、审阅与便签节点 */
-export const DOCUMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const DOCUMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'document:doc',
     category: 'document',
@@ -726,7 +726,7 @@ export const DOCUMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 数据、表格、图表与金融数据节点 */
-export const DATA_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const DATA_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'data:dataset',
     category: 'data',
@@ -846,7 +846,7 @@ export const DATA_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 工具与执行环境节点 */
-export const TOOL_ENVIRONMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const TOOL_ENVIRONMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'tool:http',
     category: 'tool',
@@ -938,7 +938,7 @@ export const TOOL_ENVIRONMENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
 ]
 
 /** 应用、智能体、任务与工作流节点 */
-export const APP_AGENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
+const APP_AGENT_NODE_SPECS: readonly CanvasNodeSpec[] = [
   workNode({
     type: 'app:app',
     category: 'app',

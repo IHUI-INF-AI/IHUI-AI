@@ -22,11 +22,11 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
 
-export const RTC_SIGNAL_PATH = '/signal'
-export const RTC_SIGNAL_MAX_BYTES = 256 * 1024
-export const RTC_SIGNAL_ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/
+const RTC_SIGNAL_PATH = '/signal'
+const RTC_SIGNAL_MAX_BYTES = 256 * 1024
+const RTC_SIGNAL_ROOM_RE = /^[A-Za-z0-9_-]{1,64}$/
 
-export type RtcSignalRole = 'offerer' | 'answerer'
+type RtcSignalRole = 'offerer' | 'answerer'
 
 /** 浏览器 `RTCIceServer` 的最小可序列化子集；凭据只在内存与本机信令连接内传递。 */
 export interface RtcIceServer {
@@ -35,7 +35,7 @@ export interface RtcIceServer {
   credential?: string
 }
 
-export interface RtcSignalingStats {
+interface RtcSignalingStats {
   rooms: number
   peers: number
   offers: number
@@ -44,7 +44,7 @@ export interface RtcSignalingStats {
   rejected: number
 }
 
-export interface RtcSignalingOptions {
+interface RtcSignalingOptions {
   host?: string
   port?: number
   /** 额外允许的 Origin（默认 localhost / 127.0.0.1 / chrome-extension:// / aizhs.top）。 */

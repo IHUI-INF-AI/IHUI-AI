@@ -47,7 +47,7 @@ import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihu
 import { Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
 export type { TraderPlanImageSlot, TraderPlanSegment }
 
-export interface TraderPlanPromoProps {
+interface TraderPlanPromoProps {
   readonly t: (key: string) => string
   readonly backgroundSource: ImageSourcePropType
   readonly avatarSource: ImageSourcePropType

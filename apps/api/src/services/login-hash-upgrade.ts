@@ -17,7 +17,7 @@ import { upgradeHashIfNeeded } from '../utils/password-crypto.js'
  * 容错方向：升级失败**绝不阻断登录**。实测成因是 system admin 这类不可变用户
  * 带 immutability trigger，updateUser 会抛 PostgresError —— 把它冒泡到登录就是 500。
  */
-export interface LoginHashUpgradeLog {
+interface LoginHashUpgradeLog {
   info: (obj: unknown, msg?: string) => void
   warn: (obj: unknown, msg?: string) => void
 }

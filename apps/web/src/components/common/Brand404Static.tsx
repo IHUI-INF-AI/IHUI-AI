@@ -33,7 +33,7 @@ const PRIMARY_LINK_CLASS = [
   BUTTON_WEB_SIZE_DEFAULT,
 ].join(' ')
 
-export interface Brand404StaticProps {
+interface Brand404StaticProps {
   title: string
   description: string
 }

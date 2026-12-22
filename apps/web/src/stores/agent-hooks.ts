@@ -49,14 +49,14 @@ export type AgentHookAction = 'log' | 'toast' | 'notify'
 export const AGENT_HOOK_ACTIONS: AgentHookAction[] = ['log', 'toast', 'notify']
 
 /** 事件触发时的上下文快照,用于消息模板插值与工具名过滤 */
-export interface AgentHookContext {
+interface AgentHookContext {
   /** 工具事件:被调用工具名(tool.before/after) */
   toolName?: string
   /** 事件摘要文本(如提交信息、错误消息) */
   summary?: string
 }
 
-export interface AgentHookConfig {
+interface AgentHookConfig {
   id: string
   event: AgentHookEvent
   action: AgentHookAction

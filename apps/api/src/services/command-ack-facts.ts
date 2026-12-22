@@ -77,7 +77,7 @@ export function createPgCommandAckFactStore(database: Database): CommandAckFactS
 }
 
 /** "不活"的四档成因。处置同向(硬错),但 reason 必须分开报 —— 定向说明要能落到具体那一条。 */
-export type CommandAckFactDeadReason =
+type CommandAckFactDeadReason =
   /** 事实表中查无此行:被引用的跨会话坐标根本不存在。 */
   | 'missing'
   /** 行在,但停在 `processing`(已抢槽、载荷未定):引用它做回放等于引用一个还没发生的动作。 */
@@ -180,7 +180,7 @@ export function assertCommandAckFactAlive(
 /** "同坐标的命令仍在处理中"的稳定 errorCode(与内核 IDEMPOTENCY_IN_PROGRESS 同一词汇)。 */
 export const COMMAND_ACK_IN_PROGRESS_CODE = 'IDEMPOTENCY_IN_PROGRESS'
 
-export type CommandAckRecordOutcome =
+type CommandAckRecordOutcome =
   | { outcome: 'created'; fact: CommandAckFact }
   | { outcome: 'replayed'; fact: CommandAckFact }
   /** 同指纹但事实停在 `processing`:对齐内核 in-progress 语义(409 稍后重试),不是硬错。 */

@@ -30,12 +30,12 @@ type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 /** 真钱充值订单类型：与既有 1 会员 / 2 智汇值充值 / 9 学费 / 10 算力包等订单隔离。 */
 export const FIAT_RECHARGE_ORDER_TYPE = 11
 /** 真钱兑换智汇值：1 元真钱 = 1 元智汇值（账内均以分记账，1:1）。 */
-export const FIAT_EXCHANGE_MIN_CENTS = 100
-export const FIAT_WITHDRAW_MIN_CENTS = 100
-export const FIAT_WITHDRAW_FEE_RATE = 0
+const FIAT_EXCHANGE_MIN_CENTS = 100
+const FIAT_WITHDRAW_MIN_CENTS = 100
+const FIAT_WITHDRAW_FEE_RATE = 0
 
 /** 可选风控限额（环境变量，0=不限制；不设默认门槛，避免误伤正常用户）。 */
-export function getFiatRiskLimits() {
+function getFiatRiskLimits() {
   const read = (name: string) => {
     const value = Number(process.env[name])
     return Number.isInteger(value) && value > 0 ? value : 0
@@ -72,7 +72,7 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   paypal: 'PayPal',
 }
 
-export interface FiatRechargeChannel {
+interface FiatRechargeChannel {
   code: string
   name: string
   available: boolean
@@ -83,7 +83,7 @@ export interface FiatRechargeChannel {
  * 真钱充值渠道：微信/支付宝复用已配置商户；USDT 复用项目已配置的链上收款地址与汇率配置。
  * USDT 是否可用以既有 fail-closed 配置检查为准；ERC20 需要配置免费公共节点 ERC20_RPC_URL 或 Etherscan 查询密钥。
  */
-export async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
+async function getFiatRechargeChannels(): Promise<FiatRechargeChannel[]> {
   let alipayAvailable = false
   let wechatAvailable = false
   try {
@@ -463,7 +463,7 @@ export async function reverseFiatRecharge(orderNo: string, reason: string): Prom
   }
 }
 
-export type FiatBucket = 'principal' | 'profit' | 'gift'
+type FiatBucket = 'principal' | 'profit' | 'gift'
 
 type CreditFiatBalanceInput = {
   userId: string
@@ -662,7 +662,7 @@ export async function adminAdjustFiatAccount(input: {
   })
 }
 
-export type FiatExchangeResult = {
+type FiatExchangeResult = {
   exchangeNo: string
   amountCents: number
   giftUsedCents: number

@@ -4,7 +4,7 @@
 import type { AgentActionErrorCode } from '@ihui/types'
 
 /** 控件动作失败回执,与各端 UiActionResult 结构同形。 */
-export interface UiActionFailure {
+interface UiActionFailure {
   ok: false
   errorCode: AgentActionErrorCode
   error: string

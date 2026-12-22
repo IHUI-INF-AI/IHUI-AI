@@ -38,7 +38,7 @@ const headerMapSchema = z
   )
   .refine((h) => Object.keys(h).length >= 1 && Object.keys(h).length <= 20, 'header 数量须为 1-20')
 
-export const requestBlockConfigSchema = z
+const requestBlockConfigSchema = z
   .object({
     /** 模型拦截模式(子串匹配,如 'gpt-4'、'stepfun/';≤20 条) */
     modelPatterns: z.array(z.string().min(1).max(200)).max(20).optional(),
@@ -52,7 +52,7 @@ export const requestBlockConfigSchema = z
     'modelPatterns 与 ipList 至少配置一项',
   )
 
-export const upstreamHeaderInjectConfigSchema = z.object({ headers: headerMapSchema })
+const upstreamHeaderInjectConfigSchema = z.object({ headers: headerMapSchema })
 
 /** 禁止插件覆盖的受保护上游头(防鉴权劫持/协议破坏) */
 const PROTECTED_UPSTREAM_HEADERS = new Set(['authorization', 'content-type', 'accept'])
@@ -85,7 +85,7 @@ export function validatePluginConfig(
 // CRUD + 状态管理
 // ---------------------------------------------------------------------------
 
-export interface InstallPluginInput {
+interface InstallPluginInput {
   pluginKey: string
   name: string
   description?: string
@@ -216,7 +216,7 @@ export async function getEnabledPlugins(): Promise<RelayPlugin[]> {
   return plugins
 }
 
-export interface RequestBlockContext {
+interface RequestBlockContext {
   model: string
   clientIp?: string
 }

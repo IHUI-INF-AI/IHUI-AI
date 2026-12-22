@@ -35,7 +35,7 @@ export const USDT_PAYMENT_QUEUE_NAME = queueNameWithDbIdentity(USDT_PAYMENT_QUEU
 const CRON_PATTERN = '* * * * *'
 
 /** F-509:job 执行体只依赖这两个日志级别，便于单测注入假 logger */
-export interface UsdtPollJobLogger {
+interface UsdtPollJobLogger {
   info: (obj: Record<string, unknown>, msg: string) => void
   error: (obj: Record<string, unknown>, msg: string) => void
 }

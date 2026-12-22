@@ -49,7 +49,7 @@ import {
 } from '@ihui/shared/chat/voice-subtitles'
 import { Button } from '@ihui/ui-react'
 
-export interface VoiceSubtitleBarProps {
+interface VoiceSubtitleBarProps {
   /** 播报(TTS)进行中 ← VoiceStreamSpeaker 播放态 */
   speaking?: boolean
   /** 播报静音中(音频关、字幕仍在) */

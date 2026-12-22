@@ -67,7 +67,7 @@ function localizeOptionLabel(value: string, fallback: string): string {
   return value.trim() || fallback
 }
 
-export interface GenericCrudPageProps {
+interface GenericCrudPageProps {
   /** 原始 spec（可能来自 DB / 文件 / AI 输出），组件内部负责校验 */
   spec: unknown
   /** 当前用户权限点集合；不传则不做 UI 隐藏 */

@@ -48,7 +48,7 @@ import { Input, Loading } from '@ihui/ui-native'
 import { ActionButton } from '../ActionButton'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export interface SpecAdvancedPanelProps {
+interface SpecAdvancedPanelProps {
   t: TFunction
   workspacePath: string
   scope: { type: SpecScopeType; path?: string }

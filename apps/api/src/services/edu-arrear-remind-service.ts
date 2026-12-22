@@ -44,7 +44,7 @@ import {
   sendSubscribeMessage,
 } from './wechat-subscribe-message.js'
 
-export interface ArrearRemindResult {
+interface ArrearRemindResult {
   scanned: number
   reminded: number
   skippedToday: number
@@ -99,7 +99,7 @@ function beijingMidnightUtc(): Date {
   return bizDayStartUtc(0)
 }
 
-export interface ReminderRecipient {
+interface ReminderRecipient {
   userId: string
   role: 'student' | 'parent'
   /** 收件人手机号;null = 该用户没留手机号,短信通道对它结构性不可达(必须计数,不得静默) */
@@ -184,9 +184,9 @@ export async function sendWxToRecipient(
   }
 }
 
-export type ExternalChannel = 'in_app' | 'sms' | 'wechat'
+type ExternalChannel = 'in_app' | 'sms' | 'wechat'
 
-export interface SmsOutcome {
+interface SmsOutcome {
   sent: boolean
   bucket: 'sent' | 'failed' | 'not_configured' | 'no_phone'
   detail?: string
@@ -225,7 +225,7 @@ export async function sendArrearSmsToRecipient(
   }
 }
 
-export interface ChannelDispatch {
+interface ChannelDispatch {
   /** 微信订阅消息:仅当请求了 wechat 通道才有值 */
   wx?: { sent: boolean; reason?: string }
   /** 短信:逐收件人分档(2026-09-29 起 channel='sms' 才真的发出去) */
@@ -542,7 +542,7 @@ export async function scanAndRemindArrears(options?: {
   return result
 }
 
-export type SmsAvailability =
+type SmsAvailability =
   { ok: true; phone: string } | { ok: false; bucket: 'not_configured' | 'no_phone' }
 
 /**

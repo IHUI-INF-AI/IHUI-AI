@@ -21,7 +21,7 @@ export function canonicalizeScan(candidates: readonly DeleteCandidate[]): string
 }
 
 /** 凭据形态校验(纯结构,不判内容) */
-export function isScanTicketShape(value: unknown): value is BulkDeleteScanTicket {
+function isScanTicketShape(value: unknown): value is BulkDeleteScanTicket {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
   return (
@@ -38,7 +38,7 @@ export function isScanTicketShape(value: unknown): value is BulkDeleteScanTicket
 }
 
 /** 调用方回传形态宽容解析:对象 / JSON 串均可;解析不合法 ⇒ null(由调用方定 blocked/undetermined) */
-export function parseScanTicketInput(raw: unknown): BulkDeleteScanTicket | null {
+function parseScanTicketInput(raw: unknown): BulkDeleteScanTicket | null {
   if (raw === undefined || raw === null || raw === '') return null
   if (isScanTicketShape(raw)) return raw
   if (typeof raw === 'string') {
@@ -64,7 +64,7 @@ function digestSafely(digest: DigestFn, canonical: string): string | null {
 }
 
 /** check 相:对当前扫描签发凭据;摘要器不可用 ⇒ undetermined(不冒领凭据) */
-export function buildScanTicket(
+function buildScanTicket(
   candidates: readonly DeleteCandidate[],
   digest: DigestFn,
   opts: { scanId: string; nowIso: string },
@@ -88,7 +88,7 @@ export function buildScanTicket(
 }
 
 /** approve 相对账:凭据缺失/过期/形态坏 ⇒ blocked;重扫对不上 ⇒ blocked;摘要器坏 ⇒ undetermined */
-export function verifyApproval(
+function verifyApproval(
   ticketInput: unknown,
   rescan: readonly DeleteCandidate[] | null | undefined,
   digest: DigestFn,

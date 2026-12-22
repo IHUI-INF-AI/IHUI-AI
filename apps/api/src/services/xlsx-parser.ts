@@ -26,7 +26,7 @@ import { read, utils } from '@e965/xlsx'
 const { Workbook } = exceljs
 
 /** 单文件上限 10MB(Excel 大文件应走数据导入而非 RAG 文档解析) */
-export const XLSX_MAX_SIZE = 10 * 1024 * 1024
+const XLSX_MAX_SIZE = 10 * 1024 * 1024
 
 export class XlsxFileTooLargeError extends Error {
   readonly size: number
@@ -73,7 +73,7 @@ function assertSheetBounds(sheetName: string, rows: number, cols: number): void 
   }
 }
 
-export interface XlsxSheetInfo {
+interface XlsxSheetInfo {
   name: string
   rows: number
   cols: number
@@ -81,7 +81,7 @@ export interface XlsxSheetInfo {
   preview: string[][]
 }
 
-export interface XlsxParseResult {
+interface XlsxParseResult {
   /** 纯文本:每行一个表格行,列用 \t 分隔,适合 RAG 分块 */
   text: string
   /** Markdown 表格格式,首行作 header(惰性:未取用时不构建) */
@@ -92,9 +92,9 @@ export interface XlsxParseResult {
   totalRows: number
 }
 
-export type XlsxOutputFormat = 'text' | 'markdown'
+type XlsxOutputFormat = 'text' | 'markdown'
 
-export interface XlsxParseOptions {
+interface XlsxParseOptions {
   /** 需要的输出形态,缺省 ['text'](RAG 入库只取 text) */
   formats?: readonly XlsxOutputFormat[]
 }

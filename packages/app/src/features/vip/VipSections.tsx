@@ -30,7 +30,7 @@ import type { TFunction, VipBenefitCardItem, VipPlansBlock } from '@ihui/types'
 
 import { badgeBox, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { SectionHeader } from '../../components/SectionHeader'
-export interface VipBenefitsSectionProps {
+interface VipBenefitsSectionProps {
   t: TFunction
   /** 权益条目;空数组 ⇒ 整段不渲染(调用方无需自己判空) */
   items: readonly VipBenefitCardItem[]
@@ -79,7 +79,7 @@ export function VipBenefitsSection({
   )
 }
 
-export interface VipPlansSectionProps {
+interface VipPlansSectionProps {
   /** 套餐块;null/undefined ⇒ 整段不渲染 */
   plans: VipPlansBlock | null | undefined
   colorScheme?: 'light' | 'dark'

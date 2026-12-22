@@ -4,7 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 
-export interface UnreadBadgeProps {
+interface UnreadBadgeProps {
   count: number
   max?: number
   size?: 'sm' | 'md'

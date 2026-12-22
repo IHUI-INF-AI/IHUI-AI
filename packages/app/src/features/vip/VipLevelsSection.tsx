@@ -16,7 +16,7 @@ import { badgeTextStyle, badgeBox, cardSurface, Button } from '@ihui/ui-native'
 const VIP_GOLD = baseTokens.vip.gold
 const VIP_GOLD_TEXT = baseTokens.gray['800']
 
-export interface VipLevelsSectionProps {
+interface VipLevelsSectionProps {
   t: VipScreenProps['t']
   /** 套餐档位(price 按元) */
   levels: VipLevelItem2[]

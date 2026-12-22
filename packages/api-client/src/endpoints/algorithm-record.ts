@@ -20,17 +20,17 @@ export interface AlgorithmRecordItem {
   sourceUrl: string | null
 }
 
-export interface AlgorithmRecordStats {
+interface AlgorithmRecordStats {
   totalAll: number
   updatedAt: string | null
 }
 
-export interface AlgorithmKindCount {
+interface AlgorithmKindCount {
   kind: string
   count: number
 }
 
-export interface AlgorithmRecordQueryResult {
+interface AlgorithmRecordQueryResult {
   items: AlgorithmRecordItem[]
   total: number
   stats: AlgorithmRecordStats
@@ -38,7 +38,7 @@ export interface AlgorithmRecordQueryResult {
   batches: string[]
 }
 
-export interface AlgorithmRecordSearchQuery {
+interface AlgorithmRecordSearchQuery {
   /** 关键字:算法名称/主体名称/备案编号/算法类别/应用产品 */
   q?: string
   /** algorithm_recommend | deep_synthesis */

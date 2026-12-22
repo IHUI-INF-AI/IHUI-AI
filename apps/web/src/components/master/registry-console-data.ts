@@ -31,7 +31,7 @@ import { useRegistryConsoleSource } from './registry-console-source'
 import { createRegistryActions } from './registry-console-actions'
 import { createRegistryCreateActions } from './registry-console-create-actions'
 
-export interface RegistryNavItem {
+interface RegistryNavItem {
   key: ConsoleView
   label: string
   icon: typeof MessageSquare

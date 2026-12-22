@@ -78,7 +78,7 @@ interface RectLike {
 }
 
 /** 溢出判据的输入矩形(只需 top/bottom;快照与 IO 两条触发路径共用本判据) */
-export interface EdgeRect {
+interface EdgeRect {
   top: number
   bottom: number
 }

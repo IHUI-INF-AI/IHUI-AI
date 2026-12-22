@@ -50,7 +50,7 @@ export interface Announcement {
 }
 
 /** 积分账户信息(对齐后端 /api/points 响应) */
-export interface PointAccountInfo {
+interface PointAccountInfo {
   userId: string
   totalPoints: number
   availablePoints: number
@@ -124,12 +124,12 @@ export async function getUnreadAnnouncementCount(): Promise<ApiResult<number>> {
 // ===================== points（积分） =====================
 
 /** 获取当前用户积分信息(需登录) */
-export async function getMyPoints(): Promise<ApiResult<PointAccountInfo>> {
+async function getMyPoints(): Promise<ApiResult<PointAccountInfo>> {
   return fetchApi<PointAccountInfo>('/api/zhihui-value/account')
 }
 
 /** 获取积分流水(需登录) */
-export async function getPointTransactions(
+async function getPointTransactions(
   query: { page?: number; pageSize?: number; type?: 'earn' | 'spend'; source?: string } = {},
 ): Promise<ApiResult<PageData<PointRecord>>> {
   return fetchApi<PageData<PointRecord>>(`/api/zhihui-value/transactions${buildQs(query)}`)

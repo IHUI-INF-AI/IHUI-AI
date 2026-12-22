@@ -72,7 +72,7 @@ export function createLocalHost(core: CoreLike, initialSessionId?: string): Conv
   }
 }
 
-export interface FullScreenRunRequest {
+interface FullScreenRunRequest {
   /** 已解析好的有效配置(与 REPL 走同一个出口 `resolveEffectiveConfig`,不在这里重算) */
   apiUrl: string
   apiKey?: string
@@ -97,13 +97,13 @@ export interface FullScreenRunRequest {
 }
 
 /** 被点名的能力若存在,给出"交回行模式"的理由;undefined 表示全屏接得住这一单。 */
-export function declineReasonFor(req: FullScreenRunRequest): string | undefined {
+function declineReasonFor(req: FullScreenRunRequest): string | undefined {
   return req.declined && req.declined.length > 0
     ? `fullscreen host does not honour: ${req.declined.join(', ')} (line mode does)`
     : undefined
 }
 
-export interface FullScreenRunOutcome {
+interface FullScreenRunOutcome {
   ran: boolean
   /** 未跑时的原因(必须报给用户,不得静默回落) */
   reason?: string
@@ -112,7 +112,7 @@ export interface FullScreenRunOutcome {
 }
 
 /** 命令入口用:把已解析配置交给全屏宿主,返回"是否真跑了 + 原因"。 */
-export async function runFullScreenIfCapable(req: FullScreenRunRequest): Promise<FullScreenRunOutcome> {
+async function runFullScreenIfCapable(req: FullScreenRunRequest): Promise<FullScreenRunOutcome> {
   const io: TerminalIo = req.io ?? { stdin: process.stdin, stdout: process.stdout }
   // 先判"接不接得住",再判"终端画不画得了":安全相关的限制接不住时必须交回行模式,
   // 不能让一次能力探测的绿灯盖过"用户的 --tools 被丢了"这件事。
@@ -163,7 +163,7 @@ function baseName(p: string): string {
 }
 
 /** 退出后要说的那句话 —— 打在 alt-screen 之外,用户退出时不该看到一片空白。 */
-export function formatExitNotice(outcome: FullScreenRunOutcome): string {
+function formatExitNotice(outcome: FullScreenRunOutcome): string {
   if (!outcome.ran) {
     return `fullscreen not started: ${outcome.reason ?? 'unknown'} — still in line mode (run \`ihui tui\` in a real terminal, or set IHUI_TUI=1)`
   }
@@ -182,7 +182,7 @@ export async function tryFullScreenFromEnv(req: FullScreenRunRequest, say: (line
 }
 
 /** 把 commander 的 OptionValues 收成宿主请求:配置解析与 REPL 走同一个出口。 */
-export function toFullScreenRequest(opts: OptionValues): FullScreenRunRequest {
+function toFullScreenRequest(opts: OptionValues): FullScreenRunRequest {
   const cfg = resolveEffectiveConfig({
     cliApiUrl: typeof opts.apiUrl === 'string' ? opts.apiUrl : undefined,
     cliApiKey: typeof opts.apiKey === 'string' ? opts.apiKey : undefined,

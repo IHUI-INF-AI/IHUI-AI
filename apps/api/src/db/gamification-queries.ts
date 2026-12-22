@@ -273,7 +273,7 @@ export async function ensureDailyCreditRow(
 // Point Transactions
 // =============================================================================
 
-export interface CreateTransactionInput {
+interface CreateTransactionInput {
   userId: string
   type: 'earn' | 'spend'
   source: string
@@ -303,7 +303,7 @@ export async function createPointTransaction(
   return row
 }
 
-export interface AdjustPointsInput {
+interface AdjustPointsInput {
   userId: string
   type: 'earn' | 'spend'
   amount: number // 正数
@@ -506,7 +506,7 @@ export async function deductPermanentPoints(data: {
   })
 }
 
-export interface FindTransactionsInput {
+interface FindTransactionsInput {
   userId: string
   page: number
   pageSize: number
@@ -562,7 +562,7 @@ export async function findTodaySignIn(
   return findSignInRecord(userId, today)
 }
 
-export interface CreateSignInInput {
+interface CreateSignInInput {
   userId: string
   signInDate: string
   consecutiveDays: number
@@ -669,7 +669,7 @@ export async function calculateConsecutiveDays(userId: string, today: string): P
   return 1
 }
 
-export interface FindSignInHistoryInput {
+interface FindSignInHistoryInput {
   userId: string
   page: number
   pageSize: number
@@ -776,7 +776,7 @@ export async function findCurrentLevel(experience: number): Promise<CurrentLevel
 // Leaderboard
 // =============================================================================
 
-export interface LeaderboardRow {
+interface LeaderboardRow {
   userId: string
   nickname: string | null
   avatar: string | null

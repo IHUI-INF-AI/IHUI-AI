@@ -39,7 +39,7 @@ export interface ScreenshotResponse {
 }
 
 /** URL 嵌入探测响应 */
-export interface ProbeEmbedResponse {
+interface ProbeEmbedResponse {
   url: string
   canEmbed: boolean
 }

@@ -31,7 +31,7 @@ import type { SendMessageOptions } from './send-message'
 type SendMessageFn = (content: string, opts?: SendMessageOptions) => Promise<boolean>
 
 /** 按 store 实例隔离的流式运行时记录(非响应式,不入 zustand 状态) */
-export interface ChatStreamRuntime {
+interface ChatStreamRuntime {
   /** 每实例独立的 abort 控制器槽(ref 形状,ctx.abortRef 直接挂这一份) */
   abortRef: { current: AbortController | null }
   /** CustomEvent 触发面的最新发送函数注册槽(原 send-message.ts 模块级 sendMessageInstance) */

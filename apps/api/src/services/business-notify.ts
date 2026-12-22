@@ -27,7 +27,7 @@ import {
 import { notificationToMobilePush, sendMobilePushToUser } from './mobile-push-service.js'
 import { logger } from '../utils/logger.js'
 
-export interface BusinessNotifyInput {
+interface BusinessNotifyInput {
   userId: string
   type: string
   title: string
@@ -37,7 +37,7 @@ export interface BusinessNotifyInput {
   idempotencyKey?: string
 }
 
-export interface BusinessNotifyResult {
+interface BusinessNotifyResult {
   notification: Notification
   created: boolean
   push: { attempted: boolean; sent: boolean; reason?: string }
@@ -102,7 +102,7 @@ export async function notifyUser(
   }
 }
 
-export interface NotificationPushDelivery {
+interface NotificationPushDelivery {
   attempted: boolean
   sent: boolean
   reason?: string

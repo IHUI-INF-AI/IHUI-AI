@@ -4,7 +4,7 @@
 
 import type { AskStatus } from '@ihui/shared/validation/ask-schema'
 
-export interface AskUser {
+interface AskUser {
   nickname?: string | null
   avatar?: string | null
 }

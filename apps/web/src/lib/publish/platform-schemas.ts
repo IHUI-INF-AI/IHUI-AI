@@ -22,10 +22,10 @@
  * AGENTS.md §3:禁 any,用 as const + 精确类型;字段名严格匹配后端契约。
  */
 
-export type CredentialFieldType = 'text' | 'password' | 'textarea' | 'select'
+type CredentialFieldType = 'text' | 'password' | 'textarea' | 'select'
 export type CredentialAuthType = 'api_key' | 'oauth' | 'browser_cookie' | 'none'
 
-export interface CredentialSelectOption {
+interface CredentialSelectOption {
   readonly value: string
   readonly label: string
 }
@@ -40,7 +40,7 @@ export interface PlatformCredentialField {
   readonly options?: readonly CredentialSelectOption[]
 }
 
-export interface PlatformCredentialSchema {
+interface PlatformCredentialSchema {
   readonly platformId: string
   readonly platformName: string
   readonly authType: CredentialAuthType
@@ -980,7 +980,7 @@ export function getAllPlatformIds(): readonly string[] {
 }
 
 /** 平台权重档位(1 最高)。判据 = 中文 AI 搜索引用率 + 内容被索引概率,不按平台知名度排。 */
-export type PlatformTier = 1 | 2 | 3 | 4
+type PlatformTier = 1 | 2 | 3 | 4
 
 /**
  * 36 平台档位表(2026-12-05 立,机主定案"只排不藏"):
@@ -1058,7 +1058,7 @@ export function sortPlatformIdsByTier(ids: readonly string[]): string[] {
  * 走到发布环节必然报 "missing access_token"。
  * 平台本身仍然完整展示(只排不藏),但入口必须如实说明,不能让用户扫完码才发现用不了。
  */
-export const SCAN_LOGIN_BLOCKED_PLATFORMS: readonly string[] = ['youtube']
+const SCAN_LOGIN_BLOCKED_PLATFORMS: readonly string[] = ['youtube']
 
 /** 该平台是否属于"扫码登录无法完成发布"的类型。 */
 export function isScanLoginBlocked(platformId: string): boolean {

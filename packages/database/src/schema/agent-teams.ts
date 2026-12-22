@@ -44,7 +44,7 @@ export type AgentTeamRole = 'lead' | 'member'
 export type AgentTeamInboxKind = 'message' | 'handoff' | 'system'
 
 /** handoff 消息 payload 的唯一形状(服务层写入,不信任调用方的额外字段) */
-export interface AgentTeamHandoffPayload {
+interface AgentTeamHandoffPayload {
   artifactPath: string
   sha256: string
   fromMember: string

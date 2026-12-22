@@ -19,7 +19,7 @@ import type { ApiResult, ImageGenResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 import { buildQs } from '../utils.js'
 
-export interface ImageGenListQuery {
+interface ImageGenListQuery {
   page?: number
   pageSize?: number
 }
@@ -32,7 +32,7 @@ export interface ImageGenPage<T> {
 }
 
 /** `GET /api/image-gen/gallery` 行(ai_gc_content 裸行;该表无 image_url 列)。 */
-export interface ImageGenGalleryItem {
+interface ImageGenGalleryItem {
   id: string
   userUuid: string
   agentId: string | null
@@ -44,10 +44,10 @@ export interface ImageGenGalleryItem {
 }
 
 /** `GET /api/image-gen/history` 行(同 ai_gc_content,按当前用户过滤)。 */
-export type ImageGenHistoryItem = ImageGenGalleryItem
+type ImageGenHistoryItem = ImageGenGalleryItem
 
 /** `GET /api/image-gen/favorites` 行(image_gen_favorites)。 */
-export interface ImageGenFavoriteItem {
+interface ImageGenFavoriteItem {
   id: string
   prompt: string
   imageUrl: string
@@ -55,7 +55,7 @@ export interface ImageGenFavoriteItem {
 }
 
 /** `GET /api/image-gen/templates` 行(content_generation_templates)。 */
-export interface ImageGenTemplate {
+interface ImageGenTemplate {
   id: string
   name: string
   description: string | null
@@ -66,7 +66,7 @@ export interface ImageGenTemplate {
 }
 
 /** `POST /api/image-gen/generate` 入参(后端接受 content/prompt 两形态,同给时 content 优先)。 */
-export interface GenerateImageInput {
+interface GenerateImageInput {
   content?: string
   prompt?: string
   agentId?: string

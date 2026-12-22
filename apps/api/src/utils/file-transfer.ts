@@ -62,7 +62,7 @@ export interface UploadResult {
 }
 
 /** 文件上传配置（从环境变量读取）。 */
-export interface FileTransferConfig {
+interface FileTransferConfig {
   /** 文件上传 URL */
   uploadUrl?: string
   /** 网络 URL 转存接口 */

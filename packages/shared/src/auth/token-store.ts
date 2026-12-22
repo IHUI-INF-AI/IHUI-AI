@@ -92,7 +92,7 @@ export interface InMemoryTokenStoreOptions {
  * 其他标签页写入 storage 后,本标签页通过 onChanged 监听到变化,
  * 需更新内存缓存但不回写 storage(否则循环触发)。
  */
-export interface InMemoryTokenStoreCacheUpdates {
+interface InMemoryTokenStoreCacheUpdates {
   token?: string | null
   refreshToken?: string | null
   expiresIn?: number | null
@@ -105,7 +105,7 @@ export interface InMemoryTokenStoreCacheUpdates {
  * - 将可选的 getExpiresIn/setExpiresIn 提升为必需方法(本工厂始终实现)
  * - 新增 setCachedWithoutPersist:供各端 onStorageChanged 监听同步缓存
  */
-export type InMemoryTokenStore = TokenStore & {
+type InMemoryTokenStore = TokenStore & {
   /** 异步清除所有 token(本工厂始终实现,提升为必需方法) */
   clearAll(): Promise<void> | void
   /** 同步获取 expiresIn(本工厂始终实现) */
@@ -181,7 +181,7 @@ export function createInMemoryTokenStore(options?: InMemoryTokenStoreOptions): I
  * 不传则该端 401 后无自愈能力(web 有 useAuthBootstrap 注入,RN 此前缺失导致
  * 登录 15 分钟后全部鉴权接口失效、agent-control 能力上报每 60s 刷过期警告)。
  */
-export interface TokenStoreClientHooks {
+interface TokenStoreClientHooks {
   refreshAccessToken?: () => Promise<string | null>
 }
 

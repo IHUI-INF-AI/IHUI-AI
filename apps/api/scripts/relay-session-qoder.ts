@@ -94,7 +94,7 @@ export interface QoderPaths {
   ledgerFile: string
 }
 
-export function defaultQoderPaths(home = homedir()): QoderPaths {
+function defaultQoderPaths(home = homedir()): QoderPaths {
   return {
     projectsRoot: join(home, '.qoder-cn', 'projects'),
     bucketsRoot: join(home, '.wb-switch', 'buckets-qoder'),
@@ -144,7 +144,7 @@ function walkAbs(root: string): { files: string[]; dirs: string[] } {
  * 故这里自己找,不复用 WorkBuddy findConversationFiles 的 sessions/projects 双根假设。
  * 关联键 = 文件名主干:<conv>.jsonl 与同名目录成对;sidecar(若有)按 <conv>. 前缀随搬。
  */
-export interface QoderConversationFiles {
+interface QoderConversationFiles {
   conversationId: string
   /** <ws>/<conv>.jsonl 及 <ws>/<conv>.* sidecar 绝对路径 */
   transcripts: string[]
@@ -161,7 +161,7 @@ export interface QoderConversationFiles {
  * 顶层目录靠这个区分"会话目录"与"工作区结构件(memory/ transcript/ …)"——
  * 只有 uuid 形态的无配对目录才算孤儿会话,结构目录绝不入台账当会话搬。
  */
-export function isQoderSessionId(name: string): boolean {
+function isQoderSessionId(name: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(name)
 }
 
@@ -220,7 +220,7 @@ export function findQoderConversationFiles(
 }
 
 /** Qoder 快照 manifest 单文件条目(零内容,只元数据) */
-export interface QoderBackupFileEntry {
+interface QoderBackupFileEntry {
   /** 相对 projectsRoot 的路径(POSIX 斜杠归一) */
   rel: string
   bytes: number
@@ -234,7 +234,7 @@ export interface QoderBackupManifest {
   files: QoderBackupFileEntry[]
 }
 
-export interface QoderBackupPlan {
+interface QoderBackupPlan {
   destDir: string
   projectsRoot: string
   files: QoderBackupFileEntry[]
@@ -295,7 +295,7 @@ export function computeQoderBackupPlan(
  * 任一文件对不上即整批中止(已成功的保留,失败清单随错误抛出),不留半写状态;
  * 收尾再对账一遍 manifest 全量,然后写 manifest.json(含逐文件 sha256)。
  */
-export function applyQoderBackup(plan: QoderBackupPlan): QoderBackupManifest {
+function applyQoderBackup(plan: QoderBackupPlan): QoderBackupManifest {
   const ts = Date.now()
   mkdirSync(plan.destDir, { recursive: true })
   const failures: string[] = []
@@ -392,7 +392,7 @@ function conversationSources(cf: QoderConversationFiles): string[] {
  * 快照缺失 / 会话不存在 / 台账缺失或无记录 / 未归属(null) / 账号不在 accounts / 桶内同名冲突。
  * 另与当日 manifest 比对,给出"快照未覆盖/已漂移"告警(只告警不拒)。
  */
-export function planQoderMove(
+function planQoderMove(
   conversationId: string,
   paths: QoderPaths,
   now: Date,
@@ -465,7 +465,7 @@ export function planQoderMove(
 }
 
 /** 桶内该账号持有的会话 id 集(buckets-qoder/<acct>/<ws>/ 顶层 <conv>.jsonl 主干 ∪ 有同名转写的目录名) */
-export function listQoderBucketConversations(bucketsRoot: string, accountId: string): Set<string> {
+function listQoderBucketConversations(bucketsRoot: string, accountId: string): Set<string> {
   const set = new Set<string>()
   const acctRoot = join(bucketsRoot, accountId)
   if (!existsSync(acctRoot)) return set
@@ -500,7 +500,7 @@ export function listQoderBucketConversations(bucketsRoot: string, accountId: str
  * restore 计划:桶内镜像 → 活库原位。归属先取台账;台账无记录/未归属则在桶里找唯一持有者
  * (多桶同持 ⇒ 拒绝)。目标已在位且 sha 一致 ⇒ 跳过拷贝只移除桶内副本;sha 不同 ⇒ 拒绝(宁可拒做)。
  */
-export function planQoderRestore(conversationId: string, paths: QoderPaths, now: Date): MovePlan {
+function planQoderRestore(conversationId: string, paths: QoderPaths, now: Date): MovePlan {
   if (!conversationId) throw new Error('缺少 --conversation <id>')
   const snap = findTodayQoderSnapshot(paths.backupsQoderDir, paths.projectsRoot, now)
   if (!snap) {
@@ -717,7 +717,7 @@ export function planQoderUndo(
 }
 
 /** 只读盘点结果(三面 = 活库磁盘面 / 账号桶面 / 台账面;全部是计数,零内容) */
-export interface QoderInventory {
+interface QoderInventory {
   projectsRoot: string
   bucketsRoot: string
   ledgerFile: string
@@ -842,7 +842,7 @@ export function computeQoderInventory(paths: QoderPaths): QoderInventory {
   }
 }
 
-export function formatQoderInventory(inv: QoderInventory): string {
+function formatQoderInventory(inv: QoderInventory): string {
   const lines: string[] = []
   lines.push('== Qoder 会话库只读盘点(零内容:只有路径/计数/字节) ==')
   lines.push(`活库: ${inv.projectsRoot}`)
@@ -937,9 +937,9 @@ function qoderConversationScan(paths: QoderPaths): {
  * 镜像名必须实测得来,不能猜——写错就是"探测不到=放行",这道闸静默失效(§0.3)。
  * env `IHUI_RELAY_QODER_IMAGE`(逗号分隔)可覆盖(换机/改名)。
  */
-export const QODER_CLIENT_IMAGES = ['Qoder CN.exe']
+const QODER_CLIENT_IMAGES = ['Qoder CN.exe']
 
-export function detectQoderProcesses(): string[] {
+function detectQoderProcesses(): string[] {
   const envNames = (process.env['IHUI_RELAY_QODER_IMAGE'] ?? '')
     .split(',')
     .map((s) => s.trim())

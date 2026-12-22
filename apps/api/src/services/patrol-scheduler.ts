@@ -74,7 +74,7 @@ export function buildPatrolPrompt(input: {
   return lines.join('\n')
 }
 
-export interface PatrolVerdict {
+interface PatrolVerdict {
   /** 'ok' | 'issue' = 标记解析成功;'unknown' = 未找到标记(执行可能未按协议输出) */
   status: 'ok' | 'issue' | 'unknown'
   /** 标记行之后的诊断文本(截断到 4000 字符) */
@@ -134,7 +134,7 @@ export function buildPatrolAlertMessage(
 // 执行入口(scheduler tick 与 run-now 共用)
 // =============================================================================
 
-export interface PatrolExecuteResult {
+interface PatrolExecuteResult {
   status: 'ok' | 'issue' | 'error'
   summary: string
   conversationId: string | null

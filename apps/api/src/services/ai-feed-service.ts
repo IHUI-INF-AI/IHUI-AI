@@ -56,7 +56,7 @@ const rssParser = new Parser({
 // 类型定义
 // =============================================================================
 
-export interface FeedItemListOpts {
+interface FeedItemListOpts {
   source?: string
   category?: string
   trend?: string
@@ -65,7 +65,7 @@ export interface FeedItemListOpts {
   pageSize: number
 }
 
-export interface FeedItemListResult {
+interface FeedItemListResult {
   list: AiFeedHotItem[]
   total: number
   page: number
@@ -78,7 +78,7 @@ export interface TrendChartPoint {
   hotValue: number | null
 }
 
-export interface TrendChartResult {
+interface TrendChartResult {
   itemId: string
   title: string
   windowDays: number
@@ -132,9 +132,9 @@ export const collectResultSchema = z
     }
   })
 
-export type CollectResult = z.infer<typeof collectResultSchema>
+type CollectResult = z.infer<typeof collectResultSchema>
 
-export interface LlmBatchResult {
+interface LlmBatchResult {
   processedItems: number
   /** 本批 LLM 真正失败的条数(翻译失败 / 分类回退关键词),供运维统计与 drain 识别异常态 */
   failed: number
@@ -1189,7 +1189,7 @@ export async function collectAllSources(): Promise<CollectResult> {
  * collectAllSources 的出口对返回值过一遍 collectResultSchema(b76-12d 票2):
  * totalItems 与 details[].count 不自洽就在协议入口拒收,不把漂移载荷发给调用方。
  */
-export function validateCollectResult(result: CollectResult): CollectResult {
+function validateCollectResult(result: CollectResult): CollectResult {
   const parsed = collectResultSchema.safeParse(result)
   if (!parsed.success) {
     const issue = parsed.error.issues[0]
@@ -1620,7 +1620,7 @@ export async function summarizeFeedItems(limit?: number): Promise<LlmBatchResult
 // 6.5 存量 LLM 积压抽干（错峰加速）
 // =============================================================================
 
-export interface DrainLlmBacklogResult {
+interface DrainLlmBacklogResult {
   llmProcessed: number
   translated: number
   /** 本轮 LLM 分类失败(回退关键词)条数 */
@@ -1810,7 +1810,7 @@ async function countBacklog(): Promise<{
 // 7. 趋势爆发通知（轮询用）
 // =============================================================================
 
-export interface TrendNotificationItem {
+interface TrendNotificationItem {
   id: string
   title: string
   url: string | null

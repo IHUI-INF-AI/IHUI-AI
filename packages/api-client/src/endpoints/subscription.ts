@@ -14,8 +14,8 @@ import { fetchApi } from '../client.js'
 // 类型定义
 // =============================================================================
 
-export type WechatPayContractStatus = 'pending' | 'active' | 'cancelled' | 'expired'
-export type WechatPayContractChargeStatus = 'success' | 'failed' | 'pending'
+type WechatPayContractStatus = 'pending' | 'active' | 'cancelled' | 'expired'
+type WechatPayContractChargeStatus = 'success' | 'failed' | 'pending'
 
 export interface WechatPayContract {
   id: number

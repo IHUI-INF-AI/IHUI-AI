@@ -27,7 +27,7 @@ const ACCENT_OPTIONS: readonly { value: CanvasNodeAccent; label: string; dot: st
   { value: 'purple', label: '紫色', dot: 'bg-violet-500' },
 ]
 
-export interface CanvasInspectorProps {
+interface CanvasInspectorProps {
   node: CanvasNode
   onClose: () => void
   onDelete: () => void

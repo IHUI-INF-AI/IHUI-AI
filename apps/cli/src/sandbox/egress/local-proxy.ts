@@ -23,7 +23,7 @@ import type { NetworkEgressPolicy } from '@ihui/types';
 
 import { checkEgress } from '../../subagents/egress-guard.js';
 
-export interface LocalProxyOptions {
+interface LocalProxyOptions {
   readonly policy: NetworkEgressPolicy;
   /** 缺省 127.0.0.1：只给本机子进程用，不对外监听。 */
   readonly host?: string;

@@ -42,7 +42,7 @@ export interface SRSReviewResponse {
 }
 
 /** 复习统计。 */
-export interface SRSReviewStats {
+interface SRSReviewStats {
   totalDue: number
   totalReviewed: number
   streak: number

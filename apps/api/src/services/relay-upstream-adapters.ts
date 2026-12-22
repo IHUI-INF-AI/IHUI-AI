@@ -297,7 +297,7 @@ export interface RelayQuotaResult {
 export type QuotaCallOptions = AdapterCallOptions
 
 /** 模型清单条目(富形状;官方模型 id=名称,自定义模型 id 可能被上游截断) */
-export interface RelayModelEntry {
+interface RelayModelEntry {
   name: string
   id?: string
   /** id 非完整值(CLI 显示上限截断等)时恒 true,消费方不得当完整 id 用 */

@@ -14,14 +14,14 @@ export type MiniProgramPlatform = 'weapp' | 'alipay'
 // 供 utils/pay.ts 等需要区分多端的模块复用(消除本地 getPlatform 重复实现)。
 export type RuntimePlatform = 'weapp' | 'alipay' | 'app' | 'web' | 'unknown'
 
-export interface MiniProgramLoginResult {
+interface MiniProgramLoginResult {
   /** 微信 code 或支付宝 authCode */
   code: string
   /** 平台标识 */
   platform: MiniProgramPlatform
 }
 
-export interface MiniProgramUserProfile {
+interface MiniProgramUserProfile {
   nickName?: string
   avatarUrl?: string
 }

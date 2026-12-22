@@ -24,7 +24,7 @@ import DOMPurify from 'dompurify'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { useDebounce } from '@/hooks/use-debounce'
 
-export interface PlatformPreviewProps {
+interface PlatformPreviewProps {
   readonly content: string
   readonly platform: string
   readonly title: string

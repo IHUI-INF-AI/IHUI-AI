@@ -29,7 +29,7 @@ export interface PoolReauthRow {
   refreshSupported: boolean
 }
 
-export interface PoolReauthItem {
+interface PoolReauthItem {
   id: string
   providerCode: string
   uid: string | null
@@ -51,9 +51,9 @@ export interface PoolReauthItem {
   lastCheckinAt: string | null
 }
 
-export type ReauthCounts = ReturnType<typeof summarizeRelayAccountReauth>
+type ReauthCounts = ReturnType<typeof summarizeRelayAccountReauth>
 
-export interface ReauthReport {
+interface ReauthReport {
   items: PoolReauthItem[]
   counts: ReauthCounts
   /** 签到侧是否真的拉到了;false 时不得把「没拉到」写成「没有 claim 失败」 */

@@ -35,7 +35,7 @@ export type PolishPhase = (typeof POLISH_PHASES)[number]
 
 /** 润色入口动作(取值即 i18n 键片段 `action.<key>`) */
 export const POLISH_ACTIONS = ['polish', 'retry'] as const
-export type PolishAction = (typeof POLISH_ACTIONS)[number]
+type PolishAction = (typeof POLISH_ACTIONS)[number]
 
 /** 发起润色被拒的原因(取值即 i18n 键片段 `rejection.<key>`) */
 export const POLISH_REJECTIONS = ['emptyDraft'] as const
@@ -87,7 +87,7 @@ export interface PromptPolishState {
 }
 
 /** 一次润色的结果(调用方在异步返回后构造,判定层据此迁移状态) */
-export type PromptPolishOutcome =
+type PromptPolishOutcome =
   | {
       readonly kind: 'succeeded'
       /** 润色后的文本(纯空白视为空结果,不覆盖原稿) */

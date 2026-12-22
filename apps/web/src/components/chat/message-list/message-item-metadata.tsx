@@ -12,12 +12,12 @@ import type { useTranslations } from 'next-intl'
 import { UsageBreakdown } from './message-item-parts'
 
 /** 懒取钩子的返回值形状(只声明本面板读到的部分,避免把 hook 内部类型外泄成硬依赖)。 */
-export interface MessageMetadataLazyState {
+interface MessageMetadataLazyState {
   status: 'idle' | 'loading' | 'ready' | 'failed'
   metadata?: Record<string, unknown> | null
 }
 
-export interface MessageMetadataProps {
+interface MessageMetadataProps {
   /** 目标消息 id —— 只用于 data-testid 定位,不参与数据取值。 */
   messageId: string
   /** 消息体内已有的 usage 与 model(原样透传给 UsageBreakdown)。 */

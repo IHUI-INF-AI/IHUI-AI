@@ -125,7 +125,7 @@ export interface Group {
 }
 
 /** 小程*/
-export interface Miniprogram {
+interface Miniprogram {
   id: string
   appId: string
   name: string

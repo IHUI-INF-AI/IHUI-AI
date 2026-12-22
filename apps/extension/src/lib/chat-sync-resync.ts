@@ -27,7 +27,7 @@ import {
 const LOG_TAG = '[chat-sync-resync]'
 
 /** 快照拉取(路径 / 状态码分型在共享层,本端只交 fetchApi) */
-export const fetchExtensionChatSyncSnapshot = createChatSyncSnapshotFetcher((path) =>
+const fetchExtensionChatSyncSnapshot = createChatSyncSnapshotFetcher((path) =>
   fetchApi<ChatSyncMessageSnapshot>(path),
 )
 

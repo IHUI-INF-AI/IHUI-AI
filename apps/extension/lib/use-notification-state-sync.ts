@@ -20,7 +20,7 @@ import type { NotificationStateEvent } from '@ihui/types'
 import { getApiBaseUrl } from './config'
 import { getToken } from './token'
 
-export interface NotificationStateSyncHandlers {
+interface NotificationStateSyncHandlers {
   /** 收到一帧状态翻转（read/read-all/archive/restore/delete/delete-all） */
   onStateEvent: (evt: NotificationStateEvent) => void
   /** 广播重连边沿：背压跳帧丢的翻转靠这里拉权威真相补回，不靠重放 */

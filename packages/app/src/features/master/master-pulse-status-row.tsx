@@ -15,7 +15,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { describeMasterPulseStatus, type MasterPulseStatusTone } from './master-screen-chrome'
 import type { MasterPulseMeta } from './use-master-pulse'
 
-export interface MasterPulseStatusRowProps {
+interface MasterPulseStatusRowProps {
   tk: AppThemeTokens
   pulse: MasterPulseCounts & Partial<MasterPulseMeta>
   onPress?: () => void

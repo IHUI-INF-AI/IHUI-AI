@@ -9,9 +9,9 @@
 import type { CheckpointImpactFile } from '@/api/checkpoint-api'
 
 /** 影响文件清单默认截断上限(遵循统一工程规范) */
-export const IMPACT_FILE_LIMIT = 50
+const IMPACT_FILE_LIMIT = 50
 
-export interface PreparedImpact {
+interface PreparedImpact {
   /** 实际展示的文件(已截断到 limit) */
   display: CheckpointImpactFile[]
   /** 是否发生了截断(原始清单超过 limit) */

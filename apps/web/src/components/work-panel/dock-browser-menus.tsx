@@ -28,7 +28,7 @@ import {
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockContainersMenuProps {
+interface DockContainersMenuProps {
   t: Translate
   x: number
   y: number
@@ -327,7 +327,7 @@ export function DockContainersMenu({
   )
 }
 
-export interface DockTabSearchMenuProps {
+interface DockTabSearchMenuProps {
   t: Translate
   x: number
   y: number

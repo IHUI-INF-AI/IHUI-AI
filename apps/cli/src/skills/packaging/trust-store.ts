@@ -27,7 +27,7 @@ import { SkillPackageError } from './errors.js'
 
 export const SKILL_TRUST_STORE_ALGORITHM = 'ed25519' as const
 
-export interface TrustedKey {
+interface TrustedKey {
   id: string
   algorithm: typeof SKILL_TRUST_STORE_ALGORITHM
   publicKey: KeyObject
@@ -40,7 +40,7 @@ export interface TrustedKeyStore {
 }
 
 /** 默认信任锚: ~/.ihui/skill-trusted-keys.json(IHUI_HOME 可覆盖,测试用) */
-export function getDefaultSkillTrustStorePath(): string {
+function getDefaultSkillTrustStorePath(): string {
   return path.join(getIhuiRoot(), 'skill-trusted-keys.json')
 }
 

@@ -26,7 +26,7 @@ import {
 import { toast } from 'sonner'
 import { copyTextToClipboard } from './clipboard'
 
-export interface WebShareOptions {
+interface WebShareOptions {
   /** 复制成功提示;缺省按载荷类型显示"链接已复制"/"文本已复制" */
   copiedMessage?: string
   /** 分享失败提示;缺省"分享失败，请重试" */

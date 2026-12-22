@@ -392,7 +392,7 @@ export interface SamplerSettings {
  * 合并 sampler 配置:CLI flag(非 undefined)覆盖 settings.sampler 对应字段。
  * 两者都为空时返回 undefined。
  */
-export function resolveSamplerSettings(
+function resolveSamplerSettings(
   cli?: Partial<SamplerSettings>,
   settings?: SamplerSettings,
 ): SamplerSettings | undefined {
@@ -444,7 +444,7 @@ export function getSettingsPath(): string {
   return path.join(getHomeDir(), '.ihui', 'settings.json');
 }
 
-export type SettingsUpdateRead =
+type SettingsUpdateRead =
   | { state: 'missing' }
   | { state: 'corrupt' }
   | { state: 'ok'; settings: Settings };
@@ -640,7 +640,7 @@ export function saveSettingsTemplate(overwrite = false): boolean {
  * @param settings 已加载的 Settings 对象(避免重复读盘)
  * @param feature 检查的子能力;不传则只检查总开关
  */
-export function isMcpAdvancedEnabled(
+function isMcpAdvancedEnabled(
   settings: Settings,
   feature?: 'credentials' | 'oauth' | 'liveness' | 'acpTransport' | 'httpBackoff',
 ): boolean {

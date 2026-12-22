@@ -35,7 +35,7 @@ export interface SubagentBatchStats {
   failureSourceDist: Record<string, number>
 }
 
-export interface AgentTaskSubagentBatchProps {
+interface AgentTaskSubagentBatchProps {
   t: (key: string, values?: Record<string, string | number>) => string
   stats: SubagentBatchStats
   batchCollapsed: boolean

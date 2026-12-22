@@ -48,7 +48,7 @@ export function contentToText(content: unknown): string {
  * OpenAI messages → Trae 单条 query 文本。
  * 每段 `[标签]\n<正文>`,段间空行;空正文/未知角色的消息跳过。
  */
-export interface FlattenQueryOptions {
+interface FlattenQueryOptions {
   /** 整个 query 的硬上限（字符数）；不传保持原行为，不截断。 */
   maxChars?: number
   /** 单条工具结果默认保留字符数；默认 5000。 */
@@ -219,7 +219,7 @@ export function sanitizeToolModeSystem(text: string, maxChars = 2000): string {
  * 线上 web 客户端把 query 序列化为 [{type:"text",data:{content}}] 块数组,
  * 而非裸文本字符串。空文本产出空数组(上游对空 query 报参数错误)。
  */
-export interface TraeQueryBlock {
+interface TraeQueryBlock {
   type: 'text'
   data: { content: string }
 }
@@ -390,7 +390,7 @@ export function buildTraeCustomModel(
 // =============================================================================
 
 /** 一条 SSE 事件(缺省事件名按 SSE 规范为 "message") */
-export interface TraeSseEvent {
+interface TraeSseEvent {
   event: string
   data: string
 }
@@ -458,7 +458,7 @@ export function splitSseBlocks(buffer: string): { events: TraeSseEvent[]; rest: 
  * 409 operation_in_progress / 429 solo_agent_parallel_limit,三个号一起进冷却。
  * 放宽到 10 分钟:仍能兜住真正挂死的上游,又不会误杀合法的长思考静默。
  */
-export const SSE_IDLE_TIMEOUT_MS = 600_000
+const SSE_IDLE_TIMEOUT_MS = 600_000
 
 /** 上游 SSE 事件流空闲超时(区别于响应头阶段超时,调用方可按 network 类失败处理)。 */
 export class TraeSseIdleTimeoutError extends Error {
@@ -653,7 +653,7 @@ export interface OpenAiUsage {
 }
 
 /** web_user_ent_usage 归一余额(线上实证 2026-10-23:usage_summary + user_entitlement_pack_list) */
-export interface TraeEntUsage {
+interface TraeEntUsage {
   used: number
   total: number
   /** consumed/total,0..1;上游未给且算不出时缺省 */
@@ -889,7 +889,7 @@ export const P256_ORDER = BigInt(
   '0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551',
 )
 
-export interface TraeDeviceMaterial {
+interface TraeDeviceMaterial {
   deviceId: string
   machineId?: string
   privateKeyPem: string
@@ -900,7 +900,7 @@ export interface TraeDeviceMaterial {
   deviceBrand?: string
 }
 
-export interface TraeDeviceProof extends TraeDeviceMaterial {
+interface TraeDeviceProof extends TraeDeviceMaterial {
   refreshToken: string
   clientId?: string
   platformCode?: 'IDE_PC' | 'SOLO_PC'
@@ -1060,7 +1060,7 @@ export function parseExpiresAt(raw: unknown): Date | null {
 }
 
 /** 刷新响应解析结果 */
-export interface TraeTokenPayload {
+interface TraeTokenPayload {
   token: string
   refreshToken: string | null
   expiresAt: Date | null
@@ -1120,7 +1120,7 @@ export function extractTokenPayload(body: unknown): TraeTokenPayload | null {
  *
  * 只做宽松提取:缺字段/体不是对象 ⇒ 对应项 null,调用方据此走"未判定"分支(§0.3 不记绿不冒红)。
  */
-export interface TraeDeviceBindReceipt {
+interface TraeDeviceBindReceipt {
   boundDeviceId: string | null
   bindStatus: string | null
   clientId: string | null
@@ -1158,7 +1158,7 @@ export function extractDeviceBindReceipt(body: unknown): TraeDeviceBindReceipt |
  *                                            通道(见 trae-adapter 的 ahaDeviceService 注册腿)
  * 其余一律 undetermined(5xx/504/网络故障不代表票废了)。
  */
-export type TraeExchangeRejectKind =
+type TraeExchangeRejectKind =
   'device-mismatch' | 'client-mismatch' | 'token-dead' | 'device-limit'
 
 export function classifyExchangeReject(text: string): TraeExchangeRejectKind | null {
@@ -1173,7 +1173,7 @@ export function classifyExchangeReject(text: string): TraeExchangeRejectKind | n
 // stop 序列本地截断(上游无 stop 字段,流式安全模拟)
 // =============================================================================
 
-export interface StopSequenceFilter {
+interface StopSequenceFilter {
   /** 喂入增量,返回可安全下发的文本;hit=true 表示命中 stop,应立即终止 */
   feed(delta: string): { emit: string; hit: boolean }
   /** 查看当前被扣留的尾部余量(不消费):工具模式要在流结束前识别完整 JSON 收尾对象 */

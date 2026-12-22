@@ -54,7 +54,7 @@ export interface OpsPaths {
   backupsSessionsDir: string
 }
 
-export function defaultOpsPaths(home = homedir()): OpsPaths {
+function defaultOpsPaths(home = homedir()): OpsPaths {
   return {
     opsLogFile: join(home, '.wb-switch', 'relay', 'move_ops.jsonl'),
     backupsSessionsDir: join(home, '.wb-switch', 'backups', 'sessions'),
@@ -62,7 +62,7 @@ export function defaultOpsPaths(home = homedir()): OpsPaths {
 }
 
 /** 输入不可判定(取不到 / 口径对不齐):按 §0.3 报「未判定」,exit 2,不猜也不动 */
-export class UndeterminedInputError extends Error {}
+class UndeterminedInputError extends Error {}
 
 const DAY_MS = 86_400_000
 
@@ -103,7 +103,7 @@ function walkFileUsage(root: string): { files: number; bytes: number } {
 
 // ── move_ops.jsonl 扫描(统计与轮转共用同一份行级读数)──────────────────────
 
-export interface ScannedOp {
+interface ScannedOp {
   /** 0 起物理非空行下标(rotate 逐字重建文件用) */
   lineIndex: number
   /** 原文行(逐字,不重排) */
@@ -111,7 +111,7 @@ export interface ScannedOp {
   op: MoveOp
 }
 
-export interface OpsLogScan {
+interface OpsLogScan {
   file: string
   present: boolean
   /** 文件字节数(不存在为 0) */
@@ -161,7 +161,7 @@ export function scanOpsLog(opsLogFile: string): OpsLogScan {
 
 // ── stats:量算仪 ────────────────────────────────────────────────────────────
 
-export interface SnapshotOpsStat {
+interface SnapshotOpsStat {
   /** 快照目录名(UTC 时间戳) */
   name: string
   /** 快照目录绝对路径 */
@@ -183,7 +183,7 @@ export interface SnapshotOpsStat {
   badLines: number
 }
 
-export interface SessionOpsStats {
+interface SessionOpsStats {
   opsLogFile: string
   opsLogPresent: boolean
   opsLogBytes: number
@@ -399,12 +399,12 @@ export function formatStats(stats: SessionOpsStats): string {
 
 // ── rotate:受控轮转(undo 引用永不归档)──────────────────────────────────────
 
-export interface RotatePlanOptions {
+interface RotatePlanOptions {
   keepDays: number
   now: Date
 }
 
-export interface RotatePlan {
+interface RotatePlan {
   opsLogFile: string
   archiveFile: string
   present: boolean
@@ -521,7 +521,7 @@ function fmtOpNums(nums: number[]): string {
   return nums.length === 0 ? '(无)' : `${nums.map((n) => `#${n}`).join(' ')}(${nums.length} 个)`
 }
 
-export function formatRotatePlan(plan: RotatePlan, apply: boolean): string {
+function formatRotatePlan(plan: RotatePlan, apply: boolean): string {
   const lines: string[] = []
   lines.push(
     apply ? '== move_ops 轮转·执行 ==' : '== move_ops 轮转·预览(dry-run;加 --apply 才真写)==',
@@ -556,7 +556,7 @@ export function formatRotatePlan(plan: RotatePlan, apply: boolean): string {
   return lines.join('\n')
 }
 
-export interface RotateResult {
+interface RotateResult {
   archiveFile: string
   archived: number
   archivedBytes: number
@@ -569,7 +569,7 @@ export interface RotateResult {
  * 写序:归档临时名 → 回读校验条数 → 原子改名;再原文件临时名 → 校验
  * 「剩余 + 归档 == 原条数」→ 原子改名;收工回读两侧条数。任一校验不过即停,原日志不动。
  */
-export function applyRotate(plan: RotatePlan, now = new Date()): RotateResult {
+function applyRotate(plan: RotatePlan, now = new Date()): RotateResult {
   if (plan.archiveLines.length === 0) {
     return {
       archiveFile: plan.archiveFile,
@@ -646,14 +646,14 @@ export function applyRotate(plan: RotatePlan, now = new Date()): RotateResult {
 
 // ── prune-snapshots:刻意只读的清理盘点 ─────────────────────────────────────
 
-export interface SnapshotDirUsage {
+interface SnapshotDirUsage {
   name: string
   dir: string
   files: number
   bytes: number
 }
 
-export interface PruneSnapshotsPlan {
+interface PruneSnapshotsPlan {
   backupsSessionsDir: string
   present: boolean
   total: number
@@ -663,7 +663,7 @@ export interface PruneSnapshotsPlan {
   prunable: SnapshotDirUsage[]
 }
 
-export function planPruneSnapshots(backupsSessionsDir: string, keep: number): PruneSnapshotsPlan {
+function planPruneSnapshots(backupsSessionsDir: string, keep: number): PruneSnapshotsPlan {
   if (!existsSync(backupsSessionsDir)) {
     return { backupsSessionsDir, present: false, total: 0, keep, kept: [], prunable: [] }
   }
@@ -701,7 +701,7 @@ export function planPruneSnapshots(backupsSessionsDir: string, keep: number): Pr
   return { backupsSessionsDir, present: true, total: dirs.length, keep, kept, prunable }
 }
 
-export function formatPrunePlan(plan: PruneSnapshotsPlan, apply: boolean): string {
+function formatPrunePlan(plan: PruneSnapshotsPlan, apply: boolean): string {
   const lines: string[] = []
   lines.push('== 会话库快照清理盘点(刻意只读;本器不删除任何目录)==')
   lines.push(`快照根: ${plan.backupsSessionsDir}`)

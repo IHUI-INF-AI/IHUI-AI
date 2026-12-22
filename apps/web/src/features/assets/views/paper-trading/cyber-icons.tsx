@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface CyberIconProps {
+interface CyberIconProps {
   className?: string
 }
 

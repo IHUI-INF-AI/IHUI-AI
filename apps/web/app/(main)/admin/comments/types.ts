@@ -22,7 +22,7 @@ export interface CommentItem {
   userAvatar?: string | null
 }
 
-export type CommentDetail = CommentItem
+type CommentDetail = CommentItem
 
 export interface CommentsListData {
   list: CommentItem[]

@@ -53,7 +53,7 @@ interface CompactionBoundaryApiResponse {
 }
 
 /** 回看弹层的一行：三条锚点的固定顺序 head → anchor → tail。 */
-export interface BoundarySummaryRow {
+interface BoundarySummaryRow {
   key: CompactBoundarySlot
   labelKey: string
   role: string
@@ -61,7 +61,7 @@ export interface BoundarySummaryRow {
   index: number
 }
 
-export interface BoundarySummary {
+interface BoundarySummary {
   rows: BoundarySummaryRow[]
   /** 被折叠区间的 1 起闭区间边界；无范围时为 null（不编造段号）。 */
   removedRange: { start: number; end: number } | null

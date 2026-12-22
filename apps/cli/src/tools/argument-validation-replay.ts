@@ -37,7 +37,7 @@ export interface ReplayRecord {
 }
 
 /** 偏差行:工具 × 字段路径 × 错误类别 × (声明侧, 实得类型侧) */
-export interface DeviationRow {
+interface DeviationRow {
   tool: string;
   field: string;
   reason: ValidationError['reason'] | 'unknown' | 'coerced';
@@ -50,7 +50,7 @@ export interface DeviationRow {
   lastSeen: string | null;
 }
 
-export interface ReplayTotals {
+interface ReplayTotals {
   /** 参与回放的记录数 */
   records: number;
   /** 在注册表里找到工具定义的记录数 */
@@ -75,7 +75,7 @@ export interface ReplayTotals {
   rows: number;
 }
 
-export interface ReplayResult {
+interface ReplayResult {
   totals: ReplayTotals;
   rows: DeviationRow[];
   /** 被回放过的工具名(排序)—— 用于"覆盖面"读数,别把没跑到的工具算进来 */

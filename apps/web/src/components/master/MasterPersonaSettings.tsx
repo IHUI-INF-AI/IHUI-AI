@@ -30,8 +30,8 @@ import {
 } from './master-persona-options'
 
 export type { MasterModelTier } from './master-persona-options'
-export type MasterStyle = 'brief' | 'detailed'
-export type MasterProactivity = 'proactive' | 'passive'
+type MasterStyle = 'brief' | 'detailed'
+type MasterProactivity = 'proactive' | 'passive'
 
 export interface MasterPersonaValue {
   style: MasterStyle | null

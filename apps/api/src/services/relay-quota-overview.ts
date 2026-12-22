@@ -19,7 +19,7 @@ import { dbRead } from '../db/index.js'
 import { creditOfRow } from './relay-pool-policy.js'
 import { foldRelayAccountCapacity, foldRelayPoolCapacity } from './relay-pool-stats-service.js'
 
-export interface QuotaOverviewAccountProvider {
+interface QuotaOverviewAccountProvider {
   providerCode: string
   accounts: { total: number; enabled: number; schedulable: number }
   credit: {
@@ -31,12 +31,12 @@ export interface QuotaOverviewAccountProvider {
   expiringIn24h: number
 }
 
-export interface QuotaOverviewKeyProvider {
+interface QuotaOverviewKeyProvider {
   providerCode: string
   keys: { total: number; enabled: number; schedulable: number }
 }
 
-export interface RelayQuotaOverview {
+interface RelayQuotaOverview {
   generatedAt: string
   accounts: QuotaOverviewAccountProvider[]
   keyPool: {

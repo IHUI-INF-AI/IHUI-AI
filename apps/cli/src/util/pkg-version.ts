@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { tryParseJson, isRecord } from './json.js'
 
-export interface CliPackageInfo {
+interface CliPackageInfo {
   version: string
   /** package.json `engines.minimumVersion`(建议最低版本阈值,updater 闸门用) */
   minimumVersion?: string

@@ -35,7 +35,7 @@ export interface TeamMemoryDTO {
 }
 
 /** 列表过滤条件 */
-export interface ListTeamMemoryFilter {
+interface ListTeamMemoryFilter {
   scopeId: string
   kind?: TeamMemoryKind
   /** 标签过滤(子串匹配,逗号分隔文本中的单个标签) */
@@ -85,7 +85,7 @@ function tagsToArray(raw: string | null): string[] {
 }
 
 /** DTO 转换:原始行 → 对外结构(时间格式化为 ISO 字符串) */
-export function toTeamMemoryDTO(row: TeamMemory): TeamMemoryDTO {
+function toTeamMemoryDTO(row: TeamMemory): TeamMemoryDTO {
   return {
     id: row.id,
     scopeId: row.scopeId,

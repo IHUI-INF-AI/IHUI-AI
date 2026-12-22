@@ -52,7 +52,7 @@ export function moveTo(row: number, col: number): string {
 }
 
 /** 清整行(不含换行)—— 行内重画必须先清,否则短行会留上一帧的尾巴。 */
-export const CLEAR_LINE = '\x1b[2K'
+const CLEAR_LINE = '\x1b[2K'
 
 /**
  * 计算"把 prev 变成 next 需要写什么"。
@@ -69,15 +69,15 @@ export function diffFrames(prev: readonly string[] | null, next: readonly string
 
 export const ENTER_ALT_SCREEN = '\x1b[?1049h'
 export const LEAVE_ALT_SCREEN = '\x1b[?1049l'
-export const HIDE_CURSOR = '\x1b[?25l'
+const HIDE_CURSOR = '\x1b[?25l'
 export const SHOW_CURSOR = '\x1b[?25h'
-export const CLEAR_SCREEN = '\x1b[2J'
+const CLEAR_SCREEN = '\x1b[2J'
 
 // 鼠标上报:1000=按下/释放事件,1006=SGR 扩展编码(滚轮键码 64/65 只在 SGR 下无歧义)。
 // 不开这两档,终端在滚轮时什么都不发 —— 2026-10-28 真 PTY 实测:全会话一条鼠标开关都没有,
 // 滚轮字节只会被解码层当未绑定序列吞掉(G-329 缺陷格)。
-export const ENABLE_MOUSE_REPORTS = '\x1b[?1000h\x1b[?1006h'
-export const DISABLE_MOUSE_REPORTS = '\x1b[?1000l\x1b[?1006l'
+const ENABLE_MOUSE_REPORTS = '\x1b[?1000h\x1b[?1006h'
+const DISABLE_MOUSE_REPORTS = '\x1b[?1000l\x1b[?1006l'
 
 /** 进全屏的字节序列(顺序要紧:先进 alt-screen 再清屏,否则会擦掉用户滚动态)。 */
 export function enterSequence(): string {

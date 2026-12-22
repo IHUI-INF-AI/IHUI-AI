@@ -48,12 +48,12 @@ export async function assertRelayEgressSafe(input: Parameters<typeof fetch>[0]):
   if (!verdict.safe) throw new Error(`relay egress blocked: ${verdict.reason}`)
 }
 
-export interface RelayLookupAddress {
+interface RelayLookupAddress {
   address: string
   family: number
 }
 
-export type RelayLookupCallback = (
+type RelayLookupCallback = (
   err: NodeJS.ErrnoException | null,
   addresses: RelayLookupAddress[] | string,
 ) => void

@@ -10,7 +10,7 @@
  */
 
 /** 200 成功信封 { code, message, data }(data 透传任意对象)。 */
-export const okResponseSchema = {
+const okResponseSchema = {
   type: 'object',
   properties: {
     code: { type: 'number' },

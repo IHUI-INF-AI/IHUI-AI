@@ -33,7 +33,7 @@ const RealtimeVoiceDialog = dynamic(
   { ssr: false },
 )
 
-export interface WebMasterComposerProps {
+interface WebMasterComposerProps {
   placeholder: string
   isStreaming: boolean
   onSend: (

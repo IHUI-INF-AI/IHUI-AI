@@ -16,9 +16,9 @@
  *   前缀 < 子串 < 子序列;同分按原数组顺序稳定排序。
  */
 
-export type PromptInputTrigger = '/' | '@' | '$' | '#'
+type PromptInputTrigger = '/' | '@' | '$' | '#'
 
-export interface ActivePromptInputTrigger {
+interface ActivePromptInputTrigger {
   trigger: PromptInputTrigger
   query: string
 }

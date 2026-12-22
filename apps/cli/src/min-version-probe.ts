@@ -45,7 +45,7 @@ export interface ProbeReport {
   error?: string;
 }
 
-export interface ProbeOutcome {
+interface ProbeOutcome {
   exitCode: number;
   report: ProbeReport;
 }

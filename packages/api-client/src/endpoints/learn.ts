@@ -29,13 +29,13 @@ export interface PageQuery {
  * 与 packages/app/src/features/learn/LearnScreen.tsx:181 的 `difficultyLabel(d?: string)`
  * 都只接 `string | undefined`。要收这一格得连 LearnScreenProps 一起改,已写进交付报告。
  */
-export type LearnCourseDifficulty = LessonDifficulty
+type LearnCourseDifficulty = LessonDifficulty
 
 /** 课程列表的价格筛选轴(服务端 findPublishedLessons 实现,不再由端内二次过滤)。 */
-export type LearnCoursePriceAxis = LessonPriceAxis
+type LearnCoursePriceAxis = LessonPriceAxis
 
 /** GET /api/learn/lessons 的查询轴 —— 每根都必须与服务端 lessonsQuerySchema 同名,否则被 Zod 静默剥掉。 */
-export interface LearnCoursesQuery {
+interface LearnCoursesQuery {
   page?: number
   pageSize?: number
   /** learn_categories.id(UUID);中文分类名不是它的键 */
@@ -188,7 +188,7 @@ export async function getLearnCourses(
  * 分类轴的**唯一**真相源:中文 name + UUID id —— 端内不得再硬编码分类名。
  * 服务端信封是 `{ list: [...] }`(routes/learn.ts:555),所以返回类型是 list 本身。
  */
-export interface LearnCategoryRow {
+interface LearnCategoryRow {
   id: string
   name: string
   pid: string | null
@@ -255,7 +255,7 @@ export async function getLearnCategoryParents(
   return fetchApi<LearnCategoryParent[]>(`/api/learn/categories/${id}/parents`)
 }
 
-export interface LearnCategoryParent {
+interface LearnCategoryParent {
   id: string
   name: string
   pid: string | null

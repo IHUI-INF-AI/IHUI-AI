@@ -29,7 +29,7 @@ export const CATALOG_CACHE_SCHEMA_VERSION = 1
 export const CATALOG_EMPTY_STABLE = 'catalog-empty-stable'
 
 /** `savedAt` 允许超前当前时刻的容忍量(Windows 上刚写完的文件时间戳可比 `Date.now()` 超前若干 ms)。 */
-export const FUTURE_SAVED_AT_TOLERANCE_MS = 5_000
+const FUTURE_SAVED_AT_TOLERANCE_MS = 5_000
 
 /**
  * 自描述 scope:具名字段、零占位,换机时任何一个值变都能被点名。
@@ -83,7 +83,7 @@ export interface CatalogEntrySeed {
   readonly updatedAt?: string | number | undefined
 }
 
-export type CatalogCacheMiss =
+type CatalogCacheMiss =
   | {
       readonly status: 'hit'
       readonly results: readonly unknown[]

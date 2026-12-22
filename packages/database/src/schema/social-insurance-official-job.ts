@@ -29,7 +29,7 @@ import {
 
 import { users } from './users.js'
 
-export const JOB_TYPES = [
+const JOB_TYPES = [
   'salary',
   'personnel',
   'personnel_change',
@@ -52,7 +52,7 @@ export const JOB_TYPES = [
 ] as const
 export type OfficialJobType = (typeof JOB_TYPES)[number]
 
-export const JOB_STATUS = [
+const JOB_STATUS = [
   'pending',
   'running',
   'succeeded',
@@ -117,7 +117,7 @@ export const socialInsuranceOfficialJob = pgTable(
   }),
 )
 
-export interface OfficialJobMaterial {
+interface OfficialJobMaterial {
   path: string
   name: string
   mime?: string

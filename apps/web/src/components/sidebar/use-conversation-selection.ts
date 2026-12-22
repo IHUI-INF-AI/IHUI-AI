@@ -18,7 +18,7 @@
 import { useCallback, useMemo, useState } from 'react'
 
 /** 选中集形态:Set 保证「同一会话被勾两次」在结构上不可能,且顺序无关 */
-export type ConversationSelection = ReadonlySet<string>
+type ConversationSelection = ReadonlySet<string>
 
 /** 可变形态:仅 hook 内部持有,对外一律以 ConversationSelection 暴露 */
 type MutableSelection = Set<string>
@@ -76,7 +76,7 @@ export function restrictConversationSelection(
 }
 
 /** hook 对外契约:只暴露只读集合与动作,调用方拿不到可变引用 */
-export interface ConversationSelectionApi {
+interface ConversationSelectionApi {
   /** 是否处于多选态(行内复选框与动作条的显示开关) */
   readonly selectionMode: boolean
   /** 当前可见列表中被选中的集合(单一真相源,已裁剪) */

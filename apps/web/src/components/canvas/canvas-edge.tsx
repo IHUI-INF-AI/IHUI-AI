@@ -8,7 +8,7 @@ import * as React from 'react'
 import { getBezierPath, Position, type Edge, type EdgeProps } from '@xyflow/react'
 import { CANVAS_TONE_HEX, canvasEdgeArrowPath } from '@ihui/shared/canvas'
 
-export interface CanvasEdgeData extends Record<string, unknown> {
+interface CanvasEdgeData extends Record<string, unknown> {
   fromToneHex?: string
   toToneHex?: string
   /** AI 刚刚新增此连线:短时高亮,让用户实时看到连线动作 */

@@ -22,7 +22,7 @@ import { config } from '../config/index.js'
 import { isPrivateOrReservedIp } from './ssrf-guard.js'
 
 /** RFC 6749 §5.2 允许的错误体形状(附加字段见 oauthErrorReply)。 */
-export interface OAuthErrorBody {
+interface OAuthErrorBody {
   error: OAuthErrorCode
   error_description?: string
   /** 兼容 web 端 api-client 的 `data.code !== 0` 判定,恒为 HTTP 状态码(≠ 0)。 */
@@ -77,7 +77,7 @@ export function resolveIssuer(request?: FastifyRequest): string {
 }
 
 /** 发现文档响应头:公共缓存 1h + 禁止 MIME 嗅探。 */
-export function applyDiscoveryHeaders(reply: FastifyReply): FastifyReply {
+function applyDiscoveryHeaders(reply: FastifyReply): FastifyReply {
   reply.header('cache-control', 'public, max-age=3600')
   reply.header('x-content-type-options', 'nosniff')
   return reply
@@ -165,7 +165,7 @@ export function oauthErrorReply(
  * 解析并校验请求里的 `error_uri` 候选值:
  * 只有服务端自己登记的文档链接才可能进来(绝不取请求参数),故这里只查白名单一次。
  */
-export function sanitizeErrorUri(candidate: string | null | undefined, issuer: string): string | null {
+function sanitizeErrorUri(candidate: string | null | undefined, issuer: string): string | null {
   return isSafeExternalUrl(candidate, allowedErrorUriHosts(issuer))
 }
 

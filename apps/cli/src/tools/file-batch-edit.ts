@@ -1009,7 +1009,7 @@ export function createBatchUndoTool(ctx: EditToolContext, stat?: (path: string) 
 
 // ==================== batch_preview 工具 ====================
 
-export function createBatchPreviewTool(ctx: EditToolContext): Tool {
+function createBatchPreviewTool(ctx: EditToolContext): Tool {
   return {
     name: 'batch_preview',
     description:

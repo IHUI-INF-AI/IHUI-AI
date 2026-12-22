@@ -23,7 +23,7 @@ export interface UndoWorkspaceSnapshot {
 }
 
 /** 单文件指纹入参:path + 内容(内部折成指纹,避免快照里拖整份正文) */
-export interface UndoSnapshotEntry {
+interface UndoSnapshotEntry {
   readonly path: string
   readonly content: string
 }
@@ -78,10 +78,10 @@ export function undoVerdictForScope(
 }
 
 /** 失败的可用性侧面:检查点服务本身不可用,还是恢复动作失败 */
-export type UndoFailureAvailability = 'checkpoint-unavailable' | 'restore-failed'
+type UndoFailureAvailability = 'checkpoint-unavailable' | 'restore-failed'
 
 /** 文案键(`aiChat.checkpoint` 命名空间下的相对键) */
-export type UndoFailureCopyKey =
+type UndoFailureCopyKey =
   | 'undoUnavailable'
   | 'undoFailed'
   | 'undoFailedChanged'

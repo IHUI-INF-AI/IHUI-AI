@@ -28,7 +28,7 @@ export function traceStepDuration(durationMs: number | undefined): number {
 }
 
 /** 回放状态(纯数据,便于单测)。 */
-export interface TracePlayback {
+interface TracePlayback {
   /** 当前高亮步骤索引(0-based;-1 = 未开始) */
   cursor: number
   playing: boolean

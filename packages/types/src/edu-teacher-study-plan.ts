@@ -29,7 +29,7 @@
 import type { TFunction } from './app-shared.js'
 
 /** 计划类型(后端 `createPlanSchema` 的 z.enum,封闭两值) */
-export type EduTeacherPlanType = 'monthly' | 'weekly'
+type EduTeacherPlanType = 'monthly' | 'weekly'
 
 /** 已知的计划状态档位(web `PLAN_STATUS_KEYS` 同集);服务端未约束,故只作渲染取词的子集用 */
 export const EDU_TEACHER_PLAN_STATUSES = ['draft', 'active', 'completed', 'archived'] as const

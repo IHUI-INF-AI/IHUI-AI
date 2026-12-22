@@ -24,7 +24,7 @@ import { alertKeywordsToText, parseAlertKeywordsText } from './NewsAlertCenterMo
 const FIELD_CLASS =
   'h-9 w-full rounded-lg bg-background px-3 text-body-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus'
 
-export interface NewsAlertRuleFormProps {
+interface NewsAlertRuleFormProps {
   initial: NewsAlertRuleInput
   editingId: string | null
   saving: boolean

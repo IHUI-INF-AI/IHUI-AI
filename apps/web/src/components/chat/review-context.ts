@@ -49,7 +49,7 @@ import { parseReviewTargetArgs, REVIEW_DIFF_LIMIT } from '@/hooks/use-chat/slash
 export type ReviewSourceKind = 'uncommitted' | 'branch' | 'commit' | 'file' | 'snippet'
 
 /** 需经 slash 通道做只读 git 收集的三档(票面三类目标)。 */
-export type ReviewGitTargetKind = 'uncommitted' | 'branch' | 'commit'
+type ReviewGitTargetKind = 'uncommitted' | 'branch' | 'commit'
 
 /**
  * UI 选择条的产出(受控值;`ReviewTargetSelector` 全受控,状态住调用方)。

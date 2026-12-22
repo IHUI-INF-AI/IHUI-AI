@@ -49,12 +49,12 @@ export interface UidMapping {
   toUid: string
 }
 
-export type PlannedAction =
+type PlannedAction =
   | { kind: 'rename'; mapping: UidMapping; rowId: string }
   | { kind: 'strip'; mapping: UidMapping; rowId: string }
   | { kind: 'noop'; mapping: UidMapping }
 
-export type AuditState = 'clean' | 'planned' | 'applied' | 'refused' | 'unjudged'
+type AuditState = 'clean' | 'planned' | 'applied' | 'refused' | 'unjudged'
 
 export interface Plan {
   actions: PlannedAction[]

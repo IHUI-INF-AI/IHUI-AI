@@ -30,15 +30,15 @@ export interface QuickNote {
   updatedAt: number
 }
 
-export interface QuickNoteCreateInput {
+interface QuickNoteCreateInput {
   title: string
   content: string
   group?: string
 }
 
-export type QuickNotePatch = Partial<Pick<QuickNote, 'title' | 'content' | 'group' | 'archived'>>
+type QuickNotePatch = Partial<Pick<QuickNote, 'title' | 'content' | 'group' | 'archived'>>
 
-export interface QuickNotesState {
+interface QuickNotesState {
   notes: QuickNote[]
   createNote: (input: QuickNoteCreateInput) => QuickNote
   updateNote: (id: string, patch: QuickNotePatch) => void
@@ -46,7 +46,7 @@ export interface QuickNotesState {
   setArchived: (id: string, archived: boolean) => void
 }
 
-export interface CreateQuickNotesStoreOptions {
+interface CreateQuickNotesStoreOptions {
   /** 持久化 transport(各端注入) */
   transport: PersistTransport
   /** storage key,默认 'ihui-quick-notes' */
@@ -59,7 +59,7 @@ export interface CreateQuickNotesStoreOptions {
   newId?: (now: number) => string
 }
 
-export interface CreatedQuickNotesStore {
+interface CreatedQuickNotesStore {
   useQuickNotesStore: {
     (): QuickNotesState
     <U>(selector: (state: QuickNotesState) => U): U
@@ -159,7 +159,7 @@ export function createQuickNotesStore(
 
 // ── 纯函数判据(两侧复用,测试直测) ──
 
-export interface QuickNoteFilter {
+interface QuickNoteFilter {
   /** 关键词:命中标题/正文/分组,大小写不敏感 */
   query?: string
   /** 分组精确过滤(非空才生效) */

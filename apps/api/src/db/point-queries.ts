@@ -22,7 +22,7 @@ import type { PointRuleItem } from '@ihui/types'
 // Channels 积分渠道
 // =============================================================================
 
-export interface FindChannelsOpts {
+interface FindChannelsOpts {
   page: number
   pageSize: number
   name?: string
@@ -95,7 +95,7 @@ export async function findChannelById(id: string): Promise<EduPointChannel | und
   return rows[0]
 }
 
-export interface CreateChannelInput {
+interface CreateChannelInput {
   name: string
   code?: string | null
   description?: string | null
@@ -119,7 +119,7 @@ export async function createChannel(data: CreateChannelInput): Promise<EduPointC
   return row
 }
 
-export interface UpdateChannelInput {
+interface UpdateChannelInput {
   name?: string
   code?: string | null
   description?: string | null
@@ -154,7 +154,7 @@ export async function deleteChannel(id: string): Promise<void> {
 // Points 积分规则
 // =============================================================================
 
-export interface FindPointsOpts {
+interface FindPointsOpts {
   page: number
   pageSize: number
   name?: string
@@ -194,7 +194,7 @@ export async function findPointById(id: string): Promise<EduPoint | undefined> {
   return rows[0]
 }
 
-export interface CreatePointInput {
+interface CreatePointInput {
   name: string
   code?: string | null
   channelId?: string | null
@@ -222,7 +222,7 @@ export async function createPoint(data: CreatePointInput): Promise<EduPoint> {
   return row
 }
 
-export interface UpdatePointInput {
+interface UpdatePointInput {
   name?: string
   code?: string | null
   channelId?: string | null
@@ -260,7 +260,7 @@ export async function deletePoint(id: string): Promise<void> {
 // Relations 渠道关联
 // =============================================================================
 
-export interface FindRelationsOpts {
+interface FindRelationsOpts {
   page: number
   pageSize: number
   pointId?: string
@@ -328,7 +328,7 @@ export async function updatePointRelations(
 // Records 积分记录
 // =============================================================================
 
-export interface FindRecordsOpts {
+interface FindRecordsOpts {
   page: number
   pageSize: number
   memberId?: string
@@ -389,7 +389,7 @@ export interface PointOperationInput {
   remark?: string
 }
 
-export interface PointOperationResult {
+interface PointOperationResult {
   record: EduPointRecord
   beforeBalance: number
   afterBalance: number
@@ -560,7 +560,7 @@ export async function fallbackPoints(
  */
 
 /** 首次分享标记，用于事务内幂等查重（复用 description 字段）。 */
-export const FIRST_SHARE_MARK = 'first_share'
+const FIRST_SHARE_MARK = 'first_share'
 
 /** 查询用户是否已领取首次分享奖励。 */
 export async function hasClaimedFirstShare(memberId: string): Promise<boolean> {

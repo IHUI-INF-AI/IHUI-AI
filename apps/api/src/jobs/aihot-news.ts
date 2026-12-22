@@ -62,8 +62,8 @@ const aihotDispatcher = new Agent({
   keepAliveTimeout: 60_000,
 })
 
-export type AihotMode = 'all' | 'selected'
-export type AihotWindow = '24h' | '7d' | '30d'
+type AihotMode = 'all' | 'selected'
+type AihotWindow = '24h' | '7d' | '30d'
 
 export interface AihotItem {
   id: string
@@ -122,7 +122,7 @@ export interface AihotHotTopic {
   latestAt?: string | null
 }
 
-export interface AihotSiteHotParticipant {
+interface AihotSiteHotParticipant {
   sourceId?: string | null
   name?: string | null
   kind?: string | null
@@ -146,13 +146,13 @@ export interface AihotSiteHotEntry {
   cover?: { url?: string | null } | null
 }
 
-export interface AihotSiteHotResponse extends AihotHotRankingSnapshot {
+interface AihotSiteHotResponse extends AihotHotRankingSnapshot {
   computedAt?: string | null
   windowHours?: number | null
   entries?: AihotSiteHotEntry[]
 }
 
-export interface AihotSiteStoryArchiveEntry {
+interface AihotSiteStoryArchiveEntry {
   publicId: string
   title: string
   summary: string
@@ -164,7 +164,7 @@ export interface AihotSiteStoryArchiveEntry {
   topics: Array<{ slug: string; name: string }>
 }
 
-export interface AihotSiteStoriesResponse {
+interface AihotSiteStoriesResponse {
   entries: AihotSiteStoryArchiveEntry[]
   page: number
   pageCount: number
@@ -318,7 +318,7 @@ export async function fetchAihotSiteStoriesPage(
 }
 
 /** 拉取 AIHOT 事件库全部页面（当前 91 页/约 2718 个事件），并发 4 + 3 次重试，任缺一页返回 null。 */
-export async function fetchAihotSiteStoriesArchive(): Promise<AihotSiteStoriesResponse | null> {
+async function fetchAihotSiteStoriesArchive(): Promise<AihotSiteStoriesResponse | null> {
   const first = await fetchAihotSiteStoriesPage(1, { fresh: true })
   if (!first || first.entries.length === 0) return null
   const pageCount = Math.max(1, first.pageCount)
@@ -486,7 +486,7 @@ export async function fetchAihotSiteStory(
   }
 }
 
-export async function fetchAihotItemsPage(opts: {
+async function fetchAihotItemsPage(opts: {
   mode?: AihotMode
   window?: AihotWindow
   category?: string
@@ -524,7 +524,7 @@ const REPORT_PATH: Record<NewsReportKind, string> = {
   monthly: '/monthlies/latest',
 }
 
-export async function fetchAihotReport(kind: NewsReportKind): Promise<AihotReportPayload | null> {
+async function fetchAihotReport(kind: NewsReportKind): Promise<AihotReportPayload | null> {
   try {
     const data = await aihotGet<{ report?: AihotReportPayload | null }>(REPORT_PATH[kind])
     return data.report ?? null
@@ -557,7 +557,7 @@ interface AihotReportIndexItem {
   month?: string | null
 }
 
-export interface AihotReportArchiveResult {
+interface AihotReportArchiveResult {
   synced: number
   skipped: number
   failed: number
@@ -568,7 +568,7 @@ export interface AihotReportArchiveResult {
  * 断点续补日报/周报/月报往期归档：以站内已落库期号做差集，只抓缺的那几期。
  * 小并发 + 间隙节流，避免触发上游限流；被限流冷却时立即收手，下次同步从缺口继续。
  */
-export async function backfillAihotReportArchive(opts: {
+async function backfillAihotReportArchive(opts: {
   kinds?: NewsReportKind[]
   concurrency?: number
   delayMs?: number
@@ -663,7 +663,7 @@ export async function fetchAihotStory(storyPublicId: string): Promise<AihotStory
 }
 
 /** 同步热点榜与日报/周报/月报快照到站内表；单块失败不拖垮资讯主同步。 */
-export async function syncAihotIntelligence(): Promise<{
+async function syncAihotIntelligence(): Promise<{
   hotTopics: number
   storiesEnriched: number
   storyArchive: number
@@ -800,7 +800,7 @@ export async function syncAihotIntelligence(): Promise<{
   return { hotTopics, storiesEnriched, storyArchive, reportArchive, reports, errors }
 }
 
-export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
+async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
   try {
     const data = await aihotGet<{ report?: AihotDailyReport | null }>('/dailies/latest')
     if (data.report) lastDaily = { data: data.report, at: Date.now() }
@@ -811,7 +811,7 @@ export async function fetchAihotDaily(): Promise<AihotDailyReport | null> {
   }
 }
 
-export async function fetchAihotHotTopics(limit = 10): Promise<AihotHotTopic[]> {
+async function fetchAihotHotTopics(limit = 10): Promise<AihotHotTopic[]> {
   try {
     const data = await aihotGet<{ items?: AihotHotTopic[] }>('/hot-topics')
     const items = (data.items ?? []).slice(0, Math.max(1, Math.min(limit, 20)))
@@ -823,7 +823,7 @@ export async function fetchAihotHotTopics(limit = 10): Promise<AihotHotTopic[]> 
   }
 }
 
-export interface AihotBrief {
+interface AihotBrief {
   updatedAt: string
   daily: {
     date: string
@@ -977,7 +977,7 @@ function toRow(
   }
 }
 
-export interface AihotSyncResult {
+interface AihotSyncResult {
   fetched: number
   unique: number
   upserted: number

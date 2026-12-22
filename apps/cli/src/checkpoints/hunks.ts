@@ -40,7 +40,7 @@ export interface HunkRecord {
   originalLines: string[];
 }
 
-export interface HunkCheckpointMeta {
+interface HunkCheckpointMeta {
   id: string;
   sessionId: string;
   createdAt: string;
@@ -50,7 +50,7 @@ export interface HunkCheckpointMeta {
   hunks: HunkRecord[];
 }
 
-export interface HunkCheckpointOptions {
+interface HunkCheckpointOptions {
   sessionId: string;
   workspacePath: string;
   maxCheckpoints?: number;
@@ -59,7 +59,7 @@ export interface HunkCheckpointOptions {
 }
 
 /** G-671:hunk manifest 形状校验(range 数值合法/hunks 数组/originalLines 字符串数组)。 */
-export function isHunkCheckpointMeta(v: unknown): v is HunkCheckpointMeta {
+function isHunkCheckpointMeta(v: unknown): v is HunkCheckpointMeta {
   if (!isRecord(v)) return false;
   if (typeof v.id !== 'string' || v.id.length === 0) return false;
   if (typeof v.sessionId !== 'string') return false;

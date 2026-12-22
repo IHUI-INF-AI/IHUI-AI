@@ -56,9 +56,9 @@ export const STATUS_BADGE_CLASS: Record<AgentTaskStatus, string> = {
  * 借 done/blocked 的语义色就等于替一个没人认得的值判定成功或失败。
  * 中性灰只表达一件事:库里这个状态串不在枚举档内。
  */
-export const UNRECOGNIZED_BADGE_CLASS = 'bg-muted text-muted-foreground'
+const UNRECOGNIZED_BADGE_CLASS = 'bg-muted text-muted-foreground'
 
-export const PRIORITY_THRESHOLDS = { high: 10, medium: 1 } as const
+const PRIORITY_THRESHOLDS = { high: 10, medium: 1 } as const
 
 export function getPriorityLevel(priority: number): 'high' | 'medium' | 'low' {
   if (priority >= PRIORITY_THRESHOLDS.high) return 'high'
@@ -92,7 +92,7 @@ export function formatDuration(startIso: string, endIso: string): string {
 // KanbanTaskCard 组件
 // ---------------------------------------------------------------------------
 
-export interface KanbanTaskCardProps {
+interface KanbanTaskCardProps {
   task: KanbanTask
   onSelect: (task: KanbanTask) => void
 }

@@ -35,7 +35,7 @@ import { masterStatusLabelKey } from './master-run-label-keys'
 import { ACTIVE_STATUSES, titleOf, useSessionTasks } from './session-tasks-feed'
 import { MasterSessionTaskRow } from './MasterSessionTaskRow'
 
-export interface MasterSessionTasksProps {
+interface MasterSessionTasksProps {
   /** 当前总管会话；为空（还没建会话）时不占位置。 */
   sessionId?: string
   className?: string

@@ -204,7 +204,7 @@ export async function executeAgentActionRequest(
 /**
  * 共享:将 DOM action 请求转发到当前 active tab 的 content script,带超时。
  */
-export async function forwardRequestToContentScript(
+async function forwardRequestToContentScript(
   req: AgentActionRequest,
 ): Promise<DomActionResult> {
   const activeTab = await platform.tabs.queryActiveTab()

@@ -19,7 +19,7 @@ export type HealthMetricKey =
   | 'mood'
   | 'symptom'
 
-export type HealthMetricGroup = 'vitals' | 'body' | 'lifestyle' | 'feeling'
+type HealthMetricGroup = 'vitals' | 'body' | 'lifestyle' | 'feeling'
 
 export type HealthRecordSource =
   | 'manual'
@@ -29,7 +29,7 @@ export type HealthRecordSource =
   | 'wearable'
   | 'import'
 
-export interface HealthMetricDef {
+interface HealthMetricDef {
   key: HealthMetricKey
   zhName: string
   unit: string
@@ -66,7 +66,7 @@ export const HEALTH_METRIC_BY_KEY: Record<HealthMetricKey, HealthMetricDef> = Ob
   HEALTH_METRICS.map((m) => [m.key, m]),
 ) as Record<HealthMetricKey, HealthMetricDef>
 
-export const HEALTH_METRIC_KEYS = HEALTH_METRICS.map((m) => m.key)
+const HEALTH_METRIC_KEYS = HEALTH_METRICS.map((m) => m.key)
 
 export function isHealthMetricKey(value: unknown): value is HealthMetricKey {
   return typeof value === 'string' && (HEALTH_METRIC_KEYS as string[]).includes(value)
@@ -86,7 +86,7 @@ export interface HealthRecord {
 
 export type HealthMetricStatus = 'low' | 'normal' | 'high' | 'unknown'
 
-export function evaluateMetricStatus(metric: HealthMetricKey, value: number | null): HealthMetricStatus {
+function evaluateMetricStatus(metric: HealthMetricKey, value: number | null): HealthMetricStatus {
   const def = HEALTH_METRIC_BY_KEY[metric]
   if (!def || def.text || value === null || !Number.isFinite(value)) return 'unknown'
   if (def.normalLow !== null && value < def.normalLow) return 'low'

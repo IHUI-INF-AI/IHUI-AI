@@ -34,7 +34,7 @@ export const DEDUP_ELIGIBLE_TOOLS: readonly string[] = Object.freeze([
 /** 每条记录占多少字符上限（防指纹表自己变内存黑洞） */
 export const DEDUP_DEFAULT_CAPACITY = 200;
 
-export interface DedupProbeInput {
+interface DedupProbeInput {
   toolName: string;
   args: Record<string, unknown>;
   output: string;
@@ -42,14 +42,14 @@ export interface DedupProbeInput {
   turn: number;
 }
 
-export interface DedupCommitInput extends DedupProbeInput {
+interface DedupCommitInput extends DedupProbeInput {
   /** 本次落盘的产物相对路径（能直接喂 read_file） */
   artifactPath: string;
   chars: number;
   lines: number;
 }
 
-export type DedupProbe =
+type DedupProbe =
   | {
       hit: false;
       reason:
@@ -87,7 +87,7 @@ interface DedupRecord {
   savedChars: number;
 }
 
-export interface DedupStats {
+interface DedupStats {
   records: number;
   hits: number;
   savedChars: number;

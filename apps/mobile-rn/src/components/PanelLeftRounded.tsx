@@ -21,7 +21,7 @@
 import Svg, { Path, Rect } from 'react-native-svg'
 import { rnRadius, ICON_SIZES } from '@ihui/design-tokens'
 
-export interface PanelLeftRoundedProps {
+interface PanelLeftRoundedProps {
   /** 墨迹 px;缺省 ICON_SIZES.xl(20),对齐侧栏收拢键档位 */
   size?: number
   /** 描边色;调用方注入(NavBarActionButton 恒传主题 token) */

@@ -243,7 +243,7 @@ const REGISTRY_URL_FIELDS: readonly RegistryVarcharField[] = ['homepage', 'repoU
 /** 必填列:缺失/空白时整条拒绝(DB 的 NOT NULL 是写库时才炸,整批会一起回滚)。 */
 const REGISTRY_REQUIRED_FIELDS = ['sourceType', 'source', 'sourceId', 'name'] as const
 
-export interface RegistryFieldSanitizeStats {
+interface RegistryFieldSanitizeStats {
   /** 被列宽截断的字段数(同一行的多个字段分别计数) */
   truncated: number
   /** 因协议非 http(s) 或无法解析而被置空的 URL 字段数 */
@@ -431,7 +431,7 @@ export async function upsertRegistryItem(
  * - hashList:每条条目的 payload SHA-256,供 sync_log payloadHash 聚合计算
  * - sanitized:本次落库前的字段净化计数(SDB-09),被截断/丢弃 URL 的条数可从返回值观测
  */
-export interface BatchUpsertResult {
+interface BatchUpsertResult {
   inserted: number
   updated: number
   skipped: number

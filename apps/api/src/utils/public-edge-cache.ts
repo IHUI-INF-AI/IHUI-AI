@@ -50,7 +50,7 @@ export const CROSS_ORIGIN_CACHE_CONTROL = 'private, no-store'
  * 只依赖 reply 的少量成员(而不是整个 FastifyReply),这样用例能直接驱动
  * "4xx 不写头"与"跨源不写头"两档,不必再造一个 Fastify 实例。FastifyReply 天然满足本结构。
  */
-export interface CacheHeaderTarget {
+interface CacheHeaderTarget {
   statusCode: number
   header(key: string, value: string): unknown
   request?: { headers: Record<string, string | string[] | undefined> }

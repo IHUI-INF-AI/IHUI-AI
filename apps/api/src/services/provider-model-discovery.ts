@@ -9,12 +9,12 @@
  */
 import { normalizeModelId } from '@ihui/shared'
 
-export interface UpstreamModelLike {
+interface UpstreamModelLike {
   id?: unknown
   context_length?: unknown
 }
 
-export interface ChatModelCandidate {
+interface ChatModelCandidate {
   modelId: string
   contextLength: number
 }
@@ -49,7 +49,7 @@ export function isLikelyChatModel(rawId: string): boolean {
   return !NON_CHAT_PATTERNS.some((re) => re.test(id))
 }
 
-export interface PickChatModelOptions {
+interface PickChatModelOptions {
   templateDefaultModelId?: string | null
   defaultContextLength?: number
   max?: number

@@ -74,7 +74,7 @@ export interface TurnAnswerEntry {
  * - `empty`     上游没给出内容 ⇒ 一条都不加,并给出非"完成"呈现态
  */
 export const TURN_FALLBACK_KINDS = ['append', 'duplicate', 'empty'] as const
-export type TurnFallbackKind = (typeof TURN_FALLBACK_KINDS)[number]
+type TurnFallbackKind = (typeof TURN_FALLBACK_KINDS)[number]
 
 export interface TurnFallbackDecision {
   readonly kind: TurnFallbackKind
@@ -175,7 +175,7 @@ export interface TurnAnswerRowHost<T extends TurnAnswerEntry> {
   readonly createAnswerRow: (content: string) => T
 }
 
-export interface TurnFallbackApplyResult<T extends TurnAnswerEntry> {
+interface TurnFallbackApplyResult<T extends TurnAnswerEntry> {
   /** 不追加时**原样返回入参数组引用**(调用方可直接与旧 state 同形,不触发无谓重渲染) */
   readonly entries: readonly T[]
   readonly decision: TurnFallbackDecision

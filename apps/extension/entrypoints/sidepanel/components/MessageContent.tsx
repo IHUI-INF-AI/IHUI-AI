@@ -715,7 +715,7 @@ function SubagentBlockView({
  * 执行计划步骤列表(W6 抽出为独立导出,供 ChatPage 与 AgentRuntimePanel 共用,
  * 消除 plan 在两条链路的渲染割裂)。
  */
-export interface PlanStepsViewProps {
+interface PlanStepsViewProps {
   steps: RenderPlanStep[]
   explanation?: string
 }
@@ -753,7 +753,7 @@ export function PlanStepsView({ steps, explanation }: PlanStepsViewProps) {
 }
 
 /** 单条消息的结构化渲染入口:消费共享纯函数 buildRenderModel 的输出 */
-export interface MessageContentProps {
+interface MessageContentProps {
   message: ChatMessage
   streaming?: boolean
   /**

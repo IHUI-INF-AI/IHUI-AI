@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto'
 /** 单条登记项的状态机(只前进不回退) */
 export type LedgerState = 'registered' | 'started' | 'settled' | 'lost'
 
-export interface RecoveryAnchor {
+interface RecoveryAnchor {
   /** 会话内轮次(1 起) */
   turn: number
   /** 本轮流的标识(重连后会换,用于区分"同一轮的两条流") */
@@ -76,9 +76,9 @@ export interface LedgerSnapshot {
 }
 
 /** 一条调用"能不能提前跑"的判定由调用方注入(它才知道权限模式与工具危险级) */
-export type EarlyEligibility = (toolName: string) => boolean
+type EarlyEligibility = (toolName: string) => boolean
 
-export interface ReconcileReport {
+interface ReconcileReport {
   /** 旧账本已 settle、本轮又被重新登记 → 同一意图第二次发起,必须警惕重复副作用 */
   replayed: RecoveryAnchor[]
   /** 旧账本 started 但从未 settle → 副作用状态未知,必须人工/上层确认 */
@@ -88,7 +88,7 @@ export interface ReconcileReport {
 }
 
 /** runOnce 的返回值:附带"是不是复用已在途的执行"这一可观测位 */
-export interface RunOnceResult<T> {
+interface RunOnceResult<T> {
   value: T
   /** true = 复用了提前执行时发起的那一次(没有重复副作用) */
   reused: boolean
@@ -96,7 +96,7 @@ export interface RunOnceResult<T> {
   attempts: number
 }
 
-export interface StreamToolLedgerOptions {
+interface StreamToolLedgerOptions {
   turn: number
   streamId: string
   mayRunEarly?: EarlyEligibility
@@ -414,7 +414,7 @@ export function formatLedgerSummary(snapshot: LedgerSnapshot): string {
 //    后者部分 provider 不保证有,而 dedupeKey 恒在且与账本幂等口径同形。
 
 /** 单次工具调用的审计事实(与 apps/api 侧 strict 校验的 wire 契约同形) */
-export interface ToolInvokeAuditFact {
+interface ToolInvokeAuditFact {
   /** 稳定调用标识 = 账本 dedupeKey(`fingerprint#occurrence`) */
   callId: string
   /** 会话内轮次(冗余自 anchor,便于服务端逐行归轮) */

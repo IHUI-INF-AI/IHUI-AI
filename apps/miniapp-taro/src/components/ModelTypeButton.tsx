@@ -21,7 +21,7 @@ export type ModelType = ChatModelType
  *   - muted 背景 + 大圆角,active 态 primary 纯色(对齐 RN modelTypeBtnActive)
  *   - 图标 28rpx(RN lucide 14dp)+ 标签 24rpx(RN fontSize 12dp)
  */
-export interface ModelTypeButtonProps {
+interface ModelTypeButtonProps {
   type: ModelType
   label: string
   icon: IconName

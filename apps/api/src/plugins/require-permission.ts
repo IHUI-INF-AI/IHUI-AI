@@ -206,7 +206,7 @@ export const requireSelf = async (request: FastifyRequest, reply: FastifyReply):
  * - `warn`:未绑 TOTP 的管理员放行,仅记结构化告警(过渡档)
  * - `enforce`:未绑 TOTP 的管理员访问 admin 面 → 403(env 默认值,2026-10-29 起)
  */
-export type AdminTotpMode = 'off' | 'warn' | 'enforce'
+type AdminTotpMode = 'off' | 'warn' | 'enforce'
 
 /**
  * 解析档位。

@@ -22,13 +22,13 @@ export const DIRECT_TRY_TIMEOUT_MS = 5_000
 /** 启动预热探活超时：确认设备能否直达国内入口，避免首个请求盲目等 5s。 */
 export const DIRECT_PROBE_TIMEOUT_MS = 2_000
 export const DIRECT_RETRY_COOLDOWN_MS = 60_000
-export const DIRECT_HEALTH_PATH = '/api/health'
+const DIRECT_HEALTH_PATH = '/api/health'
 
 export type DirectFetchInit = RequestInit & { cache?: RequestCache }
 
-export type DirectFetchImpl = (url: string, init?: DirectFetchInit) => Promise<Response>
+type DirectFetchImpl = (url: string, init?: DirectFetchInit) => Promise<Response>
 
-export interface DirectFetchFallbackOptions {
+interface DirectFetchFallbackOptions {
   /** 主站基址；支持多个（API 基址 www 与 Web 基址裸域都被 RN 的 fetchApi 使用）。 */
   primaryBase: string | readonly string[]
   directBase: string
@@ -72,7 +72,7 @@ export function rewriteUrlToDirect(
   return null
 }
 
-export type DirectFetchFallback = {
+type DirectFetchFallback = {
   (url: string, init?: DirectFetchInit, fetchImpl?: DirectFetchImpl): Promise<Response>
   /** 当前是否已确认国内直连可用（探活成功或最近一次直连成功，且不在失败冷却内）。 */
   isDirectReachable(): boolean

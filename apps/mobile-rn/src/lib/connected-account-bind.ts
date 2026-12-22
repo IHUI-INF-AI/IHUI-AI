@@ -24,7 +24,7 @@ import { OAUTH_APP_RETURN_URI, parseCallbackUrl } from './oauth-redirect'
 
 export type ConnectedBindPlatform = 'wechat' | 'github' | 'google'
 
-export interface ConnectedBindResult {
+interface ConnectedBindResult {
   success: boolean
   /** 用户关闭/取消授权页(非错误,不弹失败提示) */
   cancelled?: boolean

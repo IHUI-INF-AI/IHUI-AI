@@ -71,10 +71,14 @@ export function NewsTopicsBoard({ t, colorScheme = 'light', header, onOpenArticl
     directions: { label: 'groupDirections', desc: 'groupDirectionsDesc' },
     formats: { label: 'groupFormats', desc: 'groupFormatsDesc' },
   }
-  const groupLabel = (group: { id: string; label: string }) =>
-    GROUP_META_KEYS[group.id] ? t(`aiNews.subscriptionTopics.${GROUP_META_KEYS[group.id].label}`) : group.label
-  const groupDesc = (group: { id: string; description: string }) =>
-    GROUP_META_KEYS[group.id] ? t(`aiNews.subscriptionTopics.${GROUP_META_KEYS[group.id].desc}`) : group.description
+  const groupLabel = (group: { id: string; label: string }) => {
+    const meta = GROUP_META_KEYS[group.id]
+    return meta ? t(`aiNews.subscriptionTopics.${meta.label}`) : group.label
+  }
+  const groupDesc = (group: { id: string; description: string }) => {
+    const meta = GROUP_META_KEYS[group.id]
+    return meta ? t(`aiNews.subscriptionTopics.${meta.desc}`) : group.description
+  }
 
   return (
     <>
@@ -208,6 +212,7 @@ export function NewsTopicsBoard({ t, colorScheme = 'light', header, onOpenArticl
         </Text>
       </ScrollView>
       <NewsTopicChronicleModal
+        t={t}
         topic={chronicleTopic}
         days={rangeDays as NewsTopicChronicleDays}
         colorScheme={colorScheme}

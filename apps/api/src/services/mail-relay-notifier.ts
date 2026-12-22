@@ -79,7 +79,7 @@ const lastNotifiedAtByUser = new Map<string, number>()
 // 1. sendLowBalanceMail — 发送余额不足邮件(低层,单一收件人列表)
 // =============================================================================
 
-export interface SendLowBalanceMailParams {
+interface SendLowBalanceMailParams {
   to: string[]
   userName?: string
   keyName: string

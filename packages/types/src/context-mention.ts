@@ -13,7 +13,7 @@
 export type MentionType = 'file' | 'database' | 'symbol' | 'folder' | 'web'
 
 /** 符号子类型(class / function / interface / type / variable) */
-export type SymbolType = 'class' | 'function' | 'interface' | 'type' | 'variable'
+type SymbolType = 'class' | 'function' | 'interface' | 'type' | 'variable'
 
 /** 单条上下文提及 */
 export interface ContextMention {

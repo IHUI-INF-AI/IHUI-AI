@@ -27,10 +27,10 @@ export interface NativeBridgeManifest {
   method_digest: string
 }
 
-export type BridgeHandshakeReason =
+type BridgeHandshakeReason =
   'protocol-mismatch' | 'command-mismatch' | 'digest-mismatch' | 'invoke-failed'
 
-export interface BridgeHandshakeResult {
+interface BridgeHandshakeResult {
   ok: boolean
   /** 壳可用、但缺部分新增命令：只禁用缺失能力，不整体禁用桌面入口。 */
   degraded?: boolean

@@ -30,7 +30,7 @@ import { firstDisplayText as text } from '@ihui/shared/utils/display-text'
 
 type QueueKind = Exclude<AdminActionKind, LegacyAdminActionKind>
 
-export interface AdminApprovalCenterProps {
+interface AdminApprovalCenterProps {
   userId?: string
   colorScheme: 'light' | 'dark'
   onOpenPage: (pageKey: string) => void

@@ -37,14 +37,14 @@ import type {
 } from '@ihui/types'
 
 /** 知识库健康检查响应。 */
-export interface V1KnowledgeHealthResponse {
+interface V1KnowledgeHealthResponse {
   status: 'ok' | 'degraded'
   documents: number
   chunks: number
 }
 
 /** 文档详情。 */
-export interface V1KnowledgeDocumentDetail {
+interface V1KnowledgeDocumentDetail {
   id: string
   title: string
   source: string
@@ -55,24 +55,24 @@ export interface V1KnowledgeDocumentDetail {
 }
 
 /** 批量删除请求。 */
-export interface V1BatchDeleteDocumentsRequest {
+interface V1BatchDeleteDocumentsRequest {
   documentIds: string[]
 }
 
 /** 批量删除响应。 */
-export interface V1BatchDeleteDocumentsResponse {
+interface V1BatchDeleteDocumentsResponse {
   deleted: number
 }
 
 /** 知识图谱构建请求。 */
-export interface V1KnowledgeGraphBuildRequest {
+interface V1KnowledgeGraphBuildRequest {
   source: string
   /** 数据源类型:text / document / url。 */
   sourceType?: string
 }
 
 /** 知识图谱构建响应。 */
-export interface V1KnowledgeGraphBuildResponse {
+interface V1KnowledgeGraphBuildResponse {
   graphId: string
   nodes: number
   edges: number

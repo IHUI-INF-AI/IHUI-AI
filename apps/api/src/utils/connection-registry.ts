@@ -55,12 +55,12 @@ export function removeIfDead<K, V>(
 }
 
 /** 与 WsUserConnectionLimiter 的用法面结构兼容(不 import 插件层,避免反向依赖) */
-export interface UserConnectionCounter {
+interface UserConnectionCounter {
   release(userId: string): void
   currentCount(userId: string): number
 }
 /** 与 WsRateLimiter 的用法面结构兼容 */
-export interface UserRateWindow {
+interface UserRateWindow {
   reset(key: string): void
 }
 

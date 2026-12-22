@@ -24,7 +24,7 @@ export function recordNewsModelCall(record: NewsModelCallRecord): void {
   }
 }
 
-export function getNewsModelCallRecords(): NewsModelCallRecord[] {
+function getNewsModelCallRecords(): NewsModelCallRecord[] {
   return [...records]
 }
 

@@ -32,7 +32,7 @@ export type HookTriggerEvent =
   | 'error' // 错误事件
 
 /** Hook 事件分组(用于 UI badge 颜色映射) */
-export type HookEventGroup = 'tool' | 'message' | 'session' | 'error'
+type HookEventGroup = 'tool' | 'message' | 'session' | 'error'
 
 /** 把 HookTriggerEvent 映射到分组(供前端 badge 颜色用) */
 export function hookEventGroup(event: HookTriggerEvent): HookEventGroup {
@@ -83,7 +83,7 @@ export type HookNotifyChannel = 'toast' | 'notification' | 'email' | 'webhook'
  */
 
 /** type='webhook':只有 webhook 族字段可用 */
-export interface WebhookActionConfig {
+interface WebhookActionConfig {
   /** webhook URL(type='webhook' 时必填) */
   url?: string
   /** HTTP 方法,默认 POST */
@@ -98,7 +98,7 @@ export interface WebhookActionConfig {
 }
 
 /** type='script':只有 command 可用 */
-export interface ScriptActionConfig {
+interface ScriptActionConfig {
   /** shell 命令(type='script' 时必填,沙箱内执行,超时 10s) */
   command?: string
   url?: never
@@ -110,7 +110,7 @@ export interface ScriptActionConfig {
 }
 
 /** type='notify' 且渠道不是 webhook:只有 channel + message 可用 */
-export interface NotifyActionConfig {
+interface NotifyActionConfig {
   /** 通知渠道(webhook 渠道走 `NotifyWebhookActionConfig` —— 它复用 webhook 动作同一批键) */
   channel?: Exclude<HookNotifyChannel, 'webhook'>
   /** 通知消息模板,支持 {{event}} {{tool}} {{args}} 变量替换 */
@@ -131,7 +131,7 @@ export interface NotifyActionConfig {
  * 已入库的正当写法判成 TS2322(本仓反复记过的"门把规矩写出来的形态钉红"那一型)。
  * 因此 channel 在这里是**必填字面量** `'webhook'`:`{channel:'toast', url:…}` 仍然不可构造。
  */
-export interface NotifyWebhookActionConfig {
+interface NotifyWebhookActionConfig {
   channel: 'webhook'
   message?: string
   url?: string
@@ -142,7 +142,7 @@ export interface NotifyWebhookActionConfig {
 }
 
 /** type='log':只有 message 可用 */
-export interface LogActionConfig {
+interface LogActionConfig {
   message?: string
   url?: never
   method?: never

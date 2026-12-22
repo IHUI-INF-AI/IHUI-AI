@@ -49,7 +49,7 @@ function loginT(key: string, fallback: string): string {
   return value && typeof value[key] === 'string' ? value[key] : fallback
 }
 
-export interface WechatLoginOptions {
+interface WechatLoginOptions {
   /** 是否同时获取用户头像/昵称(新版小程序要求 button open-type 触发) */
   withProfile?: boolean
   /** 邀请码(分销场景) */
@@ -90,7 +90,7 @@ export interface WechatClient {
   getEnv: () => string
 }
 
-export const defaultWechatClient: WechatClient = {
+const defaultWechatClient: WechatClient = {
   login: () =>
     new Promise<string>((resolve, reject) => {
       Taro.login({

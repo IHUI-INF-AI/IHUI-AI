@@ -52,7 +52,7 @@ import path from 'node:path';
 import { segmentFilePathInside } from '../util/path-guard.js';
 
 /** 一条不可变的配置版本快照(遵循统一工程规范)。 */
-export interface ProfileRevision {
+interface ProfileRevision {
   /** 版本身份(全局唯一,执行侧引用它来锁定"用哪版配置")。 */
   readonly revisionId: string;
   /** 这条版本属于哪个配置链(如某个 profile / 团队定义的 id)。 */
@@ -65,7 +65,7 @@ export interface ProfileRevision {
 }
 
 /** 一个配置链的版本注册表(遵循统一工程规范)。 */
-export interface RevisionChain {
+interface RevisionChain {
   readonly chainId: string;
   readonly revisions: readonly ProfileRevision[];
   readonly updatedAt: number;

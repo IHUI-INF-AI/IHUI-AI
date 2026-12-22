@@ -14,7 +14,7 @@ import { buildQs, type PageData, type PageQuery } from '../utils.js'
 // ===================== 类型定义 =====================
 
 /** MCP 项目 */
-export interface McpProject {
+interface McpProject {
   id: string
   name: string
   description?: string
@@ -28,7 +28,7 @@ export interface McpProject {
 }
 
 /** Tbox 工具 */
-export interface TboxTool {
+interface TboxTool {
   id: string
   name: string
   description?: string
@@ -41,7 +41,7 @@ export interface TboxTool {
 }
 
 /** OpenRouter 代理参数 */
-export interface OpenRouterProxyParams {
+interface OpenRouterProxyParams {
   model?: string
   messages?: Array<{ role: string; content: string }>
   temperature?: number
@@ -51,7 +51,7 @@ export interface OpenRouterProxyParams {
 }
 
 /** OpenRouter 模型 */
-export interface OpenRouterModel {
+interface OpenRouterModel {
   id: string
   name: string
   description?: string
@@ -61,7 +61,7 @@ export interface OpenRouterModel {
 }
 
 /** Agent 智能*/
-export interface AgentAgent {
+interface AgentAgent {
   id: string
   name: string
   description?: string
@@ -75,7 +75,7 @@ export interface AgentAgent {
 }
 
 /** Agent 对话参数 */
-export interface AgentChatParams {
+interface AgentChatParams {
   botId: string
   message: string
   conversationId?: string

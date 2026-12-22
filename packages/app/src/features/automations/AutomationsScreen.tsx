@@ -145,7 +145,7 @@ export function summarizeLastResult(raw: string | null | undefined, maxLen = 60)
 }
 
 /** AutomationsScreen props(注入式:wrapper 保留 API/导航/主题与 RN 专属空态组件) */
-export interface AutomationsScreenProps {
+interface AutomationsScreenProps {
   /** 亮暗主题,用于品牌主卡 */
   colorScheme?: 'light' | 'dark'
   t: TFunction

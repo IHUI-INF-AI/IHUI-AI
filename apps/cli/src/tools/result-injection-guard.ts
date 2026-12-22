@@ -31,7 +31,7 @@
  */
 
 /** 高置信度：命中即出 banner */
-export interface InjectionSignal {
+interface InjectionSignal {
   kind: 'hijack-phrase' | 'fake-role' | 'hidden-unicode' | 'suspicious-payload';
   severity: 'high' | 'medium';
   /** 命中位置（剥掉水印之后的文本偏移） */
@@ -40,7 +40,7 @@ export interface InjectionSignal {
   excerpt: string;
 }
 
-export interface InjectionScan {
+interface InjectionScan {
   signals: InjectionSignal[];
   /** 扫过的字符数（剥水印之后） */
   scannedChars: number;

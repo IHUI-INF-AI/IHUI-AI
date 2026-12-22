@@ -33,7 +33,7 @@ import { AppError } from '../errors/AppError.js'
 // 类型定义
 // =============================================================================
 
-export interface GetOrCreateConversationInput {
+interface GetOrCreateConversationInput {
   /** 用户传入的 conversation_id;未传则自动生成 conv_<uuid16> */
   conversationId?: string
   userId: string
@@ -43,7 +43,7 @@ export interface GetOrCreateConversationInput {
   firstUserMessage: string
 }
 
-export interface AppendMessageInput {
+interface AppendMessageInput {
   /** relay_conversations.id(UUID 主键) */
   conversationDbId: string
   role: 'user' | 'assistant' | 'system'
@@ -60,13 +60,13 @@ export interface AppendMessageInput {
   metadata?: Record<string, unknown>
 }
 
-export interface ListConversationsOptions {
+interface ListConversationsOptions {
   limit?: number
   offset?: number
   apiKeyId?: string
 }
 
-export interface PaginatedResult<T> {
+interface PaginatedResult<T> {
   items: T[]
   total: number
 }
@@ -208,11 +208,11 @@ export async function appendMessage(input: AppendMessageInput): Promise<RelayMes
  * 网关会话 id 派生:写入方是 /v1/chat/completions 这类无客户端会话标识的代理链路,
  * 因此按「userId + model」复用同一条会话(稳定键,不会跨用户串号)。
  */
-export function deriveRelayConversationId(userId: string, model: string): string {
+function deriveRelayConversationId(userId: string, model: string): string {
   return `conv_${createHash('sha1').update(`${userId}:${model}`).digest('hex').slice(0, 32)}`
 }
 
-export interface RecordRelayTurnInput {
+interface RecordRelayTurnInput {
   userId: string
   apiKeyId: string
   model: string

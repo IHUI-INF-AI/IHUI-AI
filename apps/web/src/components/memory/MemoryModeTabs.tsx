@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 
-export type MemoryMode = 'agent' | 'longterm'
+type MemoryMode = 'agent' | 'longterm'
 
 /** 记忆页内双标签:智能体记忆(原 /memory)与长期记忆(原 /memory-manager,2026-12-17 并入)。 */
 export function MemoryModeTabs({

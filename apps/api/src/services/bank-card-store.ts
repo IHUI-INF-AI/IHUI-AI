@@ -29,12 +29,12 @@ import { db } from '../db/index.js'
 import { encryptJSON, decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { projectBankCards, type ProjectedBankCard, type WithdrawalAccountRow } from './bank-card-projection.js'
 
-export const BANK_CARD_GROUP = USER_PREFERENCE_GROUPS.bankCards
+const BANK_CARD_GROUP = USER_PREFERENCE_GROUPS.bankCards
 export const BANK_CARD_MAX = 20
 const CARD_MIN_DIGITS = 12
 const CARD_MAX_DIGITS = 19
 
-export type BankCardErrorCode = 'invalid-number' | 'exists' | 'limit'
+type BankCardErrorCode = 'invalid-number' | 'exists' | 'limit'
 
 export class BankCardStoreError extends Error {
   constructor(public readonly code: BankCardErrorCode) {
@@ -120,7 +120,7 @@ export function mergeBankCards(
 }
 
 /** 解析一条 user_preferences 值；任何损坏/旧格式都跳过，不阻断整个列表。 */
-export function parseStoredBankCard(id: string, value: string | null): StoredBankCard | null {
+function parseStoredBankCard(id: string, value: string | null): StoredBankCard | null {
   if (!value) return null
   try {
     const payload = JSON.parse(value) as EncryptedPayload

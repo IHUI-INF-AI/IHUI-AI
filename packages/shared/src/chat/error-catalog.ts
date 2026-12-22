@@ -1659,7 +1659,7 @@ export const ERROR_CODE_CATALOG: Readonly<Record<string, ErrorCatalogEntry>> = O
  * 刻意不放宽成"含 unknown 字样" —— UNKNOWN_API_TOOL 是真实业务码
  * (「未找到该工具」,分类 resourceNotFound),宽松判据会把它误判成兜底删掉。
  */
-export const UNKNOWN_FALLBACK_CODE = 'UNKNOWN' as const
+const UNKNOWN_FALLBACK_CODE = 'UNKNOWN' as const
 
 /** 查表:未收录的码返回 null(**不给「未知错误」兜底**,由守门脚本保证收录完备)。 */
 export function resolveErrorCatalog(

@@ -44,9 +44,9 @@ export const UPLOAD_MERGE_ENV_KEY = 'UPLOAD_MERGE_MAX_CONCURRENCY'
 /** 同类喊话的节流窗口:首次立即,之后每个窗口至多一次且带累计数(不刷屏,同 cloud-run)。 */
 export const UPLOAD_MERGE_NOTICE_THROTTLE_MS = 60_000
 
-export type UploadMergeLimitSource = 'default' | 'env' | 'env-unlimited' | 'env-invalid-fallback'
+type UploadMergeLimitSource = 'default' | 'env' | 'env-unlimited' | 'env-invalid-fallback'
 
-export interface ResolvedUploadMergeLimit {
+interface ResolvedUploadMergeLimit {
   /** 实际并发上限;unlimited 时为 Number.POSITIVE_INFINITY。 */
   readonly limit: number
   readonly unlimited: boolean
@@ -84,7 +84,7 @@ export function resolveUploadMergeLimit(
   return fallbackDefault('env-invalid-fallback')
 }
 
-export type UploadMergeNoticeEvent =
+type UploadMergeNoticeEvent =
   | 'env-override'
   | 'env-invalid-fallback'
   | 'unlimited-mode'
@@ -100,19 +100,19 @@ export interface UploadMergeNotice {
   message: string
   fields: Record<string, unknown>
 }
-export type UploadMergeNotifier = (notice: UploadMergeNotice) => void
+type UploadMergeNotifier = (notice: UploadMergeNotice) => void
 
 /** 调用方可注入的 pino 形态日志(request.log 即符合);缺省时落 utils/logger 既有通道。 */
-export interface UploadMergeSlotLog {
+interface UploadMergeSlotLog {
   warn: (fields: Record<string, unknown>, message: string) => void
 }
 
-export interface UploadMergeSlotInfo {
+interface UploadMergeSlotInfo {
   /** 本次取槽的排队等待毫秒(未排队为 0)。 */
   readonly waitMs: number
 }
 
-export interface UploadMergeGateFacts {
+interface UploadMergeGateFacts {
   /** 生效并发上限;null = 不限(仅当 env 显式 0)。每次问都是现值,不是建档数。 */
   readonly effectiveLimit: number | null
   readonly unlimited: boolean
@@ -187,7 +187,7 @@ interface Waiter {
   settle: (info: UploadMergeSlotInfo) => void
 }
 
-export interface UploadMergeGate {
+interface UploadMergeGate {
   runExclusive<T>(
     label: string,
     task: (slot: UploadMergeSlotInfo) => Promise<T>,
@@ -196,7 +196,7 @@ export interface UploadMergeGate {
   facts(): UploadMergeGateFacts
 }
 
-export interface CreateUploadMergeGateOptions {
+interface CreateUploadMergeGateOptions {
   env?: Record<string, string | undefined>
   notify?: UploadMergeNotifier
   now?: () => number
@@ -383,12 +383,12 @@ export function createUploadMergeGate(opts: CreateUploadMergeGateOptions = {}): 
 // 层叠闸(跨进程有界 + 降级可见):Redis 计数信号量为主,不可用/未配置回落既有进程内闸
 // =============================================================================
 
-export type UploadMergeSemaphoreProvider =
+type UploadMergeSemaphoreProvider =
   | MergeSemaphoreRedis
   | null
   | (() => MergeSemaphoreRedis | null | Promise<MergeSemaphoreRedis | null>)
 
-export interface CreateLayeredUploadMergeGateOptions extends CreateUploadMergeGateOptions {
+interface CreateLayeredUploadMergeGateOptions extends CreateUploadMergeGateOptions {
   /** Redis 客户端(或其工厂);省略 = 纯进程内闸(等价旧行为,测试默认档)。 */
   redis?: UploadMergeSemaphoreProvider
   /** redis 判额已满时的轮询间隔(ms)。默认 50。 */
@@ -419,7 +419,7 @@ function defaultLayerNotifier(n: UploadMergeNotice): void {
  * 层叠闸的完整形态:闸契约之上多一个 G-998089 人工收口出口 —— stop-failed 保锁的槽,
  * 只能从这里显式放(释放资格 = 子资源全部终态),runExclusive 自己绝不抢先放。
  */
-export interface LayeredUploadMergeGate extends UploadMergeGate {
+interface LayeredUploadMergeGate extends UploadMergeGate {
   /** 对每条 stop-failed 记录执行收口放锁,返回本次实际放锁条数。 */
   closeoutStopFailed(): Promise<number>
 }

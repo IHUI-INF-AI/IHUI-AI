@@ -8,7 +8,7 @@
  */
 
 // 支付宝小程序 resultCode(支付宝官方文档)
-export const ALIPAY_RESULT_CODE = {
+const ALIPAY_RESULT_CODE = {
   SUCCESS: '9000',
   PENDING: '8000',
   FAILED: '4000',
@@ -31,7 +31,7 @@ export function isAlipayPending(code: string): boolean {
 }
 
 // 微信支付错误码(微信官方文档)
-export const WECHAT_PAY_ERROR_CODE = {
+const WECHAT_PAY_ERROR_CODE = {
   SUCCESS: 0,
   CANCEL: -2,
   NETWORK_ERROR: -1,

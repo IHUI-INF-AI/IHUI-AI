@@ -18,7 +18,7 @@ import { aiCapabilities, type AiCapability } from '@ihui/database'
 // 格②(2026-09-26)：耗时样本唯一出口——单调钟测量 × 墙钟交叉校验
 import { startStopwatch } from '../../utils/elapsed-ms.js'
 
-export interface DiscoveredCapability {
+interface DiscoveredCapability {
   id: string
   name: string
   displayName: string

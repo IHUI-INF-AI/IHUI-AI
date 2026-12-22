@@ -21,7 +21,7 @@ interface VipIndexOverlayPlan {
   originalPrice?: number
 }
 
-export interface VipIndexOverlayState {
+interface VipIndexOverlayState {
   showBenefits: boolean
   showPayConfirm: boolean
   showIntroduce: boolean
@@ -35,7 +35,7 @@ export interface VipIndexOverlayState {
   benefits: VipBenefitCardItem[]
 }
 
-export interface VipIndexOverlayHandlers {
+interface VipIndexOverlayHandlers {
   onCloseBenefits: () => void
   onUpgradeFromBenefits: () => void
   onClosePayConfirm: () => void

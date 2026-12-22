@@ -34,7 +34,7 @@ export const AGENT_CATEGORY_IDS = [
   'other',
 ] as const
 
-export type AgentCategoryId = (typeof AGENT_CATEGORY_IDS)[number]
+type AgentCategoryId = (typeof AGENT_CATEGORY_IDS)[number]
 
 /**
  * 参与关键词识别的分类。
@@ -43,18 +43,18 @@ export type AgentCategoryId = (typeof AGENT_CATEGORY_IDS)[number]
  * 两者都不该出现在关键词表里 —— 否则调用方会被迫给 `other` 编一组关键词,
  * 那组词一旦命中就会把本该"未归类"的项抢走。
  */
-export type AgentDetectCategoryId = Exclude<AgentCategoryId, 'recommend' | 'other'>
+type AgentDetectCategoryId = Exclude<AgentCategoryId, 'recommend' | 'other'>
 
 /** 关键词表:每个可识别分类对应一组关键词(已取词、已小写由调用方保证) */
 export type AgentCategoryKeywords = Record<AgentDetectCategoryId, readonly string[]>
 
 /** 快捷 Tab(全部 / 收藏 / 最近使用) */
 export const AGENT_QUICK_TABS = ['all', 'favorites', 'recent'] as const
-export type AgentQuickTab = (typeof AGENT_QUICK_TABS)[number]
+type AgentQuickTab = (typeof AGENT_QUICK_TABS)[number]
 
 /** 排序档。`hot` 与 `uses` 当前同义(都按使用次数降序)—— 保留两档是为了词面兼容,不造新语义。 */
 export const AGENT_SORT_KEYS = ['hot', 'newest', 'uses'] as const
-export type AgentSortKey = (typeof AGENT_SORT_KEYS)[number]
+type AgentSortKey = (typeof AGENT_SORT_KEYS)[number]
 
 /**
  * 筛选入参的**最小结构**。
@@ -73,7 +73,7 @@ export interface AgentFilterable {
   uses?: number | null
 }
 
-export interface AgentFilterInput<T extends AgentFilterable> {
+interface AgentFilterInput<T extends AgentFilterable> {
   list: readonly T[]
   keyword?: string
   /** 模型类型筛选(按 category 子串匹配) */

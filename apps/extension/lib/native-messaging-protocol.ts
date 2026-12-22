@@ -29,7 +29,7 @@
  * 直接观测点。
  */
 
-export type ByteLength = number
+type ByteLength = number
 
 export const NATIVE_MESSAGING_PROTOCOL_VERSION = 1 as const
 
@@ -37,7 +37,7 @@ export const NATIVE_MESSAGING_PROTOCOL_VERSION = 1 as const
 export const NATIVE_MAX_INBOUND_BODY_BYTES: ByteLength = 1024 * 1024
 
 /** 发给扩展的方向上限取 1 MiB 而非 Chrome 的 100 MB 档:默认即 fail-safe。 */
-export const NATIVE_MAX_OUTBOUND_BODY_BYTES: ByteLength = 1024 * 1024
+const NATIVE_MAX_OUTBOUND_BODY_BYTES: ByteLength = 1024 * 1024
 
 /** 本机注册条文的存活期(心跳节拍须显著小于此值)。 */
 export const DEFAULT_PEER_STALE_AFTER_MS = 30_000
@@ -45,7 +45,7 @@ export const DEFAULT_PEER_STALE_AFTER_MS = 30_000
 /** 允许的时钟超前量:超过即判为不可信来源,而不是"以后再说"。 */
 export const DEFAULT_FUTURE_TOLERANCE_MS = 5_000
 
-export type NativeFrameReject =
+type NativeFrameReject =
   | 'header-incomplete'
   | 'body-incomplete'
   | 'empty-body'
@@ -54,7 +54,7 @@ export type NativeFrameReject =
   | 'invalid-json'
   | 'not-an-object'
 
-export interface NativeFrameDecodeResult<T = unknown> {
+interface NativeFrameDecodeResult<T = unknown> {
   ok: boolean
   payload?: T
   /** 本次消费掉的字节数(header + body);拒绝时为 0。 */
@@ -161,9 +161,9 @@ export interface PeerRecord {
   lease?: string
 }
 
-export type PeerReject = 'malformed' | 'stale' | 'future-skew' | 'dead-pid' | 'lease-mismatch'
+type PeerReject = 'malformed' | 'stale' | 'future-skew' | 'dead-pid' | 'lease-mismatch'
 
-export interface PeerCheckContext {
+interface PeerCheckContext {
   now: number
   staleAfterMs?: ByteLength
   futureToleranceMs?: ByteLength
@@ -171,7 +171,7 @@ export interface PeerCheckContext {
   expectedLease?: string
 }
 
-export type PeerCheckResult = { accepted: true } | { accepted: false; reason: PeerReject }
+type PeerCheckResult = { accepted: true } | { accepted: false; reason: PeerReject }
 
 /** 结构字段校验独立可测;存活判定由调用方注入(Node 侧 `process.kill(pid,0)`,浏览器侧不给)。 */
 export function checkPeerRecord(rec: unknown, ctx: PeerCheckContext): PeerCheckResult {
@@ -195,7 +195,7 @@ export function checkPeerRecord(rec: unknown, ctx: PeerCheckContext): PeerCheckR
   return { accepted: true }
 }
 
-export interface PeerRegistryResult {
+interface PeerRegistryResult {
   peers: PeerRecord[]
   preferred: PeerRecord | null
   rejects: Array<{ id: string; reason: PeerReject }>
@@ -237,7 +237,7 @@ export function resolvePeerRegistry(
   return { peers, preferred: peers[0] ?? null, rejects }
 }
 
-export type RegistryChange =
+type RegistryChange =
   | { kind: 'unchanged' }
   | { kind: 'full'; peers: PeerRecord[] }
   | { kind: 'diff'; added: PeerRecord[]; removed: string[] }

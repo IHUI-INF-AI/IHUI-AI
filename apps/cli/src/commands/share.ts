@@ -76,7 +76,7 @@ export interface ShareResult {
 }
 
 /** 分享页二维码那一格:内联 SVG + 它编码的目标(页面把目标同时写成文字,便于人工核对) */
-export interface ShareQrBlock {
+interface ShareQrBlock {
   /** 内联 SVG 字符串(空串表示这一格未产出) */
   readonly svg: string;
   /** 二维码承载的短链原文 */

@@ -20,7 +20,7 @@ import { nonNegativeFiniteNumberOrNull as toLatency } from '@ihui/shared/utils/n
  */
 
 /** 归一化后的三态：正常 / 异常 / 无法判定（缺字段或类型不符）。 */
-export type ServiceHealthState = 'healthy' | 'unhealthy' | 'unknown'
+type ServiceHealthState = 'healthy' | 'unhealthy' | 'unknown'
 
 export interface ServiceStatus {
   name: string

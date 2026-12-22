@@ -23,7 +23,7 @@ export interface PrivacyLocalEntity {
   text: string
 }
 
-export interface LocalPrivacyModelConfig {
+interface LocalPrivacyModelConfig {
   url: string
   model: string
   apiKey?: string
@@ -42,7 +42,7 @@ function envValue(env: Record<string, string | undefined>, key: string): string 
 }
 
 /** 读取本地隐私模型配置；未配置 URL 返回 null（规则版照常工作）。 */
-export function loadLocalPrivacyModelConfig(
+function loadLocalPrivacyModelConfig(
   env: Record<string, string | undefined> = process.env,
 ): LocalPrivacyModelConfig | null {
   const rawUrl = envValue(env, 'RELAY_PRIVACY_LOCAL_MODEL_URL')
@@ -105,7 +105,7 @@ function normalizeKind(raw: unknown): LocalPrivacyEntityKind {
 }
 
 /** 从模型返回文本里解析实体；只保留逐字出现在原文中的片段并去重。 */
-export function parseLocalPrivacyEntities(rawContent: string, sourceText: string): PrivacyLocalEntity[] {
+function parseLocalPrivacyEntities(rawContent: string, sourceText: string): PrivacyLocalEntity[] {
   const cleaned = stripCodeFence(rawContent)
   let parsed: unknown
   try {

@@ -30,7 +30,7 @@ export interface MultiAgentActionEntry {
   agent: string
 }
 
-export interface MultiAgentActionCardProps {
+interface MultiAgentActionCardProps {
   entries: readonly MultiAgentActionEntry[]
   className?: string
   'data-testid'?: string

@@ -61,7 +61,7 @@ export interface FileViewerTarget {
  * 批注是查看器的附加层,不参与取件身份。
  * 与 `target` 分开,避免批注 pin 刷新导致 blob 重新拉取。
  */
-export interface FileViewerAnnotations {
+interface FileViewerAnnotations {
   readonly documentId: string
   readonly pins?: readonly PreviewAnnotationPin[]
   readonly focusedId?: string | null

@@ -28,7 +28,7 @@ import {
 import { queueInteractionPerms, type QueueInteractionPerms } from '@ihui/shared/chat/input-notices'
 
 /** cli 端可从 repl 状态取到的最小队列事实(纯数据,便于测试注入) */
-export interface CliQueueFacts {
+interface CliQueueFacts {
   readonly hasQueuedMessages: boolean
   readonly streaming: boolean
 }
@@ -50,7 +50,7 @@ export function cliQueueInteractionAllowed(
   return interactionAllowed(kind, cliQueuePerms(facts))
 }
 
-export interface CliInterruptRunPlan {
+interface CliInterruptRunPlan {
   readonly allowed: boolean
   /** 被拒时的 D69 deniedNotice 键(`denied.<action>`);allowed 时恒 null */
   readonly deniedKey: string | null

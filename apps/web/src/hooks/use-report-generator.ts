@@ -16,7 +16,7 @@ export interface ReportConfig {
   dateRange?: { start: string; end: string }
 }
 
-export interface UseReportGeneratorReturn {
+interface UseReportGeneratorReturn {
   /** 触发导出,返回下载 URL 或 json 数据;失败返回 null */
   exportReport: (config: ReportConfig) => Promise<{ downloadUrl?: string; data?: unknown } | null>
   generating: boolean

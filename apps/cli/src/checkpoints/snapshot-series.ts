@@ -45,15 +45,15 @@ type SnapshotSeriesFailureReason =
   | 'malformed-seed-hex'
   | 'version-exhausted';
 
-export type SnapshotSeriesParseResult =
+type SnapshotSeriesParseResult =
   | { ok: true; name: string; ref: SnapshotSeriesRef }
   | { ok: false; name: string; reason: SnapshotSeriesFailureReason; detail: string };
 
-export type SnapshotSeriesAllocation =
+type SnapshotSeriesAllocation =
   | { ok: true; ref: SnapshotSeriesRef; observedVersions: number }
   | { ok: false; reason: SnapshotSeriesFailureReason; detail: string };
 
-export type SnapshotSeriesUuidResult =
+type SnapshotSeriesUuidResult =
   | { ok: true; uuid: string }
   | { ok: false; reason: 'malformed-seed-hex'; detail: string };
 
@@ -63,7 +63,7 @@ interface SnapshotSeriesViolation {
   detail: string;
 }
 
-export interface SnapshotSeriesAudit {
+interface SnapshotSeriesAudit {
   ok: boolean;
   /** 按入参顺序、且逐条通过解析的引用(畸形名不进此表,只进 violations) */
   refs: SnapshotSeriesRef[];

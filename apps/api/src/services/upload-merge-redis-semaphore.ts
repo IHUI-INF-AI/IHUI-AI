@@ -34,17 +34,17 @@
  *  单个上限 10 MB 的片(见 `PROTOCOL_UPLOAD_LIMITS.maxChunkBytes`)拼装 + 双哈希在
  *  正常磁盘下远低于此;120s 是「远大于 p99 合并耗时」的保守量级 —— 太长会让崩溃进程的
  *  僵尸槽白白占位太久,太短会让一次慢合并被自己的租约踢出、导致越限双占。 */
-export const UPLOAD_MERGE_LEASE_DEFAULT_MS = 120_000
+const UPLOAD_MERGE_LEASE_DEFAULT_MS = 120_000
 /** 续租把租约切成几段:`renewInterval = leaseMs / RENEW_DIVISOR`,保证一次续租抖动不会
  *  正好卡在到期边界(默认 40s 一续,离 120s 到期有三个身位)。 */
-export const UPLOAD_MERGE_RENEW_DIVISOR = 3
+const UPLOAD_MERGE_RENEW_DIVISOR = 3
 /** 租约下限:低于此值视为误配(慢合并跑不完一次哈希就会被踢),回落默认档。 */
-export const UPLOAD_MERGE_LEASE_MIN_MS = 5_000
+const UPLOAD_MERGE_LEASE_MIN_MS = 5_000
 
 /** env 出口键:租约时长与键命名空间。只调数值/前缀,不碰上限(上限单一真相源仍是
  *  `PROTOCOL_UPLOAD_LIMITS.maxConcurrentUploads` + `UPLOAD_MERGE_MAX_CONCURRENCY`)。 */
-export const UPLOAD_MERGE_LEASE_ENV_KEY = 'UPLOAD_MERGE_REDIS_LEASE_MS'
-export const UPLOAD_MERGE_KEY_PREFIX_ENV_KEY = 'UPLOAD_MERGE_REDIS_KEY_PREFIX'
+const UPLOAD_MERGE_LEASE_ENV_KEY = 'UPLOAD_MERGE_REDIS_LEASE_MS'
+const UPLOAD_MERGE_KEY_PREFIX_ENV_KEY = 'UPLOAD_MERGE_REDIS_KEY_PREFIX'
 
 /** EVAL 用到的最小 Redis 面。ioredis 的 `.eval(script, numKeys, ...args)` 即符合;
  *  测试内存实现只需实现这一条方法(见各测试文件的假 Redis)。刻意收窄到 `eval` 一个动词:
@@ -67,7 +67,7 @@ export function resolveUploadMergeSemaphoreKey(
 }
 
 /** 租约时长解析:非法/低于下限回落默认档并留源标记(读事实的人要能区分"没配"与"配坏了")。 */
-export interface ResolvedUploadMergeLease {
+interface ResolvedUploadMergeLease {
   readonly leaseMs: number
   readonly renewIntervalMs: number
   readonly source: 'default' | 'env' | 'env-invalid-fallback'
@@ -218,7 +218,7 @@ function resolveUploadMergeQuarantineIndexKey(slotsKey: string): string {
   return `${slotsKey}:quarantine:index`
 }
 
-export interface AcquireResult {
+interface AcquireResult {
   /** 是否占到槽(1=granted)。 */
   readonly granted: boolean
   /** 本次操作后的占用数(Redis 侧读数,跨进程真值)。 */

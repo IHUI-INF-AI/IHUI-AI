@@ -16,7 +16,7 @@ export interface CommentItem {
   replies?: CommentItem[]
 }
 
-export interface CommentProps {
+interface CommentProps {
   comments?: CommentItem[]
   loading?: boolean
   inputVisible?: boolean

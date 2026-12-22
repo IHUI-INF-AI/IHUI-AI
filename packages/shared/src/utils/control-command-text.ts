@@ -27,7 +27,7 @@
 // 纯度纪律:零 `node:` 内建、零 React、零 i18n、零 I/O(守门 126 shared 非 Node 宿主纯度)。
 
 /** 斜杠命令前缀(全站同形:输入框敲的字面量与名单登记形态都带它) */
-export const CONTROL_COMMAND_PREFIX = '/'
+const CONTROL_COMMAND_PREFIX = '/'
 
 /**
  * 命令名的合法字符集:首字符字母或数字,其后可含 `.` `_` `-`。
@@ -43,7 +43,7 @@ const CONTROL_COMMAND_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
  * `CHAT_TOOL_COMMANDS[].slash`),比对时两侧都归一到裸名,免得"带不带斜杠"变成第三种真相。
  * **不做大小写折叠**(与执行侧正则同形,见文件头)。
  */
-export function normalizeControlCommandName(name: string): string | null {
+function normalizeControlCommandName(name: string): string | null {
   const raw = name.trim()
   const bare = raw.startsWith(CONTROL_COMMAND_PREFIX)
     ? raw.slice(CONTROL_COMMAND_PREFIX.length)
@@ -73,7 +73,7 @@ export function normalizeControlCommandNames(names: readonly string[]): readonly
  * 刻意不用正则量整个串以外的部分:`\s*$` 在执行侧只吞尾随空白,trim 后等价,
  * 所以"尾随空白/尾随换行仍算命中"与执行侧一致(先 trim 再比)。
  */
-export function extractControlCommandName(text: string): string | null {
+function extractControlCommandName(text: string): string | null {
   if (typeof text !== 'string' || text.length === 0) return null
   const trimmed = text.trim()
   if (!trimmed.startsWith(CONTROL_COMMAND_PREFIX)) return null

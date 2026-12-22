@@ -29,7 +29,7 @@ import { toast } from '@/components/common/Toaster'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { useAuthStore } from '@/stores/auth'
 
-export interface MasterSessionBarProps {
+interface MasterSessionBarProps {
   /** 当前会话；行高亮与「删的就是当前这条」都按它判。 */
   sessionId?: string
   /** 切到某条历史会话；面板自己判断"流式中不切"。 */

@@ -7,11 +7,11 @@
  * 用于管理员后台上传标注样本，对规则或模型预测计算混淆矩阵、四类指标与置信度门槛扫描。
  */
 
-export const NEWS_RELATION_LABELS = ['SAME_OCCURRENCE', 'SAME_STORY', 'UNRELATED', 'ROUNDUP'] as const
+const NEWS_RELATION_LABELS = ['SAME_OCCURRENCE', 'SAME_STORY', 'UNRELATED', 'ROUNDUP'] as const
 
 export type NewsRelationLabel = (typeof NEWS_RELATION_LABELS)[number]
 
-export interface NewsRelationGoldArticle {
+interface NewsRelationGoldArticle {
   title: string
   source?: string
   summary?: string
@@ -33,7 +33,7 @@ export interface NewsRelationGoldCase {
   }
 }
 
-export interface NewsRelationEvalInput {
+interface NewsRelationEvalInput {
   caseId: string
   gold: NewsRelationLabel
   predicted: NewsRelationLabel | null
@@ -41,7 +41,7 @@ export interface NewsRelationEvalInput {
   error?: string | null
 }
 
-export interface NewsRelationClassMetric {
+interface NewsRelationClassMetric {
   label: NewsRelationLabel
   support: number
   predicted: number
@@ -51,7 +51,7 @@ export interface NewsRelationClassMetric {
   f1: number
 }
 
-export interface NewsRelationThresholdPoint {
+interface NewsRelationThresholdPoint {
   threshold: number
   goldLinks: number
   predictedLinks: number

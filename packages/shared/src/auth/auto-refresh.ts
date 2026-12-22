@@ -25,10 +25,10 @@ import { REFRESH_LEAD_MS } from '../constants'
 export { REFRESH_LEAD_MS }
 
 /** 调度最小延迟(30s),避免 setTimeout 越界 / chrome.alarms 立即触发 */
-export const MIN_DELAY_MS = 30 * 1000
+const MIN_DELAY_MS = 30 * 1000
 
 /** 调度最大延迟(24h),setTimeout 上限;chrome.alarms 端内可自行 clamp */
-export const MAX_DELAY_MS = 24 * 60 * 60 * 1000
+const MAX_DELAY_MS = 24 * 60 * 60 * 1000
 
 /**
  * 平台调度器抽象(各端实现并注入)。
@@ -116,7 +116,7 @@ export function shouldRefreshNow(
  * 失效方向:token 取不到 / 已显式登出 / 刷新失败 ⇒ 静默跳过本轮,绝不清凭据 ——
  * 是否结束会话由 401 拦截器与各端 bootstrap 裁定,调度器不越权。
  */
-export interface TokenAutoRefreshOptions {
+interface TokenAutoRefreshOptions {
   /** 当前 access token(同步取值;无则本轮跳过) */
   getToken: () => string | null
   /** 续期实现(应复用各端注入 api-client 的同一份单飞实现) */
@@ -142,7 +142,7 @@ export interface TokenAutoRefreshHandle {
   checkNow: () => Promise<boolean>
 }
 
-export const AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000
+const AUTO_REFRESH_CHECK_INTERVAL_MS = 60 * 1000
 
 export function createTokenAutoRefresh(options: TokenAutoRefreshOptions): TokenAutoRefreshHandle {
   const intervalMs = options.intervalMs ?? AUTO_REFRESH_CHECK_INTERVAL_MS

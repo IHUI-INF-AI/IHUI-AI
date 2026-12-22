@@ -29,7 +29,7 @@ import {
   type DisplayCurrency,
 } from './display-currency'
 
-export interface ServerCurrencySeed {
+interface ServerCurrencySeed {
   /** cookie 里的原始偏好(auto / CNY / USD / USDT) */
   selected: DisplayCurrency
   /** auto 已按 Accept-Language 解开后的生效币种 */

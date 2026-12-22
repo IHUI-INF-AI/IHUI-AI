@@ -51,7 +51,7 @@ import { FieldError } from '../../components/FieldError'
 export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
 export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
-export type TeamKnowledgeVisibility = 'team' | 'restricted'
+type TeamKnowledgeVisibility = 'team' | 'restricted'
 
 /** 共享屏只渲染这些字段;宿主持有完整 DTO,按需注入富交互面板 */
 export interface TeamKnowledgeSpaceView {

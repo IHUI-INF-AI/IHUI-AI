@@ -6,7 +6,7 @@ import { Keyboard, X } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 
 /** 快捷键条目 */
-export interface ShortcutItem {
+interface ShortcutItem {
   /** 键组合(如 "↑/↓" / "?" / "Esc") */
   keys: string
   /** i18n key — 描述,在 render 内调 t() 翻译 */
@@ -45,7 +45,7 @@ export const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
   },
 ]
 
-export interface AgentTaskHelpPanelProps {
+interface AgentTaskHelpPanelProps {
   t: (key: string) => string
   onClose: () => void
 }

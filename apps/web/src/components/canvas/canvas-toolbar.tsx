@@ -24,7 +24,7 @@ import { Button, Input } from '@ihui/ui-react'
 import type { CanvasSyncState } from '@ihui/shared/canvas'
 import { Tooltip } from '@/components/feedback'
 
-export interface CanvasToolbarProps {
+interface CanvasToolbarProps {
   title: string
   onTitleChange: (title: string) => void
   onTitleEditStart: () => void

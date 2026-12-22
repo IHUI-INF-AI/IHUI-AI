@@ -21,7 +21,7 @@ import { lookupKnownMeta, isBlockingReason } from './model-selector-parts'
  * (Llama 3 8B / Gemini 2.0 Flash Lite / Step 2.1 / GLM-4 Plus …),前端却按
  * category=chat、tier=latest 摆进选择器 —— 接口慢一拍或 401 时,用户看到的就是
  * 一屏旧代名,而且真点了会被后端拒绝。演示档位常量保留给演示场景用,不进生产列表。 */
-export function createSeedOptions(): ModelOption[] {
+function createSeedOptions(): ModelOption[] {
   const seed = [...FALLBACK_MODELS]
   return seed.map((m): ModelOption => {
     // FallbackModel.pointsMultiplier 是 5 档 tier(2026-11-23),展示值必须与扣分同数;
@@ -52,7 +52,7 @@ export function createSeedOptions(): ModelOption[] {
  * ("CF 免费"),额度早已耗尽,不标死就会在断网/401 时又变回可点。
  * 只标"禁用档"(quota/auth/model_missing);裸 down 与 rate_limit 不动,避免误杀。
  */
-export function applyUnavailable(
+function applyUnavailable(
   options: ModelOption[],
   unavailable: SelectorUnavailable[],
 ): ModelOption[] {

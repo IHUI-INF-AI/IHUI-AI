@@ -182,7 +182,7 @@ export type { RNCompatProps as ViewProps }
  * 共享层 `Omit<ComponentPropsWithRef<typeof TextInput>, …>`(TextField.tsx:36)会把这些具名键
  * 原样带到 60+ 个调用点;放进通用面则 View/Switch 等也跟着多出输入专有键,面不再诚实。
  */
-export interface RNTextInputProps extends RNCompatProps {
+interface RNTextInputProps extends RNCompatProps {
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
   autoCorrect?: boolean
   textAlignVertical?: 'auto' | 'top' | 'bottom' | 'center'
@@ -545,7 +545,7 @@ export interface PressableProps extends Omit<RNCompatProps, 'style' | 'children'
   ref?: Ref<ViewInstance>
 }
 /** 旧名保留(本仓历史写法);对外以 RN 官方名 PressableProps 为准 */
-export type RNPressableProps = PressableProps
+type RNPressableProps = PressableProps
 
 export function Pressable(props: RNPressableProps) {
   const { style, children, onPressIn, onPressOut, onHoverIn, onHoverOut, ...rest } = props
@@ -946,7 +946,7 @@ export function RefreshControl(_props: RNBaseProps) {
  * 按"同一模块的两份接口"合并 ⇒ TS2428(类型参数不一致)+ TS2314(被要求 2 个类型实参)。
  * 换成 RNFlatListProps 只是避让增强命名空间,语义与 RN 的 FlatListProps<T> 一致。
  */
-export interface RNFlatListProps<T> {
+interface RNFlatListProps<T> {
   data?: readonly T[]
   /**
    * 形参含 `separators`:共享屏把 `ListRenderItem<T>`(RN 的形参形状)直接传给本键,
@@ -964,7 +964,7 @@ export interface RNFlatListProps<T> {
   ItemSeparatorComponent?: () => ReactNode
   [key: string]: unknown
 }
-export interface FlatListHandle {
+interface FlatListHandle {
   scrollToEnd: (params?: { animated?: boolean }) => void
   scrollToOffset: (params: { offset: number; animated?: boolean }) => void
   scrollToIndex: (params: {
@@ -1487,7 +1487,7 @@ export function ImageBackground(props: RNBaseProps) {
  * 这里给"能编译、能点"的最小实现 —— 拖动/滑动类交互在小程序端需按端能力另写,
  * 本层不假装有(降级在此点名,与 Animated 的"落终值"同一处置纪律)。
  */
-export interface PanResponderConfig {
+interface PanResponderConfig {
   onStartShouldSetPanResponder?: (e: GestureResponderEvent, g: GestureState) => boolean
   onStartShouldSetPanResponderCapture?: (e: GestureResponderEvent, g: GestureState) => boolean
   onMoveShouldSetPanResponder?: (e: GestureResponderEvent, g: GestureState) => boolean

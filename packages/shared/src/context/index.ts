@@ -33,7 +33,7 @@ export interface Mention {
 }
 
 /** 表 schema 列定义 */
-export interface TableColumn {
+interface TableColumn {
   name: string
   type: string
   nullable: boolean

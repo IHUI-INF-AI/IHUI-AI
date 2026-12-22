@@ -154,7 +154,7 @@ export interface UsageEvent {
  * 与 UsageEvent 的区别:UsageEvent 是流尾权威结算,本事件只在开流时发一次,
  * 用于让实时徽章在首字前就拿到接近真实的输入规模(含系统提示词与工具定义)。
  * 仍然带 `estimated: true`,任何费用展示都必须带 `≈`,不得冒充账单。 */
-export interface UsageEstimateEvent {
+interface UsageEstimateEvent {
   promptTokens: number
   messageId?: string | null
   /** 输入估算是否已用本会话上一轮真实 prompt_tokens 校准 */
@@ -166,7 +166,7 @@ export interface UsageEstimateEvent {
 }
 
 /** 上下文占用七类(固定顺序,与 @ihui/shared CONTEXT_LEDGER_CATEGORIES 同值)。 */
-export type ContextLedgerCategorySnapshot =
+type ContextLedgerCategorySnapshot =
   'system_prompt' | 'system_tools' | 'skills' | 'messages' | 'other' | 'free_space' | 'auto_compact'
 
 /** 单类占用(相对 contextLimit 的百分比)。 */
@@ -190,7 +190,7 @@ export interface ContextLedgerSnapshot {
 }
 
 /** 压缩保留段锚点快照(回看压缩前关键片段用)。 */
-export interface PreservedSegmentAnchorSnapshot {
+interface PreservedSegmentAnchorSnapshot {
   index: number
   role: string
   messageId?: string | null
@@ -199,7 +199,7 @@ export interface PreservedSegmentAnchorSnapshot {
 }
 
 /** 压缩边界快照(compaction 帧可选字段 boundary 的本地镜像)。 */
-export interface CompactBoundarySnapshot {
+interface CompactBoundarySnapshot {
   trigger: string
   tokensBefore: number
   tokensAfter: number

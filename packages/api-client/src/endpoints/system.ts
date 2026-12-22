@@ -39,15 +39,15 @@ export interface AppVersion {
 }
 
 /** GET /latest 的 data 形状:服务端把行包在 `latest` 键里;取不到行时该键整体缺失(响应 data 为 {}) */
-export interface LatestVersionResult {
+interface LatestVersionResult {
   latest?: AppVersion | null
 }
 
 /** check-update / latest 的 platform 入参(同 AppVersion.platform 的注释) */
-export type AppVersionPlatformInput = AppVersion['platform']
+type AppVersionPlatformInput = AppVersion['platform']
 
 /** store 入参约束与服务端 storeSchema 同形:1–32 字符;undefined/'' 一律按"不带渠道"处理 */
-export type AppVersionStoreInput = string | undefined
+type AppVersionStoreInput = string | undefined
 
 /** 版本检查结*/
 export interface VersionCheckResult {
@@ -147,7 +147,7 @@ export interface UserSettings {
 }
 
 /** 登录设备 */
-export interface LoginDevice {
+interface LoginDevice {
   id: string
   deviceName: string
   deviceType: string
@@ -188,7 +188,7 @@ export interface StatisticsData {
 }
 
 /** 访问记录 */
-export interface VisitRecord {
+interface VisitRecord {
   id: string
   userId?: string
   page: string
@@ -597,7 +597,7 @@ export async function getVisits(
 // ===================== public-configs（公开系统配置,P3-4.3 Server-Driven UI） =====================
 
 /** 公开系统配置行(is_public=true,无鉴权可读) */
-export interface PublicConfig {
+interface PublicConfig {
   id: string
   key: string
   value: string
@@ -609,7 +609,7 @@ export interface PublicConfig {
 }
 
 /** 获取所有公开系统配置(GET /api/configs,无需鉴权) */
-export async function getPublicConfigs(): Promise<ApiResult<PublicConfig[]>> {
+async function getPublicConfigs(): Promise<ApiResult<PublicConfig[]>> {
   const res = await fetchApi<{ list: PublicConfig[] }>('/api/configs')
   if (!res.success) return res
   return { success: true, data: res.data.list }

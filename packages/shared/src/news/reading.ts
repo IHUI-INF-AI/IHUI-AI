@@ -134,7 +134,7 @@ export function newsHtmlToMarkdown(html: string): string {
     .trim()
 }
 
-export interface NewsReadingStats {
+interface NewsReadingStats {
   /** 不含空白的字符数 */
   charCount: number
   /** 中文按字、英文按词折算后的阅读量 */
@@ -197,7 +197,7 @@ export function splitNewsReadingSpeechChunks(htmlOrText: string, maxLength = 120
   return chunks
 }
 
-export interface NewsArticleMarkdownInput {
+interface NewsArticleMarkdownInput {
   id: string
   title: string
   summary?: string | null
@@ -215,7 +215,7 @@ export interface NewsArticleMarkdownInput {
   storyPublicId?: string | null
 }
 
-export interface BuildNewsArticleMarkdownOptions {
+interface BuildNewsArticleMarkdownOptions {
   /** 站内阅读地址（默认取 `/news/{id}` 相对地址，调用方可传绝对地址） */
   url?: string
   /** 导出时间戳（测试时可固定） */

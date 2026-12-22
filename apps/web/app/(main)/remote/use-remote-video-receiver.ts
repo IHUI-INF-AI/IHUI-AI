@@ -8,7 +8,7 @@ import * as React from 'react'
 import type { RemoteP2PState } from './use-remote-control-handler'
 import { useRemoteP2PSignaling, type RemoteQualityPreset } from './use-remote-p2p-signaling'
 
-export interface RemoteVideoReceiverContext {
+interface RemoteVideoReceiverContext {
   bytesRef: { current: number }
   decoderRef: { current: VideoDecoder | null }
   framesRef: { current: number }

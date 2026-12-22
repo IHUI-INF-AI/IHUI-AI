@@ -68,7 +68,7 @@ export function normalizeCode(code: string): string {
 // 1. claimCoupon — 领券(用户输入码领取)
 // =============================================================================
 
-export interface ClaimResult {
+interface ClaimResult {
   success: boolean
   userCoupon?: UserCoupon & { coupon: PromoCoupon }
   reason?: string
@@ -81,7 +81,7 @@ type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
  * claim 可失败原因的**单源清单**(`ClaimError.reason` / `ClaimResult.reason` 同词汇)。
  * `code_not_found` 兼作「按 id 定位不到」——两条入口共用一套原因,不另起 not_found。
  */
-export type ClaimFailureReason =
+type ClaimFailureReason =
   | 'code_not_found'
   | 'disabled'
   | 'not_started'
@@ -372,10 +372,10 @@ async function rewardReferrerTx(
 export type CouponScope = 'relay' | 'subscription'
 
 /** 券不可用的内部原因码(预览与核销共用同一套词汇) */
-export type CouponUnusableReason =
+type CouponUnusableReason =
   'disabled' | 'not_started' | 'expired' | 'scope_not_applicable' | 'model_not_applicable'
 
-export interface CouponUsableContext {
+interface CouponUsableContext {
   /** 本单业务范围;缺省时不校验 applicableScope(如后台/内部调用) */
   scope?: CouponScope
   /** 本次模型;提供时才校验 applicableModels */
@@ -412,7 +412,7 @@ export function assertCouponUsable(
   return null
 }
 
-export interface RedeemContext {
+interface RedeemContext {
   /** 本次消费(分),用于满减校验 */
   spendCents: number
   /** 本次模型,用于 applicableModels 校验 */
@@ -693,7 +693,7 @@ export async function getReferralStats(couponId: string): Promise<ReferralStats>
 // 6. admin 辅助函数
 // =============================================================================
 
-export interface BatchGenerateCouponsInput {
+interface BatchGenerateCouponsInput {
   count: number
   template: Omit<NewPromoCoupon, 'id' | 'code' | 'issuedCount' | 'createdAt' | 'updatedAt'>
 }
@@ -730,7 +730,7 @@ export async function batchGenerateCoupons(
   return inserted
 }
 
-export interface ListCouponsFilter {
+interface ListCouponsFilter {
   type?: string
   enabled?: boolean
   page?: number
@@ -769,7 +769,7 @@ export async function listCoupons(
   return { items, total: totalRows[0]?.c ?? 0 }
 }
 
-export interface CouponStats {
+interface CouponStats {
   /** 总发行量,-1 = 无限 */
   total: number
   issued: number

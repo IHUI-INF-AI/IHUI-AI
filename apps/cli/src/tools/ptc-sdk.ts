@@ -27,7 +27,7 @@ const BINDING_NAMES: ReadonlySet<string> = new Set<string>(PTC_DEFAULT_BINDING_T
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 
-export interface RenderPtcSdkOptions {
+interface RenderPtcSdkOptions {
   /** 单次 run_code 的绑定调用总预算;缺省 1000。与执行器 maxBindingCalls 同源。 */
   maxBindingCalls?: number
   /** 单次 run_code 同时在飞的绑定调用上限;缺省 10。与执行器 maxConcurrentBindingCalls 同源。 */

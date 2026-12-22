@@ -32,7 +32,7 @@ import { inferPointsMultiplier } from '../services/points-multiplier.js'
 import { isPointsMultiplierLocked } from './relay-models-sync.js'
 import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js'
 
-export interface TraeUpstreamCatalogSyncStats {
+interface TraeUpstreamCatalogSyncStats {
   ok: boolean
   catalogCount: number
   configId: number | null
@@ -45,7 +45,7 @@ export interface TraeUpstreamCatalogSyncStats {
   errors: string[]
 }
 
-export interface TraeUpstreamCatalogSyncOptions {
+interface TraeUpstreamCatalogSyncOptions {
   /** 测试注入:直接给目录,不访问上游/本机 */
   catalog?: TraeUpstreamModelEntry[] | null
   configId?: number
@@ -65,7 +65,7 @@ function sameNumber(a: unknown, b: number | null): boolean {
  * 从号池取启用 Trae 账号 → 直连云端目录 → 合并多账号视角。
  * 返回 null 表示本轮一个账号都没成功(如实失败,不回落本机缓存)。
  */
-export async function readTraeUpstreamCatalogFromPool(
+async function readTraeUpstreamCatalogFromPool(
   options: {
     maxAccounts?: number
     maxAttempts?: number
@@ -139,7 +139,7 @@ export async function readTraeUpstreamCatalogFromPool(
   }
 }
 
-export async function syncTraeUpstreamCatalog(
+async function syncTraeUpstreamCatalog(
   options: TraeUpstreamCatalogSyncOptions = {},
 ): Promise<TraeUpstreamCatalogSyncStats> {
   const stats: TraeUpstreamCatalogSyncStats = {

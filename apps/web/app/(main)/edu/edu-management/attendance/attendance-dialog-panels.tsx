@@ -103,14 +103,14 @@ export const ATTENDANCE_COLOR_MAP: Map<string, string> = new Map(
   ATTENDANCE_STATUS.map((s) => [s.value, s.color]),
 )
 
-export const LEAVE_TYPES = [
+const LEAVE_TYPES = [
   { value: 'sick', labelKey: 'leaveTypeSick' },
   { value: 'personal', labelKey: 'leaveTypePersonal' },
   { value: 'emergency', labelKey: 'leaveTypeEmergency' },
   { value: 'other', labelKey: 'leaveTypeOther' },
 ] as const
 
-export const LEAVE_TYPE_KEY_MAP: Map<string, string> = new Map(
+const LEAVE_TYPE_KEY_MAP: Map<string, string> = new Map(
   LEAVE_TYPES.map((item) => [item.value, item.labelKey]),
 )
 
@@ -158,7 +158,7 @@ export const STATS_PERIOD_KEYS: Record<'daily' | 'weekly' | 'monthly', string> =
  * 代签表单态:没有 status(状态一律服务端按该班规则 + judgeStatus 现算,见 ./check-in-contract),
  * hm 是「该日内时刻」输入 —— 当日可留空(服务器落 now),回填非当日必填。
  */
-export interface CheckInFormState {
+interface CheckInFormState {
   studentId: string
   classId: string
   date: string

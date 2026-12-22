@@ -19,7 +19,7 @@ import type { CrudSpec } from '../spec/schema'
 import { capabilityIds } from '../spec/capabilities'
 import { validateSpec, type ValidateOptions, type ValidateResult } from '../spec/validate'
 
-export interface SpecPromptInput {
+interface SpecPromptInput {
   /** 业务需求（自然语言） */
   requirement: string
   /** 可用能力 ID；缺省用内置能力表 */
@@ -39,7 +39,7 @@ export interface SpecPromptInput {
  * 系统提示词：把协议、白名单、禁止事项一次说清。
  * 故意写得像"验收单"而不是"创作指南"——模型少一点发挥，校验就少报几次错。
  */
-export const SPEC_SYSTEM_PROMPT = [
+const SPEC_SYSTEM_PROMPT = [
   '你是后台页面生成器。把业务需求翻译成一个 CrudSpec v1.0 JSON 对象。',
   '',
   '只输出 JSON 本身：不要解释、不要 markdown 代码块、不要注释。',
@@ -133,7 +133,7 @@ export interface ParsedSpecText extends ValidateResult {
 }
 
 /** 模型原始 JSON → 校验前的补全/归一化（如按表结构补字典 options） */
-export type RawSpecTransform = (raw: unknown) => unknown
+type RawSpecTransform = (raw: unknown) => unknown
 
 /** 文本 → 校验结果。解析失败也算 errors，不抛异常。 */
 export function parseSpecText(
@@ -177,7 +177,7 @@ export function pickParsedSpec(parsed: ParsedSpecText): CrudSpec | null {
  * 修订模式的硬约束：模型可以改页面文案/列/表单/动作，但不能把 spec 的身份换掉。
  * id 决定草稿/生产 key，primaryKey 决定 update/delete 的 :id；这两项变了就不是「修订」。
  */
-export function revisionGuardErrors(next: CrudSpec, base: CrudSpec): string[] {
+function revisionGuardErrors(next: CrudSpec, base: CrudSpec): string[] {
   const errors: string[] = []
   if (next.id !== base.id) {
     errors.push(`修订必须保留 id「${base.id}」，模型输出成了「${next.id}」`)
@@ -201,7 +201,7 @@ export interface SpecCompletionResult {
 /** 一次补全调用；返回模型原文。抛错由调用方处理。 */
 export type SpecCompletion = (prompt: string) => Promise<SpecCompletionResult>
 
-export interface SpecAttempt {
+interface SpecAttempt {
   round: number
   ok: boolean
   errors: string[]
@@ -222,7 +222,7 @@ export interface GenerateSpecResult {
   stub?: boolean
 }
 
-export interface GenerateSpecInput extends SpecPromptInput {
+interface GenerateSpecInput extends SpecPromptInput {
   complete: SpecCompletion
   /** 首次之后最多修复几次，默认 2（总调用上限 3 次） */
   maxRepairs?: number

@@ -95,7 +95,7 @@ function toPublicCommandAckView(
   }
 }
 
-export interface CommandAckRoutesDeps {
+interface CommandAckRoutesDeps {
   /**
    * 事实存储端口。缺省 = 生产 Postgres 实现;测试注入内存实现即可零网络、零真库。
    * 刻意不做"缺省懒构造"以外的旁路:生产注册行因此只传 kv 一项。

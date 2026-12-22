@@ -17,22 +17,22 @@ import { pgTable, uuid, varchar, boolean, timestamp, jsonb, index } from 'drizzl
 import { users } from './users.js'
 
 /** 事件源。批次 3 先接 github 与 cron；im 走已有 super-agent 触发通道；page_watch 留后。 */
-export const HUB_SUBSCRIPTION_SOURCES = ['github', 'im', 'cron', 'page_watch'] as const
+const HUB_SUBSCRIPTION_SOURCES = ['github', 'im', 'cron', 'page_watch'] as const
 export type HubSubscriptionSource = (typeof HUB_SUBSCRIPTION_SOURCES)[number]
 
 /** 观察档位（与 observationTier 同义，不另造第四档）。 */
-export const HUB_SUBSCRIPTION_TIERS = ['off', 'observe', 'auto'] as const
+const HUB_SUBSCRIPTION_TIERS = ['off', 'observe', 'auto'] as const
 export type HubSubscriptionTier = (typeof HUB_SUBSCRIPTION_TIERS)[number]
 
 /** 命中后做什么：建工作项，还是只提醒、不派工。 */
-export const HUB_SUBSCRIPTION_ACTIONS = ['create_item', 'notify'] as const
+const HUB_SUBSCRIPTION_ACTIONS = ['create_item', 'notify'] as const
 export type HubSubscriptionAction = (typeof HUB_SUBSCRIPTION_ACTIONS)[number]
 
 /**
  * 匹配条件。形状按事件源而异，统一存 jsonb，**不解释**：
  * 这里只做转交，真正的匹配判据在对应适配器里（避免本表变成第二个真相源）。
  */
-export interface HubSubscriptionMatch {
+interface HubSubscriptionMatch {
   /** github：仓库全名（owner/repo）。 */
   repo?: string
   /** github：分支；缺省 = 默认分支。 */
@@ -46,7 +46,7 @@ export interface HubSubscriptionMatch {
 }
 
 /** 命中后要建的那件事。goal 是**范围唯一来源**，不允许适配器往里塞改写后的内容。 */
-export interface HubSubscriptionTemplate {
+interface HubSubscriptionTemplate {
   goal: string
   title?: string
   workspacePath?: string
@@ -54,7 +54,7 @@ export interface HubSubscriptionTemplate {
   executor?: 'local' | 'cloud'
 }
 
-export const hubSubscriptions = pgTable(
+const hubSubscriptions = pgTable(
   'hub_subscriptions',
   {
     id: uuid('id').defaultRandom().primaryKey(),

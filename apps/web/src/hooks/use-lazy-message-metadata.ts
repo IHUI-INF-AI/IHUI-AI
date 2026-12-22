@@ -23,9 +23,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getMessageMetadata } from '@ihui/api-client'
 
-export type LazyMetadataStatus = 'idle' | 'loading' | 'ready' | 'failed'
+type LazyMetadataStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
-export interface LazyMessageMetadataResult {
+interface LazyMessageMetadataResult {
   status: LazyMetadataStatus
   /** `ready` 时的完整 metadata;其余状态恒 null(不用摘要冒充全文)。 */
   metadata: Record<string, unknown> | null

@@ -209,10 +209,10 @@ export interface PatchFileInput {
 }
 
 /** patch 上下文行数(与 git diff 默认一致) */
-export const PATCH_CONTEXT_LINES = 3
+const PATCH_CONTEXT_LINES = 3
 
 /** heredoc 分隔符基底(patch 内若出现则自动加后缀,见 buildGitApplyCommand) */
-export const PATCH_HEREDOC_BASE = 'IHUI_DIFF_PATCH'
+const PATCH_HEREDOC_BASE = 'IHUI_DIFF_PATCH'
 
 /** 按行拆分(保留空行语义;末尾换行不产生幽灵空行;`\r\n`/`\r` 归一) */
 export function splitPatchLines(text: string): string[] {

@@ -36,7 +36,7 @@ import { generateApiKey, hashSecret } from '../utils/api-key-hash.js'
  * 现与鉴权主链路(requireApiKeyAuth 强制的 5h/1d/7d + 黑名单 + per-model 限流)对齐可配。
  * 语义:undefined = 不修改(仅更新时),null = 清空该限制。
  */
-export interface KeyQuotaFields {
+interface KeyQuotaFields {
   /** IP 黑名单(jsonb 字符串数组,null = 无),命中优先于白名单 → 403 */
   blockedIps?: string[] | null
   /** 5 小时滚动窗口最大请求数(null = 不限) */
@@ -62,7 +62,7 @@ const KEY_QUOTA_FIELDS = [
 ] as const satisfies readonly (keyof KeyQuotaFields)[]
 
 /** 创建 API Key 入参。permissions 接受 unknown(防御性过滤后再写入)。 */
-export interface CreateKeyInput extends KeyQuotaFields {
+interface CreateKeyInput extends KeyQuotaFields {
   name: string
   permissions?: unknown
   rateLimit?: number
@@ -83,7 +83,7 @@ export interface CreateKeyInput extends KeyQuotaFields {
 }
 
 /** 更新 API Key 入参。 */
-export interface UpdateKeyPatch extends KeyQuotaFields {
+interface UpdateKeyPatch extends KeyQuotaFields {
   name?: string
   permissions?: unknown
   rateLimit?: number
@@ -286,7 +286,7 @@ export async function deleteKey(id: string, userId: string): Promise<boolean> {
  * - 归属校验:UPDATE 带 userId 条件,越权 id 自动落空(返回的 updated 为真实条数);
  * - patch 中 undefined = 不改,显式 null = 清空该限制。
  */
-export interface BulkUpdateKeysPatch {
+interface BulkUpdateKeysPatch {
   rateLimit?: number | null
   expiresAt?: string | null
   allowedIps?: string[] | null

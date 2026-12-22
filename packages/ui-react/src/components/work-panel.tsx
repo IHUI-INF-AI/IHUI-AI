@@ -54,14 +54,14 @@ export interface WorkPanelTabItem {
 }
 
 /** 收藏项(跨端共享,与 stores/work-panel.ts FavoriteItem 一致) */
-export interface WorkPanelFavoriteItem {
+interface WorkPanelFavoriteItem {
   url: string
   title: string
   addedAt?: number
 }
 
 /** 最近访问项(跨端共享,与 stores/work-panel.ts RecentUrlItem 一致) */
-export interface WorkPanelRecentUrlItem {
+interface WorkPanelRecentUrlItem {
   url: string
   title: string
   visitedAt?: number

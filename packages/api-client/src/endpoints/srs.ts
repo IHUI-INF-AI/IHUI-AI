@@ -39,13 +39,13 @@ export interface SrsStream {
   updatedAt?: string
 }
 
-export interface SrsStreamList {
+interface SrsStreamList {
   list: SrsStream[]
   page: number
   pageSize: number
 }
 
-export interface SrsStreamStatus {
+interface SrsStreamStatus {
   streamKey: string
   /** SRS 原始流状态对象(结构由 SRS 服务端返回,此处保留 unknown 以兼容不同版本) */
   srsStatus: unknown
@@ -68,31 +68,31 @@ export interface SrsServer {
   updatedAt?: string
 }
 
-export interface SrsServerHealth {
+interface SrsServerHealth {
   healthy: boolean
   serverId: string
   status: 'online' | 'offline'
   [key: string]: unknown
 }
 
-export type SrsStreamListQuery = {
+type SrsStreamListQuery = {
   status?: string
   page?: number
   pageSize?: number
 }
 
-export type SrsCreateStreamInput = {
+type SrsCreateStreamInput = {
   title: string
   channelId?: string
 }
 
-export type SrsUpdateStreamInput = Partial<{
+type SrsUpdateStreamInput = Partial<{
   title: string
   status: 'active' | 'inactive' | 'banned'
   channelId: string
 }>
 
-export type SrsCreateServerInput = {
+type SrsCreateServerInput = {
   name: string
   host: string
   rtmpPort?: number
@@ -104,7 +104,7 @@ export type SrsCreateServerInput = {
   healthCheckUrl?: string
 }
 
-export type SrsUpdateServerInput = Partial<SrsCreateServerInput>
+type SrsUpdateServerInput = Partial<SrsCreateServerInput>
 
 // ===== 流管理 =====
 
@@ -116,7 +116,7 @@ export async function getSrsStreams(
 }
 
 /** 流详情(按 streamKey 查询)— GET /srs/streams/:key */
-export async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
+async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
   return fetchApi<SrsStream>(`/srs/streams/${encodeURIComponent(key)}`)
 }
 
@@ -157,7 +157,7 @@ export async function kickSrsStream(
 }
 
 /** 查询 SRS 实时流状态 — GET /srs/streams/:key/status */
-export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
+async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
   return fetchApi<SrsStreamStatus>(`/srs/streams/${encodeURIComponent(key)}/status`)
 }
 
@@ -205,7 +205,7 @@ export async function checkSrsServerHealth(id: string): Promise<ApiResult<SrsSer
 // 门 300 台账 A 类:web `src/api/edu-api.ts` 与 RN `LearnReviewScreen` 端内直拼收口。
 // 取消/完成等写操作仅有 `submitReview` 一条(后端路由只注册 due/review/stats)。
 
-export interface SrsReviewItem {
+interface SrsReviewItem {
   id: string
   userId: string
   questionId: string
@@ -218,19 +218,19 @@ export interface SrsReviewItem {
   lastReviewAt: string | null
 }
 
-export interface SrsReviewList<T = SrsReviewItem> {
+interface SrsReviewList<T = SrsReviewItem> {
   list: T[]
   total: number
   page: number
   pageSize: number
 }
 
-export interface SrsReviewSubmitInput {
+interface SrsReviewSubmitInput {
   questionId: string
   quality: number
 }
 
-export interface SrsReviewResponse {
+interface SrsReviewResponse {
   success: boolean
   nextReviewDate: string
   interval: number
@@ -238,14 +238,14 @@ export interface SrsReviewResponse {
   repetition: number
 }
 
-export interface SrsReviewStats {
+interface SrsReviewStats {
   totalDue: number
   totalReviewed: number
   streak: number
   avgEaseFactor: number
 }
 
-export interface SrsReviewDueQuery {
+interface SrsReviewDueQuery {
   page?: number
   pageSize?: number
 }

@@ -57,7 +57,7 @@ function MetaRow({ label, value }: { label: string; value: React.ReactNode }) {
   )
 }
 
-export interface RunDetailProps {
+interface RunDetailProps {
   dispatch: SubagentDispatch
 }
 

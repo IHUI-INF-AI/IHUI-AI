@@ -23,9 +23,9 @@ import {
   type CanaryStage,
 } from '../canary-stages.js'
 
-export type ReleaseStage = CanaryStage
+type ReleaseStage = CanaryStage
 
-export interface GrayReleasePolicy {
+interface GrayReleasePolicy {
   contentId: string
   currentStage: ReleaseStage
   targetStage: ReleaseStage

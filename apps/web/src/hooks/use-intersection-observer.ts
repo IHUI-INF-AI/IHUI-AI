@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface UseIntersectionObserverReturn<T extends Element = Element> {
+interface UseIntersectionObserverReturn<T extends Element = Element> {
   ref: React.RefObject<T | null>
   isIntersecting: boolean
 }
@@ -30,7 +30,7 @@ export function useIntersectionObserver<T extends Element = Element>(
   return { ref, isIntersecting }
 }
 
-export interface UseLazyImageReturn {
+interface UseLazyImageReturn {
   ref: React.RefObject<HTMLImageElement | null>
   isLoaded: boolean
   src: string | null

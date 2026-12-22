@@ -14,7 +14,7 @@
 import { createHash } from 'node:crypto'
 
 /** 基数控制配置. */
-export interface CardinalityConfig {
+interface CardinalityConfig {
   /** 单 label 不同值上限, 默认 1000 */
   maxLabelValues: number
   /** 高基数 key 集合 (会被桶化) */

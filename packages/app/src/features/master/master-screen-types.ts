@@ -22,7 +22,7 @@ import type { MasterMemoryDistilled, MasterRequest } from './master-chat-types'
 import type { MasterPulseMeta } from './use-master-pulse'
 
 /** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
-export type MasterScreenPulse = MasterPulseCounts &
+type MasterScreenPulse = MasterPulseCounts &
   Partial<MasterPulseMeta> & {
     refresh?: () => void
   }
@@ -56,7 +56,7 @@ export interface MasterSessionSummary {
  * 的投影对齐,宿主只负责取数和删除,屏内不做二次改名。
  */
 /** 注册表项的近 7 天/累计战绩（/unified 原样带来的只读数字，端内不重算）。 */
-export interface MasterAgentStats {
+interface MasterAgentStats {
   runs7d: number
   runsTotal: number
   successRate: number

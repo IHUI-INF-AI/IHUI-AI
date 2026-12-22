@@ -22,7 +22,7 @@ const SQL_DURATION_SECONDS_BUCKETS = [0.001, 0.005, 0.01, 0.05, 0.1, 0.5, 1, 5, 
  * 顺序必须与记录侧的分支顺序同形(见 `cumulativeResponseTimeBuckets` 的 BAND_ORDER),
  * 否则桶会算错累计值。
  */
-export const RESPONSE_TIME_BUCKET_BOUNDS_MS = [10, 50, 100, 500, 1000, 5000] as const
+const RESPONSE_TIME_BUCKET_BOUNDS_MS = [10, 50, 100, 500, 1000, 5000] as const
 
 /** 记录侧的分档名(互斥计数,不是累计)。 */
 const RESPONSE_TIME_BAND_ORDER = [
@@ -63,7 +63,7 @@ export function isStreamingResponseContentType(
   return raw.toLowerCase().includes('text/event-stream')
 }
 
-export function cumulativeResponseTimeBuckets(
+function cumulativeResponseTimeBuckets(
   bands: Record<string, number>,
   count: number,
 ): Array<{ le: string; cumulative: number }> {
@@ -99,7 +99,7 @@ function ensureMapBounded<K, V>(map: Map<K, V>): void {
 }
 
 /** SQL 指标数据（直方图 + 计数器） */
-export interface SqlMetrics {
+interface SqlMetrics {
   durationBuckets: Map<string, number> // key: table|operation|le
   durationSum: Map<string, number> // key: table|operation
   durationCount: Map<string, number> // key: table|operation

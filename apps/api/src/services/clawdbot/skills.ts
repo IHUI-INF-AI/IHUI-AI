@@ -33,7 +33,7 @@ export interface SkillStep {
   outputKey?: string
 }
 
-export interface SkillExecutionResult {
+interface SkillExecutionResult {
   skillName: string
   success: boolean
   outputs: Record<string, unknown>

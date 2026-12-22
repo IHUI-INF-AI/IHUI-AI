@@ -12,7 +12,7 @@ import {
   type TicketState,
 } from './ticket-machine'
 
-export interface UseTicketMachineReturn {
+interface UseTicketMachineReturn {
   state: TicketState
   context: TicketContext
   can: (event: { type: TicketEvent['type'] }) => boolean

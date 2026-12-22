@@ -61,7 +61,7 @@ function buildModeStore(persistName: string) {
   )
 }
 
-export type ModeStore = ReturnType<typeof buildModeStore>
+type ModeStore = ReturnType<typeof buildModeStore>
 
 /** 根单例(原键 `ihui-mode`、原形态);Provider 外与非 React 全局面继续用它 ⇒ 零回归 */
 export const useModeStore = buildModeStore(MODE_STORAGE_KEY)
@@ -88,7 +88,7 @@ export function getModeStoreForPane(paneId: string): ModeStore {
  * 发送链等非 React 面的寻址:按 chatStore 反查 paneId 取窗格实例;
  * 根单例 chatStore(或未登记实例)⇒ null ⇒ 回落根单例(与 useOptionalPaneId 同判据)。
  */
-export function getModeStoreForChatStore(chatStore: ChatStore): ModeStore {
+function getModeStoreForChatStore(chatStore: ChatStore): ModeStore {
   const paneId = paneIdForChatStore(chatStore)
   return paneId === null ? useModeStore : getModeStoreForPane(paneId)
 }

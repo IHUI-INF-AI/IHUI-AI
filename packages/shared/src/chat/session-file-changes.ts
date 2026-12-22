@@ -9,7 +9,7 @@
 // 零平台依赖:web / 小程序 / RN 三端共用本文件。
 
 /** 最小消息形态(duck typing:各端 ChatMessage 的 toolCalls 都满足本形状) */
-export interface SessionChangeSourceMessage {
+interface SessionChangeSourceMessage {
   toolCalls?: ReadonlyArray<{
     toolName?: string
     status?: string

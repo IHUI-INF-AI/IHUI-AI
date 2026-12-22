@@ -351,7 +351,7 @@ export const BACKGROUND_STOP_REASONS = [
   'unknown',
 ] as const
 
-export type BackgroundStopReason = (typeof BACKGROUND_STOP_REASONS)[number]
+type BackgroundStopReason = (typeof BACKGROUND_STOP_REASONS)[number]
 
 /**
  * 第五个域(G-815977,2026-10-08):ai-service **回合终态**(done 帧 `stop_reason`)
@@ -468,7 +468,7 @@ const BACKGROUND_TERMINATION_ROW_BY_KEY: ReadonlyMap<string, BackgroundTerminati
   new Map(BACKGROUND_TERMINATION_VOCAB.map((row) => [row.stopReason as string, row]))
 
 /** 发起方未记录时的兜底行 —— 中性档,**绝不**默认成 `user`。 */
-export const BACKGROUND_TERMINATION_UNKNOWN_ROW: BackgroundTerminationVocabRow =
+const BACKGROUND_TERMINATION_UNKNOWN_ROW: BackgroundTerminationVocabRow =
   BACKGROUND_TERMINATION_ROW_BY_KEY.get('unknown')!
 
 /**
@@ -661,10 +661,10 @@ export function terminationOf(raw: string | null | undefined): AgentTaskTerminat
  */
 export const UNRECOGNIZED_STATUS = 'unrecognized' as const
 
-export type UnrecognizedStatus = typeof UNRECOGNIZED_STATUS
+type UnrecognizedStatus = typeof UNRECOGNIZED_STATUS
 
 /** 六档 ∪ 未识别档:只有"取呈现档位"这一维需要同时容纳两者 */
-export type KanbanStatusBucket = AgentTaskStatus | UnrecognizedStatus
+type KanbanStatusBucket = AgentTaskStatus | UnrecognizedStatus
 
 /** 未识别档的徽章文案键(与 TERMINATION_LABEL_KEYS 同一条规矩:键只在 types 有一份) */
 export const UNRECOGNIZED_STATUS_LABEL_KEY = 'agents.kanban.unrecognizedStatus'
@@ -683,7 +683,7 @@ export function isAgentTaskStatus(raw: string): raw is AgentTaskStatus {
   return (AGENT_TASK_STATUSES as readonly string[]).includes(raw)
 }
 
-export interface NormalizedKanbanStatus {
+interface NormalizedKanbanStatus {
   /** 六档之一;不在六档内时恒为 UNRECOGNIZED_STATUS(绝不返回某个已知档顶替) */
   bucket: KanbanStatusBucket
   /** true = 原始值在六档之外(含空值与非字符串) */

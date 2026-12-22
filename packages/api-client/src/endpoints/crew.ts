@@ -112,14 +112,14 @@ export async function listCrewAgents(): Promise<CrewAgentRole[]> {
 }
 
 /** 可用模型(代理 ai-service /api/llm/models) */
-export interface CrewModelItem {
+interface CrewModelItem {
   id: string
   name: string
   provider?: string
   context_length?: number
 }
 
-export interface CrewModelsResponse {
+interface CrewModelsResponse {
   models: CrewModelItem[]
   default: string
   stubMode: boolean

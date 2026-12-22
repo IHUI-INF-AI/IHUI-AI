@@ -16,12 +16,12 @@ import { useOptionalPaneId, usePaneChatStore } from '@/stores/chat-pane-context'
 import { toast } from '@/components/common'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-export interface MessageListContextMenuOptions {
+interface MessageListContextMenuOptions {
   t: (key: string) => string
   onRequestSearch: () => void
 }
 
-export interface MessageListContextMenuResult {
+interface MessageListContextMenuResult {
   contextMenu: ReturnType<typeof useContextMenu<ChatMessage>>
   handleContextMenuAction: (action: ContextMenuAction) => void
 }

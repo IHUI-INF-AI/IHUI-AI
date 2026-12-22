@@ -6,7 +6,7 @@
 // 按用户裁决"重复段,建议后续由 RN 决定是否补",本批不迁、不新造 RN 功能)。
 import { View, Text } from '@tarojs/components'
 
-export interface DevGuideCardProps {
+interface DevGuideCardProps {
   title: string
   description: string
   ctaLabel: string

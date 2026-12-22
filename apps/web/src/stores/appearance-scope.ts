@@ -40,7 +40,7 @@ export interface MessageStyleOverride {
   codeFontSize?: number
 }
 
-export interface WorkspaceAppearanceOverride {
+interface WorkspaceAppearanceOverride {
   enabled: boolean
   config: AppearanceConfig
 }
@@ -53,9 +53,9 @@ export interface AppearanceScopeSnapshot {
   lastSyncedAt: number
 }
 
-export type AppearanceSyncState = 'idle' | 'syncing' | 'synced' | 'error'
+type AppearanceSyncState = 'idle' | 'syncing' | 'synced' | 'error'
 
-export const MESSAGE_OVERRIDE_LIMIT = 1000
+const MESSAGE_OVERRIDE_LIMIT = 1000
 export const MESSAGE_FONT_SCALE_MIN = 0.7
 export const MESSAGE_FONT_SCALE_MAX = 1.6
 export const MESSAGE_CODE_FONT_SIZE_MIN = 11

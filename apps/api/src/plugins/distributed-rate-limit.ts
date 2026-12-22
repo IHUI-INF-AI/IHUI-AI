@@ -46,9 +46,9 @@ redis.call('PEXPIRE', key, window_ms)
 return {1, count + 1, window_ms}
 `
 
-export type RateLimitScope = 'ip' | 'user' | 'tenant' | 'api_key' | 'global'
+type RateLimitScope = 'ip' | 'user' | 'tenant' | 'api_key' | 'global'
 
-export interface RateLimitRule {
+interface RateLimitRule {
   name: string
   limit: number
   windowSec: number

@@ -9,7 +9,7 @@ import { ArtifactCanvas, type Artifact } from '@/components/chat/artifact-canvas
 import { ToolCallCard, deriveDiffInfo } from '@/components/ai/tool-call-card'
 
 /** O76b-3:工具调用列表 —— 从 MessageItem 抽出,行为与布局逐字保持 */
-export interface MessageToolCallsProps {
+interface MessageToolCallsProps {
   /** 已按窗口与折叠双重过滤后的可见工具调用(顺序即渲染顺序) */
   visibleToolCalls: readonly ToolCall[]
   /** 所属消息 id,透传给 diff 回调与 ArtifactCanvas */

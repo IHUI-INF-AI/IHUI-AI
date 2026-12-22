@@ -21,7 +21,7 @@ import { copyTextToClipboard } from '@/lib/clipboard'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 import { TapTarget, Button } from '@ihui/ui-react'
 
-export interface DispatchPlanParticipant {
+interface DispatchPlanParticipant {
   id: string
   name: string
   displayName: string
@@ -29,7 +29,7 @@ export interface DispatchPlanParticipant {
   tools: string[]
 }
 
-export interface DispatchPlanStep {
+interface DispatchPlanStep {
   index: number
   name: string
   displayName: string

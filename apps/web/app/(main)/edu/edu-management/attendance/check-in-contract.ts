@@ -21,7 +21,7 @@ import { createDateFormatter } from '@/lib/date-format' // © 2026 IHUI AI (智�
 /** 考勤日期列口径(与后端 attendanceDateSchema 的正则逐字一致)。 */
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 /** 时间输入给的时刻形态 HH:mm(24 小时制;25:00 这种墙上钟面不存在的时刻一律拒收)。 */
-export const MOMENT_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
+const MOMENT_RE = /^([01]\d|2[0-3]):([0-5]\d)$/
 
 /** 上海 = UTC+8 且无夏令时 ⇒ 固定偏移可直书;业务日算法只此一处(bizDay)。 */
 const SHANGHAI_OFFSET = '+08:00'

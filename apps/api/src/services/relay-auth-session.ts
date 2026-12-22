@@ -31,7 +31,7 @@ export const DEFAULT_SESSION_TTL_MS = 15 * 60_000
 /** 轮询间隔下限（秒）：低于这个值就是在打上游 */
 export const MIN_POLL_INTERVAL_S = 3
 /** 轮询间隔上限（秒）：再大就等不到人了，由人重新发起更诚实 */
-export const MAX_POLL_INTERVAL_S = 300
+const MAX_POLL_INTERVAL_S = 300
 /** slow_down 增量（RFC 8628 §3.5 原文 "increase the interval by 5 seconds"） */
 export const SLOW_DOWN_STEP_S = 5
 /** 单次上游请求最长寿命（挂住的请求不能占着路由） */
@@ -176,7 +176,7 @@ export function credentialFingerprint(secret: string): string {
   return createHash('sha256').update(secret, 'utf8').digest('hex').slice(0, 16)
 }
 
-export type DecodedHandle =
+type DecodedHandle =
   | { form: 'device'; deviceCode: string }
   | { form: 'token'; accessToken: string; refreshToken: string | null }
   | { form: 'none' }
@@ -290,7 +290,7 @@ export function buildQrPayload(
 }
 
 /** 授权形态档位（IO 层与路由共用这一份，别处不得自造字符串） */
-export const SESSION_KINDS_FOR_UI = [
+const SESSION_KINDS_FOR_UI = [
   'device_flow',
   'pat',
   'redirect_pkce',

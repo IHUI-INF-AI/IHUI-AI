@@ -17,7 +17,7 @@ import { AppQrPanel } from './qr/AppQrPanel'
 
 type QrPlatform = 'wechat' | 'enterpriseWechat' | 'dingtalk' | 'feishu' | 'app'
 
-export interface QrCodeLoginProps {
+interface QrCodeLoginProps {
   /** 当前选中的扫码平台(由共享 QrTab 注入) */
   platform: ThirdPartyPlatform
   /** 父组件传入,变化时重新生成二维码 */

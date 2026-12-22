@@ -31,7 +31,7 @@ export type OnNavigate = (target: string, params?: NavParams, options?: HostNavi
 
 export type ToastKind = 'success' | 'error' | 'info'
 
-export interface ToastOptions {
+interface ToastOptions {
   kind?: ToastKind
   duration?: number
 }
@@ -87,7 +87,7 @@ export interface MediaAsset {
   height?: number
 }
 
-export interface PickImageOptions {
+interface PickImageOptions {
   count?: number
   source?: 'album' | 'camera'
 }
@@ -113,7 +113,7 @@ export interface ActionSheetItem {
   destructive?: boolean
 }
 
-export interface ActionSheetOptions {
+interface ActionSheetOptions {
   title?: string
   items: readonly ActionSheetItem[]
 }

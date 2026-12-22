@@ -32,7 +32,7 @@
  */
 
 /** 排水结论五档,互相可分辨(判读禁令:不得把"没等到"折进"等到了")。 */
-export type HeadlessDrainConclusion =
+type HeadlessDrainConclusion =
   /** 非无头模式 —— 逐字不走等待,交互面行为一字不变(反向 guard)。 */
   | 'interactive-skipped'
   /** 窄触发未命中:入口时刻就没有在飞工作,零轮零等待。 */
@@ -51,7 +51,7 @@ export interface HeadlessDrainWindowResult {
   readonly gone: readonly string[];
 }
 
-export interface HeadlessDrainDeps {
+interface HeadlessDrainDeps {
   /** 无头开关(`--json` 或非 TTY stdout)。false ⇒ 立即 interactive-skipped,不调任何谓词。 */
   readonly isHeadless: boolean;
   /** 宽谓词:此刻还有没有在飞工作(后台任务/通知回合)。每轮结束后重评,覆盖"在飞派生在飞"。 */
@@ -71,7 +71,7 @@ export interface HeadlessDrainDeps {
   readonly sleep?: (ms: number) => Promise<void>;
 }
 
-export interface HeadlessDrainReport {
+interface HeadlessDrainReport {
   readonly conclusion: HeadlessDrainConclusion;
   /** 实际执行的 settleWindow 轮数。 */
   readonly rounds: number;
@@ -90,7 +90,7 @@ export const HEADLESS_DRAIN_MIN_TOTAL_MS = 1_000;
 /** 硬上限 30 分钟:钳制调用方传入的超大值,保持"必有界"。 */
 export const HEADLESS_DRAIN_MAX_TOTAL_MS = 30 * 60_000;
 /** 单轮窗口:5 秒(abort 响应粒度 = 该值;同时是每轮重评谓词的节拍)。 */
-export const HEADLESS_DRAIN_ROUND_MS = 5_000;
+const HEADLESS_DRAIN_ROUND_MS = 5_000;
 
 /** 预算钳制(唯一实现,调用点不得各钳各的)。 */
 export function clampDrainBudgetMs(totalMs: number | undefined): number {

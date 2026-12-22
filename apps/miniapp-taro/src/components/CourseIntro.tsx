@@ -6,14 +6,14 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface CourseIntroData {
+interface CourseIntroData {
   description?: string
   objectives?: string[]
   suitableFor?: string[]
   highlights?: string[]
 }
 
-export interface CourseIntroProps {
+interface CourseIntroProps {
   data?: CourseIntroData
 }
 

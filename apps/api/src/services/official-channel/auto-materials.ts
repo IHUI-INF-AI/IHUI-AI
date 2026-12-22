@@ -29,7 +29,7 @@ export function shouldAutoGenerateStopMaterial(
   return stopMaterialLimit(jobType) > 0 && existingMaterialCount === 0
 }
 
-export interface StopApplicationMaterialInput {
+interface StopApplicationMaterialInput {
   jobType: string
   jobLabel: string
   periodMonth: string
@@ -43,7 +43,7 @@ export interface StopApplicationMaterialInput {
   generatedAt?: Date
 }
 
-export interface GeneratedStopMaterial {
+interface GeneratedStopMaterial {
   filename: string
   mimeType: 'application/pdf'
   buffer: Buffer

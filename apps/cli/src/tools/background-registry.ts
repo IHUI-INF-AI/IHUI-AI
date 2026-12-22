@@ -241,7 +241,7 @@ export function getRemovalGuardStats(): {
 }
 
 /** G-654② `removeTask`/`removeLoop` 的结果:三种拒绝档位互不相通,绝不塌成"没删就是不存在"。 */
-export type GuardedRemovalOutcome =
+type GuardedRemovalOutcome =
   | { removed: true; id: string }
   | { removed: false; reason: 'missing-identity' | 'identity-mismatch' | 'not-found'; id: string };
 
@@ -896,7 +896,7 @@ type BackgroundTaskRearmRejection = 'not-terminal' | 'id-mismatch' | 'generation
  * 与 `GuardedRemovalOutcome` 同一条纪律:不许把"没重臂"塌成"重臂了但看不出来"。
  * 拒绝档一律原样交回**上一世条目**,调用方据此断言"整块没动"。
  */
-export type RearmBackgroundTaskOutcome =
+type RearmBackgroundTaskOutcome =
   | { rearmed: true; task: BackgroundTask }
   | { rearmed: false; reason: BackgroundTaskRearmRejection; task: BackgroundTask };
 
@@ -1112,7 +1112,7 @@ export const TASK_NOTIFICATION_MAX_CHARS = 120_000;
 
 const TASK_NOTIFICATION_TRUNCATED_MARK = '[truncated]';
 
-export interface SettledTaskNotificationInput {
+interface SettledTaskNotificationInput {
   /** 状态事实行(等价上游 `<task-id>/<status>/<summary>` 块):通知的头,永在。 */
   status: string;
   /** 结果正文(我方 = stdout):任务的收场,**保住**(上游 result 同格)。 */
@@ -1305,12 +1305,12 @@ function hasObservableOutcome(t: BackgroundTask): boolean {
  * **signal / 退出码 / 时序一律不是入参** —— 谁停的是另一条轴,按 signal 形状反推
  * 就是把"用户手停"和"外部 OOM 杀"折成一档(本文件 :647 那条纪律的同一条)。
  */
-export interface TerminalNoticeVocabFacts {
+interface TerminalNoticeVocabFacts {
   timedOut?: boolean | null;
   stopInitiator?: 'user' | 'model' | null;
 }
 
-export interface TerminalNoticeVocab {
+interface TerminalNoticeVocab {
   /** 表里那一行(注册表/播报/事件帧四列都在它身上)。 */
   row: BackgroundTerminationVocabRow;
   /** 发起方轴是否真的落到了表里某一行;`false` = 未记录,已落 `unknown` 中性档。 */
@@ -1443,7 +1443,7 @@ function setTerminalNoticeSink(sink: TerminalNoticeSink | null): void {
  */
 export type WaitForTaskState = 'settled' | 'still-running' | 'timed-out-unknown' | 'gone';
 
-export interface WaitForTaskResult {
+interface WaitForTaskResult {
   state: WaitForTaskState;
   /** 与 state 同时刻取得的快照;`gone` 时为 null(没有任何东西可快照)。 */
   snapshot: BackgroundTaskSnapshot | null;
@@ -1785,7 +1785,7 @@ export function clearAllTasks(): void {
 
 // ==================== /loop 周期任务(内存版) ====================
 
-export interface LoopTask {
+interface LoopTask {
   id: string;
   /** G-654② 世代身份(与 `BackgroundTask.identity` 同一判据:删除凭身份,不凭 key 相等)。 */
   identity: string;
@@ -1808,7 +1808,7 @@ function parseInterval(input: string): number | null {
   return n * multipliers[unit]!;
 }
 
-export interface StartLoopOptions {
+interface StartLoopOptions {
   command: string;
   interval: string;
   spawn: (command: string) => string; // 注入 registerTask 的方式

@@ -23,10 +23,10 @@ import { AppError } from '../errors/AppError.js'
  */
 
 export type TodoSeverity = 'blocker' | 'warn' | 'info'
-export type TodoStatus = 'open' | 'resolved' | 'ignored'
+type TodoStatus = 'open' | 'resolved' | 'ignored'
 
 /** 上报一条待办(幂等) */
-export interface TodoUpsertInput {
+interface TodoUpsertInput {
   dedupeKey: string
   sourceType: string
   sourceRef?: string | null

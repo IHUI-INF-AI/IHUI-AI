@@ -24,9 +24,9 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { publicUploadsDir } from './upload-paths.js'
 
-export type MediaKind = 'image' | 'video'
+type MediaKind = 'image' | 'video'
 
-export interface PersistedMedia {
+interface PersistedMedia {
   /** 站内永久 URL(如 /uploads/ai-videos/abc123.mp4),上游临时地址过期也不受影响 */
   url: string
   bytes: number

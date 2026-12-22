@@ -35,7 +35,7 @@ const TRANSCRIPT_MAX_CHARS_PER_MESSAGE = 1_200
 /** 兜底模型(与 conversation-title.ts 同源,禁止写死 provider) */
 const FALLBACK_MODEL = resolveDefaultChatModel()
 
-export interface FollowUpSuggestionMessage {
+interface FollowUpSuggestionMessage {
   role: 'user' | 'assistant'
   content: string
 }

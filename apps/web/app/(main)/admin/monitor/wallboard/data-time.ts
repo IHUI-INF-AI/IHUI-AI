@@ -17,7 +17,7 @@ export const DATA_TZ = 'Asia/Shanghai'
 
 const TZ_PARTS = createDateFormatter('en-GB', 'yearMonthDayTimeSeconds24', { timeZone: DATA_TZ })
 
-export interface DataTimeParts {
+interface DataTimeParts {
   /** 'YYYY-MM-DD'(数据侧日期,用于跨天判定) */
   dateKey: string
   /** 'HH:mm:ss'(数据侧时刻) */

@@ -31,7 +31,7 @@ let cacheBytes = 0
 let running = 0
 const waiters: Array<() => void> = []
 
-export type OfficeConversionErrorCode =
+type OfficeConversionErrorCode =
   'unsupported' | 'too-large' | 'unavailable' | 'timeout' | 'failed'
 
 export class OfficeConversionError extends Error {

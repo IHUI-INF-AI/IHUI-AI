@@ -149,7 +149,7 @@ export async function getFans(query: PageQuery = {}): Promise<ApiResult<PageData
  * ⊕ `ensureUserPoints(userId)` 的积分行 `points`。
  * web 只读前四格、RN 用共享 `PointsLevelInfo`、小程序读 `current.name`/`experience`/`points.points`。
  */
-export interface LevelTier {
+interface LevelTier {
   level: number
   name: string
   minExperience: number

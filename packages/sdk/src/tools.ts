@@ -45,7 +45,7 @@ import type {
 } from '@ihui/types'
 
 /** 资源详情(GET /v1/resources/:uri)。 */
-export interface V1ResourceDetail {
+interface V1ResourceDetail {
   uri: string
   name: string
   description?: string
@@ -54,18 +54,18 @@ export interface V1ResourceDetail {
 }
 
 /** 调用 slash 命令请求(POST /v1/slash-commands)。 */
-export interface V1InvokeSlashCommandRequest {
+interface V1InvokeSlashCommandRequest {
   command: string
   args?: Record<string, string>
 }
 
 /** 调用 slash 命令响应。 */
-export interface V1InvokeSlashCommandResponse {
+interface V1InvokeSlashCommandResponse {
   output: string
 }
 
 /** 人格详情(GET /v1/personas/:name)。 */
-export interface V1PersonaDetail {
+interface V1PersonaDetail {
   name: string
   description: string
   systemPrompt: string
@@ -73,7 +73,7 @@ export interface V1PersonaDetail {
 }
 
 /** 网页搜索响应(POST /v1/tools/search-web)。 */
-export interface V1SearchWebResponse {
+interface V1SearchWebResponse {
   results: Array<{
     title: string
     url: string
@@ -82,14 +82,14 @@ export interface V1SearchWebResponse {
 }
 
 /** 代码分析请求(POST /v1/tools/analyze-code)。 */
-export interface V1AnalyzeCodeRequest {
+interface V1AnalyzeCodeRequest {
   code: string
   language?: string
   analysis?: 'complexity' | 'security' | 'style' | 'all'
 }
 
 /** 代码分析响应。 */
-export interface V1AnalyzeCodeResponse {
+interface V1AnalyzeCodeResponse {
   issues: Array<{
     line: number
     column: number
@@ -104,7 +104,7 @@ export interface V1AnalyzeCodeResponse {
 }
 
 /** 代码库搜索响应(POST /v1/tools/search-codebase)。 */
-export interface V1SearchCodebaseResponse {
+interface V1SearchCodebaseResponse {
   results: Array<{
     file: string
     line: number

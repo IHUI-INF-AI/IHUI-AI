@@ -32,7 +32,7 @@ import type { PluginInstallState } from '@ihui/types'
  *  - POST /api/plugins/:id/click → 埋点(游客可触发)
  */
 
-export interface UsePluginsReturn {
+interface UsePluginsReturn {
   states: Record<string, PluginInstallState>
   isAuthenticated: boolean
   isLoading: boolean

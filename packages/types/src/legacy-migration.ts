@@ -80,7 +80,7 @@ export interface SummaryStat {
 export type BehaviorTargetType =
   'article' | 'lesson' | 'answer' | 'question' | 'comment' | 'live' | 'channel' | 'circle' | string
 
-export interface LikeRecord {
+interface LikeRecord {
   id: number
   user_id: string
   user_name?: string
@@ -406,7 +406,7 @@ export interface PackageListResponse {
 // 12. SDK 模块
 // ═══════════════════════════════════════════════════════════
 
-export type SdkLanguage =
+type SdkLanguage =
   | 'typescript'
   | 'javascript'
   | 'python'
@@ -506,7 +506,7 @@ export interface UnifiedGenerationRequest {
   stream?: boolean
 }
 
-export interface UnifiedGenerationResponse {
+interface UnifiedGenerationResponse {
   id: string
   type: string
   content: string
@@ -655,7 +655,7 @@ export interface ToolCategory {
 // 20. Workflows 模块
 // ═══════════════════════════════════════════════════════════
 
-export interface WorkflowNode {
+interface WorkflowNode {
   id: string
   type: 'agent' | 'condition' | 'loop' | 'parallel' | 'action' | 'input' | 'output'
   name: string
@@ -663,7 +663,7 @@ export interface WorkflowNode {
   position: { x: number; y: number }
 }
 
-export interface WorkflowEdge {
+interface WorkflowEdge {
   id: string
   source: string
   target: string
@@ -671,14 +671,14 @@ export interface WorkflowEdge {
   label?: string
 }
 
-export interface WorkflowVariable {
+interface WorkflowVariable {
   name: string
   type: 'string' | 'number' | 'boolean' | 'object' | 'array'
   defaultValue?: unknown
   description?: string
 }
 
-export interface WorkflowTrigger {
+interface WorkflowTrigger {
   type: 'api' | 'webhook' | 'schedule' | 'event'
   config: Record<string, unknown>
 }
@@ -805,7 +805,7 @@ export interface UserSysLinkListParams {
 // 24. User SK 模块
 // ═══════════════════════════════════════════════════════════
 
-export interface UserSkItem {
+interface UserSkItem {
   id: string
   userId: string
   skType: string

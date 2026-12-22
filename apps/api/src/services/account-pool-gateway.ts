@@ -24,7 +24,7 @@ import { error } from '../utils/response.js'
 
 export const ACCOUNT_POOL_ONLY_HEADER = 'x-ihui-account-pool-only'
 /** 与 apps/ai-service/app/core/account_pool_route.py 的 NO_AI_FALLBACK_HEADER 逐字相同。 */
-export const NO_AI_FALLBACK_HEADER = 'x-ihui-no-ai-fallback'
+const NO_AI_FALLBACK_HEADER = 'x-ihui-no-ai-fallback'
 /** 与 internal_ticket.ACCOUNT_POOL_CHAT_SCOPE / INTERNAL_TICKET_SCOPES 同笔。 */
 export const ACCOUNT_POOL_CHAT_SCOPE = 'account-pool-chat' as const
 /** 与 app/core/internal_ticket.py 的 INTERNAL_SERVICE_PRINCIPAL_AI 逐字相同。 */

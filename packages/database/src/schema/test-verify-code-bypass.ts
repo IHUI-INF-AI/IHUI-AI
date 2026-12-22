@@ -13,7 +13,7 @@
  */
 import { pgTable, varchar, boolean, text, timestamp, index } from 'drizzle-orm/pg-core'
 
-export const testVerifyCodeBypass = pgTable(
+const testVerifyCodeBypass = pgTable(
   'test_verify_code_bypass',
   {
     identifier: varchar('identifier', { length: 255 }).primaryKey().notNull(),

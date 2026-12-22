@@ -42,7 +42,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 /** 表单初值 / 提交值 —— 字段与 Web 侧 ProviderFormState 一一对应 */
-export interface LlmProviderFormValues {
+interface LlmProviderFormValues {
   providerCode: string
   name: string
   apiKey: string
@@ -54,7 +54,7 @@ export interface LlmProviderFormValues {
   enabled: boolean
 }
 
-export interface LlmPlatformTemplateView {
+interface LlmPlatformTemplateView {
   code: string
   name: string
   baseUrl: string
@@ -63,12 +63,12 @@ export interface LlmPlatformTemplateView {
   docsUrl?: string
 }
 
-export interface LlmProviderGroupOption {
+interface LlmProviderGroupOption {
   group: string
   groupLabel: string
 }
 
-export interface LlmProviderFormSheetProps {
+interface LlmProviderFormSheetProps {
   visible: boolean
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: AppThemeMode

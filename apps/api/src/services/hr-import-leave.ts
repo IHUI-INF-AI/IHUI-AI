@@ -36,7 +36,7 @@ import { normalizeDateCell } from './hr-import.js'
  */
 
 /** 请假导入的标准化字段 */
-export interface HrLeaveImportFields {
+interface HrLeaveImportFields {
   employeeNo?: string | null
   employeeName?: string | null
   /** 假别原文(年假/事假/病假...) */
@@ -54,7 +54,7 @@ export interface HrLeaveImportFields {
 }
 
 /** 加班导入的标准化字段 */
-export interface HrOvertimeImportFields {
+interface HrOvertimeImportFields {
   employeeNo?: string | null
   employeeName?: string | null
   /** YYYY-MM-DD */
@@ -68,7 +68,7 @@ export interface HrOvertimeImportFields {
 }
 
 /** 外出导入的标准化字段 */
-export interface HrOutgoingImportFields {
+interface HrOutgoingImportFields {
   employeeNo?: string | null
   employeeName?: string | null
   /** YYYY-MM-DD */
@@ -253,7 +253,7 @@ function findHeader<T extends object>(
 }
 
 /** 请假解析结果 */
-export interface ParsedLeaveRow {
+interface ParsedLeaveRow {
   rowNumber: number
   raw: Record<string, string>
   fields: HrLeaveImportFields
@@ -317,7 +317,7 @@ export function parseLeaveMatrix(matrix: string[][]): {
 }
 
 /** 加班解析结果 */
-export interface ParsedOvertimeRow {
+interface ParsedOvertimeRow {
   rowNumber: number
   raw: Record<string, string>
   fields: HrOvertimeImportFields
@@ -366,7 +366,7 @@ export function parseOvertimeMatrix(matrix: string[][]): {
 }
 
 /** 外出解析结果 */
-export interface ParsedOutgoingRow {
+interface ParsedOutgoingRow {
   rowNumber: number
   raw: Record<string, string>
   fields: HrOutgoingImportFields

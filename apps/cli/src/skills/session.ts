@@ -60,7 +60,7 @@ export function resetLoadedSkills(): void {
 }
 
 /** 前置依赖探测出口(测试可注入假文件系统,不碰真实 PATH)。 */
-export interface PrerequisiteProbe {
+interface PrerequisiteProbe {
   exists(p: string): boolean;
 }
 
@@ -74,7 +74,7 @@ const defaultProbe: PrerequisiteProbe = {
   },
 };
 
-export interface MissingPrerequisites {
+interface MissingPrerequisites {
   /** 缺失的命令名(按声明顺序)。 */
   commands: string[];
   /** 缺失/为空的环境变量名(按声明顺序)。 */

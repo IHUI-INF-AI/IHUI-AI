@@ -32,9 +32,9 @@ import { useMasterOverlayTrap } from './use-master-overlay-trap'
 /** 弹层在浮层层栈里的身份；与 MasterCockpit 里其余弹层互斥，Esc 只退栈顶这一层。 */
 const PROJECT_OVERLAY_ID = 'master-cockpit-project'
 
-export const MASTER_PROJECT_PATH_KEY = 'master.project-path'
+const MASTER_PROJECT_PATH_KEY = 'master.project-path'
 
-export interface MasterProjectItem {
+interface MasterProjectItem {
   path: string
   name: string
   git?: { branch?: string; head?: string }
@@ -42,13 +42,13 @@ export interface MasterProjectItem {
   plan?: { openCount?: number; closedCount?: number }
 }
 
-export interface MasterProjectCatalog {
+interface MasterProjectCatalog {
   items?: MasterProjectItem[]
   roots?: string[]
   truncated?: boolean
 }
 
-export interface MasterProjectBrief {
+interface MasterProjectBrief {
   project: string
   name: string
   git?: { branch?: string; head?: string }
@@ -87,7 +87,7 @@ function sourceName(path: string): string {
   return parts[parts.length - 1] || path
 }
 
-export interface MasterProjectDialogProps {
+interface MasterProjectDialogProps {
   open: boolean
   onClose: () => void
   guest?: boolean

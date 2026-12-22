@@ -18,7 +18,7 @@ import type { CitationEntry } from '@ihui/types'
 import { estimateTokens } from '@ihui/shared/utils/token-estimate'
 import { createMessage, findMessageById, updateMessage } from '../db/chat-queries.js'
 
-export interface PoolAssistantToolCall {
+interface PoolAssistantToolCall {
   id: string
   name: string
   args: string
@@ -26,7 +26,7 @@ export interface PoolAssistantToolCall {
   isError?: boolean
 }
 
-export interface PersistPoolAssistantInput {
+interface PersistPoolAssistantInput {
   conversationId: string
   userId: string
   /** 端侧占位消息 UUID(streamChat metadata.messageId) */
@@ -52,7 +52,7 @@ export interface PersistPoolAssistantInput {
 }
 
 /** metadata.usageDetail 的号池落库形状(与平台腿 SSE usage 帧同源、扁平)。 */
-export interface PoolUsageDetail {
+interface PoolUsageDetail {
   totalTokens: number
   promptTokens: number
   completionTokens: number
@@ -73,7 +73,7 @@ export interface PoolUsageDetail {
   costSource?: 'ai_pricing'
 }
 
-export interface PoolUsageDetailInput {
+interface PoolUsageDetailInput {
   promptTokens: number
   completionTokens: number
   totalTokens: number

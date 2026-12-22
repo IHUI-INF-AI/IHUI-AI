@@ -20,7 +20,7 @@ import { DRAWER_COMPANY_ROUTE, DRAWER_FREEBIE_URL, DRAWER_MENU_ROUTES } from '@/
  * 本文件只负责执行与失败兜底。
  */
 
-export type DrawerNavTt = (
+type DrawerNavTt = (
   key: string,
   fallback: string,
   params?: Record<string, string | number>,

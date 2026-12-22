@@ -131,7 +131,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
  * qoder 同一型(2026-10-28):deviceToken/refresh 轮换 refresh_token,回灌腿 =
  * worker 的 qoder-session-sync;退回开关 RELAY_QODER_CLIENT_FIRST_REFRESH。
  */
-export type RelayRenewalPolicy = 'server' | 'client-first'
+type RelayRenewalPolicy = 'server' | 'client-first'
 
 /**
  * 客户端在续期的平台及其退回 server 的开关名(单一真相源)。
@@ -287,7 +287,7 @@ export function keepaliveForeverIdleHours(env: NodeJS.ProcessEnv = process.env):
  * scheduler 本体不 spawn 进程探测 —— 副作用留在调用方(worker / --once 承载腿 / --explain),
  * 判据留在这里唯一一份(§0.6)。
  */
-export type KeepAliveForeverVerdict = {
+type KeepAliveForeverVerdict = {
   defer: boolean
   reason: 'client-running-or-unjudged' | 'heartbeat-fresh' | 'client-stopped-and-heartbeat-stale'
 }
@@ -581,7 +581,7 @@ export function revivableCandidatesOf<
  * 反推为人工 —— 自动摘除必然累计到 REFRESH_FAILURE_LIMIT。
  */
 export const UNSCHEDULABLE_SOURCE_KEY = 'unschedulableSource'
-export type UnschedulableSource = 'manual' | 'auto'
+type UnschedulableSource = 'manual' | 'auto'
 
 /** 读来源标记:只认两个合法字面量;缺失/坏形态 ⇒ null(不宽松转换)。 */
 export function unschedulableSourceOf(row: {
@@ -733,7 +733,7 @@ export async function reviveKeepAliveForeverAccounts(
  * 只要 JWT exp 还在未来且超过这段宽限,这枚号现在仍能正常服务 —— 此时把
  * tokenExpiresAt 收敛成失败时刻并 down/temp 摘除,就是把活号误杀。
  */
-export const ACCESS_TOKEN_ALIVE_GRACE_MS = 10 * 60 * 1000
+const ACCESS_TOKEN_ALIVE_GRACE_MS = 10 * 60 * 1000
 
 /**
  * 从访问票自身读真实到期时刻(JWT exp)。
@@ -742,7 +742,7 @@ export const ACCESS_TOKEN_ALIVE_GRACE_MS = 10 * 60 * 1000
  * 而 JWT exp 是票面自带的事实;有 JWT 时以票面为准。非 JWT / 解析失败 ⇒ null,
  * 由调用方回落到 token_expires_at,绝不猜一个假未来。
  */
-export function accessTokenExpiryOf(token: string | null | undefined): Date | null {
+function accessTokenExpiryOf(token: string | null | undefined): Date | null {
   if (typeof token !== 'string') return null
   const parts = token.split('.')
   if (parts.length !== 3) return null
@@ -773,7 +773,7 @@ export function accessTokenExpiryOf(token: string | null | undefined): Date | nu
  *
  * 只吃自动摘除(autoUnschedulableCondition),人工止血的号一颗字节都不动。
  */
-export async function restoreAccessTokenAliveAccounts(
+async function restoreAccessTokenAliveAccounts(
   now: Date = new Date(),
 ): Promise<Array<{ id: string; uid: string; providerCode: string; aliveUntil: string }>> {
   const rows = await dbRead
@@ -1192,7 +1192,7 @@ export function downRecoveryWhere() {
 }
 
 /** 本轮巡检出口选取台账:proxied=走代理(账号级或池),direct=直连(无可用代理) */
-export interface EgressProxyTally {
+interface EgressProxyTally {
   proxied: number
   direct: number
 }
@@ -1248,7 +1248,7 @@ export async function readAccountForRefresh(accountId: string): Promise<AiRelayA
 }
 
 /** 判断「拿锁前的快照是否已被别的写者换掉」的纯函数(判据单源,测试直接 import)。 */
-export function refreshSnapshotSuperseded(
+function refreshSnapshotSuperseded(
   snapshot: Pick<AiRelayAccountPool, 'credVersion' | 'tokenEnc' | 'refreshTokenEnc'>,
   current: Pick<AiRelayAccountPool, 'credVersion' | 'tokenEnc' | 'refreshTokenEnc'>,
 ): boolean {
@@ -1711,7 +1711,7 @@ async function refreshOneLocked(
  * spawn 进程(判据留在本层、副作用留在调用方);不传/取不到 ⇒ null ⇒ 永久保活号按
  * 「在跑」让位 —— 失效方向是「多让」,不是「多刷」。
  */
-export type ClientRunningProbe = (
+type ClientRunningProbe = (
   providerCode: string,
 ) => boolean | null | undefined | Promise<boolean | null | undefined>
 
@@ -1723,7 +1723,7 @@ export type ClientRunningProbe = (
  * 写法与正常路径同一套 CAS:只在 snapshotCredVersion 仍相等时写;否则说明已被别的
  * 路径换过,本笔作废但照样销账,绝不让过期结果回灌。
  */
-export async function recoverPendingRotations(): Promise<number> {
+async function recoverPendingRotations(): Promise<number> {
   let recovered = 0
   for (const { key, result } of pendingRotationEntries()) {
     try {
@@ -2240,7 +2240,7 @@ async function runSweepOnce(
  * - credential:仅 MiniMax 的 401 —— 公开 API 不认 OAuth 票型(缺 API secret key)。
  * 非 MiniMax 的 401 必须留在 down 走重新授权,判成 paused 等于把故障号藏起来。
  */
-export type PausedKind = 'quota' | 'credit' | 'credential'
+type PausedKind = 'quota' | 'credit' | 'credential'
 
 const QUOTA_HINTS: readonly RegExp[] = [
   /remaining\s*=\s*0/i,

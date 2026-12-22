@@ -89,7 +89,7 @@ function getRedis(): Redis {
 
 // ---------- 类型 ----------
 
-export interface ExpirationMonitorResult {
+interface ExpirationMonitorResult {
   checkedAgentBuy: number
   expiredAgentBuy: number
   checkedAgentSettlement: number

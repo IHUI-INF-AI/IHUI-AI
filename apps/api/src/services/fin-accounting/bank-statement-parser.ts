@@ -15,7 +15,7 @@
  * (检测到 U+FFFD 替换符会明确提示,不静默出半张表)。
  */
 
-export interface ParsedStatement {
+interface ParsedStatement {
   txnDate: string
   direction: 'in' | 'out'
   amount: string
@@ -26,7 +26,7 @@ export interface ParsedStatement {
   sourceRef?: string
 }
 
-export interface StatementParseResult {
+interface StatementParseResult {
   rows: ParsedStatement[]
   skipped: Array<{ line: number; reason: string; raw: string }>
   headerMap: Record<string, string>

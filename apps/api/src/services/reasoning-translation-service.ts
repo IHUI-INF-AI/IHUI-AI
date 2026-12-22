@@ -130,7 +130,7 @@ const SYSTEM_PROMPT_TAIL = [
   '4. 不要添加"以下是译文"之类的开场白。',
 ]
 
-export type ReasoningTranslationFailureCode =
+type ReasoningTranslationFailureCode =
   'too_long' | 'empty_input' | 'upstream' | 'empty_output'
 
 export class ReasoningTranslationError extends Error {

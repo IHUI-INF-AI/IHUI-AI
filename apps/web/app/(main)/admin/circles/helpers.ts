@@ -21,7 +21,7 @@ export const EMPTY_FORM: CircleForm = {
   isPublished: true,
 }
 
-export interface CirclesListData {
+interface CirclesListData {
   list: Circle[]
   total: number
   page: number

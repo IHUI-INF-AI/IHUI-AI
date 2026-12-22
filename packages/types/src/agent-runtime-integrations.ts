@@ -147,7 +147,7 @@ export interface ImGatewayStatus {
 // ============================================================================
 
 /** 沙箱后端类型(对齐 Hermes 6 种后端) */
-export type SandboxBackendType =
+type SandboxBackendType =
   | 'local' // 本地执行(现有)
   | 'docker' // Docker 容器隔离
   | 'ssh' // 远程 SSH 执行
@@ -302,7 +302,7 @@ export interface VisionAnalyzeResponse {
 // ============================================================================
 
 /** Otel Span 类型 */
-export type OtelSpanKind = 'internal' | 'server' | 'client' | 'producer' | 'consumer'
+type OtelSpanKind = 'internal' | 'server' | 'client' | 'producer' | 'consumer'
 
 /** Trace 上下文(跨端传递) */
 export interface TraceContext {

@@ -18,7 +18,7 @@ import { buildBaseGrid, type QrGrid } from './patterns.js';
 import { maskedSymbol, scoreMaskCandidates, selectMaskPattern, type MaskCandidate } from './mask.js';
 import { pickMinimumVersion, QR_MAX_VERSION, versionSpec, type VersionSpec } from './tables.js';
 
-export type QrEncodeReason = 'empty-input' | 'too-long' | 'unsupported-version' | 'internal';
+type QrEncodeReason = 'empty-input' | 'too-long' | 'unsupported-version' | 'internal';
 
 /** 具名拒绝:调用方据 reason 决定「未生成」的措辞,不得当作成功 */
 export class QrEncodeError extends Error {
@@ -36,7 +36,7 @@ export class QrEncodeError extends Error {
 }
 
 /** 一次编码的完整结果(矩阵 + 选中的版本/掩码,供用例逐维断言) */
-export interface QrCodeResult {
+interface QrCodeResult {
   readonly text: string;
   readonly version: number;
   readonly maskPattern: number;
@@ -45,7 +45,7 @@ export interface QrCodeResult {
   readonly candidates: readonly MaskCandidate[];
 }
 
-export interface EncodeQrOptions {
+interface EncodeQrOptions {
   /** 指定版本(1–QR_MAX_VERSION);不指定则取能装下的最小版本 */
   readonly version?: number;
 }

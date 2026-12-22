@@ -32,7 +32,7 @@ export interface TeamMemoryDTO {
 }
 
 /** 列表过滤参数 */
-export interface TeamMemoryListParams {
+interface TeamMemoryListParams {
   scopeId: string
   kind?: TeamMemoryKind
   tag?: string

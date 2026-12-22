@@ -396,7 +396,7 @@ export interface TerminalInteractionState {
  * 它们不是契约的四态裁定之一(契约管的是"同一会话内的幂等与判序"),
  * 混进去会让内核的裁定表多两档没人能测的形状。
  */
-export type ChatSyncStoreOutcome =
+type ChatSyncStoreOutcome =
   | ChatSyncApplyResult
   | {
       applied: false
@@ -2799,16 +2799,16 @@ export function createChatStore(persistName: string = 'ihui-chat') {
 /** 默认单例:既有全部消费面的入口,行为与工厂化前分毫不变 */
 export const useChatStore = createChatStore()
 
-export type ColdStartTitleMode = 'auto' | 'user'
+type ColdStartTitleMode = 'auto' | 'user'
 
-export type ColdStartItem = {
+type ColdStartItem = {
   id: string
   title: string
   titleMode: ColdStartTitleMode
   spaceName: string
 }
 
-export type ColdStartPlan = {
+type ColdStartPlan = {
   disposition: 'restore' | 'list-only' | 'unjudged'
   reason:
     | 'restore'

@@ -82,7 +82,7 @@ const CLAIM_LOCK_TTL_MS = 120_000
 export const REPAIR_TASK_LEASE_MS = 15 * 60_000
 
 /** 生产实现:包一层仓内既有 DistributedLock(Redis SET NX PX + Lua 原子释放)。 */
-export function createDistributedClaimMutex(redis: Redis): ClaimMutex {
+function createDistributedClaimMutex(redis: Redis): ClaimMutex {
   const locker = new DistributedLock(redis)
   return {
     async tryLock(key, owner, ttlMs) {
@@ -376,7 +376,7 @@ return 0
 `
 
 /** 生产实现:Redis Hash 为权威源,状态迁移走乐观 CAS(快照值比对)。 */
-export function createRedisSharedTaskState(
+function createRedisSharedTaskState(
   redis: Redis,
   audit?: AuditLogger,
 ): SharedRepairTaskState {
@@ -447,7 +447,7 @@ export function createRedisSharedTaskState(
 }
 
 /** goal 组装(与 orchestrator 的 buildFixGoal 同信息量,但落进持久化记录)。 */
-export function buildRepairGoal(item: ScanItem, repo: string): string {
+function buildRepairGoal(item: ScanItem, repo: string): string {
   return [
     '【D30 无人值守修复任务】',
     `仓库:${repo}`,
@@ -474,7 +474,7 @@ export interface InstallationDirectory {
   listInstallations(): Promise<GithubAppInstallationRow[]>
 }
 
-export interface AppRepairReporterDeps {
+interface AppRepairReporterDeps {
   env?: NodeJS.ProcessEnv
   /** D15 安装映射表;null/缺省 = 目录不可用 ⇒ 一切出口 fail-closed */
   installations: InstallationDirectory | null
@@ -609,7 +609,7 @@ export function createAppRepairReporter(deps: AppRepairReporterDeps): AppRepairR
 // 认领 + 执行编排服务
 // ---------------------------------------------------------------------------
 
-export interface AutomationRepairServiceDeps {
+interface AutomationRepairServiceDeps {
   repo: string
   store: RepairTaskStore
   /** F-649:跨实例共享权威状态;缺省 = 单进程文件存储(仅测试/单实例) */
@@ -932,7 +932,7 @@ export function createAutomationRepairService(
 // 生产装配(env 门控;任何一环不齐 ⇒ null,调用方拒启而不是硬撑)
 // ---------------------------------------------------------------------------
 
-export interface BuildRepairServiceInput {
+interface BuildRepairServiceInput {
   env?: NodeJS.ProcessEnv
   /** 既有 server.redis(缺省 ⇒ fail-closed 锁) */
   redis?: Redis | null

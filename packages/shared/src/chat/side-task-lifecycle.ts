@@ -75,7 +75,7 @@ export interface SideTask {
 }
 
 /** 文件变更计数派发结果 */
-export interface SideTaskChangedFiles {
+interface SideTaskChangedFiles {
   /** 归一化后的计数(负数 / 非数 / 小数一律归到 [,>0]) */
   readonly count: number
   /** true ⇒ 走空态文案 `files.empty` */
@@ -98,13 +98,13 @@ export interface CleanedSideTaskEntry {
 }
 
 /** 「来自已清理的 {标题}」的判据位;非 cleaned 态一律 null(不与 expired 同形) */
-export interface SideTaskCleanedFrom {
+interface SideTaskCleanedFrom {
   readonly key: string
   readonly title: string
   readonly values: { readonly title: string }
 }
 
-export interface SideTaskView {
+interface SideTaskView {
   readonly state: SideTaskState
   readonly tone: SideTaskTone
   /** `ai.pane.sideTask` 内的标题键 */

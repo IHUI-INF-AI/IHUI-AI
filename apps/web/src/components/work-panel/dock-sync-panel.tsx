@@ -21,7 +21,7 @@ const ERROR_KEYS: Record<DockSyncErrorCode, string> = {
   unknown: 'settingsSyncErrUnknown',
 }
 
-export interface DockSyncPanelProps {
+interface DockSyncPanelProps {
   t: Translate
   controller: DockBrowserSyncController
 }

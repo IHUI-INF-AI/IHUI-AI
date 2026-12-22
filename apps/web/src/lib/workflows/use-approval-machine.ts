@@ -20,7 +20,7 @@ import {
  * - APPROVE 事件必须携带 approverId(由 guard 强制)
  * - 终态(cancelled)后 send 调用为 no-op
  */
-export interface UseApprovalMachineReturn {
+interface UseApprovalMachineReturn {
   state: ApprovalState
   context: ApprovalContext
   can: (event: { type: ApprovalEvent['type'] }) => boolean

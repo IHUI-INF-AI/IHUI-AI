@@ -26,7 +26,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 import { paymentMethodLabelKey } from '../constants'
 
-export interface PaymentSummaryView {
+interface PaymentSummaryView {
   totalIncome: number
   paidStudentCount: number
   arrearsCount: number
@@ -45,7 +45,7 @@ export interface PaymentRow {
   receiptNo: string
 }
 
-export interface LegacyPaymentRow {
+interface LegacyPaymentRow {
   payId: number
   userUuid: string
   courseId: number

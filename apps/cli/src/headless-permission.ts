@@ -40,12 +40,12 @@ import {
 } from './utils/tool-denial.js'
 
 /** 被判定的工具最小面(与 executor 的 Tool/ToolCall 形状解耦,只要求名字)。 */
-export interface HeadlessPermissionSubject {
+interface HeadlessPermissionSubject {
   readonly name: string
   readonly arguments?: Record<string, unknown>
 }
 
-export interface HeadlessPermissionBrokerConfig {
+interface HeadlessPermissionBrokerConfig {
   /** 宿主 stdin/stdout 都是 TTY ⇒ true(判定注入,经纪不裸读 process,测试可全假)。 */
   readonly isInteractive: boolean
   /**
@@ -61,7 +61,7 @@ export interface HeadlessPermissionBrokerConfig {
   readonly autoAllowTools?: readonly string[]
 }
 
-export type HeadlessPermissionDecision =
+type HeadlessPermissionDecision =
   | { readonly action: 'allow'; readonly reason: 'auto-allow-list'; readonly tool: string }
   | { readonly action: 'use-approval-surface'; readonly tool: string }
   | {
@@ -73,7 +73,7 @@ export type HeadlessPermissionDecision =
       readonly message: string
     }
 
-export interface HeadlessPermissionBroker {
+interface HeadlessPermissionBroker {
   /** 对一个"需要批准才能执行"的调用给出路由(纯函数,无副作用)。 */
   evaluate(tool: HeadlessPermissionSubject): HeadlessPermissionDecision
   /** 该配置下经纪是否会代答缺席的审批面(即走 deny 支)——调用点据此决定是否短路。 */

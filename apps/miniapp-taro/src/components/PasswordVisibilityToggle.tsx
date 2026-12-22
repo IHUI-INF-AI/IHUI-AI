@@ -13,7 +13,7 @@ import { useTt } from '@/i18n'
  * 样式由各页面 CSS 定义 .password-toggle / .eye-icon 类名
  */
 
-export interface PasswordVisibilityToggleProps {
+interface PasswordVisibilityToggleProps {
   /** 密码是否明文显示 */
   visible: boolean
   /** 点击切换回调 */

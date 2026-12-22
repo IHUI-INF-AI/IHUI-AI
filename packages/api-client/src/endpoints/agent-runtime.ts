@@ -96,7 +96,7 @@ export interface AgentExecuteRequest {
   hard_criteria?: GoalHardCriterion[]
 }
 
-export interface AgentExecuteStep {
+interface AgentExecuteStep {
   iteration?: number
   type: string
   content: string
@@ -106,7 +106,7 @@ export interface AgentExecuteStep {
   result?: string
 }
 
-export interface AgentExecuteResult {
+interface AgentExecuteResult {
   task_id: string
   session_id: string
   status: string
@@ -130,13 +130,13 @@ export interface AgentTaskStatus {
   message?: string
 }
 
-export interface AgentCancelResult {
+interface AgentCancelResult {
   task_id: string
   canceled: boolean
   status: string
 }
 
-export interface AgentSessionMessage {
+interface AgentSessionMessage {
   role: string
   content: string
   [key: string]: unknown
@@ -172,7 +172,7 @@ export interface AgentResumeResult {
 }
 
 /** `POST /agents/{sid}/pause` 的成功结论格(与 Python `PauseOutcome` 成功侧逐值同形)。 */
-export type AgentSessionPauseOutcome = 'paused' | 'already_paused'
+type AgentSessionPauseOutcome = 'paused' | 'already_paused'
 
 /**
  * 暂停响应的检查点阶段 —— **这一格决定了调用方绝不能拿 checkpoint_id 去续跑**。
@@ -281,18 +281,18 @@ export interface AgentStreamEvent {
   [key: string]: unknown
 }
 
-export interface PlanProposal {
+interface PlanProposal {
   steps: string[]
   rationale?: string
 }
 
-export interface ToolCallInfo {
+interface ToolCallInfo {
   name: string
   args: Record<string, unknown>
 }
 
 /** P0-5(2026-09-13):thinking SSE 事件 payload(agents.py "thinking.delta"→"thinking") */
-export interface AgentThinkingEvent {
+interface AgentThinkingEvent {
   runId: string
   content: string
   iteration: number | null
@@ -330,7 +330,7 @@ export interface AgentStreamCallbacks {
   onEvent?: (event: AgentStreamEvent) => void
 }
 
-export interface AgentStreamOptions {
+interface AgentStreamOptions {
   signal?: AbortSignal
   lastEventId?: string
   baseUrl?: string
@@ -356,12 +356,12 @@ export interface A2AAgent {
   [key: string]: unknown
 }
 
-export interface A2AAgentList {
+interface A2AAgentList {
   agents: A2AAgent[]
   count: number
 }
 
-export interface A2ARegisterAgentRequest {
+interface A2ARegisterAgentRequest {
   id: string
   name: string
   description?: string
@@ -369,7 +369,7 @@ export interface A2ARegisterAgentRequest {
   endpoint?: string
 }
 
-export interface A2ASendTaskRequest {
+interface A2ASendTaskRequest {
   name: string
   description?: string
   input?: Record<string, unknown>
@@ -387,13 +387,13 @@ export interface A2ATask {
   [key: string]: unknown
 }
 
-export interface A2ATaskStatus {
+interface A2ATaskStatus {
   task_id: string
   status: string
   [key: string]: unknown
 }
 
-export interface A2ATaskResult {
+interface A2ATaskResult {
   task_id: string
   result: unknown
   status: string
@@ -424,7 +424,7 @@ export interface McpSkill {
   prompt_template: string
 }
 
-export interface McpSkillList {
+interface McpSkillList {
   skills: McpSkill[]
   count: number
 }
@@ -434,7 +434,7 @@ export interface SlashCommandInfo {
   description: string
 }
 
-export interface SlashCommandList {
+interface SlashCommandList {
   commands: SlashCommandInfo[]
   count: number
 }
@@ -444,7 +444,7 @@ export interface SlashCommandResult {
   output: string
 }
 
-export interface SkillExecuteResult {
+interface SkillExecuteResult {
   name: string
   result: unknown
 }
@@ -598,12 +598,12 @@ export interface McpResource {
   [key: string]: unknown
 }
 
-export interface McpResourceList {
+interface McpResourceList {
   resources: McpResource[]
   count: number
 }
 
-export interface McpResourceReadResult {
+interface McpResourceReadResult {
   uri: string
   contents: unknown
   [key: string]: unknown
@@ -623,12 +623,12 @@ export interface McpPrompt {
   [key: string]: unknown
 }
 
-export interface McpPromptList {
+interface McpPromptList {
   prompts: McpPrompt[]
   count: number
 }
 
-export interface McpPromptInvokeResult {
+interface McpPromptInvokeResult {
   name: string
   messages: unknown
   [key: string]: unknown
@@ -867,7 +867,7 @@ export async function executeAgentStream(
 // 前端审批弹窗 → /api/ai/agent/approval-response(api 层代理)→ ai-service
 // ============================================================================
 
-export interface SendToolApprovalParams {
+interface SendToolApprovalParams {
   /** 审批请求 id(tool-approval SSE 事件返回) */
   approvalId: string
   /** 用户决策:approve=批准 / reject=拒绝 */
@@ -903,7 +903,7 @@ export async function sendToolApprovalResponse(
 // 与上方 /agents/* 旧路径并存,前端各端逐步切换至本组函数。
 // ============================================================================
 
-export interface ExecuteAgentRuntimeParams {
+interface ExecuteAgentRuntimeParams {
   message: string
   mode?: PermissionMode | string
   sessionId?: string
@@ -914,7 +914,7 @@ export interface ExecuteAgentRuntimeParams {
   proactive?: boolean
 }
 
-export interface ExecuteAgentRuntimeResult {
+interface ExecuteAgentRuntimeResult {
   sessionId: string
   mode: string
   received: string
@@ -946,7 +946,7 @@ export interface AgentRuntimeStreamCallbacks {
   onEvent?: (event: string, data: unknown) => void
 }
 
-export interface AgentRuntimeStreamOptions {
+interface AgentRuntimeStreamOptions {
   lastEventId?: string
   signal?: AbortSignal
   baseUrl?: string
@@ -1116,7 +1116,7 @@ export async function cancelAgentRuntime(
   return res.data
 }
 
-export interface CheckAgentRuntimePermissionParams {
+interface CheckAgentRuntimePermissionParams {
   toolName: string
   mode?: PermissionMode | string
   dangerLevel?: DangerLevel | string

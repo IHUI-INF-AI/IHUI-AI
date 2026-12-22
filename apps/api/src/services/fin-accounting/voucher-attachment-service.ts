@@ -16,7 +16,7 @@ import { db } from '../../db/index.js'
 import { finVoucher, finVoucherAttachment, type NewFinVoucherAttachment } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 
-export interface AttachmentInput {
+interface AttachmentInput {
   fileId: string
   name: string
   url: string

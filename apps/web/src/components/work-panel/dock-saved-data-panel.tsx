@@ -19,7 +19,7 @@ import {
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockSavedDataPanelDeps {
+interface DockSavedDataPanelDeps {
   list?: typeof listDockedBrowserSavedData
   reveal?: typeof revealDockedBrowserPassword
   deletePassword?: typeof deleteDockedBrowserPassword

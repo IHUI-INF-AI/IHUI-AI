@@ -21,7 +21,7 @@
 /** 默认窗口大小:单条消息内最多挂载的工具卡数(超出走「展开其余 N 项」)。 */
 export const ACTIVITY_WINDOW_LIMIT = 40
 
-export interface ActivityWindow<T> {
+interface ActivityWindow<T> {
   /** 本次应挂载的条目(展开或未越限时即原数组)。 */
   readonly visible: readonly T[]
   /** 被折叠掉的条目数;0 表示不需要「展开更多」入口。 */

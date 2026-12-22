@@ -52,7 +52,7 @@ function invalidateParamOpRulesCache(): void {
 // =============================================================================
 
 /** 规则匹配条件。 */
-export interface ParamOpMatchConditions {
+interface ParamOpMatchConditions {
   /** 精确匹配 model id(留空表示不限定)。 */
   model?: string
   /** 精确匹配渠道 id(留空表示不限定)。 */

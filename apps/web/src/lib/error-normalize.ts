@@ -30,7 +30,7 @@
 import { isRecord } from '@ihui/shared/utils/record-guard'
 import type { ErrorAttribution } from './error-attribution'
 
-export interface NormalizedError {
+interface NormalizedError {
   /** 业务码:detail 内 provider_code=NNNN 优先,其次 code 路径阶梯,最后 fallbackCode */
   code: string
   /** 主提示:第一个非泛化候选;全部泛化时退回首个候选 */
@@ -43,7 +43,7 @@ export interface NormalizedError {
   attribution?: ErrorAttribution
 }
 
-export interface NormalizeErrorOptions {
+interface NormalizeErrorOptions {
   fallbackCode?: string
   fallbackMessage?: string
 }

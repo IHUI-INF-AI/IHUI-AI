@@ -75,7 +75,7 @@ const ROUTES: Readonly<Record<string, EnvRoute>> = Object.freeze({
 })
 
 /** 判定结果。 */
-export type EnvVerdict =
+type EnvVerdict =
   | { readonly ok: true; readonly route: EnvRoute }
   | { readonly ok: false; readonly reason: string }
 

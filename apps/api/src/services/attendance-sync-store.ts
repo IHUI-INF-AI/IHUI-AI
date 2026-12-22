@@ -22,12 +22,12 @@ import {
   type NormalizedAttendanceRecord,
 } from './attendance-sync-types.js'
 
-export const ATTENDANCE_SYNC_CURSOR_KEY_PREFIX = 'sync:attendance:cursor:'
-export const ATTENDANCE_SYNC_LAST_RUN_KEY = 'sync:attendance:last-run'
-export const DINGTALK_USERID_MAP_KEY = 'sync:dingtalk:userid-map'
+const ATTENDANCE_SYNC_CURSOR_KEY_PREFIX = 'sync:attendance:cursor:'
+const ATTENDANCE_SYNC_LAST_RUN_KEY = 'sync:attendance:last-run'
+const DINGTALK_USERID_MAP_KEY = 'sync:dingtalk:userid-map'
 const HR_ATTENDANCE_STATUS_MAX = 20
 
-export interface EmployeeRef {
+interface EmployeeRef {
   id: string
   departmentId: string
 }
@@ -50,7 +50,7 @@ export interface AttendanceSyncRepo {
   writeConfig(key: string, value: string): Promise<void>
 }
 
-export interface PersistAttendanceResult {
+interface PersistAttendanceResult {
   inserted: number
   duplicates: number
   employeeNotFound: number

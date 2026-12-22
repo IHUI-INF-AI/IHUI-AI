@@ -37,7 +37,7 @@ export const DOOM_LOOP_REPEAT_THRESHOLD = 3
  * 重复是"复核一遍"的正常行为,按 3 次阈值判死会误杀。与 Python
  * `app/core/doom_loop.py` 的 READONLY_TOOL_PREFIXES / READONLY_REMIND_THRESHOLD 同名同值。
  */
-export const READONLY_TOOL_PREFIXES = [
+const READONLY_TOOL_PREFIXES = [
   'read_',
   'list_',
   'search_',
@@ -46,7 +46,7 @@ export const READONLY_TOOL_PREFIXES = [
   'inspect_',
 ] as const
 /** 只读工具连续同参重复达该数 ⇒ 给一次提醒(不升级终止)。 */
-export const READONLY_REMIND_THRESHOLD = 6
+const READONLY_REMIND_THRESHOLD = 6
 /** 窗口时间冷却(ms);0 = 不按时间淘汰,只按容量淘汰。 */
 export const DOOM_LOOP_COOLDOWN_MS = 0
 /** 连续第 N 轮触发窗口报警 ⇒ 终止(首轮只反思)。 */
@@ -91,7 +91,7 @@ export interface DoomLoopWindowStats {
   repeatRate: number
 }
 
-export interface DoomLoopWindow {
+interface DoomLoopWindow {
   /** 记一次工具调用(入参摘要由各端以真 SHA-256 预先算好);命中阈值返回事实。 */
   record: (toolName: string, inputHash: string) => DoomLoopCallFact | null
   reset: () => void
@@ -110,7 +110,7 @@ interface WindowEntry {
  * "当前祖先链"判 "[Circular]";NaN/Infinity → null;undefined/function/symbol
  * 按 JSON 语义丢弃;意外抛错(抛错 getter 等)退化为固定占位串(不含原文)。
  */
-export function stableSerialize(value: unknown): string {
+function stableSerialize(value: unknown): string {
   const ancestors = new Set<object>()
   const walk = (v: unknown): string | undefined => {
     if (v === null) return 'null'
@@ -226,7 +226,7 @@ export function createDoomLoopWindow(options: DoomLoopWindowOptions = {}): DoomL
 }
 
 /** 错误签名归一:取首行、数字→N、trim、截断(与 Python normalize_error_signature 同语义)。 */
-export function normalizeErrorSignature(message: string): string {
+function normalizeErrorSignature(message: string): string {
   const firstLine = (message.split('\n')[0] ?? '').replace(/\d+/g, 'N').trim()
   return firstLine.slice(0, ERROR_SIGNATURE_MAX_LEN)
 }
@@ -243,7 +243,7 @@ export interface ToolCallSignatureInput {
 }
 
 /** 一轮 tool_call 的轮次签名(排序拼接,与调用顺序无关)。 */
-export function toolCallRoundSignature(
+function toolCallRoundSignature(
   calls: readonly ToolCallSignatureInput[],
 ): string {
   return calls
@@ -252,7 +252,7 @@ export function toolCallRoundSignature(
     .join('|')
 }
 
-export interface StuckSignatureDetector {
+interface StuckSignatureDetector {
   recordError: (errorMessage: string) => void
   recordToolCallRound: (calls: readonly ToolCallSignatureInput[]) => void
   isStuck: () => boolean
@@ -303,7 +303,7 @@ export function createStuckSignatureDetector(
   }
 }
 
-export interface FailureStreakOutcome {
+interface FailureStreakOutcome {
   /** 本工具当前连续失败数(成功或触发换策略后为 0)。 */
   streak: number
   /** true = 达到换策略阈值,主链路应注入反思提示;返回本标志时计数已自动清零。 */
@@ -340,7 +340,7 @@ export function createFailureStreakTracker(
   }
 }
 
-export interface DoomAlertPlan {
+interface DoomAlertPlan {
   actions: readonly DoomLoopStrategyAction[]
   state: DoomLoopState
 }

@@ -57,15 +57,15 @@ export interface ProjectableToolLike {
   execute: unknown;
 }
 
-export interface ToolSurfaceEntry {
+interface ToolSurfaceEntry {
   tool: ProjectableToolLike;
   /** 该工具来自哪一族(便于点名归属) */
   family: string;
 }
 
-export type DriftDirection = 'code->spec' | 'spec->code';
+type DriftDirection = 'code->spec' | 'spec->code';
 
-export interface DriftFinding {
+interface DriftFinding {
   direction: DriftDirection;
   /** undeclared-arg-read | effect-not-declared | dead-parameter | required-not-declared */
   kind: string;
@@ -74,7 +74,7 @@ export interface DriftFinding {
   detail: string;
 }
 
-export interface UndeterminedTool {
+interface UndeterminedTool {
   tool: string;
   family: string;
   reason: string;
@@ -85,12 +85,12 @@ export interface UndeterminedTool {
   cause: UndeterminedCause;
 }
 
-export type UndeterminedCause = 'cross_function' | 'destructured' | 'other';
+type UndeterminedCause = 'cross_function' | 'destructured' | 'other';
 
 /** 报告里按成因分档的未判定计数(三档恒在，缺档记 0 ⇒ 分类不会因"没命中"而隐身)。 */
-export type UndeterminedByCause = Record<UndeterminedCause, number>;
+type UndeterminedByCause = Record<UndeterminedCause, number>;
 
-export const UNDETERMINED_CAUSES: readonly UndeterminedCause[] = ['cross_function', 'destructured', 'other'];
+const UNDETERMINED_CAUSES: readonly UndeterminedCause[] = ['cross_function', 'destructured', 'other'];
 
 export interface SpecDriftReport {
   /** 参与判定的工具数 */
@@ -241,9 +241,9 @@ function destructureKeys(inner: string): string[] | null {
   return keys.size > 0 ? [...keys].sort() : null;
 }
 
-export type HandlerParamKind = 'named' | 'destructured' | 'none' | 'unknown';
+type HandlerParamKind = 'named' | 'destructured' | 'none' | 'unknown';
 
-export interface HandlerSignature {
+interface HandlerSignature {
   kind: HandlerParamKind;
   /** kind==='named' 时的首参形参名，其余为 null */
   name: string | null;
@@ -398,7 +398,7 @@ function calleeBody(src: string, bodyFrom: number): { text: string; offset: numb
   return { text: src.slice(at + 2), offset: at + 2 };
 }
 
-export interface ArgUsage {
+interface ArgUsage {
   keys: string[];
   opaque: boolean;
   /** opaque 的成因(可多枚并存)；opaque=false 时恒为空数组 */
@@ -553,7 +553,7 @@ const EFFECT_CALL_PATTERNS: Array<[string, RegExp]> = [
 ];
 
 /** 量出 handler 源码里真的出现过的副作用调用名。 */
-export function detectEffectCalls(src: string): string[] {
+function detectEffectCalls(src: string): string[] {
   const found: string[] = [];
   for (const [name, re] of EFFECT_CALL_PATTERNS) {
     re.lastIndex = 0;
@@ -733,7 +733,7 @@ export function analyzeToolSurface(entries: ToolSurfaceEntry[]): SpecDriftReport
 // ==================== 真载体的装配 ====================
 
 /** 一族工具:名字 + 数组。`excluded` 见 EXCLUDED_FAMILIES 的理由说明。 */
-export interface ToolFamily {
+interface ToolFamily {
   family: string;
   tools: readonly ProjectableToolLike[];
 }
@@ -747,7 +747,7 @@ export interface ToolFamily {
  * 由 `apps/cli/tests/spec-drift.test.ts` 的覆盖对账用例钉住:静态扫 `src/tools/**` 导出的
  * `*_TOOLS`,凡不在本清单、又不在 EXCLUDED_FAMILIES 的族 ⇒ 测试红。
  */
-export async function loadToolFamilies(): Promise<{ families: ToolFamily[]; loadErrors: string[] }> {
+async function loadToolFamilies(): Promise<{ families: ToolFamily[]; loadErrors: string[] }> {
   const families: ToolFamily[] = [];
   const loadErrors: string[] = [];
   const wanted: Array<[string, () => Promise<{ [k: string]: unknown }>]> = [
@@ -805,7 +805,7 @@ export const EXCLUDED_FAMILIES: Record<string, string> = {
 };
 
 /** 把报告压成给人读的输出(计数 + 逐条 + 未判定逐条点名)。 */
-export function formatDriftReport(report: SpecDriftReport): string {
+function formatDriftReport(report: SpecDriftReport): string {
   const lines: string[] = [];
   lines.push(
     `工具面:${report.toolCount} 枚 / ${report.families.length} 族 · 落差 ${report.findings.length} 处 · 未判定 ${report.undetermined.length} 枚`,
@@ -830,11 +830,11 @@ export function formatDriftReport(report: SpecDriftReport): string {
 }
 
 /** 报告的可机读形态(含清单本身,便于外部比对"这一轮到底判了哪些族")。 */
-export function driftReportToJson(report: SpecDriftReport, loadErrors: string[]): string {
+function driftReportToJson(report: SpecDriftReport, loadErrors: string[]): string {
   return `${JSON.stringify({ ...report, loadErrors, excludedFamilies: EXCLUDED_FAMILIES }, null, 2)}\n`;
 }
 
-export interface SpecDriftOptions {
+interface SpecDriftOptions {
   json: boolean;
   /** 有落差时以退出码 1 结束(问责档);缺省只报不判,便于人在改到一半时看差多少 */
   strict: boolean;

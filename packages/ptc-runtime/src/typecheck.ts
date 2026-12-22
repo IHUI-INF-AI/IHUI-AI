@@ -18,7 +18,7 @@ import ts from 'typescript'
 
 import type { PtcBindingNamespace } from './types.js'
 
-export interface PtcProgramTypeError {
+interface PtcProgramTypeError {
   /** 1-based 程序体行号;无法落到程序体时为 undefined。 */
   programLine?: number
   message: string

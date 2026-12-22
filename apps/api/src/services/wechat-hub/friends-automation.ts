@@ -32,15 +32,15 @@ import { asNumber, asRecord, asString } from './views.js'
 /** 审计保留条数：最近 20 条，够回溯谁什么时候通过了哪条申请。 */
 export const FRIENDS_AUDIT_KEEP = 200
 /** 频次滑动窗口：最近一小时内成功通过的次数。 */
-export const FRIENDS_RATE_WINDOW_MS = 3_600_000
+const FRIENDS_RATE_WINDOW_MS = 3_600_000
 /** 日上限的滚动窗口：24 小时。 */
-export const FRIENDS_DAY_WINDOW_MS = 86_400_000
+const FRIENDS_DAY_WINDOW_MS = 86_400_000
 /** 每小时默认通过上限；策略没配或配错时回落这个值。 */
-export const FRIENDS_DEFAULT_MAX_PER_HOUR = 3
+const FRIENDS_DEFAULT_MAX_PER_HOUR = 3
 /** 每 24 小时默认上限；只靠每小时 3 个也能一天过 72 个，风控上太激进。 */
-export const FRIENDS_DEFAULT_MAX_PER_DAY = 10
+const FRIENDS_DEFAULT_MAX_PER_DAY = 10
 /** 两次通过之间的默认最小间隔（秒）：防连续点通过，触发平台风控。 */
-export const FRIENDS_DEFAULT_MIN_GAP_SECONDS = 60
+const FRIENDS_DEFAULT_MIN_GAP_SECONDS = 60
 /** 频次允许配置的上下限，超出一律夹到边界，避免后台填个 9999 把闸放开。 */
 const FRIENDS_LIMIT_MIN = 1
 const FRIENDS_LIMIT_MAX = 10
@@ -109,12 +109,12 @@ export function readFriendsAudit(metadata: unknown): WechatFriendAuditEntry[] {
 }
 
 /** 窗口内已成功通过的次数；失败尝试不占额度。 */
-export function acceptedInWindow(audit: WechatFriendAuditEntry[], now: number): number {
+function acceptedInWindow(audit: WechatFriendAuditEntry[], now: number): number {
   return acceptedSince(audit, now, FRIENDS_RATE_WINDOW_MS)
 }
 
 /** 指定窗口内成功通过的条数；窗口按滚动时间算，不按自然日。 */
-export function acceptedSince(
+function acceptedSince(
   audit: WechatFriendAuditEntry[],
   now: number,
   windowMs: number,
@@ -124,7 +124,7 @@ export function acceptedSince(
 }
 
 /** 最近一次成功通过的时间；没有就回 null（用于最小间隔判定）。 */
-export function lastAcceptedAt(audit: WechatFriendAuditEntry[]): number | null {
+function lastAcceptedAt(audit: WechatFriendAuditEntry[]): number | null {
   const times = audit.filter((entry) => entry.ok).map((entry) => entry.at)
   return times.length ? Math.max(...times) : null
 }
@@ -479,4 +479,3 @@ export async function readFriendsOverview(
   })
   return { policy, scan, audit }
 }
-

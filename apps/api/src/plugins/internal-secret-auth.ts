@@ -55,7 +55,7 @@ function ticketMaxTtlSeconds(): number | undefined {
   return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : undefined
 }
 
-export type InternalSecretAuthResult =
+type InternalSecretAuthResult =
   | { ok: true; via: 'ticket'; subject: string }
   | { ok: true; via: 'legacy'; subject: null }
   | {

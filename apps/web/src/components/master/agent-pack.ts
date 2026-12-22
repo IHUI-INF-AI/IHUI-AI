@@ -32,14 +32,14 @@ export interface AgentPackAgent {
   isDispatchable?: boolean
 }
 
-export interface AgentPack {
+interface AgentPack {
   kind: typeof AGENT_PACK_KIND
   version: number
   exportedAt: string
   agents: AgentPackAgent[]
 }
 
-export type AgentPackErrorCode = 'format' | 'version' | 'empty' | 'agent'
+type AgentPackErrorCode = 'format' | 'version' | 'empty' | 'agent'
 
 export class AgentPackError extends Error {
   code: AgentPackErrorCode
@@ -94,7 +94,7 @@ export function pickPortableAgent(detail: Record<string, unknown>): AgentPackAge
 }
 
 /** 归一化一条导入条目；字段不合法就点名（不静默丢）。 */
-export function normalizePackAgent(raw: unknown): AgentPackAgent {
+function normalizePackAgent(raw: unknown): AgentPackAgent {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new AgentPackError('agent')
   const detail = raw as Record<string, unknown>
   const picked = pickPortableAgent(detail)
@@ -139,13 +139,13 @@ export function parseAgentPack(text: string): AgentPack {
   }
 }
 
-export interface AgentPackImportReceiptItem {
+interface AgentPackImportReceiptItem {
   name: string
   ok: boolean
   reason?: string
 }
 
-export interface AgentPackImportReceipt {
+interface AgentPackImportReceipt {
   total: number
   succeeded: number
   failed: number

@@ -20,17 +20,17 @@
  *   - 不做 claim 抢占（子进程启动即由父侧派定 owner，避免两套状态互相漂移）。
  */
 
-export type TeamTaskStatus = 'pending' | 'running' | 'completed' | 'failed';
+type TeamTaskStatus = 'pending' | 'running' | 'completed' | 'failed';
 
 /** 结算备注的字符上限：备注是"一句话交代"，不是第二份报告。 */
-export const TEAM_TASK_NOTE_MAX_CHARS = 120;
+const TEAM_TASK_NOTE_MAX_CHARS = 120;
 
-export interface TeamTaskSpec {
+interface TeamTaskSpec {
   readonly id: string;
   readonly title: string;
 }
 
-export interface TeamTask extends TeamTaskSpec {
+interface TeamTask extends TeamTaskSpec {
   status: TeamTaskStatus;
   /** 派定的子代理标识（spawn 后回填；缺省 = 尚未派工） */
   owner?: string;
@@ -46,7 +46,7 @@ export interface TeamTaskBoard {
 }
 
 /** 任务板快照（JSON 化形状，供持久化或回传上层）。 */
-export interface TeamTaskBoardSnapshot {
+interface TeamTaskBoardSnapshot {
   readonly boardId: string;
   readonly tasks: ReadonlyArray<{
     readonly id: string;

@@ -24,7 +24,7 @@
 
 const DAY_MS = 86_400_000
 
-export interface HolidayYear {
+interface HolidayYear {
   readonly year: number
   /** 发文依据(文号 + 日期),便于人工回查 */
   readonly source: string
@@ -121,7 +121,7 @@ export function holidayTableRegistered(year: number): boolean {
   return HOLIDAY_YEARS.some((s) => s.year === year)
 }
 
-export function isHolidayTableRegisteredForDate(date: string): boolean {
+function isHolidayTableRegisteredForDate(date: string): boolean {
   return holidayTableRegistered(Number(date.slice(0, 4)))
 }
 
@@ -144,7 +144,7 @@ export function isWorkday(date: string): boolean {
   return w >= 1 && w <= 5
 }
 
-export interface PostponeResult {
+interface PostponeResult {
   /** 顺延后的日期(本身就是工作日时与入参相同) */
   date: string
   /** 顺延天数 */

@@ -77,7 +77,7 @@ function SessionRenameEditor({
   )
 }
 
-export interface MasterSessionListProps {
+interface MasterSessionListProps {
   sessions: MasterSessionSummary[]
   sessionId?: string
   renamingId: string | null

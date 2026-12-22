@@ -52,14 +52,14 @@ interface PackageShape {
   publicKeyId?: unknown
 }
 
-export interface CliVerification {
+interface CliVerification {
   valid: boolean
   reason: string
   computedHash: string | null
   keyId: string | null
 }
 
-export async function verifyExportFile(
+async function verifyExportFile(
   packagePath: string,
   publicKeyPath = DEFAULT_PUBLIC_KEY,
 ): Promise<CliVerification> {

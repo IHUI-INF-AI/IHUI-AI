@@ -31,7 +31,7 @@ export function secureRandomBytes(length: number): Buffer {
 /**
  * 无偏随机整数 [0, max),使用拒绝采样消除模偏差。
  */
-export function secureRandomInt(max: number): number {
+function secureRandomInt(max: number): number {
   if (!Number.isInteger(max) || max <= 0) {
     throw new Error('secureRandomInt: max 必须为正整数')
   }
@@ -57,7 +57,7 @@ export function hmacSHA256(key: string | Buffer, data: string | Buffer): string 
 /**
  * 常量时间验证 HMAC-SHA256 签名。
  */
-export function hmacVerify(
+function hmacVerify(
   key: string | Buffer,
   data: string | Buffer,
   signature: string,

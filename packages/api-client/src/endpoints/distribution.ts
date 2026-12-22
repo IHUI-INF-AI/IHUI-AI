@@ -124,7 +124,7 @@ export async function getRanking(
   return fetchApi<CommissionRanking[]>(`/distribution/ranking${buildQs(query)}`)
 }
 
-export interface DayMonthSummaryItem {
+interface DayMonthSummaryItem {
   /** 日期 YYYY-MM-DD 或月份 YYYY-MM */
   dateStr: string
   /** 金额(分) */

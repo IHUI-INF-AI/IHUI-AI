@@ -46,9 +46,9 @@ const apiRoot = resolve(here, '..')
 const repoRoot = resolve(apiRoot, '..', '..')
 
 /** 产物默认落点(相对仓库根)。 */
-export const ARTIFACT_REL_PATH = 'apps/api/openapi.json'
+const ARTIFACT_REL_PATH = 'apps/api/openapi.json'
 /** 能力清单(单一事实源),相对仓库根。 */
-export const CAPABILITIES_REL_PATH = 'packages/types/generated/capabilities.json'
+const CAPABILITIES_REL_PATH = 'packages/types/generated/capabilities.json'
 
 // ════════════════════════════════ 基础设施桩 ════════════════════════════════
 
@@ -317,7 +317,7 @@ interface ScopeRoute {
 }
 
 /** `"POST /v1/agents/:id/call"` → `{ method:'post', path:'/v1/agents/{id}/call' }`。 */
-export function parseCapabilityRoute(entry: string): ScopeRoute | null {
+function parseCapabilityRoute(entry: string): ScopeRoute | null {
   const m = /^([A-Za-z]+)\s+(\S+)$/.exec(entry.trim())
   if (!m) return null
   const method = m[1]!.toLowerCase()
@@ -329,7 +329,7 @@ export function parseCapabilityRoute(entry: string): ScopeRoute | null {
 }
 
 /** Fastify 的 `:param` → OpenAPI 的 `{param}`;尾部裸 `*` → `{*}`(与 @fastify/swagger 同形)。 */
-export function toOpenApiPath(p: string): string {
+function toOpenApiPath(p: string): string {
   const withBraces = p.replace(/:([A-Za-z0-9_]+)/g, '{$1}')
   return withBraces.endsWith('/*') ? `${withBraces.slice(0, -2)}/{*}` : withBraces
 }
@@ -415,17 +415,17 @@ const GUARDED_PREFIXES = ['/v1/', '/v1beta'] as const
 const AI_SERVICE_HOST = 'ai-service'
 
 /** `isPublicPath` 之外的公开面 operation:未登记能力目录,但确实要求凭据。 */
-export const UNGOVERNED_SECURITY = [{ BearerAuth: [] }, { ApiKeyAuth: [] }] as const
+const UNGOVERNED_SECURITY = [{ BearerAuth: [] }, { ApiKeyAuth: [] }] as const
 
 /** 真实路由存在性探针(`server.hasRoute` 的窄化封装,便于测试注入)。 */
-export type RouteExists = (method: string, path: string) => boolean
+type RouteExists = (method: string, path: string) => boolean
 
 /**
  * OpenAPI 写法 → Fastify 注册写法:`{param}` → `:param`,`{*}` → `*`。
  * `server.hasRoute` 只认 Fastify 形态(实测 `{threadId}` 恒 false,`:任意名` 恒 true,
  * 且**参数名无关** —— 路由树按段类型匹配)。
  */
-export function toFastifyPath(p: string): string {
+function toFastifyPath(p: string): string {
   return p.replace(/\{[A-Za-z0-9_]+\}/g, (m) => ':' + m.slice(1, -1)).replace(/\{\*\}/g, '*')
 }
 
@@ -461,7 +461,7 @@ export function pathPatternMatches(
  * `server.get('/health')`)先注册,`registerRoutes` 的 `/api/health` 后注册并覆盖文档条目,
  * 所以幸存的语义就是带前缀那条。绝不凭空造路径 —— 每个候选都由 hasRoute 确认存在。
  */
-export interface RestoreResult {
+interface RestoreResult {
   renamed: number
   collisions: string[]
   unmatched: string[]
@@ -480,7 +480,7 @@ export interface RestoreResult {
  */
 const SWAGGER_BASE_PATHS = ['/api/v1', '/api'] as const
 
-export function restoreRealPaths(doc: JsonObject, routeExists: RouteExists): RestoreResult {
+function restoreRealPaths(doc: JsonObject, routeExists: RouteExists): RestoreResult {
   const paths = (doc.paths ?? {}) as Record<string, JsonObject>
   const docServerPaths = (Array.isArray(doc.servers) ? (doc.servers as JsonObject[]) : [])
     .map((s) => (typeof s?.url === 'string' ? s.url : ''))
@@ -528,7 +528,7 @@ export function restoreRealPaths(doc: JsonObject, routeExists: RouteExists): Res
  * 删除 Fastify 自动派生的 HEAD 操作(`exposeHeadRoutes` 默认开启,HEAD 与 GET 同契约)。
  * 只删"path 同时有 GET"的 HEAD —— 显式注册的独立 HEAD 端点保留。
  */
-export function dropAutoHeadOperations(doc: JsonObject): number {
+function dropAutoHeadOperations(doc: JsonObject): number {
   const paths = (doc.paths ?? {}) as Record<string, JsonObject>
   let dropped = 0
   for (const item of Object.values(paths)) {
@@ -542,7 +542,7 @@ export function dropAutoHeadOperations(doc: JsonObject): number {
 }
 
 /** servers 归一:paths 已是真实绝对路径后,不能再挂 `/api` 这类 basePath。 */
-export function normalizeServers(doc: JsonObject): void {
+function normalizeServers(doc: JsonObject): void {
   doc.servers = [
     {
       url: '/',
@@ -553,7 +553,7 @@ export function normalizeServers(doc: JsonObject): void {
 }
 
 /** 构造 securitySchemes(名称与运行时闸口一致:ihui_ 前缀 API Key / JWT / OAuth2)。 */
-export function buildSecuritySchemes(
+function buildSecuritySchemes(
   scopes: Array<{ scope: string; description: string }>,
 ): JsonObject {
   const oauthScopes: Record<string, string> = {}
@@ -588,7 +588,7 @@ export function buildSecuritySchemes(
   }
 }
 
-export interface SecurityInjectionResult {
+interface SecurityInjectionResult {
   injected: number
   publicOps: number
   /** 公开面(/v1* /v1beta*)里未登记进能力目录、只声明"要凭据"的 operation。 */
@@ -598,7 +598,7 @@ export interface SecurityInjectionResult {
 }
 
 /** 就地注入每个 operation 的 `security`;返回统计供日志/门禁核对。 */
-export function injectSecurity(doc: JsonObject, routes: ScopeRoute[]): SecurityInjectionResult {
+function injectSecurity(doc: JsonObject, routes: ScopeRoute[]): SecurityInjectionResult {
   const paths = (doc.paths ?? {}) as Record<string, JsonObject>
   /**
    * 声明与契约 key 的匹配一律走 `pathPatternMatches`(参数名无关 + 尾部 `*` 覆盖整族):
@@ -667,7 +667,7 @@ function unmatchedRouteIsExpected(r: ScopeRoute): boolean {
 }
 
 /** 稳定化:paths / operations / components.schemas 排序,消除生成抖动。 */
-export function stabilizeDocument(doc: JsonObject): JsonObject {
+function stabilizeDocument(doc: JsonObject): JsonObject {
   const paths = (doc.paths ?? {}) as Record<string, JsonObject>
   const sortedPaths: JsonObject = {}
   for (const pathKey of Object.keys(paths).sort()) {
@@ -723,7 +723,7 @@ export function stabilizeDocument(doc: JsonObject): JsonObject {
 }
 
 /** 剔除 Swagger UI / 静态资源等文档自身的噪音路由。 */
-export function dropInternalRoutes(doc: JsonObject): number {
+function dropInternalRoutes(doc: JsonObject): number {
   const paths = (doc.paths ?? {}) as Record<string, unknown>
   let dropped = 0
   for (const key of Object.keys(paths)) {
@@ -736,7 +736,7 @@ export function dropInternalRoutes(doc: JsonObject): number {
 }
 
 /** 统计 `/v1*` 端点的"契约覆盖率":声明了请求侧或响应侧 schema 才算覆盖。 */
-export interface CoverageStats {
+interface CoverageStats {
   operations: number
   withRequestSchema: number
   withResponseSchema: number
@@ -803,7 +803,7 @@ export interface ExportResult {
 }
 
 /** 生成最终文档(不含写盘),供测试直接断言。 */
-export async function generateOpenApiDocument(): Promise<ExportResult> {
+async function generateOpenApiDocument(): Promise<ExportResult> {
   applyDeterministicEnv()
   installInfraStubs()
   // 桩装好后才拉起真实启动图(动态 import,避免钩子未生效)

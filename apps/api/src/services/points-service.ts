@@ -28,11 +28,11 @@ import { bizDayKey } from '../utils/biz-day.js'
  * 11:27 冻结、11:42 到期,结算时已找不到 held 行)。改为 60 分钟,并配合
  * settle_pending 重试兜底;超过 60 分钟仍未结算的差额落负余额欠费,不再白送。
  */
-export const POINTS_HOLD_TTL_MS = 60 * 60 * 1000
+const POINTS_HOLD_TTL_MS = 60 * 60 * 1000
 /** 结算失败后待结算 hold 的续期时长;给周期重试留足窗口,不直接释放。 */
-export const POINTS_SETTLE_PENDING_TTL_MS = 6 * 60 * 60 * 1000
+const POINTS_SETTLE_PENDING_TTL_MS = 6 * 60 * 60 * 1000
 
-export interface PointsResult {
+interface PointsResult {
   points: UserPointsRow
   transaction: ZhihuiValueTransactionRow
 }
@@ -91,7 +91,7 @@ export async function spendPoints(
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export interface ReservePointsUsageInput {
+interface ReservePointsUsageInput {
   userId: string
   /** 本次最多可能扣掉的积分(整数,>0) */
   amount: number
@@ -371,7 +371,7 @@ export async function releasePointsHold(input: {
 }
 
 /** 释放该用户所有已到期的 hold;在每次预扣/余额读取前懒执行,避免定时任务依赖。 */
-export async function releaseExpiredPointHolds(userId: string): Promise<number> {
+async function releaseExpiredPointHolds(userId: string): Promise<number> {
   return db.transaction(async (tx) => {
     // 与 reserve/release/settle 统一先锁 user_points 行,避免过期释放和新增冻结并发时
     // 把「刚冻结进来」的额度误当成过期额度扣掉。
@@ -410,7 +410,7 @@ export async function releaseExpiredPointHolds(userId: string): Promise<number> 
   })
 }
 
-export interface SettlePointsUsageInput {
+interface SettlePointsUsageInput {
   userId: string
   /** 本次应扣积分(整数,>=0) */
   amount: number

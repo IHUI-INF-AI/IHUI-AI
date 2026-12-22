@@ -97,7 +97,7 @@ export function computeAgentTraceKpi(steps: readonly AgentTraceStep[]): AgentTra
 }
 
 /** 阈值合并:允许只覆盖其中一档,未覆盖的取默认档;非有限数一律回落默认(判据不因传错参而静默变形) */
-export function resolveTraceThresholds(
+function resolveTraceThresholds(
   overrides?: Partial<TraceFindingThresholds>,
 ): TraceFindingThresholds {
   const base: TraceFindingThresholds = { ...TRACE_FINDING_DEFAULTS }

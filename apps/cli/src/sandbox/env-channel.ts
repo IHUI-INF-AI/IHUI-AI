@@ -99,7 +99,7 @@ const SECRET_LIKE_PARTS: readonly string[] = Object.freeze([
 ])
 
 /** 丢弃原因码（可诊断、不含值）。 */
-export type EnvDropReason =
+type EnvDropReason =
   /** 不在白名单里（默认不进）。 */
   | 'not_in_whitelist'
   /** 会话身份键（隔离集命中）。 */
@@ -112,7 +112,7 @@ export type EnvDropReason =
   | 'malformed'
 
 /** 一个被丢弃的键。**不带值**。 */
-export interface EnvDrop {
+interface EnvDrop {
   readonly key: string
   readonly reason: EnvDropReason
   /** 人话补充（为什么丢 / 该走哪条通道），不含值。 */
@@ -120,7 +120,7 @@ export interface EnvDrop {
 }
 
 /** 构造结果。 */
-export interface ChildEnvResult {
+interface ChildEnvResult {
   /** 真正要传给子进程的环境。 */
   readonly env: Readonly<Record<string, string>>
   /** 被丢弃的键（键名 + 原因，无值）。 */

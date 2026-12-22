@@ -34,7 +34,7 @@ const sendSchema = z.object({
 })
 
 /** 发送结果(dryRun 只回 pool/total;实发回 broadcast 真统计) */
-export interface MaintenanceNoticeSendData {
+interface MaintenanceNoticeSendData {
   dryRun: boolean
   /** 本次实际纳入发送范围的收件人数 */
   total: number

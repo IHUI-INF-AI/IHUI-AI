@@ -12,7 +12,7 @@
 
 export const MODELS_DEV_URL = process.env.MODELS_DEV_API_URL ?? 'https://models.dev/api.json'
 
-export interface RawModelsDevModel {
+interface RawModelsDevModel {
   id?: string
   name?: string
   description?: string
@@ -28,7 +28,7 @@ export interface RawModelsDevProvider {
   models?: Record<string, RawModelsDevModel>
 }
 
-export type ModelsDevRawCatalog = Record<string, RawModelsDevProvider>
+type ModelsDevRawCatalog = Record<string, RawModelsDevProvider>
 
 /** 拉取 models.dev 原始目录 JSON；HTTP 非 2xx / 非对象响应一律抛错（由调用方决定回退策略）。 */
 export async function fetchModelsDevRaw(

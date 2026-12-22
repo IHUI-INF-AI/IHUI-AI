@@ -7,7 +7,7 @@ import type { CirclePost, CirclePostStatus, CirclePostComment, PostFilter } from
 
 export const PAGE_SIZE = 20
 
-export interface DynamicsListData {
+interface DynamicsListData {
   list: CirclePost[]
   total: number
   page: number

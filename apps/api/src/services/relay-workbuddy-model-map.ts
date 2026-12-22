@@ -122,7 +122,7 @@ export function buildWorkbuddyModelRows(
 }
 
 /** 登记表 workbuddy 行供给的登记字段(与号池登记器同一份口径,禁止第二处字面量)。 */
-export interface WorkbuddyRegistrationContract {
+interface WorkbuddyRegistrationContract {
   providerCode: string
   configName: string
   baseUrl: string

@@ -179,7 +179,7 @@ function installsPath(): string {
 }
 
 /** 本地安装清单单条记录 */
-export interface RegistryInstallRecord {
+interface RegistryInstallRecord {
   sourceType: RegistrySourceType;
   sourceId: string;
   version: string;

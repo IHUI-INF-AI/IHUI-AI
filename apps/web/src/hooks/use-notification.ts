@@ -33,7 +33,7 @@ import {
 
 export type { NotificationItem }
 
-export interface UseNotificationReturn {
+interface UseNotificationReturn {
   notifications: NotificationItem[]
   unreadCount: number
   markAsRead: (id: string) => Promise<void>

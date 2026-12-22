@@ -36,7 +36,7 @@ const useConnectivity = createUseConnectivity({
   retryIntervalMs: 8_000,
 })
 
-export interface NetworkContextValue {
+interface NetworkContextValue {
   status: ConnectivityStatus
   reason: ConnectivityReason
   /** 本轮最快一次应答耗时;未判到时是 null(不是 0)。 */

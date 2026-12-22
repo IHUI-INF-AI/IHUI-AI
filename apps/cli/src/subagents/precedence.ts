@@ -138,7 +138,7 @@ function readFileRevision(file: string): FileRevision {
 }
 
 /** `resolveEffectiveOverrides` 的可选注入面(生产不传 = 全用默认实现) */
-export interface ResolveEffectiveOptions {
+interface ResolveEffectiveOptions {
   /** 修订号读取器(默认 `readFileRevision`) */
   revisionReader?: RevisionReader
   /** 快照留痕出口(默认 stderr;传 `null` = 本进程不写)。只吃本文件的单点渲染结果 */

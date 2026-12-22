@@ -33,7 +33,7 @@ export interface VerifySkillPackageOptions {
   manifestGate?: ManifestGate
 }
 
-export interface SkillPackageVerification {
+interface SkillPackageVerification {
   ok: boolean
   /** 逐阶段结论(成功/失败都留痕) */
   checks: SkillPackageCheck[]

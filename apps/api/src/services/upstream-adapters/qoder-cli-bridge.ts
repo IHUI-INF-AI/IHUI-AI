@@ -79,7 +79,7 @@ const APP_DIR = up(3)
 /** 仓库根(src|dist → services → src|dist → api → apps → root) */
 const REPO_ROOT = up(5)
 
-export interface QoderBridgePaths {
+interface QoderBridgePaths {
   runnerPath: string
   sdkPath: string
   cliPath: string
@@ -265,7 +265,7 @@ function acquireBridgeLock(signal: AbortSignal | undefined): Promise<() => void>
 // 子进程最小接口(测试注入假 spawn 只需实现这几员)
 // =============================================================================
 
-export type BridgeEventListener = (event: string, listener: (...args: unknown[]) => void) => unknown
+type BridgeEventListener = (event: string, listener: (...args: unknown[]) => void) => unknown
 
 export interface BridgeChild {
   stdin: { write: (chunk: string) => unknown; on?: BridgeEventListener } | null
@@ -318,7 +318,7 @@ function killBridgeChild(child: BridgeChild): void {
  * process.exit(1)),一个坏 runner 打挂整个 API。这里把首个异步错误固化成
  * QoderBridgeError 并记住"已死",后续写入直接抛同一实例,既不吞错也不重复撞事件。
  */
-export interface BridgeStreamGuard {
+interface BridgeStreamGuard {
   readonly fatal: QoderBridgeError | null
   /** 异步错误入口:只认首个,返回固化的错误实例 */
   fail(source: string, cause: unknown): QoderBridgeError
@@ -418,7 +418,7 @@ async function drainStderr(
   }
 }
 
-export interface RunnerTranslateState {
+interface RunnerTranslateState {
   id: string
   model: string
   created: number
@@ -550,7 +550,7 @@ export function translateRunnerMessage(
 // 主流程:spawn runner → NDJSON → OpenAI chunk 流
 // =============================================================================
 
-export interface QoderCliChatOptions {
+interface QoderCliChatOptions {
   prompt: string
   model?: string
   cwd?: string

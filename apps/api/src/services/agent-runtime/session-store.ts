@@ -150,13 +150,13 @@ export const PAGE_PROBE_ROWS = 1
 /** 本层默认取数上限:具名,禁无名 clamp(无名 clamp 正是上面第 1 条的成因)。 */
 export const DEFAULT_SESSION_LIST_LIMIT = 200
 
-export type TruncationRule =
+type TruncationRule =
   /** 调用方按 `limit + PAGE_PROBE_ROWS` 取数:恰满 = 真的到底(精确,不多给空页) */
   | 'probed'
   /** 调用方只取到 limit:恰满 = 可能还有下一条(保守,不断链) */
   | 'page-full'
 
-export interface PageTruncation<T> {
+interface PageTruncation<T> {
   readonly items: T[]
   readonly truncated: boolean
   /** 计数兄弟键:`truncated` 不得裸奔(守门 check-truncation-accounting 的 DTO 面判据) */
@@ -187,7 +187,7 @@ function appliedSessionListLimit(limit?: number): number {
   return Math.floor(limit)
 }
 
-export interface SessionPage {
+interface SessionPage {
   readonly sessions: Session[]
   readonly truncated: boolean
   readonly appliedLimit: number

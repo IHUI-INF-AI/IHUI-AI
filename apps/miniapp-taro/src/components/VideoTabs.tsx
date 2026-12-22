@@ -7,13 +7,13 @@ import { View, Text } from '@tarojs/components'
 
 export type VideoTabKey = 'catalog' | 'intro' | 'comment'
 
-export interface VideoTabItem {
+interface VideoTabItem {
   key: VideoTabKey
   label: string
   count?: number
 }
 
-export interface VideoTabsProps {
+interface VideoTabsProps {
   tabs?: VideoTabItem[]
   active?: VideoTabKey
   onChange?: (key: VideoTabKey) => void

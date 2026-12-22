@@ -14,7 +14,7 @@
  *  - 依赖真实数据的结论必须调用工具去查,查不到直说,禁止凭页面名字猜。
  */
 
-export interface PageAssistContextInput {
+interface PageAssistContextInput {
   /** 面向用户的页面名(必填,如"订单"/"设备与派单") */
   pageName: string
   /** 路由或页面标识(可选,Web 传 pathname;移动端可传路由名) */

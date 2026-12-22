@@ -48,7 +48,7 @@ import type {
 import type { ContextEditorState } from '@ihui/shared/context'
 
 /** 上下文源类型(history/codebase/mention/web/database,2026-07-22 立) */
-export type ContextSourceType = 'history' | 'codebase' | 'mention' | 'web' | 'database'
+type ContextSourceType = 'history' | 'codebase' | 'mention' | 'web' | 'database'
 
 /** 单条上下文源定义(供前端展示源类型 + 预算占比) */
 export interface ContextSource {
@@ -59,7 +59,7 @@ export interface ContextSource {
 }
 
 /** 增强后的上下文条目(由 ai-service /api/context/enrich 返回) */
-export interface EnrichedContextSource {
+interface EnrichedContextSource {
   type: string
   content: string
   relevance: number
@@ -70,7 +70,7 @@ export interface EnrichedContextSource {
 }
 
 /** enrich 方法返回结构 */
-export interface EnrichedContext {
+interface EnrichedContext {
   /** 拼接后的上下文文本(供 LLM 注入) */
   enrichedContext: string
   /** enrichedContext 的 token 数 */
@@ -90,7 +90,7 @@ export interface ContextSourcesResult {
 }
 
 /** enrich 方法请求参数 */
-export interface EnrichOptions {
+interface EnrichOptions {
   /** 用户当前消息(作为 RAG 检索 query,空字符串时跳过 RAG) */
   userMessage: string
   /** 会话 ID */
@@ -112,13 +112,13 @@ export interface EnrichOptions {
 }
 
 /** token 可视化饼图单项(2026-07-22 深化立) */
-export interface VisualizationPieItem {
+interface VisualizationPieItem {
   source: string
   tokens: number
 }
 
 /** token 可视化历史趋势点(2026-07-22 深化立) */
-export interface VisualizationTrendPoint {
+interface VisualizationTrendPoint {
   timestamp: number
   total_tokens: number
   history_tokens: number
@@ -129,7 +129,7 @@ export interface VisualizationTrendPoint {
 }
 
 /** 压缩事件(2026-07-22 深化立) */
-export interface CompressionEvent {
+interface CompressionEvent {
   timestamp: number
   conversation_id: string
   tokens_before: number
@@ -140,7 +140,7 @@ export interface CompressionEvent {
 }
 
 /** GET /visualization 返回结构(2026-07-22 深化立) */
-export interface VisualizationResult {
+interface VisualizationResult {
   /** 最新一条的源分布饼图 */
   pie: VisualizationPieItem[]
   /** 历史趋势(时间正序) */
@@ -150,7 +150,7 @@ export interface VisualizationResult {
 }
 
 /** POST /visualization/track 请求参数(2026-07-22 深化立) */
-export interface TrackVisualizationOptions {
+interface TrackVisualizationOptions {
   conversationId: string
   totalTokens: number
   historyTokens: number
@@ -161,7 +161,7 @@ export interface TrackVisualizationOptions {
 }
 
 /** GET /compression-stats 返回结构(2026-07-22 深化立) */
-export interface CompressionStatsResult {
+interface CompressionStatsResult {
   totalEvents: number
   avgCompressionRatio: number
   avgQualityScore: number
@@ -169,20 +169,20 @@ export interface CompressionStatsResult {
 }
 
 /** 用户偏好单项(2026-07-22 深化立) */
-export interface UserPreferenceItem {
+interface UserPreferenceItem {
   key: string
   count: number
 }
 
 /** GET /memory 返回结构(2026-07-22 深化立) */
-export interface SessionMemoryResult {
+interface SessionMemoryResult {
   conversationId: string
   summary: string
   preferences: UserPreferenceItem[]
 }
 
 /** DELETE /memory 返回结构(2026-07-22 深化立) */
-export interface ClearMemoryResult {
+interface ClearMemoryResult {
   cleared: boolean
 }
 
@@ -271,7 +271,7 @@ export class WorkspacePathInvalidError extends Error {
 }
 
 /** workspacePath 越界:不在调用者已登记的工作区内(映射 403) */
-export class WorkspacePathForbiddenError extends Error {
+class WorkspacePathForbiddenError extends Error {
   readonly statusCode = 403
   constructor(message = 'workspacePath 越界:仅允许本人已登记工作区内的路径') {
     super(message)

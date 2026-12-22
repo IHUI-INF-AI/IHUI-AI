@@ -29,7 +29,7 @@ export const WS_BACKPRESSURE_LIMIT_BYTES = 1024 * 1024
 const SKIP_NOTICE_THROTTLE_MS = 60_000
 
 /** 一次发送尝试的结论:交给 socket / 因背压跳过 / 写失败(连接应摘除)。 */
-export type WsSendOutcome = 'sent' | 'skipped' | 'failed'
+type WsSendOutcome = 'sent' | 'skipped' | 'failed'
 
 /** 该连接的写队列是否已超水位。 */
 export function isWsBackpressured(
@@ -65,7 +65,7 @@ export function sendWithBackpressure(
   }
 }
 
-export interface BackpressureSkipLedger {
+interface BackpressureSkipLedger {
   /** 记录一次跳过;返回本次是否应当喊话(首次立即喊,之后每 60s 复读一次) */
   record(): boolean
   /** 累计跳过帧数 */

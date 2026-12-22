@@ -53,7 +53,7 @@ import { accountRegionOfRow } from './relay-model-route.js'
 // 策略类型与默认值(env 钮名与 §22d 出口)
 // =============================================================================
 
-export type RelayPoolStrategy = 'deterministic' | 'weighted_random'
+type RelayPoolStrategy = 'deterministic' | 'weighted_random'
 
 export interface RelayPoolPolicy {
   /** 选号策略:确定性排序(默认)或有效权重加权随机 */
@@ -577,7 +577,7 @@ function orderWeighted<T extends PoolCandidateRow>(
 // 过滤(credit_floor / cross_domain;两者都受"永不排空"纪律约束)
 // =============================================================================
 
-export interface FilterOutcome<T> {
+interface FilterOutcome<T> {
   rows: T[]
   /** true = 过滤会把候选清空,已回落未过滤集(调用方须把这一事实记进日志/结论) */
   fallbackApplied: boolean
@@ -613,9 +613,9 @@ function filterByDomain<T extends PoolCandidateRow>(
 // =============================================================================
 
 /** 过滤回空的标签(日志与结论里的 reason tag 唯一词表) */
-export type PoolFallbackTag = 'credit_floor_fallback' | 'cross_domain_fallback'
+type PoolFallbackTag = 'credit_floor_fallback' | 'cross_domain_fallback'
 
-export interface PoolSelectionOptions {
+interface PoolSelectionOptions {
   policy: RelayPoolPolicy
   /** 时钟注入(默认 Date.now;测试用固定时刻) */
   nowMs?: number
@@ -631,7 +631,7 @@ export interface PoolSelectionOptions {
   explicitRegion?: 'cn' | 'global' | null
 }
 
-export interface PoolSelectionOutcome<T> {
+interface PoolSelectionOutcome<T> {
   rows: T[]
   /** 命中的"永不排空"回落标签(空 = 全部过滤都按预期生效) */
   fallbacks: PoolFallbackTag[]

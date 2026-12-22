@@ -10,7 +10,7 @@
  * 2. 判据要能被单测直接引用，不必启动整个路由模块。
  */
 
-export interface DesktopFeedV2 {
+interface DesktopFeedV2 {
   schema: 2
   version: string
   channel: string

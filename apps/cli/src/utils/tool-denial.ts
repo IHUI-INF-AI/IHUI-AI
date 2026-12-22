@@ -25,10 +25,10 @@ import { digestToolArgsStructure } from '@ihui/shared/utils/tool-args-digest'
 import { auditLog } from '../audit.js'
 
 /** 是哪一道闸拒的(三态,判据 ①)。 */
-export type ToolDenialGate = 'permission-rule' | 'dangerous-gate' | 'lease-digest-drift' | 'code-mode'
+type ToolDenialGate = 'permission-rule' | 'dangerous-gate' | 'lease-digest-drift' | 'code-mode'
 
 /** 是谁说的"不":静态规则 / 无确认出口(无头) / 真人当面拒绝 / 本会话无审批人。 */
-export type ToolDenialDecider =
+type ToolDenialDecider =
   | 'rule-deny'
   | 'no-confirmation-channel'
   | 'user-declined'
@@ -56,7 +56,7 @@ export type ToolDenialDecider =
  * 本次调用参数的可公开摘要:结构指纹(`args-sha256-v1-<64hex>`,由共享层唯一出口产出的
  * 键序归一摘要)+ 键名列表,**不含任何值**。
  */
-export interface ToolArgsDigest {
+interface ToolArgsDigest {
   readonly fingerprint: string
   readonly keys: readonly string[]
 }
@@ -70,7 +70,7 @@ export interface ToolCallDenial {
   readonly guidance: string
 }
 
-export interface BuildToolDenialInput {
+interface BuildToolDenialInput {
   readonly gate: ToolDenialGate
   readonly decider: ToolDenialDecider
   readonly tool: string

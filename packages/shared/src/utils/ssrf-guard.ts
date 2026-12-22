@@ -74,7 +74,7 @@ export const DENIED_HOST_SUFFIXES = [
 ] as const
 
 /** 拒绝原因的稳定枚举 —— 调用方按 code 分流,不得按 reason 文案判流程。 */
-export type SsrfBlockCode =
+type SsrfBlockCode =
   | 'empty-url'
   | 'invalid-url'
   | 'protocol-denied'
@@ -106,7 +106,7 @@ export interface SsrfDecision {
 }
 
 /** 主机名层面(未走 DNS 前)的拒绝判据 */
-export function isDeniedHostname(hostname: string): boolean {
+function isDeniedHostname(hostname: string): boolean {
   const lower = hostname.toLowerCase().replace(/\.$/, '')
   if ((DENIED_HOST_NAMES as readonly string[]).includes(lower)) return true
   return DENIED_HOST_SUFFIXES.some((suffix) => lower.endsWith(suffix))
@@ -153,7 +153,7 @@ export interface SelfHostedTrust {
   readonly configuredEndpoint: string
 }
 
-export interface SsrfGuardOptions {
+interface SsrfGuardOptions {
   readonly selfHosted?: SelfHostedTrust
 }
 
@@ -215,7 +215,7 @@ function endpointMatches(requestUrl: string, configuredEndpoint: string): boolea
   }
 }
 
-export interface SelfHostedLoopbackMatch {
+interface SelfHostedLoopbackMatch {
   readonly matched: boolean
   readonly reason?: string
 }

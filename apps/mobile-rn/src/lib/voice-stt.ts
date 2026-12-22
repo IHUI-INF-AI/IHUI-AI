@@ -19,7 +19,7 @@ import { File } from '../platform/fs'
 import { API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
 import { isDirectReachable } from './direct-transport'
 
-export interface VoiceSttMobileOptions {
+interface VoiceSttMobileOptions {
   language?: string
   aiServiceUrl?: string
   token?: string

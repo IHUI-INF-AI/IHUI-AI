@@ -29,12 +29,12 @@ const DEFAULT_PAGE = 1
 /** 缺省单页条数 */
 const DEFAULT_PAGE_SIZE = 20
 
-export interface PagingQuery {
+interface PagingQuery {
   page?: string
   pageSize?: string
 }
 
-export interface Paging {
+interface Paging {
   page: number
   pageSize: number
 }

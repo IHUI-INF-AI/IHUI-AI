@@ -17,18 +17,18 @@ import { z } from 'zod'
 
 /** GitHub REST 根地址(可注入覆盖,便于自托管 GitHub Enterprise) */
 export const GITHUB_API_BASE = 'https://api.github.com'
-export const GITHUB_API_USER_AGENT = 'IHUI-AI-GitHubApp/1.0'
+const GITHUB_API_USER_AGENT = 'IHUI-AI-GitHubApp/1.0'
 
 /** App JWT 生命周期:GitHub 允许的最长值(600 秒) */
 export const APP_JWT_LIFETIME_SECONDS = 570
 /** installation token 距过期不足该秒数时提前换新(留出请求往返余量) */
-export const TOKEN_REFRESH_SKEW_SECONDS = 300
+const TOKEN_REFRESH_SKEW_SECONDS = 300
 
 // ---------------------------------------------------------------------------
 // 注入式 transport
 // ---------------------------------------------------------------------------
 
-export type GithubHttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+type GithubHttpMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 export interface GithubApiRequest {
   method: GithubHttpMethod
@@ -46,7 +46,7 @@ export interface GithubApiResponse {
 
 export type GithubTransport = (request: GithubApiRequest) => Promise<GithubApiResponse>
 
-export interface GithubTransportOptions {
+interface GithubTransportOptions {
   baseUrl?: string
   fetchImpl?: typeof globalThis.fetch
   userAgent?: string
@@ -98,7 +98,7 @@ export function createGithubTransport(options: GithubTransportOptions = {}): Git
 // 错误类型
 // ---------------------------------------------------------------------------
 
-export type GithubApiFailure =
+type GithubApiFailure =
   | 'app_credentials_not_configured'
   | 'installation_token_rejected'
   | 'invalid_private_key'
@@ -164,7 +164,7 @@ export interface GithubAppIdentity {
   privateKeyPem: string
 }
 
-export interface AppJwtOptions {
+interface AppJwtOptions {
   lifetimeSeconds?: number
   /** 注入时钟,便于测试固定 iat/exp */
   now?: Date
@@ -211,7 +211,7 @@ export interface InstallationToken {
   installationId: number
 }
 
-export interface ExchangeInstallationTokenInput extends GithubAppIdentity {
+interface ExchangeInstallationTokenInput extends GithubAppIdentity {
   installationId: number
   transport: GithubTransport
   /** 收窄权限集;不传则沿用 App 已申请的权限 */
@@ -304,10 +304,10 @@ export function createInstallationTokenProvider(
 // env 读取(显式列举键名,不做模式匹配)
 // ---------------------------------------------------------------------------
 
-export const GITHUB_APP_ID_ENV_KEY = 'GITHUB_APP_ID'
-export const GITHUB_APP_PRIVATE_KEY_ENV_KEY = 'GITHUB_APP_PRIVATE_KEY'
+const GITHUB_APP_ID_ENV_KEY = 'GITHUB_APP_ID'
+const GITHUB_APP_PRIVATE_KEY_ENV_KEY = 'GITHUB_APP_PRIVATE_KEY'
 
-export interface GithubAppEnvConfig {
+interface GithubAppEnvConfig {
   appId: string | null
   privateKeyPem: string | null
   /** 两项齐备才算 configured;缺任一 ⇒ 调用方必须跳过而不是硬撑 */

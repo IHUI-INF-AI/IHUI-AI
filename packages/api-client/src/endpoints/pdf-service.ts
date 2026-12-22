@@ -20,7 +20,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi, normalizeUrlPublic } from '../client.js'
 
 /** POST /pdf-service/{merge,split,watermark} 的信封 data 载荷(taskId 即结果文件名)。 */
-export interface PdfProcessTask {
+interface PdfProcessTask {
   taskId: string
   operation: 'merge' | 'split' | 'watermark'
   status: 'done'

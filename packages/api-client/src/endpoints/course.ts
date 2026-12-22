@@ -170,7 +170,7 @@ export interface LessonProgress {
 }
 
 /** 心跳上报结果 */
-export interface LessonHeartbeatResult {
+interface LessonHeartbeatResult {
   recordId: string
   progress: number
   status: number
@@ -189,7 +189,7 @@ export interface CourseCategory {
   courseCount: number
 }
 
-export type CourseListQuery = {
+type CourseListQuery = {
   page?: number
   pageSize?: number
   categoryId?: string

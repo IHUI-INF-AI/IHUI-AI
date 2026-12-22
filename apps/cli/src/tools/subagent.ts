@@ -261,7 +261,7 @@ export function resolveSubagentCascadeReason(input: {
  *    (前台照旧拿到带 idleMs/recoverable 的 timeout 结果 —— "无活动的照旧超时")。
  * 边界取等号归 abort:整段预算内没有任何推进 = 判据口径下的卡死,不是"慢"。
  */
-export type SubagentTimeoutAction = 'detach' | 'abort';
+type SubagentTimeoutAction = 'detach' | 'abort';
 
 export function resolveSubagentTimeoutAction(input: {
   idleMs: number;

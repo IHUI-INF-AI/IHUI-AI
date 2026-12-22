@@ -40,7 +40,7 @@ const USTAR_MAGIC = 'ustar'
 export const SKILL_ARCHIVE_MAX_BYTES =
   INSTALL_COPY_QUOTA.maxExpandedBytes + INSTALL_COPY_QUOTA.maxEntries * BLOCK * 2
 
-export type TarEntryType = 'file' | 'directory' | 'symlink'
+type TarEntryType = 'file' | 'directory' | 'symlink'
 
 export interface TarEntry {
   path: string
@@ -62,7 +62,7 @@ export interface TarReadEntry {
   linkname: string
 }
 
-export interface TarReadResult {
+interface TarReadResult {
   /** 路径 → 条目(首次出现为准,重复路径由 duplicates 单独点名) */
   entries: Map<string, TarReadEntry>
   /** 出现次数 > 1 的路径(顺序为首次重复出现的顺序) */

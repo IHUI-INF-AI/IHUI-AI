@@ -45,7 +45,7 @@ export interface UndoCheckpointProbe {
 }
 
 /** 探测依赖注入口:单测用它模拟"读不出来"等无法在真实磁盘上稳定复现的分支。 */
-export interface UndoCheckpointProbeDeps {
+interface UndoCheckpointProbeDeps {
   readonly exists?: (file: string) => boolean;
   readonly readFile?: (file: string) => string;
 }

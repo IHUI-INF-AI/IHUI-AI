@@ -30,14 +30,14 @@
  */
 
 /** 归一化运行态(对齐 WorkBuddy connection 枚举子集,IHUI 语义) */
-export type McpRuntimeStatus =
+type McpRuntimeStatus =
   | 'starting'
   | 'connected'
   | 'authenticationRequired'
   | 'failed';
 
 /** 认证态(对齐 WorkBuddy authStatus 枚举) */
-export type McpAuthStatus =
+type McpAuthStatus =
   | 'unknown'
   | 'unsupported'
   | 'notLoggedIn'
@@ -45,14 +45,14 @@ export type McpAuthStatus =
   | 'oAuth';
 
 /** 下一步行动指令(超越项:WorkBuddy 未投影) */
-export type McpActionRequired =
+type McpActionRequired =
   | 'none'
   | 'loginRequired'
   | 'checkConfig'
   | 'retryLater';
 
 /** 投影输入:IHUI getStatus() 快照 + 可选认证探测 */
-export interface McpStatusInput {
+interface McpStatusInput {
   /** getStatus() 回的 liveness 布尔 */
   alive: boolean;
   dead: boolean;

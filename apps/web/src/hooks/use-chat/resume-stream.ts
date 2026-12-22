@@ -66,7 +66,7 @@ export interface PendingResume {
 }
 
 /** 续接失败降级文案(由面板按当前语言传入,避免 hook 依赖 next-intl) */
-export interface ResumeLabels {
+interface ResumeLabels {
   title: string
   action: string
   noProgress: string

@@ -21,9 +21,9 @@
  */
 import { COSY_HEADERS } from './upstream-adapters/qoder-adapter.js'
 
-export type CosySurfaceState = 'verified' | 'bridged' | 'unreproducible'
+type CosySurfaceState = 'verified' | 'bridged' | 'unreproducible'
 
-export interface CosySurface {
+interface CosySurface {
   /** 能力名 */
   id: string
   /** 人读名 */

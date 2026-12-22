@@ -34,7 +34,7 @@ import { firstExistingPath, type SwitchTarget } from './core.js'
 export type { SwitchTarget } from './core.js'
 
 /** 兼容门面(relay-ide-switch.ts)沿用的三个历史 id */
-export const LEGACY_IDE_IDS = ['trae', 'trae-solo', 'qoder'] as const
+const LEGACY_IDE_IDS = ['trae', 'trae-solo', 'qoder'] as const
 
 export type LegacyIdeId = (typeof LEGACY_IDE_IDS)[number]
 

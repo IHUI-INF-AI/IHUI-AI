@@ -4,7 +4,7 @@
 
 import { create } from 'zustand'
 
-export type LoginDialogMode = 'login' | 'register' | 'forgot'
+type LoginDialogMode = 'login' | 'register' | 'forgot'
 
 interface LoginDialogState {
   isOpen: boolean

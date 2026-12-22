@@ -46,7 +46,7 @@ const FIELDS = [
   { key: 'issuedAt', value: COMPANY_LICENSE.issuedAtText },
 ] as const
 
-export function BusinessLicenseDialog({
+function BusinessLicenseDialog({
   open,
   onOpenChange,
 }: {

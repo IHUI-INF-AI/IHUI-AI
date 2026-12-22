@@ -20,7 +20,7 @@
  */
 
 /** ≤该天数即将到期 ⇒ expiring-soon(与调度临期档 15min 不同:这里给人看"还剩多久",不是给机器挑刷票时机) */
-export const RELAY_ACCOUNT_EXPIRING_SOON_DAYS = 1
+const RELAY_ACCOUNT_EXPIRING_SOON_DAYS = 1
 
 export type RelayAccountVerdictKind =
   | 'usable'
@@ -47,7 +47,7 @@ export const RELAY_ACCOUNT_VERDICT_KINDS = Object.keys(
   RELAY_ACCOUNT_VERDICT_ACTION,
 ) as RelayAccountVerdictKind[]
 
-export interface RelayAccountVerdictInput {
+interface RelayAccountVerdictInput {
   /** access token 到期时刻（ms epoch）；无则 null */
   tokenExpiryMs: number | null
   /** refresh 侧到期（ms epoch）；库里可空 */
@@ -162,7 +162,7 @@ export const RELAY_ACCOUNT_REAUTH_ACTION: Record<RelayAccountReauthReason, strin
 }
 
 /** 签到侧最近一条记录(只读投影,不含任何凭据)。 */
-export interface RelayAccountCheckinSignal {
+interface RelayAccountCheckinSignal {
   ok: boolean | null
   action?: string | null
   code?: string | number | null
@@ -170,7 +170,7 @@ export interface RelayAccountCheckinSignal {
   classifiedErrorType?: string | null
 }
 
-export interface RelayAccountReauthInput {
+interface RelayAccountReauthInput {
   providerCode: string
   tokenExpiryMs: number | null
   hasRefreshToken?: boolean
@@ -186,7 +186,7 @@ export interface RelayAccountReauthInput {
   lastError?: string | null
 }
 
-export interface RelayAccountReauthResult {
+interface RelayAccountReauthResult {
   needsReauth: boolean
   reason: RelayAccountReauthReason | null
   /** 全部命中,主原因在第一位;用于审计,不参与计数 */

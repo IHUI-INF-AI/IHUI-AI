@@ -17,15 +17,15 @@
 import type { AgentTaskView } from './agent-task-view'
 import { pendingApprovalStep } from './agent-task-view'
 
-export type TaskSource = 'workspace' | 'background' | 'kanban' | 'cloud' | 'conversation'
+type TaskSource = 'workspace' | 'background' | 'kanban' | 'cloud' | 'conversation'
 
-export interface TaskView extends AgentTaskView {
+interface TaskView extends AgentTaskView {
   source: TaskSource
   /** 该任务是否需要用户注意（运行中、等待审批、失败未处理） */
   needsAttention: boolean
 }
 
-export type ConversationTaskAttentionById = Readonly<
+type ConversationTaskAttentionById = Readonly<
   Record<string, { running?: boolean; waiting?: boolean; unread?: number }>
 >
 
@@ -50,7 +50,7 @@ export function toTaskView(task: AgentTaskView, source: TaskSource = 'workspace'
 }
 
 /** 统一排序：最近更新的在前；同一时间按状态优先级。 */
-export function sortTaskViews<T extends TaskView>(tasks: readonly T[]): T[] {
+function sortTaskViews<T extends TaskView>(tasks: readonly T[]): T[] {
   return [...tasks].sort((a, b) => {
     const delta = updatedAtOf(b).localeCompare(updatedAtOf(a))
     if (delta !== 0) return delta

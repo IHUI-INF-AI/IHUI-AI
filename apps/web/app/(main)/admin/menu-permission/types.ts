@@ -4,9 +4,9 @@
 
 export type MenuPermissionStatus = 'draft' | 'pending' | 'published' | 'rejected'
 
-export type MenuType = 'menu' | 'button' | 'group'
+type MenuType = 'menu' | 'button' | 'group'
 
-export interface MenuPermission {
+interface MenuPermission {
   id: string
   name: string
   code: string | null

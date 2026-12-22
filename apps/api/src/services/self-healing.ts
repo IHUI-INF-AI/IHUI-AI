@@ -31,16 +31,16 @@ import { killProcessVerified, type KillVerifiedDeps } from '../utils/kill-verifi
 // 类型
 // =============================================================================
 
-export type SelfHealIssueKind = 'dependency' | 'index' | 'port' | 'disk'
+type SelfHealIssueKind = 'dependency' | 'index' | 'port' | 'disk'
 
-export interface SelfHealIssue {
+interface SelfHealIssue {
   kind: SelfHealIssueKind
   severity: 'warn' | 'error'
   detail: string
   fixPlan: string
 }
 
-export interface SelfHealStep {
+interface SelfHealStep {
   step: string
   command: string | null
   status: 'planned' | 'ok' | 'fail' | 'skipped'
@@ -48,7 +48,7 @@ export interface SelfHealStep {
   durationMs: number
 }
 
-export interface SelfHealDetectResult {
+interface SelfHealDetectResult {
   workspacePath: string
   checkedAt: string
   issues: SelfHealIssue[]
@@ -56,7 +56,7 @@ export interface SelfHealDetectResult {
   probeErrors: string[]
 }
 
-export interface SelfHealRepairResult {
+interface SelfHealRepairResult {
   workspacePath: string
   kind: SelfHealIssueKind
   dryRun: boolean

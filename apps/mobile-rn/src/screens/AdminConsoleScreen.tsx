@@ -120,7 +120,7 @@ interface MobileStats {
 }
 
 /** AdminConsole 的路由参数（RootNavigator 注册同形：{ section?, route? }） */
-export interface AdminConsoleParams {
+interface AdminConsoleParams {
   section?: AdminSection
   /** Web 后台深页路由（`admin/edu/course` 形态）；命中 ADMIN_PAGES 时以读侧通用段承载 */
   route?: string
@@ -148,7 +148,7 @@ function friendlyErrorOf(message: string): string {
   return message
 }
 
-export type AdminErrorRemedy = 'security-center' | 'network' | 'none'
+type AdminErrorRemedy = 'security-center' | 'network' | 'none'
 
 /**
  * 后台错误分三型给出路（2026-12-16 真机复测补）：

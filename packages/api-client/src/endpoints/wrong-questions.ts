@@ -15,7 +15,7 @@ import { buildQs, type PageData } from '../utils.js'
 // ===================== 类型定义 =====================
 
 /** 错题记录(对应数据表 exam_wrong_question) */
-export interface WrongQuestionRecord {
+interface WrongQuestionRecord {
   id: string
   userId: string
   questionId: string

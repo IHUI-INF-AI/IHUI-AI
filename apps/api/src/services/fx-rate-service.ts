@@ -26,10 +26,10 @@ import { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES, normalizeFxCode } from './
 
 export { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES }
 
-export type FxMarketStatus = 'open' | 'closed_weekend' | 'unknown'
-export type FxStaleReason = 'source_fallback' | 'source_divergence' | 'rate_aged' | 'refresh_failed'
+type FxMarketStatus = 'open' | 'closed_weekend' | 'unknown'
+type FxStaleReason = 'source_fallback' | 'source_divergence' | 'rate_aged' | 'refresh_failed'
 
-export interface FxSnapshot {
+interface FxSnapshot {
   /** 基准币种：接口返回的是「1 外币 = 多少 CNY」 */
   base: 'CNY'
   /** 1 USD / 1 USDT 分别等于多少 CNY */
@@ -168,7 +168,7 @@ function dateToIso(value: unknown): string | null {
  * 周日 22:00 UTC 开盘，周五 22:00 UTC 收盘；周六与周日 22:00 前为周末休市。
  * 节假日没有覆盖，靠 `rate_aged` 在超过阈值时兜底。
  */
-export function fxMarketStatusAt(ms: number): FxMarketStatus {
+function fxMarketStatusAt(ms: number): FxMarketStatus {
   if (!Number.isFinite(ms)) return 'unknown'
   const d = new Date(ms)
   const day = d.getUTCDay()

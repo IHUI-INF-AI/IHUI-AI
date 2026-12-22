@@ -14,7 +14,7 @@ const TABS: Array<{ key: RegistrySortKey; label: string }> = [
   { key: 'best', label: '最优' },
 ]
 
-export interface RegistryTabsProps {
+interface RegistryTabsProps {
   value: RegistrySortKey
   onChange: (key: RegistrySortKey) => void
   className?: string

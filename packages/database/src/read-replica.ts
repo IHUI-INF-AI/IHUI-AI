@@ -15,7 +15,7 @@ import { buildPoolOptions } from './pool-options.js'
  * 只提供 query/params,不提供 durationMs。因此改用 monkey-patch
  * postgres-js client 的 unsafe 方法,用 performance.now() 测量真实耗时。
  */
-export interface SqlLogEvent {
+interface SqlLogEvent {
   query: string
   params: unknown[]
   /** 查询耗时(毫秒),由 unsafe 包装器用 performance.now() 测量 */
@@ -49,7 +49,7 @@ export interface DatabaseConfig {
 }
 
 /** 读副本配置（含优先级，用于故障转移选举）。 */
-export interface ReplicaConfig {
+interface ReplicaConfig {
   /** 节点 ID（唯一标识） */
   id: string
   /** PostgreSQL 连接 URL */
@@ -59,7 +59,7 @@ export interface ReplicaConfig {
 }
 
 /** 读副本运行时健康状态。 */
-export interface ReplicaStatus {
+interface ReplicaStatus {
   id: string
   priority: number
   healthy: boolean

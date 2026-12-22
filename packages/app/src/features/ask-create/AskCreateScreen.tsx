@@ -36,7 +36,7 @@ import { Button, Switch } from '@ihui/ui-native'
 export type { AskCreateScreenProps }
 
 /** 分类选项:宿主已把 i18n key 取词成 label 再传,共享屏不碰 i18n */
-export interface AskCategoryOption {
+interface AskCategoryOption {
   key: string
   label: string
 }

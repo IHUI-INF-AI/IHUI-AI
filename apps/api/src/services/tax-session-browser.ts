@@ -48,7 +48,7 @@ const BUILTIN_READER =
     'D:\\IHUI-AI\\scripts\\tax-session\\read-builtin-cookies.py',
   ])
 
-export interface BuiltinImportResult {
+interface BuiltinImportResult {
   ok: boolean
   reason: string
   cookieCount: number
@@ -81,7 +81,7 @@ const DESKTOP_SNAPSHOT_MAX_AGE_MS = 31 * 24 * 60 * 60 * 1000
  * 所以除了环境变量 / 当前用户的 LOCALAPPDATA，还要枚举本机用户目录，
  * 找到 `%LOCALAPPDATA%\com.ihui.desktop\etax-session.json`。
  */
-export function desktopSnapshotCandidates(): string[] {
+function desktopSnapshotCandidates(): string[] {
   const out = new Set<string>()
   const explicit = process.env.TAX_DESKTOP_SNAPSHOT_FILE?.trim()
   if (explicit) out.add(explicit)

@@ -44,7 +44,7 @@ export function renderHead(trace: AgentTrace, copy: Copy, nf: NumberFormatter): 
   return `<header class="head section"><h1>${escapeHtml(trace.title)}</h1><p class="meta readout">${escapeHtml(meta)}</p></header>`
 }
 
-export function kpiCells(
+function kpiCells(
   kpi: AgentTraceKpi,
   copy: Copy,
   nf: NumberFormatter,

@@ -55,7 +55,7 @@ export interface MaterialItem {
   createdAt?: string
 }
 
-export interface MaterialListProps {
+interface MaterialListProps {
   categories: MaterialCategory[]
   activeCategory: string
   onCategoryChange: (key: string) => void

@@ -21,7 +21,7 @@ const TEXT_UNAVAILABLE_KEY = 'common.textUnavailable'
 const HARD_FALLBACK = '文案暂不可用'
 
 /** 取点分路径的字符串叶子;不是字符串返回 undefined */
-export function leafMessage(messages: AbstractIntlMessages, dotted: string): string | undefined {
+function leafMessage(messages: AbstractIntlMessages, dotted: string): string | undefined {
   let cur: unknown = messages
   for (const seg of dotted.split('.')) {
     if (!cur || typeof cur !== 'object') return undefined

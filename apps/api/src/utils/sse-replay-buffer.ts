@@ -72,7 +72,7 @@ interface ReplayStream {
 }
 
 /** 饱和边沿:entered = 刚进入饱和,exited = 刚解除饱和,null = 没有待消费的边沿。 */
-export type SaturationEdge = 'entered' | 'exited' | null
+type SaturationEdge = 'entered' | 'exited' | null
 
 /**
  * 放弃触发条件(G-714 双放弃条件 + 窗口字节维)。三个来源都是**字节 / 时间**,

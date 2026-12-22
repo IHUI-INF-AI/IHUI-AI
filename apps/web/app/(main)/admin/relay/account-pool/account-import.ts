@@ -8,7 +8,7 @@ import { fetchApi } from '@/lib/api'
 import type { ImportResult } from './account-pool-shared'
 import { PROVIDER_OPTIONS, type ProviderCode } from './account-pool-shared'
 
-export interface ImportAccountsBody {
+interface ImportAccountsBody {
   providerCode: string
   accounts: unknown[]
   /** 一键重登专用:本批未带 refreshToken 时保留库内旧票(重登只换得到 access) */

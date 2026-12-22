@@ -16,7 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
-export interface AcceptanceItem {
+interface AcceptanceItem {
   platform: string
   platformName: string
   status: string

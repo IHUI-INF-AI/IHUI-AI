@@ -27,7 +27,7 @@ import {
 } from './tauri-bridge'
 
 /** 执行器用到的最小文件句柄形态。 */
-export interface ShimFileHandle {
+interface ShimFileHandle {
   readonly kind: 'file'
   readonly name: string
   getFile(): Promise<File>
@@ -38,7 +38,7 @@ export interface ShimFileHandle {
 }
 
 /** 执行器用到的最小目录句柄形态。 */
-export interface ShimDirectoryHandle {
+interface ShimDirectoryHandle {
   readonly kind: 'directory'
   readonly name: string
   values(): AsyncIterableIterator<ShimFileHandle | ShimDirectoryHandle>

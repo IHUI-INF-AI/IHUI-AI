@@ -66,7 +66,7 @@ export function workspacePathOfConversationMeta(meta: unknown): string | null {
  * 还不存在(worker 侧才 createMessage),消息表没有可挂的既有记录;而会话 metadata
  * 本来就是这条链路的写入面。
  */
-export const MESSAGE_PERMISSION_STAMPS_META_KEY = 'permissionStamps'
+const MESSAGE_PERMISSION_STAMPS_META_KEY = 'permissionStamps'
 
 /** 单个 messageId 的不可变盖章事实 */
 export interface MessagePermissionStamp {
@@ -133,7 +133,7 @@ export function withMessagePermissionStamp(
  * - 档位:只认本人 `workspace_permissions` 行(先按归一值查,兼容历史行再按原串查一次);
  * - 任一不可得 → null(fail-closed,不盖章而不是盖一个猜的值)。
  */
-export async function resolveMessagePermissionStamp(
+async function resolveMessagePermissionStamp(
   userId: string,
   workspacePath: string,
 ): Promise<MessagePermissionStamp | null> {

@@ -43,7 +43,7 @@ export interface UploadResult {
   readonly content_type: string
 }
 
-export interface ContentEditorCardProps {
+interface ContentEditorCardProps {
   readonly title: string
   readonly onTitleChange: (v: string) => void
   readonly format: Format

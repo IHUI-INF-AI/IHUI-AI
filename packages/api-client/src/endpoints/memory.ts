@@ -28,7 +28,7 @@ import type { ApiResult, MemoryEntry as UnifiedMemoryEntry, MemoryScope } from '
 export type MemoryEntry = UnifiedMemoryEntry
 
 /** 列表查询参数(apiBaseUrl 由调用方注入,沿用 UnifiedMemoryClient 的本地自托管基址) */
-export interface ListMemoriesParams {
+interface ListMemoriesParams {
   apiBaseUrl: string
   userId: string
   scope?: MemoryScope
@@ -37,7 +37,7 @@ export interface ListMemoriesParams {
 }
 
 /** 创建入参(扁平,与后端 createEntrySchema 对齐) */
-export interface CreateMemoryInput {
+interface CreateMemoryInput {
   apiBaseUrl: string
   userId: string
   entry: Omit<UnifiedMemoryEntry, 'id' | 'createdAt' | 'updatedAt'>
@@ -183,7 +183,7 @@ export interface MemoryLayerItem {
   memoryType?: string
 }
 
-export interface MemoryLayerGroup {
+interface MemoryLayerGroup {
   key: MemoryLayerKey
   label: string
   hint: string
@@ -192,7 +192,7 @@ export interface MemoryLayerGroup {
   items: MemoryLayerItem[]
 }
 
-export interface MemoryLayersPayload {
+interface MemoryLayersPayload {
   total: number
   noiseCount: number
   /** 其中来自评测/自检（不是用户真说过的话）的条数；全量口径 */

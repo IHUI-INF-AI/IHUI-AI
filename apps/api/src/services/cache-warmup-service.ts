@@ -19,16 +19,16 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-export type WarmerPriority = 'critical' | 'normal' | 'lazy'
+type WarmerPriority = 'critical' | 'normal' | 'lazy'
 
 /** 缓存后端接口（与 ioredis 兼容）。 */
-export interface CacheBackend {
+interface CacheBackend {
   get(key: string): Promise<string | null>
   set(key: string, value: string, ttlSec?: number): Promise<void>
   del(key: string): Promise<void>
 }
 
-export interface WarmerTask {
+interface WarmerTask {
   name: string
   priority: WarmerPriority
   /** 加载并写入缓存的函数。返回写入的键数。 */
@@ -79,7 +79,7 @@ export function wrapRedis(redis: {
 }
 
 /** 注册一个预热任务。 */
-export function registerWarmer(task: WarmerTask): void {
+function registerWarmer(task: WarmerTask): void {
   if (tasks.has(task.name)) {
     throw new Error(`预热任务 "${task.name}" 已存在`)
   }
@@ -109,7 +109,7 @@ async function runTask(task: ScheduledTask): Promise<void> {
 }
 
 /** 执行所有预热任务（按优先级排序）。 */
-export async function runWarmup(priority?: WarmerPriority): Promise<{
+async function runWarmup(priority?: WarmerPriority): Promise<{
   executed: number
   failed: number
   totalKeys: number

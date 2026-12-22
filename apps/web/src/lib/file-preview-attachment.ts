@@ -27,9 +27,9 @@ import { extOfMime } from '@ihui/shared/utils'
 export const RICH_PREVIEW_MAX_TEXT_BYTES = 2 * 1024 * 1024
 
 /** 列宽自适应的单列上限(单位 ch,防止一个超长单元格把整表挤成一列)。 */
-export const COLUMN_WIDTH_MAX_CH = 42
+const COLUMN_WIDTH_MAX_CH = 42
 /** 列宽自适应的单列下限(保证窄列仍有可点击的宽度)。 */
-export const COLUMN_WIDTH_MIN_CH = 6
+const COLUMN_WIDTH_MIN_CH = 6
 
 export type DelimitedFormat = 'csv' | 'tsv'
 
@@ -58,7 +58,7 @@ export function downloadFilenameFor(
 }
 
 /** 分隔符文本预览的失败态(封闭集;每一态都对应一张明确的错误卡,不得合并成"失败")。 */
-export type DelimitedFailure = 'tooLarge' | 'binary' | 'empty'
+type DelimitedFailure = 'tooLarge' | 'binary' | 'empty'
 
 /**
  * 在解析**之前**判失败态。
@@ -121,7 +121,7 @@ export function displayWidthOf(text: string): number {
 }
 
 /** 预览行数裁剪结果(与 csv-preview 的 clipCsvRows 同形,total 永远是全量行数)。 */
-export interface ClippedRows {
+interface ClippedRows {
   readonly rows: string[][]
   readonly total: number
   readonly shown: number

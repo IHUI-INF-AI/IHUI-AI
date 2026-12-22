@@ -83,7 +83,7 @@ import { listCustomRolesByOwner } from './subagents-extended-routes.js'
 // 总管统一清单:三套智能体体系只读合并(注册表 / 工作台 / 子智能体角色)
 // =============================================================================
 
-export type UnifiedAgentSource = 'registry' | 'workspace' | 'subagent-role'
+type UnifiedAgentSource = 'registry' | 'workspace' | 'subagent-role'
 
 export interface UnifiedAgentItem {
   id: string
@@ -106,7 +106,7 @@ export interface UnifiedAgentItem {
   stats?: AgentDefinitionView['stats']
 }
 
-export interface UnifiedWorkspaceAgentInput {
+interface UnifiedWorkspaceAgentInput {
   agentId: string
   name: string
   description: string | null
@@ -124,7 +124,7 @@ export interface UnifiedWorkspaceAgentInput {
   dispatchable?: boolean
 }
 
-export interface UnifiedRoleInput {
+interface UnifiedRoleInput {
   id: string
   ownerUserId: string
   role: string
@@ -133,7 +133,7 @@ export interface UnifiedRoleInput {
   updatedAt: string
 }
 
-export interface UnifiedAgentCounts {
+interface UnifiedAgentCounts {
   registry: number
   workspace: number
   subagentRole: number

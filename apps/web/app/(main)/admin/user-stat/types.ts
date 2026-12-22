@@ -9,12 +9,12 @@ export interface UserGrowthPoint {
   retained: number
 }
 
-export interface UserRoleStat {
+interface UserRoleStat {
   role: string
   count: number
 }
 
-export interface UserStatOverview {
+interface UserStatOverview {
   totalUsers: number
   todayNew: number
   weekNew: number

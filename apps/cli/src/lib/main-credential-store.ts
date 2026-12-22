@@ -79,19 +79,19 @@ const SETTINGS_WRITE_RETRIES = 3;
 /** 残留清洗的单文件上限:日志再大也不把整份读进内存。 */
 const SCRUB_MAX_BYTES = 32 * 1024 * 1024;
 
-export type MainCredentialField = 'apiKey' | 'refreshToken' | 'apiSecret';
+type MainCredentialField = 'apiKey' | 'refreshToken' | 'apiSecret';
 
-export interface MainCredentials {
+interface MainCredentials {
   apiKey?: string;
   refreshToken?: string;
   apiSecret?: string;
 }
 
-export type MainCredentialPatch = {
+type MainCredentialPatch = {
   [K in MainCredentialField]?: string | null;
 };
 
-export interface MainCredentialStorePaths {
+interface MainCredentialStorePaths {
   dir: string;
   storePath: string;
   osWrappedKeyPath: string;
@@ -117,14 +117,14 @@ export class MainCredentialStoreError extends Error {
   }
 }
 
-export interface MainCredentialRead {
+interface MainCredentialRead {
   state: 'ok' | 'absent' | 'unavailable';
   credentials: MainCredentials;
   backend: 'keychain' | 'encrypted-file' | null;
   failure?: MainCredentialStoreFailure;
 }
 
-export interface PlaintextMigrationResult {
+interface PlaintextMigrationResult {
   migrated: boolean;
   strippedFiles: number;
   scrubbedFiles: number;

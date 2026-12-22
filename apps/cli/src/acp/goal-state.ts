@@ -27,7 +27,7 @@
  */
 
 /** 工作模式(Trae plan_mode / is_in_spec_mode / is_in_code_mode / is_solo_mode)。 */
-export type GoalMode = 'plan' | 'spec' | 'code' | 'solo';
+type GoalMode = 'plan' | 'spec' | 'code' | 'solo';
 
 /** 目标运行态:在跑 / 挂起 / 达成 / 放弃。 */
 export type GoalStatus = 'active' | 'suspended' | 'achieved' | 'abandoned';
@@ -36,7 +36,7 @@ export type GoalStatus = 'active' | 'suspended' | 'achieved' | 'abandoned';
  * 挂起唤醒条件(Trae pending_wakeup):记录「为什么停 + 什么条件满足才继续」。
  * 这是闭环的关键 —— 挂起不带条件 = 丢失"为什么停",唤醒就无据可依。
  */
-export interface WakeupCondition {
+interface WakeupCondition {
   /** 挂起原因(人可读)。 */
   readonly reason: string;
   /**
@@ -77,7 +77,7 @@ export interface GoalEntity {
 }
 
 /** createGoal 入参(budget 可选,但至少给一项;objective 必非空)。 */
-export interface CreateGoalInput {
+interface CreateGoalInput {
   readonly goalId: string;
   readonly objective: string;
   readonly mode?: GoalMode;
@@ -89,12 +89,12 @@ export interface CreateGoalInput {
 }
 
 /** 挂起/唤醒/更新出错的统一结论:成功或带原因拒绝(不抛,便于上层三态判定)。 */
-export type GoalTransition =
+type GoalTransition =
   | { ok: true; goal: GoalEntity }
   | { ok: false; reason: string };
 
 /** now 注入(测试用),默认 Date.now。 */
-export type NowFn = () => number;
+type NowFn = () => number;
 
 /**
  * 创建目标(①):objective 非空、budget 至少一项、goalId 非空。

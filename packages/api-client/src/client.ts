@@ -991,14 +991,14 @@ export class ContractValidationError extends Error {
 }
 
 /** 入站响应包络(strict 白面)。与 @ihui/types 的 ApiResponse 逐字段对齐。 */
-export interface InboundEnvelope {
+interface InboundEnvelope {
   code: number
   message: string
   data: unknown
   errorCode?: string
 }
 
-export type EnvelopeInboundResult =
+type EnvelopeInboundResult =
   { matched: true; envelope: InboundEnvelope } | { matched: false }
 
 /**
@@ -1934,7 +1934,7 @@ function withBearerHeader(
 }
 
 /** {@link fetchWithAuthRefresh} 的可选入参 */
-export interface FetchWithAuthRefreshOptions {
+interface FetchWithAuthRefreshOptions {
   /**
    * 本趟要用的 access token。
    * - 缺省(undefined)⇒ 取 `tokenProvider.getToken()`;
@@ -2064,7 +2064,7 @@ import {
  */
 export const SSE_LIST_DISPLAY_BUDGET = 10
 
-export interface TailedResult<T> {
+interface TailedResult<T> {
   /** 保留的尾部条目(渲染直接用) */
   items: T[]
   /** 被裁掉的条目数 —— 消费方**必须**把它渲染出来(「N more」),不许吞掉 */

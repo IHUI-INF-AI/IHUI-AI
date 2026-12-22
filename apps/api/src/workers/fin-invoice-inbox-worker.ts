@@ -45,7 +45,7 @@ const MAX_ATTEMPTS = 3
 
 type Category = 'input' | 'output' | 'bank'
 
-export interface InboxConfig {
+interface InboxConfig {
   dir: string
   /** 账套 ID;为空表示未指定,由 ensureLedgerId() 运行期解析/引导 */
   ledgerId: string | null

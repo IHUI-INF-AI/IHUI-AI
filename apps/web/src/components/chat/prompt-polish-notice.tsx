@@ -16,7 +16,7 @@ import {
 } from '@ihui/shared/chat/prompt-polish'
 import { Button } from '@ihui/ui-react'
 
-export interface PromptPolishNoticeProps {
+interface PromptPolishNoticeProps {
   state: PromptPolishState
   onRetry: () => void
 }

@@ -25,7 +25,7 @@ import {
 import { PAYMENT_QUERY_MENUS, readOfficialQueryPages } from './official-channel/portal-reader.js'
 import { socialInsurancePayment, socialInsuranceProfile } from './social-insurance-tables.js'
 
-export interface OfficialPaymentSyncResult {
+interface OfficialPaymentSyncResult {
   loggedIn: boolean
   available: boolean
   sources: string[]

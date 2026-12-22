@@ -15,14 +15,14 @@ import { buildQs } from '../utils.js'
 // ===================== 类型定义 =====================
 
 /** 验证码发送响应 */
-export interface AuthCodeSentResult {
+interface AuthCodeSentResult {
   mobile: string
   sent: boolean
   message: string
 }
 
 /** 验证码校验响应 */
-export interface AuthCodeVerifyResult {
+interface AuthCodeVerifyResult {
   valid: boolean
 }
 

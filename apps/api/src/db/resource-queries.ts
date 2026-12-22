@@ -47,7 +47,7 @@ export async function findCategoryById(id: string): Promise<ResourceCategory | u
   return rows[0]
 }
 
-export interface CreateResourceCategoryInput {
+interface CreateResourceCategoryInput {
   name: string
   pid?: string | null
   sort?: number
@@ -71,7 +71,7 @@ export async function createResourceCategory(
   return row
 }
 
-export interface UpdateResourceCategoryInput {
+interface UpdateResourceCategoryInput {
   name?: string
   pid?: string | null
   sort?: number
@@ -104,7 +104,7 @@ export async function deleteResourceCategory(id: string): Promise<void> {
 // Resources 资源
 // =============================================================================
 
-export interface FindResourcesOpts {
+interface FindResourcesOpts {
   page: number
   pageSize: number
   title?: string
@@ -142,7 +142,7 @@ export async function findResources(
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
 }
 
-export interface FindResourceByIdOpts {
+interface FindResourceByIdOpts {
   /**
    * F-569:仅供 admin/后台内部路径显式放行草稿与下线资源。
    * 公开出口(详情/批量)必须保持缺省 false,与列表 `isPublished=true AND status=1` 同口径。
@@ -216,7 +216,7 @@ export async function findResourcesByIds(
     .orderBy(desc(resources.id))
 }
 
-export interface CreateResourceInput {
+interface CreateResourceInput {
   title: string
   coverImage?: string | null
   intro?: string | null
@@ -265,7 +265,7 @@ export async function createResource(data: CreateResourceInput): Promise<Resourc
   return row
 }
 
-export interface UpdateResourceInput {
+interface UpdateResourceInput {
   title?: string
   coverImage?: string | null
   intro?: string | null
@@ -412,7 +412,7 @@ export async function publishResource(
 // Products 资源产品
 // =============================================================================
 
-export interface FindProductsOpts {
+interface FindProductsOpts {
   page: number
   pageSize: number
   resourceId?: string
@@ -454,7 +454,7 @@ export async function findProductById(id: string): Promise<ResourceProduct | und
   return rows[0]
 }
 
-export interface CreateProductInput {
+interface CreateProductInput {
   resourceId: string
   name: string
   price?: string
@@ -484,7 +484,7 @@ export async function createProduct(data: CreateProductInput): Promise<ResourceP
   return row
 }
 
-export interface UpdateProductInput {
+interface UpdateProductInput {
   resourceId?: string
   name?: string
   price?: string
@@ -525,7 +525,7 @@ export async function deleteProduct(id: string): Promise<void> {
 // Tags 资源标签
 // =============================================================================
 
-export interface FindTagsOpts {
+interface FindTagsOpts {
   page: number
   pageSize: number
   name?: string
@@ -626,7 +626,7 @@ export async function findPublishedResourceById(id: string): Promise<Resource | 
 }
 
 /** 判断资源是否付费：存在已发布且 price > 0 的关联产品即为付费资源。 */
-export async function isResourcePaid(resourceId: string): Promise<boolean> {
+async function isResourcePaid(resourceId: string): Promise<boolean> {
   const rows = await db
     .select({ id: resourceProducts.id })
     .from(resourceProducts)
@@ -643,7 +643,7 @@ export async function isResourcePaid(resourceId: string): Promise<boolean> {
 }
 
 /** 检查用户是否已购买该资源（orders 表中存在 status=paid 且 productId 指向 resourceId 的订单）。 */
-export async function hasUserPurchasedResource(
+async function hasUserPurchasedResource(
   userId: string,
   resourceId: string,
 ): Promise<boolean> {
@@ -658,7 +658,7 @@ export async function hasUserPurchasedResource(
 }
 
 /** 检查用户是否为有效 VIP（status=1 且 endTime > 当前时间）。 */
-export async function isUserActiveVip(userId: string): Promise<boolean> {
+async function isUserActiveVip(userId: string): Promise<boolean> {
   const rows = await db
     .select({ id: userVips.id })
     .from(userVips)
@@ -669,7 +669,7 @@ export async function isUserActiveVip(userId: string): Promise<boolean> {
   return rows.length > 0
 }
 
-export interface DownloadPermissionResult {
+interface DownloadPermissionResult {
   allowed: boolean
   reason: string
 }
@@ -688,7 +688,7 @@ export async function checkDownloadPermission(
   return { allowed: false, reason: '未购买且非 VIP' }
 }
 
-export interface CreateDownloadRecordInput {
+interface CreateDownloadRecordInput {
   resourceId: string
   userId: string
   ip?: string | null

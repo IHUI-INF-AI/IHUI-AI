@@ -45,7 +45,7 @@ import { isBlockExemptPath } from '../utils/block-exempt-paths.js'
 /* 配置                                                                        */
 /* -------------------------------------------------------------------------- */
 
-export interface AntiAutomationRouteConfig {
+interface AntiAutomationRouteConfig {
   /** 是否启用本插件,默认 true */
   enabled?: boolean
   /** 单 IP 每分钟请求数阈值,超过返回 429。默认 100 */

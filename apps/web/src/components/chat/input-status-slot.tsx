@@ -105,7 +105,7 @@ function statusSlotLabelKey(
   }
 }
 
-export interface InputStatusSlotProps {
+interface InputStatusSlotProps {
   /** 主对话流的运行标志(ConnectionStatusBar 同名 prop 透传) */
   isStreaming: boolean
   /** 当前会话标识(null ⇒ 不谈"连着",connection 判 inactive) */

@@ -70,7 +70,7 @@ export interface FloatBoxProps {
 // 以下五项(进场/退场时长、覆盖层级、最大宽比、进场位移)同时喂 OfflineBanner 的网络档位浮层,
 // 使「从顶部滑下的提示」在全端只有一套时序与层级;改观感只改这里一处(同端单一源)。
 export const FADE_IN_DURATION_MS = 250
-export const FADE_OUT_DURATION_MS = 200
+const FADE_OUT_DURATION_MS = 200
 const DEFAULT_DURATION_MS = 3000
 export const FLOAT_BOX_Z_INDEX = 9999
 // styles.icon 是文本字形图标的回退样式(当前无人引用,渲染走 lucide 组件);
@@ -89,7 +89,7 @@ export const SLIDE_DISTANCE_PX = 40
  * 历史口径备查:更早一版统一深底 rgba(0,0,0,0.85) 无法区分 error/warning/success,且
  * 固定深底 + 随主题翻转前景会在深色模式看不见字;现前景恒取主文字色,语义色退居图标层。
  */
-export const RN_TOAST_SURFACES: Readonly<Record<FloatBoxType, { bg: string; fg: string }>> = {
+const RN_TOAST_SURFACES: Readonly<Record<FloatBoxType, { bg: string; fg: string }>> = {
   // 值全部取自源档 `--color-toast-*-bg` / `--color-toast-foreground`(2026-11-13 立族),
   // 已由 sync-rn-tokens 派生为 rnCssLight/rnCssDark 的同名键 —— 端内不再留第二份字面量。
   // 用 rnCssColor 而非直接 rnCssLight.x:后者在暗档会静默取亮值(本族明暗同值,

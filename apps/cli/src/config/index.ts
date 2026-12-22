@@ -44,7 +44,7 @@ import {
 } from '../lib/main-credential-store.js'
 import { validateSettingsValues } from './validate.js'
 
-export interface LoadConfigOptions {
+interface LoadConfigOptions {
   /** 工作目录(默认 process.cwd()),用于定位 project 级配置 */
   cwd?: string
   /** 环境变量(默认 process.env),用于 env 层解析 */
@@ -153,8 +153,8 @@ export function clearSessionConfig(): void {
  * 配置层名,数组顺序 = 优先级升序(与 loadConfig 的合并顺序一致)。
  * 出处探针与合并共用这一份定义,不留第二套层序。
  */
-export const CONFIG_LAYERS = ['defaults', 'global', 'project', 'session', 'env', 'cli'] as const
-export type ConfigLayerName = (typeof CONFIG_LAYERS)[number]
+const CONFIG_LAYERS = ['defaults', 'global', 'project', 'session', 'env', 'cli'] as const
+type ConfigLayerName = (typeof CONFIG_LAYERS)[number]
 
 /** 单层解析结果:层名 + 该层值 + 该层对应的磁盘文件(仅磁盘层有) */
 interface ResolvedLayer {

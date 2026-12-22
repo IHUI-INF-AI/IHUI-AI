@@ -304,7 +304,7 @@ export function openCapabilityEntries(): readonly OpenCapabilityEntry[] {
 }
 
 /** 按主键取条目;未登记立即抛错(路由文件引用了不存在的 key = 登记表与代码漂移)。 */
-export function getOpenCapabilityEntry(key: OpenCapabilityKey): OpenCapabilityEntry {
+function getOpenCapabilityEntry(key: OpenCapabilityKey): OpenCapabilityEntry {
   const entry = REGISTRY.find((e) => e.key === key)
   if (!entry) {
     throw new Error(`[open-capability-registry] 未登记的开放条目: ${String(key)}`)

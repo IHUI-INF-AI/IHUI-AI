@@ -57,7 +57,7 @@ export type QueueBarState = (typeof QUEUE_BAR_STATES)[number]
 
 /** 等待时长四档(取值即 i18n 键片段;`ai.pane.modelLoad.wait.<key>`) */
 export const WAIT_BUCKETS = ['under1min', 'about1min', 'aboutNmin', 'over10min'] as const
-export type WaitBucket = (typeof WAIT_BUCKETS)[number]
+type WaitBucket = (typeof WAIT_BUCKETS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.modelLoad')`) */
 export const MODEL_LOAD_NAMESPACE = 'ai.pane.modelLoad' as const
@@ -157,7 +157,7 @@ export function queuePositionView(n: number | null | undefined): number | null {
 // 「不充值可用心智」边界(机器判据;口径对齐 D67 quota-ownership)
 // ---------------------------------------------------------------------------
 
-export interface LoadInducementContext {
+interface LoadInducementContext {
   /** 免费档仍可用(true ⇒ 剔除付费加速出口) */
   readonly freeTierAvailable: boolean
   /** 当前负载档位;null = 未知(未知时按有风险处理,宁可不诱导) */
@@ -180,7 +180,7 @@ export function isLoadInducementRisk(ctx: LoadInducementContext): boolean {
 // 排队条五态视图
 // ---------------------------------------------------------------------------
 
-export interface QueueBarContext {
+interface QueueBarContext {
   /** 负载档位(mayQueue 态必填;其余态可缺) */
   readonly loadLevel?: ModelLoadLevel | null
   /** 慢速队列排位(slowLane 态) */
@@ -191,7 +191,7 @@ export interface QueueBarContext {
   readonly freeTierAvailable?: boolean
 }
 
-export interface QueueBarView {
+interface QueueBarView {
   readonly state: QueueBarState
   /** `ai.pane.modelLoad` 内的文案键(mayQueue → load.<level>;waitingEstimate → wait.<bucket>) */
   readonly labelKey: string

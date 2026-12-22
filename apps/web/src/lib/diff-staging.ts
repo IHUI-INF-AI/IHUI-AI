@@ -14,7 +14,7 @@
  */
 
 /** 暂存集合:已锁定进交付批次的 hunk id 集合(不可变,返回新集合) */
-export type StagedSet = ReadonlySet<number>
+type StagedSet = ReadonlySet<number>
 
 /** 空暂存集合 */
 export function createStagedSet(): StagedSet {

@@ -27,7 +27,7 @@ export interface PrivateLetter {
 }
 
 /** 私信会员列表项(联表 users 返回对方信息) */
-export interface PrivateLetterMember {
+interface PrivateLetterMember {
   letter: PrivateLetter
   counterpartId: string
   counterpartName: string | null
@@ -35,7 +35,7 @@ export interface PrivateLetterMember {
 }
 
 /** 私信会员列表响应 */
-export interface PrivateLetterMemberPage {
+interface PrivateLetterMemberPage {
   list: PrivateLetterMember[]
   total: number
   page: number
@@ -43,7 +43,7 @@ export interface PrivateLetterMemberPage {
 }
 
 /** 私信内容列表响应(/list 与 /new 共用) */
-export interface PrivateLetterListPage {
+interface PrivateLetterListPage {
   list: PrivateLetter[]
   currentUserId: string
   page: number
@@ -114,7 +114,7 @@ export async function getPrivateLetterNewList(
  * 而本路由实际查表是 relation-tables.ts 的 message_private_letter,时间列逐字为
  * createdAt —— 直接读旧类型拿不到,这里按后端 select() 整行投影收口。
  */
-export interface LetterRow {
+interface LetterRow {
   id: number
   senderId: string
   receiverId: string

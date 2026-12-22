@@ -21,22 +21,22 @@ import { findConfigByKey, createConfig, updateConfig } from '../db/system-querie
 import { logger } from '../utils/logger.js'
 import { getProcessRole } from '../utils/process-role.js'
 
-export const AUDIT_PATROL_CONFIG_KEY = 'admin_page_spec_audit_patrol.last'
+const AUDIT_PATROL_CONFIG_KEY = 'admin_page_spec_audit_patrol.last'
 export const AUDIT_PATROL_KEY_PREFIX = 'admin_page_spec_audit_patrol.'
 
 const DEFAULT_INTERVAL_MS = 5 * 60_000
 const MIN_INTERVAL_MS = 10_000
 const MAX_PERSISTED_ISSUES = 50
 
-export type AuditPatrolTrigger = 'scheduler' | 'manual'
+type AuditPatrolTrigger = 'scheduler' | 'manual'
 
-export interface AuditPatrolIssue {
+interface AuditPatrolIssue {
   specId: string | null
   status: string
   message: string
 }
 
-export interface AuditPatrolState {
+interface AuditPatrolState {
   version: 1
   checkedAt: string
   durationMs: number
@@ -50,17 +50,17 @@ export interface AuditPatrolState {
   error: string | null
 }
 
-export interface AuditPatrolSettings {
+interface AuditPatrolSettings {
   enabled: boolean
   intervalMs: number
 }
 
-export interface AuditPatrolStatus extends AuditPatrolSettings {
+interface AuditPatrolStatus extends AuditPatrolSettings {
   last: AuditPatrolState | null
 }
 
 /** 巡检采集函数：由路由提供，服务层不直接依赖 Fastify 路由。 */
-export interface AuditPatrolOverview {
+interface AuditPatrolOverview {
   generatedAt: string
   ledgerFiles: number
   databasePages: number
@@ -107,7 +107,7 @@ function parsePatrolState(raw: string | null | undefined): AuditPatrolState | nu
 }
 
 /** 从环境变量解析巡检开关；NODE_ENV=test 默认关闭，避免单测后台写库。 */
-export function getAuditPatrolSettings(env: NodeJS.ProcessEnv = process.env): AuditPatrolSettings {
+function getAuditPatrolSettings(env: NodeJS.ProcessEnv = process.env): AuditPatrolSettings {
   const raw = env.GEN_UI_AUDIT_PATROL_INTERVAL_MS?.trim()
   if (raw === undefined || raw === '') {
     if (env.NODE_ENV === 'test') return { enabled: false, intervalMs: 0 }
@@ -121,7 +121,7 @@ export function getAuditPatrolSettings(env: NodeJS.ProcessEnv = process.env): Au
 }
 
 /** 读取最近一次巡检结果；配置损坏或不存在时返回 null，不影响页面其余部分。 */
-export async function readAuditPatrolState(): Promise<AuditPatrolState | null> {
+async function readAuditPatrolState(): Promise<AuditPatrolState | null> {
   const row = await findConfigByKey(AUDIT_PATROL_CONFIG_KEY)
   return parsePatrolState(row?.value)
 }

@@ -15,7 +15,7 @@
 import type { SideTask, SideTaskRunLocation } from '@ihui/shared/chat/side-task-lifecycle'
 
 /** 侧问队列条目在本模块眼里的最小形状(与 `@/stores/chat` 的 SideQueueItem 字段同源) */
-export interface SideQueueItemLike {
+interface SideQueueItemLike {
   readonly id: string
   readonly text: string
   readonly createdAt: number

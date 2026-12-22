@@ -30,7 +30,7 @@ import {
 } from '@ihui/shared/news'
 import { isNewsResetSnapshotStale } from '../jobs/aihot-resets-sync.js'
 
-export interface NewsResetDetailPayload {
+interface NewsResetDetailPayload {
   provider: NewsResetProviderId
   snapshot: NewsResetSnapshot
   stats: NewsResetStats
@@ -40,7 +40,7 @@ export interface NewsResetDetailPayload {
   stale: boolean
 }
 
-export interface NewsResetRecentPayload {
+interface NewsResetRecentPayload {
   provider: NewsResetProviderId
   historyFrom: string | null
   checkedAt: string | null
@@ -50,7 +50,7 @@ export interface NewsResetRecentPayload {
   activities: NewsResetSnapshot['activities']
 }
 
-export interface NewsResetFeedEntry {
+interface NewsResetFeedEntry {
   eventId: string
   provider: NewsResetProviderId
   providerLabel: string

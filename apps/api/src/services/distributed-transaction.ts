@@ -13,7 +13,7 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { logger } from '../utils/logger.js'
 
-export interface SagaStep<T = unknown> {
+interface SagaStep<T = unknown> {
   name: string
   execute: () => Promise<T>
   compensate: (result: T) => Promise<void>

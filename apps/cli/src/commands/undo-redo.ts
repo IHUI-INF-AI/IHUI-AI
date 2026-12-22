@@ -122,7 +122,7 @@ export interface UndoResult {
  * 注入只为让测试能构造"比对恒真"的变异体 —— 变异必须改的是**注入的依赖**,
  * 不许为了让用例变绿去改生产判据(§12e/§12f)。
  */
-export interface UndoRedoDeps {
+interface UndoRedoDeps {
   readonly snapshotWorkspace?: typeof snapshotWorkspace;
   readonly classifyUndoVerdict?: typeof classifyUndoVerdict;
   readonly diffWorkspaceSnapshots?: typeof diffWorkspaceSnapshots;
@@ -131,7 +131,7 @@ export interface UndoRedoDeps {
 }
 
 /** /redo 返回 */
-export interface RedoResult {
+interface RedoResult {
   redoneSteps: number;
   changes: FileChange[];
   /** 剩余可 redo 的步数 */
@@ -144,14 +144,14 @@ export interface RedoResult {
  * **不弹栈、不写文件、不 persist**:预览与执行共用同一套取数(undoStack 栈顶
  * N 条),否则"预览说 3 个文件、真跑恢复 2 个"就又造出一句不可信的话。
  */
-export interface UndoPlan {
+interface UndoPlan {
   readonly fileCount: number;
   readonly turnCount: number;
   readonly files: readonly string[];
 }
 
 /** /undo list 单条条目 */
-export interface ChangeEntry {
+interface ChangeEntry {
   step: number;
   toolName: string;
   filePath: string;

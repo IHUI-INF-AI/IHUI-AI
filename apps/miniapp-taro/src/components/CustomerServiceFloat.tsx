@@ -10,7 +10,7 @@ import Taro from '@tarojs/taro'
 import { getSystemInfoCompat } from '@/utils/system-info'
 import { taroType } from '@ihui/design-tokens'
 
-export interface CustomerServiceFloatProps {
+interface CustomerServiceFloatProps {
   visible?: boolean
   /** 'default' = 客服浮标(当前);'commission' = 分佣浮标(对齐 CommissionFloatingIcon) */
   variant?: 'default' | 'commission'

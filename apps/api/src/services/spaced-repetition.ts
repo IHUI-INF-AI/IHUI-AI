@@ -31,7 +31,7 @@ export interface SM2State {
 }
 
 /** SM-2 单次复习后的计算结果。 */
-export interface SM2Result extends SM2State {
+interface SM2Result extends SM2State {
   nextReviewDate: Date
   quality: number
 }
@@ -40,7 +40,7 @@ export interface SM2Result extends SM2State {
 export const SM2_EASE_FACTOR_MIN = 1.3
 export const SM2_EASE_FACTOR_MAX = 5.0
 /** easeFactor 初始默认值。 */
-export const SM2_EASE_FACTOR_DEFAULT = 2.5
+const SM2_EASE_FACTOR_DEFAULT = 2.5
 
 /**
  * 根据当前状态与回忆质量计算下一次复习调度。

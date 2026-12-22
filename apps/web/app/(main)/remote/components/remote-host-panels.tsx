@@ -10,7 +10,7 @@ import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import type { HostStatus, OnlineDevice, Phase } from '../remote-shared'
 import type { SetStateLike } from '../use-remote-control-handler'
 
-export interface RemoteHostStandbyPanelProps {
+interface RemoteHostStandbyPanelProps {
   hostState: 'off' | 'connecting' | 'online'
   hostInfo: HostStatus | null
   hostOnline: (silent?: boolean) => Promise<void>
@@ -66,7 +66,7 @@ export function RemoteHostStandbyPanel(props: RemoteHostStandbyPanelProps) {
   )
 }
 
-export interface RemoteMessageBannerProps {
+interface RemoteMessageBannerProps {
   message: string
   phase: Phase
   connect: (targetDeviceId?: string) => Promise<void>

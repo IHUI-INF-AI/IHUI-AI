@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '../../../..')
 
-export const MASTER_PROFILE_PY = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master_profile.py')
+const MASTER_PROFILE_PY = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master_profile.py')
 
 /** 从 master_profile.py 源码解析 MASTER_TOOL_NAMES 元组里的工具名。 */
 export function parseMasterToolNames(source: string): string[] {

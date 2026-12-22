@@ -23,7 +23,7 @@ export function success<T>(data: T): ApiSuccess<T> {
   return { code: 0, message: 'success', data }
 }
 
-export interface PaginatedData<T> {
+interface PaginatedData<T> {
   list: T[]
   total: number
   page?: number

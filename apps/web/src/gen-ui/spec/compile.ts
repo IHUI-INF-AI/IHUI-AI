@@ -30,7 +30,7 @@ import {
 export type Translate = (key: string, fallback?: string) => string
 export type FormValue = string | number | boolean | null
 
-export interface CompiledOption {
+interface CompiledOption {
   value: string
   label: string
 }
@@ -45,7 +45,7 @@ export interface CompiledColumn {
   valueLabels?: Record<string, string>
 }
 
-export interface CompiledFilter {
+interface CompiledFilter {
   key: string
   param: string
   kind: SpecFilter['kind']
@@ -70,7 +70,7 @@ export interface CompiledField {
   maxLength?: number
 }
 
-export interface CompiledAction {
+interface CompiledAction {
   id: SpecAction['id']
   label: string
   capability: string
@@ -110,7 +110,7 @@ export interface CompiledCrud {
 }
 
 /** key 优先，fallback 兜底，最后退化成 key 本身（至少可见、可定位） */
-export function resolveLabel(label: SpecLabel | undefined, t: Translate): string | undefined {
+function resolveLabel(label: SpecLabel | undefined, t: Translate): string | undefined {
   if (!label) return undefined
   return t(label.key, label.fallback)
 }

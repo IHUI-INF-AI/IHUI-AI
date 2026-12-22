@@ -168,7 +168,7 @@ function planLookup(
   }
 }
 
-export type PlanListRead =
+type PlanListRead =
   | { kind: 'missing' }
   | { kind: 'unread'; code: string }
   | { kind: 'entries'; entries: PlanEntry[]; unreadFiles: number };

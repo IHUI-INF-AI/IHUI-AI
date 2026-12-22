@@ -16,7 +16,7 @@ import { WindowsDpapiProtector } from './dpapi.js'
 import { FileCredentialStore } from './file-store.js'
 import { CredentialStoreError, type CredentialProtector, type CredentialStore } from './types.js'
 
-export interface CreateCredentialStoreOptions {
+interface CreateCredentialStoreOptions {
   /** 覆盖落盘目录(测试/多实例隔离用);缺省 `%LOCALAPPDATA%\IHUI-AI\credentials`。 */
   dir?: string
   /** 覆盖保护器(测试用假保护器,生产不要传)。 */
@@ -24,7 +24,7 @@ export interface CreateCredentialStoreOptions {
   cacheTtlMs?: number
 }
 
-export function defaultCredentialDir(): string {
+function defaultCredentialDir(): string {
   const base = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
   return join(base, 'IHUI-AI', 'credentials')
 }

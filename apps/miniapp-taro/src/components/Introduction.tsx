@@ -8,9 +8,9 @@ import { View, Text } from '@tarojs/components'
 import type { Agent } from '@ihui/api-client'
 
 /** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
-export type AgentRef = Pick<Agent, 'name'> & { id: string }
+type AgentRef = Pick<Agent, 'name'> & { id: string }
 
-export interface IntroductionProps {
+interface IntroductionProps {
   content?: string
   agents?: AgentRef[]
   onAgentClick?: (agent: AgentRef) => void

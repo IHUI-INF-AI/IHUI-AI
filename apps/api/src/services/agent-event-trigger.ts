@@ -157,7 +157,7 @@ export const deliveryDedup = new DeliveryDedup()
  * @param request 当前 Fastify request(trace 透传);后台触发传 null
  * @returns 执行摘要(供落库 / 返回)
  */
-export async function fireEventTrigger(
+async function fireEventTrigger(
   trigger: AgentEventTrigger,
   request: FastifyRequest | null,
 ): Promise<{ summary: string | null }> {
@@ -215,7 +215,7 @@ export function fireEventTriggerAsync(
  * 由 CI 侧 workflow 经**既有 HMAC 鉴权路由** POST /api/webhooks/github 投递,
  * 不新造匿名端点(鉴权沿用 GITHUB_WEBHOOK_SECRET 签名校验,不放宽)。
  */
-export const UNATTENDED_INTAKE_KINDS = ['ci_failed', 'gate_failed'] as const
+const UNATTENDED_INTAKE_KINDS = ['ci_failed', 'gate_failed'] as const
 export type UnattendedIntakeKind = (typeof UNATTENDED_INTAKE_KINDS)[number]
 
 export function isUnattendedIntakeKind(name: string): name is UnattendedIntakeKind {
@@ -223,7 +223,7 @@ export function isUnattendedIntakeKind(name: string): name is UnattendedIntakeKi
 }
 
 /** 摘要入参上限(防整段日志塞进事件;也是脱敏正则的复杂度上限) */
-export const INTAKE_SUMMARY_INPUT_MAX_CHARS = 2000
+const INTAKE_SUMMARY_INPUT_MAX_CHARS = 2000
 /** 摘要进入事件前的最终截断长度(短文本,单位字符) */
 export const INTAKE_SUMMARY_MAX_CHARS = 300
 
@@ -258,14 +258,14 @@ const intakeCommonFields = {
 } as const
 
 /** ci_failed:GitHub Actions 红。strict:未知字段一律拒绝 */
-export const ciFailedPayloadSchema = z.strictObject({
+const ciFailedPayloadSchema = z.strictObject({
   kind: z.literal('ci_failed'),
   ...intakeCommonFields,
   ...intakeSourceFields,
 })
 
 /** gate_failed:全量守门(guardian-runner)失败。多一个可选守门项名,同样 strict */
-export const gateFailedPayloadSchema = z.strictObject({
+const gateFailedPayloadSchema = z.strictObject({
   kind: z.literal('gate_failed'),
   ...intakeCommonFields,
   ...intakeSourceFields,
@@ -281,7 +281,7 @@ const intakePayloadSchema = z.discriminatedUnion('kind', [
 export type UnattendedIntakePayload = z.infer<typeof intakePayloadSchema>
 
 /** 归一化后的入队载荷:summary 已脱敏+截断,字段扁平可直接喂占位符渲染 */
-export interface NormalizedIntake {
+interface NormalizedIntake {
   kind: UnattendedIntakeKind
   repo: string
   workflow: string
@@ -304,7 +304,7 @@ export function buildIntakeSummary(raw: string): string {
   return `${oneLine.slice(0, INTAKE_SUMMARY_MAX_CHARS - 1)}…`
 }
 
-export type IntakeParseResult =
+type IntakeParseResult =
   { ok: true; data: NormalizedIntake; dedupKey: string } | { ok: false; errors: string[] }
 
 /**

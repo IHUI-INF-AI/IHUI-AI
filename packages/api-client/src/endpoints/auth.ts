@@ -86,7 +86,7 @@ export interface GoogleUserInfo {
 /** 运营商(一键登录通道)枚举:flashverify 闪验 / cmcc 移动 / cucc 联通 / ctcc 电信 */
 export type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
 
-export interface CarrierOneClickLoginParams {
+interface CarrierOneClickLoginParams {
   /** 运营商 SDK 校验成功后下发的 accessCode(闪验) 或 网关 token */
   accessToken: string
   /** 通道运营商:flashverify 闪验 / cmcc 移动 / cucc 联通 / ctcc 电信 */

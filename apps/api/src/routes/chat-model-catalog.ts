@@ -37,7 +37,7 @@ import { loadModelContextIndex } from '../services/model-context-index.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 import {
   loadPointsMultiplierOverrides,
-  lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
 } from '../services/points-multiplier-resolver.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
 import {
@@ -54,11 +54,11 @@ import {
   type MediaBillingMode,
 } from '../services/media-model-pricing.js'
 
-export type ChatModelChannel = 'platform' | 'pool'
+type ChatModelChannel = 'platform' | 'pool'
 export type ChatModelPoolScope = 'personal' | 'ops'
 
 /** 一条接入通道(平台 id / 某平台号池 id),聚合行内部展开用 */
-export interface ChatModelRoute {
+interface ChatModelRoute {
   id: string
   channel: ChatModelChannel
   provider: string
@@ -90,7 +90,7 @@ export interface ChatModelRoute {
   verified?: boolean
 }
 
-export interface ChatModelCatalogItem {
+interface ChatModelCatalogItem {
   id: string
   name: string
   provider: string
@@ -278,7 +278,7 @@ function routeRank(route: ChatModelRoute): number {
  * 口径:实际扣费 1x = 1 智汇值/千 token = 1000 智汇值/百万 = 10 元/百万(1 元 = 100 智汇值)。
  * 入参必须是实际扣费倍率(活动期即活动后倍率),展示与实际扣费同源。
  */
-export function pricePerMillionFromMultiplier(multiplier: number | undefined): number | undefined {
+function pricePerMillionFromMultiplier(multiplier: number | undefined): number | undefined {
   if (typeof multiplier !== 'number' || !Number.isFinite(multiplier) || multiplier < 0)
     return undefined
   return Number((multiplier * 10).toFixed(4))
@@ -691,8 +691,9 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         '统一模型倍率',
       )
       for (const route of rawRoutes) {
-        const canonical = lookupPointsMultiplierOverride(
+        const canonical = lookupPointsMultiplierForProvider(
           multiplierOverrides,
+          route.provider,
           route.id,
           route.name ?? route.bare_model,
         )

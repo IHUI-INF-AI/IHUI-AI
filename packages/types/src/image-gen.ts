@@ -17,7 +17,7 @@
  * 逐列按 **JSON 上线形态** 声明:timestamp 列经 Fastify 序列化后是 ISO 字符串而不是 `Date`,
  * 端上 `JSON.parse` 拿到的就是字符串;无 `.notNull()` 的列一律 `| null`(default 不等于非空)。
  */
-export interface ImageGenResultItem {
+interface ImageGenResultItem {
   id: string
   userUuid: string
   agentId: string | null

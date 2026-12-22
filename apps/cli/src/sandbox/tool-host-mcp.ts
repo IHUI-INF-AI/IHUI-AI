@@ -19,7 +19,7 @@ import { PassThrough, Writable } from 'node:stream';
 
 const CONNECT_TIMEOUT_MS = 5_000;
 
-export interface ToolHostMcpSessionInfo {
+interface ToolHostMcpSessionInfo {
   host: string;
   port: number;
   stderrPort?: number;
@@ -27,7 +27,7 @@ export interface ToolHostMcpSessionInfo {
   pid: number;
 }
 
-export interface ToolHostMcpProcessOptions {
+interface ToolHostMcpProcessOptions {
   /** 关闭宿主侧 session；由 `kill()` 触发一次。 */
   close: () => Promise<void>;
 }

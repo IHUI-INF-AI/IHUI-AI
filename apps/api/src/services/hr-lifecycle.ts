@@ -54,7 +54,7 @@ export * from './hr-lifecycle-core.js'
  * 合同
  * ------------------------------------------------------------------ */
 
-export interface CreateContractInput {
+interface CreateContractInput {
   employeeId: string
   contractNo?: string | null
   contractType?: string
@@ -254,7 +254,7 @@ export async function contractSummary(today = fmtDate(new Date())) {
  * 试用期转正
  * ------------------------------------------------------------------ */
 
-export interface ProbationReviewInput {
+interface ProbationReviewInput {
   employeeId: string
   contractId?: string | null
   result: 'pass' | 'extend' | 'fail'
@@ -385,7 +385,7 @@ export async function probationDueList(asOf = fmtDate(new Date())) {
  * 离职
  * ------------------------------------------------------------------ */
 
-export interface ResignationInput {
+interface ResignationInput {
   employeeId: string
   applyDate?: string
   lastWorkDate: string

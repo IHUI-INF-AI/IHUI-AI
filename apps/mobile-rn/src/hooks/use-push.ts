@@ -14,7 +14,7 @@ import { buildAndroidChannelSpecs } from '@/lib/notification-channels'
 import { APP_VERSION } from '@/lib/config'
 import { log } from '@ihui/ui-native'
 
-export interface PushState {
+interface PushState {
   token: string | null
   permission: Notifications.PermissionStatus | 'unknown'
   error: string | null

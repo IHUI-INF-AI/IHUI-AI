@@ -31,8 +31,8 @@ export interface ServiceClaim {
   readonly productVersion?: string
 }
 
-export type ClaimFreshness = 'fresh' | 'stale' | 'unjudged'
-export type ClaimVerdict = 'usable' | 'rejected' | 'unusable-unjudged'
+type ClaimFreshness = 'fresh' | 'stale' | 'unjudged'
+type ClaimVerdict = 'usable' | 'rejected' | 'unusable-unjudged'
 
 export interface ClaimCheckOptions {
   /** 心跳超过该时长判陈旧(与对侧同档,默认 30s) */

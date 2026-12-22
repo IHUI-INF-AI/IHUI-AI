@@ -24,7 +24,7 @@ import { Globe } from 'lucide-react'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { PROVIDER_OPTIONS, selectClass, type AccountRow } from './account-pool-shared'
 
-export interface AccountPoolHeaderProps {
+interface AccountPoolHeaderProps {
   refreshing: boolean
   onRefresh: () => void
   onMatchOpen: () => void
@@ -77,7 +77,7 @@ export function AccountPoolHeader(props: AccountPoolHeaderProps) {
   )
 }
 
-export interface AccountPoolToolbarProps {
+interface AccountPoolToolbarProps {
   showRefillBanner: boolean
   poolHealth: { expiredCount?: number | null; availableCount?: number | null } | null
   search: string

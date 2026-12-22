@@ -23,7 +23,7 @@ import type { getTokens } from '../../theme/tokens'
  */
 export type LlmFormLayout = 'sheet' | 'dialog'
 
-export interface FormSurfaceShellProps {
+interface FormSurfaceShellProps {
   visible: boolean
   onClose: () => void
   /** 默认 sheet(手机贴底全屏);dialog 为桌面居中卡片 */

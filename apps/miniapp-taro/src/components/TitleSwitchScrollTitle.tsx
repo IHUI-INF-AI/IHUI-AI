@@ -11,8 +11,8 @@ import type { TitleSwitchScrollTitleItem, TitleSwitchScrollTitleProps } from '@i
 // 已下沉到 packages/types,两端复用。
 // 原本地拆分为 SubItem / MainItem 两个类型,现统一为共享递归类型,语义兼容。
 // 保留本地别名以维持公开 API(原文件 export 这些类型)。
-export type TitleSwitchScrollSubItem = TitleSwitchScrollTitleItem
-export type TitleSwitchScrollMainItem = TitleSwitchScrollTitleItem
+type TitleSwitchScrollSubItem = TitleSwitchScrollTitleItem
+type TitleSwitchScrollMainItem = TitleSwitchScrollTitleItem
 export type { TitleSwitchScrollTitleProps }
 
 const DEFAULT_LIST = (tt: TtFn): TitleSwitchScrollMainItem[] => [

@@ -33,7 +33,7 @@ export interface WorldBranch {
   candidate?: BestOfCandidate
 }
 
-export interface WorldsState {
+interface WorldsState {
   /** 任务描述(空 = 无进行中/已完成的世界线) */
   task: string
   branches: WorldBranch[]

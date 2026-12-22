@@ -34,7 +34,7 @@ export type TFunction = (
 ) => string
 
 /** 纯函数产出的三态视图(任一为 null = 该态不渲染) */
-export interface RetryCountdownView {
+interface RetryCountdownView {
   /** "第 N/M 次 · Xs 后重试" / "第 N/M 次 · 立即重试" */
   scheduleLabel: string | null
   /** "HTTP 429" 等状态码标签 */
@@ -44,13 +44,13 @@ export interface RetryCountdownView {
 }
 
 /** 毫秒 → 向上取整的秒数(≤0 归一为 0) */
-export function secondsFromMs(ms: number): number {
+function secondsFromMs(ms: number): number {
   if (!Number.isFinite(ms) || ms <= 0) return 0
   return Math.ceil(ms / 1000)
 }
 
 /** 把剩余毫秒夹到 [0, retryInMs],非有限值(缺失)回退为 retryInMs */
-export function clampRemaining(remainingMs: number, retryInMs: number): number {
+function clampRemaining(remainingMs: number, retryInMs: number): number {
   if (!Number.isFinite(remainingMs) || remainingMs < 0) return Math.max(0, retryInMs)
   return Math.min(remainingMs, Math.max(0, retryInMs))
 }

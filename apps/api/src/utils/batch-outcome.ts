@@ -39,7 +39,7 @@ export function dedupeIds<T extends string | number>(ids: readonly T[]): T[] {
 /** 空目标的机器可读码:调用方回 400 时带上它,前端才不必去比中文措辞。 */
 export const EMPTY_BATCH_TARGET_CODE = 'EMPTY_BATCH_TARGET'
 
-export type BatchTargetGuard<T extends string | number> =
+type BatchTargetGuard<T extends string | number> =
   | { readonly ok: true; readonly ids: T[] }
   | { readonly ok: false; readonly code: string; readonly message: string }
 
@@ -70,7 +70,7 @@ export function guardBatchTargets<T extends string | number>(
   return { ok: true, ids }
 }
 
-export interface BatchWriteOutcome<T extends string | number> {
+interface BatchWriteOutcome<T extends string | number> {
   readonly requestedIds: T[]
   readonly affected: number
   readonly missedIds: T[]

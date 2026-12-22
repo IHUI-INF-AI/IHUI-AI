@@ -37,9 +37,9 @@ import { analyzeCommandRisk } from '../utils/command-risk'
 export type ApprovalDecision = 'allow' | 'ask' | 'deny'
 
 /** 工具族:认不出的工具落 `unknown`(兜底只能更严)。 */
-export type ApprovalToolFamily = 'read' | 'edit' | 'exec' | 'unknown'
+type ApprovalToolFamily = 'read' | 'edit' | 'exec' | 'unknown'
 
-export type CommandRiskLevel = 'low' | 'medium' | 'high'
+type CommandRiskLevel = 'low' | 'medium' | 'high'
 
 /** 授权范围。`workspace` / `agent` 必须命中对应上下文才算数,`global` 无额外约束。 */
 export type ApprovalGrantScope = 'workspace' | 'agent' | 'global'
@@ -104,7 +104,7 @@ export interface ApprovalRequest {
 }
 
 /** 由 `{tool,args}` + 上下文计算出的、规则可读的事实集。 */
-export interface ApprovalFacts {
+interface ApprovalFacts {
   tool: string
   toolFamily: ApprovalToolFamily
   /** 参数字段里出现的路径 + 命令里像路径的 token */
@@ -136,7 +136,7 @@ export interface ApprovalFacts {
  * 规则匹配的**声明式**子句:所有给出字段必须**同时**成立(合取);
  * 未给出的字段不参与判定。新增规则族只扩展这里的字段,不新增 evaluator 分支。
  */
-export interface RuleMatch {
+interface RuleMatch {
   always?: true
   /** 工具名匹配:`p` 本身或 `p.` 前缀(历史语义,保留给族级规则)。 */
   tool?: string | readonly string[]
@@ -339,7 +339,7 @@ const BULK_DELETE_CODES: ReadonlySet<string> = new Set([
 ])
 
 /** 凭据/密码类应用黑名单:这类应用里的输入动作永远不自动放行。 */
-export const BLOCKED_APP_PATTERNS: readonly RegExp[] = [
+const BLOCKED_APP_PATTERNS: readonly RegExp[] = [
   /1password/i,
   /keepass/i,
   /bitwarden/i,
@@ -351,7 +351,7 @@ export const BLOCKED_APP_PATTERNS: readonly RegExp[] = [
   /口令/i,
 ]
 
-export interface CommandRiskFinding {
+interface CommandRiskFinding {
   level: CommandRiskLevel
   /** 判定依据(供审计与规则解释;AST 实现应回填具体语法节点说明) */
   evidence: string
@@ -370,7 +370,7 @@ export interface CommandRiskFinding {
  * 默认注入 `AST_COMMAND_RISK_ANALYZER`;也可换成 `TOKEN_FALLBACK_COMMAND_RISK_ANALYZER`
  * 或测试替身。约定:返回 null 表示"未识别为命令",由规则层按未知处理(只会更严)。
  */
-export interface CommandRiskAnalyzer {
+interface CommandRiskAnalyzer {
   analyze(command: string): CommandRiskFinding | null
 }
 
@@ -468,7 +468,7 @@ function isAbsolutePath(p: string): boolean {
  * - 绝对路径按工作区前缀比较,工作区未知 ⇒ 一律视为越界(兜底更严);
  * - `~/` 一律视为越界(用户家目录不是工作区)。
  */
-export function pathEscapesWorkspace(rawPath: string, workspaceId: string | null): boolean {
+function pathEscapesWorkspace(rawPath: string, workspaceId: string | null): boolean {
   const p = normalizeSlashes(rawPath.trim())
   if (!p) return false
   if (p.startsWith('~/')) return true
@@ -749,7 +749,7 @@ function matchRule(match: RuleMatch, facts: ApprovalFacts): boolean {
 // ===========================================================================
 
 /** 工具名匹配:精确 / 命名空间前缀(`computer_use` ⊃ `computer_use.mouse_click`) / `*`。 */
-export function toolMatchesPattern(pattern: string, tool: string): boolean {
+function toolMatchesPattern(pattern: string, tool: string): boolean {
   const p = pattern.trim()
   if (!p) return false
   if (p === '*') return true
@@ -785,7 +785,7 @@ function grantScopeMatches(grant: ApprovalGrant, context: ApprovalRuleContext): 
 }
 
 /** 授权目标比对:应用名 / 命令(前缀) / 路径 / 工具名,任一命中即算覆盖同一目标。 */
-export function grantMatchesTarget(
+function grantMatchesTarget(
   grant: ApprovalGrant,
   facts: ApprovalFacts,
   command: string | null,
@@ -818,7 +818,7 @@ function hasAppGrant(
   )
 }
 
-export function findMatchingGrant(
+function findMatchingGrant(
   request: ApprovalRequest,
   facts: ApprovalFacts,
 ): ApprovalGrant | null {

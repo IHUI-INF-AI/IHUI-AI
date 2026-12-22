@@ -13,7 +13,7 @@ import { Button } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 type Styles = ReturnType<typeof createAccountPoolStyles>
 
-export interface AccountPoolRowProps {
+interface AccountPoolRowProps {
   row: AccountPoolRow
   t: TFunction
   styles: Styles

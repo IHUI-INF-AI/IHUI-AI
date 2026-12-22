@@ -51,7 +51,7 @@ const KIND_ICON = {
   unconfirmed: 'circle-help',
 } as const
 
-export const NETWORK_BANNER_HOST_STYLE: CSSProperties = {
+const NETWORK_BANNER_HOST_STYLE: CSSProperties = {
   position: 'fixed',
   top: unit(8),
   left: 0,

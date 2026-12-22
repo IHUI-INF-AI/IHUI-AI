@@ -14,7 +14,7 @@ import { buildQs, type PageData, type PageQuery } from '../utils.js'
 // ===================== 类型定义 =====================
 
 /** 第三方账号关userThirdPartyAccounts) */
-export interface AuthAccount {
+interface AuthAccount {
   id: string
   userId: string
   platform: string
@@ -28,7 +28,7 @@ export interface AuthAccount {
 }
 
 /** 用户认证身份信息(userAuthInfo) */
-export interface AuthInfo {
+interface AuthInfo {
   id: string
   userUuid: string
   phone?: string | null
@@ -41,7 +41,7 @@ export interface AuthInfo {
 }
 
 /** 角色(roles) */
-export interface AuthRole {
+interface AuthRole {
   id: string
   name: string
   displayName: string
@@ -79,7 +79,7 @@ export interface AuthUserVip {
 }
 
 /** VIP 等级(vipLevels) */
-export interface AuthVipLevel {
+interface AuthVipLevel {
   id: string
   levelName: string
   levelValue?: number
@@ -93,7 +93,7 @@ export interface AuthVipLevel {
 }
 
 /** 短信模板(messageTemplates, channel=sms) */
-export interface AuthSmsTemp {
+interface AuthSmsTemp {
   id: string
   code: string
   channel: string
@@ -106,7 +106,7 @@ export interface AuthSmsTemp {
 }
 
 /** 用户角色关联(userRoles) */
-export interface AuthUserRole {
+interface AuthUserRole {
   id: string
   userId: string
   roleId: string

@@ -34,8 +34,8 @@ const REGEX_FLAGS_WHITELIST = /^[gimsuy]*$/
  * 数组下标没有上界 —— 一条配置 messages.999999999 即可让每个命中请求瞬间 OOM。
  * 配置入库闸与运行时双重限制:下标、路径段数、单规则 op 数。
  */
-export const MAX_ARRAY_INDEX = 1000
-export const MAX_PATH_SEGMENTS = 32
+const MAX_ARRAY_INDEX = 1000
+const MAX_PATH_SEGMENTS = 32
 
 /**
  * 路径是否"不安全"(F-651):段数超上限,或任一段是超出 MAX_ARRAY_INDEX 的数组下标。
@@ -47,20 +47,20 @@ export function isUnsafeParamOpPath(path: unknown): boolean {
   if (parts.length > MAX_PATH_SEGMENTS) return true
   return parts.some((seg) => isArrayIndex(seg) && Number(seg) > MAX_ARRAY_INDEX)
 }
-export const MAX_PARAM_OPS = 64
+const MAX_PARAM_OPS = 64
 
 // ============================================================================
 // 类型定义
 // ============================================================================
 
 /** 条件匹配类型。 */
-export type MatchType = 'full' | 'prefix' | 'suffix' | 'contains' | 'gt' | 'gte' | 'lt' | 'lte'
+type MatchType = 'full' | 'prefix' | 'suffix' | 'contains' | 'gt' | 'gte' | 'lt' | 'lte'
 
 /** 多条件逻辑运算。 */
-export type ConditionLogic = 'and' | 'or'
+type ConditionLogic = 'and' | 'or'
 
 /** 单个条件。 */
-export interface ParamCondition {
+interface ParamCondition {
   /** 目标路径(点分,如 model / messages.0.role)。 */
   path: string
   /** 匹配类型。 */
@@ -74,7 +74,7 @@ export interface ParamCondition {
 }
 
 /** 操作类型(15 种)。 */
-export type OpType =
+type OpType =
   | 'set'
   | 'delete'
   | 'move'

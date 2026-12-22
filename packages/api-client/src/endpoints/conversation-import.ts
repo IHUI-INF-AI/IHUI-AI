@@ -26,7 +26,7 @@ export type ConversationImportSource =
   'claude_code' | 'codex' | 'cursor' | 'aider' | 'chatgpt' | 'claude_ai' | 'wechat'
 
 /** 单条待导入消息(commit 请求体;与 api importedMessageSchema 一致) */
-export interface ConversationImportMessage {
+interface ConversationImportMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
   reasoning?: string
@@ -68,7 +68,7 @@ export interface ParsedImportConversation {
 }
 
 /** 解析器已经归一化的运行时分维。缺席表示这份导出只有会话。 */
-export interface ConversationImportRuntime {
+interface ConversationImportRuntime {
   skills?: Array<Record<string, unknown>>
   automations?: Array<Record<string, unknown>>
   memory?: Array<Record<string, unknown>>
@@ -86,13 +86,13 @@ export interface ConversationImportParseResult {
 }
 
 /** POST /commit-runtime 请求体。会话 id 用来挂记忆；没有会话时技能仍可单独落库。 */
-export interface ConversationImportRuntimeCommitPayload {
+interface ConversationImportRuntimeCommitPayload {
   conversationId?: string
   runtime: ConversationImportRuntime
 }
 
 /** POST /commit-runtime 201 响应 data */
-export interface ConversationImportRuntimeCommitResult {
+interface ConversationImportRuntimeCommitResult {
   skills: number
   automations: number
   memory: number
@@ -129,7 +129,7 @@ export interface ConversationImportHistoryResult {
  * 设计取向:这是**显式按钮**能力,不在导入完成时自动入库 —— 知识库 embedding 有真实
  * 成本,且群聊记录里大量寒暄表情并不值得进知识库。由用户逐条选择。
  */
-export interface ConversationToKnowledgeResult {
+interface ConversationToKnowledgeResult {
   conversationId: string
   docId: number
   chunkCount: number
@@ -138,7 +138,7 @@ export interface ConversationToKnowledgeResult {
 }
 
 /** GET /knowledge-status 响应 data(status: none 表示从未尝试过入库) */
-export interface ConversationKnowledgeStatusResult {
+interface ConversationKnowledgeStatusResult {
   conversationId: string
   ingested: boolean
   status: string

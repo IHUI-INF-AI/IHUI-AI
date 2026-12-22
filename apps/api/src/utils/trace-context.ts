@@ -64,7 +64,7 @@ export function parseTraceparent(traceparent: string): TraceContext | null {
 /**
  * 提取 trace_id(32 hex)。
  */
-export function extractTraceId(traceparent: string | undefined | null): string | null {
+function extractTraceId(traceparent: string | undefined | null): string | null {
   if (!traceparent) return null
   const ctx = parseTraceparent(traceparent)
   return ctx?.traceId ?? null
@@ -114,7 +114,7 @@ export function traceIdFromRequest(
  * 如果入站 request 无 traceparent,生成新的(开启新 trace)。
  * 如果有,透传原 traceparent(延续同一 trace)。
  */
-export function propagateToHeaders(request?: FastifyRequest | null): Record<string, string> {
+function propagateToHeaders(request?: FastifyRequest | null): Record<string, string> {
   const ctx = request ? getTraceparentFromRequest(request) : null
   const traceparent = ctx
     ? `${ctx.version}-${ctx.traceId}-${ctx.parentId}-${ctx.flags}`

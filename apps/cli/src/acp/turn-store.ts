@@ -117,7 +117,7 @@ export function loadSessionRuntime(sessionId: string): SessionRuntime {
 }
 
 /** 写一个会话的运行态。 */
-export function saveSessionRuntime(runtime: SessionRuntime): void {
+function saveSessionRuntime(runtime: SessionRuntime): void {
   const file = segmentFilePathInside(turnsDir(), runtime.sessionId, '.json', '回合运行态文件');
   const payload: RuntimeFile = {
     version: RUNTIME_VERSION,
@@ -262,7 +262,7 @@ export function loadGoals(sessionId: string): GoalRecord[] {
   return raw.goals;
 }
 
-export function saveGoals(sessionId: string, goals: readonly GoalRecord[]): void {
+function saveGoals(sessionId: string, goals: readonly GoalRecord[]): void {
   const file = segmentFilePathInside(goalsDir(), sessionId, '.json', '目标文件');
   const payload: GoalFile = {
     version: RUNTIME_VERSION,

@@ -38,7 +38,7 @@ export function normalizeToolName(name: string): string {
  *
  * @param keepSuffix true = 只剥命名空间,保留 `_tool` 后缀
  */
-export function stripToolNameWrapper(name: string, keepSuffix = false): string {
+function stripToolNameWrapper(name: string, keepSuffix = false): string {
   let text = name.trim().toLowerCase();
   if (text.includes('.')) text = text.slice(text.lastIndexOf('.') + 1);
   if (text.startsWith('mcp__')) text = text.slice(text.lastIndexOf('__') + 2);

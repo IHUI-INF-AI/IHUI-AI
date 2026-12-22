@@ -42,7 +42,7 @@ export interface ChatSkillInput {
   enabled?: boolean
 }
 
-export interface ChatSkillUpdate {
+interface ChatSkillUpdate {
   name?: string
   category?: ChatSkillCategory
   scenario?: ChatSkillScenario

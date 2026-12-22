@@ -37,7 +37,7 @@ import {
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-export type RotationResultPayload = {
+type RotationResultPayload = {
   token: string
   refreshToken?: string | null
   expiresAt?: string | null
@@ -67,7 +67,7 @@ type JournalState = {
 const SAFE_KEY = /[^A-Za-z0-9._-]+/g
 const STATE_SUFFIX = '.ts-state.json'
 
-export function journalDir(): string {
+function journalDir(): string {
   // 2026-12-08 加固:服务与手工脚本必须看同一本账。Windows 固定 ProgramData,
   // 否则 LocalSystem 的 `~` 是 systemprofile、管理员脚本的 `~` 是用户目录,
   // 同一枚号的 intent 会分裂成两本账,闸门失效。
@@ -220,7 +220,7 @@ export function pendingRotationEntries(): { key: string; result: RotationResultP
 /** inflight 超过这段时长仍未出结果 ⇒ 视为「不知道上游有没有受理」，只允许一次接管重试。 */
 const INFLIGHT_STALE_MS = 15 * 60 * 1000
 
-export type RotationGate =
+type RotationGate =
   | { ok: true; prev: JournalState | null }
   | { ok: false; reason: 'result-pending' | 'inflight' | 'unknown' }
 

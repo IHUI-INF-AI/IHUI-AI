@@ -46,7 +46,7 @@ import {
   type WritingBlockStatus,
 } from '@ihui/shared/chat/writing-block'
 
-export interface WritingBlockCardProps {
+interface WritingBlockCardProps {
   /** 对话流内的一批写作块(「全部接受」的作用域);空批渲染空态 */
   state: WritingBlockState
   /** 动作回调。**状态数据面在调用方**,本卡只负责触发;不传则不渲染动作按钮 */

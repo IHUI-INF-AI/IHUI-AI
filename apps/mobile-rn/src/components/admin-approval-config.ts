@@ -274,7 +274,7 @@ export function asActionRows(value: unknown): ActionRow[] {
 }
 
 /** 审批中心入口（pageKey 有值 → 跳到对应后台页复用通用列表；无 → 审批中心内嵌队列） */
-export interface ApprovalHubEntry {
+interface ApprovalHubEntry {
   kind: AdminActionKind
   label: string
   description: string

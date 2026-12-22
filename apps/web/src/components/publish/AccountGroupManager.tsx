@@ -50,7 +50,7 @@ import type { PublishAccount } from '@/hooks/use-publish-accounts'
 import { PlatformIcon } from './platform-icon'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
-export interface AccountGroupManagerProps {
+interface AccountGroupManagerProps {
   readonly accounts: readonly PublishAccount[]
   readonly onGroupsChanged?: () => void
 }

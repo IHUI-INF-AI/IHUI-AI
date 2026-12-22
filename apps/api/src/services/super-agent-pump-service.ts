@@ -176,7 +176,7 @@ async function upsertUserPermissionSnapshot(provider: string, snap: unknown): Pr
   )
 }
 
-export interface LoadSnapshotResult {
+interface LoadSnapshotResult {
   loaded: boolean
   status: PersistStatus
   rejectedReasons: string[]

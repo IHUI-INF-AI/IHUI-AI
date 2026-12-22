@@ -33,12 +33,12 @@ import { ProxyAgent, fetch as undiciFetch } from 'undici'
 // =============================================================================
 
 /** mcode agent 网关(国内);国际站为 agent.minimax.io */
-export const MCODE_AGENT_CN = 'https://agent.minimax.cn'
-export const MCODE_AGENT_GLOBAL = 'https://agent.minimax.io'
+const MCODE_AGENT_CN = 'https://agent.minimax.cn'
+const MCODE_AGENT_GLOBAL = 'https://agent.minimax.io'
 /** MCP 工具面路径前缀(注意:不是 /matrix/api/v1/mcp,那条在网关上是 404) */
-export const MCODE_MCP_PREFIX = '/mavis/api/v1/mcp'
+const MCODE_MCP_PREFIX = '/mavis/api/v1/mcp'
 /** 积分/会员/用户信息面(matrix 前缀,与 mcp 面共存于同一网关) */
-export const MCODE_MATRIX_PREFIX = '/matrix/api/v1'
+const MCODE_MATRIX_PREFIX = '/matrix/api/v1'
 
 /** 生图模型(common_config defaults 实读) */
 export const MCODE_IMAGE_MODEL = 'MiniMax-H3-Image'
@@ -70,7 +70,7 @@ export interface McodeCallAuth {
   region?: 'cn' | 'global'
 }
 
-export interface McodeCallOptions {
+interface McodeCallOptions {
   fetchImpl?: typeof fetch
   /** 账号级出口代理(号池 proxy_url) */
   proxyUrl?: string | null
@@ -78,7 +78,7 @@ export interface McodeCallOptions {
   timeoutMs?: number
 }
 
-export interface McodeImageRequest {
+interface McodeImageRequest {
   prompt: string
   /** 云端只回显,不参与落盘;调用方用返回的 outputUrl 自行下载 */
   outputFile?: string
@@ -87,7 +87,7 @@ export interface McodeImageRequest {
   resolution?: string
 }
 
-export interface McodeImageItem {
+interface McodeImageItem {
   isSuccess: boolean
   outputUrl: string
   outputFile?: string
@@ -95,7 +95,7 @@ export interface McodeImageItem {
   cleanOssKey?: string
 }
 
-export interface McodeVideoTask {
+interface McodeVideoTask {
   taskId: string
   status: string
   model: string
@@ -103,7 +103,7 @@ export interface McodeVideoTask {
   resolution?: string
 }
 
-export interface McodeVideoQuery {
+interface McodeVideoQuery {
   taskId: string
   status: string
   model: string
@@ -113,7 +113,7 @@ export interface McodeVideoQuery {
 }
 
 /** 统一返回:ok=false 时保留上游 code/message,绝不把失败读成成功 */
-export type McodeResult<T> =
+type McodeResult<T> =
   | { ok: true; data: T }
   | { ok: false; code: number | string; message: string; raw?: unknown }
 
@@ -262,7 +262,7 @@ export async function mcodeSynthesizeImage(
 // 视频
 // =============================================================================
 
-export interface McodeVideoRequest {
+interface McodeVideoRequest {
   prompt: string
   /** 仅 MiniMax-Hailuo-2.3 走账户积分;H3/H3-Max 需 M Plan */
   model?: string
@@ -348,7 +348,7 @@ export async function mcodeQueryVideo(
 }
 
 /** batch_text_to_video 的成片(实测唯一稳拿 URL 的通路) */
-export interface McodeBatchVideoItem {
+interface McodeBatchVideoItem {
   outputUrl: string | null
   sourceUrl: string | null
   errorMsg: string
@@ -412,7 +412,7 @@ export async function mcodeBatchTextToVideo(
 // 积分与身份
 // =============================================================================
 
-export interface McodeCredits {
+interface McodeCredits {
   totalRemaining: string
   purchasedRemaining: string
   freeRemaining: string

@@ -29,7 +29,7 @@ export type FreeTokenCardLevel = 'paper' | 'lit' | 'blue' | 'gold' | 'rainbow'
  * 只有后端配方库里登记过的厂商才回 available:true。没登记的一律 false，
  * 前端就不要给按钮——给一个点了必然失败的入口，比没有入口更伤人。
  */
-export interface FreeTokenAgentClaim {
+interface FreeTokenAgentClaim {
   available: boolean
   recipeKey?: string
   /** guided 只带路不代点；auto 会代点 */
@@ -107,7 +107,7 @@ export interface FreeTokenOffersResponse {
 }
 
 /** POST /offers/:id/claim 响应。 */
-export interface FreeTokenClaimResponse {
+interface FreeTokenClaimResponse {
   claimed: true
   /** 本周期之前已领过（幂等命中，不重复计数） */
   alreadyClaimed: boolean
@@ -117,7 +117,7 @@ export interface FreeTokenClaimResponse {
 }
 
 /** DELETE /offers/:id/claim 响应。 */
-export interface FreeTokenRevokeResponse {
+interface FreeTokenRevokeResponse {
   revoked: true
   cardLevel: FreeTokenCardLevel | null
   streakCount: number
@@ -240,7 +240,7 @@ export interface FreeTokenClaimRun {
 }
 
 /** POST /offers/:id/agent-claim 响应。 */
-export interface StartFreeTokenAgentClaimResponse {
+interface StartFreeTokenAgentClaimResponse {
   runId: string
   recipeKey: string
   level: 'guided' | 'auto'
@@ -282,7 +282,7 @@ export async function resumeFreeTokenAgentClaim(
 }
 
 /** 提报的处理状态：pending 排队中 / processing 抓取中 / accepted 已收录 / rejected 已驳回。 */
-export type FreeTokenReportStatus = 'pending' | 'processing' | 'accepted' | 'rejected'
+type FreeTokenReportStatus = 'pending' | 'processing' | 'accepted' | 'rejected'
 
 /** 一条我提报的线索。 */
 export interface FreeTokenReport {
@@ -299,7 +299,7 @@ export interface FreeTokenReport {
 }
 
 /** POST /reports 响应。 */
-export interface FreeTokenReportCreateResponse {
+interface FreeTokenReportCreateResponse {
   id: string | null
   status: 'pending'
   message: string

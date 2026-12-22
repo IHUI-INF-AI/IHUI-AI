@@ -507,7 +507,7 @@ import type { DomainKey } from './domain-hub'
  * - 'PrivateAdvisory'  私事会(私董会)权益介绍
  * - 'levelPopup'       会员等级介绍(levelIndex 变体)
  */
-export type VipPopupType =
+type VipPopupType =
   'IntroducePopup' | 'IntroducePopups' | 'IntroducePopups1' | 'PrivateAdvisory' | 'levelPopup'
 
 export type RootStackParamList = {

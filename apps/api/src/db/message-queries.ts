@@ -15,7 +15,7 @@ import {
 // Announcements（公告）
 // =============================================================================
 
-export interface FindAnnouncementsOpts {
+interface FindAnnouncementsOpts {
   page: number
   pageSize: number
   title?: string
@@ -153,7 +153,7 @@ export async function deleteAnnouncement(id: string): Promise<void> {
 // 站内消息（edu_messages）
 // =============================================================================
 
-export interface FindEduMessagesOpts {
+interface FindEduMessagesOpts {
   page: number
   pageSize: number
   memberId?: string

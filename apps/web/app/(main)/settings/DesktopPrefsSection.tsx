@@ -71,7 +71,7 @@ export function SwitchRow(props: {
  * `disabledValue` 是**被禁掉的那一档**(不是"整组禁用"):它仍然显示当前值,只是按不下去,
  * 并在下面给一行原因 —— 把档位从界面上抹掉会让人以为设置丢了,而它只是暂时不可选。
  */
-export function ChoiceRow<T extends string>(props: {
+function ChoiceRow<T extends string>(props: {
   icon: LucideIcon
   title: string
   value: T
@@ -127,7 +127,7 @@ export function ChoiceRow<T extends string>(props: {
 type CloseBehavior = DesktopCloseBehavior
 type TraySingleClick = DesktopTraySingleClick
 
-export interface DesktopPrefsSectionProps {
+interface DesktopPrefsSectionProps {
   /** 宿主回传的有效偏好(不是本地乐观值) */
   prefs: DesktopPrefs
   /** 初值未到位 / 写入进行中:整组按不下去 */

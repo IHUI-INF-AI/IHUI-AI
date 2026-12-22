@@ -331,7 +331,7 @@ export function buildPresentationRows(messages: readonly ChatMessage[]): Present
 // ─── 版本化缓存 ───────────────────────────────────────────────────────────
 
 /** 投影统计:流式每帧该重算几行,是"只重算最后一行"这条要求的可观测凭据。 */
-export interface PresentationStats {
+interface PresentationStats {
   /** 本次调用重算出来的行数 */
   readonly recomputedRows: number
   /** 本次调用直接复用的上一轮行数(引用不变) */

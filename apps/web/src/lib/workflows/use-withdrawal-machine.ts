@@ -12,7 +12,7 @@ import {
   type WithdrawalState,
 } from './withdrawal-machine'
 
-export interface UseWithdrawalMachineReturn {
+interface UseWithdrawalMachineReturn {
   state: WithdrawalState
   context: WithdrawalContext
   can: (event: { type: WithdrawalEvent['type'] }) => boolean

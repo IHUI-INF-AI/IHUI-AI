@@ -22,9 +22,9 @@ import { BlockList, isIP } from 'node:net'
 import { logger } from '../utils/logger.js'
 import { isAdminRequest } from './require-permission.js'
 
-export type IpClassification = 'internal' | 'external' | 'blacklisted' | 'unknown'
+type IpClassification = 'internal' | 'external' | 'blacklisted' | 'unknown'
 
-export interface NetworkRouteConfig {
+interface NetworkRouteConfig {
   /** 允许内网 IP 访问(默认 true) */
   allowInternal?: boolean
   /** 允许公网 IP 访问(默认 true) */

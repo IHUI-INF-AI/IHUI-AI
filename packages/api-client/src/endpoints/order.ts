@@ -33,7 +33,7 @@ export interface Order {
   updatedAt: string
 }
 
-export type OrderListQuery = {
+type OrderListQuery = {
   page?: number
   pageSize?: number
   status?: OrderStatus

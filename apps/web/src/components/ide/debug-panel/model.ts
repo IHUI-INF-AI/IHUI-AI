@@ -7,7 +7,7 @@ import { fileExtOf } from '@ihui/shared/utils'
 
 export type DebugState = 'stopped' | 'running' | 'paused'
 
-export interface LocalVariable {
+interface LocalVariable {
   name: string
   value: string
   type: string
@@ -47,7 +47,7 @@ export const STATE_META: Record<DebugState, { labelKey: string; dot: string; tex
 export const BREAKPOINTS_KEY = 'ide:breakpoints'
 export const WATCHES_KEY = 'ide:watches'
 
-export const LANG_MAP: Record<string, string> = {
+const LANG_MAP: Record<string, string> = {
   ts: 'typescript',
   tsx: 'typescript',
   js: 'javascript',

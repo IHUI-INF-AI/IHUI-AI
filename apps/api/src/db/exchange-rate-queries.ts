@@ -6,7 +6,7 @@ import { eq, and, desc, sql } from 'drizzle-orm'
 import { db, dbRead } from './index.js'
 import { zhsExchangeRate } from '@ihui/database'
 
-export interface ExchangeRateRow {
+interface ExchangeRateRow {
   id: number
   fromCurrency: string
   toCurrency: string
@@ -16,7 +16,7 @@ export interface ExchangeRateRow {
   updatedAt: Date
 }
 
-export interface ExchangeRateListResult {
+interface ExchangeRateListResult {
   list: ExchangeRateRow[]
   total: number
 }

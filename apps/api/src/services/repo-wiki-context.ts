@@ -27,7 +27,7 @@ export const MAX_WIKI_CONTEXT_CHARS = 8000
 /** 截断提示语(与正文以空行分隔) */
 const TRUNCATED_HINT = '\n\n…（项目百科已截断）'
 
-export interface RepoWikiContext {
+interface RepoWikiContext {
   repoName: string
   content: string
   generatedAt: Date | null

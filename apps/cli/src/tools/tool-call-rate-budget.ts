@@ -22,9 +22,9 @@
  * 不会把工作区写坏。拒绝必须带 `retryAfterMs`，否则模型只会立刻重试，把预算烧得更快。
  */
 
-export type ToolCallKind = 'read' | 'write' | 'spawn';
+type ToolCallKind = 'read' | 'write' | 'spawn';
 
-export interface RateBudgetLimits {
+interface RateBudgetLimits {
   windowMs: number;
   read: number;
   write: number;
@@ -39,7 +39,7 @@ export const DEFAULT_RATE_BUDGET: RateBudgetLimits = Object.freeze({
   spawn: 8,
 });
 
-export interface RateBudgetSnapshot {
+interface RateBudgetSnapshot {
   limits: RateBudgetLimits;
   used: Record<ToolCallKind, number>;
   rejected: Record<ToolCallKind, number>;
@@ -47,7 +47,7 @@ export interface RateBudgetSnapshot {
   nextFreeInMs: number;
 }
 
-export interface RateBudgetRejection {
+interface RateBudgetRejection {
   ok: false;
   kind: ToolCallKind;
   used: number;
@@ -56,14 +56,14 @@ export interface RateBudgetRejection {
   message: string;
 }
 
-export interface RateBudgetGrant {
+interface RateBudgetGrant {
   ok: true;
   kind: ToolCallKind;
   /** read 在超限后仍放行时为 true —— 调用方应把这件事写进结果备注 */
   overLimitReadAllowed: boolean;
 }
 
-export type RateBudgetVerdict = RateBudgetGrant | RateBudgetRejection;
+type RateBudgetVerdict = RateBudgetGrant | RateBudgetRejection;
 
 interface Stamp {
   at: number;

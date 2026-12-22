@@ -15,11 +15,11 @@
 /** 来源枚举:与 ai-service 侧 hook 归属对齐;不在表内的值一律丢弃(不伪造归属)。 */
 export const HOOK_SUMMARY_SOURCES = ['admin', 'user', 'project', 'plugin', 'session'] as const
 
-export type HookSummarySource = (typeof HOOK_SUMMARY_SOURCES)[number]
+type HookSummarySource = (typeof HOOK_SUMMARY_SOURCES)[number]
 
 export type HookSummaryState = 'running' | 'blocked' | 'failed' | 'ok' | 'idle'
 
-export interface HookSummaryInput {
+interface HookSummaryInput {
   runs: number
   failed?: number
   blocked?: number
@@ -28,7 +28,7 @@ export interface HookSummaryInput {
   sources?: readonly string[] | null
 }
 
-export interface HookSummaryView {
+interface HookSummaryView {
   state: HookSummaryState
   runs: number
   failed: number

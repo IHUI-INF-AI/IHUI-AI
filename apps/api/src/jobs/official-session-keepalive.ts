@@ -18,7 +18,7 @@ import { stopScheduledTask } from './scheduled-task-control'
 let task: ScheduledTask | null = null
 let running = false
 
-export async function runOfficialSessionKeepaliveJob(): Promise<void> {
+async function runOfficialSessionKeepaliveJob(): Promise<void> {
   if (running) return
   running = true
   try {

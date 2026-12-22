@@ -33,7 +33,7 @@ export interface FunctionBlock {
   description?: string
 }
 
-export interface FunctionBlockColumnProps {
+interface FunctionBlockColumnProps {
   blocks: FunctionBlock[]
   onBlockPress?: (id: string) => void
   /** 列数:1 单列(默认,兼容现有调用);2 双列(对齐原版双列分销卡片) */

@@ -31,7 +31,7 @@ import type {
   TrendPayload,
 } from './wallboard-types'
 
-export interface WallboardChartOptionsInput {
+interface WallboardChartOptionsInput {
   trend: TrendPayload | undefined
   host: HostSnapshot | null
   http: HttpSnapshot | null

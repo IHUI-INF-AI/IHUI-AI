@@ -9,7 +9,7 @@ import { RemoteHeaderBar, type RemoteHeaderBarProps } from './remote-header-bar'
 import { RemoteSessionPanel, type RemoteSessionPanelProps } from './remote-session-panel'
 import { RemoteTerminalPanel, type RemoteTerminalPanelProps } from './remote-terminal-panel'
 
-export interface RemoteHeaderSectionProps {
+interface RemoteHeaderSectionProps {
   bar: RemoteHeaderBarProps
   terminal: RemoteTerminalPanelProps | null
   session: RemoteSessionPanelProps | null

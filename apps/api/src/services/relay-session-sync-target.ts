@@ -19,12 +19,12 @@
  * (`apps/api/tests/relay-session-sync-owner-scope.test.ts` 钉住)。
  */
 
-export interface SyncTargetRowLike {
+interface SyncTargetRowLike {
   id: string
   ownerUserId: string | null
 }
 
-export type SyncTargetDecision<T extends SyncTargetRowLike> =
+type SyncTargetDecision<T extends SyncTargetRowLike> =
   { kind: 'row'; row: T } | { kind: 'none' } | { kind: 'ambiguous'; count: number }
 
 export function chooseSyncTargetRow<T extends SyncTargetRowLike>(

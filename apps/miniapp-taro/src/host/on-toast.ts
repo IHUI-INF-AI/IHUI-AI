@@ -23,7 +23,7 @@ import type { NoticeKind } from '@ihui/shared/chat/notice-log'
 import { showHostToast } from '@ihui/shared/utils/host-toast'
 
 /** 旁路订阅者:收到的是「即将显示的原文 + 语义类型」,与真正上屏的那条完全一致 */
-export type OnToastListener = (message: string, kind: NoticeKind) => void
+type OnToastListener = (message: string, kind: NoticeKind) => void
 
 const listeners = new Set<OnToastListener>()
 

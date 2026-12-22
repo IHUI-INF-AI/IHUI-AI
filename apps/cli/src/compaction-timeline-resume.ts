@@ -58,7 +58,7 @@ type LedgerStat = (path: string) => fs.Stats;
 /**
  * 读账本:文件不存在 ⇒ [](无账 = 无悬挂);读不到或内容不可信 ⇒ 抛错(大声失败)。
  */
-export function readCompactionTimelineLedger(
+function readCompactionTimelineLedger(
   sessionId: string,
   stat?: LedgerStat,
 ): CompactTimelineRecord[] {

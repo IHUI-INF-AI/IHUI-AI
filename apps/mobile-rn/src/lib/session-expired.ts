@@ -18,7 +18,7 @@
  * 旧判据「盘上有凭据但没 user」把这种"有票没座位"误判成过期,登录成功后一转身就弹窗。
  * 现在 user 缺失先补取 /api/auth/me 把座位补上,只有补取被 401/403 拒绝才认失效。
  */
-export interface SessionExpiredInput {
+interface SessionExpiredInput {
   ready: boolean
   hasUser: boolean
   credentialsRejected: boolean

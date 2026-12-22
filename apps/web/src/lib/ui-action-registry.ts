@@ -53,7 +53,7 @@ export interface UiActionResult {
   error?: string
 }
 
-export interface BuildUiSnapshotOptions {
+interface BuildUiSnapshotOptions {
   /** commandPalette 命名空间的 i18n 解析器(桥接 hook 注入);缺省回落命令 id */
   translate?: (key: string) => string
   /** 全站路由检索词(2026-09-21 立):缺省时 routes 只回"总数+前缀计数摘要",零完整路径 */

@@ -16,10 +16,10 @@ import { fetchApi } from '../client.js'
 // ===================== 类型定义 =====================
 
 /** 目录 Server 来源:官方 / 社区 */
-export type McpDirectorySource = 'official' | 'community'
+type McpDirectorySource = 'official' | 'community'
 
 /** MCP Server 传输模式 */
-export type McpServerTransport = 'stdio' | 'sse'
+type McpServerTransport = 'stdio' | 'sse'
 
 /** 安全风险等级(P1 1-4,越高越危险) */
 export type McpSecurityLevel = 'low' | 'medium' | 'high' | 'critical'
@@ -28,7 +28,7 @@ export type McpSecurityLevel = 'low' | 'medium' | 'high' | 'critical'
 export type McpQualityGrade = 'A' | 'B' | 'C' | 'D'
 
 /** 评分内联摘要(P1 1-4,2026-09-09 立;/mcp/store 列表项携带,轻量) */
-export interface McpScoringSummary {
+interface McpScoringSummary {
   /** 质量分(0-100) */
   score: number
   /** 质量等级 */
@@ -42,7 +42,7 @@ export interface McpScoringSummary {
 }
 
 /** 单个评分维度明细(可解释性) */
-export interface McpScoreDimension {
+interface McpScoreDimension {
   name: string
   score: number
   weight: number
@@ -65,10 +65,10 @@ export interface McpScoreDetail {
 export type McpReviewStatus = 'pending' | 'approved' | 'rejected'
 
 /** 审核动作(POST /mcp/store/{key}/review,admin-only) */
-export type McpReviewAction = 'approve' | 'reject'
+type McpReviewAction = 'approve' | 'reject'
 
 /** 市场审核记录(GET /mcp/store/{key}/review) */
-export interface McpStoreReview {
+interface McpStoreReview {
   key: string
   status: McpReviewStatus
   /** 审核人标识(user_id,默认条目为空) */
@@ -80,7 +80,7 @@ export interface McpStoreReview {
 }
 
 /** 单 server 运行时派生指标(看板明细;无调用数据时各"率"为 null) */
-export interface McpServerRuntimeMetrics {
+interface McpServerRuntimeMetrics {
   calls: number
   successes: number
   failures: number
@@ -98,7 +98,7 @@ export interface McpServerRuntimeMetrics {
 }
 
 /** 质量看板单条(H8,GET /mcp/quality/dashboard):指标 + 质量分 + 安全分 */
-export interface McpQualityDashboardServer {
+interface McpQualityDashboardServer {
   key: string
   name: string
   metrics: McpServerRuntimeMetrics
@@ -113,7 +113,7 @@ export interface McpQualityDashboardResponse {
 }
 
 /** 内置 MCP Server 目录条目(商店列表项) */
-export interface McpDirectoryEntry {
+interface McpDirectoryEntry {
   /** 唯一标识(URL path 安全,小写连字符) */
   key: string
   /** 展示名 */
@@ -129,7 +129,7 @@ export interface McpDirectoryEntry {
 }
 
 /** 目录列表响应 */
-export interface McpDirectoryResponse {
+interface McpDirectoryResponse {
   servers: McpDirectoryEntry[]
   count: number
 }
@@ -160,7 +160,7 @@ export interface McpExternalServersResponse {
  * 形状由 ai-service `_server_info()` 决定(协商到的协议/能力/connected 等),
  * 失败时是 `{ error }` —— 两边都保持开放字典,不在端内钉死第二份契约。
  */
-export interface McpExternalServerActionResult {
+interface McpExternalServerActionResult {
   name?: string
   connected?: boolean
   error?: string
@@ -213,7 +213,7 @@ export interface McpStoreResponse {
 }
 
 /** 商店安装请求参数 */
-export interface InstallStoreServerInput {
+interface InstallStoreServerInput {
   /** 必需环境变量(如 DATABASE_URL / GITHUB_PERSONAL_ACCESS_TOKEN) */
   env?: Record<string, string>
   /** filesystem 类 server 的工作区路径 */
@@ -227,14 +227,14 @@ export interface InstallStoreServerInput {
 }
 
 /** 商店安装响应 */
-export interface McpStoreInstallResult {
+interface McpStoreInstallResult {
   ok: boolean
   name: string
   tool_count: number
 }
 
 /** 商店启停/卸载响应 */
-export interface McpStoreActionResult {
+interface McpStoreActionResult {
   ok: boolean
   name: string
   enabled?: boolean
@@ -242,7 +242,7 @@ export interface McpStoreActionResult {
 }
 
 /** 目录一键注册请求参数(后端会用目录条目 command/args 兜底,前端仅需 env 与可选 args) */
-export interface RegisterDirectoryServerInput {
+interface RegisterDirectoryServerInput {
   /** 注册名(通常为 `mcp:{key}`) */
   name: string
   /** 传输模式(与目录条目一致) */
@@ -384,13 +384,13 @@ export async function reviewMcpStoreServer(
 export type CapabilityKind = 'tool' | 'resource' | 'prompt'
 
 /** 权限分级:admin 专属 / 全部用户 */
-export type CapabilityPermission = 'admin' | 'all'
+type CapabilityPermission = 'admin' | 'all'
 
 /** 健康状态:healthy / degraded(依赖外部网络)/ unhealthy */
 export type CapabilityHealth = 'healthy' | 'degraded' | 'unhealthy'
 
 /** 能力输入参数摘要(来自 tool.input_schema) */
-export interface CapabilityParam {
+interface CapabilityParam {
   name: string
   type: string
   required: boolean
@@ -422,13 +422,13 @@ export interface CapabilityListResponse {
 }
 
 /** 能力启用/停用响应 */
-export interface CapabilityActionResult {
+interface CapabilityActionResult {
   id: string
   enabled: boolean
 }
 
 /** 能力市场查询参数 */
-export interface ListCapabilitiesInput {
+interface ListCapabilitiesInput {
   page?: number
   page_size?: number
   category?: string

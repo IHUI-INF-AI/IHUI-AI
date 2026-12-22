@@ -138,7 +138,7 @@ export interface AiModelTelemetry {
   byConfig: Record<string, ConfigTelemetry>
 }
 
-export interface ModelTelemetry {
+interface ModelTelemetry {
   model: string
   displayName: string | null
   configured: boolean

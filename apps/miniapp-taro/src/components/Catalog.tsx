@@ -16,7 +16,7 @@ export interface ChapterItem {
   watched?: boolean
 }
 
-export interface CatalogProps {
+interface CatalogProps {
   chapters?: ChapterItem[]
   currentId?: string
   loading?: boolean

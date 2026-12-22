@@ -37,12 +37,12 @@ import {
 import type { OverflowDropResult } from '@ihui/context-compaction';
 
 /** 压缩动作注入点(测试可换成假实现;生产传 decideCompaction 的部分应用) */
-export type CompactAction = (
+type CompactAction = (
   messages: ChatMessage[],
   ctx: { turnIndex: number; lastActivityAtMs?: number },
 ) => Promise<CompressionResult>;
 
-export interface ContextGuardsOptions {
+interface ContextGuardsOptions {
   /** 模型上下文窗口(tokens) */
   contextLimit: number;
   /** 触发/目标占用率(与跨端统一常量一致,测试可覆盖) */
@@ -56,7 +56,7 @@ export interface ContextGuardsOptions {
   initiallySuspended?: boolean;
 }
 
-export interface GuardedCompaction {
+interface GuardedCompaction {
   /** 本轮真正用于请求的消息列表(挂起时 === 入参) */
   messages: ChatMessage[];
   /** 是否真的发生了压缩(熔断器只在这种事件上计数) */
@@ -245,7 +245,7 @@ export function isPromptTooLongErrorMessage(text: string | undefined | null): bo
   return OVERFLOW_PATTERNS.some((re) => re.test(text));
 }
 
-export interface OverflowRecovery {
+interface OverflowRecovery {
   messages: ChatMessage[];
   /** 是否已降到触发线以下(仍超则应停止重试并把诊断交给用户) */
   resolved: boolean;

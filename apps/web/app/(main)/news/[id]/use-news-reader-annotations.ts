@@ -25,7 +25,7 @@ import {
 
 export const READER_SELECTION_TOOLBAR_WIDTH = 244
 
-export interface ReaderSelectionToolbarState {
+interface ReaderSelectionToolbarState {
   draft: ReaderSelectionDraft
   top: number
   left: number

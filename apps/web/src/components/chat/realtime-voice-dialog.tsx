@@ -95,7 +95,7 @@ const STATE_TONE: Record<
 /** 波形竖条的固定权重:中间高两侧低,像一段被压扁的频谱,不做真随机(每帧乱跳很廉价) */
 const WAVE_WEIGHTS = [0.3, 0.52, 0.78, 0.96, 1, 0.96, 0.78, 0.52, 0.3]
 
-export interface RealtimeVoiceDialogProps {
+interface RealtimeVoiceDialogProps {
   open: boolean
   onClose: () => void
 }

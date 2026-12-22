@@ -38,7 +38,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export interface SpecOpsPanelProps {
+interface SpecOpsPanelProps {
   t: TFunction
   workspacePath: string
   scope: { type: SpecScopeType; path?: string }

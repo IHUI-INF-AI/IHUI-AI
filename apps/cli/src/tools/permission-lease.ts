@@ -29,13 +29,13 @@ import { createHash } from 'node:crypto'
 import { auditLog } from '../audit.js';
 
 /** 租约可覆盖的能力档位:显式工具名(不允许通配)。 */
-export type LeaseCapability = string;
+type LeaseCapability = string;
 
 /** 授权人:只有这三类来源,且都要求"用户显式声明本目标内免逐次确认"。 */
-export type LeaseGrantor = 'cli-flag' | 'repl-command' | 'goal-mode';
+type LeaseGrantor = 'cli-flag' | 'repl-command' | 'goal-mode';
 
 /** 租约作用域:一个目标或一轮,标识由授予方给出(空串一律拒)。 */
-export type LeaseScope = string;
+type LeaseScope = string;
 
 export interface PermissionLease {
   readonly scope: LeaseScope;
@@ -129,7 +129,7 @@ export function isPermissionLeaseLive(lease: PermissionLease, nowMs: number = Da
 }
 
 /** 能力覆盖判定:大小写敏感的精确工具名匹配(不做前缀/通配)。 */
-export function leaseCovers(lease: PermissionLease, toolName: string): boolean {
+function leaseCovers(lease: PermissionLease, toolName: string): boolean {
   return lease.capabilities.includes(toolName);
 }
 
@@ -164,7 +164,7 @@ export function isLeaseDigestDimensionEnabled(env: NodeJS.ProcessEnv = process.e
 }
 
 /** 登记失败的成因(全部如实回传,调用方不得吞 —— 吞掉就等于"批准过了"的假账)。 */
-export type RecordApprovedInvocationFailure =
+type RecordApprovedInvocationFailure =
   | 'digest-dimension-disabled'
   | 'no-active-lease'
   | 'lease-not-live'
@@ -176,7 +176,7 @@ export type RecordApprovedInvocationFailure =
   | 'unbound-slot-not-tracked'
   | 'lease-has-no-slot-ledger';
 
-export type RecordApprovedInvocationResult =
+type RecordApprovedInvocationResult =
   | {
       readonly recorded: true;
       readonly auditRef: string;
@@ -188,7 +188,7 @@ export type RecordApprovedInvocationResult =
     }
   | { readonly recorded: false; readonly reason: RecordApprovedInvocationFailure };
 
-export interface RecordApprovedInvocationInput {
+interface RecordApprovedInvocationInput {
   /** 被批准的那一次调用的工具名(必须是本租约能力清单里的名字)。 */
   toolName: string;
   /** **被批准的内容原文**:与执行侧喂进判定的同一份序列化口径(同一 stringify,不得两边各拼一遍)。 */
@@ -281,7 +281,7 @@ export function recordApprovedInvocation(
 }
 
 /** 租约放宽明细判定的结果:`contentDrifted` 把"曾批准、内容已变、待再审"与"从未批准"分开。 */
-export interface LeaseRelaxationDetail {
+interface LeaseRelaxationDetail {
   readonly lease: PermissionLease
   /** true = 该槽位摘要绑定,而本次调用内容与授予时声明摘要不符(含未提供内容):
    *  旧批准失效、落入单列的待再审态 —— 消费点不得把它读成"从未批准"。 */
@@ -538,7 +538,7 @@ export function resetPermissionLeaseForTests(): void {
 }
 
 /** 人类可读的一行状态(供 `ihui status` / 交付前核对,不泄露能力细节之外的信息)。 */
-export function describePermissionLease(lease: PermissionLease, nowMs: number = Date.now()): string {
+function describePermissionLease(lease: PermissionLease, nowMs: number = Date.now()): string {
   const live = isPermissionLeaseLive(lease, nowMs);
   const turns = lease.expiresAfterTurns === undefined ? '—' : `${lease.turnsUsed}/${lease.expiresAfterTurns}`;
   const calls = lease.maxCalls === undefined ? '—' : `${lease.callsUsed}/${lease.maxCalls}`;

@@ -16,10 +16,10 @@
  *  ③ 决策记录只带诊断字段,不带命令正文、环境变量或凭据。
  */
 
-export type UnifiedDecisionState = 'allowed' | 'denied' | 'undetermined' | 'unmanaged'
+type UnifiedDecisionState = 'allowed' | 'denied' | 'undetermined' | 'unmanaged'
 
 /** 决策来源,便于对账时区分是 CLI 闸门还是服务端托管求解 */
-export type UnifiedDecisionSource = 'cli-danger-gate' | 'ai-service-managed-permissions'
+type UnifiedDecisionSource = 'cli-danger-gate' | 'ai-service-managed-permissions'
 
 /** 可复核的审批决策记录:同一请求在两端各产一条,形状一致 */
 export interface UnifiedApprovalDecision {

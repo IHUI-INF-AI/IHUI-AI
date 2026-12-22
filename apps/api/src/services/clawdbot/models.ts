@@ -10,7 +10,7 @@
 import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 
-export type ModelProvider =
+type ModelProvider =
   | 'openai'
   | 'anthropic'
   | 'gemini'

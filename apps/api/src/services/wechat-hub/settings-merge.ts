@@ -36,9 +36,9 @@ export interface WechatSettingsPatch {
   masterEnabled?: boolean
 }
 
-export const MIN_RATE_LIMIT = 1
-export const MAX_RATE_LIMIT = 120
-export const MAX_AGENT_MODEL_LENGTH = 80
+const MIN_RATE_LIMIT = 1
+const MAX_RATE_LIMIT = 120
+const MAX_AGENT_MODEL_LENGTH = 80
 
 export function mergeSettingsMetadata(raw: unknown, patch: WechatSettingsPatch): JsonRecord {
   const metadata: JsonRecord = { ...asRecord(raw) }

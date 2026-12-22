@@ -15,7 +15,7 @@
 import { fetchApi } from '../client.js'
 
 /** 文档类型:overview = 仓库总览;module = 模块文档 */
-export type RepoWikiDocKind = 'overview' | 'module'
+type RepoWikiDocKind = 'overview' | 'module'
 
 /** 生成入参:前端收集的工作区文件清单 */
 export interface RepoWikiFileInput {
@@ -32,7 +32,7 @@ export interface RepoWikiDocRef {
 }
 
 /** 生成结果 */
-export interface RepoWikiGenerateResult {
+interface RepoWikiGenerateResult {
   docs: RepoWikiDocRef[]
   skippedModules: string[]
 }
@@ -50,7 +50,7 @@ export interface RepoWikiDocSummary {
 }
 
 /** 文档详情(含 markdown 正文) */
-export interface RepoWikiDocDetail extends RepoWikiDocSummary {
+interface RepoWikiDocDetail extends RepoWikiDocSummary {
   content: string
   userId: string | null
   createdAt: string

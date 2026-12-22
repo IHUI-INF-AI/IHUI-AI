@@ -25,9 +25,9 @@ import { useAppTheme } from '@/lib/theme'
  * 替换 web 元素(`div` + overflowX:auto → Taro ScrollView)+ 事件(`onClick` → `onTap`)。
  * 颜色通过 `getRnTokens(colorScheme)` 共享注入,保持与 web 端主题一致。
  */
-export type SelecterType = 'scale' | 'video' | 'ratio' | 'voice' | ''
+type SelecterType = 'scale' | 'video' | 'ratio' | 'voice' | ''
 
-export interface SelecterOption {
+interface SelecterOption {
   name?: string
   desc?: string
   value?: string | number

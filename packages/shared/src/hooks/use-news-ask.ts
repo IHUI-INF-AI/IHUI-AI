@@ -19,7 +19,7 @@ import {
   type NewsAskResult,
 } from '../news/ask'
 
-export interface UseNewsAskResult {
+interface UseNewsAskResult {
   data: NewsAskResult | null
   isLoading: boolean
   error: string | null

@@ -23,7 +23,7 @@ export function resolveDouyinAuthRoot(): string {
   return path.join(path.resolve(storeRoot), 'douyin-cli-auth')
 }
 
-export function sharedDouyinUserId(): string | null {
+function sharedDouyinUserId(): string | null {
   const value = process.env.DOUYIN_OPEN_CLI_SHARED_USER_ID?.trim() || ''
   return USER_ID_PATTERN.test(value) ? value : null
 }

@@ -17,10 +17,10 @@ import { createHmac, createHash, randomBytes } from 'node:crypto'
 import { env } from 'node:process'
 import { getOssConfig } from './storage-service.js'
 
-export type OssProviderType = 'aliyun' | 'tencent' | 'aws'
+type OssProviderType = 'aliyun' | 'tencent' | 'aws'
 
 /** 统一的 STS 凭证返回结构(客户端直传用)。 */
-export interface StsCredentials {
+interface StsCredentials {
   accessKeyId: string
   accessKeySecret: string
   securityToken: string
@@ -31,13 +31,13 @@ export interface StsCredentials {
   objectKey: string
 }
 
-export interface OssStsProvider {
+interface OssStsProvider {
   readonly type: OssProviderType
   /** 签发 STS 临时凭证。 */
   assumeRole(sessionName: string, durationSeconds: number, ctx: StsContext): Promise<StsCredentials>
 }
 
-export interface StsContext {
+interface StsContext {
   userId: string
   ext: string
   /**
@@ -52,7 +52,7 @@ export interface StsContext {
 // =============================================================================
 
 /** 直传落点前缀,与 storage-service 分片上传的 `uploads/<userId>/...` 对齐。 */
-export const OSS_UPLOAD_PREFIX = 'uploads'
+const OSS_UPLOAD_PREFIX = 'uploads'
 
 /** 直传单对象大小上限 50MB(与 routes/oss.ts 的 createUploadPreHandler maxSize 同口径)。 */
 export const OSS_MAX_OBJECT_BYTES = 50 * 1024 * 1024
@@ -81,7 +81,7 @@ export function buildSessionName(userId: string): string {
 }
 
 /** 腾讯云 CAM 策略(version 2.0)。 */
-export interface TencentStsPolicy {
+interface TencentStsPolicy {
   version: string
   statement: Array<{
     effect: 'allow'
@@ -114,7 +114,7 @@ export function buildTencentStsPolicy(
 }
 
 /** 阿里云 RAM 策略(V1)。 */
-export interface AliyunStsPolicy {
+interface AliyunStsPolicy {
   Version: string
   Statement: Array<{
     Effect: 'Allow'
@@ -140,7 +140,7 @@ export function buildAliyunStsPolicy(bucket: string, userId: string): AliyunStsP
 }
 
 /** AWS 会话策略(IAM Policy,交给 STS AssumeRole 的 Policy 参数)。 */
-export interface AwsStsPolicy {
+interface AwsStsPolicy {
   Version: string
   Statement: Array<{ Effect: 'Allow'; Action: string[]; Resource: string[] }>
 }

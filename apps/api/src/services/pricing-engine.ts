@@ -62,7 +62,7 @@ export interface ResolvedPrice {
   breakdown: PriceBreakdownItem[]
 }
 
-export interface ResolvePriceDeps {
+interface ResolvePriceDeps {
   /** 可注入的规则装载器(单测桩);缺省走 db.loadActiveRules */
   loadRules?: (now: Date) => Promise<PricingRule[]>
 }

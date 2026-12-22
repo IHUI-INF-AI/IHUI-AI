@@ -19,7 +19,7 @@
 /** 站内允许的三段前缀 —— 与 api-client normalizeUrl 的相对路径分支同形,不另立一套。 */
 const ALLOWED_ORIGIN_RELATIVE_PREFIXES = ['/api/', '/uploads/', '/ws/'] as const
 
-export interface ApiProxyPathVerdict {
+interface ApiProxyPathVerdict {
   readonly ok: boolean
   readonly reason?: string
 }

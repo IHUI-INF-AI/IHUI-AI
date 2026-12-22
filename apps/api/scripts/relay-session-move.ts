@@ -80,7 +80,7 @@ function sha256OfPath(p: string): string {
 }
 
 /** 一个会话在两面的全部落点(只读盘点) */
-export interface ConversationFiles {
+interface ConversationFiles {
   conversationId: string
   /** sessions/<conv>/ 目录(可能不存在) */
   sessionDir: string | null
@@ -220,7 +220,7 @@ export function isAccountNotInLedgerError(e: unknown): boolean {
 }
 
 /** ops.jsonl 单条:零内容,只有路径/字节/sha */
-export interface MoveOpFileEntry {
+interface MoveOpFileEntry {
   from: string
   to: string
   bytes: number
@@ -364,7 +364,7 @@ function toBackupRel(srcAbs: string, paths: MovePaths): string {
  * 批量搬移共享上下文(2026-10-27 增,治批量下每会话重扫全库的 O(n²)):
  * 当日快照与"当前库 rel→sha 表"由调用方算一次;不传则 planMove 自算(单会话老路径零变化)。
  */
-export interface MovePlanContext {
+interface MovePlanContext {
   snapshot: { dir: string; manifest: BackupManifest }
   currentRels: Map<string, string>
 }
@@ -467,7 +467,7 @@ export function planMove(
   }
 }
 
-export interface BatchMoveSkip {
+interface BatchMoveSkip {
   conversationId: string
   reason: string
 }
@@ -556,7 +556,7 @@ export function planCopy(
   }
 }
 
-export interface BatchMovePlan {
+interface BatchMovePlan {
   accountId: string
   plans: MovePlan[]
   skipped: BatchMoveSkip[]
@@ -623,7 +623,7 @@ export function planBatchMove(rawAccountId: string, paths: MovePaths, now: Date)
   }
 }
 
-export function formatBatchPlan(b: BatchMovePlan, dryRun: boolean): string {
+function formatBatchPlan(b: BatchMovePlan, dryRun: boolean): string {
   const lines: string[] = []
   lines.push(`按账号批量搬移 · ${dryRun ? '预览(dry-run;加 --apply 才动库)' : '执行'}`)
   lines.push(`归属账号: ${b.accountId}`)
@@ -642,7 +642,7 @@ export function formatBatchPlan(b: BatchMovePlan, dryRun: boolean): string {
 }
 
 /** 桶内该账号持有的会话 id(目录名 + 转写文件名主干,去重排序) */
-export function listBucketConversations(bucketsRoot: string, accountId: string): string[] {
+function listBucketConversations(bucketsRoot: string, accountId: string): string[] {
   const set = new Set<string>()
   const sessDir = join(bucketsRoot, accountId, 'workspace', 'sessions')
   if (existsSync(sessDir)) {
@@ -672,7 +672,7 @@ export function listBucketConversations(bucketsRoot: string, accountId: string):
   return [...set].sort()
 }
 
-export interface SwapSkip {
+interface SwapSkip {
   conversationId: string
   direction: 'outbound' | 'inbound'
   reason: string
@@ -771,7 +771,7 @@ export function planSwap(
   }
 }
 
-export function formatSwapPlan(p: SwapPlan, dryRun: boolean): string {
+function formatSwapPlan(p: SwapPlan, dryRun: boolean): string {
   const lines: string[] = []
   lines.push(`切账号换桶 · ${dryRun ? '预览(dry-run;加 --apply 才动库)' : '执行'}`)
   lines.push(`当前账号: ${p.currentAccountId ?? '(不可判)'}   →   目标账号: ${p.targetAccountId}`)
@@ -802,7 +802,7 @@ export function formatSwapPlan(p: SwapPlan, dryRun: boolean): string {
  * restore 计划:桶内镜像 → 原位。归属从台账读;台账无记录则在桶里找唯一持有者。
  * 目标已在位且 sha 一致 ⇒ 跳过拷贝只移除桶内副本;sha 不一致 ⇒ 拒绝(宁可拒做)。
  */
-export function planRestore(conversationId: string, paths: MovePaths, now: Date): MovePlan {
+function planRestore(conversationId: string, paths: MovePaths, now: Date): MovePlan {
   if (!conversationId) throw new Error('缺少 --conversation <id>')
   const snap = findTodaySnapshot(
     paths.backupsSessionsDir,

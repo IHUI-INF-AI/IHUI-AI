@@ -22,7 +22,7 @@ import type {
   TranscriptState,
 } from './types'
 
-export type ListKind = 'videos' | 'favorites'
+type ListKind = 'videos' | 'favorites'
 
 const PAGE_SIZE = 20
 const LOGIN_TIMEOUT_MS = 180_000

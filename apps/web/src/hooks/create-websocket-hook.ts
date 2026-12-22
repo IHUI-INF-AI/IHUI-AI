@@ -31,14 +31,14 @@ export type WebSocketStreamStopReason =
   'reconnect-exhausted' | 'fallback-unavailable' | 'fallback-failed'
 
 /** 既有 HTTP/SSE 通道的兜底出口描述(G-86:WS 前置不透传 Upgrade 时不得挂死+无限重连) */
-export interface WebSocketFallbackOptions {
+interface WebSocketFallbackOptions {
   /** SSE(event-stream)地址供给器;返回空/null ⇒ 降级路径不可用 ⇒ 判 fallback-unavailable */
   urlBuilder: (token: string | null) => string | null
   /** 兜底帧守卫;默认复用主 messageGuard(帧形不同时可注入) */
   messageGuard?: (data: unknown) => boolean
 }
 
-export interface WebSocketHookOptions<TMessage> {
+interface WebSocketHookOptions<TMessage> {
   urlBuilder: (token: string | null) => string
   messageGuard: (data: unknown) => data is TMessage
   heartbeatInterval?: number

@@ -28,7 +28,7 @@ import { fetchApi } from '@/lib/api'
  * })
  * ```
  */
-export interface UseBatchMutationOptions {
+interface UseBatchMutationOptions {
   /** 后端资源路径,如 `/api/admin/<resource>` */
   endpoint: string
   /** HTTP 方法,默认 `DELETE`(admin 场景绝大多数为批量删除) */
@@ -53,7 +53,7 @@ export interface UseBatchMutationOptions {
   onError?: (error: Error) => void
 }
 
-export interface UseBatchMutationResult {
+interface UseBatchMutationResult {
   /** 触发批量操作;不传参数时使用 options.ids,空数组则跳过请求 */
   mutate: (overrideIds?: string[]) => void
   /** 是否正在请求中 */

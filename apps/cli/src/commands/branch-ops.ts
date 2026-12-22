@@ -43,7 +43,7 @@ export function isServerUuid(value: string): boolean {
 }
 
 /** 失败分类键 —— 与 messages/cli/*.json 的 `cli.branch.<键>` 逐字同名(守门 74 词表可解析) */
-export type BranchFailureKey =
+type BranchFailureKey =
   | 'errUnknownFlag'
   | 'errBadConversationId'
   | 'errBadTitle'
@@ -53,12 +53,12 @@ export type BranchFailureKey =
   | 'errRequestFailed'
   | 'errTransportFailed';
 
-export interface BranchArgs {
+interface BranchArgs {
   readonly conversationId: string | null;
   readonly title: string | null;
 }
 
-export type BranchArgsParse =
+type BranchArgsParse =
   | { readonly ok: true; readonly args: BranchArgs }
   | { readonly ok: false; readonly reasonKey: BranchFailureKey; readonly detail?: string };
 
@@ -122,7 +122,7 @@ function compareMessages(a: ConversationMessage, b: ConversationMessage): number
   return a.id < b.id ? -1 : 1;
 }
 
-export type BranchAnchor =
+type BranchAnchor =
   | { readonly ok: true; readonly messageId: string; readonly role: 'assistant' | 'user' }
   | {
       readonly ok: false;
@@ -153,7 +153,7 @@ export function pickBranchAnchor(messages: readonly ConversationMessage[]): Bran
   return { ok: false, reasonKey: 'errNoBranchable', nonUuidCount };
 }
 
-export type BranchOutcome =
+type BranchOutcome =
   | {
       readonly ok: true;
       readonly source: ConversationDetail;

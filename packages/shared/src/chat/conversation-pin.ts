@@ -17,7 +17,7 @@ export interface PinStatefulItem {
 }
 
 /** 置顶切换的结果:成功携带按置顶优先稳定重排后的新列表;失败携带原列表与原因 */
-export type PinToggleOutcome<T> =
+type PinToggleOutcome<T> =
   { ok: true; items: T[] } | { ok: false; error: unknown; items: T[] }
 
 /**

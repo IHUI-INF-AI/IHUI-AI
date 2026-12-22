@@ -49,7 +49,7 @@ import path from 'node:path';
 import { describeWorkflow, runWorkflow, type StepResult, type WorkflowStep } from '../acp/workflow-runtime.js';
 
 /** 声明文件里的单步。 */
-export interface DeclaredStep {
+interface DeclaredStep {
   readonly id: string;
   /** 要执行的 shell 命令。 */
   readonly run: string;
@@ -60,7 +60,7 @@ export interface DeclaredStep {
   readonly cwd?: string;
 }
 
-export interface WorkflowDeclaration {
+interface WorkflowDeclaration {
   readonly steps: readonly DeclaredStep[];
 }
 
@@ -148,7 +148,7 @@ function runShell(
   });
 }
 
-export interface RunDeclaredWorkflowOptions {
+interface RunDeclaredWorkflowOptions {
   readonly declarationPath: string;
   /** 是否把每一步的输出打出来。 */
   readonly verbose?: boolean;
@@ -156,7 +156,7 @@ export interface RunDeclaredWorkflowOptions {
   readonly log?: (line: string) => void;
 }
 
-export interface RunDeclaredWorkflowResult {
+interface RunDeclaredWorkflowResult {
   readonly succeeded: boolean;
   readonly summary: string;
   readonly failed: readonly string[];

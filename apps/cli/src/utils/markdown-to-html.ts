@@ -54,7 +54,7 @@ export const MARKDOWN_UNSUPPORTED_SYNTAX: readonly string[] = [
 export const IMAGE_REF_PREFIX = '[图片] '
 
 /** 渲染选项 */
-export interface MarkdownRenderOptions {
+interface MarkdownRenderOptions {
   /** 这些语言标签的围栏代码块渲染为默认折叠的 `<details>`(如会话里的 `tool_call`) */
   readonly collapseLanguages?: readonly string[]
   /** 嵌套块(引用/列表)最大深度,超出后把更深内容折叠到当前层(保证递归终止且不丢内容) */

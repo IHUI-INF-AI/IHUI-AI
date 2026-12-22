@@ -17,7 +17,7 @@ import type { OrchestrationMode } from '@ihui/shared/subagents'
 // ===========================================================================
 
 /** 协作消息类型(9 种) */
-export type CollaborationMessageType =
+type CollaborationMessageType =
   | 'question'
   | 'answer'
   | 'result'
@@ -29,7 +29,7 @@ export type CollaborationMessageType =
   | 'share_context'
 
 /** 协作消息 */
-export interface CollaborationMessage {
+interface CollaborationMessage {
   from: string
   to: string
   collaborationType: CollaborationMessageType
@@ -41,7 +41,7 @@ export interface CollaborationMessage {
 }
 
 /** 协作记录 */
-export interface CollaborationRecord {
+interface CollaborationRecord {
   dispatchId: string
   messages: CollaborationMessage[]
   relations: Array<{
@@ -100,7 +100,7 @@ export interface EvolutionHistory {
 }
 
 /** 协作消息类型 → 颜色 + i18n 键名(模块级常量不持有 t,渲染处用 t(style.labelKey) 取词) */
-export const COLLAB_TYPE_STYLE: Record<
+const COLLAB_TYPE_STYLE: Record<
   CollaborationMessageType,
   { color: string; bg: string; labelKey: string }
 > = {
@@ -131,7 +131,7 @@ export const COLLAB_TYPE_STYLE: Record<
 // CollaborationStream - 协作消息流(SVG 时间轴)
 // ---------------------------------------------------------------------------
 
-export interface CollaborationStreamProps {
+interface CollaborationStreamProps {
   dispatchId: string
   className?: string
 }
@@ -286,13 +286,13 @@ export function CollaborationStream({ dispatchId, className }: CollaborationStre
 // TopologyRecommendation - 拓扑推荐视图
 // ---------------------------------------------------------------------------
 
-export interface TopologyRecommendationProps {
+interface TopologyRecommendationProps {
   plan: AutoPlanResult
   className?: string
 }
 
 /** 编排模式 → 颜色 + i18n 键名(渲染处取词) */
-export const ORCH_MODE_STYLE: Record<string, { color: string; bg: string; labelKey: string }> = {
+const ORCH_MODE_STYLE: Record<string, { color: string; bg: string; labelKey: string }> = {
   pipeline: { color: 'text-slate-600', bg: 'bg-slate-500/15', labelKey: 'orchMode.pipeline' },
   parallel: { color: 'text-slate-600', bg: 'bg-slate-500/15', labelKey: 'orchMode.parallel' },
   debate: { color: 'text-red-600', bg: 'bg-red-500/15', labelKey: 'orchMode.debate' },
@@ -405,7 +405,7 @@ export function TopologyRecommendation({ plan, className }: TopologyRecommendati
 // EvolutionTimeline - 演化时间轴
 // ---------------------------------------------------------------------------
 
-export interface EvolutionTimelineProps {
+interface EvolutionTimelineProps {
   role: string
   className?: string
 }

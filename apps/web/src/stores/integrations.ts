@@ -24,7 +24,7 @@ export type IntegrationChannel = 'github' | 'slack' | 'push'
 
 export const INTEGRATION_CHANNELS: IntegrationChannel[] = ['github', 'slack', 'push']
 
-export interface IntegrationChannelConfig {
+interface IntegrationChannelConfig {
   enabled: boolean
   /** 转发的事件子集(W28 9 类事件) */
   events: AgentHookEvent[]

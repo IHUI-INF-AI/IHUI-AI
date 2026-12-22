@@ -103,7 +103,7 @@ export interface UserSubscriptionStatus {
  * - billing_group_assign_failed:入组写库抛错(折扣缺失)
  * - compensation_register_failed:补偿任务本身登记失败,需人工介入
  */
-export type PostCommitWarningCode =
+type PostCommitWarningCode =
   | 'subscription_window_failed'
   | 'billing_group_missing_period'
   | 'billing_group_not_found'
@@ -111,7 +111,7 @@ export type PostCommitWarningCode =
   | 'compensation_register_failed'
 
 /** 单条附属步骤告警(F-375)。 */
-export interface PostCommitWarning {
+interface PostCommitWarning {
   code: PostCommitWarningCode
   step: 'subscription_window' | 'billing_group' | 'compensation'
   message: string
@@ -126,7 +126,7 @@ export interface PostCommitWarning {
  * 并把待补偿动作登记为 outbox 事件(`compensationEventId`)。
  * 省略 status 的既有返回值语义等同 `ok`,成功路径字段保持不变。
  */
-export interface ActivateResult {
+interface ActivateResult {
   success: boolean
   keyId?: string
   tokenQuota?: number
@@ -224,7 +224,7 @@ export async function listApiSubscriptionPlans(): Promise<PlanInfo[]> {
 }
 
 /** 按 id 取单个 API 订阅方案(含结构化字段);不存在返回 null。 */
-export async function getApiSubscriptionPlan(planId: string): Promise<PlanInfo | null> {
+async function getApiSubscriptionPlan(planId: string): Promise<PlanInfo | null> {
   const [row] = await dbRead
     .select({
       id: plans.id,
@@ -404,7 +404,7 @@ function normalizeValidityDays(raw: number | null | undefined): number | null {
 }
 
 /** 单次续期的起止时刻。 */
-export interface RenewalPeriod {
+interface RenewalPeriod {
   allowed: boolean
   reason?: 'invalid_validity'
   /** 归一化后的有效期(天);0 = 永久 */
@@ -460,7 +460,7 @@ export function computeRenewalPeriod(input: {
 }
 
 /** 续费/叠加订阅入参。 */
-export interface SubscriptionRenewalInput {
+interface SubscriptionRenewalInput {
   userId: string
   planId: string
   planName: string
@@ -475,7 +475,7 @@ export interface SubscriptionRenewalInput {
 }
 
 /** 续费/叠加订阅结果。 */
-export interface SubscriptionRenewalResult {
+interface SubscriptionRenewalResult {
   ok: boolean
   reason?: 'invalid_validity' | 'create_failed' | 'write_failed'
   subscriptionId?: string

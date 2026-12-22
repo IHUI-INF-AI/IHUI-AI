@@ -48,7 +48,7 @@ export interface TabItem {
   label: string
 }
 
-export interface TabsProps extends Omit<ComponentProps<typeof View>, 'children'> {
+interface TabsProps extends Omit<ComponentProps<typeof View>, 'children'> {
   tabs: TabItem[]
   value?: string
   onChange?: (value: string) => void

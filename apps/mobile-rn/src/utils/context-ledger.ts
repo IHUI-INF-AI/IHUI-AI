@@ -31,7 +31,7 @@ export const CONTEXT_LEDGER_ORDER = [
   'auto_compact',
 ] as const satisfies readonly ContextLedgerCategory[]
 
-export interface OrderedContextLedgerRow {
+interface OrderedContextLedgerRow {
   category: ContextLedgerCategory
   tokens: number
   percent: number
@@ -59,7 +59,7 @@ export function orderContextLedgerCategories(
   return rows
 }
 
-export interface ContextLedgerIdentity {
+interface ContextLedgerIdentity {
   /** 前五类之和(契约口径的"已用") */
   usedTokensFromCategories: number
   /** 已用 + free_space + auto_compact */

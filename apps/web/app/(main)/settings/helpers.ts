@@ -57,13 +57,13 @@ export { SIDEBAR_KEY } from '@/lib/sidebar-preference'
 
 /* ========== 侧边栏分组导航(CategoryShell 用) ========== */
 
-export interface SettingsNavItem {
+interface SettingsNavItem {
   href: string
   labelKey: string
   icon: ComponentType<{ className?: string }>
 }
 
-export interface SettingsNavGroup {
+interface SettingsNavGroup {
   labelKey?: string
   items: SettingsNavItem[]
 }

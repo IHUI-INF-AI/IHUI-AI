@@ -25,7 +25,7 @@ export interface NotificationStateSnapshot {
 }
 
 /** 把权威快照按确切 ids 落到 store(不重算角标、未知 id 不猜不新增)。 */
-export function applyNotificationStateSnapshot(state: NotificationStateSnapshot): void {
+function applyNotificationStateSnapshot(state: NotificationStateSnapshot): void {
   const store = useNotificationStore.getState()
   if (state.readIds.length > 0) store.markAsReadByIds(state.readIds)
   if (state.archivedIds.length > 0) store.archiveByIds(state.archivedIds)

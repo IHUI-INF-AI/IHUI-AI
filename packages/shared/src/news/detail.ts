@@ -11,7 +11,7 @@
  */
 import { resolveNewsCoverUrl, resolveNewsDefaultCoverUrl } from './cover'
 
-export interface NewsArticleDetailSource {
+interface NewsArticleDetailSource {
   id?: string | number | null
   title?: string | null
   summary?: string | null

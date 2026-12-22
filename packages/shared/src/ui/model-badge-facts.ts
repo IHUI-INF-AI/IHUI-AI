@@ -46,7 +46,7 @@ export const FREE_GATEWAY_ID_RE = /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//
  * (`input_price`,且契约里没有 output_price)。调用方做一次字段投影即可,
  * 本模块不得反过来认识任何一端的完整类型(那会把跨端共享层钉死在某一端的契约上)。
  */
-export interface ModelPriceFacts {
+interface ModelPriceFacts {
   id: string
   inputPrice?: number | null
   outputPrice?: number | null

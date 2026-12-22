@@ -36,7 +36,7 @@ import { fromCents, toCents } from './fin-accounting/money.js'
 const ACCOUNT_RE = /^\d{8,32}$/
 
 /** 卡号脱敏:前 4 + **** + 后 4(长度不足 8 位则整体打码) */
-export function maskAccountNo(accountNo: string | null | undefined): string | null {
+function maskAccountNo(accountNo: string | null | undefined): string | null {
   if (!accountNo) return null
   const clean = accountNo.trim()
   if (clean.length < 8) return '****'

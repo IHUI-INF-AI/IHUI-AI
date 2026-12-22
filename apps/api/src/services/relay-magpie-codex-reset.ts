@@ -31,26 +31,26 @@ export class MagpieCodexResetError extends Error {
   }
 }
 
-export interface CodexResetCredit {
+interface CodexResetCredit {
   id: string
   status: string
   expiresAt: number | null
   title?: string
 }
 
-export interface CodexCreditList {
+interface CodexCreditList {
   credits: CodexResetCredit[]
   availableCount: number
 }
 
-export interface CodexAccountCredentials {
+interface CodexAccountCredentials {
   rowId?: string
   label: string
   accessToken: string
   accountId?: string
 }
 
-export interface CodexVendorDeps {
+interface CodexVendorDeps {
   fetchImpl?: typeof fetch
   backendBase?: string
   now?: number
@@ -152,7 +152,7 @@ export function pickCodexResetCredit(
   return { selected: false }
 }
 
-export interface CodexConsumeOutcome {
+interface CodexConsumeOutcome {
   code: 'reset' | 'no_credit' | 'nothing_to_reset' | 'unknown'
   windows?: number
 }
@@ -234,7 +234,7 @@ export function countCodexUsageWindows(payload: unknown): number {
   return count
 }
 
-export function codexResetHeaders(accessToken: string, accountId?: string): Record<string, string> {
+function codexResetHeaders(accessToken: string, accountId?: string): Record<string, string> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${accessToken}`,
     accept: 'application/json',

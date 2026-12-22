@@ -29,7 +29,7 @@ export interface SecurityLogEntry {
   createdAt: string;
 }
 
-export interface AuditListData {
+interface AuditListData {
   list: SecurityLogEntry[];
   total: number;
   page: number;

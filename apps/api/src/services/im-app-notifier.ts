@@ -22,7 +22,7 @@ import { logger } from '../utils/logger.js'
 const REQUEST_TIMEOUT_MS = 10_000
 
 export type ImAppProvider = 'dingtalk' | 'feishu' | 'wechat'
-export interface ImAppResult {
+interface ImAppResult {
   ok: boolean
   error?: string
 }

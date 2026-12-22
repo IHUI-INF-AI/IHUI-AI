@@ -17,12 +17,12 @@
  */
 
 /** 渲染用 token 模型:一行一个 token 数组,颜色可缺省(继承前景色)。 */
-export interface HighlightToken {
+interface HighlightToken {
   content: string
   color?: string
 }
 
-export interface HighlightedCode {
+interface HighlightedCode {
   tokens: HighlightToken[][]
   fg: string
   bg: string
@@ -41,7 +41,7 @@ export interface AsyncHighlightLoader {
   isSupportedLanguage?: (language: string) => boolean
 }
 
-export interface AsyncHighlightCacheOptions extends AsyncHighlightLoader {
+interface AsyncHighlightCacheOptions extends AsyncHighlightLoader {
   /** tokens 缓存条数上限,超出 FIFO 淘汰最早;默认 200。 */
   tokensCacheLimit?: number
 }
@@ -85,7 +85,7 @@ function getCodeTokensCacheKey(code: string, language: string, theme: string): s
   return `${theme}:${language}:${code.length}:${start}:${end}`;
 }
 
-export interface AsyncHighlightCache {
+interface AsyncHighlightCache {
   /**
    * 带缓存的异步高亮入口;React 组件只应在 effect 中调用。
    * 返回 null 表示结果未就绪(回调稍后送达);纯文本语言与缓存命中同步返回结果

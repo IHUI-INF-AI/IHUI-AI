@@ -77,7 +77,7 @@ import { useWrapFocus } from '../hooks/use-wrap-focus'
 import { Search, Mic, Keyboard, X } from 'lucide-react-native'
 
 /** 跨端输入框实例句柄:RN 为 TextInput 类实例,小程序为 rn-compat 的命令式句柄。 */
-export type SearchInputRef = ComponentRef<typeof TextInput>
+type SearchInputRef = ComponentRef<typeof TextInput>
 
 export interface SearchInputProps {
   value: string

@@ -37,7 +37,7 @@ import {
   type EditResendPreview,
 } from '@ihui/shared/chat/edit-resend-rollback'
 
-export interface EditResendRollbackConfirmProps {
+interface EditResendRollbackConfirmProps {
   open: boolean
   checkpointId: string
   sessionId: string

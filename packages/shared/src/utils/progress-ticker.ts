@@ -6,7 +6,7 @@
  * 进度模拟计时器(唯一出口):Web / RN 的文件处理工具共用同一节奏。
  * 150ms 步进 5%,封顶 90%;完成后由调用方直接置 100%。
  */
-export const PROGRESS_TICKER_INTERVAL_MS = 150
+const PROGRESS_TICKER_INTERVAL_MS = 150
 export const PROGRESS_TICKER_STEP = 5
 export const PROGRESS_TICKER_CEILING = 90
 
@@ -16,7 +16,7 @@ export function startProgressTicker(onTick: () => void): () => void {
   return () => clearInterval(timer)
 }
 
-export interface ProgressTickerRef {
+interface ProgressTickerRef {
   current: (() => void) | null
 }
 

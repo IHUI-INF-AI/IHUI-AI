@@ -127,10 +127,10 @@ export interface Subagent {
 }
 
 /** 子代理颜色(ANSI 风格,Web 适配为 Tailwind 类) */
-export type SubagentColor = 'cyan' | 'blue' | 'green' | 'yellow' | 'magenta' | 'red'
+type SubagentColor = 'cyan' | 'blue' | 'green' | 'yellow' | 'magenta' | 'red'
 
 /** 终端任务状态 */
-export type TerminalStatus = 'running' | 'completed' | 'failed'
+type TerminalStatus = 'running' | 'completed' | 'failed'
 
 /** 终端任务(后台终端执行) */
 export interface TerminalTask {
@@ -211,7 +211,7 @@ export interface AgentOverview {
  * - label:展示给用户的简短描述(如 "规划进度"、"调用 web_search"、"调用 browser 插件" 等)
  * - toolName / pluginName / mcpName:具体名称(若有)
  */
-export interface CurrentTask {
+interface CurrentTask {
   kind: 'idle' | 'planning' | 'tool' | 'subagent' | 'terminal'
   label: string
   toolName?: string

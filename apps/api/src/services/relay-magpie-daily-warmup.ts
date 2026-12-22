@@ -16,7 +16,7 @@ import { logger } from '../utils/logger.js'
 import { sweepAccountPool } from './relay-account-pool-scheduler.js'
 import { libraryConfigPath } from './relay-library-paths.js'
 
-export interface MagpieWarmupResult {
+interface MagpieWarmupResult {
   day: string
   startedAt: string
   finishedAt: string
@@ -31,7 +31,7 @@ export interface MagpieWarmupResult {
   error?: string
 }
 
-export interface MagpieWarmupSettings {
+interface MagpieWarmupSettings {
   enabled: boolean
   hourUtc: number
   minuteUtc: number
@@ -39,7 +39,7 @@ export interface MagpieWarmupSettings {
   lastResult: MagpieWarmupResult | null
 }
 
-export interface MagpieWarmupDecision {
+interface MagpieWarmupDecision {
   due: boolean
   day: string
   reason: 'disabled' | 'already_ran_today' | 'before_scheduled_time' | 'due'
@@ -134,7 +134,7 @@ export function readMagpieWarmupSettings(
   }
 }
 
-export function saveMagpieWarmupSettings(
+function saveMagpieWarmupSettings(
   settings: MagpieWarmupSettings,
   file: string = magpieWarmupFilePath(),
 ): MagpieWarmupSettings {
@@ -203,7 +203,7 @@ type SweepOutcome = {
   skipped?: boolean
 }
 
-export interface RunMagpieWarmupOptions {
+interface RunMagpieWarmupOptions {
   force?: boolean
   now?: Date
   file?: string

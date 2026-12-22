@@ -15,7 +15,7 @@
  * 纯函数,React 调用方把 setTab 的 updater 包一层 resolveTabState 即可。
  */
 
-export interface TabFilterState<TTab, TFilter> {
+interface TabFilterState<TTab, TFilter> {
   tab: TTab
   filter: TFilter
 }
@@ -52,4 +52,3 @@ export function resolveFilterState<TTab, TFilter>(
   if (target === prev.filter) return prev
   return { ...prev, filter: target }
 }
-

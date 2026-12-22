@@ -8,7 +8,7 @@ import * as React from 'react'
 import { Maximize2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
-export interface RemoteMiniWindowProps {
+interface RemoteMiniWindowProps {
   canvasRef: React.RefObject<HTMLCanvasElement | null>
   onInput: (event: unknown) => void
   onClose: () => void

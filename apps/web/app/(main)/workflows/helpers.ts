@@ -42,7 +42,7 @@ export const DETAIL_TAB_KEYS: Record<'instances' | 'definition', string> = {
   definition: 'detail.tab_definition',
 }
 
-export const DEFAULT_STEPS = `[
+const DEFAULT_STEPS = `[
   { "name": "步骤 1", "type": "echo", "input": "hello world" }
 ]`
 

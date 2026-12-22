@@ -43,14 +43,14 @@ export interface FanoutArtifact {
 }
 
 /** 一条被多个子代理同时改到的路径 */
-export interface PathOverlap {
+interface PathOverlap {
   path: string;
   agents: string[];
   /** 各家的改动语义（added/modified/deleted），用于判断冲突严重度 */
   kinds: string[];
 }
 
-export interface MergeBlockReason {
+interface MergeBlockReason {
   agentId: string;
   reasons: string[];
 }

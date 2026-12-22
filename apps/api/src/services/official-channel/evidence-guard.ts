@@ -21,7 +21,7 @@ import {
   type OfficialChannel,
 } from './official-domains.js'
 
-export interface EvidenceInspection {
+interface EvidenceInspection {
   ok: boolean
   reason: string | null
   sha256: string

@@ -19,7 +19,7 @@
  *    lib 层不拼任何展示文案,具体语言由组件层 i18n 渲染。
  */
 
-export type PatchDiffFallbackReason =
+type PatchDiffFallbackReason =
   | 'no-file-diff'
   | 'multiple-files'
   | 'created-or-deleted'
@@ -29,7 +29,7 @@ export type PatchDiffFallbackReason =
   | 'lockfile'
   | 'gradle-script'
 
-export interface PatchDiffGuardDecision {
+interface PatchDiffGuardDecision {
   mode: 'render' | 'fallback'
   /** fallback 时给出首个命中的判据;render 时为 null */
   reason: PatchDiffFallbackReason | null
@@ -50,7 +50,7 @@ const MAX_SAFE_PATCH_CHARS = 180_000
 const MAX_SAFE_HUNK_LINE_NUMBER = 1_200
 
 /** 截断 marker token 前缀(行形态 `\ __IHUI_DIFF_TRUNCATED__:<省略行数>`) */
-export const DIFF_TRUNCATION_MARKER_PREFIX = '\\ __IHUI_DIFF_TRUNCATED__:'
+const DIFF_TRUNCATION_MARKER_PREFIX = '\\ __IHUI_DIFF_TRUNCATED__:'
 
 const TRUNCATION_MARKER_RE = /^\\ __IHUI_DIFF_TRUNCATED__:(\d+)$/
 

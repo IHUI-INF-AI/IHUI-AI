@@ -16,7 +16,7 @@ import {
   type StreamableMcpToolDefinition,
 } from '../utils/mcp-streamable.js'
 
-export interface PluginToolContext {
+interface PluginToolContext {
   callID?: string
   agent?: string
   sessionID?: string
@@ -36,7 +36,7 @@ interface RawToolDefinition {
   run?: unknown
 }
 
-export interface PluginToolRuntime {
+interface PluginToolRuntime {
   name: string
   plugin: string
   shortName: string
@@ -53,7 +53,7 @@ export interface PluginToolRuntime {
   options: Record<string, unknown>
 }
 
-export interface PluginToolListResult {
+interface PluginToolListResult {
   tools: StreamableMcpToolDefinition[]
   runtimes: Map<string, PluginToolRuntime>
   plugins: Array<{ plugin: string; shortName: string; tools: string[] }>
@@ -186,7 +186,7 @@ function makeRuntime(
 }
 
 /** 参数校验：按 zod（若提供）或 JSON Schema 子集逐参数报出字段名。 */
-export function validatePluginToolArgs(
+function validatePluginToolArgs(
   runtime: PluginToolRuntime,
   args: Record<string, unknown>,
 ): void {

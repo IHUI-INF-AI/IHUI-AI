@@ -22,7 +22,7 @@
  * 上限 `maxBuffered` 条,超出即丢(未鉴权连接不配当内存放大器)。回放是同步逐条,顺序与到达
  * 顺序一致 —— `ready` 帧在 handoff 之前发出,故回放产生的 `start`/`chunk` 必然排在 `ready` 之后。
  */
-export interface AuthWindowBuffer {
+interface AuthWindowBuffer {
   /** 鉴权前挂到 socket 的 message 监听器:未交接则缓冲,已交接则直通 */
   readonly sink: (raw: Buffer) => void
   /**

@@ -7,7 +7,7 @@ import type { DockedBrowserTab } from '@/lib/tauri-bridge'
 /** 停靠浏览会话存储：v2 保存完整标签元数据；v1（仅 URL 数组）继续兼容读取。 */
 export const DOCK_SESSION_KEY = 'ihui.dock.session.v2'
 export const DOCK_SESSION_KEY_LEGACY = 'ihui.dock.session.v1'
-export const DOCK_SESSION_MAX_TABS = 12
+const DOCK_SESSION_MAX_TABS = 12
 
 export interface DockSessionEntry {
   url: string

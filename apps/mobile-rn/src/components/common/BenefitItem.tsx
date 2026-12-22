@@ -12,7 +12,7 @@ import { tokens } from '../../theme/active-tokens'
  * 弹层权益行唯一实现(IntroducePopup / ShareRewardDialog 共用):
  * 行底 surface.muted + 卡片圆角 + 水平内边距,前置槽支持序号或图标,文案占满余宽。
  */
-export interface BenefitItemProps {
+interface BenefitItemProps {
   text: string
   /** 序号(传了就在前置槽渲染 `N.`) */
   index?: number

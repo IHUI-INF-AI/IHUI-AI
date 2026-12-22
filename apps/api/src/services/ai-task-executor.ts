@@ -40,7 +40,7 @@ export interface TaskStep {
 }
 
 /** 单步执行留痕 */
-export interface TaskStepResult {
+interface TaskStepResult {
   stepIndex: number
   method: string
   path: string
@@ -54,7 +54,7 @@ export interface TaskStepResult {
 }
 
 /** 执行结果:调用方(路由/调度)按 ok 区分成败 */
-export interface AiTaskRunOutcome {
+interface AiTaskRunOutcome {
   ok: boolean
   /** skipped=true 表示幂等命中,本轮未执行 */
   skipped: boolean

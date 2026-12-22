@@ -6,15 +6,15 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import ProgressBar from './ProgressBar'
 
-export type ColumnItemColor = 'default' | 'primary' | 'warning' | 'destructive'
+type ColumnItemColor = 'default' | 'primary' | 'warning' | 'destructive'
 
-export interface ColumnItem {
+interface ColumnItem {
   label: string
   value: string | number
   color?: ColumnItemColor
 }
 
-export interface DistributionStatsProps {
+interface DistributionStatsProps {
   totalEarnings?: number
   availableWithdrawal?: number
   pendingSettlement?: number

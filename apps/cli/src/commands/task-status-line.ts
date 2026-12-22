@@ -68,12 +68,12 @@ export function toPlanSteps(plan: PlanUpdateEvent['plan']): PlanStep[] {
 }
 
 /** cli 侧观测到的一次工具调用(与 api-client ToolCall 契约同形的最小输入) */
-export interface ObservedToolCall {
+interface ObservedToolCall {
   toolName: string;
   args: Record<string, unknown>;
 }
 
-export interface TaskStatusLineOptions {
+interface TaskStatusLineOptions {
   /** 输出流(默认 process.stdout);注入便于单测 */
   write?: (text: string) => void;
   /** 是否允许输出(默认:stdout 为 TTY) */
@@ -229,7 +229,7 @@ function metricText(view: ToolCallView): string {
 }
 
 /** CLI 一次工具调用的活动行三段(功能名 / 对象 / 度量),纯函数便于单测。*/
-export interface ToolActivityLineParts {
+interface ToolActivityLineParts {
   title: string;
   subject: string;
   metric: string;

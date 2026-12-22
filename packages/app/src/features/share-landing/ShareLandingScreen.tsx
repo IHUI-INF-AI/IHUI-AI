@@ -42,7 +42,7 @@ export interface ShareLandingListItem {
   content: string
 }
 
-export interface ShareLandingToolCall {
+interface ShareLandingToolCall {
   id: string
   toolName: string
   status: 'running' | 'success' | 'error' | 'cancelled'

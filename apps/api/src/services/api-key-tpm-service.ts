@@ -30,21 +30,21 @@ import { config } from '../config/index.js'
 // ============================================================================
 
 /** checkTpmQuota 返回值。 */
-export interface TpmQuotaResult {
+interface TpmQuotaResult {
   allowed: boolean
   remaining: number
   resetAt: Date
 }
 
 /** getMinuteUsage 返回值。 */
-export interface MinuteUsage {
+interface MinuteUsage {
   tokens: number
   requests: number
   resetAt: Date
 }
 
 /** getHourlyStats 单条统计。 */
-export interface HourlyStatEntry {
+interface HourlyStatEntry {
   minute: Date
   tokens: number
   requests: number
@@ -233,7 +233,7 @@ export async function recordTpmUsage(apiKeyId: string, tokens: number): Promise<
  * @param apiKeyId API Key ID
  * @returns { tokens, requests, resetAt }
  */
-export async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
+async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
   const minute = getCurrentMinute()
   const tokenKey = getTpmTokenKey(apiKeyId, minute)
   const reqKey = getTpmReqKey(apiKeyId, minute)
@@ -278,7 +278,7 @@ export async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
  * @param apiKeyId API Key ID
  * @returns 按时间升序排列的用量数组
  */
-export async function getHourlyStats(apiKeyId: string): Promise<HourlyStatEntry[]> {
+async function getHourlyStats(apiKeyId: string): Promise<HourlyStatEntry[]> {
   const result = await dbRead.execute(sql`
     SELECT
       usage_minute AS minute,

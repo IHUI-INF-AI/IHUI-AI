@@ -33,7 +33,7 @@ import {
  * 状态可持久化到 localStorage(storageKey 非空时)。
  */
 
-export interface UseClientTableOptions<TData> {
+interface UseClientTableOptions<TData> {
   data: TData[]
   columns: ColumnDef<TData>[]
   storageKey?: string
@@ -48,7 +48,7 @@ export interface UseClientTableOptions<TData> {
   getRowId?: (row: TData, index: number) => string
 }
 
-export interface UseClientTableReturn<TData> {
+interface UseClientTableReturn<TData> {
   table: Table<TData>
   sorting: SortingState
   setSorting: React.Dispatch<React.SetStateAction<SortingState>>

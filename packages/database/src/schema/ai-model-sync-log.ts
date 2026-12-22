@@ -10,7 +10,7 @@ import { pgTable, bigserial, text, integer, boolean, timestamp, index } from 'dr
  *      供 admin 端点 `GET /api/llm/models/sync/history` 查询历史。
  *      替代原内存 SyncStatus dataclass(重启丢失历史)。
  */
-export const aiModelSyncLog = pgTable(
+const aiModelSyncLog = pgTable(
   'ai_model_sync_log',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),

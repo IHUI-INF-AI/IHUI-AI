@@ -77,7 +77,7 @@ export interface ValidationResult {
 export const SCHEMA_MISSING_CODE = 'SchemaMissing' as const;
 
 /** 为什么推不出(三态各有不同处置,所以逐条点名,不给一句"schema 有问题")。 */
-export type SchemaMissingReason =
+type SchemaMissingReason =
   /** 传进来的根本不是 Tool 对象 —— 连"这是哪个工具的参数"都答不出 */
   | 'tool-not-an-object'
   /** `parameters` 整块缺席:描述面根本没写 */
@@ -706,7 +706,7 @@ const REASON_TEXT: Record<ValidationError['reason'], string> = {
 const NORMALIZE_MAX_DEPTH = 16;
 
 /** normalizeToolArguments 的返回。 */
-export interface ArgumentNormalization {
+interface ArgumentNormalization {
   /** 判定所依据的参数树:未触发容错 / 复验不过 ⇒ 与入参同一引用(原样) */
   args: unknown;
   /** 被成功解开并复验通过的完整路径('payload' / 'payload.filters' / '(root)');空数组 = 未发生容错 */
@@ -810,9 +810,9 @@ export function normalizeToolArguments(args: unknown, schema: ToolSchema): Argum
 // ==================== 单行违规清单(进 tool_result 的那一形态)====================
 
 /** 单行清单最多展开的违规条数,超出折叠为 `(+N more)` —— 违规行本身不能变成第二个大结果。 */
-export const VALIDATION_LINE_MAX_ERRORS = 12;
+const VALIDATION_LINE_MAX_ERRORS = 12;
 /** 单段(expected/actual/field)的字符上限;actual 在 enum_mismatch 分支装的是模型自报原值,回灌给模型无隐私问题,但必须限界。 */
-export const VALIDATION_LINE_MAX_SEGMENT_CHARS = 80;
+const VALIDATION_LINE_MAX_SEGMENT_CHARS = 80;
 
 /** 把任意描述压成行内安全片段:折行/制表归一为空格,超长截断。保证结果里绝不出现换行。 */
 function toLineSegment(text: string): string {

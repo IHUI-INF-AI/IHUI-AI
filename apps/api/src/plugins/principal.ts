@@ -34,8 +34,8 @@ import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from 'fastif
 import type { ApiKeyPermission, CapabilityEntry } from '@ihui/types'
 
 /** 调用主体类别。machine = 第三方/自有机器凭据。 */
-export const PRINCIPAL_KINDS = ['jwt', 'apiKey', 'internal'] as const
-export type PrincipalKind = (typeof PRINCIPAL_KINDS)[number]
+const PRINCIPAL_KINDS = ['jwt', 'apiKey', 'internal'] as const
+type PrincipalKind = (typeof PRINCIPAL_KINDS)[number]
 
 /** 归一后的调用主体。 */
 export interface Principal {
@@ -128,7 +128,7 @@ export function buildPrincipal(request: FastifyRequest): Principal | undefined {
 // ============================================================================
 
 /** ALS 载体:优先持有 request(惰性求值),也允许直接注入 principal(测试/后台任务)。 */
-export interface PrincipalScopeStore {
+interface PrincipalScopeStore {
   request?: FastifyRequest
   principal?: Principal
 }

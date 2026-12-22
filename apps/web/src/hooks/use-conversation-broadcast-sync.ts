@@ -71,7 +71,7 @@ interface ConversationRowLike {
  * @returns `changed` 为**真正**被改掉的字段(空 ⇒ 这一帧是回声或旧帧);
  * 端内不得复制这份比较逻辑(两处算同一件事必漂移),所以它是导出的。
  */
-export function applyMetaToRow(
+function applyMetaToRow(
   row: ConversationRowLike,
   evt: ConversationUpdatedEvent,
 ): { changed: ConversationMetaField[]; row: ConversationRowLike } {
@@ -167,7 +167,7 @@ function patchCacheShape(data: unknown, evt: ConversationUpdatedEvent): PatchRes
  * @returns `cacheMiss = true` ⇒ 被广播的那条会话**不在**任何已加载缓存里;
  * 这不是"同步成功",调用方须按 pullOnly 口径处理,不得读成"无需同步"。
  */
-export function patchConversationCaches(
+function patchConversationCaches(
   qc: QueryClient,
   evt: ConversationUpdatedEvent,
 ): { rowsTouched: number; cacheMiss: boolean } {
@@ -197,7 +197,7 @@ export function patchConversationCaches(
  *
  * @returns 命中的会话列表查询数;0 = 本端没开任何列表视图,无需动作
  */
-export function refreshConversationLists(qc: QueryClient): number {
+function refreshConversationLists(qc: QueryClient): number {
   let hit = 0
   for (const query of qc.getQueryCache().getAll()) {
     const key = query.queryKey
@@ -222,7 +222,7 @@ const noticeSeen = new Set<string>()
 type Translator = (key: string, values?: Record<string, string>) => string
 let noticeTranslator: Translator | null = null
 
-export function setConversationBroadcastTranslator(t: Translator | null): void {
+function setConversationBroadcastTranslator(t: Translator | null): void {
   noticeTranslator = t
 }
 

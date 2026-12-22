@@ -22,7 +22,7 @@
 
 import { isBoolean } from '@ihui/shared/utils/is-boolean'
 
-export interface PendingQuestionOption {
+interface PendingQuestionOption {
   id: string
   label: string
   /** 选项的一句话说明（新帧可选，旧 metadata 没有） */
@@ -39,7 +39,7 @@ export interface PendingSubQuestion {
   recommendedReason?: string
 }
 
-export interface PendingQuestionFromSchema {
+interface PendingQuestionFromSchema {
   questionId: string
   prompt: string
   options: PendingQuestionOption[]

@@ -55,7 +55,7 @@ function logPath(runId: string): string {
   return join(dir, `${runId}.log`)
 }
 
-export type StartClaimResult =
+type StartClaimResult =
   | {
       kind: 'started'
       runId: string
@@ -73,7 +73,7 @@ export type StartClaimResult =
  * 执行器都没有机会写最终状态。前端每 2 秒轮询一次，看到 status 永远停在 running，
  * 只会以为「它还在跑」，实际早就没人跑了。
  */
-export async function sweepStaleRuns(): Promise<number> {
+async function sweepStaleRuns(): Promise<number> {
   // 裸插值（sql 模板里的 ${}）只认字符串/数字/Buffer；Date 会让 postgres-js 抛
   // ERR_INVALID_ARG_TYPE，导致「发起代领」第一次调用就 500。drizzle 的 gt()/eq()
   // 走列映射会自动转，只有这里需要手动 ISO。

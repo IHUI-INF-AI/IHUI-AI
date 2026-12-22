@@ -14,7 +14,7 @@ import type { MasterAgentSummary } from './master-screen-types'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 /** 机器名是 master 的那条就是总管本人；不算进「下属」。 */
-export function isMasterAgentRow(item: { name?: string | null }): boolean {
+function isMasterAgentRow(item: { name?: string | null }): boolean {
   return (item.name ?? '').trim().toLowerCase() === 'master'
 }
 

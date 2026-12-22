@@ -22,7 +22,7 @@ import { DEFAULT_AI_SERVICE_URL, DEFAULT_VOICE_SERVICE_URL } from '../constants.
 // 声明表对账:`RUNTIME_ENV_VALUES` 是档位的闭集声明,z.enum 与解析器共用同一份,
 // tests/runtime-env-guard.test.ts 钉"解析器产出 ⊆ 声明表 + 缺省方向"。
 export const RUNTIME_ENV_VALUES = ['development', 'production', 'test'] as const
-export type RuntimeEnvValue = (typeof RUNTIME_ENV_VALUES)[number]
+type RuntimeEnvValue = (typeof RUNTIME_ENV_VALUES)[number]
 
 const isDeclaredRuntimeEnv = (v: string | undefined): v is RuntimeEnvValue =>
   (RUNTIME_ENV_VALUES as readonly string[]).includes(v ?? '')
@@ -503,7 +503,7 @@ export type Config = z.infer<typeof envSchema> & {
  *   ① 回调指向 localhost / 127.0.0.1 / ::1 —— 线上用户的浏览器永远回不到这台机器的本机回环;
  *   ② PROXY_URL 未配 —— proxy-dispatcher 对白名单域名一律直连,受限网络下必超时。
  */
-export interface OAuthConfigEnv {
+interface OAuthConfigEnv {
   GOOGLE_PC_REDIRECT_URI?: string
   PROXY_URL?: string
 }

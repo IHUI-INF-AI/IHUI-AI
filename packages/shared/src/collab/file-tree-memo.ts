@@ -9,16 +9,16 @@
 
 const REQUEST_KEY = /^[0-9a-f]{32}$/
 
-export interface FileTreeEntry {
+interface FileTreeEntry {
   path: string
   name: string
   type: string
   size: number
 }
 
-export type FileTreeUnjudgedReason = 'key-unmeasured' | 'time-unmeasured' | 'files-unmeasured' | 'row-unmeasured'
+type FileTreeUnjudgedReason = 'key-unmeasured' | 'time-unmeasured' | 'files-unmeasured' | 'row-unmeasured'
 
-export type FileTreeVerdict =
+type FileTreeVerdict =
   | { disposition: 'projected'; reason: 'paths-only'; entries: readonly FileTreeEntry[] }
   | { disposition: 'refused'; reason: 'body-inlined'; entries: null }
   | {

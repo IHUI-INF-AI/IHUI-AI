@@ -64,7 +64,7 @@ export interface KnowledgePlanetItem {
   forwards?: number
 }
 
-export interface KnowledgePlanetProps {
+interface KnowledgePlanetProps {
   items: KnowledgePlanetItem[]
   onItemClick: (id: string) => void
   onRefresh?: () => void

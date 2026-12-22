@@ -34,7 +34,7 @@ export interface TurnTraceMessageLike {
   turnOrdinal?: number | null
 }
 
-export interface TurnTraceUsage {
+interface TurnTraceUsage {
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -53,7 +53,7 @@ export interface TurnTraceToolDetail {
 }
 
 /** 一次回答内部按迭代号归组后的工具轨迹 */
-export interface TurnTraceIteration {
+interface TurnTraceIteration {
   /** 迭代号;0 表示该组工具调用未带迭代号 */
   iteration: number
   tools: TurnTraceToolDetail[]
@@ -78,7 +78,7 @@ export interface TurnTraceRow {
   responsePreview: string
 }
 
-export interface TurnTraceSummary {
+interface TurnTraceSummary {
   rows: TurnTraceRow[]
   totals: {
     turns: number

@@ -7,7 +7,7 @@
 
 import type { Vec3 } from './meridians'
 
-export interface FasciaLineInfo {
+interface FasciaLineInfo {
   id: string
   zhName: string
   enName: string

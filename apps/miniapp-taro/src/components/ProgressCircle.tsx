@@ -5,7 +5,7 @@
 import { View, Text } from '@tarojs/components'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 
-export interface ProgressCircleProps {
+interface ProgressCircleProps {
   percent?: number
   size?: number
   strokeWidth?: number

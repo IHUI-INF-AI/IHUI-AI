@@ -128,7 +128,7 @@ export function validateHandsCommand(
 }
 
 /** 高层意图(决策输入)。 */
-export interface HandsIntent {
+interface HandsIntent {
   action: 'tap' | 'input' | 'scroll' | 'back'
   /** tap/input 时用于在界面树定位的文本或 viewId。 */
   label?: string

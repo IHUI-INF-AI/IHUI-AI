@@ -3,7 +3,7 @@
 
 /** 真钱账户业务中文标签单一来源（用户端与后台运营台共用，界面不暴露英文状态值）。 */
 
-export const FIAT_TX_SOURCE_LABELS: Record<string, string> = {
+const FIAT_TX_SOURCE_LABELS: Record<string, string> = {
   recharge: '充值本金到账',
   exchange_zhihui: '兑换智汇值',
   withdrawal_principal: '本金原路退回申请',
@@ -16,7 +16,7 @@ export const FIAT_TX_SOURCE_LABELS: Record<string, string> = {
   admin_adjust: '后台调整',
 }
 
-export const FIAT_TX_TYPE_LABELS: Record<string, string> = {
+const FIAT_TX_TYPE_LABELS: Record<string, string> = {
   recharge: '充值到账',
   exchange: '兑换智汇值',
   withdrawal: '提现申请',
@@ -30,7 +30,7 @@ export const FIAT_TX_TYPE_LABELS: Record<string, string> = {
   earn: '入账',
 }
 
-export const FIAT_WITHDRAW_STATUS_LABELS: Record<string, string> = {
+const FIAT_WITHDRAW_STATUS_LABELS: Record<string, string> = {
   pending: '待审核',
   approved: '审核通过，待打款',
   rejected: '已驳回',
@@ -38,7 +38,7 @@ export const FIAT_WITHDRAW_STATUS_LABELS: Record<string, string> = {
   failed: '失败',
 }
 
-export const FIAT_RECHARGE_STATUS_LABELS: Record<string, string> = {
+const FIAT_RECHARGE_STATUS_LABELS: Record<string, string> = {
   pending: '待支付',
   paid: '已支付',
   success: '已支付',
@@ -49,7 +49,7 @@ export const FIAT_RECHARGE_STATUS_LABELS: Record<string, string> = {
   expired: '已过期',
 }
 
-export const FIAT_PAYMENT_METHOD_LABELS: Record<string, string> = {
+const FIAT_PAYMENT_METHOD_LABELS: Record<string, string> = {
   alipay: '支付宝',
   wechat: '微信支付',
   wechat_native: '微信支付',

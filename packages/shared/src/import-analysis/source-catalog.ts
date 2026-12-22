@@ -19,14 +19,14 @@ export const CONVERSATION_IMPORT_EXTENSIONS: Record<ImportSource, readonly strin
 }
 
 /** 各端导入面板共用的五源(小程序 / RN / 扩展同一口径;Web 设置页另含 chatgpt / claude_ai)。 */
-export const CONVERSATION_IMPORT_PANEL_SOURCE_VALUES = [
+const CONVERSATION_IMPORT_PANEL_SOURCE_VALUES = [
   'claude_code',
   'codex',
   'cursor',
   'aider',
   'wechat',
 ] as const
-export type ConversationImportPanelSource = (typeof CONVERSATION_IMPORT_PANEL_SOURCE_VALUES)[number]
+type ConversationImportPanelSource = (typeof CONVERSATION_IMPORT_PANEL_SOURCE_VALUES)[number]
 
 /** 文件选择器 accept 属性(由唯一后缀清单派生,避免各端手写两套) */
 export const CONVERSATION_IMPORT_ACCEPT: Record<ImportSource, string> = {

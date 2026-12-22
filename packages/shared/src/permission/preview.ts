@@ -55,13 +55,13 @@ const NEW_FILE_FLAG_ALIASES = ['isnewfile', 'newfile', 'create'] as const
 export const PERMISSION_PREVIEW_DEFAULT_MAX_ITEMS = 8
 
 /** 默认命令字符预算:超长命令截断显示并如实标 commandTruncated。 */
-export const PERMISSION_PREVIEW_DEFAULT_MAX_COMMAND_CHARS = 4000
+const PERMISSION_PREVIEW_DEFAULT_MAX_COMMAND_CHARS = 4000
 
 /** 文件变更类别:创建 / 修改 / 删除 / 判不出(unknown 不是"没有变更",是"证据不足")。 */
 export type PermissionFileChangeKind = 'create' | 'modify' | 'delete' | 'unknown'
 
 /** 一条文件级变更(路径可能取不到,此时 path 为 null,但类别仍按内容键给出)。 */
-export interface PermissionFileChange {
+interface PermissionFileChange {
   path: string | null
   kind: PermissionFileChangeKind
 }
@@ -83,7 +83,7 @@ export interface ToolPermissionPreview {
 }
 
 /** 预算覆盖项(渲染侧可按屏幅调小 maxItems;非法值一律回落默认)。 */
-export interface ToolPermissionPreviewOptions {
+interface ToolPermissionPreviewOptions {
   maxItems?: number
   maxCommandChars?: number
 }

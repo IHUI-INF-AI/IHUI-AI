@@ -18,18 +18,18 @@ import type { CrudSpec } from './schema'
 import { validateSpec } from './validate'
 
 export const PAGE_SPEC_KEY_PREFIX = 'admin_page_spec.'
-export const PAGE_SPEC_DRAFT_SUFFIX = '_draft'
+const PAGE_SPEC_DRAFT_SUFFIX = '_draft'
 /** 版本历史独立前缀，不能复用 admin_page_spec.，否则会被管理台当成一个页面列出来 */
-export const PAGE_SPEC_HISTORY_KEY_PREFIX = 'admin_page_spec_history.'
+const PAGE_SPEC_HISTORY_KEY_PREFIX = 'admin_page_spec_history.'
 /** 当前生产版的来源记录独立前缀，避免混进页面列表 */
 export const PAGE_SPEC_META_KEY_PREFIX = 'admin_page_spec_meta.'
-export const PAGE_SPEC_HISTORY_LIMIT = 20
+const PAGE_SPEC_HISTORY_LIMIT = 20
 
 /** published=线上生效；draft=待发布草稿（与 home_schema / home_schema_draft 同构） */
 export type SpecVariant = 'published' | 'draft'
 
 /** 被覆盖的历史版本由哪类动作写入：publish=普通发布；rollback=回滚把当时的生产版归档 */
-export type PageSpecHistoryAction = 'publish' | 'rollback'
+type PageSpecHistoryAction = 'publish' | 'rollback'
 
 /** spec 是哪种动作产出的：手动编辑 / AI 生成 / AI 修订 / 回滚 */
 export type PageSpecSource = 'manual' | 'ai-generate' | 'ai-revise' | 'rollback'
@@ -46,7 +46,7 @@ export interface PageSpecMeta {
   baseVersion?: number | null
 }
 
-export interface PageSpecMetaInput {
+interface PageSpecMetaInput {
   source: PageSpecSource
   actor?: string
   model?: string | null
@@ -88,7 +88,7 @@ export interface SpecStoreAdapter {
   remove(id: string): Promise<unknown>
 }
 
-export interface LoadedPageSpec {
+interface LoadedPageSpec {
   /** 校验通过后的 spec；未配置或校验失败为 null */
   spec: CrudSpec | null
   row: ConfigRow | null
@@ -203,7 +203,7 @@ export async function removePageSpec(id: string, adapter: SpecStoreAdapter): Pro
   return true
 }
 
-export interface LoadedWithFallback {
+interface LoadedWithFallback {
   spec: CrudSpec | null
   /** draft=命中了草稿；published=命中生产；none=都没命中 */
   source: 'draft' | 'published' | 'none'
@@ -260,7 +260,7 @@ export function pageSpecHistoryKey(id: string): string {
 }
 
 /** 当前生产版的来源记录 key；同样不会进页面列表 */
-export function pageSpecMetaKey(id: string): string {
+function pageSpecMetaKey(id: string): string {
   return `${PAGE_SPEC_META_KEY_PREFIX}${id}`
 }
 
@@ -274,7 +274,7 @@ const PAGE_SPEC_SOURCES: readonly PageSpecSource[] = [
 /**
  * 解析来源记录。字段缺失按“未记录”降级，不因一条旧数据/坏数据阻断整个发布或历史展示。
  */
-export function normalizePageSpecMeta(raw: unknown): PageSpecMeta | null {
+function normalizePageSpecMeta(raw: unknown): PageSpecMeta | null {
   if (!raw || typeof raw !== 'object') return null
   const item = raw as Record<string, unknown>
   const source = PAGE_SPEC_SOURCES.includes(item['source'] as PageSpecSource)
@@ -311,7 +311,7 @@ export async function loadPageSpecMeta(
   }
 }
 
-export async function savePageSpecMeta(
+async function savePageSpecMeta(
   id: string,
   meta: PageSpecMeta,
   adapter: SpecStoreAdapter,
@@ -408,7 +408,7 @@ async function writePageSpecHistory(
  * 归档一个版本。只在“即将覆盖生产”时调用；同一份 spec 已是最新历史时不重复追加，
  * 避免发布失败重试或同日重复发布把历史刷满。
  */
-export async function appendPageSpecHistory(
+async function appendPageSpecHistory(
   id: string,
   spec: unknown,
   adapter: SpecStoreAdapter,
@@ -443,7 +443,7 @@ export async function appendPageSpecHistory(
   return { entries, errors: current.errors }
 }
 
-export interface PublishPageSpecOptions {
+interface PublishPageSpecOptions {
   historyAction?: PageSpecHistoryAction
   now?: string
   /** 本次发布的来源（谁、AI/手动、模型、指令）；不传则不写来源记录 */

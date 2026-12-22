@@ -4,7 +4,7 @@
 
 import { NEWS_REPORT_KINDS, NEWS_TOPIC_GROUPS, type NewsReportKind } from '@ihui/shared/news'
 
-export type NewsAgentReportKind = NewsReportKind
+type NewsAgentReportKind = NewsReportKind
 export type NewsAgentReportArchiveKind = NewsAgentReportKind | 'all'
 
 export interface NewsAgentReportArchiveRow {
@@ -15,7 +15,7 @@ export interface NewsAgentReportArchiveRow {
   generatedAt: Date | string | null
 }
 
-export interface NewsAgentReportArchiveEntry {
+interface NewsAgentReportArchiveEntry {
   kind: NewsAgentReportKind
   reportKey: string
   period: string
@@ -36,7 +36,7 @@ const REPORT_ANSWER_PREFIX: Record<NewsAgentReportKind, string> = {
   monthly: '/api/news/agent/monthly',
 }
 
-export function normalizeNewsAgentReportArchiveRow(
+function normalizeNewsAgentReportArchiveRow(
   row: NewsAgentReportArchiveRow,
 ): NewsAgentReportArchiveEntry {
   return {

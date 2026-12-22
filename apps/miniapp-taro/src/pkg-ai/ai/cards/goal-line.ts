@@ -29,7 +29,7 @@ import type { TranslateFn } from './tool-line'
 export const GOAL_STATUS_KEY_PREFIX = 'chat.goal.status.'
 
 /** 线档 → 是否本域六档之一(不清单化:判据现读 @ihui/types 的那一份) */
-export function isGoalStatus(value: string): value is GoalStatus {
+function isGoalStatus(value: string): value is GoalStatus {
   return (GOAL_STATUSES as readonly string[]).includes(value)
 }
 

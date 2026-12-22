@@ -214,7 +214,7 @@ export async function listRecentAlertEvents(limit = 50) {
 // 评估引擎
 // =============================================================================
 
-export interface MetricObservation {
+interface MetricObservation {
   value: number
   label: string
 }
@@ -352,7 +352,7 @@ function hits(rule: RelayAlertRule, value: number): boolean {
  * 命中条件:存在 scope=all 的生效静默,或 scope=rule 且 ruleId 匹配的生效静默。
  * 异常时按"不静默"处理(保证告警不因查询失败被吞)。
  */
-export async function isAlertSilenced(ruleId: string, now = new Date()): Promise<boolean> {
+async function isAlertSilenced(ruleId: string, now = new Date()): Promise<boolean> {
   try {
     const rows = await dbRead
       .select({ id: relayAlertSilences.id })

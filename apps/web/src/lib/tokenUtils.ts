@@ -57,7 +57,7 @@ let currentOpts: ScheduleOptions | null = null
 let wakeHandler: (() => void) | null = null
 let lastWakeAt = 0
 
-export function clearRefreshTimer(): void {
+function clearRefreshTimer(): void {
   scheduler.clear()
 }
 

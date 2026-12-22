@@ -36,7 +36,7 @@ import { permissionDeniedMessage, requireEntryPermission } from './permission-en
 // 修复:handler 内部用 execFile(binary, args, { shell: false }) 替代
 
 /** OpenAI function calling 格式的 tool 定义 */
-export interface OpenAIToolDef {
+interface OpenAIToolDef {
   type: 'function'
   function: {
     name: string
@@ -158,7 +158,7 @@ function matchTerminalWhitelist(tokens: string[]): string | null {
 }
 
 /** 工具集定义 */
-export const CREW_TOOLS: CrewTool[] = [
+const CREW_TOOLS: CrewTool[] = [
   // 1. LLM 二次调用
   {
     def: {

@@ -30,14 +30,14 @@ import {
 } from './chat-sync-resync'
 
 /** 泵需要的 store 面(结构类型,端内 zustand 包装层只需实现这几个方法) */
-export interface ChatSyncResyncPumpStore {
+interface ChatSyncResyncPumpStore {
   subscribe(listener: () => void): () => void
   pendingResyncs(): readonly ChatSyncResyncRequest[]
   mergeResyncSnapshot(snapshot: ChatSyncMessageSnapshot): { applied: boolean }
   dropResyncRequest(conversationId: string, messageId: string): void
 }
 
-export interface StartChatSyncResyncPumpInput {
+interface StartChatSyncResyncPumpInput {
   store: ChatSyncResyncPumpStore
   /** 拉服务端权威快照;抛错时把 HTTP 状态码挂在 `error.status` 上(404/409 摘坐标) */
   fetchSnapshot: (conversationId: string, messageId: string) => Promise<ChatSyncMessageSnapshot>

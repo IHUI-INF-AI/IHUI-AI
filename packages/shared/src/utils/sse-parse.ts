@@ -388,7 +388,7 @@ function sseEventSeqOf(eventId: string): number | null {
 }
 
 /** parseSSEChunk 可选参数(G-640)。 */
-export interface ParseSSEChunkOptions {
+interface ParseSSEChunkOptions {
   /** 重放单调性守卫;提供时已消费 id 的事件在出口被丢弃,缺省行为与既有语义逐字一致。 */
   replayGuard?: SSEReplayGuard
 }

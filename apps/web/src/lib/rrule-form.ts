@@ -11,7 +11,7 @@
 export type RruleFrequency = 'hourly' | 'daily' | 'weekly'
 
 /** 表单态的频率部件(与 rrule 无关的纯 UI 表示) */
-export interface RruleFormParts {
+interface RruleFormParts {
   frequency: RruleFrequency
   /** HH:MM(仅 daily/weekly 生效) */
   time: string

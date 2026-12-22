@@ -76,7 +76,7 @@ export function ExamResultStats({ item, t, colorScheme = 'light' }: ExamResultSt
   )
 }
 
-export interface ExamResultReviewListProps {
+interface ExamResultReviewListProps {
   reviews: ExamResultReviewItem[]
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -148,7 +148,7 @@ export function ExamResultReviewList({
   )
 }
 
-export interface ExamResultActionsProps {
+interface ExamResultActionsProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   /** 三个回调都由宿主注入;为空的按钮不渲染 */

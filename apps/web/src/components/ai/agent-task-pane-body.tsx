@@ -46,7 +46,7 @@ export const EMPTY_TOOLS: readonly AgentToolCall[] = Object.freeze(
   [] as AgentToolCall[],
 ) as readonly AgentToolCall[]
 
-export interface AgentTaskPaneBodyProps {
+interface AgentTaskPaneBodyProps {
   progress: UseAgentProgressReturn
   runtime: UseAgentRuntimeReturn
   threadId: string | null

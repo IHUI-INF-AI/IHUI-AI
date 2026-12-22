@@ -158,7 +158,7 @@ export interface SwarmTopologyNode {
 }
 
 /** Swarm 拓扑边 */
-export interface SwarmTopologyEdge {
+interface SwarmTopologyEdge {
   from: string
   to: string
   label?: string

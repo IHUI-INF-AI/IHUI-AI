@@ -281,7 +281,7 @@ export class SkillPurchaseNotFoundError extends Error {
   }
 }
 
-export interface AdminSkillMarketPurchaseRow {
+interface AdminSkillMarketPurchaseRow {
   id: string
   skillName: string
   skillVersion: string
@@ -772,7 +772,7 @@ export async function rejectSkillRefundRequest(input: {
  * 结算聚合原始值（全部为分/笔数）。抽成纯函数便于单测，
  * 也避免在 SQL 侧重复计算 authorNet/platformNet 两套口径。
  */
-export interface SkillSettlementAggregate {
+interface SkillSettlementAggregate {
   paidCount: number
   refundedCount: number
   grossSalesCents: number
@@ -833,7 +833,7 @@ export function getSettlementMonthBounds(month: string): { start: Date; end: Dat
   return { start, end }
 }
 
-export function resolveSettlementPeriod(month?: string): SkillMarketSettlementPeriod {
+function resolveSettlementPeriod(month?: string): SkillMarketSettlementPeriod {
   if (!month) return { month: null, from: null, to: null }
   const { start, end } = getSettlementMonthBounds(month)
   return { month, from: start.toISOString(), to: end.toISOString() }
@@ -1244,7 +1244,7 @@ export class SkillPurchaseStateError extends Error {
   }
 }
 
-export interface RefundSkillPurchaseResult {
+interface RefundSkillPurchaseResult {
   alreadyRefunded: boolean
   purchaseId: string
   skillName: string

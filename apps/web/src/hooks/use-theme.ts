@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTheme as useNextTheme } from 'next-themes'
 
-export interface UseThemeReturn {
+interface UseThemeReturn {
   theme: string | undefined
   setTheme: (theme: string) => void
   toggleTheme: () => void

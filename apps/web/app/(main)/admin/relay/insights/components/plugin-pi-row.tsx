@@ -33,7 +33,7 @@ export interface PiLoginSnapshot {
   error?: string
 }
 
-export interface PluginPiRowProps {
+interface PluginPiRowProps {
   provider: PiProviderView
   login?: PiLoginSnapshot
   answer: string

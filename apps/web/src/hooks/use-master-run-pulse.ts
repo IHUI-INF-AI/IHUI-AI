@@ -20,7 +20,7 @@ const POLL_MS = 30_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 const ACTIVE: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 
-export interface MasterPulseRun {
+interface MasterPulseRun {
   id: string
   definitionName: string
   /** 定义的中文显示名；老 run 的 definitionName 可能是机器名，界面优先用它。 */
@@ -35,7 +35,7 @@ export interface MasterPulseRun {
   errorMessage?: string | null
 }
 
-export interface MasterRunPulse {
+interface MasterRunPulse {
   /** 正在跑的运行数。 */
   active: number | null
   /** 最近 24 小时失败的运行数。 */

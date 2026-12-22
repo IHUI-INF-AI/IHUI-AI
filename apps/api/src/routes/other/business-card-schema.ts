@@ -10,7 +10,7 @@ import { z } from 'zod'
 export const phoneRegex = /^\+?[0-9]{7,20}$/
 
 // 空字符串/null 归一为 undefined,使 optional 校验生效(避免 '' 触发 email/phone 格式错误)
-export const optionalNonEmpty = (schema: z.ZodString) =>
+const optionalNonEmpty = (schema: z.ZodString) =>
   z.transform((v) => (v === '' || v === null ? undefined : v)).pipe(schema.optional())
 
 export const businessCardCreateSchema = z.object({

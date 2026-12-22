@@ -26,7 +26,7 @@
  */
 
 /** 退避策略：full jitter（默认，打散惊群）或 fixed（裸指数，可预测，测试用）。 */
-export type BackoffJitter = 'full' | 'none';
+type BackoffJitter = 'full' | 'none';
 
 export interface BackoffOptions {
   /** 首次尝试前的基准退避（毫秒）。默认 5000，对齐 Qoder。 */

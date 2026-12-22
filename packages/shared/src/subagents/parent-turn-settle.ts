@@ -17,7 +17,7 @@ export function isSubagentTerminalStatus(status: string): boolean {
   return TERMINAL_SUBAGENT_STATUSES.has(status)
 }
 
-export interface ParentTurnSubagentSettle {
+interface ParentTurnSubagentSettle {
   status: 'completed' | 'failed' | 'cancelled' | 'stub'
   streamingDone: true
 }

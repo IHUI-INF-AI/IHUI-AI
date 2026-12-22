@@ -20,7 +20,7 @@
  */
 import { performance } from 'node:perf_hooks'
 
-export type UntrustworthyReason = 'negative-delta' | 'clock-divergence'
+type UntrustworthyReason = 'negative-delta' | 'clock-divergence'
 
 export interface ElapsedSample {
   /** 单调钟差值(ms);不可信时保留原值仅供观测,不得当耗时结论消费 */

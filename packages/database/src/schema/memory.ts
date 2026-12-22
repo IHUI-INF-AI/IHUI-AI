@@ -36,7 +36,7 @@ import { users } from './users.js'
  * - toDriver()  → 写入时把 number[] 序列化为 Postgres array literal '[0.1,0.2,...]'
  * - fromDriver()→ 读取时把 Postgres 字符串 '[0.1,0.2]' 解析回 number[]
  */
-export const memoryVector1536 = customType<{
+const memoryVector1536 = customType<{
   data: number[] | null
   driverData: string | null
 }>({
@@ -185,7 +185,7 @@ export type NewAgentMemoryProcedural = typeof agentMemoryProcedural.$inferInsert
  * - 级联:semantic 条目删除时边自动清理,不留悬挂边
  * 迁移:drizzle/20260916220000_memory_edges.sql
  */
-export const agentMemoryEdges = pgTable(
+const agentMemoryEdges = pgTable(
   'agent_memory_edges',
   {
     id: uuid('id').defaultRandom().primaryKey(),

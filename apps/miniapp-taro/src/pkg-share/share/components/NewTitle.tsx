@@ -16,12 +16,12 @@ import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-toke
  * - 数据源 information.hot_data / aiData.hot_data
  */
 
-export interface NewTitleItem {
+interface NewTitleItem {
   id: string | number
   title: string
 }
 
-export interface NewTitleProps {
+interface NewTitleProps {
   items: NewTitleItem[]
   onItemClick?: (item: NewTitleItem) => void
 }

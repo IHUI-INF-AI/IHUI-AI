@@ -33,18 +33,18 @@ export interface CartGoods {
 }
 
 /** /goods/select 响应结构(对齐 miniapp selectGoods:data.list) */
-export interface CartGoodsPage {
+interface CartGoodsPage {
   list?: CartGoods[]
 }
 
 /** 商品分页查询参数 */
-export interface SelectGoodsQuery {
+interface SelectGoodsQuery {
   page?: number
   pageSize?: number
 }
 
 /** 商品展示适配结构(兜底映射结果,各端 UI 再叠加自身展示字段) */
-export interface CartGoodsView {
+interface CartGoodsView {
   id: string
   title: string
   coverUrl: string

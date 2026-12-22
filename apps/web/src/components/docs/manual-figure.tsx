@@ -13,7 +13,7 @@ import Image from 'next/image'
  * 版式取自 §4 单一源头档位:圆角 `rounded-xl`(panel 角色档)、图注 `text-xs text-muted-foreground`,
  * 外边距交给所在 `<section className="space-y-3">`,组件本身不带外边距以免双重留白。
  */
-export interface ManualFigureProps {
+interface ManualFigureProps {
   /** 实拍截图在 public 下的路径,如 `/images/docs/manual/agent-market.png` */
   src: string
   /** 面向读屏器的界面描述(不写"示意图"字样:图就是实拍) */

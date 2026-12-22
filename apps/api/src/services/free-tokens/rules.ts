@@ -27,7 +27,7 @@ import { toZone } from '../../utils/timezone-utils.js'
 export const BIZ_TZ = 'Asia/Shanghai'
 
 /** 1 美元折人民币。厂商改价或汇率大动时改这里一处即可。 */
-export const USD_TO_CNY = 6.65
+const USD_TO_CNY = 6.65
 
 /** 免费额度的领取节奏。 */
 export type Cadence = 'daily' | 'weekly' | 'monthly' | 'once'
@@ -46,7 +46,7 @@ export type CardLevel = 'paper' | 'lit' | 'blue' | 'gold' | 'rainbow'
  * 撒网关键词。命中任意一个就送进模型判定，不做二次筛选。
  * 故意收得不精确：多放进一条只多花一次极短的模型调用，漏掉一条活动就再也找不回来。
  */
-export const PREFILTER_TERMS: readonly string[] = [
+const PREFILTER_TERMS: readonly string[] = [
   // 中文
   '免费',
   '白嫖',
@@ -82,7 +82,7 @@ export const PREFILTER_TERMS: readonly string[] = [
 ]
 
 /** 预筛结果。terms 用于回溯误判，落库到 prefilter_terms。 */
-export interface PrefilterResult {
+interface PrefilterResult {
   hit: boolean
   terms: string[]
 }
@@ -108,7 +108,7 @@ export function prefilter(text: string): PrefilterResult {
  * 硬毙规则。命中任意一条，这条线索永远不上架。
  * 每一条都是踩过坑写下来的，改之前先想清楚：它挡住的是「领不到」还是「不值得领」。
  */
-export const REJECT_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
+const REJECT_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
   {
     // 网关：把别人的 API 转一手卖钱，额度随时跑路
     code: 'relay_station',
@@ -155,7 +155,7 @@ export const REJECT_RULES: readonly { code: string; label: string; pattern: RegE
 ]
 
 /** 硬毙判定结果。 */
-export interface RejectVerdict {
+interface RejectVerdict {
   code: string
   label: string
 }
@@ -176,11 +176,11 @@ export function classifyReject(text: string): RejectVerdict | null {
  * 老模型名单。只能用在很老的模型上的额度，等于没有价值。
  * 判定口径：提到了老模型，且全文没有任何新模型名，才判定「只有老模型」。
  */
-export const OLD_MODEL_PATTERN =
+const OLD_MODEL_PATTERN =
   /glm-?4(?:\.\d+)?|deepseek[- ]?v3(?!\.\d)|deepseek[- ]?r1|gpt-3\.5|qwen[- ]?2(?:\.\d+)?|claude[- ]?2(?:\.\d+)?|llama[- ]?2|gemini[- ]?1\.5|文心一言|通义千问\s*2/i
 
 /** 新模型名单，只要出现一个，就不再判定「只有老模型」。 */
-export const NEW_MODEL_PATTERN =
+const NEW_MODEL_PATTERN =
   /glm-?5|deepseek[- ]?v4|gpt-?5|gpt-?4\.\d|claude[- ]?(?:3|4|sonnet|opus)|qwen[- ]?3|kimi[- ]?k\d|gemini[- ]?(?:2|3)|doubao|豆包|seedance|seedream/i
 
 /** 是否「只有老模型可用」——是则毙掉，理由是领了也没意义。 */
@@ -194,7 +194,7 @@ export function onlyOldModels(text: string): boolean {
 // =============================================================================
 
 /** 门槛标记。落库到 threshold 字段，展示在条目上。 */
-export const FLAG_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
+const FLAG_RULES: readonly { code: string; label: string; pattern: RegExp }[] = [
   {
     code: 'product_only',
     label: '限产品内使用',
@@ -222,7 +222,7 @@ export function detectFlags(text: string): string[] {
 // =============================================================================
 
 /** 折价结果。cents=0 且 basis 为 null 表示「算不出来」，页面要显示原文额度而不是乱折。 */
-export interface AmountParsed {
+interface AmountParsed {
   cents: number
   basis: string | null
 }
@@ -342,14 +342,14 @@ export const LEVEL_THRESHOLDS: Readonly<Record<Cadence, readonly [number, number
 }
 
 /** 一次性卡按领取当时的金额定级：10 元起蓝、50 元起金、100 元起闪。 */
-export const ONCE_AMOUNT_THRESHOLDS = {
+const ONCE_AMOUNT_THRESHOLDS = {
   blue: 1000,
   gold: 5000,
   rainbow: 10000,
 } as const
 
 /** levelFor 入参。 */
-export interface LevelInput {
+interface LevelInput {
   cadence: Cadence
   /** 累计有效领取次数（撤销会回退，所以用「当前有效」而不是历史峰值） */
   streakCount: number

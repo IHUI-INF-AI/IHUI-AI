@@ -32,7 +32,7 @@ import { logger } from '../utils/logger.js'
 const MAX_PROVIDERS_PER_ROUND = 20
 
 /** 同步结果(轮级读数,与 sweep 的产出面同风格) */
-export interface ModelDiscoverySyncResult {
+interface ModelDiscoverySyncResult {
   /** 本轮扫到的平台数 */
   providersScanned: number
   /** 拿到上游清单的平台数(ok=true) */

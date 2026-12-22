@@ -29,7 +29,7 @@ import {
 } from '@ihui/ui-react'
 
 /** 账期面板只依赖报名的展示字段，避免把整页的 RosterItem 类型拖进来。 */
-export interface SchedulePanelRoster {
+interface SchedulePanelRoster {
   enrollmentId: string
   studentName: string
   className: string

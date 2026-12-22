@@ -9,13 +9,13 @@ import type { EChartsOption } from 'echarts'
 import { EChart } from './EChart'
 import { CHART_BLUE, CHART_GREEN } from '@ihui/design-tokens'
 
-export interface LearningProgressPoint {
+interface LearningProgressPoint {
   date: string
   lessons: number
   minutes: number
 }
 
-export interface LearningProgressChartProps {
+interface LearningProgressChartProps {
   data?: LearningProgressPoint[]
   height?: number
 }

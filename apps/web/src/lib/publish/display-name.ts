@@ -59,7 +59,7 @@ export function stripLocalCredLabel(displayName: string): string {
 }
 
 /** 拆分结果:主名 + 括号内的补充信息(备注/扫码时间等) */
-export interface DisplayNameParts {
+interface DisplayNameParts {
   /** 括号外的主名(如 "公众号(AI智汇社, 2026-09-15)" → "公众号") */
   name: string
   /** 括号内的补充信息,多段以 " · " 连接;无括号时为空串 */

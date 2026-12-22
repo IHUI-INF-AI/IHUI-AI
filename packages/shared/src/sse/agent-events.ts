@@ -108,14 +108,14 @@ export function isAgentTaskEventName(value: string): value is AgentTaskEventName
 //      '' = "确实有一条空决策"、false = "确实修复失败",都是报了值,不是没报值。
 
 /** wire 通用信封:命名事件的 data JSON,载荷挂在 payload 下,顶层带 type 与 session_id。 */
-export interface AgentTaskWireEnvelope<TPayload = Record<string, unknown>> {
+interface AgentTaskWireEnvelope<TPayload = Record<string, unknown>> {
   type?: string
   session_id?: string
   payload?: TPayload
 }
 
 /** self-heal wire 载荷。 */
-export interface SelfHealWirePayload {
+interface SelfHealWirePayload {
   session_id?: string
   /**
    * 两个发射点(agent_loop_v2._maybe_self_heal 的 started / finished 帧)都写整数。
@@ -135,7 +135,7 @@ export interface SelfHealWirePayload {
 }
 
 /** thinking wire 载荷。 */
-export interface ThinkingWirePayload {
+interface ThinkingWirePayload {
   run_id?: string
   content?: string
   /** 发射点(emit_thinking)恒写整数;缺席/null 只来自他方或旧帧 ⇒ 视图折 null,**不得折 0**。 */
@@ -144,7 +144,7 @@ export interface ThinkingWirePayload {
 }
 
 /** plan-step wire 载荷。 */
-export interface PlanStepWirePayload {
+interface PlanStepWirePayload {
   run_id?: string
   step_index?: number
   tool_name?: string
@@ -156,7 +156,7 @@ export interface PlanStepWirePayload {
 }
 
 /** session_end wire 载荷。 */
-export interface SessionEndWirePayload {
+interface SessionEndWirePayload {
   session_id?: string
   user_id?: string
   success?: boolean
@@ -166,7 +166,7 @@ export interface SessionEndWirePayload {
 }
 
 /** permission-mode wire 载荷。 */
-export interface PermissionModeWirePayload {
+interface PermissionModeWirePayload {
   mode?: string
   tool?: string
   decision?: string
@@ -174,7 +174,7 @@ export interface PermissionModeWirePayload {
 }
 
 /** terminal-delta wire 载荷。 */
-export interface TerminalDeltaWirePayload {
+interface TerminalDeltaWirePayload {
   session_id?: string
   run_id?: string
   command?: string
@@ -194,20 +194,20 @@ export interface TerminalDeltaWirePayload {
 }
 
 /** agent-status wire 载荷。 */
-export interface AgentStatusWirePayload {
+interface AgentStatusWirePayload {
   session_id?: string
   status?: string
 }
 
 /** message_send wire 载荷。 */
-export interface MessageSendWirePayload {
+interface MessageSendWirePayload {
   session_id?: string
   iteration?: number
   messages_count?: number
 }
 
 /** tool-approval wire 载荷(session_id 可能在 payload 内或信封顶层)。 */
-export interface ToolApprovalWirePayload {
+interface ToolApprovalWirePayload {
   approval_id?: string | number
   tool_name?: string
   tool_call_id?: string | number
@@ -268,7 +268,7 @@ export interface ToolApprovalWirePayload {
 export const SSE_FIELD_FAULT_CODE = 'fault.sse.fieldRejected' as const
 
 /** 严格投影的违规形状:一行 code + 事件名 + 字段路径 + expected/got。 */
-export interface SseFieldFault {
+interface SseFieldFault {
   readonly code: typeof SSE_FIELD_FAULT_CODE
   readonly eventName: string
   readonly field: string
@@ -333,7 +333,7 @@ function faultFromIssue(eventName: string, issue: FieldIssueLike, payload: unkno
 
 // ---- 字段面遥测(与 unknown-event-telemetry 的名称面同构) --------------------
 
-export type UnknownSseFieldKind = 'unknown-field' | 'field-rejected'
+type UnknownSseFieldKind = 'unknown-field' | 'field-rejected'
 
 /** 一次字段面报名携带的事实:事件名、字段名、种类与累计次数。 */
 export interface UnknownSseFieldNotice {
@@ -343,7 +343,7 @@ export interface UnknownSseFieldNotice {
   readonly count: number
 }
 
-export type UnknownSseFieldReporter = (notice: UnknownSseFieldNotice) => void
+type UnknownSseFieldReporter = (notice: UnknownSseFieldNotice) => void
 
 const unknownFieldCounts = new Map<string, Map<string, number>>()
 const fieldFaultCounts = new Map<string, Map<string, number>>()
@@ -554,7 +554,7 @@ export interface SelfHealEvent {
 }
 
 /** thinking 增量事件(P0-5):同一 run 多次事件拼接累积,is_final 收尾。 */
-export interface ThinkingDeltaEvent {
+interface ThinkingDeltaEvent {
   runId: string
   content: string
   iteration: number | null
@@ -908,7 +908,7 @@ export function parseToolApprovalEvent(raw: unknown): ToolApprovalEvent | null {
  * question 体原样透出(卡片字段由 web 侧 PendingQuestionSchema 校验),本层只钉
  * "有 type 自述 ∧ question 是对象 ∧ sessionId 可用于答复端点"三件事。
  */
-export interface AgentQuestionEvent {
+interface AgentQuestionEvent {
   type: 'question'
   /** 问题体(questionId/prompt/options/allowCustom/allowMultiple/header/expiresAt...) */
   question: Record<string, unknown>
@@ -919,7 +919,7 @@ export interface AgentQuestionEvent {
 }
 
 /** question-resolved 解析:四态 + 可选 continued(timed 到期转挂起,前端仍按 timeout 结算)。 */
-export interface AgentQuestionResolvedEvent {
+interface AgentQuestionResolvedEvent {
   type: 'question-resolved'
   questionId: string
   status: 'answered' | 'timeout' | 'withdrawn' | 'interrupted'
@@ -1013,7 +1013,7 @@ export function parseAgentQuestionResolvedEvent(raw: unknown): AgentQuestionReso
 // ============================================================================
 
 /** 单枚钩子的运行结果(status 三态,未知值拒收 —— 不让"读不懂"变成"跑成功")。 */
-export interface AgentHookRunEntry {
+interface AgentHookRunEntry {
   name: string
   kind: string
   status: 'ok' | 'timeout' | 'error'
@@ -1148,7 +1148,7 @@ export function parseAgentTaskEventStrict(
 // ============================================================================
 
 /** Agent 任务流解析后视图事件的判别联合。 */
-export type AgentTaskEvent =
+type AgentTaskEvent =
   | { name: typeof AGENT_TASK_EVENTS.SELF_HEAL; event: SelfHealEvent }
   | { name: typeof AGENT_TASK_EVENTS.THINKING; event: ThinkingDeltaEvent }
   | { name: typeof AGENT_TASK_EVENTS.PLAN_STEP; event: AgentPlanStepEvent }
@@ -1344,7 +1344,7 @@ export function isFrameGap(
  *   - start:                   apps/ai-service/app/routers/agents.py:1594
  * 各端消费点(useAgentSSE / AgentPane)改走这些解析函数,字段即被真实读取。
  */
-export interface WorkspaceLockReleasedEvent {
+interface WorkspaceLockReleasedEvent {
   taskId?: string
   timestamp?: string
   workspace?: string
@@ -1369,7 +1369,7 @@ export function parseWorkspaceLockReleasedEvent(raw: unknown): WorkspaceLockRele
   }
 }
 
-export interface TaskStatusChangedEvent {
+interface TaskStatusChangedEvent {
   taskId?: string
   timestamp?: string
   fromStatus?: string
@@ -1392,7 +1392,7 @@ export function parseTaskStatusChangedEvent(raw: unknown): TaskStatusChangedEven
   }
 }
 
-export interface StartEvent {
+interface StartEvent {
   taskId: string
   sessionId: string
   resumeFrom: string | null

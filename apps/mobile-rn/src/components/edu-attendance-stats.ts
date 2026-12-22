@@ -43,7 +43,7 @@ export const TREND_SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [
 ]
 
 /** 考勤日期列口径(与后端 attendanceDateSchema 的正则逐字一致,不接受其他形态)。 */
-export const ATTENDANCE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const ATTENDANCE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 /** 时段粒度:与 web statsPeriod 的默认档、小程序 STATS_PERIOD 同字面值(后端 z.enum 三档)。 */
 export const STATS_PERIOD = 'daily'
@@ -112,23 +112,23 @@ export interface AttendanceStatsReadout {
 }
 
 /** 非有限值/负数/小数一律折成 0,绝不让 NaN 进图表(与 web 侧 toCount 同一算式)。 */
-export function toAttendanceCount(raw: unknown): number {
+function toAttendanceCount(raw: unknown): number {
   return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.trunc(raw) : 0
 }
 
 /** 占比算式唯一出口:分母 ≤0 ⇒ 0(不除零、不猜)。 */
-export function attendanceShareOf(count: number, total: number): number {
+function attendanceShareOf(count: number, total: number): number {
   return total > 0 ? (count / total) * 100 : 0
 }
 
 /** 出勤率算式唯一出口(与后端 stats 逐字同一式:先 ×10000 取整再 ÷100 ⇒ 恒两位小数)。 */
-export function attendanceRateOf(present: number, total: number): number {
+function attendanceRateOf(present: number, total: number): number {
   const denom = toAttendanceCount(total)
   return denom > 0 ? Math.round((toAttendanceCount(present) / denom) * 10000) / 100 : 0
 }
 
 /** 从 (状态, 计数) 行集里累计某一档的计数(词表内的档,单源不另算)。 */
-export function countOfAttendanceStatus(
+function countOfAttendanceStatus(
   rows: ReadonlyArray<{ status: string; count: number }>,
   code: AttendanceStatusCode,
 ): number {
@@ -146,7 +146,7 @@ export function countOfAttendanceStatus(
  * 分母用**调用方给定的 total**:统计区的出勤率读数直接取服务端 `attendanceRate`,
  * 若这里再自求一次和,两个分母就可能不同名同值 ⇒ 页面会出现「占比与出勤率对不上」。
  */
-export function buildAttendanceSegments(
+function buildAttendanceSegments(
   rows: ReadonlyArray<{ status?: unknown; count?: unknown } | null | undefined>,
   total: number,
 ): AttendanceTrendSegment[] {
@@ -239,7 +239,7 @@ export function readAttendanceStats(
  *    拿它去请求等于把「这个月没有这天」说成「3 月 3 日有考勤」。
  */
 /* datetime-exempt: 出勤统计的日期键按服务端 UTC+8 口径算,不是给用户看的文案;走用户时区会串天 */
-export function shiftAttendanceDayKey(date: string, deltaDays: number): string | null {
+function shiftAttendanceDayKey(date: string, deltaDays: number): string | null {
   if (!ATTENDANCE_DATE_RE.test(date)) return null
   if (!Number.isInteger(deltaDays)) return null
   const [ys, ms, ds] = date.split('-')

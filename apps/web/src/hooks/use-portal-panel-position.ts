@@ -30,7 +30,7 @@ import {
  * 即可同时获得定位 + Escape/外点关闭。仅当面板结构特殊(如需复用外部已有 ref)
  * 时才单独使用本 hook。
  */
-export interface UsePortalPanelPositionArgs {
+interface UsePortalPanelPositionArgs {
   /** 锚点(触发器)元素 ref;同时容纳 HTML 与 SVG 锚点(SVGElement 不继承 HTMLElement) */
   anchorRef: React.RefObject<Element | null>
   /** 面板容器元素 ref(组件内部持有,传给本 hook 做测量) */

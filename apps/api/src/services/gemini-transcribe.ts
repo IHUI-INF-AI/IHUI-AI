@@ -29,7 +29,7 @@ const MAX_INLINE_AUDIO_BYTES = 14 * 1024 * 1024
 const DEFAULT_TIMEOUT_MS = 120_000
 const MAX_KEYS_TO_TRY = 10
 
-export interface GeminiTranscribeInput {
+interface GeminiTranscribeInput {
   model: string
   audioBase64?: string
   audioUrl?: string

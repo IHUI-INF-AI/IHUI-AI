@@ -90,7 +90,7 @@ const SELF_EXECUTING_PROTOCOLS = new Set([
 ])
 
 /** `isSafeNavigationTarget` 的判据开关。两者都不传 ⇒ 与 2026-09-28 之前的行为逐字相同。 */
-export interface SafeNavigationOptions {
+interface SafeNavigationOptions {
   /**
    * 允许"自定义协议深链"(ihui:// / ihui-miniapp://),但**仍**拒掉 SELF_EXECUTING 那一族。
    * 默认 false ⇒ 与既有调用点(/sso/mobile-auth)的判据逐字相同(见测试里 `ihui://` 那条断言)。

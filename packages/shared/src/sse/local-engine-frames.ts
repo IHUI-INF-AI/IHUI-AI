@@ -47,8 +47,8 @@ export const LOCAL_ENGINE_FRAME_KEYS = [
 ] as const satisfies readonly (keyof typeof SSE_EVENTS)[]
 
 /** 本地引擎第一批帧名(wire 上的判别名)。从 key 经中央契约映射,不自写字面量。 */
-export type LocalEngineFrameKey = (typeof LOCAL_ENGINE_FRAME_KEYS)[number]
-export type LocalEngineFrameName = (typeof SSE_EVENTS)[LocalEngineFrameKey]
+type LocalEngineFrameKey = (typeof LOCAL_ENGINE_FRAME_KEYS)[number]
+type LocalEngineFrameName = (typeof SSE_EVENTS)[LocalEngineFrameKey]
 
 export const LOCAL_ENGINE_FRAME_NAMES: readonly LocalEngineFrameName[] = LOCAL_ENGINE_FRAME_KEYS.map(
   (k) => SSE_EVENTS[k],

@@ -32,15 +32,15 @@ import {
 
 type JsonRecord = Record<string, unknown>
 
-export const USAGE_PERIODS = ['today', '7d', '30d', 'all'] as const
-export type UsagePeriod = (typeof USAGE_PERIODS)[number]
+const USAGE_PERIODS = ['today', '7d', '30d', 'all'] as const
+type UsagePeriod = (typeof USAGE_PERIODS)[number]
 
 export const USAGE_CURSOR_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
-export const USAGE_PAGE_MAX_LIMIT = 500
+const USAGE_PAGE_MAX_LIMIT = 500
 const USAGE_FETCH_HARD_CAP = 20_000
 const CURSOR_VERSION = 1
 
-export interface UsageLogLike {
+interface UsageLogLike {
   id: string
   userId?: string | null
   model: string
@@ -105,7 +105,7 @@ export interface UsageRow {
   original_ids: Record<string, string>
 }
 
-export interface UsageFilters {
+interface UsageFilters {
   agent?: string
   provider?: string
   model?: string
@@ -120,7 +120,7 @@ export interface UsageFilters {
   day?: string
 }
 
-export interface UsageCursorPayload {
+interface UsageCursorPayload {
   v: number
   f: string
   t: string
@@ -544,7 +544,7 @@ export function buildUsageSummary(rows: UsageRow[], period: UsagePeriod): JsonRe
   }
 }
 
-export function usageFilterFingerprint(filters: UsageFilters): string {
+function usageFilterFingerprint(filters: UsageFilters): string {
   const keys: (keyof UsageFilters)[] = [
     'agent',
     'provider',
@@ -606,7 +606,7 @@ export function decodeUsageCursor(raw: string): UsageCursorPayload {
   }
 }
 
-export interface ResolvedCursor {
+interface ResolvedCursor {
   mode: 'start' | 'now' | 'after'
   afterTime?: string
   afterId?: string
@@ -678,7 +678,7 @@ export function assertUsageCursorFeedWindow(
   }
 }
 
-export function compareUsageKey(
+function compareUsageKey(
   a: { time: string; id: string },
   b: { time: string; id: string },
 ): number {
@@ -692,7 +692,7 @@ export interface UsageRequestQuery extends UsageFilters {
   cursor?: string
 }
 
-export interface UsageRequestsPage {
+interface UsageRequestsPage {
   rows: UsageRow[]
   deleted: { id: string; seq: number }[]
   next_cursor?: string

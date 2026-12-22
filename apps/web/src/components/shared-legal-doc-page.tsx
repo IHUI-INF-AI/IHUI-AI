@@ -23,7 +23,7 @@ export interface LegalGroupSpec {
   danger?: boolean
 }
 
-export interface SharedLegalDocPageProps {
+interface SharedLegalDocPageProps {
   ns: string
   chapters?: LegalChapterSpec[]
   groups?: LegalGroupSpec[]

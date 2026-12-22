@@ -18,7 +18,7 @@ export interface RankingItem {
   minutes?: number
 }
 
-export interface RankingProps {
+interface RankingProps {
   list: RankingItem[]
   title?: string
   unit?: string

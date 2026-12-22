@@ -21,17 +21,17 @@ import { createClientId } from '@/lib/client-id' // © 2026 IHUI AI (智汇AI) �
  * - shutdown 把 active 全记 abandoned 再 flush(退出前不丢现场)。
  */
 
-export type ActionTraceGroup = 'core' | 'settings'
+type ActionTraceGroup = 'core' | 'settings'
 
-export type ActionOutcome = 'completed' | 'failed' | 'rejected' | 'cancelled' | 'abandoned' | 'noop'
+type ActionOutcome = 'completed' | 'failed' | 'rejected' | 'cancelled' | 'abandoned' | 'noop'
 
-export type ActionOperationKind =
+type ActionOperationKind =
   'navigation' | 'preference' | 'command' | 'management' | 'destructive'
 
-export type ActionTrigger = 'pointer' | 'keyboard' | 'programmatic'
+type ActionTrigger = 'pointer' | 'keyboard' | 'programmatic'
 
 /** core 域动作白名单(featureId → 动作列表;本仓域自拟样例表,增量维护)。 */
-export const CORE_ACTION_FEATURES = {
+const CORE_ACTION_FEATURES = {
   'workspace.session': ['open', 'create', 'rename', 'archive', 'delete'],
   'chat.composer': ['send', 'stop', 'attach_file'],
   'chat.turn': ['retry', 'fork', 'copy'],
@@ -39,13 +39,13 @@ export const CORE_ACTION_FEATURES = {
 } as const
 
 /** settings 域动作白名单。 */
-export const SETTINGS_ACTION_FEATURES = {
+const SETTINGS_ACTION_FEATURES = {
   'settings.appearance': ['change_theme'],
   'settings.model': ['change_default_model'],
   'settings.notification': ['toggle_sound'],
 } as const
 
-export interface ActionCatalogEntry {
+interface ActionCatalogEntry {
   featureId: string
   action: string
   group: ActionTraceGroup
@@ -79,7 +79,7 @@ function entriesFrom(
   )
 }
 
-export const ACTION_CATALOG: readonly ActionCatalogEntry[] = [
+const ACTION_CATALOG: readonly ActionCatalogEntry[] = [
   ...entriesFrom(CORE_ACTION_FEATURES, 'core'),
   ...entriesFrom(SETTINGS_ACTION_FEATURES, 'settings'),
 ]
@@ -110,11 +110,11 @@ export interface ActionResult {
   failureStage?: string
 }
 
-export interface ActionFailure extends ActionResult {
+interface ActionFailure extends ActionResult {
   failureStage: string
 }
 
-export interface ActionHandle {
+interface ActionHandle {
   complete(result?: ActionResult): void
   fail(failure: ActionFailure): void
   reject(result?: ActionResult): void
@@ -122,7 +122,7 @@ export interface ActionHandle {
   noop(): void
 }
 
-export interface ActionSpanAttributes {
+interface ActionSpanAttributes {
   featureId: string
   action: string
   group: ActionTraceGroup
@@ -164,12 +164,12 @@ export const ACTION_HANDLE_NOOP: ActionHandle = Object.freeze({
   noop() {},
 })
 
-export interface UserActionTelemetryTimers {
+interface UserActionTelemetryTimers {
   set(fn: () => void, ms: number): unknown
   clear(handle: unknown): void
 }
 
-export interface UserActionTelemetryLimits {
+interface UserActionTelemetryLimits {
   /** 完成队列上限:满即丢并计数。 */
   maxQueueSpans: number
   /** 单批 span 数上限。 */
@@ -180,7 +180,7 @@ export interface UserActionTelemetryLimits {
   flushDelayMs: number
 }
 
-export interface UserActionTelemetryOptions {
+interface UserActionTelemetryOptions {
   config: ActionTraceConfig
   resource: { instanceId: string }
   sendBatch: (batch: ActionTraceBatch) => Promise<unknown> | unknown
@@ -191,7 +191,7 @@ export interface UserActionTelemetryOptions {
   limits?: Partial<UserActionTelemetryLimits>
 }
 
-export const DEFAULT_ACTION_TELEMETRY_LIMITS: UserActionTelemetryLimits = {
+const DEFAULT_ACTION_TELEMETRY_LIMITS: UserActionTelemetryLimits = {
   maxQueueSpans: 256,
   maxBatchSpans: 50,
   maxBatchBytes: 512 * 1024,

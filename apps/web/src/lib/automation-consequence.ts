@@ -20,7 +20,7 @@
  * - i18n 键清单交主 agent 落词,本文件只输出 reasonKey。
  */
 
-export type AutomationConsequenceState =
+type AutomationConsequenceState =
   | 'evaluating'
   | 'assigned-pending-activation'
   | 'will-create-run'
@@ -29,12 +29,12 @@ export type AutomationConsequenceState =
   | 'save-assignment-only'
   | 'unpreviewable'
 
-export type AutomationConsequenceScheduleType = 'once' | 'recurring'
+type AutomationConsequenceScheduleType = 'once' | 'recurring'
 
-export type AutomationConsequenceStatus = 'active' | 'paused'
+type AutomationConsequenceStatus = 'active' | 'paused'
 
 /** D30 认领来源:issue / 扫描告警 / 失败测试 / 手工;null = 未绑定认领来源 */
-export type AutomationClaimSource = 'issue' | 'scan-alert' | 'failed-test' | 'manual'
+type AutomationClaimSource = 'issue' | 'scan-alert' | 'failed-test' | 'manual'
 
 export interface AutomationConsequenceDraft {
   name: string
@@ -66,7 +66,7 @@ export interface AutomationConsequenceSystem {
   nowIso: string
 }
 
-export interface AutomationConsequence {
+interface AutomationConsequence {
   state: AutomationConsequenceState
   /** automations.consequence.* 词表键(键清单交主 agent,本文件不写 messages) */
   reasonKey: string
@@ -75,7 +75,7 @@ export interface AutomationConsequence {
 }
 
 /** 七态 → 词表键(automations 命名空间,主 agent 落词用) */
-export const AUTOMATION_CONSEQUENCE_REASON_KEYS: Record<AutomationConsequenceState, string> = {
+const AUTOMATION_CONSEQUENCE_REASON_KEYS: Record<AutomationConsequenceState, string> = {
   evaluating: 'consequence.evaluating',
   'assigned-pending-activation': 'consequence.assignedPendingActivation',
   'will-create-run': 'consequence.willCreateRun',

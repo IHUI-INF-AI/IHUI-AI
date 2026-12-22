@@ -43,7 +43,7 @@ const MAX_TOKEN_CHARS = 512
 export const DEFAULT_RUN_HANDLE_TTL_SECONDS = 7 * 24 * 3600
 
 export type RunHandleReject = 'malformed' | 'signature' | 'expired' | 'foreign-owner'
-export type RunHandleParse = { ok: true; runId: string } | { ok: false; reason: RunHandleReject }
+type RunHandleParse = { ok: true; runId: string } | { ok: false; reason: RunHandleReject }
 
 function hmacDigest(secret: string, message: string): string {
   return createHmac('sha256', secret).update(message).digest('base64url')
@@ -62,7 +62,7 @@ function safeEqual(a: string, b: string): boolean {
   return secretsEqual(a, b)
 }
 
-export interface IssueRunHandleInput {
+interface IssueRunHandleInput {
   /** 内部 runId(uuidv4 或既有 `run_<uuid>` 去掉前缀后的值)。 */
   runId: string
   /** 归属维度,必须与鉴权身份一致(如 `user:42`),不得取客户端可控值。 */

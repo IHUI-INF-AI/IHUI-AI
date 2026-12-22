@@ -18,7 +18,7 @@ import { asNumber, asRecord, asString } from './views.js'
 /** 探活超时：桥在本机，3 秒还没回就是真有问题，不值得让面板转圈。 */
 const PROBE_TIMEOUT_MS = 3_000
 
-export interface BridgeProbeView {
+interface BridgeProbeView {
   /** 桥地址，去掉末尾斜杠后的完整 URL。 */
   baseUrl: string
   /** 3 秒内有 HTTP 响应即为 true（哪怕是 401，也说明进程活着）。 */

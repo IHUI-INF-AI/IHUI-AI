@@ -15,6 +15,7 @@ import {
   type FreeTokenOffer,
 } from '@ihui/api-client'
 import { Button, buttonForeground } from '@ihui/ui-native'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { NewsFreeTokenClaimStatus } from './NewsFreeTokenClaimStatus'
 import { createNewsFreeTokenClaimStyles } from './news-free-token-claim-styles'
@@ -27,6 +28,7 @@ const ACTIVE_STATUSES: readonly FreeTokenClaimRunStatus[] = [
 ]
 
 interface Props {
+  t: TFunction
   offer: FreeTokenOffer
   colorScheme?: 'light' | 'dark'
   onClose: () => void
@@ -39,6 +41,7 @@ interface Props {
  * 不吹全自动；needs_login / needs_human 是必经停点，用琥珀色提示，不摆红叉。
  */
 export function NewsFreeTokenClaimModal({
+  t,
   offer,
   colorScheme = 'light',
   onClose,
@@ -69,7 +72,9 @@ export function NewsFreeTokenClaimModal({
       if (!alive) return
       setStarting(false)
       if (!res.success || !res.data) {
-        setServerError(res.success ? '发起失败，请稍后重试' : (res.error ?? ''))
+        setServerError(
+          res.success ? t('aiNews.freeTokens.claim.startFailed') : (res.error ?? ''),
+        )
         return
       }
       setCapability(res.data.capability)
@@ -78,7 +83,7 @@ export function NewsFreeTokenClaimModal({
     return () => {
       alive = false
     }
-  }, [offer.id])
+  }, [offer.id, t])
 
   useEffect(() => {
     if (!runId) return
@@ -88,7 +93,9 @@ export function NewsFreeTokenClaimModal({
       const res = await getFreeTokenAgentClaimRun(runId)
       if (!alive) return
       if (!res.success || !res.data) {
-        setServerError(res.success ? '查询进度失败，请稍后重试' : (res.error ?? ''))
+        setServerError(
+          res.success ? t('aiNews.freeTokens.claim.pollFailed') : (res.error ?? ''),
+        )
         return
       }
       const payload = res.data
@@ -106,7 +113,7 @@ export function NewsFreeTokenClaimModal({
       alive = false
       if (timer) clearTimeout(timer)
     }
-  }, [runId])
+  }, [runId, t])
 
   const resume = useCallback(async () => {
     if (!runId) return
@@ -131,10 +138,10 @@ export function NewsFreeTokenClaimModal({
           <View style={styles.headerRow}>
             <View style={styles.headerText}>
               <Text style={styles.provider}>{offer.provider}</Text>
-              <Text style={styles.title}>让 AI 帮你去领</Text>
+              <Text style={styles.title}>{t('aiNews.freeTokens.claim.title')}</Text>
             </View>
             <Button variant="tertiary" size="mini" onPress={onClose}>
-              <Text style={[styles.actionText, { color: secondaryInk }]}>关掉</Text>
+              <Text style={[styles.actionText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.close')}</Text>
             </Button>
           </View>
 
@@ -148,7 +155,10 @@ export function NewsFreeTokenClaimModal({
             <View style={styles.progressWrap}>
               <View style={styles.progressRow}>
                 <Text style={styles.progressLabel}>
-                  第 {run.stepIndex}/{run.stepTotal} 步
+                  {t('aiNews.freeTokens.claim.step', {
+                    index: run.stepIndex,
+                    total: run.stepTotal,
+                  })}
                 </Text>
                 {run.stepLabel ? (
                   <Text style={styles.progressStep} numberOfLines={1}>
@@ -184,6 +194,7 @@ export function NewsFreeTokenClaimModal({
             ]}
           >
             <NewsFreeTokenClaimStatus
+              t={t}
               tk={tk}
               styles={styles}
               serverError={serverError}
@@ -199,16 +210,18 @@ export function NewsFreeTokenClaimModal({
               size="mini"
               disabled={resuming}
               onPress={() => void resume()}
-              accessibilityLabel="我已经处理好了，继续"
+              accessibilityLabel={t('aiNews.freeTokens.claim.resumeLabel')}
             >
               <Text style={[styles.actionText, { color: primaryInk }]}>
-                {resuming ? '正在通知…' : '我已经处理好了，继续'}
+                {resuming
+                  ? t('aiNews.freeTokens.claim.resuming')
+                  : t('aiNews.freeTokens.claim.resume')}
               </Text>
             </Button>
           ) : null}
           {(status === 'needs_login' || status === 'needs_human') && run?.resumeRequestedAt ? (
             <Text style={[styles.statusDesc, styles.statusSuccessText]}>
-              已通知它继续，页面正在往下走…
+              {t('aiNews.freeTokens.claim.resumed')}
             </Text>
           ) : null}
 
@@ -220,7 +233,7 @@ export function NewsFreeTokenClaimModal({
                   style={[styles.logLine, line.ok === false && styles.logLineError]}
                   numberOfLines={2}
                 >
-                  {line.ok === false ? '×' : '·'} {line.label || '执行步骤'}
+                  {line.ok === false ? '×' : '·'} {line.label || t('aiNews.freeTokens.claim.logFallback')}
                   {line.detail ? ` — ${line.detail}` : ''}
                 </Text>
               ))}
@@ -231,7 +244,9 @@ export function NewsFreeTokenClaimModal({
             <View style={styles.footerActions}>
               <Info size={12} color={tk.text.medium} />
               <Text style={styles.footerNote}>
-                {active ? '关掉这个面板不影响它继续跑，窗口还在。' : '这次已经结束，可以关掉了。'}
+                {active
+                  ? t('aiNews.freeTokens.claim.activeNote')
+                  : t('aiNews.freeTokens.claim.endedNote')}
               </Text>
             </View>
             <View style={styles.footerActions}>
@@ -240,10 +255,10 @@ export function NewsFreeTokenClaimModal({
                   variant="tertiary"
                   size="mini"
                   onPress={() => onOpenUrl(offer.claimUrl || '')}
-                  accessibilityLabel="改为手动去领"
+                  accessibilityLabel={t('aiNews.freeTokens.claim.manualLabel')}
                 >
                   <View style={styles.footerActions}>
-                    <Text style={[styles.linkText, { color: secondaryInk }]}>改为手动去领</Text>
+                    <Text style={[styles.linkText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.manual')}</Text>
                     <ExternalLink size={11} color={secondaryInk} />
                   </View>
                 </Button>

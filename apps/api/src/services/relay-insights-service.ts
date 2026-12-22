@@ -26,8 +26,8 @@ import { logger } from '../utils/logger.js'
  * 5. 空转检测:有调用但成本为 0 的模型(可能定价未配置=免费敞口)
  */
 
-export type InsightSeverity = 'info' | 'warning' | 'critical'
-export type InsightType =
+type InsightSeverity = 'info' | 'warning' | 'critical'
+type InsightType =
   | 'error_spike'
   | 'cost_anomaly'
   | 'capacity_warning'

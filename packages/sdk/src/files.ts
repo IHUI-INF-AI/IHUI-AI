@@ -28,7 +28,7 @@ import type {
 } from '@ihui/types'
 
 /** 文件列表响应(GET /v1/files)。 */
-export interface V1FilesListResponse {
+interface V1FilesListResponse {
   object: 'list'
   data: Array<{
     id: string
@@ -40,7 +40,7 @@ export interface V1FilesListResponse {
 }
 
 /** 完成分片上传响应。 */
-export interface V1UploadCompleteResponse {
+interface V1UploadCompleteResponse {
   fileId: string
   status: 'completed'
 }

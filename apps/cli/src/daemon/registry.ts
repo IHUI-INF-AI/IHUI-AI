@@ -29,7 +29,7 @@ import { writeFileAtomicSync } from '../util/atomic-write.js'
 import { observeProcessAlive } from '../util/parent-bound.js'
 
 export const REGISTRY_FILE_ENV = 'IHUI_DAEMON_REGISTRY_FILE'
-export const REGISTRY_SCHEMA_VERSION = 1
+const REGISTRY_SCHEMA_VERSION = 1
 
 // ---------------------------------------------------------------------------
 // 条目形状与判据输入
@@ -45,7 +45,7 @@ export interface DaemonRegistryEntry {
   readonly registeredAtMs: number
 }
 
-export interface RegistryQuery {
+interface RegistryQuery {
   readonly kind?: string
   readonly host?: string
 }
@@ -60,15 +60,15 @@ export interface RegistryProbes {
   readonly isPortOpen: (host: string, port: number) => boolean | null | Promise<boolean | null>
 }
 
-export type StaleReason = 'dead' | 'identity-mismatch' | 'host-mismatch' | 'port-closed'
-export type UnjudgedReason = 'alive-unmeasured' | 'identity-unmeasured' | 'port-unmeasured'
+type StaleReason = 'dead' | 'identity-mismatch' | 'host-mismatch' | 'port-closed'
+type UnjudgedReason = 'alive-unmeasured' | 'identity-unmeasured' | 'port-unmeasured'
 
-export type EntryVerdict =
+type EntryVerdict =
   | { readonly status: 'running'; readonly entry: DaemonRegistryEntry }
   | { readonly status: 'stale'; readonly reason: StaleReason }
   | { readonly status: 'unjudged'; readonly reason: UnjudgedReason }
 
-export type EntryValidation =
+type EntryValidation =
   | { readonly ok: true; readonly entry: DaemonRegistryEntry }
   | { readonly ok: false; readonly reason: string }
 
@@ -241,17 +241,17 @@ export class JsonFileRegistryStore implements RegistryStore {
 // 门面：登记 / 单例探测 / 陈旧回收
 // ---------------------------------------------------------------------------
 
-export interface StaleItem {
+interface StaleItem {
   readonly entry: DaemonRegistryEntry
   readonly reason: StaleReason
 }
 
-export interface UnjudgedItem {
+interface UnjudgedItem {
   readonly entry: DaemonRegistryEntry
   readonly reason: UnjudgedReason
 }
 
-export interface FindResult {
+interface FindResult {
   readonly status: 'running' | 'none' | 'unjudged'
   readonly entry: DaemonRegistryEntry | null
   readonly stale: readonly StaleItem[]
@@ -259,7 +259,7 @@ export interface FindResult {
   readonly storeError: string | null
 }
 
-export interface PruneReport {
+interface PruneReport {
   readonly removed: readonly StaleItem[]
   readonly keptRunning: readonly DaemonRegistryEntry[]
   readonly keptUnjudged: readonly UnjudgedItem[]

@@ -145,7 +145,7 @@ export const CHUNKED_UPLOAD_ENDPOINTS = {
   status: '/api/chunked-upload/status',
 } as const
 
-export type CreateUploadSessionResult =
+type CreateUploadSessionResult =
   | { ok: true; uploadId: string; uploadUrl: string; totalChunks: number; chunkSize: number }
   | { ok: false; status: number; message: string }
 

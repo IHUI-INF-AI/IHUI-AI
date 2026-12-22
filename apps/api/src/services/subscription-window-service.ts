@@ -72,7 +72,7 @@ export interface SubscriptionWindowView {
 }
 
 /** 窗口校验结果。 */
-export interface WindowQuotaCheck {
+interface WindowQuotaCheck {
   allowed: boolean
   reason?: string
   blockedWindow?: SubscriptionWindowStatus
@@ -180,7 +180,7 @@ async function fetchActiveSubscription(
  * 查询失败降级为 null(等价于无订阅),只影响页面展示;配额判定与用量累计
  * 不走这里,而是直接走 fetchActiveSubscription(db, ...) 并 fail-closed。
  */
-export async function getActiveSubscription(
+async function getActiveSubscription(
   userId: string,
   at: Date = new Date(),
 ): Promise<ApiSubscription | null> {

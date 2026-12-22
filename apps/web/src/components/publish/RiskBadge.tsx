@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 
 export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical'
 
-export interface RiskBadgeProps {
+interface RiskBadgeProps {
   readonly riskScore: number
   readonly riskLevel: RiskLevel
   readonly cooldownRemaining?: number

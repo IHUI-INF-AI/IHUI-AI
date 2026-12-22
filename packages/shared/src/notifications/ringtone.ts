@@ -31,14 +31,14 @@ export type RingtoneId =
   | 'knock'
 
 /** 单个音符:start/dur 单位秒,freq 单位 Hz,gain 为相对音量(0-1) */
-export interface RingtoneNote {
+interface RingtoneNote {
   freq: number
   start: number
   dur: number
   gain?: number
 }
 
-export interface RingtoneSpec {
+interface RingtoneSpec {
   id: RingtoneId
   /** 该序列总时长(秒),供资产渲染与试听进度判断 */
   duration: number
@@ -193,7 +193,7 @@ export function writeStoredRingtoneId(id: RingtoneId): void {
  * 服务端只按收件人的偏好把 channel_id 指过去。渠道 id 与音源名必须由本文件派生,
  * 不允许任何端另抄一张表(抄了必然与音频资产漂移)。
  */
-export function androidChannelIdFor(id: unknown = DEFAULT_RINGTONE_ID): string {
+function androidChannelIdFor(id: unknown = DEFAULT_RINGTONE_ID): string {
   return `msg-${resolveRingtoneId(id)}`
 }
 
@@ -202,7 +202,7 @@ export function androidChannelIdFor(id: unknown = DEFAULT_RINGTONE_ID): string {
  * 因此 `ringtone-dingdong.wav` 必须落成 `ringtone_dingdong.wav`,引用时写
  * `ringtone_dingdong`。资产本身与 web/RN 播放的是同一份 wav,改名只发生在这一个映射里。
  */
-export function androidSoundAssetFor(id: unknown = DEFAULT_RINGTONE_ID): string {
+function androidSoundAssetFor(id: unknown = DEFAULT_RINGTONE_ID): string {
   return `ringtone_${resolveRingtoneId(id)}`
 }
 

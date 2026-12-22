@@ -18,7 +18,7 @@ const CREDITS_USAGE_TIMEZONE = 'Asia/Shanghai' as const
 /** 查询区间天数上限 */
 export const MAX_CREDITS_USAGE_DAYS = 365
 
-export interface DailyUsageBucket {
+interface DailyUsageBucket {
   /** YYYY-MM-DD(Asia/Shanghai 业务日) */
   date: string
   /** 当日消耗笔数 */

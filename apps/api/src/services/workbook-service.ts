@@ -123,7 +123,7 @@ const fail = (
 // =============================================================================
 
 /** 读到的单元格:公式/合并从格/错误三类**不回值**。 */
-export interface WorkbookCellRead {
+interface WorkbookCellRead {
   address: string
   kind: 'value' | 'empty' | 'formula' | 'error' | 'merged'
   /** 仅 kind='value' 有值;其余恒为 null(不拿缓存值/从格冒充当前值)。 */
@@ -141,7 +141,7 @@ export interface WorkbookCellRead {
 }
 
 /** 含公式工作簿被本次改动波及的公式格。 */
-export interface StaleFormulaCell {
+interface StaleFormulaCell {
   sheet: string
   address: string
   formula: string
@@ -149,7 +149,7 @@ export interface StaleFormulaCell {
   via: 'cell-ref' | 'range-ref' | 'col-ref' | 'unjudged-pattern'
 }
 
-export interface WriteCellInput {
+interface WriteCellInput {
   address: string
   value: string | number | boolean | null
 }
@@ -692,7 +692,7 @@ function recalcView(s: WorkbookSession): {
 // 命令面(open / read_range / write_cells / save / close)
 // =============================================================================
 
-export interface OpenWorkbookData {
+interface OpenWorkbookData {
   handle: string
   fileId: string
   name: string

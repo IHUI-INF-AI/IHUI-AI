@@ -75,11 +75,11 @@ function readMessageId(event: ChatSyncEvent): string | null {
 }
 
 /** 未判定原因(逐档可判,别把三种坏法压成一个布尔)。 */
-export type ChatSyncUndeterminedReason =
+type ChatSyncUndeterminedReason =
   'unknown-type' | 'protocol-version-mismatch' | 'missing-room' | 'missing-message-id'
 
 /** 未接线帧(认识但本端不投影)。与「未判定」分桶:一个是"认不出",一个是"没做"。 */
-export type ChatSyncUnwiredReason = 'terminal'
+type ChatSyncUnwiredReason = 'terminal'
 
 /** 一帧被 store 处理后的可判结论(调用方据此点名/记日志,不必自己再判一遍)。 */
 export interface ChatSyncStoreFrameOutcome {

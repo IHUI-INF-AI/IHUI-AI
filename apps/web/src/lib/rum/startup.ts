@@ -17,7 +17,7 @@
 import { STARTUP_MAX_SANE_MS } from '@/lib/ui-perf-telemetry'
 import type { RumCollector } from './collector'
 
-export interface StartupTiming {
+interface StartupTiming {
   appStartMs: number
   firstPaintMs: number | null
 }
@@ -120,7 +120,7 @@ export function installStartupRum(collector: RumCollector): () => void {
   return () => finish(null)
 }
 
-export type StartupMarkReport = {
+type StartupMarkReport = {
   disposition: 'complete' | 'incomplete' | 'unjudged'
   reason:
     | 'all-present'

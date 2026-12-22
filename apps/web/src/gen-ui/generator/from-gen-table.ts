@@ -67,7 +67,7 @@ export interface GenTablePayload {
 }
 
 /** 字典表（sys_dict_data）映射：dict_type → 候选值。缺省时不生成枚举控件 */
-export type DictionaryMap = Record<string, DictionaryEntry[]>
+type DictionaryMap = Record<string, DictionaryEntry[]>
 
 function normalizeDictionary(entries: DictionaryEntry[] | undefined): {
   values: string[]
@@ -85,7 +85,7 @@ function normalizeDictionary(entries: DictionaryEntry[] | undefined): {
   return { values, labels }
 }
 
-export interface GenerateFromGenTableOptions extends GenerateOptions {
+interface GenerateFromGenTableOptions extends GenerateOptions {
   dictionaries?: DictionaryMap
   /**
    * true：产出指向通用数据接口的能力（gen.<table>.list/create/update/delete → /api/gen-data/<table>）。

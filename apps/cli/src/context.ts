@@ -249,7 +249,7 @@ export class UsageLedger {
 // 阈值由共享包统一为 0.88(88%),跨端一致。
 
 /** CLI 专用压缩选项(扩展共享包 RatioCompressionOptions,增加 workspacePath/sessionId 用于 hook 透传) */
-export interface CLICompressionOptions extends RatioCompressionOptions {
+interface CLICompressionOptions extends RatioCompressionOptions {
   /** 工作区路径(透传给 preCompact/postCompact hook 上下文) */
   workspacePath?: string;
   /** 会话 ID(透传给 preCompact/postCompact hook 上下文) */

@@ -46,7 +46,7 @@ import { createOnceCleanupSettler } from './once-cleanup-settler'
  */
 export const DEFAULT_CONCURRENCY = 16
 /** 1MB 片：比 512KB 少一半往返，又不会让首片到货拖太久。 */
-export const DEFAULT_CHUNK_BYTES = 1024 * 1024
+const DEFAULT_CHUNK_BYTES = 1024 * 1024
 /** 单片重试上限(含首次)。3 次约覆盖跨境链路的偶发断流,再多就只是拖着用户。 */
 const MAX_ATTEMPTS = 3
 const RETRY_BASE_MS = 600
@@ -60,7 +60,7 @@ const FLOOR_BYTES_PER_SECOND = 8 * 1024
  * 此时若还按 3 次重试走完,用户要盯 3 分钟 0% 才等到降级。45s 内 0 字节到货就撤单,
  * 让调用方立刻退回原生单流 —— 慢,但至少有真实进度、不会假装在下载。
  */
-export const DEFAULT_STALL_TIMEOUT_MS = 45_000
+const DEFAULT_STALL_TIMEOUT_MS = 45_000
 
 /** 服务端不支持 Range(或回了 200 整包)。由调用方决定退回哪条腿。 */
 export class RangeUnsupportedError extends Error {
@@ -86,7 +86,7 @@ export class DownloadCancelledError extends Error {
   }
 }
 
-export interface ContentRange {
+interface ContentRange {
   /** 首字节偏移(含) */
   start: number
   /** 末字节偏移(含) */
@@ -144,7 +144,7 @@ export function normalizeConcurrency(
   return Math.max(1, Math.min(chunks || 1, cap))
 }
 
-export interface SpeedMeter {
+interface SpeedMeter {
   /** 记入一次到货字节 */
   push(bytes: number, at?: number): void
   /** 当前滚动窗口内的平均速率(字节/秒);窗口内样本不足时按实际跨度折算 */
@@ -324,7 +324,7 @@ export function createXhrTransport(): RangeTransport {
   }
 }
 
-export interface RangedProgress {
+interface RangedProgress {
   downloadedBytes: number
   totalBytes: number
   /** 4 秒滚动窗口速率;刚开始时为 0,UI 不要把它当成"卡住" */
@@ -332,7 +332,7 @@ export interface RangedProgress {
   connections: number
 }
 
-export interface RangedDownloadOptions {
+interface RangedDownloadOptions {
   url: string
   /** 目标文件 uri(已存在会被截断重写) */
   uri: string
@@ -353,7 +353,7 @@ export interface RangedDownloadOptions {
   probeTimeoutMs?: number
 }
 
-export interface RangedDownloadResult {
+interface RangedDownloadResult {
   uri: string
   bytes: number
   connections: number

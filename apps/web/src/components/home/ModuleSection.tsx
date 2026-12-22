@@ -13,7 +13,7 @@ import { type LucideIcon } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
 import { ModuleCover, type CoverTheme } from './ModuleCover'
 
-export interface HomeItem {
+interface HomeItem {
   id: string
   title: string
   cover?: string

@@ -16,7 +16,7 @@ import type { DiffHunk } from '@/lib/hunk-diff'
  *   丢掉这个功能自己的识别色。复核期限 @2027-06-30。
  */
 
-export interface HighlightedLineProps {
+interface HighlightedLineProps {
   text: string
   segments?: InlineSegments
   side: 'old' | 'new'
@@ -53,7 +53,7 @@ export function HighlightedLine({ text, segments, side, tone }: HighlightedLineP
   )
 }
 
-export interface HunkBarProps {
+interface HunkBarProps {
   hunk: DiffHunk
   accepted: boolean
   onAccept: () => void

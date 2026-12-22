@@ -22,7 +22,7 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
  * 动作面只放侧栏已有的行内语义(归档 / 取消归档 / 删除):侧栏行菜单里从来没有
  * "收藏",所以这里不凭空补一个批量收藏(/chat/history 整页列表有,是它自己的面)。
  */
-export interface ConversationBatchBarProps {
+interface ConversationBatchBarProps {
   /** 当前可见且被选中的数量 */
   selectedCount: number
   /** 当前可见列表总数(为 0 时全选不可用) */

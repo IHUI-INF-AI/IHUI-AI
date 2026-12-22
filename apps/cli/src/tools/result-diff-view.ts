@@ -28,13 +28,13 @@ export const DIFF_VIEW_MAX_MATERIALIZE = 500;
 /** 渲染时每侧最多列几条 */
 export const DIFF_VIEW_RENDER_LIMIT = 20;
 
-export interface DiffLineEntry {
+interface DiffLineEntry {
   text: string;
   /** 该文本在差集里出现的次数（重复行合并成一条） */
   times: number;
 }
 
-export interface LineDiff {
+interface LineDiff {
   addedCount: number;
   removedCount: number;
   unchangedCount: number;
@@ -129,7 +129,7 @@ export function shouldUseDiffView(diff: LineDiff): boolean {
   return churn <= diff.unchangedCount;
 }
 
-export interface DiffViewRenderInput {
+interface DiffViewRenderInput {
   toolName: string;
   argLine: string;
   diff: LineDiff;
@@ -182,7 +182,7 @@ export function formatDiffViewLine(diff: LineDiff, used: boolean): string {
 }
 
 /** 读上一次产物文本的字节上限：差集只是省上下文的手段，不值得为它读一个巨型文件 */
-export const DIFF_VIEW_MAX_ARTIFACT_BYTES = 5 * 1024 * 1024;
+const DIFF_VIEW_MAX_ARTIFACT_BYTES = 5 * 1024 * 1024;
 
 /**
  * 读上一次的产物原文（算差集用）。

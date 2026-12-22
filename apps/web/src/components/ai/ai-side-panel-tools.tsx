@@ -98,7 +98,7 @@ type TraceViewerProps = React.ComponentProps<typeof AgentTraceViewer>
 
 // 2026-12-16:Tab 清单单一真相源迁到 @ihui/shared/canvas/registry ——
 // 无限画布节点注册表、RN 原画画布与本面板共用同一份清单,新增 Tab 只改一处。
-export type ToolTabKey = AiPanelToolTabKey
+type ToolTabKey = AiPanelToolTabKey
 
 /** routines 本地持久化键(无后端 API,localStorage 兜底) */
 const ROUTINES_STORAGE_KEY = 'ihui:ai-tools-routines'
@@ -236,7 +236,7 @@ function dispatchToBgStatus(d: SubagentDispatch): BackgroundAgent['status'] {
  *  - tokens:GET /api/agents/{id}/usage + 真网计价(同 SessionUsageBadge 口径)
  *  - spec / runtime:自包含面板直接挂载
  */
-export interface AiSidePanelToolsProps {
+interface AiSidePanelToolsProps {
   /** 无限画布节点内嵌模式:只渲染这一个 tab 的内容,不带面板外壳/全屏覆盖 */
   embeddedTab?: ToolTabKey
 }

@@ -13,7 +13,7 @@ import type { ChatMessageSearchResponse } from '@ihui/types'
 
 import { fetchApi } from '../client.js'
 
-export interface ChatMessageSearchOptions {
+interface ChatMessageSearchOptions {
   limit?: number
   conversationId?: string
 }

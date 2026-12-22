@@ -26,7 +26,7 @@ import { pgTable, bigserial, varchar, integer, timestamp } from 'drizzle-orm/pg-
 /**
  * 年级表(D3 edu Java: t_grade)
  */
-export const tGrade = pgTable('t_grade', {
+const tGrade = pgTable('t_grade', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   sort: integer('sort').default(0).notNull(),
@@ -37,7 +37,7 @@ export const tGrade = pgTable('t_grade', {
 /**
  * 学科表(D3 edu Java: t_subject)
  */
-export const tSubject = pgTable('t_subject', {
+const tSubject = pgTable('t_subject', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   sort: integer('sort').default(0).notNull(),

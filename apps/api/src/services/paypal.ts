@@ -130,7 +130,7 @@ async function paypalRequest<T>(method: 'GET' | 'POST', path: string, body?: unk
 // Orders API v2(创建 / 查询 / capture)
 // =============================================================================
 
-export interface CreateOrderParams {
+interface CreateOrderParams {
   outTradeNo: string
   amountYuan: string // "10.99" 形式,PayPal 接收 string
   currency: string // 'USD' / 'EUR' 等,默认 'USD'
@@ -203,7 +203,7 @@ export async function getOrderStatus(orderId: string): Promise<OrderStatus> {
   return paypalRequest<OrderStatus>('GET', `/v2/checkout/orders/${orderId}`)
 }
 
-export interface CaptureResult {
+interface CaptureResult {
   id: string // order id
   status: string // 'COMPLETED'
   purchase_units: Array<{
@@ -229,14 +229,14 @@ export async function captureOrder(orderId: string): Promise<CaptureResult> {
 // 退款(基于 capture_id)
 // =============================================================================
 
-export interface RefundParams {
+interface RefundParams {
   captureId: string
   amountYuan?: string // 可选,部分退款
   currency?: string
   note?: string
 }
 
-export interface RefundResult {
+interface RefundResult {
   id: string // refund id
   status: string // 'COMPLETED' / 'PENDING'
   amount: PaypalAmount
@@ -272,7 +272,7 @@ export interface PaypalWebhookHeaders {
   authAlgo: string
 }
 
-export interface PaypalWebhookEvent {
+interface PaypalWebhookEvent {
   id: string
   event_type: string
   resource_type: string

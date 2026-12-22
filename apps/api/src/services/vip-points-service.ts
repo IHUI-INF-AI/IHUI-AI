@@ -10,14 +10,14 @@ import type { DbTx } from '../db/payment-queries.js'
 import { earnPoints, spendPoints } from './points-service.js'
 import { availableOf } from './daily-credits.js'
 
-export interface VipPointsGrantInput {
+interface VipPointsGrantInput {
   userId: string
   vipLevelId: string
   orderId: string
   orderNo: string
 }
 
-export interface VipPointsGrantResult {
+interface VipPointsGrantResult {
   granted: number
   alreadyGranted: boolean
   pointsIncluded: number
@@ -94,7 +94,7 @@ export async function grantVipIncludedPoints(
   })
 }
 
-export type CreditPurchaseOrder = Pick<
+type CreditPurchaseOrder = Pick<
   Order,
   'id' | 'orderNo' | 'userId' | 'orderType' | 'productId'
 >

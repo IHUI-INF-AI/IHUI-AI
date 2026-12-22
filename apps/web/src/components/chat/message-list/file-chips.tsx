@@ -61,7 +61,7 @@ function basename(p: string): string {
   return idx === -1 ? norm : norm.slice(idx + 1)
 }
 
-export interface FileRef {
+interface FileRef {
   path: string
   name: string
   icon: 'read' | 'write' | 'edit'
@@ -99,7 +99,7 @@ export function extractRefs(toolCalls: ToolCall[] | undefined): FileRef[] {
   return out
 }
 
-export interface MessageFileChipsProps {
+interface MessageFileChipsProps {
   toolCalls: ToolCall[] | undefined
 }
 

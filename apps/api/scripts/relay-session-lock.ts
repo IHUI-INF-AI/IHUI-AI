@@ -24,14 +24,14 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from '
 import { hostname } from 'node:os'
 import { dirname } from 'node:path'
 
-export interface SessionLockInfo {
+interface SessionLockInfo {
   pid: number
   host: string
   startedAt: string
   cmd: string
 }
 
-export interface SessionLockHandle {
+interface SessionLockHandle {
   path: string
   info: SessionLockInfo
   release: () => void

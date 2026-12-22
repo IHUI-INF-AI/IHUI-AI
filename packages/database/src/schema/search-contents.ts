@@ -22,7 +22,7 @@ import { sql } from 'drizzle-orm'
  */
 
 /** 5 类主题枚举 (D 盘 Content.java + TopicType.java) */
-export const searchContentTopicTypeEnum = pgEnum('search_content_topic_type', [
+const searchContentTopicTypeEnum = pgEnum('search_content_topic_type', [
   'article',
   'news',
   'question',

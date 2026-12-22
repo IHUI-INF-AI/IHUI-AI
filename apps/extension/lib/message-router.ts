@@ -59,7 +59,7 @@ export interface ApiProxyPayload {
   headers?: Record<string, string>
 }
 
-export interface VocabLookupPayload {
+interface VocabLookupPayload {
   word: string
   source: 'selection' | 'manual' | 'context-menu'
   pageUrl?: string

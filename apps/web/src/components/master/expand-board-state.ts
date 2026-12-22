@@ -28,7 +28,7 @@ import {
   type TeamProposal,
 } from './master-expand-kits'
 
-export type ExpandAlwaysOnStatus = 'idle' | 'saving' | 'ok' | 'error'
+type ExpandAlwaysOnStatus = 'idle' | 'saving' | 'ok' | 'error'
 export type ExpandAlwaysOnState = { status: ExpandAlwaysOnStatus; message?: string }
 /** 最近一批建成的岗位：一键 7×24 常驻开工只针对这一批，最多 9 人。 */
 export type ExpandBatch = { teamName: string; goal: string; members: AlwaysOnMember[] }

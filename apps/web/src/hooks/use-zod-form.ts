@@ -67,14 +67,14 @@ const VALIDATION_I18N_KEY: Record<ValidationKey, string> = {
  * 当业务字段没传自定义 message 时,zod 抛 issue.code,hook 会自动按 code 翻译:
  * `too_small` → `admin.validation.min` / `invalid_email` → `admin.validation.email` 等。
  */
-export interface UseZodFormOptions<T extends FieldValues> {
+interface UseZodFormOptions<T extends FieldValues> {
   schema: ZodType<T, unknown>
   defaultValues: T
   mode?: UseFormProps<T>['mode']
   reValidateMode?: UseFormProps<T>['reValidateMode']
 }
 
-export interface UseZodFormReturn<T extends FieldValues> {
+interface UseZodFormReturn<T extends FieldValues> {
   form: UseFormReturn<T>
   isReady: boolean
   /** 将 zod issue.code / 自定义 key 翻译成 i18n 文案(供组件展示使用) */

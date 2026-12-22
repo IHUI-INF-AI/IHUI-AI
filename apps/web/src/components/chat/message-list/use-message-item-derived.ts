@@ -37,7 +37,7 @@ interface Params {
  * O76b-9:MessageItem 的折叠/活动窗口/组头/批量 diff/文件引用派生。
  * 只做派生与折叠态,不回写消息数据;父件保留渲染消费面。
  */
-export function useMessageItemDerived({
+function useMessageItemDerived({
   message: m,
   isUser,
   streamingThis,

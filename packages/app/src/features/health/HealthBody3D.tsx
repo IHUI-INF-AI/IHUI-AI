@@ -29,7 +29,7 @@ import {
 } from '@ihui/shared/health'
 import type { HealthStyles } from './health-styles'
 
-export interface HealthBody3DProps {
+interface HealthBody3DProps {
   styles: HealthStyles
   selection: AnatomySelection | null
   briefName: string
@@ -69,7 +69,7 @@ function pathD(points: Vec3[], yaw: number, pitch: number): { d: string; z: numb
   }
 }
 
-export const FASCIA_CATEGORY_COLOR_RN: Record<FasciaCategory, string> = FASCIA_CATEGORY_COLOR
+const FASCIA_CATEGORY_COLOR_RN: Record<FasciaCategory, string> = FASCIA_CATEGORY_COLOR
 
 // 人体体块截面：沿高度方向用椭圆截面描述头颈、胸腹、骨盆与四肢，
 // 旋转后按投影轮廓拼成连续的人体剪影，比稀疏横环更接近真实体态。

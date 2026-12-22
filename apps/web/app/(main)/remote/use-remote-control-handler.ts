@@ -1,11 +1,10 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import * as React from 'react'
-import { copyTextToClipboard } from '@/lib/clipboard'
 import { base64ToBytes, type MonitorInfo, type Phase } from './remote-shared'
 
 export type SetStateLike<T> = (value: T | ((prev: T) => T)) => void
@@ -94,6 +93,23 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
     setTermLines,
     setTransfer,
   } = ctx
+  // 被控端掉线/重连时旧 P2P 通道已经不可用：必须主动销毁并回到中继态，
+  // 否则 host_online 里的 startP2P 会因 linkRef 还是 p2p 直接返回，页面卡在
+  // 「等待被控端」而画面其实已经在中继上恢复。
+  const closeP2P = React.useCallback(() => {
+    const p2p = p2pRef.current
+    p2pRef.current = null
+    setLinkState('relay')
+    if (p2p) {
+      try {
+        p2p.video.close()
+        p2p.input.close()
+        p2p.pc.close()
+      } catch {
+        // 已经关了
+      }
+    }
+  }, [p2pRef, setLinkState])
   return React.useCallback(
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
@@ -132,6 +148,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       }
       if (kind === 'paired') {
         if (!msg.hostOnline) {
+          closeP2P()
           setMessage(tr('waitingHost'))
         } else {
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
@@ -146,7 +163,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         return
       }
       if (kind === 'host_online') {
-        // 被控端上线：立刻补发 start，让它开始推流；同时发起 P2P 打洞
+        // 被控端上线：旧直连已随上一轮连接失效，先清掉再立刻补发 start 并重新打洞
+        closeP2P()
         setMessage('')
         setPhase('waiting')
         sendStart(true)
@@ -172,7 +190,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       }
       if (kind === 'host_offline') {
         // 被控端重启/断网：通道还活着就等它自己回来（服务端会把我们转回等待队列，
-        // 新连接一上线自动挂回）；真掉线由下方每秒巡检兜底重连。
+        // 新连接一上线自动挂回）；旧 P2P 一并销毁，回来时重新协商。
+        closeP2P()
         setMessage(tr('hostOfflineWait'))
         setPhase('waiting')
         return
@@ -197,8 +216,8 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
       if (kind === 'clipboard') {
         const text = String(msg.text ?? '')
         if (text) {
-          void copyTextToClipboard(text).then((ok) => {
-            if (!ok) setMessage(tr('clipboardWriteBlocked'))
+          void navigator.clipboard?.writeText(text).catch(() => {
+            setMessage(tr('clipboardWriteBlocked'))
           })
         }
         return
@@ -298,6 +317,7 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
         setMessage(String(msg.message ?? tr('hostError')))
       }
     },
-    [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P, tr],
+    [closeP2P, onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P, tr],
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

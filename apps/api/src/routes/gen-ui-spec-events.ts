@@ -95,7 +95,7 @@ const specReconcileBodySchema = z.object({
     .regex(/^[A-Za-z0-9_.:-]+$/, 'specId 含非法字符'),
 })
 
-export interface SpecEvent {
+interface SpecEvent {
   version: number
   at: string
   action: 'publish' | 'rollback' | 'reconcile'
@@ -116,7 +116,7 @@ export interface SpecEvent {
   signature?: string | null
 }
 
-export interface SpecEventAnchor {
+interface SpecEventAnchor {
   version: number
   eventHash: string
   signature: string | null
@@ -411,7 +411,7 @@ function verifyEventChain(list: SpecEvent[]): ChainCheck {
 }
 
 /** GET /spec-events 与 UI 共用的完整性结论；纯函数，便于单测。 */
-export function computeSpecEventIntegrity(
+function computeSpecEventIntegrity(
   list: SpecEvent[],
   productionValue: string | null,
   anchorValue?: string | null,
@@ -646,7 +646,7 @@ function auditExportHash(pkg: Record<string, unknown>): string {
  * 页面字段与 `apps/web/app/(main)/admin/gen-ui/audit-ledger/page.tsx` 的契约一致；
  * 同时供巡检采集器复用，避免“页面能读、巡检看不到”的第二套口径。
  */
-export async function collectAuditLedgerOverview() {
+async function collectAuditLedgerOverview() {
   const [rows, ledgerItems] = await Promise.all([
     findConfigsByKeyPrefix(EVENTS_KEY_PREFIX),
     listAuditLedgerOverview(),

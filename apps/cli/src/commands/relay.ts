@@ -46,13 +46,13 @@ const DISPATCH_TIMEOUT_MS = 180_000;
  * 仓库根识别口径(唯一):同时具备根 package.json 与切号编排口。
  * 只判「像不像本仓」,不判版本、不判分支 —— 那属于别的门。
  */
-export function isRepoRoot(dir: string): boolean {
+function isRepoRoot(dir: string): boolean {
   return (
     fs.existsSync(path.join(dir, 'package.json')) && fs.existsSync(path.join(dir, SWITCH_ENTRY_REL))
   );
 }
 
-export interface RepoResolution {
+interface RepoResolution {
   root: string | null;
   /** 已尝试过的绝对路径(未去重前按优先级),未命中时用于诊断 */
   tried: string[];
@@ -66,7 +66,7 @@ export interface RepoResolution {
  *   4. 常见默认位置(cwd 所在盘根下的 IHUI-AI、~/IHUI-AI)—— 不写死盘符,换机/换盘都能命中
  * 命中第一个 isRepoRoot 即返回;全未命中返回 root:null(由调用方落未判定,不猜)。
  */
-export function resolveRepoRoot(explicit?: string): RepoResolution {
+function resolveRepoRoot(explicit?: string): RepoResolution {
   const tried: string[] = [];
   const push = (value?: string | null): void => {
     if (!value) return;
@@ -108,7 +108,7 @@ function runningAsSea(): boolean {
  *  - 非 SEA(源码/tsx)直接用 process.execPath;
  *  - SEA 下从 PATH 找 node(找不到 ⇒ null,由调用方落未判定)。
  */
-export function resolveNodeBin(): string | null {
+function resolveNodeBin(): string | null {
   const override = process.env.IHUI_NODE_BIN;
   if (override && fs.existsSync(override)) return override;
   if (!runningAsSea()) return process.execPath;

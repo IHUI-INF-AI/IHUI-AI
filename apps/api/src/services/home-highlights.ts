@@ -29,17 +29,17 @@ export const APP_UPDATE_WINDOW_MS = 30 * DAY_MS
 /** 能力上新自动上条的时效(近 14 天的 feat 提交) */
 export const FEATURE_WINDOW_MS = 14 * DAY_MS
 /** 自动条目打 NEW 标的时效 */
-export const HIGHLIGHT_NEW_WINDOW_MS = 7 * DAY_MS
+const HIGHLIGHT_NEW_WINDOW_MS = 7 * DAY_MS
 /** 能力上新最多上条数(太多会变成开发日志流水) */
-export const FEATURE_HIGHLIGHT_LIMIT = 3
+const FEATURE_HIGHLIGHT_LIMIT = 3
 /** git 日志读取缓存:60 秒(与首页播报条刷新周期一致) */
 const FEATURE_CACHE_TTL_MS = 60 * 1000
 /** 单条能力文案最大字数(超出截断,避免播报条被一条长句占满) */
 const FEATURE_TEXT_MAX_CHARS = 34
 
-export type HomeHighlightKind = 'app-update' | 'feature'
+type HomeHighlightKind = 'app-update' | 'feature'
 
-export interface HomeHighlightItem {
+interface HomeHighlightItem {
   id: string
   kind: HomeHighlightKind
   text: string
@@ -65,7 +65,7 @@ export interface GitCommitRow {
   subject: string
 }
 
-export interface HomeHighlightsInput {
+interface HomeHighlightsInput {
   versions: readonly AppVersionRow[]
   commits: readonly GitCommitRow[]
   now?: number

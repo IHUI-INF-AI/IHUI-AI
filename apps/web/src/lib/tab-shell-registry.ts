@@ -29,9 +29,9 @@
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
 /** tab 类型(中性:工作区工具/浏览/子会话/运行记录/产物)。 */
-export type SidePaneTabType = 'workspace-tools' | 'browser' | 'assistant' | 'run' | 'artifact'
+type SidePaneTabType = 'workspace-tools' | 'browser' | 'assistant' | 'run' | 'artifact'
 
-export interface SidePaneTabBase {
+interface SidePaneTabBase {
   id: string
   type: SidePaneTabType
   openedAt: number
@@ -41,11 +41,11 @@ export interface SidePaneTabBase {
   title?: string
 }
 
-export interface WorkspaceToolsTab extends SidePaneTabBase {
+interface WorkspaceToolsTab extends SidePaneTabBase {
   type: 'workspace-tools'
 }
 
-export interface BrowserTab extends SidePaneTabBase {
+interface BrowserTab extends SidePaneTabBase {
   type: 'browser'
   /** 浏览 tab 的可见性 scope = 所属会话。 */
   sessionId: string
@@ -57,7 +57,7 @@ export interface AssistantTab extends SidePaneTabBase {
   childSessionId: string
 }
 
-export interface RunTab extends SidePaneTabBase {
+interface RunTab extends SidePaneTabBase {
   type: 'run'
   parentSessionId: string
   runId: string
@@ -72,7 +72,7 @@ export interface ArtifactTab extends SidePaneTabBase {
   version?: number
 }
 
-export type SidePaneTab = WorkspaceToolsTab | BrowserTab | AssistantTab | RunTab | ArtifactTab
+type SidePaneTab = WorkspaceToolsTab | BrowserTab | AssistantTab | RunTab | ArtifactTab
 
 export interface SidePaneState {
   tabs: SidePaneTab[]
@@ -86,7 +86,7 @@ export function encodeSidePaneTabIdPart(part: string): string {
   return encodeURIComponent(part)
 }
 
-export function buildWorkspaceToolsTabId(workspaceKey: string): string {
+function buildWorkspaceToolsTabId(workspaceKey: string): string {
   return ['workspace-tools', encodeSidePaneTabIdPart(workspaceKey)].join(':')
 }
 
@@ -98,7 +98,7 @@ export function buildBrowserTabId(params: { workspaceKey: string; sessionId: str
   ].join(':')
 }
 
-export function buildAssistantTabId(params: {
+function buildAssistantTabId(params: {
   workspaceKey: string
   rootSessionId: string
   childSessionId: string
@@ -311,14 +311,14 @@ export function createArtifactTab(params: {
 /* ------------------------------ 可见性 scope 分层 ------------------------------ */
 
 /** 草稿态(null/undefined 会话)归一,供按会话隔离的可见性判定。 */
-export function sidePaneOwnerKey(sessionId: string | null | undefined): string {
+function sidePaneOwnerKey(sessionId: string | null | undefined): string {
   return sessionId ?? '__draft__'
 }
 
 /** 工作区全局型 tab:整个工作区共享,不随会话切换消失。 */
 const WORKSPACE_GLOBAL_SIDE_PANE_TAB_TYPES = new Set<SidePaneTabType>(['workspace-tools'])
 
-export interface SidePaneVisibilityScope {
+interface SidePaneVisibilityScope {
   workspaceKey: string | null
   /** 当前激活会话(草稿为 null)。 */
   activeSessionId: string | null
@@ -389,9 +389,9 @@ export function stampSidePaneTabsOwnership(
 
 /* -------------------- shell 注册表:visibility 只选择不创建(票 7) -------------------- */
 
-export type TabShellResidency = 'live-visible' | 'live-background' | 'suspended' | 'restoring'
+type TabShellResidency = 'live-visible' | 'live-background' | 'suspended' | 'restoring'
 
-export interface TabShellRecord {
+interface TabShellRecord {
   tabId: string
   type: SidePaneTabType
   workspaceKey: string
@@ -403,17 +403,17 @@ export interface TabShellRecord {
   residencyGeneration?: number
 }
 
-export interface TabShellRegistryState {
+interface TabShellRegistryState {
   shells: TabShellRecord[]
   activeTabId: string | null
 }
 
-export interface TabShellActiveScope {
+interface TabShellActiveScope {
   workspaceKey: string
   sessionId: string | null
 }
 
-export interface TabShellEvent {
+interface TabShellEvent {
   tabId: string
   type: SidePaneTabType
   workspaceKey: string

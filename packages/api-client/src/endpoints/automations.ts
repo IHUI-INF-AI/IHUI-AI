@@ -65,7 +65,7 @@ export interface UserAutomation {
   updatedAt: string
 }
 
-export interface CreateAutomationInput {
+interface CreateAutomationInput {
   name: string
   prompt: string
   scheduleType: AutomationScheduleType
@@ -76,7 +76,7 @@ export interface CreateAutomationInput {
   timezone?: string
 }
 
-export interface UpdateAutomationInput {
+interface UpdateAutomationInput {
   name?: string
   prompt?: string
   rrule?: string
@@ -85,12 +85,12 @@ export interface UpdateAutomationInput {
   status?: AutomationStatus
 }
 
-export interface ListAutomationsResult {
+interface ListAutomationsResult {
   items: UserAutomation[]
   total: number
 }
 
-export interface RunAutomationResult {
+interface RunAutomationResult {
   id: string
   summary: string
 }

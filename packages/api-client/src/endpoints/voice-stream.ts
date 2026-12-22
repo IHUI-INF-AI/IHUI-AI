@@ -22,7 +22,7 @@
  */
 
 /** 下行二进制音频块(每块是完整一段音频(piper WAV / edge-tts MP3),按 audio/* 解码) */
-export interface VoiceAudioChunk {
+interface VoiceAudioChunk {
   /** 段序号(与 segment_start 的 index 对齐) */
   index: number
   /** 音频字节(piper WAV 或 edge-tts MP3) */
@@ -46,7 +46,7 @@ export interface VoiceTurnMetrics {
 }
 
 /** 服务端下发的帧审计结果(只有被拒时才推送,通过是静默的) */
-export interface VoiceFrameVerdict {
+interface VoiceFrameVerdict {
   seq: number | null
   verdict: string
   reason: string
@@ -66,7 +66,7 @@ export type VoiceStreamEvent =
   | { type: 'error'; stage: string; message: string }
 
 /** 浏览器/RN 通用 WebSocket 的最小形状(只取本客户端用到的成员) */
-export interface VoiceSocketLike {
+interface VoiceSocketLike {
   readyState: number
   binaryType?: string
   send(data: string | ArrayBuffer | Uint8Array): void
@@ -77,7 +77,7 @@ export interface VoiceSocketLike {
   onerror: ((ev: unknown) => void) | null
 }
 
-export interface VoiceStreamOptions {
+interface VoiceStreamOptions {
   /** API 基址(如 https://api.aizhs.top 或 http://localhost:8802) */
   baseUrl: string
   /** 取当前 access token(每次建连调用一次,不抄快照) */
@@ -86,7 +86,7 @@ export interface VoiceStreamOptions {
   webSocketFactory?: (url: string) => VoiceSocketLike
 }
 
-export type VoiceStreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
+type VoiceStreamStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
 
 function buildVoiceWsUrl(baseUrl: string, token: string): string {
   const url = new URL(baseUrl)
@@ -241,4 +241,3 @@ export class VoiceStreamClient {
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

@@ -236,7 +236,7 @@ function stringList(v: unknown): string[] {
  * 按「路由模式」分派归属校验（非管理员才走到这里）。
  * 新增财务路由必须在下方有对应分支并在单测里登记，否则一律 403 FIN_SCOPE_UNCOVERED（默认拒绝）。
  */
-export async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> {
+async function enforceFinRouteOwnership(request: FastifyRequest): Promise<void> {
   const ownerId = finOwnerId(request)
   if (!ownerId) return
 

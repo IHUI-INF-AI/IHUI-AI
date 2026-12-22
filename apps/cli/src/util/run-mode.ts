@@ -22,12 +22,12 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 
 /** 入口形态:`compiled`(.js/.mjs/.cjs)/ `source`(.ts/.mts/.cts)/ `unjudged`(其他)。 */
-export type EntryMode = 'compiled' | 'source' | 'unjudged'
+type EntryMode = 'compiled' | 'source' | 'unjudged'
 
 /** 源码态用的加载器来源(compiled 恒 `none`,不需要加载器)。 */
-export type RunnerLoader = 'none' | 'tsx' | 'strip-types'
+type RunnerLoader = 'none' | 'tsx' | 'strip-types'
 
-export interface SelfRunnerInput {
+interface SelfRunnerInput {
   /** 解释器可执行文件(生产传 `process.execPath`)。 */
   execPath: string
   /** 要自举的入口文件绝对路径(生产传 `fileURLToPath(import.meta.url)`)。 */
@@ -40,7 +40,7 @@ export interface SelfRunnerInput {
   stripTypesSupported: boolean
 }
 
-export type SelfRunnerPlan =
+type SelfRunnerPlan =
   | { ok: true; command: string; args: string[]; mode: EntryMode; loader: RunnerLoader }
   | { ok: false; reason: string }
 

@@ -11,9 +11,9 @@
 import { CANVAS_MAX_ZOOM, CANVAS_MIN_ZOOM } from './constants'
 import type { CanvasDocument, CanvasEdge, CanvasNode, CanvasViewport } from './types'
 
-export type CanvasAiNodeChangeKind = 'added' | 'updated' | 'completed' | 'failed'
+type CanvasAiNodeChangeKind = 'added' | 'updated' | 'completed' | 'failed'
 
-export interface CanvasAiDocumentChanges {
+interface CanvasAiDocumentChanges {
   /** 新增或内容发生变化的节点 id(供画布做短时高亮) */
   changedNodeIds: string[]
   /** 新增的连线 id(供画布做短时高亮) */
@@ -33,7 +33,7 @@ export interface CanvasAiActivityDetail {
   outcome?: 'done' | 'error'
 }
 
-export interface CanvasAiGeneratingSummary {
+interface CanvasAiGeneratingSummary {
   count: number
   label: string
   startedAt: number | null
@@ -340,12 +340,12 @@ export function summarizeCanvasGeneratingNodes(
 
 export type CanvasAiCursorState = 'waiting' | 'acting' | 'generating' | 'done' | 'error'
 
-export interface CanvasAiCursorActivitySnapshot {
+interface CanvasAiCursorActivitySnapshot {
   targetNodeIds: readonly string[]
   nodeBadges: Readonly<Record<string, string>>
 }
 
-export interface CanvasAiCursorInput {
+interface CanvasAiCursorInput {
   nodes: readonly CanvasNode[]
   activity: CanvasAiCursorActivitySnapshot | null
   activitySettled: boolean
@@ -354,7 +354,7 @@ export interface CanvasAiCursorInput {
   chatStreaming: boolean
 }
 
-export interface CanvasAiCursorResolution {
+interface CanvasAiCursorResolution {
   node: CanvasNode
   state: CanvasAiCursorState
 }

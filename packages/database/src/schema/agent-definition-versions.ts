@@ -60,7 +60,7 @@ export const agentDefinitionVersions = pgTable(
   }),
 )
 
-export type AgentDefinitionChangeKind =
+type AgentDefinitionChangeKind =
   'create' | 'update' | 'clone' | 'rollback' | 'delete' | 'restore' | 'purge'
 
 export type AgentDefinitionVersion = typeof agentDefinitionVersions.$inferSelect

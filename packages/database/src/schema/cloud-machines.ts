@@ -19,10 +19,10 @@ import { users } from './users.js'
  * - `hibernating` 空闲超阈值被挂起（内存释放、卷保留，唤醒需重新拉起容器）
  * - `error`       拉起/健康检查失败（不静默重试，要人看）
  */
-export const CLOUD_MACHINE_STATES = ['idle', 'running', 'hibernating', 'error'] as const
+const CLOUD_MACHINE_STATES = ['idle', 'running', 'hibernating', 'error'] as const
 export type CloudMachineState = (typeof CLOUD_MACHINE_STATES)[number]
 
-export const cloudMachines = pgTable(
+const cloudMachines = pgTable(
   'cloud_machines',
   {
     id: uuid('id').defaultRandom().primaryKey(),

@@ -5,7 +5,7 @@
 //
 // 提现屏纯段逻辑(无 react-native 依赖,供共享屏与单测共用)。
 
-export interface WithdrawSegmentInput {
+interface WithdrawSegmentInput {
   methods?: { id: string }[]
   accountInfo?: string
   onAccountInfoChange?: (text: string) => void
@@ -14,7 +14,7 @@ export interface WithdrawSegmentInput {
   onRecords?: () => void
 }
 
-export interface WithdrawSegments {
+interface WithdrawSegments {
   showMethods: boolean
   showAccount: boolean
   showFillAll: boolean

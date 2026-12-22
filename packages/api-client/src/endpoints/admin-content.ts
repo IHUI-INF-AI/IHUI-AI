@@ -78,7 +78,7 @@ export async function delCarousel(id: string): Promise<ApiResult<DeleteResult>> 
 
 // ===================== comments(评论管理) =====================
 
-export interface AdminCommentListQuery extends PageQuery {
+interface AdminCommentListQuery extends PageQuery {
   topicType?: string
   keyword?: string
   status?: 'normal' | 'deleted' | 'all'
@@ -106,7 +106,7 @@ export async function delAdminComment(
 
 // ===================== comment-logs(评论日志) =====================
 
-export interface CommentLogQuery extends PageQuery {
+interface CommentLogQuery extends PageQuery {
   userUuid?: string
   commentId?: number
   createdAt?: string
@@ -124,7 +124,7 @@ export async function delCommentLog(id: string): Promise<ApiResult<DeleteResult>
 
 // ===================== video-logs(视频日志) =====================
 
-export interface VideoLogQuery extends PageQuery {
+interface VideoLogQuery extends PageQuery {
   userUuid?: string
   videoId?: number
   createdAt?: string
@@ -773,7 +773,7 @@ export async function delZhsUser(id: string): Promise<ApiResult<DeleteResult>> {
 // ===================== maintenance-notice(维护公告邮件,O29) =====================
 
 /** 维护公告邮件请求(收件人由服务端圈定,请求侧不传邮箱列表) */
-export interface MaintenanceNoticeEmailInput {
+interface MaintenanceNoticeEmailInput {
   /** 维护窗口,如 "2026-09-25 02:00–04:00" */
   window: string
   /** 影响范围,如 "API 与控制台" */

@@ -49,7 +49,7 @@ export interface CreateShareInput {
 }
 
 /** 创建结果:分享记录 + share_token(仅此一次完整返回)。 */
-export interface CreatedShare {
+interface CreatedShare {
   share: ApiKeyShare
   /** share_token(用户用这个当 API key 调用,仅创建时返回完整值) */
   shareToken: string

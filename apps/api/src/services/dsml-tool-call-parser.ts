@@ -33,7 +33,7 @@ export interface ParsedToolCall {
   arguments: string
 }
 
-export interface DsmlParseResult {
+interface DsmlParseResult {
   calls: ParsedToolCall[]
   /** 哪些参数在 string="false" 下没能 JSON.parse(已回落为原文字符串) */
   degraded: string[]

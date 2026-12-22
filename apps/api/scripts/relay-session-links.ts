@@ -65,14 +65,14 @@ export function defaultLinksPaths(home = homedir()): SessionLinksPaths {
   }
 }
 
-export interface LedgerAccount {
+interface LedgerAccount {
   accountId: string
   label: string
   /** 切换时刻(ISO):此后新会话归此账号 */
   since: string
 }
 
-export interface LinkEntry {
+interface LinkEntry {
   /** null = 显式未归属(存量/不可判,绝不猜) */
   accountId: string | null
   linkedAt: string
@@ -221,7 +221,7 @@ export function scanConversationIds(
   return { conversations: [...set].sort(), times }
 }
 
-export interface LinksPlan {
+interface LinksPlan {
   action: 'rebuild' | 'assign' | 'unassign'
   /** next = 写盘后的完整台账 */
   next: SessionLinksLedger
@@ -290,7 +290,7 @@ export interface SnapshotAccountEntry {
   label: string
 }
 
-export interface TimelineSegment {
+interface TimelineSegment {
   /** null = 该段账号不可判 */
   accountId: string | null
   label: string
@@ -362,7 +362,7 @@ export function scanSnapshotAccounts(backupsDir: string): {
   return { entries, warnings }
 }
 
-export interface TimelineOptions {
+interface TimelineOptions {
   /**
    * true = 最早快照之前的存量归最早快照的账号。默认 false:该时段无下界证据,
    * 按方案 A「存量显式未归属不猜」标 null(放宽必须显式给旗)。
@@ -560,7 +560,7 @@ export function readConversationIdList(file: string): string[] {
   return parseConversationIdList(text)
 }
 
-export interface BatchAssignPlan extends LinksPlan {
+interface BatchAssignPlan extends LinksPlan {
   action: 'assign'
   /** 逐条跳过原因(点名到 id;不阻断其余) */
   skipped: string[]

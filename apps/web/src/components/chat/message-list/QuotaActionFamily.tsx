@@ -23,7 +23,7 @@ import { useNavigateWithProgress } from '@/stores/navigation'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import type { TFunction } from './retry-countdown'
 
-export interface QuotaActionFamilyProps {
+interface QuotaActionFamilyProps {
   t: TFunction
   /** D39 免费额度心智边界:免费档可用时不渲染付费诱导(补积分/升级套餐) */
   freeTierAvailable?: boolean

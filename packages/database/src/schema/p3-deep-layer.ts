@@ -101,7 +101,7 @@ export const knowledgePoints = pgTable(
  * - node_id:  产生该 checkpoint 的节点 ID
  * - state:    LangGraph 状态快照(ChannelState JSON)
  */
-export const langgraphCheckpoints = pgTable(
+const langgraphCheckpoints = pgTable(
   'langgraph_checkpoints',
   {
     threadId: varchar('thread_id', { length: 100 }).notNull(),
@@ -126,7 +126,7 @@ export const langgraphCheckpoints = pgTable(
  * 复合外键 (thread_id, checkpoint_id) -> langgraph_checkpoints(thread_id, checkpoint_id)。
  * - value: 写入值(序列化后的 LangGraph ChannelValue)
  */
-export const langgraphWrites = pgTable(
+const langgraphWrites = pgTable(
   'langgraph_writes',
   {
     threadId: varchar('thread_id', { length: 100 }).notNull(),
@@ -158,7 +158,7 @@ export const langgraphWrites = pgTable(
  * - user_id:   uuid(主体形态)。系统身份(system-worker)与开发占位(dev-anonymous)
  *   不是 uuid ⇒ 由应用层拒绝登记,DB 列类型是第二道防线。
  */
-export const langgraphThreadOwners = pgTable('langgraph_thread_owners', {
+const langgraphThreadOwners = pgTable('langgraph_thread_owners', {
   threadId: varchar('thread_id', { length: 100 }).primaryKey(),
   userId: uuid('user_id').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -177,7 +177,7 @@ export const langgraphThreadOwners = pgTable('langgraph_thread_owners', {
  * - payload:       完整 AgentLoopCheckpoint dict(messages/tool_state/metadata 全量)
  * - expires_at:    TTL 过期时间(cleanup_expired 直接 DELETE)
  */
-export const agentCheckpoints = pgTable(
+const agentCheckpoints = pgTable(
   'agent_checkpoints',
   {
     checkpointId: varchar('checkpoint_id', { length: 64 }).primaryKey(),

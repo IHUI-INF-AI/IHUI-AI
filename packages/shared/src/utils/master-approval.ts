@@ -1,4 +1,4 @@
-export interface RawMasterApproval {
+interface RawMasterApproval {
   id: string
   action?: string
   status: string
@@ -11,7 +11,7 @@ export interface RawMasterApproval {
   }
 }
 
-export interface MasterApprovalSummaryLike {
+interface MasterApprovalSummaryLike {
   id: string
   action?: string
   status: string

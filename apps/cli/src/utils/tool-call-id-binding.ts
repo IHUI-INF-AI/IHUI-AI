@@ -19,14 +19,14 @@
  * 消息自带 `tool_call_id` 的优先用自带值(原生闭环优先),只对缺失的补。
  */
 
-export interface ToolCallBindingMessage {
+interface ToolCallBindingMessage {
   role: string;
   content: string;
   tool_calls?: ReadonlyArray<{ id: string }>;
   tool_call_id?: string;
 }
 
-export interface ToolCallBindingResult<T> {
+interface ToolCallBindingResult<T> {
   message: T & { tool_call_id?: string };
   /** 补出的 id 是否真有对应调用;false 表示这条 tool 消息对不上任何 assistant 调用 */
   bound: boolean;

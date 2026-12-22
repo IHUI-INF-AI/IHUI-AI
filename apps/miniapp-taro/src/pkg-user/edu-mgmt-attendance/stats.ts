@@ -79,7 +79,7 @@ export interface AttendanceStatsPayload {
 }
 
 /** 一段读数:条宽用 share(精确百分比),文字用 pct(整数)。 */
-export interface TrendSegment {
+interface TrendSegment {
   key: TrendSegmentKey
   count: number
   /** 色档(单源 contract.statusToneOf;本端 tone 表就是四档,不为 web 的橙/蓝另开格) */

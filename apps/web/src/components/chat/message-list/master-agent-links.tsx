@@ -23,13 +23,13 @@ import { asRecord } from '@ihui/shared/utils/record-guard'
 import { asTrimmedString as textOf } from '@ihui/shared/utils/trim-string'
 
 /** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
-export interface AgentLinkToolCall {
+interface AgentLinkToolCall {
   toolName?: string
   status?: string
   result?: unknown
 }
 
-export interface MasterAgentLink {
+interface MasterAgentLink {
   id: string
   displayName: string
 }

@@ -47,7 +47,7 @@ import type { PersistTransport } from '../stores/transport'
  *   验证失败时 completed 为 false 且源 key 保留)。
  * - skipped:本次未走完"写回+清理"迁移流程 —— 命中跳过集 / 无需迁移 / 中途失败。
  */
-export interface StorageMigrationResult {
+interface StorageMigrationResult {
   completed: boolean
   changed: boolean
   skipped: boolean

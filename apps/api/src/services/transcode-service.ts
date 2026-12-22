@@ -26,12 +26,12 @@ import { recordHlsTranscodeSample } from '../plugins/business-metrics.js'
 // 类型定义
 // =============================================================================
 
-export type TranscodeStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled'
+type TranscodeStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'cancelled'
 
 export type TranscodePreset =
   'video/mp4' | 'video/hls' | 'video/webm' | 'audio/mp3' | 'audio/aac' | 'thumbnail'
 
-export interface TranscodeJob {
+interface TranscodeJob {
   id: string
   inputPath: string
   outputDir: string
@@ -57,7 +57,7 @@ export interface TranscodeJob {
   terminationKindLocked?: boolean
 }
 
-export interface TranscodeInput {
+interface TranscodeInput {
   inputPath: string
   preset: TranscodePreset
   /** 自定义输出文件名（不含扩展名），默认用 jobId */

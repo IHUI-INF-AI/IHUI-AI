@@ -25,14 +25,14 @@ import { X as CloseIcon } from 'lucide-react-native'
 /** 配图上限(与改动前的端内常量 IMAGE_MAX 同值)。 */
 export const ASK_IMAGE_MAX = 3
 
-export type PickAskImagesStatus = 'added' | 'limited' | 'cancelled' | 'failed' | 'capability-off'
+type PickAskImagesStatus = 'added' | 'limited' | 'cancelled' | 'failed' | 'capability-off'
 
-export interface PickAskImagesResult {
+interface PickAskImagesResult {
   status: PickAskImagesStatus
   uris: string[]
 }
 
-export interface PickAskImagesOptions {
+interface PickAskImagesOptions {
   media: MediaPort | null | undefined
   images: readonly string[]
   maxCount?: number
@@ -75,7 +75,7 @@ export async function pickAskImages({
   return { status: 'added', uris }
 }
 
-export interface AskImageFieldProps {
+interface AskImageFieldProps {
   images: readonly string[]
   /** 上限文案由宿主给出:两端都读 `aigcPublish.errorMaxFiles`(带 {max} 参数),口吻一致。 */
   maxToast: string

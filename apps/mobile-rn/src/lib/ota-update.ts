@@ -28,7 +28,7 @@ import RNRestart from 'react-native-restart'
 import { useSyncExternalStore } from 'react'
 import { log } from '@ihui/ui-native'
 
-export type OtaUpdateState =
+type OtaUpdateState =
   | 'idle'
   | 'checking'
   | 'downloading'
@@ -84,7 +84,7 @@ Updates.addUpdatesStateChangeListener((event) => {
 })
 
 /** 当前环境是否真的能走 OTA:dev-client 与 web 没有 OTA 通道。 */
-export function isOtaSupported(): boolean {
+function isOtaSupported(): boolean {
   if (__DEV__) return false
   if (Platform.OS === 'web') return false
   return Updates.isEnabled !== false

@@ -84,7 +84,7 @@ export const USER_BROADCAST_EVENT_NAMES = [
 export type UserBroadcastEventName = (typeof USER_BROADCAST_EVENT_NAMES)[number]
 
 /** 名字判别:不在封闭集里 ⇒ false,由消费端计成「未判定」并点名,不得静默丢弃 */
-export function isUserBroadcastEventName(v: unknown): v is UserBroadcastEventName {
+function isUserBroadcastEventName(v: unknown): v is UserBroadcastEventName {
   return typeof v === 'string' && (USER_BROADCAST_EVENT_NAMES as readonly string[]).includes(v)
 }
 
@@ -102,7 +102,7 @@ export const CONVERSATION_META_FIELDS = ['title', 'model', 'archive'] as const
 export type ConversationMetaField = (typeof CONVERSATION_META_FIELDS)[number]
 
 /** `fields` 里出现不认识的成员 ⇒ 整帧判「未判定」,不做部分应用(半更新本身就是新分叉) */
-export function isConversationMetaField(v: unknown): v is ConversationMetaField {
+function isConversationMetaField(v: unknown): v is ConversationMetaField {
   return typeof v === 'string' && (CONVERSATION_META_FIELDS as readonly string[]).includes(v)
 }
 
@@ -113,7 +113,7 @@ export function isConversationMetaField(v: unknown): v is ConversationMetaField 
  * "这一帧是本端那次写的回声"与"别的设备改的",前者静默对账、后者给一次性提示条。
  * 缺它就没有这条判据 ⇒ parse 层直接拒收整帧(而不是当成"不知道谁改的"照用)。
  */
-export interface ConversationUpdatedData {
+interface ConversationUpdatedData {
   conversationId: string
   /** 本次写库真正变化的字段(服务端按落库结果给,不得照抄请求体键名) */
   fields: ConversationMetaField[]
@@ -169,7 +169,7 @@ export interface ConversationCreatedData {
   archivedAt: string | null
 }
 
-export interface ConversationCreatedEvent {
+interface ConversationCreatedEvent {
   event: 'conversation:created'
   data: ConversationCreatedData
 }
@@ -258,7 +258,7 @@ export function isCheckpointAvailabilityState(v: unknown): v is CheckpointAvaila
  * **没有 userId 成员**:主体只能从承载层进来(AGENTS §5),收信人由 token 钉死的
  * userId 决定;载荷里出现身份键 ⇒ 整帧判「未判定」。
  */
-export interface CheckpointAvailabilityData {
+interface CheckpointAvailabilityData {
   /** 哪个工作区的可用性(工作区 = 检查点的归属对象;跨端必须能对上是同一片盘) */
   workspacePath: string
   state: CheckpointAvailabilityState
@@ -288,7 +288,7 @@ export interface CheckpointAvailabilityEvent {
  */
 export const COLLAB_INVITATION_STATES = ['pending', 'accepted', 'revoked'] as const
 
-export type CollabInvitationState = (typeof COLLAB_INVITATION_STATES)[number]
+type CollabInvitationState = (typeof COLLAB_INVITATION_STATES)[number]
 
 export function isCollabInvitationState(v: unknown): v is CollabInvitationState {
   return typeof v === 'string' && (COLLAB_INVITATION_STATES as readonly string[]).includes(v)
@@ -302,7 +302,7 @@ export function isCollabInvitationState(v: unknown): v is CollabInvitationState 
  * 出现 `userId`/`user_id` 键 ⇒ 整帧判「未判定」(§5 认证不等于授权)。
  * 不带会话标题等正文性内容:端上按 conversationId 走既有拉取面,帧只做失效信号。
  */
-export interface CollabInvitationData {
+interface CollabInvitationData {
   conversationId: string
   invitationId: string
   /** 邀请动作主体 = 属主 userId(服务端盖章,不是载荷自报的收信人) */
@@ -312,7 +312,7 @@ export interface CollabInvitationData {
   at: string
 }
 
-export interface CollabInvitationEvent {
+interface CollabInvitationEvent {
   event: 'collab:invitation'
   data: CollabInvitationData
 }
@@ -322,7 +322,7 @@ export interface CollabInvitationEvent {
  * 评论是追加型集合,推正文会造出"帧到了、库里还有别的没看到"的半态;
  * 帧只说"这条消息的评论变了",消费端按 (conversationId, messageId) 重取库确认集。
  */
-export interface CollabCommentData {
+interface CollabCommentData {
   conversationId: string
   messageId: string
   commentId: string
@@ -331,7 +331,7 @@ export interface CollabCommentData {
   at: string
 }
 
-export interface CollabCommentEvent {
+interface CollabCommentEvent {
   event: 'collab:comment'
   data: CollabCommentData
 }
@@ -385,7 +385,7 @@ export function isCollabLockState(v: unknown): v is CollabLockState {
  * (排除行为主体本人),仍由 broadcastToUser 的 userId 钉死,载荷不得出现
  * `userId`/`user_id` 键(§5)。
  */
-export interface CollabLockData {
+interface CollabLockData {
   conversationId: string
   /** 当前持麦人;released 时为 null(锁空出) */
   holderUserId: string | null
@@ -394,7 +394,7 @@ export interface CollabLockData {
   at: string
 }
 
-export interface CollabLockEvent {
+interface CollabLockEvent {
   event: 'collab:lock'
   data: CollabLockData
 }
@@ -429,9 +429,9 @@ function isCollabLockData(v: unknown): v is CollabLockData {
  * `channel` 在本载体上恒为 `'ws'`(它只是投递元数据,不参与幂等判定,见契约 §3),
  * 守卫据此拒收"通道标错"的帧 —— 那说明生产面有两个发射口。
  */
-export type MessageCreatedData = ChatMessageCreatedEvent
-export type MessagePatchedData = ChatMessagePatchedEvent
-export type MessageTerminalData = ChatMessageTerminalEvent
+type MessageCreatedData = ChatMessageCreatedEvent
+type MessagePatchedData = ChatMessagePatchedEvent
+type MessageTerminalData = ChatMessageTerminalEvent
 
 export interface MessageCreatedEvent {
   event: 'message:created'
@@ -657,7 +657,7 @@ export const NOTIFICATION_STATE_OPS = [
   'delete',
   'delete-all',
 ] as const
-export type NotificationStateOp = (typeof NOTIFICATION_STATE_OPS)[number]
+type NotificationStateOp = (typeof NOTIFICATION_STATE_OPS)[number]
 
 export function isNotificationStateOp(v: unknown): v is NotificationStateOp {
   return typeof v === 'string' && (NOTIFICATION_STATE_OPS as readonly string[]).includes(v)
@@ -671,7 +671,7 @@ export function isNotificationStateOp(v: unknown): v is NotificationStateOp {
  * 洗掉本地尚未收到的新通知。
  * `changedBy` 必填:区分本端回声与别的设备改的,前者静默对账、后者可一次性提示。
  */
-export interface NotificationStateData {
+interface NotificationStateData {
   op: NotificationStateOp
   ids: string[]
   changedBy: string
@@ -735,7 +735,7 @@ export type UserBroadcastEvent =
   | DeviceTaskEvent
 
 /** 传输线上的裸帧形态:`/ws/broadcast` 推送的就是这个对象 */
-export interface UserBroadcastFrame {
+interface UserBroadcastFrame {
   event: string
   data: unknown
 }
@@ -1192,7 +1192,7 @@ export function collabLockEvent(input: {
  * 与 `packages/database/src/schema/devices.ts` 的 varchar 词表逐字一致(不引 pg enum,
  * 理由同 notifications.type);`claimed` 保留给"已认领但尚未 attach"的短暂窗口。
  */
-export const DEVICE_TASK_STATUSES = [
+const DEVICE_TASK_STATUSES = [
   'queued',
   'claimed',
   'running',
@@ -1201,7 +1201,7 @@ export const DEVICE_TASK_STATUSES = [
   'expired',
 ] as const
 
-export type DeviceTaskStatus = (typeof DEVICE_TASK_STATUSES)[number]
+type DeviceTaskStatus = (typeof DEVICE_TASK_STATUSES)[number]
 
 export function isDeviceTaskStatus(v: unknown): v is DeviceTaskStatus {
   return typeof v === 'string' && (DEVICE_TASK_STATUSES as readonly string[]).includes(v)
@@ -1212,7 +1212,7 @@ export function isDeviceTaskStatus(v: unknown): v is DeviceTaskStatus {
  * stage 回答"活着的这一秒在干什么"。手机端靠它把"运行中"翻译成一句人话,
  * 开放集会让新阶段静默渲染成空白。
  */
-export const DEVICE_TASK_STAGES = [
+const DEVICE_TASK_STAGES = [
   'claimed',
   'thinking',
   'tool',
@@ -1226,7 +1226,7 @@ export const DEVICE_TASK_STAGES = [
   'cancelled',
 ] as const
 
-export type DeviceTaskStage = (typeof DEVICE_TASK_STAGES)[number]
+type DeviceTaskStage = (typeof DEVICE_TASK_STAGES)[number]
 
 export function isDeviceTaskStage(v: unknown): v is DeviceTaskStage {
   return typeof v === 'string' && (DEVICE_TASK_STAGES as readonly string[]).includes(v)
@@ -1237,7 +1237,7 @@ export function isDeviceTaskStage(v: unknown): v is DeviceTaskStage {
  * 刻意没有"稍后/再想想":任务正卡在这里等一个决定,第三档没人能执行,
  * 只会让执行端与用户在"到底批没批"上来回猜。拖着不批由执行端超时收口(failed)。
  */
-export const DEVICE_APPROVAL_DECISIONS = ['approved', 'rejected'] as const
+const DEVICE_APPROVAL_DECISIONS = ['approved', 'rejected'] as const
 
 export type DeviceApprovalDecision = (typeof DEVICE_APPROVAL_DECISIONS)[number]
 
@@ -1253,20 +1253,20 @@ export function isDeviceApprovalDecision(v: unknown): v is DeviceApprovalDecisio
  * 消费端若靠"有没有 diff 字段"猜,老执行端一升级就会把 plan 卡渲染成 diff 卡。
  * 缺省(老执行端不传)= plan,与改前逐字节同形。
  */
-export const DEVICE_APPROVAL_KINDS = ['plan', 'diff'] as const
+const DEVICE_APPROVAL_KINDS = ['plan', 'diff'] as const
 
 export type DeviceApprovalKind = (typeof DEVICE_APPROVAL_KINDS)[number]
 
-export function isDeviceApprovalKind(v: unknown): v is DeviceApprovalKind {
+function isDeviceApprovalKind(v: unknown): v is DeviceApprovalKind {
   return typeof v === 'string' && (DEVICE_APPROVAL_KINDS as readonly string[]).includes(v)
 }
 
 /** 单文件 diff 状态封闭集。rename 走 --no-renames 拆成 delete+add,这里不设 renamed。 */
-export const DEVICE_DIFF_FILE_STATUSES = ['modified', 'added', 'deleted'] as const
+const DEVICE_DIFF_FILE_STATUSES = ['modified', 'added', 'deleted'] as const
 
 export type DeviceDiffFileStatus = (typeof DEVICE_DIFF_FILE_STATUSES)[number]
 
-export function isDeviceDiffFileStatus(v: unknown): v is DeviceDiffFileStatus {
+function isDeviceDiffFileStatus(v: unknown): v is DeviceDiffFileStatus {
   return typeof v === 'string' && (DEVICE_DIFF_FILE_STATUSES as readonly string[]).includes(v)
 }
 
@@ -1297,7 +1297,7 @@ export interface DeviceTaskFileDiff {
   revertable: boolean
 }
 
-export function isDeviceTaskFileDiff(v: unknown): v is DeviceTaskFileDiff {
+function isDeviceTaskFileDiff(v: unknown): v is DeviceTaskFileDiff {
   if (typeof v !== 'object' || v === null) return false
   const f = v as Record<string, unknown>
   if (typeof f.path !== 'string' || f.path.length === 0 || f.path.length > 400) return false
@@ -1434,7 +1434,7 @@ export interface DeviceTaskExecutionPayload {
   contextMessageId?: string
 }
 
-export interface DeviceTaskBroadcastData {
+interface DeviceTaskBroadcastData {
   taskId: string
   deviceId: string
   conversationId: string
@@ -1469,7 +1469,7 @@ function isDeviceTaskProgress(v: unknown): v is DeviceTaskProgress {
   return true
 }
 
-export function isDeviceTaskData(v: unknown): v is DeviceTaskBroadcastData {
+function isDeviceTaskData(v: unknown): v is DeviceTaskBroadcastData {
   if (typeof v !== 'object' || v === null) return false
   const d = v as Record<string, unknown>
   if (typeof d.taskId !== 'string' || d.taskId.length === 0) return false

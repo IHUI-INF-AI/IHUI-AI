@@ -79,7 +79,7 @@ const userTransport = createChromeStorageTransport()
  * - hydrateAuth:从 tokenStore 同步 token 镜像 + 触发 rehydrate(初始化时调用)
  * - logoutAuth:登出辅助(调 extAuthStore 的 logout + 任何扩展清理)
  */
-export const extAuthStore = createAuthStore<AuthUser>({
+const extAuthStore = createAuthStore<AuthUser>({
   tokenStore,
   userTransport,
   userPersistKey: 'ihui-auth-user',

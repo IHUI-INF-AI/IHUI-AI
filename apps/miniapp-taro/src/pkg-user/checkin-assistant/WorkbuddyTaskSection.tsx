@@ -38,7 +38,7 @@ import LineIcon from '@/components/LineIcon'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 最小账号形态(只取本区块要用的字段,不耦合页面完整类型)。 */
-export interface TaskSectionAccount {
+interface TaskSectionAccount {
   id: number
   name: string
   platform?: string | null
@@ -161,7 +161,7 @@ const TONE_CLASS: Record<SweepTone, string> = {
 /** 六族机器码(与后端 SWEEP_ORDER 同族;此处只作说明行,不参与执行顺序)。 */
 const FAMILY_CODES = ['activity', 'growth', 'travel', 'blackcat', 'redeem', 'lottery'] as const
 
-export interface WorkbuddyTaskSectionProps {
+interface WorkbuddyTaskSectionProps {
   accounts: TaskSectionAccount[]
   t: Tx
 }

@@ -72,7 +72,7 @@ export interface ImportEdgeInput {
 }
 
 /** 边草稿(派生结果,未落库):一条 import 边的五元组。 */
-export interface EdgeDraft {
+interface EdgeDraft {
   filePath: string
   fromName: string
   toName: string
@@ -112,7 +112,7 @@ export function deriveEdgesFromImports(imports: readonly ImportEdgeInput[]): Edg
 }
 
 /** 实体草稿(派生结果,未落库):P0-8 第三批,把切片自带的符号身份聚合成实体行。 */
-export interface EntityDraft {
+interface EntityDraft {
   filePath: string
   lineStart: number
   lineEnd: number
@@ -163,14 +163,14 @@ export function deriveEntitiesFromChunks(chunks: readonly ChunkInput[]): EntityD
 }
 
 /** 一次索引状态的快照(`lastIndexedAtMs` 已转毫秒,避免调用方各自解析时间)。 */
-export interface IndexStateSnapshot {
+interface IndexStateSnapshot {
   configFingerprint: string
   lastIndexedAtMs: number
   chunkCount: number
 }
 
 /** 是否重建的结论:四态封闭,不允许"空字符串当没事"这一档。 */
-export type RebuildDecision =
+type RebuildDecision =
   'rebuild-no-state' | 'rebuild-config-changed' | 'rebuild-stale' | 'reuse-fresh'
 
 /**
@@ -204,7 +204,7 @@ export interface RebuildCandidateRow {
 }
 
 /** 该重建的清单项:`reuse-fresh` 永远不进来。 */
-export interface RebuildCandidate {
+interface RebuildCandidate {
   repoId: string
   decision: Exclude<RebuildDecision, 'reuse-fresh'>
   /** 该仓库上次索引时刻(毫秒);无状态行为 null —— 排序与展示共用这一份,不各算一遍。 */
@@ -312,7 +312,7 @@ export interface SearchResult {
   embeddingProvider: string | null
 }
 
-export interface IndexStats {
+interface IndexStats {
   totalChunks: number
   totalFiles: number
   vectorizedChunks: number
@@ -333,11 +333,11 @@ export interface IndexStats {
 }
 
 /** 索引完整性审计的结论四态(2026-11-23 P0-8):空库不得冒充完整。 */
-export type IndexIntegrityStatus = 'ok' | 'degraded' | 'empty' | 'unjudged'
+type IndexIntegrityStatus = 'ok' | 'degraded' | 'empty' | 'unjudged'
 
-export type IndexIntegrityReason = 'complete' | 'missing_vectors' | 'no_chunks' | 'owner_required'
+type IndexIntegrityReason = 'complete' | 'missing_vectors' | 'no_chunks' | 'owner_required'
 
-export interface IndexIntegrityAudit {
+interface IndexIntegrityAudit {
   status: IndexIntegrityStatus
   reason: IndexIntegrityReason
   repoId: string | null

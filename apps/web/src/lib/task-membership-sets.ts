@@ -24,7 +24,7 @@ import { buildWorkspaceKey as buildMembershipWorkspaceKey } from './workspace-ke
 
 export { buildMembershipWorkspaceKey }
 
-export type MembershipSessionStatus = 'draft' | 'running' | 'completed' | 'error'
+type MembershipSessionStatus = 'draft' | 'running' | 'completed' | 'error'
 
 export interface MembershipSessionRow {
   sessionId: string
@@ -50,7 +50,7 @@ export interface MembershipService {
   listDeletedSessionIds?(scope: MembershipScope): Promise<string[]>
 }
 
-export interface MembershipSets {
+interface MembershipSets {
   /** 三个持久分区(active/pinned/archived)的完整会话行并集(左表)。 */
   sessionIndexItems: MembershipSessionRow[]
   pinnedIds: Set<string>
@@ -65,7 +65,7 @@ export interface MembershipSets {
   titleOverrideBySessionId: Map<string, string>
 }
 
-export interface MembershipEndpoint {
+interface MembershipEndpoint {
   service: MembershipService
   scopes: MembershipScope[]
 }
@@ -137,7 +137,7 @@ function mergeRows(lists: MembershipSessionRow[][]): MembershipSessionRow[] {
 }
 
 /** 拉取单个 service 下的权威会话行、pinned/archived 归属与平行元数据。 */
-export async function fetchMembershipSets(params: {
+async function fetchMembershipSets(params: {
   service: MembershipService
   scopes: MembershipScope[]
 }): Promise<MembershipSets> {
@@ -206,7 +206,7 @@ export async function fetchMembershipSets(params: {
 }
 
 /** 按 endpoint 并行拉取归属并求并集(sessionId 跨 endpoint 不冲突,按实体键去重)。 */
-export async function fetchMembershipSetsForEndpoints(
+async function fetchMembershipSetsForEndpoints(
   endpoints: MembershipEndpoint[],
 ): Promise<MembershipSets> {
   const results = await Promise.all(

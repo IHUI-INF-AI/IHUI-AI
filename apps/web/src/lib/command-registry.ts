@@ -59,7 +59,7 @@ import type { IDETabType } from '@ihui/types'
 // 类型定义
 // ============================================================================
 
-export type CommandGroup = 'navigate' | 'view' | 'tools' | 'settings'
+type CommandGroup = 'navigate' | 'view' | 'tools' | 'settings'
 
 export type CommandAction =
   | { type: 'navigate'; href: string }
@@ -308,9 +308,9 @@ export const COMMAND_GROUP_ORDER: CommandGroup[] = ['navigate', 'view', 'tools',
  * i18n:`commandPalette.commands.queuePrompt|steerPrompt.{label,description,keywords}`
  * 已五语言落词表(经下方 ALL_IDS 纳入 COMMAND_*_KEY 映射)。
  */
-export type ChatQueueCommandId = 'queuePrompt' | 'steerPrompt'
+type ChatQueueCommandId = 'queuePrompt' | 'steerPrompt'
 
-export interface ChatQueueCommandDef {
+interface ChatQueueCommandDef {
   id: ChatQueueCommandId
   icon: LucideIcon
   /** 既有排队语义归属:queuePrompt=W27 预备消息 FIFO;steerPrompt=steer 中途引导 */
@@ -335,10 +335,10 @@ export const CHAT_QUEUE_COMMANDS: ChatQueueCommandDef[] = [
  * id 唯一来源,id 带 slash 前缀避开 BUILTIN 已有的 'mcp'(IDE tab 导航)。
  * i18n:label/description/keywords 键随 ALL_IDS 生成(commandPalette.commands.*)。
  */
-export type ChatToolCommandId =
+type ChatToolCommandId =
   'slashDiff' | 'slashStatus' | 'slashModel' | 'slashMcp' | 'slashCompact'
 
-export interface ChatToolCommandDef {
+interface ChatToolCommandDef {
   id: ChatToolCommandId
   icon: LucideIcon
   /** 输入框里敲的斜杠字面量(执行分发用,tryHandleToolSlash 的正则与其一一对应) */

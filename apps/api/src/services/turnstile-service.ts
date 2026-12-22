@@ -25,13 +25,13 @@ import { logger } from '../utils/logger.js'
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
 
-export interface TurnstileVerifyResult {
+interface TurnstileVerifyResult {
   success: boolean
   /** Cloudflare 返回的错误码列表(如 ['invalid-input-secret']) */
   errorCodes?: string[]
 }
 
-export interface TurnstileConfig {
+interface TurnstileConfig {
   /** siteKey 和 secretKey 都配置时为 true */
   enabled: boolean
   /** 前端渲染 widget 用的 siteKey,未配置时为 null */
@@ -133,7 +133,7 @@ export async function verifyTurnstile(
  * enabled = TURNSTILE_SITE_KEY && TURNSTILE_SECRET_KEY 都配置。
  * siteKey = TURNSTILE_SITE_KEY(前端用此值渲染 widget)。
  */
-export function getTurnstileConfig(): TurnstileConfig {
+function getTurnstileConfig(): TurnstileConfig {
   const siteKey = process.env.TURNSTILE_SITE_KEY ?? null
   const secretKey = process.env.TURNSTILE_SECRET_KEY
   return {
@@ -143,7 +143,7 @@ export function getTurnstileConfig(): TurnstileConfig {
 }
 
 /** 便捷判断 Turnstile 是否启用(siteKey + secretKey 都配置)。 */
-export function isTurnstileEnabled(): boolean {
+function isTurnstileEnabled(): boolean {
   return getTurnstileConfig().enabled
 }
 

@@ -59,7 +59,7 @@ interface InstalledState {
   files?: PolicyObservedFile[] | null;
 }
 
-export interface InstallPolicyInput {
+interface InstallPolicyInput {
   resource?: DesiredResource | null;
   installed?: InstalledState | null;
   /** 判到期用的当下时刻(ISO);声明了 `expires` 却给不出 `now` ⇒ 到期维判不了 */

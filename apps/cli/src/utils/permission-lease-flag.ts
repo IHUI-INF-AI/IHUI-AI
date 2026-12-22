@@ -56,7 +56,7 @@ const TOOL_LIST_SEPARATOR = ',';
 const SCOPE_PREFIX = 'cli-agent:';
 
 /** 授予结果三态:`none` = 未给 flag(默认档,逐字不变)/ `granted` / `invalid`(必须失败关闭)。 */
-export type PermissionLeaseFlagOutcome =
+type PermissionLeaseFlagOutcome =
   | { readonly kind: 'none' }
   | {
       readonly kind: 'granted';
@@ -119,7 +119,7 @@ export function resolveLeaseTurns(raw: string | number | null | undefined): numb
   return Math.min(Math.max(Math.trunc(parsed), PERMISSION_LEASE_MIN_TURNS), PERMISSION_LEASE_MAX_TURNS);
 }
 
-export interface GrantLeaseFromFlagInput {
+interface GrantLeaseFromFlagInput {
   /** `--permission-lease` 原值(逗号分隔工具名);空/未给 ⇒ `kind:'none'`。 */
   toolsRaw?: string | null;
   /** `--permission-lease-ttl`(分钟)。 */
@@ -184,7 +184,7 @@ export function leaseWorkspaceIdOf(workspacePath: string | null | undefined): st
 }
 
 /** 内容绑定档位的授予入参:在既有入参之上多一个**必填**身份源(空即失败关闭)。 */
-export interface GrantDigestTrackedLeaseInput extends GrantLeaseFromFlagInput {
+interface GrantDigestTrackedLeaseInput extends GrantLeaseFromFlagInput {
   /** CLI 唯一的身份源(`ToolContext.workspacePath`)。 */
   workspacePath?: string | null;
 }

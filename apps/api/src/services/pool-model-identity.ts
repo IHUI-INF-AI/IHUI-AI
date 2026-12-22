@@ -13,7 +13,7 @@ import { normalizeRegion, type RouteRegion } from './relay-model-route.js'
 /** 号池归属档:personal=本人号池;ops=运营池(含他人共享到运营池) */
 export type PoolScope = 'personal' | 'ops'
 
-export interface PoolModelIdentity {
+interface PoolModelIdentity {
   /** 裸上游名(已剥平台前缀;保留原始大小写,仅用于展示/发送) */
   bareModel: string
   /** 区段(仅三段式 `平台/区/模型` 有值);跨区同名不是同一个上游模型 */

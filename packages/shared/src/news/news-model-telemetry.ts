@@ -9,9 +9,9 @@
  */
 
 export const NEWS_MODEL_TELEMETRY_MAX_RECORDS = 500
-export const NEWS_MODEL_RECENT_WINDOW = 20
+const NEWS_MODEL_RECENT_WINDOW = 20
 
-export const NEWS_PIPELINE_MODEL_STEPS = [
+const NEWS_PIPELINE_MODEL_STEPS = [
   'prefilter',
   'scoreFirst',
   'scoreSecond',
@@ -37,7 +37,7 @@ export const NEWS_MODEL_STEP_LABELS: Record<NewsPipelineModelStep, string> = {
   unknown: '未分类',
 }
 
-export type NewsModelTokenSource = 'provider' | 'estimated' | 'none'
+type NewsModelTokenSource = 'provider' | 'estimated' | 'none'
 
 export interface NewsModelCallRecord {
   step: NewsPipelineModelStep
@@ -82,7 +82,7 @@ export interface NewsModelTelemetrySummary {
   steps: NewsModelStepStats[]
 }
 
-export interface SummarizeNewsModelTelemetryInput {
+interface SummarizeNewsModelTelemetryInput {
   records: NewsModelCallRecord[]
   models?: Partial<Record<NewsPipelineModelStep, string>>
   windowSize?: number

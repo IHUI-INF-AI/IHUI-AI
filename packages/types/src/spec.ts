@@ -29,7 +29,7 @@
 export type ChatMode = 'ask' | 'build' | 'plan' | 'review' | 'spec'
 
 /** Spec 生成统计信息(api 独有,字段与 shared SpecGenerateResult.stats 不同) */
-export interface SpecStats {
+interface SpecStats {
   /** 扫描文件数 */
   files: number
   /** 提取符号数(类/函数/接口/类型) */

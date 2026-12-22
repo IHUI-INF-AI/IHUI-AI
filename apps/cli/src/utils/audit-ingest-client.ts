@@ -21,7 +21,7 @@ import chalk from 'chalk';
  * 3. 按 tag 分档只喊一次 —— 一条通道的噪音不得替另一条消音。
  */
 
-export interface AuditIngestClient {
+interface AuditIngestClient {
   post: typeof fetchApi;
   hasToken: () => string | null;
 }

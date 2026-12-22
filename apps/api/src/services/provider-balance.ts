@@ -29,15 +29,15 @@ export interface ProviderBalanceInfo {
   fetchedAt: string
 }
 
-export interface ProviderBalanceRow {
+interface ProviderBalanceRow {
   baseUrl: string
   apiKeyEnc: string | null
   providerCode: string
 }
 
-export type BalanceProviderKind = 'deepseek' | 'moonshot' | 'siliconflow' | 'openrouter'
+type BalanceProviderKind = 'deepseek' | 'moonshot' | 'siliconflow' | 'openrouter'
 
-export interface ParsedBalance {
+interface ParsedBalance {
   currency: string | null
   total: number | null
   granted?: number | null
@@ -150,7 +150,7 @@ export function parseBalancePayload(kind: BalanceProviderKind, payload: unknown)
   }
 }
 
-export interface BalanceEndpoint {
+interface BalanceEndpoint {
   kind: BalanceProviderKind
   url: string
 }

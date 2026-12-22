@@ -13,9 +13,9 @@
 const PAID_STATUS_POLL_ATTEMPTS = 3
 const PAID_STATUS_POLL_DELAY_MS = 500
 
-export type PaidStatusFetcher = (orderNo: string) => Promise<{ status?: string } | undefined>
+type PaidStatusFetcher = (orderNo: string) => Promise<{ status?: string } | undefined>
 
-export interface ConfirmPaidOptions {
+interface ConfirmPaidOptions {
   attempts?: number
   delayMs?: number
   sleep?: (ms: number) => Promise<void>

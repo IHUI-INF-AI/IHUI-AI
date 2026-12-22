@@ -29,12 +29,12 @@ import { isEnvTruthy } from '../utils/parse-boolean.js'
 
 export const LOOPBACK_HOSTS = ['127.0.0.1', '::1', 'localhost', '[::1]'] as const
 
-export type ListenSurfaceViolationCode =
+type ListenSurfaceViolationCode =
   | 'non-loopback-requires-opt-in'
   | 'non-loopback-requires-tls-or-socket'
   | 'plaintext-basic-auth-on-public-bind'
 
-export interface ListenSurfaceDecision {
+interface ListenSurfaceDecision {
   /** true = 可以按当前 host 起监听。 */
   ok: boolean
   /** 实际生效的 host(未配置时取回环默认)。 */
@@ -52,7 +52,7 @@ export function isLoopbackHost(host: string): boolean {
   return (LOOPBACK_HOSTS as readonly string[]).includes(host.trim().toLowerCase())
 }
 
-export function assessListenSurface(
+function assessListenSurface(
   env: Record<string, string | undefined>,
 ): ListenSurfaceDecision {
   const host = env.HOST?.trim() || '127.0.0.1'
@@ -96,7 +96,7 @@ export function assessListenSurface(
 }
 
 /** 违规时抛出的错误;`code` 供启动日志/测试断言用,消息本身不带 env 取值。 */
-export class ListenSurfaceViolation extends Error {
+class ListenSurfaceViolation extends Error {
   readonly code: ListenSurfaceViolationCode
   constructor(decision: ListenSurfaceDecision) {
     super(`监听面策略拒绝:${decision.code} —— ${decision.reason ?? ''}`)

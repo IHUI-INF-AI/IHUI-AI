@@ -34,7 +34,7 @@ const PROMPTS: readonly { label: string; prompt: string }[] = [
   },
 ]
 
-export interface MasterChatWelcomeProps {
+interface MasterChatWelcomeProps {
   masterName: string
   onPrompt: (prompt: string) => void
 }

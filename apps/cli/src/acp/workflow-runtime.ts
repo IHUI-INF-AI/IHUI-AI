@@ -46,7 +46,7 @@ export type StepResult =
 
 export type StepStatus = 'ok' | 'failed' | 'skipped' | 'cancelled';
 
-export interface StepOutcome {
+interface StepOutcome {
   readonly id: string;
   readonly status: StepStatus;
   /** 该步在拓扑分层中的层号(0 起)。同层可并行。 */
@@ -56,7 +56,7 @@ export interface StepOutcome {
   readonly durationMs: number;
 }
 
-export interface WorkflowResult {
+interface WorkflowResult {
   readonly outcomes: readonly StepOutcome[];
   /** 全部步骤都 ok(或 optional 跳过)⇒ true。 */
   readonly succeeded: boolean;

@@ -10,7 +10,7 @@ import { behaviorWatchRecords, type BehaviorWatchRecord } from '@ihui/database'
 // 浏览记录
 // =============================================================================
 
-export interface RecordWatchInput {
+interface RecordWatchInput {
   userId: string
   topicId: string
   topicType: string
@@ -83,7 +83,7 @@ export async function getWatchCount(topicId: string, topicType: string): Promise
   return rows[0]?.count ?? 0
 }
 
-export interface FindWatchListOpts {
+interface FindWatchListOpts {
   userId: string
   topicType?: string
   page: number
@@ -163,7 +163,7 @@ export async function getBehaviorStatistics(): Promise<BehaviorStatistics> {
   }
 }
 
-export interface FindAllWatchOpts {
+interface FindAllWatchOpts {
   topicType?: string
   page: number
   pageSize: number

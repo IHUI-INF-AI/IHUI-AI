@@ -21,7 +21,7 @@ import {
   type MentionSelection,
 } from '@ihui/shared/chat/mention-engine'
 
-export interface UseMentionWiringOptions {
+interface UseMentionWiringOptions {
   setValue: React.Dispatch<React.SetStateAction<string>>
   inputRef: React.RefObject<{ focus: () => void; resize: () => void } | null>
   /**
@@ -32,7 +32,7 @@ export interface UseMentionWiringOptions {
   refocusAfterInsert?: boolean
 }
 
-export interface UseMentionWiringResult {
+interface UseMentionWiringResult {
   /** 只写状态(用于 `#` 侧 —— 正文替换由 useContextSelector 自己完成,避免改两遍) */
   addMention: (selection: MentionSelection) => void
   /** 选中一条提及(`@` 或 `#` 同一出口):写状态 + 把正文尾部触发段换成 insertText */

@@ -15,7 +15,7 @@ import { fetchApi } from '../client.js'
 // ===================== 资讯(news) =====================
 
 /** 资讯分类行(GET /api/news/categories;后端仅下发启用分类) */
-export interface NewsCategoryRow {
+interface NewsCategoryRow {
   id: string
   name: string
   sort: number
@@ -23,7 +23,7 @@ export interface NewsCategoryRow {
 }
 
 /** 资讯文章行(与 @ihui/shared/news 的 NewsArticleSourceRow 对齐,由 normalizeNewsArticle 统一归一) */
-export interface NewsArticleRow {
+interface NewsArticleRow {
   id: string
   title: string
   summary?: string | null

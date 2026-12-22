@@ -19,7 +19,7 @@ import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
 const esc = (value: unknown): string => escapeHtml(String(value))
 
-export interface PreviewInput {
+interface PreviewInput {
   spec: CrudSpec
   compiled: CompiledCrud
   rows: Record<string, unknown>[]

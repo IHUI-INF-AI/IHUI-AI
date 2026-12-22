@@ -17,7 +17,7 @@ declare module 'fastify' {
 /** WebSocket 连接 Map:支持 id -> WebSocket(单端)或 id -> Set<WebSocket>(多端) */
 export type WsConnectionMap = Map<string, WebSocket | Set<WebSocket>>
 
-export interface WsPluginHooks {
+interface WsPluginHooks {
   /** 返回当前连接 Map,供监控扫描僵尸连接 */
   getConnections(): WsConnectionMap
   /** 移除指定 id 的连接(由插件实现具体清理逻辑) */
@@ -30,7 +30,7 @@ export interface WsPluginHooks {
   cleanup?(): Promise<void>
 }
 
-export interface WsAutoRecoveryOptions {
+interface WsAutoRecoveryOptions {
   maxRecoveryAttempts?: number
   healthCheckIntervalMs?: number
   serviceCheckIntervalMs?: number
@@ -43,7 +43,7 @@ export interface WsAutoRecoveryOptions {
   maxProcessingTasks?: number
 }
 
-export interface WsRecoveryStatus {
+interface WsRecoveryStatus {
   startedAt: number | null
   /** 最近一次活动时间(消息收发刷新,F-461) */
   lastActivityAt: number

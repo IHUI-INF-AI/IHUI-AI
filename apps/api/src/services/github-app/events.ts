@@ -59,17 +59,17 @@ const pullRequestSchema = z.object({
 // ---------------------------------------------------------------------------
 
 /** `pull_request` 事件(本 App 只消费 review 相关 action,见 PR_REVIEW_ACTIONS) */
-export const pullRequestEventSchema = z.object({
+const pullRequestEventSchema = z.object({
   action: z.string(),
   number: z.number().int().positive().optional(),
   pull_request: pullRequestSchema,
   repository: repositorySchema,
   installation: installationSchema.optional(),
 })
-export type PullRequestEventPayload = z.infer<typeof pullRequestEventSchema>
+type PullRequestEventPayload = z.infer<typeof pullRequestEventSchema>
 
 /** `issue_comment` 事件(PR 讨论区的评论同样走这一事件名) */
-export const issueCommentEventSchema = z.object({
+const issueCommentEventSchema = z.object({
   action: z.string(),
   issue: z.object({
     number: z.number().int().positive(),
@@ -89,10 +89,10 @@ export const issueCommentEventSchema = z.object({
   repository: repositorySchema,
   installation: installationSchema.optional(),
 })
-export type IssueCommentEventPayload = z.infer<typeof issueCommentEventSchema>
+type IssueCommentEventPayload = z.infer<typeof issueCommentEventSchema>
 
 /** `ping` 事件体(GitHub 在保存 webhook 配置时发送,用于连通性自检) */
-export const pingEventSchema = z.object({
+const pingEventSchema = z.object({
   zen: z.string().optional(),
   hook_id: z.number().int().optional(),
 })
@@ -102,7 +102,7 @@ export const pingEventSchema = z.object({
  * 本 App 只消费 created / deleted / new_permission_accepted 三个 action,其余忽略;
  * installation.id 是本表的唯一业务键,account/target_type 是展示字段。
  */
-export const installationEventSchema = z.object({
+const installationEventSchema = z.object({
   action: z.string(),
   installation: z.object({
     id: z.number().int().positive(),
@@ -167,7 +167,7 @@ const checkRunEventSchema = z.object({
 export type CheckRunEventPayload = z.infer<typeof checkRunEventSchema>
 
 /** 归一后的 CI 事件摘要(降级响应/日志只带这些,不回显提供方正文) */
-export interface CiEventSummary {
+interface CiEventSummary {
   id: number | null
   status: string | null
   conclusion: string | null
@@ -184,14 +184,14 @@ export interface CiEventSummary {
 
 /** 本 App **订阅并真正处理**的事件名 —— 白名单,不是正则 */
 export const HANDLED_GITHUB_EVENTS = ['ping', 'pull_request', 'issue_comment'] as const
-export type HandledGithubEvent = (typeof HANDLED_GITHUB_EVENTS)[number]
+type HandledGithubEvent = (typeof HANDLED_GITHUB_EVENTS)[number]
 
 /**
  * 仅落库消费的事件名(D15①):不进 HANDLED_GITHUB_EVENTS(那里被 /health
  * 契约测试钉死),单独列举 —— installation 事件只驱动 github_app_installations 表。
  */
-export const PERSISTED_GITHUB_EVENTS = ['installation'] as const
-export type PersistedGithubEvent = (typeof PERSISTED_GITHUB_EVENTS)[number]
+const PERSISTED_GITHUB_EVENTS = ['installation'] as const
+type PersistedGithubEvent = (typeof PERSISTED_GITHUB_EVENTS)[number]
 
 /**
  * 能**辨认并校验**、但当前没有处理分支的 CI 事件名(Y-13)。
@@ -204,20 +204,20 @@ export type PersistedGithubEvent = (typeof PERSISTED_GITHUB_EVENTS)[number]
  * 是下面那个 `isObservedCiEvent` 谓词,名单本身保持模块私有(免成死导出)。
  */
 const OBSERVED_CI_EVENTS = ['check_suite', 'workflow_run', 'check_run'] as const
-export type ObservedCiEvent = (typeof OBSERVED_CI_EVENTS)[number]
+type ObservedCiEvent = (typeof OBSERVED_CI_EVENTS)[number]
 
-export type KnownGithubEvent = HandledGithubEvent | PersistedGithubEvent | ObservedCiEvent
+type KnownGithubEvent = HandledGithubEvent | PersistedGithubEvent | ObservedCiEvent
 
 /** parseWebhook 能辨认的全部事件名(处理面 ∪ 落库面 ∪ CI 观察面) */
-export const KNOWN_GITHUB_EVENTS: readonly KnownGithubEvent[] = [
+const KNOWN_GITHUB_EVENTS: readonly KnownGithubEvent[] = [
   ...HANDLED_GITHUB_EVENTS,
   ...PERSISTED_GITHUB_EVENTS,
   ...OBSERVED_CI_EVENTS,
 ]
 
 /** 触发自动 review 的 pull_request action —— 白名单 */
-export const PR_REVIEW_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'] as const
-export type PrReviewAction = (typeof PR_REVIEW_ACTIONS)[number]
+const PR_REVIEW_ACTIONS = ['opened', 'synchronize', 'reopened', 'ready_for_review'] as const
+type PrReviewAction = (typeof PR_REVIEW_ACTIONS)[number]
 
 function isKnownEvent(name: string): name is KnownGithubEvent {
   return (KNOWN_GITHUB_EVENTS as readonly string[]).includes(name)
@@ -258,7 +258,7 @@ export interface WebhookEnvelope {
 }
 
 /** 解析后的事件:判别联合,处理器 switch `kind` 后拿到精确类型 */
-export type ParsedWebhook =
+type ParsedWebhook =
   | { kind: 'ping'; envelope: WebhookEnvelope }
   | { kind: 'pull_request'; envelope: WebhookEnvelope; payload: PullRequestEventPayload }
   | { kind: 'issue_comment'; envelope: WebhookEnvelope; payload: IssueCommentEventPayload }
@@ -271,7 +271,7 @@ export type ParsedWebhook =
     }
 
 /** 事件名不在白名单 / 缺事件头 —— 合法投递,只是不处理,按 200 返回 */
-export type WebhookIgnoreReason = 'missing_event_header' | 'unsupported_event'
+type WebhookIgnoreReason = 'missing_event_header' | 'unsupported_event'
 
 export type WebhookParseResult =
   | { status: 'ok'; data: ParsedWebhook }
@@ -511,7 +511,7 @@ export interface DeliveryDeduper {
   clear(): void
 }
 
-export interface DeliveryDeduperOptions {
+interface DeliveryDeduperOptions {
   /** 保留的投递条数上限,超出按写入顺序淘汰最旧项 */
   maxEntries?: number
   /** 单条记录的存活时长;GitHub 重试窗口远小于此值即可 */

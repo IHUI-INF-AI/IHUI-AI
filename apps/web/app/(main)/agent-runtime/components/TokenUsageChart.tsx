@@ -14,7 +14,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { cn } from '@/lib/utils'
 import { TOOLTIP_MOTION_CLASS, TOOLTIP_SURFACE_CLASS } from '@ihui/ui-react/tooltip'
 
-export interface TokenUsageItem {
+interface TokenUsageItem {
   sessionLabel: string
   prompt: number
   completion: number

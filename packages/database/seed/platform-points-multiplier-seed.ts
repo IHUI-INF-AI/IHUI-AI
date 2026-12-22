@@ -309,30 +309,8 @@ const ENTRIES: PlatformMultiplierEntry[] = [
   },
 
   // ── 个人号池 1x 基准档按成本/用途拉开梯度（2026-12-21 补全） ──────────
-  {
-    providerCode: 'workbuddy',
-    modelId: 'hunyuan-chat',
-    multiplier: 4.76,
-    note: 'Hunyuan-Turbos 成本 0.432/1.584，按输出成本×3 与零售价 4.752 定 4.76x',
-  },
-  {
-    providerCode: 'workbuddy',
-    modelId: 'fast-model',
-    multiplier: 0.5,
-    note: '快速档与豆包快速档统一 0.50x，避免回到 1x 基准',
-  },
-  {
-    providerCode: 'workbuddy',
-    modelId: 'deep-model',
-    multiplier: 10,
-    note: '极致档 10.00x',
-  },
-  {
-    providerCode: 'workbuddy',
-    modelId: 'hy4flash-free',
-    multiplier: 0.03,
-    note: '对齐公开 hy4flash 低价档 0.03x，不再误按 1x 计费',
-  },
+  // 2026-12-22:WorkBuddy 文本模型一律按上游官方 credits 同步(0.00x~2.20x),
+  // 不再写任何人工倍率或锁;下方成本校准 SQL 同步排除 workbuddy。
   {
     providerCode: 'doubao',
     modelId: '0',
@@ -523,12 +501,6 @@ const ENTRIES: PlatformMultiplierEntry[] = [
     multiplier: 4.76,
     note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
   },
-  {
-    providerCode: 'workbuddy',
-    modelId: 'deepseek-v4.1-flash',
-    multiplier: 4.76,
-    note: 'DeepSeek V4.1 Flash 全渠道统一 4.76x',
-  },
 ]
 
 function resultRows<T>(result: unknown): T[] {
@@ -566,6 +538,7 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
        AND c.owner_uuid IS NULL
        AND c.enabled = true
        AND c.provider_code <> 'swiftapi_image'
+       AND c.provider_code NOT IN ('workbuddy')
        AND m.enabled = true
        AND m.is_relay_public = true
        AND COALESCE(m.points_multiplier, 0) > 0

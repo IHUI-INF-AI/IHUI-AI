@@ -9,7 +9,7 @@ import { useCallback, useMemo } from 'react'
 // window event 总线,由 Toaster.tsx 接收渲染。error/warning 会被自动中文化。
 import { toast } from '@/components/common'
 
-export interface UseToastReturn {
+interface UseToastReturn {
   toast: typeof toast
   success: (message: string, description?: string) => void
   error: (message: string, description?: string) => void

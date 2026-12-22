@@ -43,7 +43,7 @@ import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model
 type TraeModelWriteOutcome = 'inserted' | 'exists'
 
 /** 写入函数(可注入,便于测试替换真实 DB) */
-export type TraeModelWriter = (configId: number, modelId: string) => Promise<TraeModelWriteOutcome>
+type TraeModelWriter = (configId: number, modelId: string) => Promise<TraeModelWriteOutcome>
 
 /**
  * 单模型 upsert:利用 (config_id, model_id) 唯一约束 onConflictDoNothing。
@@ -73,7 +73,7 @@ async function upsertTraeModel(configId: number, modelId: string): Promise<TraeM
 }
 
 /** 同步结果:统计与实际写入一一对应 */
-export interface TraeModelSyncResult {
+interface TraeModelSyncResult {
   upstreamCode: string
   configId: number | null
   upstreamModelCount: number

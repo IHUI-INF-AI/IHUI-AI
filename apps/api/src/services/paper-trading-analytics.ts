@@ -48,7 +48,7 @@ export interface PaperEquityPoint {
   drawdownPct: number
 }
 
-export interface PaperAnalyticsStrategy {
+interface PaperAnalyticsStrategy {
   key: string
   name: string
   badge: string
@@ -94,12 +94,12 @@ export interface PaperAnalytics {
   decisionAccuracy: PaperDecisionAccuracy
 }
 
-export interface AnalyticsOrderInput {
+interface AnalyticsOrderInput {
   side: string
   pnlCents: number
 }
 
-export interface AnalyticsRunInput {
+interface AnalyticsRunInput {
   priceCents: number
   equityCents: number
   positionQtySats: number

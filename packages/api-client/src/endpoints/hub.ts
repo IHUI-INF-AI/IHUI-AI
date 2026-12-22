@@ -16,9 +16,9 @@
 import { ApiError } from '../api-error.js'
 import { fetchApi } from '../client.js'
 
-export type HubWorkItemStage = 'person' | 'working' | 'idle' | 'ended'
-export type HubWorkItemChannel = 'web' | 'mobile' | 'desktop' | 'im' | 'cron' | 'github' | 'api'
-export type HubWorkItemExecutor = 'local' | 'cloud'
+type HubWorkItemStage = 'person' | 'working' | 'idle' | 'ended'
+type HubWorkItemChannel = 'web' | 'mobile' | 'desktop' | 'im' | 'cron' | 'github' | 'api'
+type HubWorkItemExecutor = 'local' | 'cloud'
 /** 四档去向。与后端 hub-intent.ts 的 HUB_DESTINATIONS 同义。 */
 export type HubDestination = 'self' | 'cloud' | 'record' | 'defer'
 export type HubTurnChannel = 'web' | 'mobile' | 'desktop'
@@ -48,7 +48,7 @@ export interface HubWorkItem {
   updatedAt: string
 }
 
-export interface HubInboxCounts {
+interface HubInboxCounts {
   needsPerson: number
   working: number
   idle: number
@@ -116,7 +116,7 @@ export function sendHubTurn(input: HubTurnInput): Promise<HubTurnResult> {
 }
 
 /** 标记已读的返回:被改的那一行 + 最新读数(端上不用再拉一次全量)。 */
-export interface HubMarkReadResult {
+interface HubMarkReadResult {
   item: HubWorkItem
   counts: HubInboxCounts
 }

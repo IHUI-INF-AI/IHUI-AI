@@ -35,7 +35,7 @@ export interface VideoFrameStats {
   blackFrames: number
 }
 
-export interface QualityReport {
+interface QualityReport {
   videoId: string
   score: number // 0~100
   dimensions: {

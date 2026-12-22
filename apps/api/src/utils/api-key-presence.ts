@@ -29,7 +29,7 @@ import { parseApiCredential } from './api-key-credential.js'
 export const API_KEY_PUBLIC_PREFIX = 'ihui_'
 
 /** 形态不成立(非 `ihui_` 前缀)⇒ 直接 false,不必查库。 */
-export function hasApiKeyPublicShape(key: string | undefined): key is string {
+function hasApiKeyPublicShape(key: string | undefined): key is string {
   return typeof key === 'string' && key.startsWith(API_KEY_PUBLIC_PREFIX) && key.length > API_KEY_PUBLIC_PREFIX.length
 }
 

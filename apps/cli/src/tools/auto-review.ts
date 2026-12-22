@@ -31,7 +31,7 @@
 import { createHash } from 'node:crypto';
 
 /** 触发时机。三档互斥。 */
-export type ReviewTrigger =
+type ReviewTrigger =
   /** 每次成功的写操作后立即跑(最严格,也最慢)。 */
   | 'every-write'
   /** 累积到 N 次写或距上次审查超过 T 毫秒后跑一次(默认)。 */
@@ -72,7 +72,7 @@ export interface ReviewState {
 
 export const INITIAL_REVIEW_STATE: ReviewState = { pendingWrites: 0, lastReviewAt: 0 };
 
-export interface ShouldReviewInput {
+interface ShouldReviewInput {
   readonly policy: ReviewPolicy;
   readonly state: ReviewState;
   /** 刚执行完的工具名。 */
@@ -84,7 +84,7 @@ export interface ShouldReviewInput {
   readonly explicit?: boolean;
 }
 
-export interface ShouldReviewResult {
+interface ShouldReviewResult {
   readonly review: boolean;
   /** 下一步状态(无论是否触发,都要把 pendingWrites 维护对)。 */
   readonly nextState: ReviewState;

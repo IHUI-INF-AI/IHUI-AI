@@ -12,7 +12,7 @@ import type { CreatedAgentsCtx } from './created-agents-data'
 type HeaderT = (key: string, values?: Record<string, string | number>) => string
 
 /** 批量动作名来自数据层的中文枚举，这里只做展示映射，不改数据口径。 */
-export function bulkLabelOf(action: string, t: HeaderT): string {
+function bulkLabelOf(action: string, t: HeaderT): string {
   return action === 'restore'
     ? t('bulkRestore')
     : action === 'disable'

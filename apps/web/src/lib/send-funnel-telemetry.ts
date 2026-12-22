@@ -22,7 +22,7 @@
  */
 
 /** 发送落定原因码(9 种,成功落定不携带)。 */
-export type SendSettleReasonCode =
+type SendSettleReasonCode =
   | 'attachment_not_ready'
   | 'blocked'
   | 'rejected'
@@ -55,9 +55,9 @@ export interface FunnelEvent {
   properties: Record<string, string | number | boolean | undefined>
 }
 
-export type FunnelReporter = (event: FunnelEvent) => void | Promise<unknown>
+type FunnelReporter = (event: FunnelEvent) => void | Promise<unknown>
 
-export interface SendFunnelTelemetryOptions {
+interface SendFunnelTelemetryOptions {
   /** 观测上报器;缺失时整组静默(如无观测干道的运行形态)。 */
   reporter?: FunnelReporter | null
   /** 上报失败的观察钩子(默认静默);观测链路失败不得影响主流程。 */

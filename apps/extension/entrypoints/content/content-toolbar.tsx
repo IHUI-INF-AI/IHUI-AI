@@ -29,14 +29,14 @@ import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
 
 export type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
 
-export interface ToolbarLabels {
+interface ToolbarLabels {
   translate: string
   highlight: string
   vocab: string
   send: string
 }
 
-export interface ToolbarRefs {
+interface ToolbarRefs {
   root: HTMLDivElement
   translateBtn: HTMLButtonElement
   highlightBtn: HTMLButtonElement

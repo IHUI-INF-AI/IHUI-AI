@@ -52,7 +52,7 @@ const HEARTBEAT_TIMEOUT_MS = 30 * 60 * 1000
 const MAX_EVENT_PAYLOAD_BYTES = 16 * 1024
 const PAYLOAD_PREVIEW_BYTES = 14 * 1024
 
-export interface RunLedgerActor {
+interface RunLedgerActor {
   userId: string
   requestId?: string
   traceId?: string
@@ -89,7 +89,7 @@ export interface UpdateRunInput {
   metadata?: Record<string, unknown>
 }
 
-export interface RunLedgerView {
+interface RunLedgerView {
   runId: string
   definitionId: string | null
   definitionName: string
@@ -118,7 +118,7 @@ export interface RunLedgerView {
   updatedAt: string
 }
 
-export interface RunEventView {
+interface RunEventView {
   id: number
   runId: string
   seq: number

@@ -141,16 +141,16 @@ export const PROJECT_KEY_VALIDATORS: Readonly<Record<string, ProjectKeyValidator
   worktreeFastPath: isPlainObject,
 };
 
-export type RejectedProjectKeyCategory = 'security-sensitive' | 'unknown-key' | 'invalid-value';
+type RejectedProjectKeyCategory = 'security-sensitive' | 'unknown-key' | 'invalid-value';
 
-export interface RejectedProjectKey {
+interface RejectedProjectKey {
   key: string;
   category: RejectedProjectKeyCategory;
   /** 点名给用户的拒绝原因(必须可读、可行动,不能只说"非法") */
   reason: string;
 }
 
-export interface ProjectLayerFilterResult {
+interface ProjectLayerFilterResult {
   accepted: Partial<Settings>;
   rejected: RejectedProjectKey[];
   /**

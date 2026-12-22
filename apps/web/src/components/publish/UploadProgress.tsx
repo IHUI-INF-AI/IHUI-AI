@@ -20,9 +20,9 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { formatBytes } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-export type UploadStatus = 'uploading' | 'success' | 'error'
+type UploadStatus = 'uploading' | 'success' | 'error'
 
-export interface UploadProgressProps {
+interface UploadProgressProps {
   readonly progress: number
   readonly fileName?: string
   readonly status: UploadStatus

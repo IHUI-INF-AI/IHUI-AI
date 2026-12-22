@@ -927,7 +927,7 @@ async function rewriteSummaryWithLLM(item: FetchedItem): Promise<string | undefi
 const categoryIdCache = new Map<string, string | null>()
 
 /** 确保分类存在(首次同步时初始化) */
-export async function ensureCategories(): Promise<void> {
+async function ensureCategories(): Promise<void> {
   for (const cat of AI_WORLD_CATEGORIES) {
     const existing = await db
       .select({ id: aiWorldCategories.id })
@@ -1228,7 +1228,7 @@ async function syncOneSourceWithRetry(
 let activeSyncAbort: AbortController | null = null
 
 /** 外部取消当前进行中的一轮 ai-world-sync(没有进行中的轮次返回 false)。 */
-export function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
+function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
   if (!activeSyncAbort) return false
   activeSyncAbort.abort(new Error(reason))
   return true

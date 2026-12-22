@@ -37,7 +37,7 @@ export interface SessionInspectPaths {
   wbSwitchAppDir: string
 }
 
-export function defaultInspectPaths(): SessionInspectPaths {
+function defaultInspectPaths(): SessionInspectPaths {
   const home = homedir()
   // LOCALAPPDATA 可能被沙盒/便携环境重定向:双候选探测,登录态真实所在的候选优先
   const localCandidates = [
@@ -68,7 +68,7 @@ export function defaultInspectPaths(): SessionInspectPaths {
 }
 
 /** 登录态文件的脱敏投影(永不携带 token 原文) */
-export interface AuthFileInfo {
+interface AuthFileInfo {
   present: boolean
   uid: string | null
   domain: string | null
@@ -141,7 +141,7 @@ export function inspectAuthFileInfo(raw: string | null, now: number): AuthFileIn
 }
 
 /** 会话库计数投影 */
-export interface SessionStoreInfo {
+interface SessionStoreInfo {
   present: boolean
   /** workspace/sessions 下的会话目录数 */
   sessionDirs: number
@@ -152,7 +152,7 @@ export interface SessionStoreInfo {
   latestMtimeMs: number | null
 }
 
-export function inspectSessionStore(sessionsRoot: string, projectsRoot: string): SessionStoreInfo {
+function inspectSessionStore(sessionsRoot: string, projectsRoot: string): SessionStoreInfo {
   let sessionDirs = 0
   let latest: number | null = null
   if (existsSync(sessionsRoot)) {
@@ -203,7 +203,7 @@ export function inspectSessionStore(sessionsRoot: string, projectsRoot: string):
 }
 
 /** wb-switch 面计数投影 */
-export interface WbSwitchInfo {
+interface WbSwitchInfo {
   installed: boolean
   accounts: number | null
   backups: number | null
@@ -217,7 +217,7 @@ const LINK_LEDGER_NAMES = [
   'session_links.json',
 ]
 
-export function inspectWbSwitch(dir: string, appDir: string): WbSwitchInfo {
+function inspectWbSwitch(dir: string, appDir: string): WbSwitchInfo {
   const accountsPath = join(dir, 'accounts.json')
   let accounts: number | null = null
   if (existsSync(accountsPath)) {
@@ -251,7 +251,7 @@ export function inspectWbSwitch(dir: string, appDir: string): WbSwitchInfo {
   }
 }
 
-export interface SessionInventory {
+interface SessionInventory {
   auth: AuthFileInfo
   store: SessionStoreInfo
   wbSwitch: WbSwitchInfo

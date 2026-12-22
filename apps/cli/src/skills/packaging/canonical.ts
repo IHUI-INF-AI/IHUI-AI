@@ -21,12 +21,12 @@ import { SKILL_TRUST_STORE_ALGORITHM, type TrustedKeyStore } from './trust-store
 export const CHECKSUMS_FILE = 'checksums.json'
 export const MANIFEST_FILE = 'manifest.json'
 export const SIGNATURE_FILE = 'signature.json'
-export const SIGNATURE_PAYLOAD = CHECKSUMS_FILE
+const SIGNATURE_PAYLOAD = CHECKSUMS_FILE
 
 /** 不参与 checksums 自身的两个元数据文件(它们描述"其余文件",不能描述自己)。 */
 export const CHECKSUM_EXCLUDED_FILES: readonly string[] = [CHECKSUMS_FILE, SIGNATURE_FILE]
 
-export interface ChecksumsDocument {
+interface ChecksumsDocument {
   algorithm: 'sha256'
   files: Record<string, string>
 }

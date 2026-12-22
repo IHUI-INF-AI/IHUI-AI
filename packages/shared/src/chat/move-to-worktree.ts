@@ -31,7 +31,7 @@ export const MOVE_TO_WORKTREE_PRECHECKS = ['loading', 'ready', 'error'] as const
 export type MoveToWorktreePrecheck = (typeof MOVE_TO_WORKTREE_PRECHECKS)[number]
 
 /** 四条分支名校验错误键(校验顺序即数组顺序,见 validateWorktreeBranch) */
-export const WORKTREE_BRANCH_ERRORS = [
+const WORKTREE_BRANCH_ERRORS = [
   'worktreeBranchRequired',
   'trailingSlashError',
   'defaultBranchError',
@@ -40,13 +40,13 @@ export const WORKTREE_BRANCH_ERRORS = [
 export type WorktreeBranchErrorKey = (typeof WORKTREE_BRANCH_ERRORS)[number]
 
 /** 提交门的全部阻断键(运行中禁止态 + 前置检查 + 分支名校验) */
-export const MOVE_TO_WORKTREE_BLOCK_KEYS = [
+const MOVE_TO_WORKTREE_BLOCK_KEYS = [
   'existingWorktreeRunning',
   'branchesLoading',
   'branchesError',
   ...WORKTREE_BRANCH_ERRORS,
 ] as const
-export type MoveToWorktreeBlockKey = (typeof MOVE_TO_WORKTREE_BLOCK_KEYS)[number]
+type MoveToWorktreeBlockKey = (typeof MOVE_TO_WORKTREE_BLOCK_KEYS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.moveToWorktree')`) */
 export const MOVE_TO_WORKTREE_NAMESPACE = 'ai.pane.moveToWorktree' as const
@@ -75,7 +75,7 @@ export const MOVE_TO_WORKTREE_KEYS = [
   'worktreeBranchAriaLabel',
   'worktreeBranchLabel',
 ] as const
-export type MoveToWorktreeMessageKey = (typeof MOVE_TO_WORKTREE_KEYS)[number]
+type MoveToWorktreeMessageKey = (typeof MOVE_TO_WORKTREE_KEYS)[number]
 
 /** 键名生成器:白名单内的键原样下发(防调用点手写错键编译报错) */
 export function moveToWorktreeKey(key: MoveToWorktreeMessageKey): MoveToWorktreeMessageKey {
@@ -115,14 +115,14 @@ export function canMoveNow(turnState: TurnState | null | undefined): boolean {
   return !isActiveTurnState(turnState)
 }
 
-export interface WorktreeBranchContext {
+interface WorktreeBranchContext {
   /** 默认分支名(main/master);未知传 null,不触发 defaultBranchError */
   readonly defaultBranch?: string | null
   /** 已存在工作树的分支名单(含当前对话所在分支) */
   readonly existingBranches?: readonly string[]
 }
 
-export interface WorktreeBranchValidation {
+interface WorktreeBranchValidation {
   readonly ok: boolean
   /** 首个命中的错误键;ok 时为 null(四条固定顺序,只报第一条) */
   readonly errorKey: WorktreeBranchErrorKey | null
@@ -157,7 +157,7 @@ export function validateWorktreeBranch(
   return { ok: true, errorKey: null }
 }
 
-export interface BranchListView {
+interface BranchListView {
   /** 分支区状态键(loading/error);ready 为 null */
   readonly statusKey: 'branchesLoading' | 'branchesError' | null
   /** ready 且无其他本地分支 ⇒ 空态 noTargetBranch */
@@ -180,7 +180,7 @@ export function branchListView(
   return { statusKey: null, empty: list.length === 0, branches: list }
 }
 
-export interface MoveToWorktreeSubmitInput {
+interface MoveToWorktreeSubmitInput {
   /** 当前 turn 状态(缺失不臆断,见 canMoveNow) */
   readonly turnState?: TurnState | null
   readonly precheck?: MoveToWorktreePrecheck
@@ -191,7 +191,7 @@ export interface MoveToWorktreeSubmitInput {
   readonly existingWorktreeBranches?: readonly string[]
 }
 
-export interface MoveToWorktreeSubmitView {
+interface MoveToWorktreeSubmitView {
   readonly canContinue: boolean
   /** 阻断原因键(词包 `ai.pane.moveToWorktree` 内);可继续时为 null */
   readonly blockKey: MoveToWorktreeBlockKey | null

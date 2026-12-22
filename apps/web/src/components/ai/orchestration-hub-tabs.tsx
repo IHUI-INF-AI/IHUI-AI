@@ -601,7 +601,7 @@ export function BudgetTab() {
   )
 }
 
-export function BreakdownColumn({
+function BreakdownColumn({
   title,
   entries,
 }: {

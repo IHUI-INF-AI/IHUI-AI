@@ -17,7 +17,7 @@ import { db } from '../db/index.js'
 import { agentHeatStats } from '@ihui/database'
 import { bizDayKey } from '../utils/biz-day.js'
 
-export interface HeatStatsResult {
+interface HeatStatsResult {
   dateStr: string
   aggregatedAgents: number
   totalHits: number

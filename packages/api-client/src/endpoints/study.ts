@@ -51,7 +51,7 @@ export interface StudyPlan {
 }
 
 /** 列名保持后端 SQL 的蛇形,端内不得改名(改名即把排行榜读成空)。 */
-export interface StudyRankRow {
+interface StudyRankRow {
   user_id: string
   nickname: string
   avatar: string | null
@@ -61,13 +61,13 @@ export interface StudyRankRow {
   progress: number
 }
 
-export interface StudyVideoChapter {
+interface StudyVideoChapter {
   id: string
   title: string
   duration: string
 }
 
-export interface StudyVideoDetail {
+interface StudyVideoDetail {
   id: string
   title: string
   url: string | null

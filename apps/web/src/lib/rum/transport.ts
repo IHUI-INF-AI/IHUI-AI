@@ -15,9 +15,9 @@
 import { fetchApi } from '@/lib/api'
 import type { RumEvent, RumTransport } from './collector'
 
-export const RUM_INGEST_PATH = '/api/v1/telemetry/ingest'
+const RUM_INGEST_PATH = '/api/v1/telemetry/ingest'
 /** 上报请求超时：比普通业务请求短，避免页面卸载/后台时挂住。 */
-export const RUM_INGEST_TIMEOUT_MS = 5_000
+const RUM_INGEST_TIMEOUT_MS = 5_000
 
 export const rumTelemetryTransport: RumTransport = async (events: RumEvent[]) => {
   const result = await fetchApi<{ accepted?: number }>(RUM_INGEST_PATH, {

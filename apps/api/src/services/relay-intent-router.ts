@@ -14,7 +14,7 @@ export type IntentTier = 'simple' | 'complex'
 
 export type IntentClassifySource = 'rules' | 'builtin_small_model' | 'small_model'
 
-export interface IntentVerdict {
+interface IntentVerdict {
   tier: IntentTier
   score: number
   /** 命中的特征名(排障/审计用) */
@@ -133,7 +133,7 @@ export function classifyIntent(text: string): IntentVerdict {
 // =============================================================================
 
 /** 内置小模型词权重（正=偏复杂/强模型，负=偏简单/便宜模型）。 */
-export const BUILTIN_INTENT_SMALL_MODEL_WEIGHTS: Readonly<Record<string, number>> = {
+const BUILTIN_INTENT_SMALL_MODEL_WEIGHTS: Readonly<Record<string, number>> = {
   分析: 0.8, 设计: 0.8, 架构: 1.0, 重构: 1.0, 调试: 1.0, 排错: 1.0, 报错: 0.8, 异常: 0.5,
   证明: 1.2, 推导: 1.0, 算法: 1.0, 优化: 0.6, 对比: 0.6, 比较: 0.6, 方案: 0.6, 迁移: 0.8,
   部署: 0.8, 排查: 0.8, 根因: 1.0, 实现: 0.8, 函数: 0.4, 脚本: 0.6, 代码: 0.8, 程序: 0.6,
@@ -178,7 +178,7 @@ export function classifyIntentWithBuiltinModel(text: string): IntentVerdict {
   }
 }
 
-export interface IntentModelConfig {
+interface IntentModelConfig {
   url: string
   model: string
   apiKey?: string
@@ -186,7 +186,7 @@ export interface IntentModelConfig {
 }
 
 /** 读取意图路由外部小模型配置；未配置 URL 或 RELAY_INTENT_SMALL_MODEL=0 返回 null。 */
-export function loadIntentModelConfig(
+function loadIntentModelConfig(
   env: Record<string, string | undefined> = process.env,
 ): IntentModelConfig | null {
   const off = String(env.RELAY_INTENT_SMALL_MODEL ?? '').trim().toLowerCase()

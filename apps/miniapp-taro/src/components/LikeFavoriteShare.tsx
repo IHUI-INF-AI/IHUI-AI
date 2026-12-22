@@ -6,7 +6,7 @@ import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { useTt } from '@/i18n'
 
-export interface LikeFavoriteShareProps {
+interface LikeFavoriteShareProps {
   likeCount?: number
   favoriteCount?: number
   shareCount?: number

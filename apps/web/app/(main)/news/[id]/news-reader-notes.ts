@@ -22,9 +22,9 @@ export const READER_NOTE_SWATCH_HEX: Record<ReaderNoteColor, string> = {
   pink: '#e86f9a',
 }
 
-export const READER_NOTE_MAX_QUOTE_LENGTH = 500
+const READER_NOTE_MAX_QUOTE_LENGTH = 500
 export const READER_NOTE_MAX_TEXT_LENGTH = 2000
-export const READER_NOTES_STORAGE_PREFIX = 'ihui.news.reader.annotations.v1.'
+const READER_NOTES_STORAGE_PREFIX = 'ihui.news.reader.annotations.v1.'
 
 export interface ReaderSelectionDraft {
   start: number
@@ -32,7 +32,7 @@ export interface ReaderSelectionDraft {
   quote: string
 }
 
-export interface ReaderSelectionRect {
+interface ReaderSelectionRect {
   top: number
   left: number
   width: number
@@ -223,7 +223,7 @@ function countTextBeforePoint(root: HTMLElement, node: Node, offset: number): nu
   return range.toString().length
 }
 
-export interface ReaderSelectionSnapshot extends ReaderSelectionDraft {
+interface ReaderSelectionSnapshot extends ReaderSelectionDraft {
   rect: ReaderSelectionRect
 }
 

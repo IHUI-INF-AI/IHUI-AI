@@ -27,7 +27,7 @@ export const PANE_SPLIT_DIRECTIONS = ['right', 'down'] as const
 export type PaneSplitDirection = (typeof PANE_SPLIT_DIRECTIONS)[number]
 
 /** 排布轴向('x' = 沿横轴切分,'y' = 沿纵轴切分);组件据此选坐标/游标,禁止自写方向判定 */
-export const PANE_SPLIT_AXES = ['x', 'y'] as const
+const PANE_SPLIT_AXES = ['x', 'y'] as const
 export type PaneSplitAxis = (typeof PANE_SPLIT_AXES)[number]
 
 /** 方向 → 轴(穷尽 switch 零 default;新增方向漏配 case 由 assertNeverAxis 编译拦截) */
@@ -48,7 +48,7 @@ export const MIN_PANE_SIZE = 0.15
 export const PANE_RESIZE_STEP = 0.05
 
 /** 各轴生效的按键与方向(Record 键为 PaneSplitAxis ⇒ 编译期强制穷尽两轴) */
-export const PANE_RESIZE_KEY_SIGN: Record<PaneSplitAxis, Readonly<Record<string, 1 | -1>>> = {
+const PANE_RESIZE_KEY_SIGN: Record<PaneSplitAxis, Readonly<Record<string, 1 | -1>>> = {
   x: { ArrowLeft: -1, ArrowRight: 1 },
   y: { ArrowUp: -1, ArrowDown: 1 },
 }
@@ -101,10 +101,10 @@ export const FORK_FAILURE_REASONS = ['conversationMissing', 'capacityFull', 'unk
 export type ForkFailureReason = (typeof FORK_FAILURE_REASONS)[number]
 
 /** 语义色档(判定层只给语义,具体样式由渲染件决定) */
-export const FORK_FAILURE_TONES = ['neutral', 'warning', 'danger'] as const
+const FORK_FAILURE_TONES = ['neutral', 'warning', 'danger'] as const
 export type ForkFailureTone = (typeof FORK_FAILURE_TONES)[number]
 
-export interface ForkFailureView {
+interface ForkFailureView {
   readonly reason: ForkFailureReason
   readonly tone: ForkFailureTone
   /** `ai.pane.multiPane` 内的文案键 */

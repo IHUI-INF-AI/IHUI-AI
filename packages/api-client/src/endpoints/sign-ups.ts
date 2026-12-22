@@ -15,8 +15,8 @@ import type { ApiResult } from '@ihui/types'
 
 import { fetchApi } from '../client.js'
 
-export type SignUpTargetType = 'lesson' | 'exam'
-export type SignUpStatus = 'draft' | 'published' | 'rejected' | 'completed'
+type SignUpTargetType = 'lesson' | 'exam'
+type SignUpStatus = 'draft' | 'published' | 'rejected' | 'completed'
 
 export interface SignUpRow {
   id: string
@@ -26,7 +26,7 @@ export interface SignUpRow {
   createdAt?: string
 }
 
-export interface SignUpListData {
+interface SignUpListData {
   list: SignUpRow[]
   total: number
 }

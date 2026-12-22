@@ -7,7 +7,7 @@ import { useDebounce } from '@/hooks/use-debounce'
 import { MATCH_HIGHLIGHT_LIMIT } from './constants'
 import type { TerminalInstance, TerminalLike, SearchOptions, MatchPosition } from './types'
 
-export interface UseTerminalSearchResult {
+interface UseTerminalSearchResult {
   searchOpen: boolean
   setSearchOpen: React.Dispatch<React.SetStateAction<boolean>>
   searchTerm: string

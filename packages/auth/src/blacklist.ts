@@ -37,7 +37,7 @@ const NEGATIVE_CACHE_MAX = 20000
 /** 用户被吊销时的兜底 TTL（当原 token 已过期，仍保留 1 天用于防御重放） */
 const REVOKED_USER_TOKEN_TTL_SECONDS = 86400
 
-export interface TokenBlacklistOptions {
+interface TokenBlacklistOptions {
   /** 未吊销结果本地缓存毫秒数；0 关闭本地缓存（测试默认关闭，生产默认 5000）。 */
   negativeCacheTtlMs?: number
 }

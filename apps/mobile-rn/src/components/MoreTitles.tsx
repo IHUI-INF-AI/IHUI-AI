@@ -23,7 +23,7 @@ import { SectionHeader } from '@ihui/rn-app'
 import { currentRnTheme } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 
-export interface MoreTitlesProps {
+interface MoreTitlesProps {
   title: string
   moreText?: string
   onMore?: () => void

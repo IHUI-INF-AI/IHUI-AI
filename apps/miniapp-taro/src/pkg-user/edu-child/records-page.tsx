@@ -11,7 +11,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
 import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
 
-export interface ChildRecordColumn {
+interface ChildRecordColumn {
   key: string
   title: string
   /** 值强调色:ok=绿 / warn=黄 / danger=红 / 缺省=前景 */

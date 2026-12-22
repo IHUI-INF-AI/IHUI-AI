@@ -41,7 +41,7 @@ import { GatedBlobError, readGatedBlob } from '@/lib/gated-blob-fetch'
  * 那边把表头算进裁剪额度、失败时渲染成一条裸链接、并且没有表头粘住。
  */
 
-export interface DelimitedFilePreviewProps {
+interface DelimitedFilePreviewProps {
   readonly src: string
   readonly format: DelimitedFormat
   readonly delimiter: string

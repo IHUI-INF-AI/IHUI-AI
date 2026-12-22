@@ -9,7 +9,7 @@
  * 不是本仓后端,因此**不进 authRuntime、不带登录 token、不读 api-client 基址**。
  * 单独放在这里是为了让 benchmark 不再裸 `fetch` —— 凭证只由调用方显式传入。
  */
-export interface OpenAiCompatibleChatRequest {
+interface OpenAiCompatibleChatRequest {
   baseUrl: string
   apiKey: string
   body: unknown

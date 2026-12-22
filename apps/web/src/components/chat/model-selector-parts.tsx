@@ -44,7 +44,7 @@ export function isBlockingReason(reason: string): boolean {
  *
  * 刻意不含 `rate_limit`:限流是暂时的,禁用整行会让用户被一次抖动锁死。
  */
-export function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline' | null {
+function unusableReasonOf(opt: ModelOption): 'quota' | 'auth' | 'offline' | null {
   const reason = (opt.healthReason || '').trim()
   if (reason === 'quota') return 'quota'
   if (reason === 'auth') return 'auth'
@@ -92,7 +92,7 @@ export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconPr
  * 2026-07-31 i18n 修复:label/description 走 t('modelAuto')/t('modelAutoDescription'),
  *   此处 label 仅作类型必填占位,渲染处统一用 t() 覆盖 */
 
-export type KnownModelBadgeMeta = Partial<Pick<ModelOption, 'isOfficial' | 'subsidy' | 'locked'>>
+type KnownModelBadgeMeta = Partial<Pick<ModelOption, 'isOfficial' | 'subsidy' | 'locked'>>
 
 export const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
   // === Step 系(plan 套餐主力)===
@@ -128,7 +128,7 @@ export const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
  * 并只剥离两类明确列举的版本后缀:日期 `-YYYYMMDD` 与 `-latest`。
  * 刻意不做任意子串包含,避免 `openai/gpt-5.4` 误命中 `openai/gpt-5` 的锁定标记。
  */
-export function normalizeKnownModelId(raw: string): string {
+function normalizeKnownModelId(raw: string): string {
   let id = (raw || '').trim().toLowerCase()
   // 号池后缀形如 `model-id [provider 备注]`
   id = id.replace(/\s+\[[^\]]*\]$/, '')
@@ -203,7 +203,7 @@ export function ProviderHealthDot({ health, count }: { health: ProviderHealth; c
  *  - 整数 → "1x" / "3x" / "30x"
  *  - 小数 → "1.50x" / "0.50x"(最多两位)
  *  - 极小非零值(<0.01)→ 保留最多四位小数，避免被四舍五入成 "0.00x" 看着像免费 */
-export function formatMultiplier(value: number): string {
+function formatMultiplier(value: number): string {
   if (value === 0) return 'free' // i18n key,渲染处走 t()
   if (value > 0 && value < 0.01) {
     return value.toFixed(4).replace(/0+$/, '').replace(/\.$/, '')

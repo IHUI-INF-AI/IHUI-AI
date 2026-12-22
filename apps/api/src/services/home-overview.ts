@@ -26,7 +26,7 @@ import {
  *   与渠道健康汇总，首页稳定性文案只在核心通道实测可用时显示「稳定运行」。
  */
 
-export type HomeOverviewHealthStatus = Extract<
+type HomeOverviewHealthStatus = Extract<
   RelayChannelStatus,
   'operational' | 'degraded' | 'maintenance'
 >
@@ -49,7 +49,7 @@ export interface HomeOverviewStats {
   updatedAt: string
 }
 
-export interface HomeOverviewCacheEntry {
+interface HomeOverviewCacheEntry {
   value: HomeOverviewStats
   expiresAt: number
 }

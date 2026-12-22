@@ -34,7 +34,7 @@ import {
 const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID
 
 /** Google 原生授权结果(Android/iOS native) */
-export interface GoogleNativeResult {
+interface GoogleNativeResult {
   success: boolean
   data?: { idToken: string; serverAuthCode?: string; accessToken?: string }
   error?: string

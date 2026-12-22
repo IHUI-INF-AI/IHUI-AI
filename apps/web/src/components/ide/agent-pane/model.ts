@@ -34,7 +34,7 @@ export function parseToolData(event: AgentStreamEvent): ToolEventData {
   return event as unknown as ToolEventData
 }
 
-export interface TerminalEventData {
+interface TerminalEventData {
   id?: string
   command?: string
   status?: string
@@ -46,7 +46,7 @@ export function parseTerminalData(event: AgentStreamEvent): TerminalEventData {
   return event as unknown as TerminalEventData
 }
 
-export interface PlanStepData {
+interface PlanStepData {
   step: string
   status?: string
   startedAt?: string
@@ -54,7 +54,7 @@ export interface PlanStepData {
   durationMs?: number
 }
 
-export interface PlanEventData {
+interface PlanEventData {
   explanation?: string
   plan?: PlanStepData[]
 }
@@ -141,7 +141,7 @@ export function buildHardCriteria(rawText: string): GoalHardCriterion[] {
 }
 
 /** UI 侧收敛后的六档(goal_status 档位比这更多,未列出的全部并入 undetermined)。 */
-export type GoalVerificationKind =
+type GoalVerificationKind =
   | 'achieved'
   | 'unmet'
   | 'undetermined'

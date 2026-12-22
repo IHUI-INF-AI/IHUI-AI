@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { toolStatusLabel, KIND_LABEL } from './chat-flow-canvas-model'
 import type { FlowNode } from './chat-flow-canvas-model'
 
-export interface FlowNodeCardProps {
+interface FlowNodeCardProps {
   node: FlowNode
   copied: boolean
   highlighted?: boolean

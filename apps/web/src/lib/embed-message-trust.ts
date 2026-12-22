@@ -14,7 +14,7 @@
  * 来源不匹配时一律返回 null —— 调用方据此保证「零副作用」。
  */
 
-export type EmbedBridgeAction =
+type EmbedBridgeAction =
   | { kind: 'nav'; url: string; title?: string }
   | { kind: 'loaded'; url: string; title?: string }
   | { kind: 'newtab'; url: string; title?: string }

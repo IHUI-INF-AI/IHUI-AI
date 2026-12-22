@@ -17,7 +17,7 @@ import { X } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 import { inlineNoticeDismissLabel } from './inline-notice-i18n'
 
-export type MasterInlineNoticeTone = 'error' | 'warning' | 'success' | 'info'
+type MasterInlineNoticeTone = 'error' | 'warning' | 'success' | 'info'
 
 const TONE_CLASS: Record<MasterInlineNoticeTone, string> = {
   error: 'bg-master-red-soft text-master-red',
@@ -26,7 +26,7 @@ const TONE_CLASS: Record<MasterInlineNoticeTone, string> = {
   info: 'bg-master-soft-2 text-master-ink-muted',
 }
 
-export interface MasterInlineNoticeProps {
+interface MasterInlineNoticeProps {
   tone?: MasterInlineNoticeTone
   children: ReactNode
   /** 右侧动作区（如「重试」「重新读取」），自带按钮样式即可。 */

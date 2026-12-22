@@ -15,7 +15,7 @@ import { DataTable, type Column } from '@/components/data'
 import { PAGE_SIZE, type Article, type ArticleStatus } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
-export interface ArticleTableProps {
+interface ArticleTableProps {
   search: string
   setSearch: (v: string) => void
   status: 'all' | ArticleStatus

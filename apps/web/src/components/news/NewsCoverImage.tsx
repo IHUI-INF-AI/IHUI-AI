@@ -10,13 +10,13 @@ import { useState, type CSSProperties } from 'react'
 import { isAggregatorNewsCover, NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
 /** 兼容既有导出名:默认封面路径唯一源 = `@ihui/shared/news` 的 `NEWS_DEFAULT_COVER_PATH` */
-export const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
+const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
 
 /**
  * 第三方聚合源自带的 OG 图带其品牌水印：改由站内 `/news-cover` 生成智汇 AI 自有封面，
  * 其余真实新闻原图仍直连加载。
  */
-export function localizeNewsCoverSrc(raw: string, alt: string): string {
+function localizeNewsCoverSrc(raw: string, alt: string): string {
   if (isAggregatorNewsCover(raw)) {
     const params = new URLSearchParams({ title: alt || 'AI 资讯精选', v: '2' })
     return `/news-cover?${params.toString()}`

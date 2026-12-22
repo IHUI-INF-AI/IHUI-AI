@@ -335,7 +335,7 @@ export async function releaseLockToken(
   return released
 }
 
-export interface ReleaseTaskLockResult {
+interface ReleaseTaskLockResult {
   /** 是否持有锁(payload 中有 token) */
   hadLock: boolean
   /** 释放是否真正生效(token 匹配) */

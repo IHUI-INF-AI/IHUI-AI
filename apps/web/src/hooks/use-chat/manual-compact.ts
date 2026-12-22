@@ -15,7 +15,7 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 import { noteBudgetTrustedZeroPhase } from './budget-state'
 
 /** 压缩结果语义(与后端 reason 对齐;failed = 网络/服务端错误) */
-export type ManualCompactOutcome = 'ok' | 'too_few' | 'incompressible' | 'skipped' | 'failed'
+type ManualCompactOutcome = 'ok' | 'too_few' | 'incompressible' | 'skipped' | 'failed'
 
 type CompactTranslator = (key: string, vars?: Record<string, string>) => string
 

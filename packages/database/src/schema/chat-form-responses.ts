@@ -23,7 +23,7 @@ import { check, index, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-co
  * 为什么 reject 行的 values 必须是 NULL 而不是空对象:空对象会诱导下游"照着一份空
  * 内容建一条草稿/日程"——与上行端 `buildFormResponseEvent` 的成对判据同一条。
  */
-export const chatFormResponses = pgTable(
+const chatFormResponses = pgTable(
   'chat_form_responses',
   {
     requestId: text('request_id').primaryKey(),

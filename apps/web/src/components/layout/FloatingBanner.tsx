@@ -27,7 +27,7 @@ export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
   left: 'max(var(--topbar-tags-right, 0px), var(--work-area-left, var(--sidebar-width, 160px)))',
 }
 
-export const FLOATING_BANNER_SURFACE_CLASS = `animate-error-slide-down flex max-w-full items-center gap-2 px-4 py-2.5 text-body text-foreground ${FLOATING_PROMPT_SURFACE_CLASS}`
+const FLOATING_BANNER_SURFACE_CLASS = `animate-error-slide-down flex max-w-full items-center gap-2 px-4 py-2.5 text-body text-foreground ${FLOATING_PROMPT_SURFACE_CLASS}`
 
 export function FloatingBanner({
   className,

@@ -31,12 +31,12 @@ const EXEC_BUDGET_DISABLE_ENV = 'IHUI_TOOL_EXEC_BUDGET';
 const EXEC_BUDGET_DEFAULT_ENV = 'IHUI_TOOL_EXEC_BUDGET_MS';
 
 /** 显式预算档(毫秒)。 */
-export interface ToolExecBudgetMs {
+interface ToolExecBudgetMs {
   readonly ms: number;
 }
 
 /** 结构性声明:该工具不该被墙钟打断,理由写进数据而不是注释。 */
-export interface ToolExecBudgetNotInterruptible {
+interface ToolExecBudgetNotInterruptible {
   readonly notInterruptible: true;
   readonly reason: string;
 }
@@ -44,7 +44,7 @@ export interface ToolExecBudgetNotInterruptible {
 export type ToolExecBudget = ToolExecBudgetMs | ToolExecBudgetNotInterruptible;
 
 /** 只取解析需要的结构,避免策略模块反向依赖整张 Tool 注册表。 */
-export interface ToolExecBudgetCarrier {
+interface ToolExecBudgetCarrier {
   readonly name: string;
   readonly execBudget?: ToolExecBudget;
 }

@@ -111,7 +111,7 @@ export function getCachedPrompt(prompt: string, model?: string, tenantId?: strin
  *
  * P2-3: 跨实例部署时, A 实例写入的缓存只在自己 L1, 通过 L2 Redis 让 B 实例也能命中。
  */
-export async function getCachedPromptAsync(
+async function getCachedPromptAsync(
   prompt: string,
   model?: string,
   tenantId?: string,

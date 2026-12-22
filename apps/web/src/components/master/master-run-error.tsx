@@ -16,7 +16,7 @@
 import { cn } from '@/lib/utils'
 import { cleanRunErrorText } from '@ihui/shared'
 
-export interface MasterRunErrorNoticeProps {
+interface MasterRunErrorNoticeProps {
   message?: string | null
   /** block = 独立红条（详情弹层、抽屉）；line = 行内一句话（列表行）。 */
   variant?: 'block' | 'line'

@@ -35,7 +35,7 @@ import { cn } from '@/lib/utils'
  *  - download      → 能力边界卡(保留下载出口,zip 与未知档落此)
  */
 
-export interface UniversalFilePreviewProps {
+interface UniversalFilePreviewProps {
   /** 已在手的地址(blob: / 同源 / 签名 URL 均可) */
   readonly src: string
   /** 展示用文件名;缺省从地址推导 */

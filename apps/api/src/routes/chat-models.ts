@@ -375,7 +375,7 @@ let historyIdCounter = 0
  * 单用户上限按 userId 计数,全局上限防多账号合计撑爆进程内存;超出均淘汰最旧记录。
  */
 export const MAX_HISTORY_PER_USER = 100
-export const MAX_HISTORY_TOTAL = 2000
+const MAX_HISTORY_TOTAL = 2000
 
 /** F-475:同一毫秒创建时用自增 id 兜底,保证淘汰顺序确定。 */
 function byOldestFirst(a: HistoryRecord, b: HistoryRecord): number {

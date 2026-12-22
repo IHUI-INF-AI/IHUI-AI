@@ -46,7 +46,7 @@
  */
 
 /** 端内图标身份(三端各自映射成自家图标库组件,清单不依赖任何 UI 库) */
-export type PersonalHubIconKey =
+type PersonalHubIconKey =
   | 'receipt'
   | 'wallet'
   | 'coins'
@@ -74,16 +74,16 @@ export type PersonalHubIconKey =
   | 'graduationCap'
 
 /** 移动端原生落点;缺省端侧按 webHref 走 WebView */
-export type PersonalHubMobileTarget =
+type PersonalHubMobileTarget =
   { kind: 'route'; name: string } | { kind: 'main'; screen: string }
 
 /** web 侧栏落位:learning = /favorites 父项下,account = /user/profile 父项下,flat = 一级平铺,omit = 不进 web 侧栏 */
-export type PersonalHubWebSidebar = 'learning' | 'account' | 'flat' | 'omit'
+type PersonalHubWebSidebar = 'learning' | 'account' | 'flat' | 'omit'
 
 /** 域页分组 id(web 6 组;移动端取后 5 组,不含 assets) */
-export type PersonalHubSectionId = 'assets' | 'points' | 'study' | 'content' | 'account' | 'service'
+type PersonalHubSectionId = 'assets' | 'points' | 'study' | 'content' | 'account' | 'service'
 
-export interface PersonalHubEntry {
+interface PersonalHubEntry {
   /** 稳定键:端侧导航分派与测试断言都认它,不得改 */
   key: string
   /** 文案键(shared 包 `personalHub.entries.<key>.label`);三端同键 */
@@ -114,7 +114,7 @@ export interface PersonalHubEntry {
   webOnly?: boolean
 }
 
-export interface PersonalHubSection {
+interface PersonalHubSection {
   /** 分组 id */
   id: PersonalHubSectionId
   /** 分组标题 i18n 键(shared 包 `personalHub.sections.<id>`) */

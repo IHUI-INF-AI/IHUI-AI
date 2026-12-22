@@ -93,7 +93,7 @@ const adminUpdateFeedbackSchema = z.object({
 // 评论创建守卫(F-479:正文路由与 /interactions/comment 别名层共用同一份判据)
 // =============================================================================
 
-export interface GuardedCommentInput {
+interface GuardedCommentInput {
   userId: string
   resourceType: string
   resourceId: string
@@ -104,7 +104,7 @@ export interface GuardedCommentInput {
   userAgent?: string
 }
 
-export type GuardedCommentResult =
+type GuardedCommentResult =
   | { ok: true; comment: Awaited<ReturnType<typeof createComment>> }
   | { ok: false; status: 400 | 404; message: string }
 

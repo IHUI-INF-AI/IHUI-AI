@@ -81,7 +81,7 @@ export const PTC_DEFAULT_BINDING_TOOL_NAMES = [
   'run_tests',
 ] as const
 
-export interface CreateRunCodeToolOptions {
+interface CreateRunCodeToolOptions {
   /** 绑定调用必须仍走完整工具边界;缺省由宿主注入 executeToolCall。 */
   runner: NativeToolCallRunner
   /** 只读工具名白名单;缺省为 PTC_READ_ONLY_TOOL_NAMES。 */

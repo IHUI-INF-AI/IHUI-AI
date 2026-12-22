@@ -25,7 +25,7 @@ import type { GithubApiRequest, GithubTransport, InstallationTokenProvider } fro
 import { withInstallationAuth } from './pr-review.js'
 
 /** 幂等查询的每页条数(同一 head 分支的 open PR 实际只会有一到数个) */
-export const OPEN_PR_PER_PAGE = 20
+const OPEN_PR_PER_PAGE = 20
 
 // ---------------------------------------------------------------------------
 // 坐标与输入
@@ -84,7 +84,7 @@ export function validateFixResult(input: FixResultInput): string | null {
 // 结论形状
 // ---------------------------------------------------------------------------
 
-export type PrCreationFailureStage =
+type PrCreationFailureStage =
   | 'invalid_input'
   | 'invalid_coordinates'
   | 'token_unavailable'
@@ -94,7 +94,7 @@ export type PrCreationFailureStage =
   | 'malformed_response'
   | 'transport_error'
 
-export type PrCreationOutcome =
+type PrCreationOutcome =
   | {
       status: 'created'
       number: number
@@ -362,7 +362,7 @@ function fallbackPrHtmlUrl(coord: RepoCoordinates, pullNumber: number): string {
 // 运行期装配(唯一需要真凭据的一层;测试不经过这里)
 // ---------------------------------------------------------------------------
 
-export interface OpenPullRequestWithIdentityDeps {
+interface OpenPullRequestWithIdentityDeps {
   /** 未鉴权的 GitHub transport(`createGithubTransport()` 的产物) */
   transport: GithubTransport
   tokenProvider: InstallationTokenProvider

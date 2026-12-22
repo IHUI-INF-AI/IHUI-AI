@@ -12,7 +12,7 @@ import Taro from '@tarojs/taro'
  * 新 API 拆分为 getDeviceInfo(设备)/getWindowInfo(窗口)/getAppBaseInfo(应用)。
  * 本封装合并三者为旧字段形状,调用方零感知迁移;失败时返回默认值兜底。
  */
-export interface CompatSystemInfo {
+interface CompatSystemInfo {
   brand: string
   platform: string
   model: string

@@ -52,7 +52,7 @@ export interface TickerHighlight {
   pinned?: boolean
 }
 
-export interface TickerAnnouncement {
+interface TickerAnnouncement {
   id: string
   title: string
   type?: string
@@ -73,7 +73,7 @@ export interface TickerActivity {
 /** 播报条最多展示条数(条数太多会变成一条甩不完的流水) */
 export const HOME_TICKER_LIMIT = 10
 /** 新公告 NEW 标时效 */
-export const TICKER_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+const TICKER_NEW_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 /** 活动预告提前上条的窗口:只预告 14 天内开始的活动 */
 export const TICKER_UPCOMING_WINDOW_MS = 14 * 24 * 60 * 60 * 1000
 

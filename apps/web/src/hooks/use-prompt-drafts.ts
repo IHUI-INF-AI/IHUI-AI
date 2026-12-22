@@ -48,7 +48,7 @@ function serverDraftKey(draftKey: string): { conversationId?: string; draftKey?:
   return { draftKey: draftKey.slice(0, 100) }
 }
 
-export interface UsePromptDraftsParams {
+interface UsePromptDraftsParams {
   /** 当前草稿桶 key(随 conversationId 变化;与 useMessageSend 的 draftKey 同源) */
   draftKey: string
   /** 输入框内容(唯一真相源,由调用方持有) */

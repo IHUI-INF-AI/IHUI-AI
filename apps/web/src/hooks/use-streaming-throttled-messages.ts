@@ -16,7 +16,7 @@ import * as React from 'react'
  */
 export const STREAMING_MESSAGES_SAMPLE_MS = 250
 
-export function useStreamingThrottledMessages<T>(messages: T, streaming: boolean): T {
+function useStreamingThrottledMessages<T>(messages: T, streaming: boolean): T {
   const [sample, setSample] = React.useState(messages)
   const latestRef = React.useRef(messages)
   latestRef.current = messages

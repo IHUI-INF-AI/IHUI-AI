@@ -10,11 +10,11 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 
 export type OfficialPortalKey = 'hrss' | 'medical'
 
-export interface OfficialChannelSessionLike {
+interface OfficialChannelSessionLike {
   loggedIn?: boolean | null
 }
 
-export interface OfficialSessionLike {
+interface OfficialSessionLike {
   channels?: Partial<Record<string, OfficialChannelSessionLike>>
 }
 

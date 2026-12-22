@@ -19,7 +19,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { ToolResult } from './index.js'
 
 /** 最小入参:只依赖工具名,不把整条 ParsedToolCall 绑进来(便于单测)。 */
-export interface ToolCrashCallRef {
+interface ToolCrashCallRef {
   name: string
 }
 

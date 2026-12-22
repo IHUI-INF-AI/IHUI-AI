@@ -172,7 +172,7 @@ export function searchMemory(entries: MemoryEntry[], query: string): MemoryEntry
  * 添加 memory 条目到指定文件(全局或项目)。
  * 自动创建文件和目录,条目追加到末尾(无分类段则加到"## 通用"下)。
  */
-export type MemoryWriteLease = { sessionId: unknown; at: unknown; byteCap?: unknown };
+type MemoryWriteLease = { sessionId: unknown; at: unknown; byteCap?: unknown };
 
 export function addMemoryEntry(
   filePath: string,
@@ -277,7 +277,7 @@ const MEMORY_OCCASION_ALIASES: Readonly<Record<string, MemoryOccasion>> = {
   'identity recall': 'identity-recall',
 };
 
-export type MemoryOccasionPlan = {
+type MemoryOccasionPlan = {
   disposition: 'admitted' | 'refused' | 'unjudged';
   reason:
     | 'declared'
@@ -541,7 +541,7 @@ export * from './vector-search.js';
 export * from './write-triggers.js';
 export * from './distill.js';
 
-export type MemoryRotationPlan = {
+type MemoryRotationPlan = {
   disposition: 'rotate' | 'unjudged' | 'refused';
   reason:
     | 'rotate'

@@ -49,7 +49,7 @@ export async function tryAutoApplyApk(): Promise<boolean> {
 }
 
 /** 打开系统的无障碍服务列表,让用户为本应用一次性启用「IHUI 自动安装」。 */
-export async function openAutoInstallSettings(): Promise<void> {
+async function openAutoInstallSettings(): Promise<void> {
   if (Platform.OS !== 'android') return
   try {
     // 延迟解析:expo-intent-launcher 在模块求值期就会加载 expo-modules-core,
@@ -172,7 +172,7 @@ export async function getAutoInstallStatus(): Promise<AutoInstallStatus> {
 }
 
 /** 打开本应用的系统「应用信息」页(Android 13+ 解除受限设置的第一步)。 */
-export async function openAppDetailsSettings(packageName?: string | null): Promise<void> {
+async function openAppDetailsSettings(packageName?: string | null): Promise<void> {
   if (Platform.OS !== 'android') return
   const pkg = typeof packageName === 'string' ? packageName.trim() : ''
   try {

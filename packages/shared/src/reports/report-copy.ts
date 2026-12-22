@@ -77,9 +77,9 @@ export const FINDING_COPY_KEYS = {
 } as const
 
 /** 缺省取词:原样回显键名(AGENTS §0.3 同族 —— 缺输入要"多要一次说明",不能静默出空) */
-export const echoTranslate = (key: string): string => key
+const echoTranslate = (key: string): string => key
 
-export interface CopyCollector {
+interface CopyCollector {
   copy(key: string, params?: Record<string, string | number>): string
   missingKeys(): string[]
 }

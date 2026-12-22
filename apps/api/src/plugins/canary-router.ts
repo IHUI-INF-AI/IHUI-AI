@@ -25,7 +25,7 @@ import { logger } from '../utils/logger.js'
  * - 稳定版 → X-Served-By: stable
  */
 
-export interface CanaryRouterOptions {
+interface CanaryRouterOptions {
   enabled?: boolean
   percentage?: number
   version?: string

@@ -121,26 +121,26 @@ export function handoffTruncatedText(count: number): string {
 // ===================== 2. 输入契约 =====================
 
 /** 修复步骤结果(穷尽三态,禁止第四种) */
-export const HANDOFF_FIX_OUTCOMES = ['done', 'failed', 'skipped'] as const
-export type HandoffFixOutcome = (typeof HANDOFF_FIX_OUTCOMES)[number]
+const HANDOFF_FIX_OUTCOMES = ['done', 'failed', 'skipped'] as const
+type HandoffFixOutcome = (typeof HANDOFF_FIX_OUTCOMES)[number]
 
 /** 外部服务状态(穷尽三态) */
-export const HANDOFF_EXTERNAL_STATUSES = ['up', 'down', 'unknown'] as const
-export type HandoffExternalStatus = (typeof HANDOFF_EXTERNAL_STATUSES)[number]
+const HANDOFF_EXTERNAL_STATUSES = ['up', 'down', 'unknown'] as const
+type HandoffExternalStatus = (typeof HANDOFF_EXTERNAL_STATUSES)[number]
 
-export interface HandoffFixStep {
+interface HandoffFixStep {
   readonly label: string
   readonly outcome?: HandoffFixOutcome
   readonly detail?: string
 }
 
-export interface HandoffExternalSignal {
+interface HandoffExternalSignal {
   readonly service: string
   readonly status: HandoffExternalStatus
   readonly detail?: string
 }
 
-export interface HandoffEvidenceItem {
+interface HandoffEvidenceItem {
   readonly label: string
   readonly value: string
 }
@@ -173,7 +173,7 @@ export interface HandoffLocalSignals {
   readonly errorName?: string
 }
 
-export interface HandoffProductSurface {
+interface HandoffProductSurface {
   readonly route?: string
   readonly panel?: string
   readonly taskId?: string
@@ -216,7 +216,7 @@ export const HANDOFF_LOCAL_RULE_IDS = [
 ] as const
 export type HandoffLocalRuleId = (typeof HANDOFF_LOCAL_RULE_IDS)[number]
 
-export interface HandoffLocalDiagnosis {
+interface HandoffLocalDiagnosis {
   readonly ruleId: HandoffLocalRuleId | 'none'
   /** 结论摘要(已脱敏) */
   readonly summary: string
@@ -331,12 +331,12 @@ export function resolveLocalDiagnosis(signals: HandoffLocalSignals = {}): Handof
 
 // ===================== 4. 四段结构 =====================
 
-export interface HandoffDiagnosisLine {
+interface HandoffDiagnosisLine {
   readonly source: 'local' | 'external'
   readonly text: string
 }
 
-export interface HandoffDiagnosis {
+interface HandoffDiagnosis {
   readonly section: 'diagnosis'
   readonly titleKey: string
   /** 有本地判据命中 ⇒ 可下结论 */
@@ -351,14 +351,14 @@ export interface HandoffDiagnosis {
   readonly caveat: string | null
 }
 
-export interface HandoffEvidenceLine {
+interface HandoffEvidenceLine {
   readonly label: string
   readonly text: string
   /** 该条被截断的字符数(0 = 未截断) */
   readonly truncatedChars: number
 }
 
-export interface HandoffEvidenceSection {
+interface HandoffEvidenceSection {
   readonly section: 'evidence'
   readonly titleKey: string
   readonly lines: readonly HandoffEvidenceLine[]
@@ -366,7 +366,7 @@ export interface HandoffEvidenceSection {
   readonly emptyText: string
 }
 
-export interface HandoffFixStepsSection {
+interface HandoffFixStepsSection {
   readonly section: 'fixSteps'
   readonly titleKey: string
   readonly lines: readonly string[]
@@ -374,7 +374,7 @@ export interface HandoffFixStepsSection {
   readonly emptyText: string
 }
 
-export interface HandoffProductSurfaceSection {
+interface HandoffProductSurfaceSection {
   readonly section: 'productSurface'
   readonly titleKey: string
   readonly lines: readonly string[]

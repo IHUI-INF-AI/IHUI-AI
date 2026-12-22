@@ -15,7 +15,7 @@ export interface SystemConfig {
   [key: string]: unknown
 }
 
-export interface SystemMetrics {
+interface SystemMetrics {
   uptime: number
   memoryUsage: NodeJS.MemoryUsage
   cpuUsage: NodeJS.CpuUsage

@@ -36,7 +36,7 @@ const CONNECT_TIMEOUT_MS = 5_000;
 /** 任务副本建立/发布要跑 Git，不能沿用 5s 连接超时。 */
 const TASK_OPERATION_TIMEOUT_MS = 120_000;
 
-export interface ToolHostExecOptions {
+interface ToolHostExecOptions {
   command: string;
   cwd: string;
   timeoutMs: number;
@@ -55,7 +55,7 @@ export interface ToolHostExecOptions {
   taskWorkspaceId?: string;
 }
 
-export interface ToolHostMcpStartOptions {
+interface ToolHostMcpStartOptions {
   /** 会话稳定 id（同一 MCP server 在一段 CLI 生命周期里复用它，便于宿主回收）。 */
   sessionId: string;
   command: string;
@@ -67,17 +67,17 @@ export interface ToolHostMcpStartOptions {
   timeoutMs?: number;
 }
 
-export interface ToolHostMcpStartResult {
+interface ToolHostMcpStartResult {
   sessionId: string;
   pid: number;
 }
 
-export interface ToolHostMcpRequestResult {
+interface ToolHostMcpRequestResult {
   response: Record<string, unknown>;
   peerAnswered: boolean;
 }
 
-export interface ToolHostExecResult {
+interface ToolHostExecResult {
   stdout: string;
   stderr: string;
   exitCode: number | null;
@@ -85,7 +85,7 @@ export interface ToolHostExecResult {
   durationMs: number;
 }
 
-export interface ToolHostMcpOpenOptions {
+interface ToolHostMcpOpenOptions {
   sessionId?: string;
   command: string;
   args?: readonly string[];

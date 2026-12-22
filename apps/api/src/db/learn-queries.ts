@@ -59,7 +59,7 @@ export async function findLearnCategoryById(id: string): Promise<LearnCategory |
   return rows[0]
 }
 
-export interface CreateLearnCategoryInput {
+interface CreateLearnCategoryInput {
   name: string
   pid?: string | null
   sort?: number
@@ -81,7 +81,7 @@ export async function createLearnCategory(data: CreateLearnCategoryInput): Promi
   return row
 }
 
-export interface UpdateLearnCategoryInput {
+interface UpdateLearnCategoryInput {
   name?: string
   pid?: string | null
   sort?: number
@@ -117,7 +117,7 @@ export async function deleteLearnCategory(id: string): Promise<void> {
  * 价格轴档位**不在这里再定义一遍** —— 与路由 Zod 校验、客户端筛选屏共用 `@ihui/types`
  * 那一份(两处各写一份同一组字面量,是本仓记过最多次的漂移型)。
  */
-export interface FindPublishedLessonsOpts {
+interface FindPublishedLessonsOpts {
   page: number
   pageSize: number
   categoryId?: string
@@ -128,7 +128,7 @@ export interface FindPublishedLessonsOpts {
   price?: LessonPriceAxis
 }
 
-export interface LessonWithCategory extends Lesson {
+interface LessonWithCategory extends Lesson {
   categoryName: string | null
 }
 
@@ -268,7 +268,7 @@ export async function findLessonByIdAdmin(id: string): Promise<Lesson | undefine
   return rows[0]
 }
 
-export interface CreateLessonInput {
+interface CreateLessonInput {
   title: string
   coverImage?: string | null
   intro?: string | null
@@ -309,7 +309,7 @@ export async function createLesson(data: CreateLessonInput): Promise<Lesson> {
   return row
 }
 
-export interface UpdateLessonInput {
+interface UpdateLessonInput {
   title?: string
   coverImage?: string | null
   intro?: string | null
@@ -477,7 +477,7 @@ export async function findSectionById(id: string): Promise<LessonChapterSection 
   return rows[0]
 }
 
-export interface FindPublishedVideoFeedOpts {
+interface FindPublishedVideoFeedOpts {
   page: number
   pageSize: number
   /** 小节标题模糊搜索 */
@@ -731,7 +731,7 @@ export async function findSignUp(
   return rows[0]
 }
 
-export interface FindMyLessonsOpts {
+interface FindMyLessonsOpts {
   page: number
   pageSize: number
 }
@@ -850,7 +850,7 @@ export async function updateSignUpById(
 // Admin: Signup 管理
 // =============================================================================
 
-export interface FindAdminSignupsOpts {
+interface FindAdminSignupsOpts {
   page: number
   pageSize: number
   lessonId?: string
@@ -858,7 +858,7 @@ export interface FindAdminSignupsOpts {
   search?: string
 }
 
-export interface AdminSignupRow extends LessonSignUp {
+interface AdminSignupRow extends LessonSignUp {
   lessonTitle: string | null
   userNickname: string | null
 }

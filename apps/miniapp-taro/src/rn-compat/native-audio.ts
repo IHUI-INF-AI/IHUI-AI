@@ -54,7 +54,7 @@ const START_OPTIONS = {
   format: 'aac' as keyof Taro.RecorderManager.Format,
 } satisfies Taro.RecorderManager.StartOption
 
-export type AudioPermissionResult = {
+type AudioPermissionResult = {
   granted: boolean
   canAskAgain: boolean
   expires: 'never' | 'thisLaunch' | 'session'
@@ -108,7 +108,7 @@ export const AudioModule = {
 
 // ---------- 播放:InnerAudioContext ----------
 
-export type AudioPlayerStatus = {
+type AudioPlayerStatus = {
   playing: boolean
   paused: boolean
   currentTime: number
@@ -117,7 +117,7 @@ export type AudioPlayerStatus = {
   volume: number
 }
 
-export interface AudioPlayer {
+interface AudioPlayer {
   readonly status: AudioPlayerStatus
   subscribe(listener: () => void): () => void
   play(): Promise<void>

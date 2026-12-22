@@ -26,7 +26,7 @@
  * - mobile-rn 侧独有:无(其词表是 miniapp 的真子集)
  * ⇒ 合并后 mobile-rn 侧新增屏蔽上述 8 类,这是本次下沉修掉的实质漏洞。
  */
-export const SENSITIVE_TEXT_RE =
+const SENSITIVE_TEXT_RE =
   /password|passwd|pwd|passcode|secret|credential|api[_\s-]?key|private[_\s-]?key|access[_\s-]?key|密码|验证码|动态码|短信码|校验码|密钥|证书|令牌/i
 
 /**
@@ -36,8 +36,8 @@ export const SENSITIVE_TEXT_RE =
  *
  * 两份实现在合并前逐字相同(2026-10-17 核对),直接沿用。
  */
-export const TOKEN_WORD_RE = /token/i
-export const TOKEN_MEASURE_RE =
+const TOKEN_WORD_RE = /token/i
+const TOKEN_MEASURE_RE =
   /max[\s_-]*tokens|tokens?\s*(数|量|上限|预算|长度|成本)|上下文(长度|窗口|预算)|每秒|per[\s_-]?second/i
 
 /**
@@ -78,13 +78,13 @@ export function isDestructiveText(label: string): boolean {
  * mobile-rn 侧 snapshotFields 直接回传 spec.value 原值 ⇒ 手机号/邮箱/证件号明文进了 AI 上下文。
  * 下沉后两端一律打码,这是本次修掉的第三个实质漏洞。
  */
-export const PII_TEXT_RE =
+const PII_TEXT_RE =
   /phone|mobile|email|mail|idcard|id[_\s-]?card|passport|手机|电话|邮箱|身份|证件|银行/i
 
 /** describe 回传值的长度上限:超长值截断,别把回传撑爆 */
-export const SNAPSHOT_VALUE_MAX = 80
+const SNAPSHOT_VALUE_MAX = 80
 
-export const MASKED_VALUE = '***'
+const MASKED_VALUE = '***'
 
 /**
  * 快照里的字段值:先折叠空白 → 命中个人信息整段打码 → 否则按长度截断。
@@ -108,8 +108,8 @@ export function maskSnapshotValue(raw: string, haystack: string): string {
  * 合并前差异(2026-10-17 实测):mobile-rn 的凭据键多屏蔽 uuid、ticket 两类,
  * miniapp 侧没有 ⇒ 取并集,两端都屏蔽。
  */
-export const CREDENTIAL_KEY_RE = /token|password|secret|code|uuid|ticket/i
-export const PII_KEY_RE = /phone|mobile|email|idcard|passport|身份/i
+const CREDENTIAL_KEY_RE = /token|password|secret|code|uuid|ticket/i
+const PII_KEY_RE = /phone|mobile|email|idcard|passport|身份/i
 
 /**
  * 路由参数打码。对象/数组/函数一律归一成占位符:

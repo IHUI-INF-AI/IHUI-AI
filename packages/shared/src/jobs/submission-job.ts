@@ -22,15 +22,15 @@
 import { deepClone } from '../utils/object'
 
 /** 状态闭集。`paused-log` 是"提交被挂起、等用户继续上传日志"的中间态,不是失败也不是完成。 */
-export type SubmissionJobStatus = 'running' | 'paused-log' | 'success' | 'error'
+type SubmissionJobStatus = 'running' | 'paused-log' | 'success' | 'error'
 
 /**
  * 提交瞬间的用户表单快照的形状:纯数据键值(标题/正文/联系方式/截图清单一类)。
  * 注册时深拷贝并逐层冻结 —— 此后调用方再怎么改原表单对象,这份快照都还原样。
  */
-export type SubmissionFormSnapshot = Readonly<Record<string, unknown>>
+type SubmissionFormSnapshot = Readonly<Record<string, unknown>>
 
-export interface SubmissionJobSnapshot<TForm extends object = SubmissionFormSnapshot> {
+interface SubmissionJobSnapshot<TForm extends object = SubmissionFormSnapshot> {
   readonly jobId: string
   readonly status: SubmissionJobStatus
   readonly form: TForm
@@ -41,12 +41,12 @@ export interface SubmissionJobSnapshot<TForm extends object = SubmissionFormSnap
 }
 
 /** 注册入参:jobId 全局唯一;form 是提交瞬间的表单,注册那一刻被冻结成快照。 */
-export interface RegisterSubmissionJobInput<TForm extends object> {
+interface RegisterSubmissionJobInput<TForm extends object> {
   readonly jobId: string
   readonly form: TForm
 }
 
-export interface SubmissionJobHandle<TForm extends object = SubmissionFormSnapshot> {
+interface SubmissionJobHandle<TForm extends object = SubmissionFormSnapshot> {
   readonly jobId: string
   /** 作业被显式丢弃后返回 null —— 句柄还在手上的事实不等于作业还在注册表里。 */
   getState(): SubmissionJobSnapshot<TForm> | null

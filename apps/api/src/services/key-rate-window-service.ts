@@ -49,7 +49,7 @@ export function getKeyWindowStart(windowType: KeyWindowType, at: Date = new Date
   return getUtc8WeekStart(at)
 }
 
-export interface KeyWindowLimits {
+interface KeyWindowLimits {
   '5h': number | null
   '1d': number | null
   '7d': number | null
@@ -68,7 +68,7 @@ export function limitsOf(key: {
   }
 }
 
-export interface KeyWindowCheckResult {
+interface KeyWindowCheckResult {
   allowed: boolean
   blocked?: { windowType: KeyWindowType; limit: number; used: number; resetsAtMs: number }
   /** failMode='close' 且计数读源(DB 副本)异常时为 true(无法确认窗口用量,由调用方决定 503)。 */
@@ -285,7 +285,7 @@ export function hasAnyWindowLimit(limits: KeyWindowLimits): boolean {
 // 匹配算法(ipInList,IPv4 + IPv6 + IPv4-mapped 归一)由调用方插件注入,
 // 避免 service ↔ plugin 循环依赖。
 
-export interface IpAclInput {
+interface IpAclInput {
   /** 黑名单(jsonb 值,防御性接受任意元素) */
   blockedIps: unknown
   /** 白名单(jsonb 值,防御性接受任意元素) */
@@ -294,7 +294,7 @@ export interface IpAclInput {
   requestIp: string
 }
 
-export interface IpAclResult {
+interface IpAclResult {
   ok: boolean
   /** 'ip_blocked'(黑名单命中,优先) | 'ip_not_allowed'(不在白名单) */
   reason?: string

@@ -24,7 +24,7 @@ export enum FaultType {
 }
 
 /** 故障规则. */
-export interface FaultRule {
+interface FaultRule {
   /** 目标名 (e.g. "user.get") */
   target: string
   /** 故障类型 */
@@ -42,7 +42,7 @@ export interface FaultRule {
 }
 
 /** 注入统计. */
-export interface FaultStats {
+interface FaultStats {
   hit: number
   skip: number
 }

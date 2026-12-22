@@ -144,7 +144,7 @@ export interface HealthRecordInput {
   note?: string | null
 }
 
-export interface HealthChatSelection {
+interface HealthChatSelection {
   kind: 'anatomy' | 'meridian' | 'fascia'
   id: string
 }
@@ -154,13 +154,13 @@ export interface HealthChatMessage {
   content: string
 }
 
-export interface HealthChatInput {
+interface HealthChatInput {
   message: string
   selection?: HealthChatSelection | null
   history?: HealthChatMessage[]
 }
 
-export interface HealthChatResult {
+interface HealthChatResult {
   content: string
   model: string
   autoRecorded?: boolean
@@ -169,7 +169,7 @@ export interface HealthChatResult {
   reportId?: string
 }
 
-export interface HealthBatchResult {
+interface HealthBatchResult {
   synced: number
   rejected: Array<{ index: number; message: string }>
 }

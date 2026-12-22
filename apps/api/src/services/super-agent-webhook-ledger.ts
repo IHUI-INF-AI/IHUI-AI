@@ -26,7 +26,7 @@ import type { IncomingTrigger, TriggerSourcePort } from '@ihui/shared/super-agen
 import { logger } from '../utils/logger.js'
 
 /** 来源配置：sourceId → 归属登录主体 + HMAC 回调密钥（服务端生成或 admin 供值）。 */
-export interface WebhookSourceConfig {
+interface WebhookSourceConfig {
   sourceId: string
   ownerUserId: string
   secret: string
@@ -34,7 +34,7 @@ export interface WebhookSourceConfig {
 }
 
 /** 账上一格：一次回调落账（trigger 为灌给 host 的规范化事件）。 */
-export interface WebhookLedgerEntry {
+interface WebhookLedgerEntry {
   /** 幂等键：`${sourceId}\u0000${eventId}`。 */
   key: string
   sourceId: string
@@ -44,7 +44,7 @@ export interface WebhookLedgerEntry {
   consumedAt: string | null
 }
 
-export type RecordOutcome = 'recorded' | 'duplicate' | 'unknown_source' | 'saturated'
+type RecordOutcome = 'recorded' | 'duplicate' | 'unknown_source' | 'saturated'
 
 const MAX_SOURCES = 50
 const MAX_EVENTS = 1000

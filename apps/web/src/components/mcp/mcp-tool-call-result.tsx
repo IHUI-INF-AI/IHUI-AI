@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 
 import { McpResultPreview } from './mcp-result-preview'
 
-export interface McpToolCallResultProps {
+interface McpToolCallResultProps {
   toolName: string
   result: unknown
   duration?: number

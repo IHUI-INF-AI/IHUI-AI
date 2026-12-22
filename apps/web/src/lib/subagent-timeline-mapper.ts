@@ -41,7 +41,7 @@ function truncate(text: string, maxLen: number = MAX_DESC_LEN): string {
  * 序列化到 TimelineEvent.meta.i18nKey / meta.i18nParams,
  * TimelineEventRow 读取后用 t(key.replace('ai.pane.', ''), params) 翻译。
  */
-export interface TimelineDescription {
+interface TimelineDescription {
   /** 完整 i18n key(如 'ai.pane.timelineSubagentThinking') */
   key: string
   /** i18n 参数(如 { iteration: 3 }) */

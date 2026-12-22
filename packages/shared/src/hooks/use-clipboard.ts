@@ -12,7 +12,7 @@ import * as React from 'react'
  * - mobile-rn: @react-native-clipboard/clipboard
  * - miniapp-taro: Taro.setClipboardData(暂未接入)
  */
-export interface ClipboardImpl {
+interface ClipboardImpl {
   /** 写入剪贴板,返回是否成功 */
   writeText: (text: string) => Promise<boolean> | boolean
   /** 读取剪贴板(可选,平台不支持时省略) */

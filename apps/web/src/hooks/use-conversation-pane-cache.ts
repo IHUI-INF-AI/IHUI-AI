@@ -33,7 +33,7 @@ import type { ChatMessage } from '@/stores/chat'
 export const CONVERSATION_CACHE_LIMIT = 5
 
 /** 一次会话切换要记住的东西:消息 + 向上翻页的 keyset 游标与"还有更早"判定 */
-export interface ConversationCacheEntry {
+interface ConversationCacheEntry {
   messages: ChatMessage[]
   hasMore: boolean
   oldestCursor: string | null
@@ -243,7 +243,7 @@ function conversationCacheSize(paneId?: string | null): number {
   return count
 }
 
-export interface ConversationPaneCache {
+interface ConversationPaneCache {
   /** 当前窗格身份(null = 根窗格/单例) */
   readonly paneId: string | null
   /** 该窗格内某会话的桶键(取证用;读写一律走 read/write,不必手拼) */

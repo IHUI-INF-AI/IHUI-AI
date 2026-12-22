@@ -17,16 +17,16 @@ import { MessageFeedbackActions } from './message-feedback-actions'
  *  整段原样搬出,只把父件作用域的标识符换成 props —— 行为、样式值、注释一字未改。 */
 
 /** 消息评分(AI 反馈条的口径,与 message-feedback-actions 内部 Rating 同值域) */
-export type MessageActionsBarRating = 'like' | 'dislike'
+type MessageActionsBarRating = 'like' | 'dislike'
 
-export interface MessageActionsBarVersionInfo {
+interface MessageActionsBarVersionInfo {
   rootId: string
   index: number
   total: number
   entries: MessageVersionEntry[]
 }
 
-export interface MessageActionsBarProps {
+interface MessageActionsBarProps {
   /** 消息 id(操作按钮 testid / 版本切换 activeId 用) */
   messageId: string
   /** 是否用户消息(可见性 / 反馈 / 重新生成 与 编辑 的分叉) */

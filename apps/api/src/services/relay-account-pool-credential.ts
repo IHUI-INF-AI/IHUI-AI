@@ -18,7 +18,7 @@ import { aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { encryptField } from '../utils/crypto.js'
 
-export interface CredentialWritebackInput {
+interface CredentialWritebackInput {
   /** 号池账号 id(签到侧 device_map.pool_account_id) */
   poolAccountId: string
   /** 签到侧记录的号池凭证版本(CAS 基准) */
@@ -33,7 +33,7 @@ export interface CredentialWritebackInput {
   markHealthy?: boolean
 }
 
-export type CredentialWritebackResult =
+type CredentialWritebackResult =
   | { status: 'applied'; credVersion: number }
   | { status: 'conflict'; currentVersion: number }
   | { status: 'not_found' }

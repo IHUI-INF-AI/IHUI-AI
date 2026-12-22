@@ -40,17 +40,17 @@ function shanghaiDateKey(d: Date): string {
   return bizDayKey(d)
 }
 
-export interface DauPoint {
+interface DauPoint {
   date: string
   dau: number
 }
 
-export interface DeviceSlice {
+interface DeviceSlice {
   name: string
   percent: number
 }
 
-export interface TopPage {
+interface TopPage {
   path: string
   visits: number
 }
@@ -157,7 +157,7 @@ export async function getDeviceDistribution(since: Date): Promise<DeviceSlice[]>
   ]
 }
 
-export interface TopPagesResult {
+interface TopPagesResult {
   pages: TopPage[]
   /** 统计窗口内全部页面访问量(供前端计算真实占比,分母)。 */
   totalVisits: number

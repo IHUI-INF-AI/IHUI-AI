@@ -23,7 +23,7 @@ import {
 export type { QuestionAnswerPayload, QuestionResponseAction, QuestionResponseStatus }
 
 /** 提问卡待决条目(小程序端状态;字段与 web PendingQuestion 同族,不依赖具体 store 类型) */
-export interface MiniQuestionEntry {
+interface MiniQuestionEntry {
   questionId: string
   prompt: string
   options: Array<{ id: string; label: string }>
@@ -38,17 +38,17 @@ export interface MiniQuestionEntry {
 }
 
 /** 卡片本地作答态:单选/多选选中项 + 自由输入 */
-export interface MiniQuestionAnswer {
+interface MiniQuestionAnswer {
   selectedIds: string[]
   customText: string
 }
 
 /** 卡片提交相位:idle → submitting → 终态(answered/withdrawn/timeout);failed 可重试 */
-export type MiniQuestionPhase =
+type MiniQuestionPhase =
   'idle' | 'submitting' | 'answered' | 'withdrawn' | 'timeout' | 'failed'
 
 /** 编排结果:调用方据此更新 UI 相位(本模块不改 React 状态) */
-export type MiniQuestionOutcome =
+type MiniQuestionOutcome =
   | { kind: 'blocking'; status: QuestionResponseStatus }
   | { kind: 'legacy'; legacyText: string }
   | { kind: 'failed'; message: string }

@@ -10,7 +10,7 @@ import { scheduleTasks, scheduleLogs, type ScheduleTask, type ScheduleLog } from
 // Tasks 定时任务
 // =============================================================================
 
-export interface FindScheduleTasksOpts {
+interface FindScheduleTasksOpts {
   page: number
   pageSize: number
   enabled?: boolean
@@ -49,7 +49,7 @@ export async function findScheduleTaskById(id: string): Promise<ScheduleTask | u
   return rows[0]
 }
 
-export interface CreateScheduleTaskInput {
+interface CreateScheduleTaskInput {
   name: string
   cronExpression: string
   description?: string | null
@@ -83,7 +83,7 @@ export async function createScheduleTask(data: CreateScheduleTaskInput): Promise
   return row
 }
 
-export interface UpdateScheduleTaskInput {
+interface UpdateScheduleTaskInput {
   name?: string
   cronExpression?: string
   description?: string | null
@@ -196,7 +196,7 @@ export async function runScheduleTaskNow(
 // Logs 执行日志
 // =============================================================================
 
-export interface FindScheduleLogsOpts {
+interface FindScheduleLogsOpts {
   page: number
   pageSize: number
   taskId?: string

@@ -1,4 +1,4 @@
-export interface AuthFailureOptions {
+interface AuthFailureOptions {
   markers: readonly string[]
   tokenBadRe?: RegExp
   htmlLogin?: { extraMarkers?: readonly string[] } | false

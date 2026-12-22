@@ -16,7 +16,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 
-export interface RemoteAccess {
+interface RemoteAccess {
   enabled: boolean
   admin: boolean
 }

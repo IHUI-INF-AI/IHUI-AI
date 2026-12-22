@@ -38,7 +38,7 @@ export function elementPackKey(path: string): string {
 }
 
 /** 语义色档(判定层只给语义,具体样式由渲染件决定;复用 turn-status 同族五档) */
-export const ELEMENT_PACK_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
+const ELEMENT_PACK_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
 export type ElementPackTone = (typeof ELEMENT_PACK_TONES)[number]
 
 // ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ export interface HeatmapThresholds {
 }
 
 /** 缺省阈值:{ mid: 5, high: 20 } */
-export const DEFAULT_HEATMAP_THRESHOLDS: HeatmapThresholds = { mid: 5, high: 20 }
+const DEFAULT_HEATMAP_THRESHOLDS: HeatmapThresholds = { mid: 5, high: 20 }
 
 /** 阈值合法性:两者有限、0 < mid < high;不合法回落缺省(坏配置不炸渲染) */
 function resolveThresholds(t: HeatmapThresholds): HeatmapThresholds {
@@ -105,7 +105,7 @@ export function heatmapLegendKey(bucket: HeatmapBucket): string {
   return `legend.${bucket}`
 }
 
-export interface HeatmapDayDetail {
+interface HeatmapDayDetail {
   readonly dateKey: string
   readonly count: number
   readonly bucket: HeatmapBucket
@@ -148,7 +148,7 @@ export type HeatmapViewMode = (typeof HEATMAP_VIEW_MODES)[number]
 /** 缩放档位(穷尽数组,渲染层按此档进退,不自由取值) */
 export const IMAGE_ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
-export type ZoomDirection = 'in' | 'out'
+type ZoomDirection = 'in' | 'out'
 
 /**
  * 取档位数组的端点。数组是 `as const` 非空元组,越界结构上不可达;
@@ -202,7 +202,7 @@ export function pageImage(
   return Math.floor(index)
 }
 
-export interface ImageCounterView {
+interface ImageCounterView {
   /** `elementPack.imagePreview.counter`,词包原文:「第 {index} · {total} 张」 */
   readonly labelKey: 'imagePreview.counter'
   /** 展示为 1 基(index 入参 0 基) */
@@ -220,9 +220,9 @@ export function imageCounterView(index: number, total: number): ImageCounterView
 }
 
 /** 保存 / 复制两类传输动作的成败文案键(成败都显式,不静默吞) */
-export const IMAGE_TRANSFER_KINDS = ['save', 'copy'] as const
+const IMAGE_TRANSFER_KINDS = ['save', 'copy'] as const
 export type ImageTransferKind = (typeof IMAGE_TRANSFER_KINDS)[number]
-export const IMAGE_TRANSFER_RESULTS = ['success', 'failed'] as const
+const IMAGE_TRANSFER_RESULTS = ['success', 'failed'] as const
 export type ImageTransferResult = (typeof IMAGE_TRANSFER_RESULTS)[number]
 
 /** 成败 → 文案键(`elementPack.imagePreview.<kind><Result>`)。switch 穷尽,零 default。 */
@@ -244,9 +244,9 @@ function assertNeverTransfer(kind: never): never {
 // ③ 思考卡双态标题:有思考 → thinkingTitle;无思考有引用 → thinkingRefsTitle
 // ---------------------------------------------------------------------------
 
-export type ThinkingTitleVariant = 'thinking' | 'refs'
+type ThinkingTitleVariant = 'thinking' | 'refs'
 
-export interface ThinkingTitleView {
+interface ThinkingTitleView {
   readonly variant: ThinkingTitleVariant
   /** ai.pane 域内键:thinking → 'thinkingTitle'(既有);refs → 'thinkingRefsTitle'(本票新增) */
   readonly titleKey: string
@@ -303,9 +303,9 @@ export const BACKGROUND_TASK_STATES = [
 ] as const
 export type BackgroundTaskState = (typeof BACKGROUND_TASK_STATES)[number]
 
-export type BackgroundTaskAction = 'none' | 'stop' | 'retryStop' | 'retry'
+type BackgroundTaskAction = 'none' | 'stop' | 'retryStop' | 'retry'
 
-export interface BackgroundTaskView {
+interface BackgroundTaskView {
   readonly state: BackgroundTaskState
   readonly tone: ElementPackTone
   /** `elementPack.backgroundTask` 内的状态标题键 */
@@ -469,7 +469,7 @@ export const AGENT_STATUS_LITERALS = [
   'cancelled',
   'stub',
 ] as const
-export type AgentStatusLiteral = (typeof AGENT_STATUS_LITERALS)[number]
+type AgentStatusLiteral = (typeof AGENT_STATUS_LITERALS)[number]
 
 /** AgentStatus 十态 → 后台子任务八态的唯一归并点。switch 穷尽十态、零 default。 */
 export function fromAgentStatus(status: AgentStatusLiteral): BackgroundTaskState {
@@ -510,7 +510,7 @@ function assertNeverAgentStatus(status: never): never {
 
 /** 分值档位(1-5,穷尽) */
 export const SURVEY_SCALES = [1, 2, 3, 4, 5] as const
-export type SurveyScale = (typeof SURVEY_SCALES)[number]
+type SurveyScale = (typeof SURVEY_SCALES)[number]
 
 export function isSurveyScale(value: number): value is SurveyScale {
   return SURVEY_SCALES.includes(value as SurveyScale)
@@ -625,7 +625,7 @@ export function shouldShowSurvey(ctx: FeedbackSurveyContext): boolean {
  * 问卷三段结构(question / scale / comment)+ 动作文案键的静态描述表。
  * question 键词包原文(任务原文逐字):「这次回复有没有帮你解决问题?」
  */
-export interface FeedbackSurveyState {
+interface FeedbackSurveyState {
   readonly questionKey: 'feedbackSurvey.question'
   /** 五档标签键,序与 SURVEY_SCALES 一致 */
   readonly scaleKeys: readonly string[]

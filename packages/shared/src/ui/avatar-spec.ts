@@ -48,7 +48,7 @@ export const AVATAR_TAILWIND: Record<AvatarSize, string> = {
 }
 
 /** RN 的 <Text> 不级联父 <View> 的 text-* 类,字号必须单独挂在 <Text> 上(web 容器可直接吃 AVATAR_TAILWIND 里的 text-*)。 */
-export const AVATAR_TEXT_TAILWIND: Record<AvatarSize, string> = {
+const AVATAR_TEXT_TAILWIND: Record<AvatarSize, string> = {
   xs: 'text-xs',
   sm: 'text-xs',
   md: 'text-sm',

@@ -20,20 +20,20 @@
 
 /** 代理配置的来源。*/
 export const EGRESS_PROXY_SOURCES = ['app-env-var', 'none', 'undetermined'] as const
-export type EgressProxySource = (typeof EGRESS_PROXY_SOURCES)[number]
+type EgressProxySource = (typeof EGRESS_PROXY_SOURCES)[number]
 
 /** 本仓实测唯一在用的代理配置变量名(名字是事实,值不是)。*/
-export const EGRESS_PROXY_CONFIG_VARS = ['PROXY_URL'] as const
-export type EgressProxyConfigVar = (typeof EGRESS_PROXY_CONFIG_VARS)[number]
+const EGRESS_PROXY_CONFIG_VARS = ['PROXY_URL'] as const
+type EgressProxyConfigVar = (typeof EGRESS_PROXY_CONFIG_VARS)[number]
 
 /** 走代理的域名白名单是哪一份表在生效 —— 配了 PROXY_URL 但表没覆盖该域名,与"根本没配代理"是两回事。*/
-export const EGRESS_PROXY_TABLE_ORIGINS = [
+const EGRESS_PROXY_TABLE_ORIGINS = [
   'env-override',
   'builtin-default',
   'not-evaluated',
   'undetermined',
 ] as const
-export type EgressProxyTableOrigin = (typeof EGRESS_PROXY_TABLE_ORIGINS)[number]
+type EgressProxyTableOrigin = (typeof EGRESS_PROXY_TABLE_ORIGINS)[number]
 
 /**
  * 这一趟请求真正把连接交给谁了。
@@ -42,7 +42,7 @@ export type EgressProxyTableOrigin = (typeof EGRESS_PROXY_TABLE_ORIGINS)[number]
  * 所以不在这里写一个可能为假的事实(宁可少一档)。
  */
 export const EGRESS_PROXY_APPLIED_VIA = ['proxy-agent', 'no-explicit-dispatcher'] as const
-export type EgressProxyAppliedVia = (typeof EGRESS_PROXY_APPLIED_VIA)[number]
+type EgressProxyAppliedVia = (typeof EGRESS_PROXY_APPLIED_VIA)[number]
 
 /** 进程环境里存在的通用代理变量名(逐个名字,值一律不外带)。*/
 export const EGRESS_ENV_PROXY_VAR_NAMES = [
@@ -53,7 +53,7 @@ export const EGRESS_ENV_PROXY_VAR_NAMES = [
   'ALL_PROXY',
   'all_proxy',
 ] as const
-export type EgressEnvProxyVarName = (typeof EGRESS_ENV_PROXY_VAR_NAMES)[number]
+type EgressEnvProxyVarName = (typeof EGRESS_ENV_PROXY_VAR_NAMES)[number]
 
 /** NO_PROXY 的变量名(存在哪一个也是事实:大小写两档在部分客户端语义不同)。*/
 export const EGRESS_NO_PROXY_VAR_NAMES = ['NO_PROXY', 'no_proxy'] as const

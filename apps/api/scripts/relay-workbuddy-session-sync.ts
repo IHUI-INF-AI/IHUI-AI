@@ -49,7 +49,7 @@ export class UndeterminedError extends Error {
   }
 }
 
-export interface WorkbuddyTemplatePayload {
+interface WorkbuddyTemplatePayload {
   uid: string
   edition: string
   sessionTemplate: Record<string, unknown>
@@ -57,7 +57,7 @@ export interface WorkbuddyTemplatePayload {
   authFile: string
 }
 
-export interface WorkbuddySyncSummary {
+interface WorkbuddySyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: 'workbuddy'
@@ -71,14 +71,14 @@ export interface WorkbuddySyncSummary {
 }
 
 /** 只保留非空字符串路径(提取器契约:sealedPaths = 原文件里 $wbEncrypted 字段路径) */
-export function parseSealedPaths(value: unknown): string[] {
+function parseSealedPaths(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((p): p is string => typeof p === 'string' && p !== '')
     : []
 }
 
 /** 合并语义:base=既有解密对象(坏密文→{} 以本次重建),只覆盖模板三键,其余键原样保留 */
-export function mergeWorkbuddyTemplate(
+function mergeWorkbuddyTemplate(
   base: Record<string, unknown>,
   tpl: WorkbuddyTemplatePayload,
 ): Record<string, unknown> {

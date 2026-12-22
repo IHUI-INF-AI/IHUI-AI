@@ -49,7 +49,7 @@ export interface HelpArticleNeighbor {
 }
 
 /** GET /api/help/articles/:slug 的回包(`apps/api/src/routes/content.ts` 的 success 组装)。 */
-export interface HelpArticleDetail {
+interface HelpArticleDetail {
   article: HelpArticle
   categoryName?: string
   prev?: HelpArticleNeighbor

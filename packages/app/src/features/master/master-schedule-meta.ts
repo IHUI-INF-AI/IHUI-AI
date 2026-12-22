@@ -156,7 +156,7 @@ export function toLocalInput(iso: string): string {
 }
 
 /** 解析表单里的本机时间 `YYYY-MM-DD HH:mm`（容忍 `/` 分隔与 `T` 分隔）。 */
-export function parseLocalDateTime(value: string): Date | null {
+function parseLocalDateTime(value: string): Date | null {
   const trimmed = value.trim().replace(/\//g, '-').replace('T', ' ')
   const match = /^(\d{4})-(\d{1,2})-(\d{1,2})\s+(\d{1,2}):(\d{2})$/.exec(trimmed)
   if (!match) return null
@@ -242,7 +242,7 @@ export function emptyScheduleDraft(): MasterScheduleDraft {
   }
 }
 
-export type SchedulePayloadResult =
+type SchedulePayloadResult =
   { ok: true; payload: MasterSchedulePayload } | { ok: false; error: string }
 
 /** 表单 → 提交载荷。只做「必填项没填就别发请求」，语义校验仍归后端工具层。 */

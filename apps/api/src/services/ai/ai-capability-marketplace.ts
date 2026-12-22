@@ -16,7 +16,7 @@ import { eq, and, ilike, desc, sql, or, inArray } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { aiCapabilities, userPreferences, type AiCapability } from '@ihui/database'
 
-export interface MarketSearchRequest {
+interface MarketSearchRequest {
   keyword?: string
   category?: string
   provider?: string
@@ -25,7 +25,7 @@ export interface MarketSearchRequest {
   offset?: number
 }
 
-export interface MarketSearchResult {
+interface MarketSearchResult {
   items: AiCapability[]
   total: number
   limit: number

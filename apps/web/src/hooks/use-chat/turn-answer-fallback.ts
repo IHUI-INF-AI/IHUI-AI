@@ -42,14 +42,14 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 import { createClientId } from '@/lib/client-id'
 
 /** 新建兜底答案行时宿主必须补齐的平台字段(共享层刻意不生成 id) */
-export interface TurnFallbackHostFields {
+interface TurnFallbackHostFields {
   /** 本轮模型档位(消息徽章用;与占位行同源) */
   model: string
   /** 权限模式档位(与占位行同源,可缺省) */
   permissionMode?: ChatMessage['permissionMode']
 }
 
-export interface ApplyTurnAnswerFallbackInput {
+interface ApplyTurnAnswerFallbackInput {
   chatStore: ChatStore
   /**
    * 本轮的权威答案文本。web 主链这里就是"流式累加进占位行的正文"——
@@ -64,7 +64,7 @@ export interface ApplyTurnAnswerFallbackInput {
   host: TurnFallbackHostFields
 }
 
-export interface ApplyTurnAnswerFallbackResult {
+interface ApplyTurnAnswerFallbackResult {
   readonly decision: TurnFallbackDecision
   /** 本次是否真的向 store 写过转写(false = 幂等命中 / 空内容 / 已失败 / 用户停止) */
   readonly wrote: boolean

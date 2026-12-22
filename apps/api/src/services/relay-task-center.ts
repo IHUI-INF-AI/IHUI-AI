@@ -60,7 +60,7 @@ import { relayAccountPoolQueueName, queueNameWithDbIdentity } from './relay-queu
 import { getSystemAccessToken } from '../utils/system-access-token.js'
 
 /** 单条任务的定义面(注册表唯一写点;聚合与触发都从这里读) */
-export interface RelayTaskDef {
+interface RelayTaskDef {
   id: string
   name: string
   carrier: 'bullmq' | 'guardian' | 'schtasks' | 'apscheduler'
@@ -216,7 +216,7 @@ export const RELAY_POOL_TASKS: RelayTaskDef[] = [
 ]
 
 /** 签到调度三态(2026-10-31 立;"能不能跑"的结论只从响应体取,不从 HTTP 可达性取) */
-export type CheckinSchedulerState = 'running' | 'disabled' | 'unjudged'
+type CheckinSchedulerState = 'running' | 'disabled' | 'unjudged'
 
 /**
  * 状态源交给判据的原始读数(判据的唯一输入面):
@@ -224,13 +224,13 @@ export type CheckinSchedulerState = 'running' | 'disabled' | 'unjudged'
  * - `http-error` = 非 2xx,只有状态码可读
  * - `transport-error` = 连接层失败(DNS/拒连/超时/URL 没配)
  */
-export type CheckinProbeRaw =
+type CheckinProbeRaw =
   | { kind: 'ok'; status: number; body: unknown }
   | { kind: 'http-error'; status: number }
   | { kind: 'transport-error'; message: string }
 
 /** 判据产出(纯数据;聚合层只按 state 分派,不再自行猜原因) */
-export interface CheckinStatusResult {
+interface CheckinStatusResult {
   state: CheckinSchedulerState
   /** 人话结论(进面板 lastRunDetail),只写从响应体取到的真实字段 */
   detail: string
@@ -241,7 +241,7 @@ export interface CheckinStatusResult {
 }
 
 /** 响应体里 ai-service 自己点名的"为什么没跑"(枚举与引擎侧 WbTasksNotRunningReason 同值) */
-export type CheckinGateReason =
+type CheckinGateReason =
   'tasks_gate_off' | 'cron_gate_off' | 'scheduler_not_started' | 'job_not_registered'
 
 /** reason → 出路(读不到 reason 时不启用这条路,改按两门现推) */
@@ -403,7 +403,7 @@ function judgeCheckinSchedulerStatus(raw: CheckinProbeRaw): CheckinStatusResult 
  */
 const STALE_BEAT_TOLERANCE = 3
 
-export interface TickRunJudgement {
+interface TickRunJudgement {
   /** 登记处/心跳文件在不在(原 sourceOk 语义,不放宽) */
   sourceOk: boolean
   /** 心跳时刻原值(= 定义里 tickAtField 指的那枚;读不到为 null) */
@@ -465,7 +465,7 @@ function judgeTickCarrierRun(
 }
 
 /** 单项任务的状态面(全部字段可为 null = 状态源没给出,如实不猜) */
-export interface RelayTaskState {
+interface RelayTaskState {
   id: string
   schedulable: boolean
   /** 载体注册处是否还在( BullMQ scheduler 存在/tick 心跳文件+时刻可读/ai-service 状态源有结论) */
@@ -592,7 +592,7 @@ export function defaultProbeDeps(makeQueue: (queue: string) => BullMQLike | null
 }
 
 /** BullMQ Queue 的本模块消费面(避免直接 import bullmq 类型拖测试) */
-export interface BullMQLike {
+interface BullMQLike {
   getJobSchedulers(): Promise<Array<{ key: string; next?: number }>>
   getJobs(
     types: string[],

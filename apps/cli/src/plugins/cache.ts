@@ -130,7 +130,7 @@ const SECURITY_REJECT_CODES: ReadonlySet<string> = new Set([
   'plugin_cache_copy_unsafe', // G-747:符号链接逃逸 / 可达性判不了
 ])
 
-export function isSecurityRejection(raw: unknown): boolean {
+function isSecurityRejection(raw: unknown): boolean {
   const code = (raw as { code?: unknown } | null)?.code
   return typeof code === 'string' && SECURITY_REJECT_CODES.has(code)
 }
@@ -508,7 +508,7 @@ export interface StagedSwap {
 }
 
 /** finalize 的结论 —— 只报"删了什么/为什么没删",不改写交换本身的成功与否 */
-export interface SwapFinalizeOutcome {
+interface SwapFinalizeOutcome {
   readonly deleted: boolean;
   readonly reason: string;
 }
@@ -543,7 +543,7 @@ export function isUsableDirectoryCopy(p: string): boolean {
 }
 
 /** staging 落点(同一父目录 ⇒ rename 不跨卷;序号隔开 ⇒ 同进程并发交换不互踩) */
-export function stagingPathFor(target: string): string {
+function stagingPathFor(target: string): string {
   return `${target}${STAGING_SUFFIX}${process.pid}-${stagingSeq}`;
 }
 
@@ -622,7 +622,7 @@ function writeSwapMarker(swap: {
  * 存量 marker(2026-09-29 之前落的)只有 transactionId/target/stagedAt ⇒ 这几项为 null,
  * 下游一律按"无凭据"处置(见 `classifySwapOwnerEvidence`),**不得**据缺字段推断写者已死。
  */
-export interface SwapMarkerRecord {
+interface SwapMarkerRecord {
   readonly transactionId: string;
   readonly target: string | null;
   readonly ownerPid: number | null;
@@ -670,7 +670,7 @@ function readSwapMarker(supersededDir: string): string | null {
  * —— 那是拿别人的未接线造一台恒挡的门。`unknown` 在处置侧一律走"零破坏"路径,
  * 而 installer 一旦开始写这个字段,本判据**当场自动变严**(无需再改代码)。
  */
-export type AuthorityTransactionVerdict = 'committed' | 'not-committed' | 'unknown';
+type AuthorityTransactionVerdict = 'committed' | 'not-committed' | 'unknown';
 
 /** 在给定子树里收集所有键名为 transactionId 的字符串值(唯一一份遍历实现,两侧共用) */
 function collectTransactionIds(node: unknown, keyHits: string[], anyKeyPresent: { v: boolean }): void {
@@ -779,7 +779,7 @@ export function authorityTransactionVerdict(
 }
 
 /** 布尔投影(唯一实现 = 上面那条判据);上游同名判据在本仓的对应写法 */
-export function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
+function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
   return authorityTransactionVerdict(authority, transactionId) === 'committed';
 }
 
@@ -802,10 +802,10 @@ export function authorityContainsTransaction(authority: SwapAuthority, transacti
  * 刻意**不在这里手写 `process.kill(pid,0)`**(约束 1:不得新造第三份实现);也因此用 dynamic import
  * 只在"确实有遗留归档要判"时才把那一路模块拉进来,交换主路径与无遗留时的恢复都不付这个代价。
  */
-export type SwapOwnerEvidence = 'in-process' | 'live' | 'dead' | 'unverifiable';
+type SwapOwnerEvidence = 'in-process' | 'live' | 'dead' | 'unverifiable';
 
 /** 判活通道(测试注入点;缺省 = 复用 mcp-oauth 那份实现) */
-export type PidAliveProbe = (pid: number) => Promise<boolean>;
+type PidAliveProbe = (pid: number) => Promise<boolean>;
 
 async function defaultPidAliveProbe(pid: number): Promise<boolean> {
   const mod = await import('../tools/mcp-oauth.js');
@@ -1146,7 +1146,7 @@ export function commitStagedSwap(
 // 它只拿到"零破坏的回位",永不获得删除权 —— 抢占需要正面证据,缺证据不算证据。
 
 /** 恢复对单个遗留归档的结论 */
-export interface SwapRecoveryEntry {
+interface SwapRecoveryEntry {
   readonly archive: string;
   readonly action:
     | 'restored'

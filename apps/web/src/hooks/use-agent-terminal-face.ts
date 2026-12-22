@@ -31,7 +31,7 @@ import {
 const LIST_INTERVAL_MS = 5_000
 const FACE_INTERVAL_MS = 1_500
 
-export interface AgentTerminalFaceState {
+interface AgentTerminalFaceState {
   terminals: AgentTerminalInfo[]
   activeId: string | null
   face: AgentTerminalFace | null

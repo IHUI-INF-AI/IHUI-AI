@@ -25,7 +25,7 @@ import {
 } from '@ihui/shared/chat/message-version-family'
 
 /** 切换器需要读正文摘要与 role,消息形状取共享族判定的超集 */
-export interface VersionMenuMessage extends VersionFamilyMessage {
+interface VersionMenuMessage extends VersionFamilyMessage {
   readonly content: string
 }
 

@@ -52,7 +52,7 @@ export type CheckpointProbeOutcome =
   | 'failed'
 
 /** 三种判定 */
-export type CheckpointProbeVerdict =
+type CheckpointProbeVerdict =
   /** 有可用检查点(回退入口可用) */
   | 'available'
   /** 可证:该消息之前的检查点已按保留期清理 */
@@ -60,7 +60,7 @@ export type CheckpointProbeVerdict =
   /** 判不出来(探测中 / 探测失败 / 时间戳不可信 / 尚未超过保留期) */
   | 'unknown'
 
-export interface CheckpointProbeInput {
+interface CheckpointProbeInput {
   /** 探测结果:true=有 / false=没有 / null=还在探测 */
   hasCheckpoint: boolean | null
   /** 列表探测的实际结局 */

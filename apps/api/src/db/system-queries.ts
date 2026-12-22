@@ -37,7 +37,7 @@ const configPublicFields = {
   updatedAt: systemConfigs.updatedAt,
 }
 
-export type ConfigPublicRow = {
+type ConfigPublicRow = {
   id: string
   key: string
   value: string
@@ -191,7 +191,7 @@ const integrationListFields = {
   updatedAt: integrationConfigs.updatedAt,
 }
 
-export type IntegrationListRow = {
+type IntegrationListRow = {
   id: string
   name: string
   provider: string

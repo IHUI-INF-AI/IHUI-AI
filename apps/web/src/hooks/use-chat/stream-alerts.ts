@@ -30,7 +30,7 @@ export const STREAM_ALERT_KINDS: readonly StreamAlertKind[] = [
 /** 三档帧的判别联合(severity 已是归一后的封闭域) */
 export type StreamAlertFrame = ConfigWarningEvent | DeprecationNoticeEvent | GuardianWarningEvent
 
-export type StreamAlertSnapshot = Readonly<Record<StreamAlertKind, StreamAlertFrame | null>>
+type StreamAlertSnapshot = Readonly<Record<StreamAlertKind, StreamAlertFrame | null>>
 
 const EMPTY_SNAPSHOT: StreamAlertSnapshot = {
   configWarning: null,

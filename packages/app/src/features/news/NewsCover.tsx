@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { AppImage, type AppImageProps } from '@ihui/ui-native'
 import { isAggregatorNewsCover, NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 
-export interface NewsCoverProps {
+interface NewsCoverProps {
   uri?: string | null
   /** 主封面失效时的服务器默认封面(已按端底座解析为绝对地址) */
   fallbackUri?: string | null

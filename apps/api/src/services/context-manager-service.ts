@@ -42,7 +42,7 @@ export interface ChatMessage {
 }
 
 /** 保存对话入参。 */
-export interface SaveConversationInput {
+interface SaveConversationInput {
   userUuid: string
   /** 模型名称（如 gpt-4o / qwen-plus） */
   modelName: string
@@ -75,7 +75,7 @@ export interface SaveConversationInput {
 }
 
 /** 查询历史对话入参。 */
-export interface GetHistoryInput {
+interface GetHistoryInput {
   userUuid: string
   modelName?: string | null
   chatId?: string | null
@@ -84,7 +84,7 @@ export interface GetHistoryInput {
 }
 
 /** 上下文格式化选项。 */
-export interface FormatContextOptions {
+interface FormatContextOptions {
   /** 最大 token 数，超限时截断保留最近 N 条 */
   maxTokens?: number
   /** 模型名称（用于选择格式化策略） */
@@ -168,7 +168,7 @@ export function estimateMessagesTokens(messages: ChatMessage[]): number {
  * @param maxTokens 最大 token 数
  * @returns 截断后的消息列表（保持时间升序）
  */
-export function truncateByTokens(messages: ChatMessage[], maxTokens: number): ChatMessage[] {
+function truncateByTokens(messages: ChatMessage[], maxTokens: number): ChatMessage[] {
   if (messages.length === 0) return []
 
   const result: ChatMessage[] = []
@@ -215,7 +215,7 @@ export function truncateByCount(messages: ChatMessage[], keepLast: number): Chat
  * @param options 格式化选项
  * @returns 格式化后的消息列表
  */
-export function formatContextForModel(
+function formatContextForModel(
   messages: ChatMessage[],
   options?: FormatContextOptions,
 ): ChatMessage[] {
@@ -244,7 +244,7 @@ export function formatContextForModel(
  * @param input 对话入参
  * @returns 是否保存成功
  */
-export async function saveConversation(input: SaveConversationInput): Promise<boolean> {
+async function saveConversation(input: SaveConversationInput): Promise<boolean> {
   try {
     await db.insert(zhsUserAgentContext).values({
       userUuid: input.userUuid,
@@ -345,7 +345,7 @@ export async function getConversationHistory(input: GetHistoryInput): Promise<Ch
  * @param page 页码
  * @param pageSize 每页条数
  */
-export async function getUserHistory(
+async function getUserHistory(
   userUuid: string,
   timeType: 'w' | 'm' | 'y' | 'a' = 'w',
   page = 1,

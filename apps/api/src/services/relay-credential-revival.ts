@@ -25,7 +25,7 @@ import type { SQL } from 'drizzle-orm'
 export const TERMINAL_VERDICT_KEY = 'terminalVerdict' as const
 
 /** 判死瞬间的凭证代次快照。 */
-export interface TerminalVerdictSnapshot {
+interface TerminalVerdictSnapshot {
   /** 命中的判死码 id(来自 config/relay-irreversible-verdicts.json)。 */
   id: string
   /** 判死那一刻池行的 cred_version;之后任何写票路径都会 +1。 */
@@ -45,7 +45,7 @@ export interface RevivalEvidenceRow {
   tempUnschedulable?: unknown
 }
 
-export interface HealthRevivalPatch {
+interface HealthRevivalPatch {
   healthStatus: 'unknown'
   refreshFailureCount: 0
   lastErrorMessage: null

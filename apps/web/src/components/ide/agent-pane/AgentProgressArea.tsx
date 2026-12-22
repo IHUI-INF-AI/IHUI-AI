@@ -15,7 +15,7 @@ import { ChangesSection } from '@/components/ai/progress-sections/changes-sectio
 import { TerminalSection } from '@/components/ai/progress-sections/terminal-section'
 import { PlanStepsList } from './PlanStepsList'
 
-export interface AgentProgressAreaProps {
+interface AgentProgressAreaProps {
   thinking: string
   currentNode: string | null
   isRunning: boolean

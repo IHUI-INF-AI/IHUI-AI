@@ -89,11 +89,11 @@ export interface CreateSessionInput {
   scene?: string | null
 }
 
-export type SessionCommand<T> =
+type SessionCommand<T> =
   { ok: true; data: T } | { ok: false; status: number; code: string; message: string }
 
 /** 前端 / 日志唯一可见的会话形状（把手永不出现在这里，只以 handleRetained 说「库里还留着」） */
-export interface AuthSessionView {
+interface AuthSessionView {
   id: string
   providerCode: string
   kind: AuthSessionKind
@@ -162,7 +162,7 @@ export interface UpstreamResponse {
 }
 
 /** 可注入的上游出口（测试用它替换 fetch；生产缺省走 undici/全局 fetch） */
-export type UpstreamPoster = (
+type UpstreamPoster = (
   url: string,
   form: Record<string, string>,
 ) => Promise<UpstreamResponse>
@@ -812,7 +812,7 @@ export async function sweepExpiredAuthSessions(
 }
 
 /** 调度腿：本轮该轮询的会话 id（pending ∧ 到点 ∧ 未过期；limit 夹在 200 防单轮打爆上游） */
-export async function duePollableSessionIds(limit = 50, now = new Date()): Promise<string[]> {
+async function duePollableSessionIds(limit = 50, now = new Date()): Promise<string[]> {
   const rows = await dbRead
     .select({ id: aiRelayAuthSession.id })
     .from(aiRelayAuthSession)

@@ -7,7 +7,7 @@
  */
 export type PhoneAreaCodeKey = 'cn' | 'us' | 'tw' | 'hk' | 'mo' | 'kr' | 'jp'
 
-export interface PhoneAreaCodeEntry {
+interface PhoneAreaCodeEntry {
   id: number
   key: PhoneAreaCodeKey
   dialCode: string

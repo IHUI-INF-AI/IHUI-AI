@@ -37,7 +37,7 @@ export {
  * 文案与状态集在共享层;这里只认 master-* 这几个 Web 独有颜色令牌,
  * 未登记状态由 `masterStatusStyle` 走中性档。
  */
-export const MASTER_STATUS_STYLES: Record<string, string> = {
+const MASTER_STATUS_STYLES: Record<string, string> = {
   queued: 'bg-master-soft text-master-ink-muted',
   running: 'bg-master-gold-soft text-master-gold',
   paused: 'bg-master-soft text-master-ink-muted',
@@ -58,7 +58,7 @@ export function masterStatusStyle(status?: string | null): string {
  * 会话消息条与全局轻通知共用同一套「哪些任务算新完成」的判定,各写一份必然漂移。
  * 存储由调用方注入(通常是 window.localStorage),本层不碰全局,便于测试。
  */
-export interface ReportWatermarkStorage {
+interface ReportWatermarkStorage {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
 }

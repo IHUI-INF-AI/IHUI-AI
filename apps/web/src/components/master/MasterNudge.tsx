@@ -84,7 +84,7 @@ function titleOf(run: MasterRunView, t: NudgeT): string {
 }
 import { Nudge } from './master-nudge-card'
 
-export interface MasterNudgeProps {
+interface MasterNudgeProps {
   /** 当前总管会话；为空时不查任务（待确认是全局量，照常显示）。 */
   sessionId?: string
   className?: string

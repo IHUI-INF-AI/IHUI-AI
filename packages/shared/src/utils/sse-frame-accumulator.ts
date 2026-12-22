@@ -22,10 +22,10 @@
 
 /** 尾段处置的三态。 */
 import { errorMessage } from './error-messages'
-export type SseTailOutcome = 'drained' | 'discarded' | 'undetermined'
+type SseTailOutcome = 'drained' | 'discarded' | 'undetermined'
 
 /** 一条尾段记录:计数与点名用的两个量纲分开,免得"报了个数却找不到站点"。 */
-export interface SseTailRecord {
+interface SseTailRecord {
   readonly outcome: SseTailOutcome
   /** 尾段原始长度(UTF-16 码元数,即缓冲区里真实留下的量),不是 preview 的长度 */
   readonly chars: number
@@ -47,9 +47,9 @@ export interface SseTailAccount {
 }
 
 /** 排空通道:自行决定尾段能不能救(能认领返回 true,判不可用返回 false)。 */
-export type SseTailSalvage = (tail: string) => boolean
+type SseTailSalvage = (tail: string) => boolean
 
-export interface SseFrameAccumulatorOptions {
+interface SseFrameAccumulatorOptions {
   /** 每个完整帧(不含分隔用的空行)回调一次 */
   readonly onFrame: (frame: string) => void
   /**
@@ -73,7 +73,7 @@ export interface SseFrameAccumulator {
 const DEFAULT_PREVIEW_LIMIT = 120
 
 /** 帧分隔符:SSE 以空行收帧。本模块只按这一种形态切,与既有各端逐字同形。 */
-export const SSE_FRAME_SEPARATOR = '\n\n'
+const SSE_FRAME_SEPARATOR = '\n\n'
 
 function previewOf(text: string, limit: number): string {
   const collapsed = text.replace(/\s+/g, ' ').trim()

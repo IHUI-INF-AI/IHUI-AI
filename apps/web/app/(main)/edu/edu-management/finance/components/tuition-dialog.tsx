@@ -29,7 +29,7 @@ import type { TuitionFormData } from '../types'
 import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
-export interface TuitionDialogInitial {
+interface TuitionDialogInitial {
   classId: string
   termId: string
   feeName: string
@@ -38,7 +38,7 @@ export interface TuitionDialogInitial {
   effectiveDate: string
 }
 
-export interface TuitionDialogOption {
+interface TuitionDialogOption {
   id: string
   name: string
 }

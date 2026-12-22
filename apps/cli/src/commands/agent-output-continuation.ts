@@ -37,7 +37,7 @@ const OUTPUT_LIMIT_RAW_REASONS: ReadonlySet<string> = new Set([
   'model_context_window_exceeded',
 ]);
 
-export type OutputTokenContinuationDecision = 'continue' | 'exhausted' | 'none';
+type OutputTokenContinuationDecision = 'continue' | 'exhausted' | 'none';
 
 /**
  * 该结束原因是否属于"输出被长度上限截断"。

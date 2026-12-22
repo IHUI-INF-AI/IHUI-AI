@@ -331,7 +331,7 @@ export interface DagEdge {
 }
 
 /** DAG 配置 */
-export interface DagConfig {
+interface DagConfig {
   nodes: DagNode[]
   edges: DagEdge[]
 }
@@ -408,7 +408,7 @@ export interface DispatchResourceStats {
 }
 
 /** debate 模式结果 */
-export interface DebateResult {
+interface DebateResult {
   winningAgent: string
   mergedResult: string
   allResults: Array<{ agent: string; output: string }>
@@ -416,28 +416,28 @@ export interface DebateResult {
 }
 
 /** vote 模式结果 */
-export interface VoteResult {
+interface VoteResult {
   winningAgent: string
   winnerResult: string
   votes: Array<{ voter: string; candidate: string; score: number }>
 }
 
 /** critique 单轮结果 */
-export interface CritiqueRound {
+interface CritiqueRound {
   round: number
   results: Array<{ agent: string; output: string }>
   critiques: Array<{ agent: string; target: string; critique: string }>
 }
 
 /** critique 模式结果 */
-export interface CritiqueResult {
+interface CritiqueResult {
   rounds: CritiqueRound[]
   finalResult: string
   winningAgent: string
 }
 
 /** 通信消息(with_communication) */
-export interface CommunicationMessage {
+interface CommunicationMessage {
   from: string
   to: string
   type: 'question' | 'answer' | 'result'
@@ -447,7 +447,7 @@ export interface CommunicationMessage {
 }
 
 /** with_communication 模式结果 */
-export interface WithCommunicationResult {
+interface WithCommunicationResult {
   messages: CommunicationMessage[]
   finalResults: Array<{ agent: string; output: string }>
   rounds: number
@@ -516,7 +516,7 @@ export interface RichSwarmTopology {
 }
 
 /** 派单创建结果:成功 dispatch / 失败 reason / 501 notImplemented / 429 concurrentLimit / 400 cyclic */
-export interface DispatchCallResult {
+interface DispatchCallResult {
   dispatch?: SubagentDispatch
   /** 'ok' = ai-service 调用成功;'failed' = 调用失败;'not_implemented' = 501;'concurrent_limit' = 429;'cyclic_dependency' = 400 */
   outcome: 'ok' | 'failed' | 'not_implemented' | 'concurrent_limit' | 'cyclic_dependency'
@@ -526,7 +526,7 @@ export interface DispatchCallResult {
 }
 
 /** resume 结果 */
-export interface ResumeResult {
+interface ResumeResult {
   dispatchId: string
   resumed: boolean
   skippedSteps: string[]
@@ -585,7 +585,7 @@ interface ThreadEntry {
 }
 
 /** F3:进入/退出人工注意力的结果(terminal 与 not_found 分开报,路由据此给 409/404) */
-export type SetAttentionResult =
+type SetAttentionResult =
   { ok: true; dispatch: SubagentDispatch } | { ok: false; reason: 'not_found' | 'terminal' }
 
 /**
@@ -593,7 +593,7 @@ export type SetAttentionResult =
  * `truncated=true` 表示原文超过 ARTIFACT_MAX_CHARS 的存储上限,产物只保留前 N 字符 ——
  * 这是长度保护,不是运行时截断丢弃;prompt 里的引用始终可用。
  */
-export interface DispatchArtifact {
+interface DispatchArtifact {
   /** 全局寻址 id:`${dispatchId}:${stepId}` */
   id: string
   dispatchId: string

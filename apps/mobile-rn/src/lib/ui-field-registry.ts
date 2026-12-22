@@ -53,7 +53,7 @@ export interface RnFieldSpec {
   submit?(): void
 }
 
-export interface RnFieldHandle {
+interface RnFieldHandle {
   readonly id: string
   /** 幂等:重复调用只摘一次 */
   dispose(): void
@@ -63,7 +63,7 @@ export interface RnFieldHandle {
  * 与端内 RnUiActionResult 同形:注册表结果可被 ui-action-registry 的 handler 原样透传,
  * 不必再包一层适配(也不用在测试里先做联合类型收窄)。
  */
-export interface RnFieldOpResult {
+interface RnFieldOpResult {
   ok: boolean
   data?: Record<string, unknown>
   error?: string
@@ -71,7 +71,7 @@ export interface RnFieldOpResult {
 }
 
 /** describe 的 elements 上限:超出记进 suppressed,别静默丢 */
-export const RN_FIELD_MAX_ELEMENTS = 60
+const RN_FIELD_MAX_ELEMENTS = 60
 
 /**
  * 敏感 / 破坏性判定已下沉 `@ihui/shared/ui-control/security-policy`(2026-10-17)。
@@ -394,7 +394,7 @@ export function readFieldValue(target: string): string | undefined {
   }
 }
 
-export interface RnUiFieldHost {
+interface RnUiFieldHost {
   register(spec: RnFieldSpec): RnFieldHandle | null
 }
 

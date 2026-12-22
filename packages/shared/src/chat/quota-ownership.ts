@@ -59,14 +59,14 @@ export const QUOTA_OWNERSHIP_NAMESPACE = 'ai.pane.quotaOwnership' as const
 
 /** 折扣三相位;none 表示窗口外/非法区间,不渲染折扣行 */
 export const DISCOUNT_PHASES = ['active', 'upcoming', 'none'] as const
-export type DiscountPhase = (typeof DISCOUNT_PHASES)[number]
+type DiscountPhase = (typeof DISCOUNT_PHASES)[number]
 
-export interface QuotaOwnershipContext {
+interface QuotaOwnershipContext {
   /** 免费档仍可用(true ⇒ 剔除付费动作,边界判据见文件头) */
   readonly freeTierAvailable: boolean
 }
 
-export interface QuotaOwnershipView {
+interface QuotaOwnershipView {
   readonly kind: QuotaOwnershipKind
   /** `ai.pane.quotaOwnership` 内的标题键 */
   readonly titleKey: string
@@ -151,7 +151,7 @@ function assertNeverKind(kind: never): never {
 // 低峰折扣倒计时(纯函数;now/window 全部 epoch ms,由调用方取时钟)
 // ---------------------------------------------------------------------------
 
-export interface DiscountCountdownView {
+interface DiscountCountdownView {
   readonly phase: DiscountPhase
   /** `ai.pane.quotaOwnership.discount` 内的文案键;none 相位无文案(null) */
   readonly labelKey: 'discount.active' | 'discount.upcoming' | null
@@ -210,7 +210,7 @@ export function formatDurationHuman(ms: number, units: DurationUnitLabels = ZH_D
 // 「不充值可用心智」边界(机器判据)
 // ---------------------------------------------------------------------------
 
-export interface OwnershipCardGateContext {
+interface OwnershipCardGateContext {
   /** 当次请求是否因额度被拒(拒绝 ⇒ 可展示;预防性提醒 ⇒ 不可展示) */
   readonly rejectedByQuota: boolean
   readonly kind: QuotaOwnershipKind | null
@@ -226,7 +226,7 @@ export function shouldShowOwnershipCard(
   return ctx.rejectedByQuota && ctx.kind !== null
 }
 
-export interface InducementRiskContext {
+interface InducementRiskContext {
   readonly kind: QuotaOwnershipKind
   readonly freeTierAvailable: boolean
 }

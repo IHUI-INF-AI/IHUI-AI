@@ -19,7 +19,7 @@ import * as React from 'react'
 import { loadPageSpecWithFallback } from './store'
 import { webSpecStore } from './store-web'
 
-export interface PageSpecState {
+interface PageSpecState {
   spec: unknown
   source: 'fallback' | 'config' | 'draft'
   errors: string[]

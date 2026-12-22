@@ -54,9 +54,9 @@ export interface BoundaryErrorPayload {
   }
 }
 
-export type BoundaryErrorReporter = (payload: BoundaryErrorPayload) => void | Promise<unknown>
+type BoundaryErrorReporter = (payload: BoundaryErrorPayload) => void | Promise<unknown>
 
-export interface BoundaryErrorReportInput {
+interface BoundaryErrorReportInput {
   /** boundary_scope:根级缺省 app;scoped 边界按 chat/settings 等子树透传。 */
   scope?: string
   /** React 错误边界回调拿到的组件栈字符串。 */

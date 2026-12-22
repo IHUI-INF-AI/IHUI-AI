@@ -65,7 +65,7 @@ export const STATIC_BLOCK_OVERSCAN = 4
 /** 单帧挂载块数硬上限:几何退化(块高量成 0)时兜底,防"窗口圈住全部块"。 */
 export const STATIC_BLOCK_MAX_MOUNTED = 64
 
-export interface StaticBlockWindowInput {
+interface StaticBlockWindowInput {
   /** 本消息已切出的块数 */
   readonly blockCount: number
   /** 全文正文字符数(判门槛用;不是块内容长度之和的替代品,直接传原文长度) */
@@ -82,7 +82,7 @@ export interface StaticBlockWindowInput {
   readonly maxMounted?: number
 }
 
-export interface StaticBlockWindow {
+interface StaticBlockWindow {
   /** 是否启用窗口化。false ⇒ 调用方必须全量挂载(与优化前逐字节同形) */
   readonly enabled: boolean
   /** 挂载区间(闭区间);未启用时为 [0, blockCount-1] */

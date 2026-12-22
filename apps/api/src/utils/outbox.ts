@@ -45,7 +45,7 @@ export interface OutboxDispatcher {
 }
 
 /** processOutbox 结果。 */
-export interface ProcessOutboxResult {
+interface ProcessOutboxResult {
   /** 成功处理数 */
   processed: number
   /** 失败数（达到最大重试次数） */
@@ -65,7 +65,7 @@ export const DEFAULT_CLEANUP_BATCH_LIMIT = 500
  * 认领租约(毫秒):超过此阈值仍是 processing,视为持有者已崩溃,
  * 由下一轮原子认领按时间阈回收(否则崩溃会把这些事件永久卡在 processing)。
  */
-export const OUTBOX_CLAIM_STALE_MS = 10 * 60 * 1000
+const OUTBOX_CLAIM_STALE_MS = 10 * 60 * 1000
 
 /** postgres-js 的 execute 直接返回行数组,部分驱动返回 { rows },两种都接住。 */
 

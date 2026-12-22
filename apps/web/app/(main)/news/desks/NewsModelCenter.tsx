@@ -10,7 +10,7 @@ import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
 import { Leaderboard } from '../ai-news/components/Leaderboard'
 import { AuthoritativeBenchmark } from '../ai-world/AuthoritativeBenchmark'
 
-export type ModelCenterView = 'overall' | 'authoritative'
+type ModelCenterView = 'overall' | 'authoritative'
 
 /**
  * 统一模型中心：站内综合榜（Arena / 价格 / 五维能力）与九源全球权威榜共用一个入口，

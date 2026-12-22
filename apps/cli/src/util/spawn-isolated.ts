@@ -34,7 +34,7 @@ import { createCloseEventController, type CloseEvent } from './close-event.js';
 import { attributeError } from '@ihui/shared/utils/error-attribution';
 
 /** 子进程执行失败原因 */
-export type SubprocessFailureReason =
+type SubprocessFailureReason =
   | 'spawn' // 启动失败(binary 缺失 / fork 失败)
   | 'timeout' // 超时被杀
   | 'nonzero' // 退出码非 0
@@ -42,7 +42,7 @@ export type SubprocessFailureReason =
   | 'wait' // wait 失败
 
 /** 子进程执行结果 */
-export interface IsolatedSubprocessResult {
+interface IsolatedSubprocessResult {
   /** 退出码(成功时为 0) */
   exitCode: number
   /** stdout 收集到的字节 */
@@ -70,7 +70,7 @@ export interface IsolatedSubprocessError extends Error {
 }
 
 /** spawnIsolated 的可选项 */
-export interface IsolatedSubprocessOptions {
+interface IsolatedSubprocessOptions {
   /** 超时毫秒(默认 30000) */
   timeoutMs?: number
   /** stdin 要写入的内容(可空) */
@@ -238,12 +238,12 @@ export function isPosixProcessGroupAlive(
  *   - posix:POSIX 平台上生前采集的组成员表(pgid = detached child 的 pid,即组 leader);
  *   - unsupported:非 POSIX 平台(如 win32)或采集条件不满足 ⇒ 明确 no-op,绝无成员数据。
  */
-export type ProcessGroupSnapshot =
+type ProcessGroupSnapshot =
   | { kind: 'posix'; pgid: number; memberPids: number[]; capturedAtMs: number }
   | { kind: 'unsupported'; reason: string }
 
 /** 组成员枚举口(注入;缺省 linux /proc 扫描,非 linux POSIX 只落 leader)。 */
-export type ProcessGroupMemberProbe = (pgid: number) => number[]
+type ProcessGroupMemberProbe = (pgid: number) => number[]
 
 /**
  * 缺省组成员探针:linux 扫 /proc/<pid>/stat 第 5 字段(pgrp)=== pgid 者即成员;
@@ -251,7 +251,7 @@ export type ProcessGroupMemberProbe = (pgid: number) => number[]
  * 报 ESRCH 时至少单独补刀 leader,不引入未经真机验证的 ps 枚举)。win32 到不了
  * 这里(captureProcessGroupSnapshot 已按平台先行 no-op)。
  */
-export const defaultProcessGroupMemberProbe: ProcessGroupMemberProbe = (pgid) => {
+const defaultProcessGroupMemberProbe: ProcessGroupMemberProbe = (pgid) => {
   if (os.platform() !== 'linux') return [pgid]
   const members: number[] = []
   let entries: string[]
@@ -293,7 +293,7 @@ export function captureProcessGroupSnapshot(
   return { kind: 'posix', pgid, memberPids: probe(pgid), capturedAtMs: Date.now() }
 }
 
-export interface SignalDetachedGroupMembersDeps {
+interface SignalDetachedGroupMembersDeps {
   /** 组存活判定(缺省 isPosixProcessGroupAlive,真 probe);注入假判定驱动单测。 */
   isGroupAlive?: (pgid: number) => boolean
   /** 单成员信号口(缺省 process.kill(pid,'SIGKILL'));注入收集调用序列断言。 */
@@ -351,7 +351,7 @@ const processGroupSnapshotRegistry = new WeakMap<ChildProcess, ProcessGroupSnaps
 // =============================================================================
 
 /** 现测某 pid 在进程表中的创建标识;进程不在/查询失败 ⇒ null(⇒ 未判定)。 */
-export type CreationIdentityProbe = (pid: number) => Promise<string | null>
+type CreationIdentityProbe = (pid: number) => Promise<string | null>
 
 const CREATION_IDENTITY_NONE = 'IHUI-CI-NONE'
 const CREATION_IDENTITY_PFX = 'IHUI-CI='
@@ -365,7 +365,7 @@ const CREATION_IDENTITY_RECHECK_BUDGET_MS = 750
  */
 const preMortemCreationIdentityRegistry = new WeakMap<ChildProcess, string>()
 
-export function recordRootCreationIdentity(child: ChildProcess, identity: string): void {
+function recordRootCreationIdentity(child: ChildProcess, identity: string): void {
   preMortemCreationIdentityRegistry.set(child, identity)
 }
 
@@ -411,7 +411,7 @@ function creationIdentityProbeCandidates(): string[] {
  * 主机拦截 node 派生的 powershell.exe(5.1)报 EPERM(本仓开发机实证),见
  * creationIdentityProbeCandidates;仅 spawn 即时失败回退下一候选,其余失败仍折 null。
  */
-export const defaultCreationIdentityProbe: CreationIdentityProbe = async (pid) => {
+const defaultCreationIdentityProbe: CreationIdentityProbe = async (pid) => {
   const osPlatform = os.platform()
   if (osPlatform === 'win32') {
     const script =
@@ -480,7 +480,7 @@ function withRecheckBudget(p: Promise<string | null>, ms: number): Promise<strin
   })
 }
 
-export interface ProcessTreeKillDeps {
+interface ProcessTreeKillDeps {
   /** 生前固定的 root 创建标识;缺省从登记表取(spawnIsolated 已在 spawn 时采集)。 */
   preMortemCreationIdentity?: string | null
   /** 身份复核口(缺省 defaultCreationIdentityProbe,按当次平台取数)。 */
@@ -493,7 +493,7 @@ export interface ProcessTreeKillDeps {
   recheckBudgetMs?: number
 }
 
-export type ProcessTreeKillOutcome =
+type ProcessTreeKillOutcome =
   | { childStillOwned: false; action: 'skipped-already-exited'; pid: number | null; detail: string }
   | { childStillOwned: false; action: 'identity-mismatch-target-set-empty'; pid: number; detail: string }
   | { childStillOwned: true; action: 'unverified-root-only'; pid: number; detail: string }
@@ -669,7 +669,7 @@ export function destroyChildOutputStreams(child: ChildProcess): void {
 }
 
 /** 停止状态机的四个状态:idle=预算未武装 / running=预算已启动 / stopping=停止中(FORCE_EXIT 宽限计时) / finalized=终态已结算。 */
-export type StopMachineState = 'idle' | 'running' | 'stopping' | 'finalized'
+type StopMachineState = 'idle' | 'running' | 'stopping' | 'finalized'
 
 export interface StopMachineDeps {
   /** 首次停止动作:杀进程树(SIGTERM/SIGKILL 档由实现决定)。 */
@@ -698,7 +698,7 @@ export interface StopMachineDeps {
   signalTargetAlive?: () => boolean
 }
 
-export interface StopMachine {
+interface StopMachine {
   readonly state: StopMachineState
   /** spawn 成功后调用:武装超时预算(到点先 onFire 再 requestStop)。
    *  武装前的一切卡顿(spawn 重试等)都不消耗预算 —— 这是与"spawn 前挂 timer"旧形态的边界。 */

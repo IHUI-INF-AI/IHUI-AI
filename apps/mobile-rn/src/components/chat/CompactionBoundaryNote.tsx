@@ -23,7 +23,7 @@ import { rpx } from '../../utils/rpx'
 import { cardSurface, Tappable } from '@ihui/ui-native'
 import { EmptyState } from '@ihui/rn-app'
 
-export interface CompactionBoundaryNoteProps {
+interface CompactionBoundaryNoteProps {
   boundary: CompactBoundary
 }
 

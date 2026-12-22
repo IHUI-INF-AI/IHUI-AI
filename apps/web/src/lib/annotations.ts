@@ -53,13 +53,13 @@ export interface Annotation {
 }
 
 /** 新建批注时的入参(messageId 已知,id/createdAt 由模块补)。 */
-export type AnnotationInput = Omit<Annotation, 'id' | 'createdAt'>
+type AnnotationInput = Omit<Annotation, 'id' | 'createdAt'>
 
 /** 批注锚定状态:valid = 命中可定位;invalid = 文本已变,失效态。 */
 export type AnnotationState = 'valid' | 'invalid'
 
 /** 定位结果:state + 锚点在文本中的字符区间(valid 时有值,invalid 时 start 可能为估计值或 null)。 */
-export interface LocatedAnchor {
+interface LocatedAnchor {
   state: AnnotationState
   /** 锚点起点字符偏移;无法定位时为 null */
   start: number | null
@@ -243,7 +243,7 @@ interface TextNodeSpan {
 }
 
 /** 容器拼接文本 + 各文本节点区间。 */
-export interface ContainerText {
+interface ContainerText {
   text: string
   spans: TextNodeSpan[]
 }

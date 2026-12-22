@@ -29,7 +29,7 @@ import { hrEmployee } from './hr-ai-management.js'
 import { users } from './users.js'
 
 /** 单据状态封闭集(与路由 zod enum、服务状态机同源) */
-export const EXPENSE_STATUSES = ['submitted', 'approved', 'rejected', 'paid', 'voided'] as const
+const EXPENSE_STATUSES = ['submitted', 'approved', 'rejected', 'paid', 'voided'] as const
 export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number]
 
 /** 六类费用(与 ai-service 报销合规判定的分类族一致) */
@@ -43,7 +43,7 @@ export const EXPENSE_CATEGORIES = [
 ] as const
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
 
-export interface ExpenseStep {
+interface ExpenseStep {
   approver: string
   action: 'approve' | 'reject'
   at: string

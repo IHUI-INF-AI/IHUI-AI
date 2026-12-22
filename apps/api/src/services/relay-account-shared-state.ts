@@ -242,7 +242,7 @@ export async function setSessionAffinity(
 // (c) 分布式锁(非阻塞 try-acquire;内存兜底下退化为进程内互斥,与无锁现状等价)
 // =============================================================================
 
-export interface SharedLockHandle {
+interface SharedLockHandle {
   /** 锁名(调用方传入的 name,非 Redis 全键) */
   name: string
   /** 持有 token,释放时校验,防误删 */

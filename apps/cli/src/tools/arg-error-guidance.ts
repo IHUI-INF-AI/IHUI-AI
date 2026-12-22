@@ -23,7 +23,7 @@
 import type { ToolParameter } from './index.js'
 
 /** 与 argument-validator 的 ValidationError 同形（这里只依赖字段，不依赖实现） */
-export interface GuidableError {
+interface GuidableError {
   field: string
   reason:
     | 'missing_required'

@@ -44,7 +44,7 @@ export async function findExamCategoryById(id: string): Promise<ExamCategory | u
   return rows[0]
 }
 
-export interface CreateExamCategoryInput {
+interface CreateExamCategoryInput {
   name: string
   pid?: string | null
   sort?: number
@@ -66,7 +66,7 @@ export async function createExamCategory(data: CreateExamCategoryInput): Promise
   return row
 }
 
-export interface UpdateExamCategoryInput {
+interface UpdateExamCategoryInput {
   name?: string
   pid?: string | null
   sort?: number
@@ -210,7 +210,7 @@ export async function findPaperById(id: string): Promise<ExamPaper | undefined> 
   return rows[0]
 }
 
-export interface CreatePaperInput {
+interface CreatePaperInput {
   title: string
   description?: string
   categoryId?: string
@@ -253,7 +253,7 @@ export async function createPaper(data: CreatePaperInput): Promise<ExamPaper> {
   return row
 }
 
-export interface UpdatePaperInput {
+interface UpdatePaperInput {
   title?: string
   description?: string | null
   categoryId?: string | null
@@ -323,7 +323,7 @@ export async function findQuestionById(id: string): Promise<ExamQuestion | undef
   return rows[0]
 }
 
-export interface CreateQuestionInput {
+interface CreateQuestionInput {
   type: string
   title: string
   options?: unknown
@@ -357,7 +357,7 @@ export async function createQuestion(
   return row
 }
 
-export interface UpdateQuestionInput {
+interface UpdateQuestionInput {
   type?: string
   title?: string
   options?: unknown
@@ -444,7 +444,7 @@ export async function findExamRecordById(id: string): Promise<ExamRecord | undef
 /**
  * 管理员查询全站答题记录(分页,支持搜索)。
  */
-export async function findAdminExamRecords(opts: {
+async function findAdminExamRecords(opts: {
   page: number
   pageSize: number
   search?: string
@@ -486,19 +486,19 @@ export async function createExamRecord(paperId: string, userId: string): Promise
   return row
 }
 
-export interface GradedAnswer {
+interface GradedAnswer {
   questionId: string
   answer: unknown
   isCorrect: boolean
   score: number
 }
 
-export interface ExamAnswerInput {
+interface ExamAnswerInput {
   questionId: string
   answer: unknown
 }
 
-export interface GradeExamResult {
+interface GradeExamResult {
   gradedAnswers: GradedAnswer[]
   totalScore: number
   hasSubjective: boolean
@@ -624,7 +624,7 @@ export async function submitExamRecord(
 // Admin: 主观题人工评分 + 记录管理
 // =============================================================================
 
-export interface ManualGradeItem {
+interface ManualGradeItem {
   questionId: string
   score: number // 该题得分(0 ~ 题目分值)
   isCorrect?: boolean
@@ -690,7 +690,7 @@ export async function deleteExamRecord(id: string): Promise<void> {
  * Admin: 分页查询答题记录(含试卷标题 + 用户昵称)。
  * 替代原 findAdminExamRecords,返回更丰富的关联信息。
  */
-export interface AdminExamRecordRow extends ExamRecord {
+interface AdminExamRecordRow extends ExamRecord {
   paperTitle: string | null
   nickname: string | null
 }
@@ -798,7 +798,7 @@ export function pickWithSeed<T>(items: readonly T[], count: number, seed?: strin
   return arr.slice(0, count)
 }
 
-export interface RandomQuestionInput {
+interface RandomQuestionInput {
   examId?: string // 关联试卷(可选,限定题库池范围)
   questionTypes: string[] // 题型筛选
   difficulties?: number[] // 难度筛选(1-5)

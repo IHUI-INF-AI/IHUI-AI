@@ -15,7 +15,7 @@ import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export { ActionButton } from './ActionButton'
 
 export type AdminColorScheme = 'light' | 'dark'
-export type AdminTk = ReturnType<typeof getTokens>
+type AdminTk = ReturnType<typeof getTokens>
 
 export interface AdminPageProps {
   colorScheme: AdminColorScheme
@@ -33,7 +33,7 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
   return { tk, card }
 }
 
-export function inputStyleOf(tk: AdminTk, multiline = false) {
+function inputStyleOf(tk: AdminTk, multiline = false) {
   return {
     backgroundColor: tk.surface.inputBg,
     borderColor: tk.line.container,

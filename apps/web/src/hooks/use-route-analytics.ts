@@ -13,7 +13,7 @@ import { useAnalytics } from '@/hooks/use-analytics'
 // 类型定义
 // ============================================================================
 
-export interface UseRouteAnalyticsReturn {
+interface UseRouteAnalyticsReturn {
   /** 当前路由路径(已弃用,保留兼容;新代码不要消费) */
   currentPath?: string
 }

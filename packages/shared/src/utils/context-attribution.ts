@@ -37,7 +37,7 @@ export type AttributionKey =
   | 'roleToolCall'
   | 'roleToolResult'
 
-export const ATTRIBUTION_KEYS = [
+const ATTRIBUTION_KEYS = [
   'system',
   'toolSchema',
   'skill',
@@ -48,7 +48,7 @@ export const ATTRIBUTION_KEYS = [
 ] as const satisfies readonly AttributionKey[]
 
 /** 不可观测原因码(UI 侧按码查 i18n,不在此写文案) */
-export type UnobservedCode = 'server-only' | 'not-supplied'
+type UnobservedCode = 'server-only' | 'not-supplied'
 
 /** 明细条目里由引擎合成的哨兵标签(以 @ 开头),UI 侧映射到词表 */
 export const LABEL_SENTINELS = {
@@ -78,7 +78,7 @@ export interface AttributionDetail {
   tailPreview?: string
 }
 
-export interface AttributionSegment {
+interface AttributionSegment {
   key: AttributionKey
   tokens: number
   /** 占**已归因总量**的比例 0..1(不是占窗口;窗口占比由 UI 另算) */
@@ -93,7 +93,7 @@ export interface AttributionSegment {
   truncated: number
 }
 
-export interface CacheAttribution {
+interface CacheAttribution {
   observed: boolean
   /** 命中缓存读回的 token(仍占窗口) */
   cacheReadTokens: number
@@ -137,7 +137,7 @@ export interface AttributionMessage {
   }>
 }
 
-export interface AttributionInput {
+interface AttributionInput {
   /** 系统段全文;undefined / null / 空串 = 本端不可观测 */
   systemText?: string | null
   /** 逐条注入段(自定义指令 / 工作区记忆 / Repo Wiki / 检索上下文) */

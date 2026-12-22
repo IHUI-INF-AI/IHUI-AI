@@ -24,12 +24,12 @@ import { AppError } from '../errors/AppError.js'
 import { db } from '../db/index.js'
 
 /** 能审报销的权限点(与 routes/hr-expense.ts 的 FIN_VIEW / FIN_MANAGE 同源) */
-export const EXPENSE_APPROVER_PERMISSIONS = [
+const EXPENSE_APPROVER_PERMISSIONS = [
   'finance:ledger:view',
   'finance:ledger:manage',
 ] as const
 /** 审批链上限(与提交路由 zod .max(8) 同源) */
-export const EXPENSE_APPROVER_MAX = 8
+const EXPENSE_APPROVER_MAX = 8
 
 export interface ExpenseApproverCandidate {
   userId: string
@@ -39,7 +39,7 @@ export interface ExpenseApproverCandidate {
   source: 'finance' | 'admin'
 }
 
-export interface ExpenseApproverRoster {
+interface ExpenseApproverRoster {
   candidates: ExpenseApproverCandidate[]
   /** 默认链(已排除本人;可能为空) */
   defaultChain: string[]

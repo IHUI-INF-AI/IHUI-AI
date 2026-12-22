@@ -310,7 +310,7 @@ export const REFRESH_ENDPOINT_PATHS = ['/v2/plugin/auth/token/refresh', '/v2/aut
 // 请求头构造
 // =============================================================================
 
-export interface ChatHeaderInput {
+interface ChatHeaderInput {
   realm: WorkBuddyRealm
   accessToken: string
   uid: string
@@ -796,7 +796,7 @@ function normalizeMessages(messages: unknown[]): unknown[] {
 // 响应信封与流式帧
 // =============================================================================
 
-export interface WorkBuddyEnvelope {
+interface WorkBuddyEnvelope {
   code: number
   msg: string
   data: unknown

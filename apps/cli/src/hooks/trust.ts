@@ -157,9 +157,9 @@ function writeOrComplain(target: string, buildContent: (current: string | null) 
  * 不是"清单为空所以没人批准过任何东西"(那两句在判定上等价,在**取证**上完全不同:
  * 后者会让人以为仓库/机器状态正常,前者必须能说出证据文件在哪)。
  */
-export type TrustFileState = 'absent' | 'ok' | 'corrupt' | 'unreadable'
+type TrustFileState = 'absent' | 'ok' | 'corrupt' | 'unreadable'
 
-export interface TrustFileSnapshot {
+interface TrustFileSnapshot {
   state: TrustFileState
   records: TrustedFolderRecord[]
   /** 损坏行的 1-based 行号(只有 corrupt 时非空) */
@@ -275,7 +275,7 @@ export function readTrustFileSnapshot(
  * 是否手动禁用了某 hook(读 ~/.ihui/disabled-hooks)。
  * 文件不存在 / 读取失败 → 不禁用(默认启用)。
  */
-export type DisabledHooksRead =
+type DisabledHooksRead =
   | { state: 'absent' }
   | { state: 'ok'; names: string[] }
   | { state: 'unreadable'; code: string }
@@ -289,7 +289,7 @@ function disabledHooksErrorCode(error: unknown): string {
 }
 
 /** 禁用名单缺文件是空名单。读失败不是空名单。 */
-export function readDisabledHooks(filePath: string = DISABLED_HOOKS_PATH): DisabledHooksRead {
+function readDisabledHooks(filePath: string = DISABLED_HOOKS_PATH): DisabledHooksRead {
   try {
     const content = readFileSync(filePath, 'utf-8')
     const names: string[] = []
@@ -447,7 +447,7 @@ export function listTrustedFolders(trustFilePath?: string): string[] {
  *   `<原始路径>\t<bundleDigest>\t<声明摘要 JSON>`,制表符分列,第三列由 canonicalizeArgs 生成。
  *   旧格式 = 只有路径一列的裸行。
  */
-export interface TrustedFolderRecord {
+interface TrustedFolderRecord {
   /** 写盘的原始路径(展示用);比较一律走 normalizeFolderPath 后的 folder */
   rawPath: string
   folder: string
@@ -470,7 +470,7 @@ export interface TrustedFolderRecord {
  *   - declaration-changed **这一条**声明与批准时不同 → 同上
  *   - unknown-format      信任文件里这一行读不出摘要 → 同上(修文件或用命令重批)
  */
-export type ContentTrustState =
+type ContentTrustState =
   | 'trusted'
   | 'untrusted'
   | 'legacy'
@@ -478,7 +478,7 @@ export type ContentTrustState =
   | 'declaration-changed'
   | 'unknown-format'
 
-export interface ContentTrustVerdict {
+interface ContentTrustVerdict {
   state: ContentTrustState
   allowed: boolean
   /** 可诊断提示里给出的**确切**重新取信命令 */
@@ -633,11 +633,11 @@ export function saveTrustedFolderRecord(
 const HOOK_OVERRIDES_PATH = join(homedir(), '.ihui', 'hook-overrides.jsonl')
 
 /** 供展示/测试引用台账路径(不得在别处再拼一遍 `~/.ihui/hook-overrides.jsonl`)。 */
-export function hookOverridesPath(): string {
+function hookOverridesPath(): string {
   return HOOK_OVERRIDES_PATH
 }
 
-export interface HumanHookOverrideRecord {
+interface HumanHookOverrideRecord {
   /** 放行发生的时刻(ISO 8601) —— 留痕的时间位 */
   grantedAt: string
   /** 身份恒为 `human`:这一层存在的意义就是"这是人点的,不是规则自动批的"。 */
@@ -736,7 +736,7 @@ export function hasHumanHookOverride(
   })
 }
 
-export interface HumanHookOverrideGrantSpec {
+interface HumanHookOverrideGrantSpec {
   hookName: string
   folder: string
   bundleDigest: string

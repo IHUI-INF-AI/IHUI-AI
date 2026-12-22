@@ -22,13 +22,13 @@ import {
 } from './relay-account-pool-service.js'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
 
-export const MAGPIE_SIGNIN_TTL_MS = 10 * 60 * 1000
+const MAGPIE_SIGNIN_TTL_MS = 10 * 60 * 1000
 const MAX_SESSIONS = 100
 const MAX_IMPORT_ACCOUNTS = 20
 
-export type MagpieSignInStatus = 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'expired'
+type MagpieSignInStatus = 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'expired'
 
-export interface MagpieSignInSummary {
+interface MagpieSignInSummary {
   providerCode: RelayProviderCode
   total: number
   imported: number
@@ -37,7 +37,7 @@ export interface MagpieSignInSummary {
   failed: number
 }
 
-export interface MagpieSignInSessionView {
+interface MagpieSignInSessionView {
   id: string
   agent: RelayProviderCode
   status: MagpieSignInStatus

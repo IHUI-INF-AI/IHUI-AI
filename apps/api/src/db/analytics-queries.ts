@@ -5,7 +5,7 @@
 import { db } from './index.js'
 import { analyticsEvents, type AnalyticsEvent } from '@ihui/database'
 
-export interface CreateAnalyticsEventInput {
+interface CreateAnalyticsEventInput {
   userId?: string | null
   event: string
   properties?: unknown

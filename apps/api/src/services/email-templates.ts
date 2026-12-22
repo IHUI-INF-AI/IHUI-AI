@@ -27,7 +27,7 @@ export { escapeHtml }
  */
 
 /** 品牌色板 — 机械风(禁蓝) */
-export const DISPATCH_TOKENS = {
+const DISPATCH_TOKENS = {
   pageBg: '#050506',
   cardBg: '#0A0A0C',
   ink: '#F5F5F0',
@@ -100,12 +100,12 @@ export function isDomesticEmail(email: string): boolean {
 }
 
 /** 收件人 → 邮件语言:国内主流邮箱中文,其余英文。 */
-export function localeForRecipient(email: string): MailLocale {
+function localeForRecipient(email: string): MailLocale {
   return isDomesticEmail(email) ? 'zh' : 'en'
 }
 
 /** 从任意 From 形态里抽地址段:`X <a@b>` / `"X" <a@b>` / `a@b` 三种都吃。 */
-export function extractMailAddress(raw: string): string {
+function extractMailAddress(raw: string): string {
   const s = (raw ?? '').trim()
   if (s === '') return ''
   const angle = /<([^>]+)>/.exec(s)
@@ -530,7 +530,7 @@ export function renderVerificationEmail(
 }
 
 /** 欢迎邮件输入 */
-export interface WelcomeEmailInput {
+interface WelcomeEmailInput {
   nickname: string
   /** 脱敏后的账号标识,如 li****chuan */
   maskedId: string
@@ -577,7 +577,7 @@ export function renderWelcomeEmail(input: WelcomeEmailInput): DispatchEmail {
 }
 
 /** 登录安全告警输入(字段均为已脱敏值,调用方负责脱敏) */
-export interface SecurityLoginInput {
+interface SecurityLoginInput {
   device: string
   ip: string
   location: string
@@ -677,7 +677,7 @@ export function renderMaintenanceNoticeEmail(input: MaintenanceNoticeInput): Dis
 }
 
 /** 更新日志条目 */
-export interface ChangelogItem {
+interface ChangelogItem {
   tag: 'NEW' | 'OPT' | 'FIX' | 'SEC'
   title: string
   desc: string
@@ -726,7 +726,7 @@ export function renderChangelogEmail(input: {
 }
 
 /** 新品上线输入(href 必须由调用方提供真实存在的页面路径,杜绝 404) */
-export interface LaunchEmailInput {
+interface LaunchEmailInput {
   productName: string
   version: string
   features: readonly { title: string; desc: string }[]
@@ -767,7 +767,7 @@ export function renderLaunchEmail(input: LaunchEmailInput): DispatchEmail {
 }
 
 /** 运维系统告警输入(message 为多行纯文本,按行渲染,整体转义) */
-export interface SystemAlertEmailInput {
+interface SystemAlertEmailInput {
   severity: 'info' | 'warning' | 'critical'
   source: string
   time: string
@@ -905,7 +905,7 @@ export function renderSystemAlertEmail(input: SystemAlertEmailInput): DispatchEm
 }
 
 /** 余额不足邮件输入 */
-export interface LowBalanceEmailInput {
+interface LowBalanceEmailInput {
   userName?: string
   keyName: string
   tokenBalance: number
@@ -953,7 +953,7 @@ export function renderLowBalanceEmail(input: LowBalanceEmailInput): DispatchEmai
 }
 
 /** 通用系统通知输入(content 为多行纯文本,整体转义) */
-export interface NoticeEmailInput {
+interface NoticeEmailInput {
   /** 栏目眉,如 SYSTEM // NOTICE */
   tag: string
   title: string
@@ -980,7 +980,7 @@ export function renderNoticeEmail(input: NoticeEmailInput): DispatchEmail {
 }
 
 /** 支付成功收据输入(amountYuan 由调用方按 numeric(10,2) 元格式传入) */
-export interface PaymentReceiptEmailInput {
+interface PaymentReceiptEmailInput {
   userName?: string
   orderNo: string
   productTitle: string
@@ -1034,7 +1034,7 @@ export function renderPaymentReceiptEmail(input: PaymentReceiptEmailInput): Disp
 // ================= 资金/权益结果通知 =================
 
 /** 退款结果通知输入(refundAmountYuan 由调用方按 numeric(10,2) 元格式传入) */
-export interface RefundResultEmailInput {
+interface RefundResultEmailInput {
   userName?: string
   orderNo: string
   refundAmountYuan: string
@@ -1123,7 +1123,7 @@ export function renderRefundResultEmail(input: RefundResultEmailInput): Dispatch
 }
 
 /** 提现结果通知输入(amountYuan/feeYuan 由调用方按 分→元 换算传入) */
-export interface WithdrawalResultEmailInput {
+interface WithdrawalResultEmailInput {
   userName?: string
   amountYuan: string
   feeYuan: string
@@ -1203,7 +1203,7 @@ export function renderWithdrawalResultEmail(input: WithdrawalResultEmailInput): 
 }
 
 /** 兑换码成功通知输入(newTokenBalance 为 -1 时表示无限额度) */
-export interface RedeemSuccessEmailInput {
+interface RedeemSuccessEmailInput {
   userName?: string
   code: string
   tokenAmount: number
@@ -1252,7 +1252,7 @@ export function renderRedeemSuccessEmail(input: RedeemSuccessEmailInput): Dispat
 }
 
 /** VIP 过期通知输入 */
-export interface VipExpireEmailInput {
+interface VipExpireEmailInput {
   userName?: string
   vipName?: string
   expiredAt: string
@@ -1302,7 +1302,7 @@ export function renderVipExpireEmail(input: VipExpireEmailInput): DispatchEmail 
 }
 
 /** 发票结果通知输入(amountYuan 由调用方按 分→元 换算传入;收件人=用户指定收票邮箱) */
-export interface InvoiceResultEmailInput {
+interface InvoiceResultEmailInput {
   userName?: string
   invoiceType: 'plain' | 'vat_special'
   /** 发票抬头 */
@@ -1402,7 +1402,7 @@ export function renderInvoiceResultEmail(input: InvoiceResultEmailInput): Dispat
 }
 
 /** 钱包充值 API Key 通知输入(newTokenBalance 为 -1 时表示无限额度;costYuan=钱包扣款 分→元) */
-export interface WalletRechargeEmailInput {
+interface WalletRechargeEmailInput {
   userName?: string
   keyName: string
   costYuan: string

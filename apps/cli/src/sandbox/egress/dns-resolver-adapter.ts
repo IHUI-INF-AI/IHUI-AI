@@ -51,7 +51,7 @@ interface CacheEntry {
   readonly expiresAtMs: number;
 }
 
-export interface DnsSnapshotResolver {
+interface DnsSnapshotResolver {
   /** 同步快照:命中且未过期 ⇒ 地址;冷/失败/过期 ⇒ null(裁决层落 unjudged)。 */
   (host: string): readonly string[] | null;
   /** 发射即弃地预热一批主机名(已缓存未过期者跳过)。 */
@@ -60,7 +60,7 @@ export interface DnsSnapshotResolver {
   stats(): { readonly coldMisses: number; readonly pending: number };
 }
 
-export interface SnapshotResolverDeps {
+interface SnapshotResolverDeps {
   readonly lookup: AsyncHostLookup;
   readonly ttlMs?: number;
   readonly nowMs?: () => number;

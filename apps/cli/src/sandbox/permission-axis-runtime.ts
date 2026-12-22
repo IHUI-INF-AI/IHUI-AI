@@ -62,7 +62,7 @@ export const SANDBOX_PROFILE_TO_AXIS: Readonly<Record<SandboxProfile, SandboxMod
 /** 生效值来源(测试与审计读它区分"默认"与"用户显式")。 */
 type AxisValueSource = 'explicit' | 'config-profile' | 'sandbox-profile' | 'contract-default';
 
-export interface PermissionAxisSettingsInput {
+interface PermissionAxisSettingsInput {
   /** 显式沙箱轴(settings.sandboxMode);字符串,未知值 ⇒ read-only + warning。 */
   sandboxMode?: unknown;
   /** 显式审批轴(settings.approvalPolicy);字符串档位或 `{ granular: {...} }`。 */
@@ -181,7 +181,7 @@ export function resolveCliPermissionAxis(input: PermissionAxisSettingsInput): Re
 }
 
 /** settings 的最小结构面(只声明本模块读的键,避免把 commands/settings.ts 的类型拖成循环依赖)。 */
-export interface CliAxisSettingsLike {
+interface CliAxisSettingsLike {
   sandboxMode?: unknown;
   approvalPolicy?: unknown;
   profile?: unknown;
@@ -247,7 +247,7 @@ export function evaluateToolAxis(
   });
 }
 
-export interface WritePathDecision {
+interface WritePathDecision {
   allowed: boolean;
   /** 拒绝时的机器可读原因(ASCII)。 */
   reason?: string;

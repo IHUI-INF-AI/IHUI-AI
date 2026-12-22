@@ -19,7 +19,7 @@
 
 export type TencentCallbackKind = 'status' | 'reply' | 'unknown'
 
-export interface TencentCallbackMeta {
+interface TencentCallbackMeta {
   phone: string
   content?: string
   requestId?: string
@@ -78,7 +78,7 @@ export function classifyTencentCallback(body: unknown): TencentCallbackKind {
   return 'unknown'
 }
 
-export interface TencentReportVerdict {
+interface TencentReportVerdict {
   delivered: boolean
   /** 只留机器码,不留云侧自由文本 */
   code: string
@@ -152,7 +152,7 @@ function constantTimeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
-export interface CallbackAuthInput {
+interface CallbackAuthInput {
   providedToken?: string
   expectedToken?: string
   ip: string

@@ -9,9 +9,9 @@
  * 遵循 AGENTS.md §4:圆角按尺寸梯度(8/16/24px),非 9999px 纯圆形。
  */
 export type ResponsiveDeviceIcon = 'phone' | 'tablet' | 'desktop' | 'custom'
-export type ResponsiveDeviceCategory = 'mobile' | 'tablet' | 'desktop' | 'custom'
+type ResponsiveDeviceCategory = 'mobile' | 'tablet' | 'desktop' | 'custom'
 
-export interface ResponsiveDevice {
+interface ResponsiveDevice {
   id: string
   nameKey: string
   width: number

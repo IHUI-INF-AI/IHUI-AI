@@ -31,7 +31,7 @@ import {
 export const MAX_IMPORT_FILE_SIZE = CONVERSATION_IMPORT_MAX_FILE_SIZE
 
 /** 来源目录条目(= 共享面板来源规格;保留本端导出名兼容既有调用方) */
-export type ImportSourceSpec = ConversationImportPanelSourceSpec
+type ImportSourceSpec = ConversationImportPanelSourceSpec
 
 export const IMPORT_SOURCES: readonly ImportSourceSpec[] = CONVERSATION_IMPORT_PANEL_SOURCES
 
@@ -155,7 +155,7 @@ interface CommittedImportConversation {
 }
 
 /** commit 编排结果:失败原因**原样带回**(去重),让页面能诚实交代而不是只报一个数字 */
-export interface ImportCommitOutcome {
+interface ImportCommitOutcome {
   imported: number
   failed: number
   failureReasons: string[]
@@ -268,7 +268,7 @@ export function summarizeFailureReasons(
 }
 
 /** 后端批次状态 → 端侧展示态(未知状态保留 'unknown',由页面显示原文而不是猜) */
-export type ImportHistoryStatus = 'success' | 'partial' | 'failed' | 'unknown'
+type ImportHistoryStatus = 'success' | 'partial' | 'failed' | 'unknown'
 
 export function toHistoryStatus(status: string): ImportHistoryStatus {
   return toConversationImportHistoryStatus(status)

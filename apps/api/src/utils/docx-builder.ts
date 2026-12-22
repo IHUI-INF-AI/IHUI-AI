@@ -13,12 +13,12 @@
 import { escapeXmlText } from './xml-escape.js'
 import { Buffer } from 'node:buffer'
 
-export interface DocxSection {
+interface DocxSection {
   heading: string
   content: string
 }
 
-export interface BuildDocxOptions {
+interface BuildDocxOptions {
   title: string
   subtitle?: string
   brand?: string

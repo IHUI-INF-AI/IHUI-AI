@@ -22,7 +22,7 @@ import {
 export const UPLOADABLE_EXTS: ReadonlySet<string> = new Set(UPLOAD_MIME_EXTS)
 
 /** 上传后可走图片预览的扩展名(与后端 bmp 白名单同集)。 */
-export const UPLOAD_IMAGE_EXTS: ReadonlySet<string> = new Set(Object.keys(UPLOAD_IMAGE_MIME_BY_EXT))
+const UPLOAD_IMAGE_EXTS: ReadonlySet<string> = new Set(Object.keys(UPLOAD_IMAGE_MIME_BY_EXT))
 
 /** 上传后可走视频预览的扩展名;必须与后端媒体白名单同集。 */
 export const UPLOAD_VIDEO_EXTS: ReadonlySet<string> = new Set(Object.keys(UPLOAD_VIDEO_MIME_BY_EXT))
@@ -30,7 +30,7 @@ export const UPLOAD_VIDEO_EXTS: ReadonlySet<string> = new Set(Object.keys(UPLOAD
 /** 上传后可走音频预览的扩展名;必须与后端媒体白名单同集。 */
 export const UPLOAD_AUDIO_EXTS: ReadonlySet<string> = new Set(Object.keys(UPLOAD_AUDIO_MIME_BY_EXT))
 
-export type UploadKind = 'image' | 'video' | 'audio' | 'document' | 'other'
+type UploadKind = 'image' | 'video' | 'audio' | 'document' | 'other'
 
 /** 文件名/URI → 上传分型;未知扩展名归 other,由调用侧决定拒收或按文档兜底。 */
 export function uploadKindOfName(name: string | null | undefined): UploadKind {

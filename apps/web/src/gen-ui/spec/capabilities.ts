@@ -14,7 +14,7 @@
  *  - 本文件改为该表的只读投影，禁止手写第二份（AGENTS.md §3 跨端单一真相源）。
  */
 
-export type CapabilityMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+type CapabilityMethod = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 
 export interface CapabilityDef {
   id: string
@@ -109,7 +109,7 @@ export function getCapability(id: string): CapabilityDef {
 
 const PATH_PARAM = /:([A-Za-z_][A-Za-z0-9_]*)/g
 
-export interface CapabilityRequest {
+interface CapabilityRequest {
   method: CapabilityMethod
   path: string
   payload?: Record<string, unknown>

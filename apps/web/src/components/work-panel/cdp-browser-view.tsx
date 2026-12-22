@@ -59,7 +59,7 @@ import { useWorkPanelStore } from '@/stores/work-panel'
 /** 层栈 id(见 @/lib/overlay-stack):画布右键菜单浮层 */
 const CDP_CTX_MENU_OVERLAY_ID = 'cdp-browser-view-ctx-menu'
 
-export interface CdpBrowserViewProps {
+interface CdpBrowserViewProps {
   /** Browser Hub 会话 ID(后端 createBrowserSession 返回) */
   sessionId: string
   /** 页面导航完成回调(传递最终 url + title) */

@@ -41,7 +41,7 @@ let timer: NodeJS.Timeout | null = null
 let firstTimer: NodeJS.Timeout | null = null
 let running = false
 
-export interface EtaxSyncRunSummary {
+interface EtaxSyncRunSummary {
   sessions: number
   pulled: number
   created: number
@@ -53,7 +53,7 @@ export interface EtaxSyncRunSummary {
   skipped: number
 }
 
-export async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSummary> {
+async function runFinEtaxSyncOnce(log: FastifyBaseLogger): Promise<EtaxSyncRunSummary> {
   const summary: EtaxSyncRunSummary = {
     sessions: 0,
     pulled: 0,

@@ -72,7 +72,7 @@ export interface FixExecutor {
  * 为什么必须有这一格:此前 ok=false 既不释放认领也不单独统计,条目从此静默消失在账本里
  * ——"永久丢弃"和"这轮没做完"在 TickReport 上长得一模一样。dropped 把两者分开并逐条报名。
  */
-export interface DroppedEntry {
+interface DroppedEntry {
   /** 与 ScanItem.key 同值的条目键 */
   key: string
   /** 人读原因:档位 + 命中判据 + 释放/保留结果 */

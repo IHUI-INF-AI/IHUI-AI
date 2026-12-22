@@ -24,9 +24,9 @@
 /** LCS 动态规划格子数上限,超出走唯一行锚点拆段 */
 export const MAX_DIFF_LCS_CELLS = 60_000
 
-export type BudgetedDiffOp = 'equal' | 'insert' | 'delete'
+type BudgetedDiffOp = 'equal' | 'insert' | 'delete'
 
-export interface BudgetedDiffRow {
+interface BudgetedDiffRow {
   op: BudgetedDiffOp
   text: string
   /** 0-based 旧文件行号(equal/delete 行携带) */
@@ -35,7 +35,7 @@ export interface BudgetedDiffRow {
   newIndex?: number
 }
 
-export interface BudgetedDiffHunk {
+interface BudgetedDiffHunk {
   /** unified 语义 1-based 起始行;纯插入 hunk 的 oldStart 是插入点前一行(文件头插入为 0) */
   oldStart: number
   newStart: number
@@ -44,7 +44,7 @@ export interface BudgetedDiffHunk {
   rows: BudgetedDiffRow[]
 }
 
-export interface BudgetedDiff {
+interface BudgetedDiff {
   hunks: BudgetedDiffHunk[]
   /** 大区间走了「唯一行 LIS 锚点拆段」路径 */
   usedAnchorFallback: boolean
@@ -52,7 +52,7 @@ export interface BudgetedDiff {
   usedWholeBlockFallback: boolean
 }
 
-export interface BudgetedDiffOptions {
+interface BudgetedDiffOptions {
   /** hunk 两侧保留的上下文行数;不传 = 全量上下文(整个差异区并为一个 hunk) */
   contextLines?: number
 }

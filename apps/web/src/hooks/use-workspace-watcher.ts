@@ -18,14 +18,14 @@ import {
   removeWorkspaceWatcher,
 } from '@ihui/api-client'
 
-export interface WorkspaceWatchEventLike {
+interface WorkspaceWatchEventLike {
   seq: number
   type: 'change' | 'rename' | 'error'
   path: string
   at: number
 }
 
-export interface UseWorkspaceWatcherOptions {
+interface UseWorkspaceWatcherOptions {
   workspacePath?: string
   enabled?: boolean
   /** 去抖后的回调;只给"有真实变更"的批次,空批次不调 */
@@ -37,7 +37,7 @@ export interface UseWorkspaceWatcherOptions {
 const IGNORED_PREFIXES = ['.git/', 'node_modules/', '.next/', 'dist/', 'build/']
 
 /** 过滤 git/依赖目录与空路径事件,避免自激与噪声。 */
-export function isRelevantWorkspaceEvent(event: WorkspaceWatchEventLike): boolean {
+function isRelevantWorkspaceEvent(event: WorkspaceWatchEventLike): boolean {
   if (!event.path) return false
   const path = event.path.replace(/\\/g, '/').replace(/^\.\//, '')
   return !IGNORED_PREFIXES.some((prefix) => path.startsWith(prefix) || path.includes(`/${prefix}`))

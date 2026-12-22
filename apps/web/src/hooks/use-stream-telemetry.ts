@@ -21,7 +21,7 @@ import { recordRumAiCompletion, startRumLongTaskWindow } from '@/lib/rum'
 /** 遥测节拍:500ms。只驱动读数,不参与消息渲染(消息渲染另有 16ms 节流)。 */
 const TELEMETRY_TICK_MS = 500
 
-export interface StreamTelemetryView extends StreamTelemetrySnapshot {
+interface StreamTelemetryView extends StreamTelemetrySnapshot {
   /** 本轮是否真的跑过(从未跑过时不渲染遥测条) */
   hasRun: boolean
   tokens: number | null

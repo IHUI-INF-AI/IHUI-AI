@@ -22,12 +22,12 @@ import { cn } from '@/lib/utils'
 import { formatMs, formatNumber } from '@/lib/format'
 import { buildTurnTraceRows, type TurnTraceMessageLike } from '@/lib/turn-trace'
 
-export interface TurnTraceTableProps {
+interface TurnTraceTableProps {
   messages: readonly TurnTraceMessageLike[]
   className?: string
 }
 
-export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
+function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
   const t = useTranslations('ai.pane')
   const summary = React.useMemo(() => buildTurnTraceRows(messages), [messages])
   if (summary.rows.length === 0) return null

@@ -100,7 +100,7 @@ export function useAppFrameWidth(): number {
 /** RN Image source:本地资源在 Metro web 下是 { uri } 资产对象(TS 标注 number,运行时按对象)、
  *  原生下是 require number,两者原样透传;远端 URL 包一层 { uri }。
  *  导出供本端其他 <Image> 渲染远端/本地混合图源处复用(如 CourseCarousel swiper)。 */
-export function toImageSource(img: CarouselSlideImg): number | { uri: string } {
+function toImageSource(img: CarouselSlideImg): number | { uri: string } {
   if (typeof img === 'number') return img
   if (typeof img === 'string') return { uri: img }
   return img as unknown as { uri: string }

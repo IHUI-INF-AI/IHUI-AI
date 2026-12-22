@@ -38,7 +38,7 @@ const MAX_CONCURRENCY = 10
  */
 const PENDING_CHARGE_TIMEOUT_MS = 60 * 60 * 1000 // 1 小时
 
-export interface ScanAndChargeResult {
+interface ScanAndChargeResult {
   scanned: number
   charged: number
   failed: number
@@ -48,7 +48,7 @@ export interface ScanAndChargeResult {
   errors: string[]
 }
 
-export interface ChargeOptions {
+interface ChargeOptions {
   /** 默认 'async'(批量扫扣);'wait' 模式会同步轮询终态,仅单签约场景使用 */
   deductMode?: DeductSettleMode
   /** 并发上限(1-10),默认 3;批量场景建议 2-3,降低 WX 限流风险 */

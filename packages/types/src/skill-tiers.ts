@@ -43,7 +43,7 @@ export interface ModelCapabilityProfile {
  * 能力要求。布尔项只在显式写 `true` 时构成要求;
  * `min*` 项按数值下限判定。
  */
-export interface ModelCapabilityRequirement {
+interface ModelCapabilityRequirement {
   toolCalling?: boolean
   vision?: boolean
   structuredOutput?: boolean
@@ -54,7 +54,7 @@ export interface ModelCapabilityRequirement {
 }
 
 /** 单个档位的声明。 */
-export interface SkillTierSpec {
+interface SkillTierSpec {
   requires?: ModelCapabilityRequirement
   /** 该档位下被禁用/降级的功能名(用于如实告知,不得静默) */
   disabledFeatures?: string[]
@@ -69,7 +69,7 @@ export interface SkillCapabilityTiers {
 }
 
 /** 选档成功读数 —— `tier` 与 `reason` 必须原样上报(可观测性要求)。 */
-export interface SkillTierSelection {
+interface SkillTierSelection {
   ok: true
   skillName: string
   modelId: string
@@ -82,7 +82,7 @@ export interface SkillTierSelection {
 }
 
 /** 选档拒绝读数 —— 带稳定 code 与逐项缺失原因,禁止静默失败。 */
-export interface SkillTierRejection {
+interface SkillTierRejection {
   ok: false
   skillName: string
   modelId: string
@@ -91,7 +91,7 @@ export interface SkillTierRejection {
   missing: string[]
 }
 
-export type SkillTierResult = SkillTierSelection | SkillTierRejection
+type SkillTierResult = SkillTierSelection | SkillTierRejection
 
 /**
  * 从画像推导模型档。判据只有这一处,调用方不得各自再算:

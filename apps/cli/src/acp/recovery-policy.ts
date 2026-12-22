@@ -49,7 +49,7 @@ export type RecoveryKind =
   | 'control'
 
 /** 崩溃后的处置建议。 */
-export type CrashDisposition =
+type CrashDisposition =
   /** 可重试。 */
   | 'retry_after_recovery'
   /** 结果未知 —— 必须由人/上层核实后再决定。 */
@@ -57,7 +57,7 @@ export type CrashDisposition =
   /** 不适用。 */
   | 'not_applicable'
 
-export interface RecoveryPolicy {
+interface RecoveryPolicy {
   readonly kind: RecoveryKind
   readonly crashDisposition: CrashDisposition
 }

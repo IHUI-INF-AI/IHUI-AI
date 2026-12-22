@@ -42,28 +42,28 @@ const ACCOUNT_CODE_BY_NAME: Record<string, string> = {
   '应交税费—应交个人所得税': '222112',
 }
 
-export interface PayrollHandoffEntryLike {
+interface PayrollHandoffEntryLike {
   group: string
   account: string
   direction: string
   amount: string
 }
 
-export interface PayrollVoucherLineDraft {
+interface PayrollVoucherLineDraft {
   accountCode: string
   direction: 'debit' | 'credit'
   amount: string
   summary: string
 }
 
-export interface PayrollVoucherDraft {
+interface PayrollVoucherDraft {
   summary: string
   lines: PayrollVoucherLineDraft[]
   totalDebit: string
   totalCredit: string
 }
 
-export function payrollVoucherSourceRef(periodMonth: string): string {
+function payrollVoucherSourceRef(periodMonth: string): string {
   return `payroll:${periodMonth}`
 }
 
@@ -71,7 +71,7 @@ export function payrollVoucherSourceRef(periodMonth: string): string {
  * 纯函数:把人事交割分录翻成财务凭证行。
  * 零金额行丢弃;科目/方向认不出就报错(fail-closed),丢弃后不平衡也报错。
  */
-export function buildPayrollVoucherDraft(
+function buildPayrollVoucherDraft(
   periodMonth: string,
   entries: ReadonlyArray<PayrollHandoffEntryLike>,
 ): PayrollVoucherDraft {
@@ -132,7 +132,7 @@ export function buildPayrollVoucherDraft(
   }
 }
 
-export interface PayrollVoucherResult {
+interface PayrollVoucherResult {
   created: boolean
   voucherId: string
   voucherNo: string

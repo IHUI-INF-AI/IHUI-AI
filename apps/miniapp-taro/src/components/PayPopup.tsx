@@ -37,7 +37,7 @@ export interface PayInfo {
   originalPrice?: number
 }
 
-export interface PayPopupProps {
+interface PayPopupProps {
   visible?: boolean
   pay?: PayInfo
   /** 按钮变体:控制底部"立即支付"按钮颜色风格 */

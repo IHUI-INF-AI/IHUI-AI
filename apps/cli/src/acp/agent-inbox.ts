@@ -48,13 +48,13 @@ import { segmentFilePathInside } from '../util/path-guard.js';
  * 为什么这三态:重启后要能区分"这条消息是独立排队等消费"还是"已并入某活跃回合"
  * 还是"作为插话注入"—— 三者的续投语义不同,不能混为一档。
  */
-export type DeliveryMode = 'queued' | 'started' | 'steered';
+type DeliveryMode = 'queued' | 'started' | 'steered';
 
 /** 投递状态。failed 是终态(遵循统一工程规范)。 */
-export type InboxStatus = 'pending' | 'delivered' | 'failed';
+type InboxStatus = 'pending' | 'delivered' | 'failed';
 
 /** 一条 inbox 投递条目。 */
-export interface InboxItem {
+interface InboxItem {
   readonly id: string;
   /** 投递模式:queued 独立排队 / started 并入活跃回合 / steered 插话。 */
   readonly deliveryMode: DeliveryMode;
@@ -77,7 +77,7 @@ export interface InboxItem {
 }
 
 /** 一个 scope 的 inbox 快照(条目 + 每成员消费游标)。 */
-export interface InboxSnapshot {
+interface InboxSnapshot {
   readonly scope: string;
   readonly items: readonly InboxItem[];
   /** 成员 id → 已消费到的最大 eventSeq(遵循统一工程规范)。 */

@@ -127,7 +127,7 @@ export const MAX_READ_BYTES = 512 * 1024;
  */
 export const BINARY_SNIFF_BYTES = 1024;
 
-export type BundledToolPlan =
+type BundledToolPlan =
   | { disposition: 'use'; reason: 'bundled' | 'explicit-host'; source: 'bundled' | 'host'; path: string }
   | {
       disposition: 'unjudged';
@@ -173,13 +173,13 @@ function peU32(bytes: Uint8Array, offset: number): number | null {
   ) >>> 0;
 }
 
-export type PeArchJudgment = {
+type PeArchJudgment = {
   disposition: 'match' | 'unjudged' | 'refused';
   reason: 'match' | 'header-unmeasured' | 'header-truncated' | 'not-pe' | 'arch-unrecognized' | 'foreign-arch';
 };
 
 /** 只认 PE 头里的 Machine。宿主架构认不出，或头被截断，都不算匹配。 */
-export function judgePeArch(input: { hostArch: unknown; header: unknown }): PeArchJudgment {
+function judgePeArch(input: { hostArch: unknown; header: unknown }): PeArchJudgment {
   if (typeof input.hostArch !== 'string' || !(input.hostArch in PE_MACHINE_BY_ARCH)) {
     return { disposition: 'unjudged', reason: 'arch-unrecognized' };
   }
@@ -1407,7 +1407,7 @@ export function isAutoBackgroundEligible(command: string): boolean {
  * 宿主，显式设 `IHUI_TOOL_HOST_FOREGROUND=1`；此时超时等价于直接失败，不再
  * 自动转后台（这是用宿主换隔离的代价，调用方自己选）。
  */
-export function shouldRouteForegroundToToolHost(command: string): boolean {
+function shouldRouteForegroundToToolHost(command: string): boolean {
   if (!isToolHostAvailable()) return false;
   if (process.env.IHUI_TOOL_HOST_FOREGROUND === '1') return true;
   return !isAutoBackgroundEligible(command);
@@ -1453,11 +1453,11 @@ const GH_RATE_LIMIT_HINT_COOLDOWN_MS = 60_000;
  * 撞到同串文案也该按别的病处置,不能被这条提示带偏。形状与上游
  * `bash-gh-rate-limit.ts` 的 GH_COMMAND_RE 同形。
  */
-export const GH_COMMAND_RE =
+const GH_COMMAND_RE =
   /(?:^|[;&|]|\b(?:then|do)\b)\s*gh\s+(?!auth\b|help\b|version\b|alias\b|completion\b|config\b)/;
 
 /** 输出匹配:主限流与次限流两种官方文案(+ GraphQL 的 RATE_LIMITED),大小写不敏感。 */
-export const GH_RATE_LIMIT_RE =
+const GH_RATE_LIMIT_RE =
   /API rate limit (?:already )?exceeded|exceeded a secondary rate limit|\bRATE_LIMITED\b/i;
 
 const GH_RATE_LIMIT_HINT =

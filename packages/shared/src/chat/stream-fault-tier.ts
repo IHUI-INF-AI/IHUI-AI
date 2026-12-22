@@ -22,7 +22,7 @@
  */
 
 /** 失败分档:content = 确定性内容故障;transient = 瞬态(传输/超时)。 */
-export type StreamFaultTier = 'content' | 'transient'
+type StreamFaultTier = 'content' | 'transient'
 
 /**
  * 确定性内容故障的 code 白名单。判定只认 code/status 字面,不认 message 文本
@@ -55,7 +55,7 @@ export function isDeterministicContentFault(fault: unknown): boolean {
 }
 
 /** 单个 flight(一次发送-投影周期)内累积的分档状态。 */
-export interface StreamFaultFlightTracker {
+interface StreamFaultFlightTracker {
   /** 记一次失败;返回该失败的分档。 */
   record(fault: unknown): StreamFaultTier
   /** 终态分档:出现过内容故障 ⇒ 恒 content(瞬态不得洗白);纯瞬态 ⇒ transient;无失败 ⇒ null。 */
@@ -95,7 +95,7 @@ export function createStreamFaultTracker(): StreamFaultFlightTracker {
 }
 
 /** 恢复决策:strategy 决定走不走 resume 阶梯;contentEligible 只在内容故障时**显式**置 false。 */
-export interface StreamRecoveryDecision {
+interface StreamRecoveryDecision {
   /** content ⇒ 强制 snapshot(resume 只会重投同一批被拒 delta);transient ⇒ 允许 resume 阶梯。 */
   strategy: 'force-snapshot' | 'resume'
   /**

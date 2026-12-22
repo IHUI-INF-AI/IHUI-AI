@@ -66,7 +66,7 @@ const IMMERSIVE_STORAGE_KEY = 'ihui.workbench.immersive'
 /** 大屏模式下的正文最大阅读宽度:宽屏居中、窄屏吃满(1040px 约 90 个中文字符/行) */
 const IMMERSIVE_CENTER_CLASS = 'mx-auto w-full max-w-[1040px]'
 
-export interface WorkbenchShellProps {
+interface WorkbenchShellProps {
   /** 深链会话 id(已规整;null = 新任务/自动选中态) */
   conversationId: string | null
 }

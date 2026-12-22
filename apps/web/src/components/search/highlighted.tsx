@@ -16,7 +16,7 @@
 
 import { useMemo } from 'react'
 
-export type HighlightSpan = [number, number]
+type HighlightSpan = [number, number]
 
 export function Highlighted({
   text,

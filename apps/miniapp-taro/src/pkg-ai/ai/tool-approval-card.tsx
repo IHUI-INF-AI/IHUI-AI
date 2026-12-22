@@ -46,7 +46,7 @@ import './tool-approval-card.css'
 /** 上送给页层的决策载荷(页层只负责经 api-client 送出,不再判档)。 */
 export type ApprovalDecisionPayload = ReturnType<typeof buildApprovePayload>
 
-export interface ToolApprovalCardProps {
+interface ToolApprovalCardProps {
   /** 当前展示中的审批请求;null = 没有(此时只渲染已处理记录,不占位) */
   request: ApprovalRequestView | null
   /** 排队待决策的条数(不含当前这条) */

@@ -25,7 +25,7 @@
 import type { ApiResult } from '@ihui/types'
 
 /** 失败语义:transport=网络/429/超时/5xx;envelope=HTTP200 信封 code!=0(后端报错) */
-export type UsageFaceFailureReason = 'transport' | 'envelope'
+type UsageFaceFailureReason = 'transport' | 'envelope'
 
 /** 单个用量面的产出:ok 或已分类失败(查询未就绪由调用方传 null,不算失败) */
 export type UsageFaceOutcome<T> =
@@ -44,7 +44,7 @@ export function toUsageFaceOutcome<T>(result: ApiResult<T>): UsageFaceOutcome<T>
   return { kind: 'failed', reason: 'transport', message: result.error }
 }
 
-export interface UsageFaceInput<T = unknown> {
+interface UsageFaceInput<T = unknown> {
   /** 面标识(如 'user-stats' / 'wallet-balance') */
   id: string
   /** 必须面:任何失败都整体红,无降级资格;可选面:仅 transport 失败降级清区 */
@@ -54,34 +54,34 @@ export interface UsageFaceInput<T = unknown> {
 }
 
 /** 可选面 transport 失败后"区域清空 + 计数行"的一行 */
-export interface UsageFaceDroppedRow {
+interface UsageFaceDroppedRow {
   faceId: string
   message: string
   /** 累计失败次数(含本次),渲染"失败 N 次" */
   count: number
 }
 
-export interface UsageFaceSectionReady<T = unknown> {
+interface UsageFaceSectionReady<T = unknown> {
   faceId: string
   mandatory: boolean
   status: 'ready'
   data: T
 }
 
-export interface UsageFaceSectionPending {
+interface UsageFaceSectionPending {
   faceId: string
   mandatory: boolean
   status: 'pending'
 }
 
-export interface UsageFaceSectionUnavailable {
+interface UsageFaceSectionUnavailable {
   faceId: string
   mandatory: boolean
   status: 'unavailable'
   message: string
 }
 
-export type UsageFaceSection =
+type UsageFaceSection =
   | UsageFaceSectionReady
   | UsageFaceSectionPending
   | UsageFaceSectionUnavailable
@@ -92,7 +92,7 @@ export type UsageFaceSection =
  *    failureCounts(调用方持久化,下一轮作 priorFailures 传回);
  *  - fatal(整体红形状):只有失败面定位 + reason + message,没有 sections/dropped。
  */
-export type UsageFaceAggregate =
+type UsageFaceAggregate =
   | {
       shape: 'aggregate'
       sections: UsageFaceSection[]

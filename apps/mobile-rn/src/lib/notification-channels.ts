@@ -28,7 +28,7 @@ export interface ImportanceSource {
   AndroidImportance: { HIGH: number; MAX: number }
 }
 
-export interface AndroidChannelSpec {
+interface AndroidChannelSpec {
   channelId: string
   name: string
   importance: number

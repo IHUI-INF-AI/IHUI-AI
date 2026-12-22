@@ -48,7 +48,7 @@ import { logger } from '../utils/logger.js'
 // 类型
 // =============================================================================
 
-export interface AtomicFileRecord {
+interface AtomicFileRecord {
   /** 工作区相对路径(POSIX 分隔) */
   path: string
   existed: boolean
@@ -56,12 +56,12 @@ export interface AtomicFileRecord {
   size: number
 }
 
-export interface SnapshotSkip {
+interface SnapshotSkip {
   path: string
   reason: string
 }
 
-export interface AtomicCheckpointMeta {
+interface AtomicCheckpointMeta {
   id: string
   createdAt: string
   description: string
@@ -72,7 +72,7 @@ export interface AtomicCheckpointMeta {
   partial?: boolean
 }
 
-export interface AtomicRollbackPlan {
+interface AtomicRollbackPlan {
   checkpointId: string
   workspacePath: string
   /** 将恢复(内容与快照不同或本地缺失)的快照内文件 */
@@ -91,7 +91,7 @@ export interface AtomicRollbackPlan {
   totals: { restoreBytes: number }
 }
 
-export interface AtomicRollbackStep {
+interface AtomicRollbackStep {
   step: string
   path: string
   status: 'ok' | 'fail' | 'skipped'
@@ -99,7 +99,7 @@ export interface AtomicRollbackStep {
   durationMs: number
 }
 
-export interface AtomicRollbackResult {
+interface AtomicRollbackResult {
   checkpointId: string
   workspacePath: string
   confirm: boolean
@@ -221,7 +221,7 @@ async function collectFiles(
   return { files, skipped }
 }
 
-export interface AtomicCheckpoint {
+interface AtomicCheckpoint {
   meta: AtomicCheckpointMeta
   /** 快照目录绝对路径(内部用) */
   dir: string
