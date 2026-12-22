@@ -982,3 +982,12 @@
   - `apps/api/src/routes/v1-public.ts` 新增 `GET /codex/models`（实际路径 `/v1/codex/models`），鉴权 `requireApiKeyAuth + requireCapability('models:read') + requireApiKeyQuota()`，复用 `fetchModels(userId, false, 'chat')` 与 `listPiGatewayModels()` 合并去重；超限时写 `X-Magpie-Left-Out` 响应头。
 - **验证读数**：新增 `relay-codex-catalog.test.ts` 3 个纯函数用例（映射/去重/能力/裁剪/空输入）隔离 Vitest **3/3 通过**；新增服务 0 条 TS 诊断，新增路由行无新增诊断（存量 v1-public 诊断来自本机旧依赖，隔离检查仅报基线项）；Prettier 通过。
 - **边界说明**：目录键粒度（组合键/路由组只展示可用成员）由平台 API Key 模型范围决定，本批复用现有鉴权与目录可见性；`base_instructions` 与平台本机目录一致保持空串，由 Codex 使用自带默认指令，避免存储约 21KB 重复文案。
+
+### 第 256 批（2026-12-22）：网关侧 Agent 配置生成 `POST /v1/magpie/agent-config`
+
+- **缺口与目标**：Magpie 参考文档支持远端脚本向网关请求某台电脑上的 Agent 配置文件（codex / claude-code / opencode / dsh），要求不写 Key 明文、不给浏览器页面、只接受完整权限网关 Key；平台此前只有本机 Web 管理端的 `/api/admin/relay/agent-config` 写本机文件，没有网关侧无落盘生成接口。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-agent-config-files.ts`：复用既有 `scripts/relay-agent-config.mjs apply` 生成器（在临时 HOME 运行并读回产出，用完即删），把生成文件后处理成不落 Key 的远端形态——codex 用 `env_key` + `model_catalog_url=/v1/codex/models` 并删除 `[auth] api_key`；claude-code 删除 env 内 Key 改用跨平台 `apiKeyHelper` 读环境变量；opencode 替换为 `{env:NAME}`；dsh 写入 `apiKeyEnv`。支持 `gateway` 归一（去掉尾部斜杠与 `/v1`）、`key_env` 合法性校验、临时 Key 哨兵残留学验。
+  - `apps/api/src/routes/v1-magpie-remote.ts` 新增 `POST /v1/magpie/agent-config`：`requireApiKeyAuth` + `assertMagpieFullAccess` 全权限校验；`hasBrowserHeaders` 命中 `Origin/Sec-Fetch-*` 一律 403；不支持的 Agent 返回 422 `agent_config_unsupported` 与可支持列表；`model` 缺省取 `models[0]`。
+- **验证读数**：新增 `relay-agent-config-files.test.ts` 3 个用例（URL/变量名校验、四类 Agent 后处理不留哨兵、真实调用生成器产出 codex 配置且目录清理）隔离 Vitest **3/3 通过**；新增服务 0 条 TS 诊断、新增路由行无新增诊断；Prettier 通过。
+- **边界说明**：子进程 `windowsHide: true` 静默运行，不弹控制台窗口；只生成文件内容，不写服务器本机 Agent 目录，临时目录在 finally 清理。
