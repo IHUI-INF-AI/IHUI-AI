@@ -8742,7 +8742,8 @@
     "firstPartyBadge": "Official",
     "firstPartyCount": "{count} official",
     "sectionItems": "{count} items",
-    "readMinutes": "About {count} min read"
+    "readMinutes": "About {count} min read",
+    "tocTitle": "Contents"
   },
   "newsChannels": {
     "aria": "News channels",

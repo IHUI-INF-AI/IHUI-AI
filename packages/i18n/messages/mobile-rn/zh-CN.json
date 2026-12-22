@@ -8742,7 +8742,8 @@
     "firstPartyBadge": "官方",
     "firstPartyCount": "官方 {count} 条",
     "sectionItems": "{count} 条",
-    "readMinutes": "约 {count} 分钟读完"
+    "readMinutes": "约 {count} 分钟读完",
+    "tocTitle": "目录"
   },
   "aiDraft": {
     "toneLabel": "语气"

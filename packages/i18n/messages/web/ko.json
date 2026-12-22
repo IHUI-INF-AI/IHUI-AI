@@ -12637,7 +12637,8 @@
     "filterAll": "전체",
     "filterUnresolved": "미해결",
     "filterResolved": "해결됨",
-    "pageTitle": "질문"
+    "pageTitle": "질문",
+    "deleteSuccess": "삭제되었습니다"
   },
   "asksEditFormPage": {
     "cancel": "취소",
@@ -15256,7 +15257,9 @@
     "loginRequired": "먼저 로그인해 주세요",
     "prevPage": "이전",
     "nextPage": "다음",
-    "pageOf": "{page} / {total} 페이지"
+    "pageOf": "{page} / {total} 페이지",
+    "saved": "저장되었습니다",
+    "noResults": "결과를 찾을 수 없습니다"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -38668,6 +38671,7 @@
     "author": "작성자",
     "views": "조회 {count}회",
     "likes": "좋아요 {count}",
-    "replies": "댓글 {count}"
+    "replies": "댓글 {count}",
+    "anonymous": "익명"
   }
 }

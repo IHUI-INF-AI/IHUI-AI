@@ -8766,7 +8766,8 @@
     "firstPartyBadge": "공식",
     "firstPartyCount": "공식 {count}건",
     "sectionItems": "{count}개",
-    "readMinutes": "약 {count}분 소요"
+    "readMinutes": "약 {count}분 소요",
+    "tocTitle": "목차"
   },
   "aiNews": {
     "newsStories": {

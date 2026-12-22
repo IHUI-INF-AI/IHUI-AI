@@ -8766,7 +8766,8 @@
     "firstPartyBadge": "官方",
     "firstPartyCount": "官方 {count} 則",
     "sectionItems": "{count} 則",
-    "readMinutes": "約 {count} 分鐘讀完"
+    "readMinutes": "約 {count} 分鐘讀完",
+    "tocTitle": "目錄"
   },
   "aiNews": {
     "newsStories": {

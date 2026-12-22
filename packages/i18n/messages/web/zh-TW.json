@@ -12607,7 +12607,8 @@
     "filterAll": "全部",
     "filterUnresolved": "待解決",
     "filterResolved": "已解決",
-    "pageTitle": "問答"
+    "pageTitle": "問答",
+    "deleteSuccess": "刪除成功"
   },
   "asksEditFormPage": {
     "cancel": "取消",
@@ -15237,7 +15238,9 @@
     "loginRequired": "請先登入後查看",
     "prevPage": "上一頁",
     "nextPage": "下一頁",
-    "pageOf": "{page} / {total}"
+    "pageOf": "{page} / {total}",
+    "saved": "已儲存",
+    "noResults": "找不到結果"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -38679,6 +38682,7 @@
     "author": "作者",
     "views": "{count} 次瀏覽",
     "likes": "{count} 讚",
-    "replies": "{count} 留言"
+    "replies": "{count} 留言",
+    "anonymous": "匿名"
   }
 }
