@@ -1545,3 +1545,15 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-pwa.test.ts` 2 条：清单字段/短名截断/空标题回落与 192/512 PNG 签名、IHDR 尺寸及确定性；HTTP 路由验证 manifest/两枚图标/worker 响应头与 Service-Worker-Allowed、固定版本与非法路径 404、最新版与固定版页面注入差异、CSP 指令。
 - **验证读数**：隔离 Vitest 共 **28/28 通过**（新增 PWA 2 条 + 原有 Artifacts/runtime/Key MCP/自有清单 26 条）；隔离 TypeScript PWA 服务/页面路由/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端与公开页面资产，无 Web/RN 管理页改动、无页面截图；图标为内置点阵与文档图标，不依赖系统字体；Service Worker 只做导航网络优先与离线提示，不做静态缓存预取或上游 navigation preload 细节；未实现浏览器 `beforeinstallprompt` 自定义安装按钮与 `#install` 地址处理（上游 shell 能力，本仓无 Artifacts 管理前端）；不写生产库、不外发网络。
+
+### 第 306 批（2026-12-23）：跨进程文件锁统一接入 Artifacts、信箱与共享记忆
+
+- **缺口与目标**：Artifacts 的私有 `.lock` 只在自身存储内生效；信箱与共享记忆仅有进程内 Promise 链，多个 API 进程同时写入会互相覆盖 `seq` 或记忆记录。本批把现有文件锁抽成单一真相源，并接通三处存储。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-file-lock.ts`：复用 Artifacts 原有 `fs.open(..., 'wx', 0600)` 原子建锁语义，写入 `pid + 随机 token + 时间`；每 25ms 重试，超过 10 秒抛 `FileLockError`（`code='busy'`），mtime 超过 30 秒视为陈旧锁并回收；释放前核对自身 token，不误删他人接管的锁。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts.ts`：删除私有 `FileLockHandle` 与本地锁实现，改为调用共享锁，并把 `FileLockError` 映射回原有 `ArtifactError('busy', 'artifacts store is busy, try again')`，行为与错误码保持不变。
+  - 修改 `apps/api/src/services/relay-magpie-mailbox.ts`：`withLock(dir, fn)` 在进程内串行之外增加 `<mailboxDir>/.lock` 跨进程锁，覆盖频道列表、发帖、读取与等待轮询；锁文件不是 `.json`，不会被频道列表/容量统计误认。
+  - 修改 `apps/api/src/services/relay-magpie-memory.ts`：`withLock(file, fn)` 增加 `<memoryFile>.lock` 跨进程锁，覆盖项目列表、项目登记、搜索并标记使用、保存、编辑、遗忘与全量读取。
+  - 新增 `apps/api/tests/relay-magpie-file-lock.test.ts` 3 条：锁占用返回 `busy`/释放后可获取/陈旧锁回收/不误删他人锁；信箱发帖等待他进程持锁并在释放后追加、陈旧锁自动回收；共享记忆保存等待持锁并在释放后成功写入且清锁。
+- **验证读数**：隔离 Vitest 共 **31/31 通过**（新增文件锁 3 条 + 既有 28 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 20 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：纯后端存储并发边界，无 Web/RN 管理页改动、无页面截图；文件锁只解决本机多进程互斥，不替代数据库事务，不跨机器共享；持锁操作超时按忙碌报错，不做无限等待；不写生产库、不外发网络。
