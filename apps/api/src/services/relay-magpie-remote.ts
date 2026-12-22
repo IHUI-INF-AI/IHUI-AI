@@ -45,6 +45,14 @@ export function namespacedRemoteModelId(remoteId: string, modelId: string): stri
   return `${prefix}/${id}`
 }
 
+/**
+ * 远端 Magpie 的 System One 决策接口地址（2026-12-22 第 230 批，对标 Magpie 自动配置 `/v1/systemone`）：
+ * 连接或刷新 Remote magpie 时自动写入 Provider.systemOneUrl，远端决策模型可经本机 `/v1/systemone` 直达。
+ */
+export function remoteMagpieSystemOneUrl(rootUrl: string): string {
+  return `${rootUrl.replace(/\/+$/, '')}/v1/systemone`
+}
+
 export interface RemoteMagpieDiscovery {
   rootUrl: string
   baseUrl: string

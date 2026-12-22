@@ -20,6 +20,7 @@ import {
   discoverRemoteMagpieRoutingGroups,
   namespacedRemoteModelId,
   rediscoverRemoteMagpieOnLan,
+  remoteMagpieSystemOneUrl,
   type RemoteMagpieRediscoverDeps,
   type RemoteMagpieRoutingGroup,
 } from './relay-magpie-remote.js'
@@ -1189,6 +1190,7 @@ export async function connectRemoteMagpie(body: JsonRecord): Promise<{
       ...remoteGroupModelEntries(code, remoteGroups),
     ],
     remoteMagpieRoot: discovery.rootUrl,
+    systemOneUrl: remoteMagpieSystemOneUrl(discovery.rootUrl),
   })
   const provider =
     state.providers.find((p) => p.id === code) ??
@@ -1266,6 +1268,10 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
   for (const row of current.models) {
     if (row && typeof row === 'object' && typeof row.id === 'string') prevById.set(row.id, row)
   }
+  const nextSystemOneUrl =
+    !current.systemOneUrl || current.systemOneUrl === remoteMagpieSystemOneUrl(conn.rootUrl)
+      ? remoteMagpieSystemOneUrl(discovery.rootUrl)
+      : current.systemOneUrl
   const state = await saveProvider({
     id: code,
     name: current.name,
@@ -1273,6 +1279,7 @@ export async function refreshRemoteMagpieModels(idRaw: unknown): Promise<{
     apiFormat: 'openai_chat',
     exactModels: false,
     remoteMagpieRoot: discovery.rootUrl,
+    systemOneUrl: nextSystemOneUrl,
     models: [
       ...discovery.models.map((m) => {
         const id = namespacedRemoteModelId(code, normalizeDecisionModelAlias(m.id))

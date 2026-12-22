@@ -721,3 +721,10 @@
   - `relay-account-forwarder.ts` 新增 `attemptedUpstream`（初始化为 `priorAttempts` 中非 `skipped` 尝试存在；真正进入 `attemptWithAccount` 前置真），只有已真正打过上游且末次原因为「并发已达上限」时才进入 700–1200ms 短等重选；纯并发闸挡下（如第 4 个并发请求）立即失败，不再拖延。
 - **验证读数**：`tests/f-337-sse-error-frame.test.ts` 由 3 失败 7 通过转为 **10/10 通过**；`tests/relay-account-forwarder.test.ts` 由 1 失败 50 通过转为 **51/51 通过**；两文件 ESLint 0 错。
 - **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 230 批（2026-12-22）：Remote magpie 连接/刷新自动配置远端 System One 决策接口
+
+- **参考范围**：Magpie 文档「System One is also configured automatically at its `/v1/systemone`」——连接远端 Magpie 时自动将其决策接口配置为本机 Provider 的 `systemOneUrl`，远端决策模型（Jev、Clef、自定义名）无需手工再填地址。
+- **实现**：`relay-magpie-remote.ts` 新增唯一地址出口 `remoteMagpieSystemOneUrl(rootUrl)`（去尾斜杠拼 `/v1/systemone`）；`connectRemoteMagpie` 保存 Provider 时写入 `systemOneUrl`；`refreshRemoteMagpieModels` 若原值为空或等于旧根地址派生的自动值，则跟随新根地址更新，用户手工填写的自定义地址保持不变。
+- **验证读数**：`tests/relay-magpie-remote.test.ts` 新增 1 条地址规范化断言并 10/10 通过；两个服务源文件 ESLint 0 错（测试文件仅原有 2 条 `import()` 类型写法存量告警）。
+- **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

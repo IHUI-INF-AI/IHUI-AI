@@ -11,6 +11,7 @@ import {
   normalizeRemoteMagpieRoot,
   rediscoverRemoteMagpieOnLan,
   refreshRemoteMagpieQuotas,
+  remoteMagpieSystemOneUrl,
 } from '../src/services/relay-magpie-remote.js'
 import type { ensureSafeFetchUrl, safeFetch } from '../src/utils/ssrf-guard.js'
 
@@ -30,6 +31,15 @@ describe('Remote magpie 地址规范化与模型探测', () => {
       '不能包含查询参数或片段',
     )
     expect(() => normalizeRemoteMagpieRoot('ftp://magpie.example.com')).toThrow('只支持 http/https')
+  })
+
+  it('远端 System One 地址自动落在 /v1/systemone，尾斜杠不叠加', () => {
+    expect(remoteMagpieSystemOneUrl('http://192.168.1.20:3425')).toBe(
+      'http://192.168.1.20:3425/v1/systemone',
+    )
+    expect(remoteMagpieSystemOneUrl('https://magpie.example.com/')).toBe(
+      'https://magpie.example.com/v1/systemone',
+    )
   })
 
   it('远端模型 id 加 Provider 命名空间，已有前缀不重复叠加', () => {
