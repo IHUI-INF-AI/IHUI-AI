@@ -1,0 +1,1251 @@
+/**
+ * Magpie Artifacts 核心存储与数据面（2026-12-23 第 301 批，对标 internal/artifact/store.go、db.go）。
+ *
+ * 每个产物一个目录：<config>/artifacts/<26位base32 id>/meta.json、v<N>/、data.json。
+ * 版本目录写入后不再修改；更新时上一版文件硬链接（失败回落复制）带入新版本，便于按版本回看。
+ * 单进程串行 + `.lock` 文件锁 + 临时文件 rename 原子落盘；默认目录可用 RELAY_MAGPIE_ARTIFACTS_DIR 覆盖。
+ */
+import { createHash, randomBytes } from 'node:crypto'
+import {
+  constants as fsConstants,
+  createReadStream,
+  existsSync,
+  promises as fs,
+  readFileSync,
+  statSync,
+} from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { libraryConfigPath } from './relay-library-paths.js'
+
+export const ARTIFACT_ID_BYTES = 16
+export const ARTIFACT_ID_LEN = 26
+export const ARTIFACT_ID_RE = /^[a-z2-7]{26}$/
+export const ARTIFACT_MAX_PAGE = 16 << 20
+export const ARTIFACT_MAX_FILE = 512 << 20
+export const ARTIFACT_MAX_VERSION = 1 << 30
+export const ARTIFACT_MAX_FILES = 255
+export const ARTIFACT_MAX_TITLE = 200
+export const ARTIFACT_MAX_DESCRIPTION = 1000
+export const ARTIFACT_MAX_LABEL = 60
+export const ARTIFACT_PAGE_PATH = '/a/'
+
+export const ARTIFACT_CAPABILITIES = [
+  'db',
+  'user',
+  'artifact',
+  'assets',
+  'sample',
+  'comments',
+  'downloads',
+  'tts',
+  'dictation',
+  'mcp',
+  'files',
+  'room',
+  'permissions',
+] as const
+
+export type ArtifactCapability = (typeof ARTIFACT_CAPABILITIES)[number]
+
+export interface ArtifactFileEntry {
+  path: string
+  size: number
+}
+
+export interface ArtifactVersion {
+  n: number
+  time: string
+  label?: string
+  agent?: string
+  files: ArtifactFileEntry[]
+  capabilities?: Record<string, Record<string, unknown>>
+}
+
+export interface ArtifactMeta {
+  id: string
+  title: string
+  description?: string
+  created: string
+  updated: string
+  versions: ArtifactVersion[]
+}
+
+export interface ArtifactPublishFile {
+  from?: string
+  text?: string
+  base64?: string
+  remove?: boolean
+}
+
+export interface ArtifactPublishInput {
+  filePath?: string
+  html?: string
+  title?: string
+  description?: string
+  id?: string
+  files?: Record<string, ArtifactPublishFile | string | null>
+  capabilities?: Record<string, unknown>
+  label?: string
+  version?: number
+}
+
+export interface ArtifactCaller {
+  dir?: string
+  agent?: string
+}
+
+export interface ArtifactReadResult {
+  artifact: ArtifactMeta
+  version: ArtifactVersion
+  html?: string
+  fileBase64?: string
+  fileSize?: number
+  filePath?: string
+  dataCount: number
+}
+
+export interface ArtifactDataFilter {
+  field: string
+  op: string
+  value?: unknown
+}
+
+export interface ArtifactDataOp {
+  op: string
+  path: string
+  data?: Record<string, unknown>
+}
+
+export interface ArtifactDataQuery {
+  path: string
+  where?: ArtifactDataFilter[]
+  orderBy?: string
+  desc?: boolean
+  limit?: number
+}
+
+interface ArtifactDataFile {
+  version: number
+  rev: number
+  collections: string[]
+  docs: Record<string, Record<string, unknown>>
+}
+
+interface FileLockHandle {
+  release: () => Promise<void>
+}
+
+let artifactChain: Promise<unknown> = Promise.resolve()
+let tmpSeq = 0
+
+export class ArtifactError extends Error {
+  code: string
+  constructor(code: string, message: string) {
+    super(message)
+    this.name = 'ArtifactError'
+    this.code = code
+  }
+}
+
+export function artifactNotFound(id: string): ArtifactError {
+  return new ArtifactError('not_found', `no artifact ${JSON.stringify(id)}`)
+}
+
+export function artifactsDir(env: NodeJS.ProcessEnv = process.env): string {
+  const override = String(env.RELAY_MAGPIE_ARTIFACTS_DIR ?? '').trim()
+  if (override) return resolve(override)
+  return join(dirname(libraryConfigPath()), 'artifacts')
+}
+
+export function artifactFolder(id: string, env: NodeJS.ProcessEnv = process.env): string {
+  if (!ARTIFACT_ID_RE.test(id)) throw artifactNotFound(id)
+  return join(artifactsDir(env), id)
+}
+
+export function artifactVersionDir(
+  id: string,
+  n: number,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  return join(artifactFolder(id, env), `v${n}`)
+}
+
+export function newArtifactId(): string {
+  const bytes = randomBytes(ARTIFACT_ID_BYTES)
+  // base32 lower no padding，26 位。
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz234567'
+  let bits = 0
+  let value = 0
+  let out = ''
+  for (const b of bytes) {
+    value = (value << 8) | b
+    bits += 8
+    while (bits >= 5) {
+      out += alphabet[(value >>> (bits - 5)) & 31]
+      bits -= 5
+    }
+  }
+  if (bits > 0) out += alphabet[(value << (5 - bits)) & 31]
+  return out.slice(0, ARTIFACT_ID_LEN)
+}
+
+export function parseArtifactRef(input: string): { id: string; version: number } | null {
+  const s = input.trim()
+  if (!s) return null
+  const m = /(?:^|\/a\/)([a-z2-7]{26})(?:@(\d+))?(?:\/|$)/.exec(s)
+  if (!m) return null
+  const id = m[1]!
+  let version = 0
+  if (m[2]) {
+    const n = Number(m[2])
+    if (!Number.isInteger(n) || n < 1) return null
+    version = n
+  }
+  return { id, version }
+}
+
+/** 支持文件路径清洗：相对、无 ..、无反斜杠/盘符、不得占用 index.html 与 _api 前缀。 */
+export function cleanArtifactPath(raw: string): string {
+  const p = raw.trim()
+  if (!p) throw new ArtifactError('bad_path', 'a supporting file needs a path')
+  if (p.includes('\\') || p.includes('\0')) {
+    throw new ArtifactError('bad_path', `file path ${JSON.stringify(raw)} must use forward slashes`)
+  }
+  if (p.startsWith('/') || /^[a-zA-Z]:/.test(p)) {
+    throw new ArtifactError(
+      'bad_path',
+      `file path ${JSON.stringify(raw)} must be relative to the page`,
+    )
+  }
+  const parts: string[] = []
+  for (const seg of p.split('/')) {
+    if (!seg || seg === '.') continue
+    if (seg === '..')
+      throw new ArtifactError(
+        'bad_path',
+        `file path ${JSON.stringify(raw)} must not climb out with ..`,
+      )
+    parts.push(seg)
+  }
+  const clean = parts.join('/')
+  if (!clean) throw new ArtifactError('bad_path', `file path ${JSON.stringify(raw)} is empty`)
+  if (clean === 'index.html') {
+    throw new ArtifactError(
+      'bad_path',
+      'index.html is the page itself: pass it as html or file_path',
+    )
+  }
+  if (clean === '_api' || clean.startsWith('_api/')) {
+    throw new ArtifactError(
+      'bad_path',
+      `file path ${JSON.stringify(raw)} uses _api, which is reserved`,
+    )
+  }
+  if (clean.length > 512)
+    throw new ArtifactError('bad_path', 'file path is too long (max 512 characters)')
+  return clean
+}
+
+export function artifactFilePath(
+  ref: string,
+  rel: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const { id, version } = parseArtifactRef(ref)!
+  const folder = artifactFolder(id, env)
+  const meta = readArtifactMetaSync(folder, id)
+  if (!meta) throw artifactNotFound(id)
+  const n = version || meta.versions[meta.versions.length - 1]?.n
+  if (!n) throw artifactNotFound(id)
+  if (!meta.versions.some((v) => v.n === n)) {
+    throw new ArtifactError('not_found', `artifact ${id} has no version ${n}`)
+  }
+  const clean = cleanArtifactPath(rel)
+  return join(folder, `v${n}`, ...clean.split('/'))
+}
+
+export function resolveArtifactLocalPath(filePath: string, baseDir?: string): string {
+  let raw = filePath.trim()
+  if (!raw) throw new ArtifactError('bad_file', 'an empty file path was given')
+  if (raw.startsWith('file://')) {
+    try {
+      raw = fileURLToPath(raw)
+    } catch {
+      throw new ArtifactError(
+        'bad_file',
+        `file path ${JSON.stringify(filePath)} isn't a valid file URL`,
+      )
+    }
+  } else if (raw === '~' || raw.startsWith('~/') || raw.startsWith('~\\')) {
+    raw = join(homedir(), raw.slice(1))
+  }
+  if (!isAbsolute(raw)) {
+    if (!baseDir) {
+      throw new ArtifactError(
+        'bad_file',
+        `file path ${JSON.stringify(filePath)} is relative, and this request didn't say which folder it is relative to: pass an absolute path, inline html/text/base64, or X-Magpie-Cwd`,
+      )
+    }
+    raw = resolve(baseDir, raw)
+  }
+  return raw
+}
+
+function readArtifactMetaSync(folder: string, id: string): ArtifactMeta | null {
+  const path = join(folder, 'meta.json')
+  if (!existsSync(path)) return null
+  try {
+    const m = JSON.parse(readFileSync(path, 'utf8')) as ArtifactMeta
+    if (!m || m.id !== id || !Array.isArray(m.versions)) return null
+    return m
+  } catch {
+    return null
+  }
+}
+
+export async function readArtifactMeta(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactMeta> {
+  const folder = artifactFolder(id, env)
+  let raw: string
+  try {
+    raw = await fs.readFile(join(folder, 'meta.json'), 'utf8')
+  } catch {
+    throw artifactNotFound(id)
+  }
+  let meta: ArtifactMeta
+  try {
+    meta = JSON.parse(raw) as ArtifactMeta
+  } catch (e) {
+    throw new ArtifactError(
+      'corrupt',
+      `artifact ${id} meta.json can't be read: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+  if (!meta || meta.id !== id || !Array.isArray(meta.versions) || meta.versions.length === 0) {
+    throw new ArtifactError('corrupt', `artifact ${id} meta.json is not valid`)
+  }
+  return meta
+}
+
+export async function listArtifactMetas(env: NodeJS.ProcessEnv = process.env): Promise<{
+  artifacts: ArtifactMeta[]
+  broken: Array<{ folder: string; error: string }>
+}> {
+  const dir = artifactsDir(env)
+  let names: string[]
+  try {
+    names = await fs.readdir(dir)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { artifacts: [], broken: [] }
+    throw e
+  }
+  const artifacts: ArtifactMeta[] = []
+  const broken: Array<{ folder: string; error: string }> = []
+  for (const name of names) {
+    if (!ARTIFACT_ID_RE.test(name)) continue
+    const metaPath = join(dir, name, 'meta.json')
+    let raw: string
+    try {
+      raw = await fs.readFile(metaPath, 'utf8')
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') continue // 半途目录跳过
+      broken.push({ folder: name, error: e instanceof Error ? e.message : String(e) })
+      continue
+    }
+    try {
+      const m = JSON.parse(raw) as ArtifactMeta
+      if (!m || m.id !== name || !Array.isArray(m.versions) || m.versions.length === 0) {
+        broken.push({ folder: name, error: 'meta.json does not match its folder' })
+        continue
+      }
+      artifacts.push(m)
+    } catch (e) {
+      broken.push({ folder: name, error: e instanceof Error ? e.message : String(e) })
+    }
+  }
+  artifacts.sort((a, b) =>
+    b.updated !== a.updated ? b.updated.localeCompare(a.updated) : b.id.localeCompare(a.id),
+  )
+  return { artifacts, broken }
+}
+
+async function acquireFileLock(lockPath: string): Promise<FileLockHandle> {
+  await fs.mkdir(dirname(lockPath), { recursive: true, mode: 0o700 })
+  const start = Date.now()
+  for (;;) {
+    try {
+      const fh = await fs.open(lockPath, 'wx', 0o600)
+      await fh.writeFile(`${process.pid} ${new Date().toISOString()}\n`)
+      await fh.close()
+      return {
+        release: async () => {
+          await fs.unlink(lockPath).catch(() => {})
+        },
+      }
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
+      try {
+        const st = await fs.stat(lockPath)
+        if (Date.now() - st.mtimeMs > 30_000) {
+          await fs.unlink(lockPath).catch(() => {})
+          continue
+        }
+      } catch {
+        continue
+      }
+      if (Date.now() - start > 10_000) {
+        throw new ArtifactError('busy', 'artifacts store is busy, try again')
+      }
+      await new Promise((r) => setTimeout(r, 25))
+    }
+  }
+}
+
+function withArtifactLock<T>(fn: () => Promise<T>): Promise<T> {
+  const next = artifactChain.then(fn, fn)
+  artifactChain = next.catch(() => {})
+  return next
+}
+
+async function atomicWrite(path: string, data: string | Buffer, mode = 0o600): Promise<void> {
+  await fs.mkdir(dirname(path), { recursive: true, mode: 0o700 })
+  tmpSeq += 1
+  const tmp = `${path}.${process.pid}.${tmpSeq}.${randomBytes(3).toString('hex')}.tmp`
+  try {
+    await fs.writeFile(tmp, data, { mode })
+    await fs.rename(tmp, path)
+  } catch (e) {
+    await fs.unlink(tmp).catch(() => {})
+    throw e
+  }
+}
+
+function clipChars(text: string, max: number): string {
+  return Array.from(text).slice(0, max).join('')
+}
+
+function stripTags(s: string): string {
+  return s
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+}
+
+export function pageTitle(html: string): string {
+  const m = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)
+  if (!m?.[1]) return ''
+  return clipChars(decodeEntities(stripTags(m[1])), ARTIFACT_MAX_TITLE)
+}
+
+function validateCapabilities(
+  raw: Record<string, unknown> | undefined,
+): Record<string, Record<string, unknown>> | undefined {
+  if (raw === undefined) return undefined
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ArtifactError('bad_capabilities', 'capabilities must be an object like {"db": {}}')
+  }
+  const out: Record<string, Record<string, unknown>> = {}
+  for (const [key, val] of Object.entries(raw)) {
+    if (!(ARTIFACT_CAPABILITIES as readonly string[]).includes(key)) {
+      throw new ArtifactError(
+        'bad_capabilities',
+        `unknown capability ${JSON.stringify(key)}: expected one of ${ARTIFACT_CAPABILITIES.join(', ')}`,
+      )
+    }
+    if (val === null || typeof val !== 'object' || Array.isArray(val)) {
+      throw new ArtifactError(
+        'bad_capabilities',
+        `capability ${JSON.stringify(key)} must be an object like {}`,
+      )
+    }
+    out[key] = val as Record<string, unknown>
+  }
+  return out
+}
+
+function decodeBase64Strict(text: string): Buffer {
+  const compact = text.replace(/\s+/g, '')
+  if (compact.length % 4 === 1 || !/^[A-Za-z0-9+/_-]*={0,2}$/.test(compact)) {
+    throw new ArtifactError('bad_file', 'base64 content is not valid base64')
+  }
+  const norm = compact.replace(/-/g, '+').replace(/_/g, '/')
+  const buf = Buffer.from(norm, 'base64')
+  if (buf.length * 4 < compact.length - 3)
+    throw new ArtifactError('bad_file', 'base64 content is not valid base64')
+  return buf
+}
+
+async function linkOrCopy(src: string, dst: string): Promise<void> {
+  await fs.mkdir(dirname(dst), { recursive: true, mode: 0o700 })
+  try {
+    await fs.link(src, dst)
+  } catch {
+    try {
+      await fs.copyFile(src, dst, fsConstants.COPYFILE_EXCL)
+    } catch {
+      await fs.copyFile(src, dst)
+    }
+  }
+}
+
+async function readSourceFile(path: string, max: number): Promise<Buffer> {
+  let st
+  try {
+    st = await fs.stat(path)
+  } catch {
+    throw new ArtifactError('bad_file', `file ${JSON.stringify(path)} cannot be read`)
+  }
+  if (!st.isFile())
+    throw new ArtifactError('bad_file', `file ${JSON.stringify(path)} is not a file`)
+  if (st.size > max) {
+    throw new ArtifactError(
+      'too_large',
+      `file ${JSON.stringify(path)} is ${st.size} bytes, over the ${max} byte limit`,
+    )
+  }
+  return fs.readFile(path)
+}
+
+function fileLabel(path: string): string {
+  return path.endsWith('.html') || path.endsWith('.htm') ? 'HTML file' : `file ${path}`
+}
+
+async function resolvePublishContent(
+  input: ArtifactPublishInput,
+  callerDir?: string,
+): Promise<{ html: string; buffer: Buffer; files: Array<{ path: string; size: number }> } | null> {
+  // 返回 null 表示仅更新文件/元数据（上游允许无 html 的更新？保持必须有页面或沿用上一版）
+  if (input.html !== undefined) {
+    const buf = Buffer.from(input.html, 'utf8')
+    if (buf.length > ARTIFACT_MAX_PAGE) {
+      throw new ArtifactError(
+        'too_large',
+        `the page is ${buf.length} bytes, over the ${ARTIFACT_MAX_PAGE} byte limit`,
+      )
+    }
+    return { html: input.html, buffer: buf, files: [] }
+  }
+  if (input.filePath !== undefined) {
+    const path = resolveArtifactLocalPath(input.filePath, callerDir)
+    const buf = await readSourceFile(path, ARTIFACT_MAX_PAGE)
+    return { html: buf.toString('utf8'), buffer: buf, files: [] }
+  }
+  return null
+}
+
+async function prepareSupportingFiles(
+  rawFiles: ArtifactPublishInput['files'],
+  callerDir?: string,
+): Promise<Map<string, { buf: Buffer | null; remove: boolean; size: number }>> {
+  const out = new Map<string, { buf: Buffer | null; remove: boolean; size: number }>()
+  for (const [rawPath, spec] of Object.entries(rawFiles ?? {})) {
+    const path = cleanArtifactPath(rawPath)
+    if (spec === null) {
+      out.set(path, { buf: null, remove: true, size: 0 })
+      continue
+    }
+    const max = fileLabel(path) === 'HTML file' ? ARTIFACT_MAX_PAGE : ARTIFACT_MAX_FILE
+    if (typeof spec === 'string') {
+      const buf = await readSourceFile(resolveArtifactLocalPath(spec, callerDir), max)
+      out.set(path, { buf, remove: false, size: buf.length })
+      continue
+    }
+    if (typeof spec.from === 'string') {
+      const buf = await readSourceFile(resolveArtifactLocalPath(spec.from, callerDir), max)
+      out.set(path, { buf, remove: false, size: buf.length })
+      continue
+    }
+    if (typeof spec.text === 'string') {
+      const buf = Buffer.from(spec.text, 'utf8')
+      if (buf.length > max) {
+        throw new ArtifactError(
+          'too_large',
+          `${fileLabel(path)} is ${buf.length} bytes, over the ${max} byte limit`,
+        )
+      }
+      out.set(path, { buf, remove: false, size: buf.length })
+      continue
+    }
+    if (typeof spec.base64 === 'string') {
+      const buf = decodeBase64Strict(spec.base64)
+      if (buf.length > max) {
+        throw new ArtifactError(
+          'too_large',
+          `${fileLabel(path)} is ${buf.length} bytes, over the ${max} byte limit`,
+        )
+      }
+      out.set(path, { buf, remove: false, size: buf.length })
+      continue
+    }
+    throw new ArtifactError(
+      'bad_file',
+      `files[${JSON.stringify(rawPath)}] must be a path, {from}, {text}, {base64}, or null`,
+    )
+  }
+  return out
+}
+
+export async function publishArtifact(
+  input: ArtifactPublishInput,
+  caller: ArtifactCaller = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ meta: ArtifactMeta; version: ArtifactVersion; html: string }> {
+  const titleArg = (input.title ?? '').trim()
+  if (Array.from(titleArg).length > ARTIFACT_MAX_TITLE) {
+    throw new ArtifactError('bad_title', `title is over ${ARTIFACT_MAX_TITLE} characters`)
+  }
+  const descArg = (input.description ?? '').trim()
+  if (Array.from(descArg).length > ARTIFACT_MAX_DESCRIPTION) {
+    throw new ArtifactError(
+      'bad_description',
+      `description is over ${ARTIFACT_MAX_DESCRIPTION} characters`,
+    )
+  }
+  const label = (input.label ?? '').trim()
+  if (Array.from(label).length > ARTIFACT_MAX_LABEL) {
+    throw new ArtifactError('bad_label', `label is over ${ARTIFACT_MAX_LABEL} characters`)
+  }
+  if (input.html !== undefined && input.filePath !== undefined) {
+    throw new ArtifactError('bad_request', 'pass html or file_path, not both')
+  }
+  const capabilities = validateCapabilities(input.capabilities)
+  const existingId = input.id?.trim() ? parseArtifactRef(input.id)?.id : ''
+  if (input.id?.trim() && !existingId)
+    throw new ArtifactError(
+      'bad_ref',
+      `artifact ${JSON.stringify(input.id)} isn't an id or address`,
+    )
+  let baseVersion = 0
+  if (input.version !== undefined) {
+    if (!Number.isInteger(input.version) || input.version < 1) {
+      throw new ArtifactError(
+        'bad_version',
+        'version must be a positive integer (the version you read or published)',
+      )
+    }
+    baseVersion = input.version
+  }
+  return withArtifactLock(async () => {
+    const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
+    try {
+      let id = existingId
+      let existing: ArtifactMeta | null = null
+      if (id) {
+        existing = await readArtifactMeta(id, env).catch((e) => {
+          if (e instanceof ArtifactError && e.code === 'not_found') throw e
+          throw e
+        })
+        if (existing.versions.length === 0)
+          throw new ArtifactError('corrupt', `artifact ${id} has no versions`)
+      } else {
+        do {
+          id = newArtifactId()
+        } while (existsSync(join(artifactsDir(env), id)))
+      }
+      const prev = existing?.versions[existing.versions.length - 1]
+      if (baseVersion > 0) {
+        if (!existing)
+          throw new ArtifactError(
+            'bad_version',
+            `version ${baseVersion} was given, but no artifact id was`,
+          )
+        if (baseVersion < prev!.n) {
+          throw new ArtifactError(
+            'conflict',
+            `artifact ${id} is already at version ${prev!.n}: read it again and publish on what is there`,
+          )
+        }
+        if (baseVersion !== prev!.n) {
+          throw new ArtifactError(
+            'conflict',
+            `artifact ${id} has no version ${baseVersion} to publish on (newest is ${prev!.n})`,
+          )
+        }
+      }
+      const page = await resolvePublishContent(input, callerDirSafe(caller))
+      const prepareFiles = await prepareSupportingFiles(input.files, callerDirSafe(caller))
+      if (!page && !existing) {
+        throw new ArtifactError(
+          'bad_request',
+          'publishing a new artifact needs the page: pass html or file_path',
+        )
+      }
+      const n = (prev?.n ?? 0) + 1
+      const folder = join(artifactsDir(env), id)
+      const vdir = join(folder, `v${n}`)
+      const tmpDir = join(folder, `.v${n}.${process.pid}.${randomBytes(3).toString('hex')}.tmp`)
+      await fs.mkdir(tmpDir, { recursive: true, mode: 0o700 })
+      try {
+        // 带入上一版全部文件，再应用删除与新增。
+        const entries = new Map<string, number>()
+        if (prev) {
+          for (const f of prev.files) {
+            const clean = cleanArtifactPath(f.path)
+            await linkOrCopy(
+              join(folder, `v${prev.n}`, ...clean.split('/')),
+              join(tmpDir, ...clean.split('/')),
+            )
+            entries.set(clean, f.size)
+          }
+          if (page === null) {
+            await linkOrCopy(join(folder, `v${prev.n}`, 'index.html'), join(tmpDir, 'index.html'))
+          }
+        }
+        for (const [path, spec] of prepareFiles) {
+          const dst = join(tmpDir, ...path.split('/'))
+          if (spec.remove) {
+            if (entries.has(path)) {
+              await fs.unlink(dst).catch(() => {})
+              entries.delete(path)
+            }
+            continue
+          }
+          await fs.mkdir(dirname(dst), { recursive: true, mode: 0o700 })
+          await fs.writeFile(dst, spec.buf!, { mode: 0o600 })
+          entries.set(path, spec.size)
+        }
+        let html = page?.html ?? ''
+        if (page) {
+          await fs.writeFile(join(tmpDir, 'index.html'), page.buffer, { mode: 0o600 })
+        } else {
+          const prevHtml = await fs.readFile(join(tmpDir, 'index.html'), 'utf8')
+          html = prevHtml
+        }
+        const fileEntries: ArtifactFileEntry[] = [...entries.entries()]
+          .map(([path, size]) => ({ path, size }))
+          .sort((a, b) => a.path.localeCompare(b.path))
+        if (fileEntries.length > ARTIFACT_MAX_FILES) {
+          throw new ArtifactError(
+            'too_many_files',
+            `a version holds at most ${ARTIFACT_MAX_FILES} files beside its page`,
+          )
+        }
+        const total = (page?.buffer.length ?? 0) + fileEntries.reduce((s, f) => s + f.size, 0)
+        if (total > ARTIFACT_MAX_VERSION) {
+          throw new ArtifactError(
+            'too_large',
+            `version is ${total} bytes, over the ${ARTIFACT_MAX_VERSION} byte limit`,
+          )
+        }
+        // 目标版本目录已存在时拒绝覆盖保护。
+        try {
+          await fs.access(vdir)
+          throw new ArtifactError('conflict', `artifact ${id} version ${n} already exists`)
+        } catch (e) {
+          if (e instanceof ArtifactError) throw e
+        }
+        await fs.rename(tmpDir, vdir)
+        const now = new Date().toISOString()
+        const version: ArtifactVersion = {
+          n,
+          time: now,
+          ...(label ? { label } : {}),
+          ...(caller.agent ? { agent: caller.agent } : {}),
+          files: fileEntries,
+          ...(capabilities !== undefined
+            ? { capabilities }
+            : prev?.capabilities !== undefined
+              ? { capabilities: prev.capabilities }
+              : {}),
+        }
+        const title = clipChars(
+          pageTitle(html) ||
+            titleArg ||
+            existing?.title ||
+            clipChars(basename(input.filePath ?? '') || 'artifact', ARTIFACT_MAX_TITLE),
+          ARTIFACT_MAX_TITLE,
+        )
+        const meta: ArtifactMeta = existing
+          ? {
+              ...existing,
+              title,
+              ...(descArg
+                ? { description: descArg }
+                : existing.description
+                  ? { description: existing.description }
+                  : {}),
+              updated: now,
+              versions: [...existing.versions, version],
+            }
+          : {
+              id,
+              title,
+              ...(descArg ? { description: descArg } : {}),
+              created: now,
+              updated: now,
+              versions: [version],
+            }
+        await atomicWrite(join(folder, 'meta.json'), JSON.stringify(meta))
+        return { meta, version, html }
+      } catch (e) {
+        await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
+        throw e
+      }
+    } finally {
+      await lock.release()
+    }
+  })
+}
+
+function callerDirSafe(caller: ArtifactCaller): string | undefined {
+  const d = caller.dir?.trim()
+  return d && isAbsolute(d) ? d : undefined
+}
+
+async function readDataFile(folder: string): Promise<ArtifactDataFile> {
+  try {
+    const raw = await fs.readFile(join(folder, 'data.json'), 'utf8')
+    const parsed = JSON.parse(raw) as Partial<ArtifactDataFile>
+    return {
+      version: 1,
+      rev: typeof parsed.rev === 'number' ? parsed.rev : 0,
+      collections: Array.isArray(parsed.collections) ? parsed.collections : [],
+      docs: parsed.docs && typeof parsed.docs === 'object' ? parsed.docs : {},
+    }
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { version: 1, rev: 0, collections: [], docs: {} }
+    }
+    throw new ArtifactError(
+      'corrupt',
+      `artifact data.json can't be read: ${e instanceof Error ? e.message : String(e)}`,
+    )
+  }
+}
+
+function cleanDataPath(raw: string): string {
+  const p = raw.trim().replace(/^\/+|\/+$/g, '')
+  if (!p) return ''
+  const parts = p.split('/')
+  for (const seg of parts) {
+    if (!seg || seg === '.' || seg === '..' || /[\0-\x1f]/.test(seg)) {
+      throw new ArtifactError('bad_path', `data path ${JSON.stringify(raw)} has an invalid segment`)
+    }
+    if (seg.length > 128) throw new ArtifactError('bad_path', 'data path segment is too long')
+  }
+  if (p.length > 1024) throw new ArtifactError('bad_path', 'data path is too long')
+  return p
+}
+
+function isDocPath(clean: string): boolean {
+  return clean.split('/').length % 2 === 0
+}
+
+function collectionOf(docPath: string): string {
+  return docPath.split('/').slice(0, -1).join('/')
+}
+
+async function readArtifactDataCount(id: string, env: NodeJS.ProcessEnv): Promise<number> {
+  try {
+    const d = await readDataFile(join(artifactsDir(env), id))
+    return Object.keys(d.docs).length
+  } catch {
+    return 0
+  }
+}
+
+export async function readArtifact(
+  refInput: string,
+  opts: { path?: string; version?: number } = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactReadResult> {
+  const ref = parseArtifactRef(refInput)
+  if (!ref)
+    throw new ArtifactError(
+      'bad_ref',
+      `artifact ${JSON.stringify(refInput)} isn't an id or address`,
+    )
+  const meta = await readArtifactMeta(ref.id, env)
+  const n = opts.version || ref.version || meta.versions[meta.versions.length - 1]!.n
+  const version = meta.versions.find((v) => v.n === n)
+  if (!version) throw new ArtifactError('not_found', `artifact ${ref.id} has no version ${n}`)
+  const vdir = join(artifactsDir(env), ref.id, `v${n}`)
+  const dataCount = await readArtifactDataCount(ref.id, env)
+  if (opts.path === undefined) {
+    const html = await fs.readFile(join(vdir, 'index.html'), 'utf8')
+    return { artifact: meta, version, html, dataCount }
+  }
+  const clean = cleanArtifactPath(opts.path)
+  const target = join(vdir, ...clean.split('/'))
+  const buf = await readSourceFile(target, ARTIFACT_MAX_FILE)
+  return {
+    artifact: meta,
+    version,
+    fileBase64: buf.toString('base64'),
+    fileSize: buf.length,
+    filePath: clean,
+    dataCount: Math.max(0, dataCount),
+  }
+}
+
+export interface ArtifactFileStream {
+  meta: ArtifactMeta
+  version: ArtifactVersion
+  filePath: string
+  size: number
+  absolutePath: string
+  stream: ReturnType<typeof createReadStream>
+}
+
+export async function openArtifactFile(
+  id: string,
+  version: number,
+  rel?: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactFileStream> {
+  const meta = await readArtifactMeta(id, env)
+  const n = version || meta.versions[meta.versions.length - 1]!.n
+  const ver = meta.versions.find((v) => v.n === n)
+  if (!ver) throw new ArtifactError('not_found', `artifact ${id} has no version ${n}`)
+  const filePath = rel === undefined || rel === '' ? 'index.html' : cleanArtifactPath(rel)
+  const abs = join(artifactsDir(env), id, `v${n}`, ...filePath.split('/'))
+  let st
+  try {
+    st = await fs.stat(abs)
+  } catch {
+    throw new ArtifactError('not_found', `artifact ${id} has no file ${JSON.stringify(filePath)}`)
+  }
+  if (!st.isFile())
+    throw new ArtifactError('not_found', `artifact ${id} has no file ${JSON.stringify(filePath)}`)
+  return {
+    meta,
+    version: ver,
+    filePath,
+    size: st.size,
+    absolutePath: abs,
+    stream: createReadStream(abs),
+  }
+}
+
+export async function deleteArtifact(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<ArtifactMeta> {
+  const ref = parseArtifactRef(idInput)
+  if (!ref)
+    throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+  return withArtifactLock(async () => {
+    const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
+    try {
+      const meta = await readArtifactMeta(ref.id, env)
+      await fs.rm(artifactFolder(ref.id, env), { recursive: true, force: true })
+      return meta
+    } finally {
+      await lock.release()
+    }
+  })
+}
+
+function deepMerge(
+  base: Record<string, unknown>,
+  patch: Record<string, unknown>,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base }
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) continue
+    const prev = out[k]
+    if (
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      prev &&
+      typeof prev === 'object' &&
+      !Array.isArray(prev)
+    ) {
+      out[k] = deepMerge(prev as Record<string, unknown>, v as Record<string, unknown>)
+    } else {
+      out[k] = v
+    }
+  }
+  return out
+}
+
+function fieldValue(doc: Record<string, unknown>, field: string): unknown {
+  let cur: unknown = doc
+  for (const seg of field.split('.')) {
+    if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return undefined
+    cur = (cur as Record<string, unknown>)[seg]
+  }
+  return cur
+}
+
+function compareValues(a: unknown, b: unknown): number {
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  if (typeof a === 'boolean' && typeof b === 'boolean') return Number(a) - Number(b)
+  const sa = a === undefined ? '' : String(a)
+  const sb = b === undefined ? '' : String(b)
+  return sa < sb ? -1 : sa > sb ? 1 : 0
+}
+
+function matchesFilter(doc: Record<string, unknown>, f: ArtifactDataFilter): boolean {
+  const v = fieldValue(doc, f.field)
+  const target = f.value
+  switch (f.op) {
+    case '==':
+      return JSON.stringify(v) === JSON.stringify(target)
+    case '!=':
+      return JSON.stringify(v) !== JSON.stringify(target)
+    case '<':
+      return v !== undefined && compareValues(v, target) < 0
+    case '<=':
+      return v !== undefined && compareValues(v, target) <= 0
+    case '>':
+      return v !== undefined && compareValues(v, target) > 0
+    case '>=':
+      return v !== undefined && compareValues(v, target) >= 0
+    case 'in':
+      return Array.isArray(target) && target.some((t) => JSON.stringify(t) === JSON.stringify(v))
+    case 'not-in':
+      return Array.isArray(target) && !target.some((t) => JSON.stringify(t) === JSON.stringify(v))
+    case 'array-contains':
+      return Array.isArray(v) && v.some((t) => JSON.stringify(t) === JSON.stringify(target))
+    default:
+      throw new ArtifactError('bad_filter', `unknown filter op ${JSON.stringify(f.op)}`)
+  }
+}
+
+export async function artifactData(
+  idInput: string,
+  action: string,
+  args: Record<string, unknown> = {},
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<unknown> {
+  const ref = parseArtifactRef(idInput)
+  if (!ref)
+    throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
+  const supported = ['get', 'list', 'query', 'set', 'update', 'str_replace', 'delete', 'batch']
+  if (!supported.includes(action)) {
+    throw new ArtifactError('bad_action', `action must be one of ${supported.join(', ')}`)
+  }
+  return withArtifactLock(async () => {
+    const lock = await acquireFileLock(join(artifactsDir(env), '.lock'))
+    try {
+      const meta = await readArtifactMeta(ref.id, env)
+      const latest = meta.versions[meta.versions.length - 1]!
+      if (!latest.capabilities?.db) {
+        throw new ArtifactError(
+          'no_db',
+          `artifact ${ref.id} doesn't declare the db capability: publish it with capabilities {"db": {}} first`,
+        )
+      }
+      const folder = artifactFolder(ref.id, env)
+      const data = await readDataFile(folder)
+      const readOnly = action === 'get' || action === 'list' || action === 'query'
+      let result: unknown
+      const p = cleanDataPath(String(args.path ?? ''))
+      if (action === 'get') {
+        if (!isDocPath(p))
+          throw new ArtifactError(
+            'bad_path',
+            'get needs a document path (an even number of segments)',
+          )
+        const doc = data.docs[p]
+        if (!doc) throw new ArtifactError('not_found', `no document at ${p}`)
+        result = { id: p.split('/').pop(), ...doc }
+      } else if (action === 'list') {
+        if (!p) {
+          result = { collections: [...data.collections].sort() }
+        } else if (!isDocPath(p)) {
+          const rows = Object.entries(data.docs)
+            .filter(([k]) => collectionOf(k) === p)
+            .map(([k, doc]) => ({ id: k.split('/').pop(), ...doc }))
+          result = { documents: rows }
+        } else {
+          throw new ArtifactError(
+            'bad_path',
+            'list needs a collection path (an odd number of segments) or no path',
+          )
+        }
+      } else if (action === 'query') {
+        if (isDocPath(p))
+          throw new ArtifactError(
+            'bad_path',
+            'query needs a collection path (an odd number of segments)',
+          )
+        const where = Array.isArray(args.where) ? (args.where as ArtifactDataFilter[]) : []
+        if (where.length > 10)
+          throw new ArtifactError('bad_query', 'query takes at most 10 filters')
+        const orderBy = typeof args.order_by === 'string' ? args.order_by : ''
+        const desc = args.desc === true
+        let limit = Number(args.limit ?? 100)
+        if (!Number.isInteger(limit) || limit < 1) limit = 100
+        if (limit > 1000) limit = 1000
+        let rows = Object.entries(data.docs)
+          .filter(([k]) => collectionOf(k) === p)
+          .map(([k, doc]) => ({ id: k.split('/').pop()!, doc }))
+          .filter((row) => where.every((f) => matchesFilter(row.doc, f)))
+        rows.sort((a, b) => {
+          const av = orderBy ? fieldValue(a.doc, orderBy) : a.id
+          const bv = orderBy ? fieldValue(b.doc, orderBy) : b.id
+          const d = compareValues(av, bv)
+          return desc ? -d : d
+        })
+        rows = rows.slice(0, limit)
+        result = rows.map((r) => ({ id: r.id, ...r.doc }))
+      } else {
+        if (action === 'batch') {
+          const ops = Array.isArray(args.ops) ? (args.ops as ArtifactDataOp[]) : null
+          if (!ops)
+            throw new ArtifactError('bad_batch', 'batch needs an ops array of {op, path, data}')
+          if (ops.length > 500)
+            throw new ArtifactError('bad_batch', 'batch takes at most 500 writes')
+          const copy: ArtifactDataFile = {
+            version: data.version,
+            rev: data.rev,
+            collections: [...data.collections],
+            docs: { ...data.docs },
+          }
+          for (const one of ops) {
+            applyDataWrite(copy, one.op, cleanDataPath(String(one.path ?? '')), one.data)
+          }
+          copy.rev = data.rev + 1
+          await atomicWrite(join(folder, 'data.json'), JSON.stringify(copy))
+          result = { ok: true, rev: copy.rev, count: ops.length }
+        } else {
+          applyDataWrite(data, action, p, args.data as Record<string, unknown> | undefined, args)
+          data.rev += 1
+          await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
+          result = { ok: true, rev: data.rev, path: p }
+        }
+      }
+      if (readOnly) return result
+      return result
+    } finally {
+      await lock.release()
+    }
+  })
+}
+
+function applyDataWrite(
+  data: ArtifactDataFile,
+  op: string,
+  p: string,
+  doc?: Record<string, unknown>,
+  args: Record<string, unknown> = {},
+): void {
+  if (!isDocPath(p))
+    throw new ArtifactError('bad_path', `${op} needs a document path (an even number of segments)`)
+  const collection = collectionOf(p)
+  if (!data.collections.includes(collection)) data.collections.push(collection)
+  if (op === 'set' || op === 'update') {
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+      throw new ArtifactError('bad_data', `${op} needs data: a JSON object`)
+    }
+    if (op === 'set') {
+      data.docs[p] = doc
+    } else {
+      const prev = data.docs[p]
+      if (!prev) throw new ArtifactError('not_found', `no document at ${p}`)
+      data.docs[p] = deepMerge(prev, doc)
+    }
+    return
+  }
+  if (op === 'delete') {
+    if (!(p in data.docs)) throw new ArtifactError('not_found', `no document at ${p}`)
+    delete data.docs[p]
+    return
+  }
+  if (op === 'str_replace') {
+    const oldStr = typeof args.old_str === 'string' ? args.old_str : null
+    const newStr = typeof args.new_str === 'string' ? args.new_str : null
+    if (oldStr === null || newStr === null)
+      throw new ArtifactError('bad_data', 'str_replace needs old_str and new_str')
+    if (!oldStr) throw new ArtifactError('bad_data', 'old_str must not be empty')
+    const prev = data.docs[p]
+    if (!prev) throw new ArtifactError('not_found', `no document at ${p}`)
+    const json = JSON.stringify(prev, null, 2)
+    const first = json.indexOf(oldStr)
+    if (first < 0) throw new ArtifactError('not_found', 'old_str does not appear in the document')
+    if (json.indexOf(oldStr, first + oldStr.length) >= 0) {
+      throw new ArtifactError('conflict', 'old_str appears more than once in the document')
+    }
+    const replaced = json.slice(0, first) + newStr + json.slice(first + oldStr.length)
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(replaced)
+    } catch {
+      throw new ArtifactError('bad_data', 'replacement does not leave valid JSON')
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new ArtifactError('bad_data', 'document must stay a JSON object')
+    }
+    data.docs[p] = parsed as Record<string, unknown>
+    return
+  }
+  throw new ArtifactError(
+    'bad_action',
+    `write action ${JSON.stringify(op)} isn't set, update, delete or str_replace`,
+  )
+}
+
+export function artifactUrlBase(env: NodeJS.ProcessEnv = process.env): string {
+  const pub = String(env.RELAY_MAGPIE_PUBLIC_URL ?? env.MAGPIE_PUBLIC_URL ?? '').trim()
+  if (pub) return pub.replace(/\/+$/, '')
+  return `http://127.0.0.1:${Number(env.PORT ?? 8802)}`
+}
+
+export function artifactPageUrl(
+  id: string,
+  version = 0,
+  env: NodeJS.ProcessEnv = process.env,
+): string {
+  const base = artifactUrlBase(env)
+  return `${base}${ARTIFACT_PAGE_PATH}${id}${version > 0 ? `@${version}` : ''}/`
+}
+
+export function artifactContentType(path: string): string {
+  const ext = extname(path).toLowerCase()
+  const types: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.htm': 'text/html; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.txt': 'text/plain; charset=utf-8',
+    '.md': 'text/markdown; charset=utf-8',
+    '.csv': 'text/csv; charset=utf-8',
+    '.pdf': 'application/pdf',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.mp3': 'audio/mpeg',
+    '.mp4': 'video/mp4',
+    '.wasm': 'application/wasm',
+  }
+  return types[ext] ?? 'application/octet-stream'
+}
+
+export function artifactEtag(id: string, version: number): string {
+  // 版本不可变，用 id 与版本生成稳定的强 ETag。
+  return `"${createHash('sha256').update(`${id}@${version}`).digest('hex').slice(0, 24)}"`
+}
+
+export function ensureRelativeInside(root: string, target: string): boolean {
+  const rel = relative(root, target)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+/** 测试用：避免 unused 提醒。 */
+export const artifactStoreInternals = { sep, isDocPath }

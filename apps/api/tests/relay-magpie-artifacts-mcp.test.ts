@@ -1,0 +1,484 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import Fastify from 'fastify'
+import {
+  ARTIFACTS_MCP_ENDPOINT,
+  ARTIFACTS_MCP_TOOLS,
+  buildMagpieArtifactsMcpDispatchConfig,
+  buildMagpieArtifactsMcpServerCard,
+  callArtifactsMcpTool,
+} from '../src/services/relay-magpie-artifacts-mcp.js'
+import {
+  ARTIFACT_ID_RE,
+  ArtifactError,
+  artifactData,
+  artifactPageUrl,
+  artifactUrlBase,
+  cleanArtifactPath,
+  deleteArtifact,
+  listArtifactMetas,
+  newArtifactId,
+  parseArtifactRef,
+  publishArtifact,
+  readArtifact,
+  resolveArtifactLocalPath,
+} from '../src/services/relay-magpie-artifacts.js'
+import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
+
+let root = ''
+let prevDir: string | undefined
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'magpie-artifacts-'))
+  prevDir = process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  process.env.RELAY_MAGPIE_ARTIFACTS_DIR = join(root, 'artifacts')
+})
+
+afterEach(() => {
+  if (prevDir === undefined) delete process.env.RELAY_MAGPIE_ARTIFACTS_DIR
+  else process.env.RELAY_MAGPIE_ARTIFACTS_DIR = prevDir
+  rmSync(root, { recursive: true, force: true })
+})
+
+function textOf(r: { content?: Array<Record<string, unknown>> }): string {
+  return (r.content ?? []).map((c) => (typeof c.text === 'string' ? c.text : '')).join('\n')
+}
+
+describe('artifact refs, paths and store', () => {
+  it('makes valid 26-char ids, parses refs and cleans supporting paths', () => {
+    const id = newArtifactId()
+    expect(id).toMatch(ARTIFACT_ID_RE)
+    expect(id).toHaveLength(26)
+    expect(parseArtifactRef(id)).toEqual({ id, version: 0 })
+    expect(parseArtifactRef(`http://127.0.0.1:8802/a/${id}/`)).toEqual({ id, version: 0 })
+    expect(parseArtifactRef(`/a/${id}@3/index.html`)).toEqual({ id, version: 3 })
+    expect(parseArtifactRef('not-an-id')).toBeNull()
+    expect(parseArtifactRef(`/a/${id}@0/`)).toBeNull()
+    expect(cleanArtifactPath('./app.js')).toBe('app.js')
+    expect(cleanArtifactPath('img//logo.png')).toBe('img/logo.png')
+    for (const bad of ['', '../x', '/abs', 'a\\b', 'index.html', '_api/db', 'C:/x']) {
+      expect(() => cleanArtifactPath(bad)).toThrow(ArtifactError)
+    }
+  })
+
+  it('publishes a page, keeps prior files across versions, removes null files and guards stale bases', async () => {
+    const dir = join(root, 'work')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(
+      join(dir, 'page.html'),
+      '<!doctype html><html><head><title>销售 看板</title></head><body>v1</body></html>',
+      'utf8',
+    )
+    writeFileSync(join(dir, 'app.js'), 'console.log(1)\n', 'utf8')
+    const r1 = await publishArtifact(
+      {
+        filePath: 'page.html',
+        description: 'Q1 dashboard',
+        files: {
+          'app.js': 'app.js',
+          'data.json': { text: '{"a":1}' },
+          'img/logo.bin': { base64: Buffer.from([1, 2, 3]).toString('base64') },
+        },
+        label: 'first',
+        capabilities: { db: {} },
+      },
+      { dir, agent: 'codex' },
+    )
+    expect(r1.meta.title).toBe('销售 看板')
+    expect(r1.version.n).toBe(1)
+    expect(r1.version.agent).toBe('codex')
+    expect(r1.version.files.map((f) => f.path)).toEqual(['app.js', 'data.json', 'img/logo.bin'])
+    expect(r1.version.capabilities).toEqual({ db: {} })
+
+    const r2 = await publishArtifact(
+      {
+        id: r1.meta.id,
+        version: 1,
+        html: '<title>New</title>v2',
+        files: { 'data.json': null, 'more.txt': { text: 'ok' } },
+      },
+      { agent: 'claude' },
+    )
+    expect(r2.version.n).toBe(2)
+    expect(r2.meta.title).toBe('New')
+    expect(r2.version.files.map((f) => f.path)).toEqual(['app.js', 'img/logo.bin', 'more.txt'])
+    expect(r2.version.capabilities).toEqual({ db: {} }) // 未传 capabilities 保留上一版
+    expect(r2.version.label).toBeUndefined()
+
+    const r3 = await publishArtifact({
+      id: r1.meta.id,
+      html: '<title>Three</title>',
+      capabilities: {},
+    })
+    expect(r3.version.capabilities).toEqual({})
+
+    await expect(
+      publishArtifact({ id: r1.meta.id, version: 1, html: 'stale' }),
+    ).rejects.toMatchObject({ code: 'conflict' })
+    await expect(publishArtifact({ id: r1.meta.id, version: 9, html: 'x' })).rejects.toMatchObject({
+      code: 'conflict',
+    })
+    await expect(publishArtifact({ html: 'x', capabilities: { nope: {} } })).rejects.toMatchObject({
+      code: 'bad_capabilities',
+    })
+    await expect(publishArtifact({})).rejects.toMatchObject({ code: 'bad_request' })
+    await expect(
+      publishArtifact({ files: { 'a.txt': { text: 'x' } } }, {}, undefined),
+    ).rejects.toMatchObject({ code: 'bad_request' })
+    await expect(
+      publishArtifact({ html: 'x', files: { 'a.txt': { base64: '***' } } }),
+    ).rejects.toMatchObject({ code: 'bad_file' })
+    await expect(publishArtifact({ filePath: 'missing.html' }, { dir })).rejects.toMatchObject({
+      code: 'bad_file',
+    })
+    await expect(publishArtifact({ filePath: 'rel.html' })).rejects.toMatchObject({
+      code: 'bad_file',
+    })
+  })
+
+  it('resolves ~ and file URLs and rejects non-files', () => {
+    expect(resolveArtifactLocalPath('~/x.txt')).toMatch(/x\.txt$/)
+    expect(resolveArtifactLocalPath(pathToFileURL(join(root, 'a b.html')).href)).toMatch(
+      /a b\.html$/,
+    )
+    expect(() => resolveArtifactLocalPath('rel.txt')).toThrow(ArtifactError)
+    expect(() => resolveArtifactLocalPath('', root)).toThrow(ArtifactError)
+  })
+
+  it('reads versions/files, lists newest first, searches and deletes', async () => {
+    const a = await publishArtifact({
+      html: '<title>Alpha Report</title>one',
+      files: { 'a.txt': { text: 'hello' } },
+    })
+    const b = await publishArtifact({
+      html: '<title>Beta Chart</title>two',
+      description: 'metrics',
+    })
+    const r = await readArtifact(a.meta.id)
+    expect(r.version.n).toBe(1)
+    expect(r.html).toContain('one')
+    const file = await readArtifact(a.meta.id, { path: 'a.txt' })
+    expect(Buffer.from(file.fileBase64!, 'base64').toString('utf8')).toBe('hello')
+    await expect(readArtifact(a.meta.id, { path: 'index.html' })).rejects.toMatchObject({
+      code: 'bad_path',
+    })
+    await expect(readArtifact(a.meta.id, { version: 9 })).rejects.toMatchObject({
+      code: 'not_found',
+    })
+
+    const listed = await listArtifactMetas()
+    expect(listed.artifacts).toHaveLength(2)
+    expect(listed.broken).toEqual([])
+    expect(listed.artifacts[0]!.id).toBe(b.meta.id) // 后发布排在前面
+
+    const deleted = await deleteArtifact(a.meta.id)
+    expect(deleted.title).toBe('Alpha Report')
+    await expect(readArtifact(a.meta.id)).rejects.toMatchObject({ code: 'not_found' })
+    expect((await listArtifactMetas()).artifacts).toHaveLength(1)
+    expect(readFileSync(`${root}/artifacts/${b.meta.id}/meta.json`, 'utf8')).toContain('Beta Chart')
+  })
+
+  it('stores data with get/list/query/set/update/str_replace/delete/batch and requires db capability', async () => {
+    const noDb = await publishArtifact({ html: '<title>Plain</title>' })
+    await expect(artifactData(noDb.meta.id, 'list')).rejects.toMatchObject({ code: 'no_db' })
+    const p = await publishArtifact({
+      html: '<title>App</title>',
+      capabilities: { db: {} },
+      files: { 'app.js': { text: 'x' } },
+    })
+    const id = p.meta.id
+    await artifactData(id, 'set', {
+      path: 'tasks/t1',
+      data: { title: 'one', n: 2, done: false, nested: { a: 1 }, tags: ['x'] },
+    })
+    await artifactData(id, 'set', {
+      path: 'tasks/t2',
+      data: { title: 'two', n: 1, done: true, tags: ['x', 'y'] },
+    })
+    expect(await artifactData(id, 'list', {})).toEqual({ collections: ['tasks'] })
+    const docs = (await artifactData(id, 'list', { path: 'tasks' })) as {
+      documents: Array<{ id: string }>
+    }
+    expect(docs.documents.map((d) => d.id).sort()).toEqual(['t1', 't2'])
+    await artifactData(id, 'update', {
+      path: 'tasks/t1',
+      data: { done: true, nested: { b: 2 }, tags: ['z'] },
+    })
+    const t1 = (await artifactData(id, 'get', { path: 'tasks/t1' })) as Record<string, unknown>
+    expect(t1).toEqual({
+      id: 't1',
+      title: 'one',
+      n: 2,
+      done: true,
+      nested: { a: 1, b: 2 },
+      tags: ['z'],
+    })
+
+    const q = (await artifactData(id, 'query', {
+      path: 'tasks',
+      where: [{ field: 'done', op: '==', value: true }],
+      order_by: 'n',
+      desc: true,
+      limit: 1,
+    })) as Array<Record<string, unknown>>
+    expect(q).toHaveLength(1)
+    expect(q[0]).toMatchObject({ id: 't1', n: 2 })
+    await expect(
+      artifactData(id, 'query', { path: 'tasks', where: [{ field: 'n', op: 'nope', value: 1 }] }),
+    ).rejects.toMatchObject({ code: 'bad_filter' })
+
+    await artifactData(id, 'str_replace', {
+      path: 'tasks/t1',
+      old_str: '"title": "one"',
+      new_str: '"title": "uno"',
+    })
+    expect(
+      ((await artifactData(id, 'get', { path: 'tasks/t1' })) as Record<string, unknown>).title,
+    ).toBe('uno')
+    await expect(
+      artifactData(id, 'str_replace', {
+        path: 'tasks/t1',
+        old_str: '"not_there":',
+        new_str: '"c":',
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    await expect(
+      artifactData(id, 'str_replace', { path: 'tasks/t1', old_str: '"n": 2', new_str: '"n":' }),
+    ).rejects.toThrow()
+
+    await artifactData(id, 'batch', {
+      ops: [
+        { op: 'set', path: 'notes/n1', data: { text: 'hi' } },
+        { op: 'delete', path: 'tasks/t2' },
+      ],
+    })
+    expect(await artifactData(id, 'get', { path: 'notes/n1' })).toMatchObject({ text: 'hi' })
+    const before = JSON.stringify((await artifactData(id, 'list', { path: 'tasks' })) as unknown)
+    await expect(
+      artifactData(id, 'batch', {
+        ops: [
+          { op: 'set', path: 'notes/n2', data: { text: 'ok' } },
+          { op: 'delete', path: 'tasks/missing' },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    expect(JSON.stringify((await artifactData(id, 'list', { path: 'tasks' })) as unknown)).toBe(
+      before,
+    )
+    await expect(artifactData(id, 'get', { path: 'tasks' })).rejects.toMatchObject({
+      code: 'bad_path',
+    })
+    await expect(
+      artifactData(id, 'update', { path: 'tasks/missing', data: { a: 1 } }),
+    ).rejects.toMatchObject({ code: 'not_found' })
+    await expect(
+      artifactData(id, 'set', { path: 'tasks/t3', data: 'x' as never }),
+    ).rejects.toMatchObject({ code: 'bad_data' })
+    await expect(artifactData(id, 'nope', {})).rejects.toMatchObject({ code: 'bad_action' })
+  })
+})
+
+describe('artifacts MCP tools', () => {
+  it('exposes endpoint, card, eight tools and dispatch config', () => {
+    expect(ARTIFACTS_MCP_ENDPOINT).toBe('/mcp/magpie/artifacts')
+    expect(ARTIFACTS_MCP_TOOLS.map((t) => t.name)).toEqual([
+      'publish_artifact',
+      'artifact_guide',
+      'read_artifact',
+      'list_artifacts',
+      'open_artifact',
+      'artifact_data',
+      'share_artifact',
+      'delete_artifact',
+    ])
+    const card = buildMagpieArtifactsMcpServerCard() as {
+      transport: { endpoint: string }
+      tools: unknown[]
+    }
+    expect(card.transport.endpoint).toBe('/mcp/magpie/artifacts')
+    expect(card.tools).toHaveLength(8)
+    const cfg = buildMagpieArtifactsMcpDispatchConfig()
+    const init = cfg.buildInitializeResult!({ protocolVersion: '2025-03-26' }) as {
+      serverInfo: { name: string }
+    }
+    expect(init.serverInfo.name).toBe('ihui-magpie-artifacts')
+    expect(artifactUrlBase({ PORT: '9999' })).toBe('http://127.0.0.1:9999')
+    expect(artifactPageUrl('a'.repeat(26), 2, { PORT: '1' })).toBe(
+      `http://127.0.0.1:1/a/${'a'.repeat(26)}@2/`,
+    )
+  })
+
+  it('publishes/reads/lists/opens/guides/datas/shares/deletes through tools', async () => {
+    const dir = join(root, 'work')
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'page.html'), '<title>Tool Page</title><div>hi</div>', 'utf8')
+    const caller = { dir, agent: 'codex' }
+    const pub = await callArtifactsMcpTool(
+      'publish_artifact',
+      {
+        file_path: 'page.html',
+        description: 'demo',
+        files: { 'app.js': { text: '1' } },
+        capabilities: { db: {} },
+      },
+      caller,
+    )
+    expect(pub.isError).not.toBe(true)
+    expect(textOf(pub)).toContain('Published "Tool Page" (v1)')
+    const pubData = pub.structuredContent as { id: string; url: string; version: number }
+    expect(pubData.version).toBe(1)
+    expect(pubData.url).toContain(`/a/${pubData.id}/`)
+
+    const upd = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id: pubData.id, version: 1, html: '<title>Tool Page</title>v2' },
+      caller,
+    )
+    expect(textOf(upd)).toContain('(v2)')
+    const stale = await callArtifactsMcpTool(
+      'publish_artifact',
+      { id: pubData.id, version: 1, html: 'stale' },
+      caller,
+    )
+    expect(stale.isError).toBe(true)
+    expect(textOf(stale)).toContain('version 2')
+
+    const read = await callArtifactsMcpTool('read_artifact', { id: pubData.id }, caller)
+    expect(textOf(read)).toContain('version: 2 of 2')
+    expect(textOf(read)).toContain('v2')
+    const old = await callArtifactsMcpTool(
+      'read_artifact',
+      { id: `${pubData.id}@1`, path: 'app.js' },
+      caller,
+    )
+    expect(textOf(old)).toContain('--- file app.js (1 bytes) ---\n1')
+
+    const list = await callArtifactsMcpTool('list_artifacts', { query: 'demo' }, caller)
+    expect(textOf(list)).toContain('Tool Page')
+    const none = await callArtifactsMcpTool('list_artifacts', { query: 'nomatch' }, caller)
+    expect(textOf(none)).toContain('No artifacts matched')
+
+    const open = await callArtifactsMcpTool('open_artifact', { id: pubData.id, version: 1 }, caller)
+    expect(textOf(open)).toContain('@1/')
+    expect(open.structuredContent).toMatchObject({ browserOpened: false, version: 1 })
+
+    const guide = await callArtifactsMcpTool('artifact_guide', {}, caller)
+    expect(textOf(guide)).toContain('## db')
+    const dbOnly = await callArtifactsMcpTool('artifact_guide', { capabilities: ['db'] }, caller)
+    expect(textOf(dbOnly)).toContain('artifact_data actions')
+    expect(textOf(dbOnly)).not.toContain('## Other declared')
+    const badGuide = await callArtifactsMcpTool(
+      'artifact_guide',
+      { capabilities: ['nope'] },
+      caller,
+    )
+    expect(badGuide.isError).toBe(true)
+
+    const set = await callArtifactsMcpTool(
+      'artifact_data',
+      { id: pubData.id, action: 'set', path: 'items/i1', data: { n: 1 } },
+      caller,
+    )
+    expect(textOf(set)).toContain('"ok": true')
+    const got = await callArtifactsMcpTool(
+      'artifact_data',
+      { id: pubData.id, action: 'get', path: 'items/i1' },
+      caller,
+    )
+    expect(textOf(got)).toContain('"n": 1')
+
+    const share = await callArtifactsMcpTool('share_artifact', { id: pubData.id }, caller)
+    expect(share.isError).toBe(true)
+    expect(textOf(share)).toContain('not available')
+
+    const del = await callArtifactsMcpTool('delete_artifact', { id: pubData.id }, caller)
+    expect(textOf(del)).toContain('Deleted artifact')
+    expect((await callArtifactsMcpTool('read_artifact', { id: pubData.id }, caller)).isError).toBe(
+      true,
+    )
+    expect((await callArtifactsMcpTool('unknown_tool', {}, caller)).isError).toBe(true)
+    expect(
+      (await callArtifactsMcpTool('publish_artifact', { file_path: 'rel.html' }, {})).isError,
+    ).toBe(true)
+  })
+})
+
+describe('artifact page route', () => {
+  it('serves sandboxed pages and assets with CSP, cache, ETag, Range and traversal guards', async () => {
+    const p = await publishArtifact({
+      html: '<title>Page</title><h1>Hi</h1>',
+      files: {
+        'app.js': { text: 'console.log(42)\n' },
+        'style.css': { text: 'body{color:red}' },
+        'page2.html': { text: '<p>second</p>' },
+      },
+    })
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const html = await app.inject({ method: 'GET', url: `/a/${p.meta.id}/` })
+    expect(html.statusCode).toBe(200)
+    expect(html.headers['content-security-policy']).toContain('sandbox allow-scripts')
+    expect(html.headers['content-security-policy']).not.toContain('allow-same-origin')
+    expect(html.headers['x-content-type-options']).toBe('nosniff')
+    expect(html.headers['referrer-policy']).toBe('no-referrer')
+    expect(html.headers['cache-control']).toBe('no-cache')
+    expect(html.headers.etag).toBeTruthy()
+    expect(html.body).toContain('<!doctype html>')
+    expect(html.body).toContain('<h1>Hi</h1>')
+
+    const notModified = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}/`,
+      headers: { 'if-none-match': String(html.headers.etag) },
+    })
+    expect(notModified.statusCode).toBe(304)
+
+    const pinned = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/` })
+    expect(pinned.headers['cache-control']).toContain('immutable')
+    const js = await app.inject({ method: 'GET', url: `/a/${p.meta.id}/app.js` })
+    expect(js.statusCode).toBe(200)
+    expect(js.headers['content-type']).toContain('text/javascript')
+    expect(js.headers['access-control-allow-origin']).toBe('*')
+    expect(js.body).toContain('console.log(42)')
+
+    const part = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}@1/style.css`,
+      headers: { range: 'bytes=0-3' },
+    })
+    expect(part.statusCode).toBe(206)
+    expect(part.headers['content-range']).toBe('bytes 0-3/15')
+    expect(part.body).toBe('body')
+    const badRange = await app.inject({
+      method: 'GET',
+      url: `/a/${p.meta.id}@1/style.css`,
+      headers: { range: 'bytes=99-100' },
+    })
+    expect(badRange.statusCode).toBe(416)
+
+    const head = await app.inject({ method: 'HEAD', url: `/a/${p.meta.id}/app.js` })
+    expect(head.statusCode).toBe(200)
+    expect(head.headers['content-length']).toBe('16')
+    expect(head.body).toBe('')
+
+    const nested = await app.inject({ method: 'GET', url: `/a/${p.meta.id}@1/page2.html` })
+    expect(nested.statusCode).toBe(200)
+    expect(nested.body).toContain('<p>second</p>')
+
+    expect((await app.inject({ method: 'GET', url: '/a/not-an-id/' })).statusCode).toBe(404)
+    expect(
+      (await app.inject({ method: 'GET', url: `/a/${p.meta.id}/missing.js` })).statusCode,
+    ).toBe(404)
+    expect(
+      (await app.inject({ method: 'GET', url: `/a/${p.meta.id}/..%2Fmeta.json` })).statusCode,
+    ).toBe(400)
+    expect((await app.inject({ method: 'GET', url: `/a/${p.meta.id}/_api/db` })).statusCode).toBe(
+      400,
+    )
+    expect((await app.inject({ method: 'GET', url: `/a/${p.meta.id}@9/` })).statusCode).toBe(404)
+    await app.close()
+  })
+})

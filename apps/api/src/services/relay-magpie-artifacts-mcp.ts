@@ -1,0 +1,656 @@
+/**
+ * Magpie Artifacts MCP（2026-12-23 第 301 批，对标 artifacts_mcp.go）。
+ *
+ * 八工具：publish_artifact / artifact_guide / read_artifact / list_artifacts / open_artifact /
+ * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
+ * 本批支持静态页面版本、辅助文件、项目数据 db；usemagpie.ai 分享与浏览器运行时能力不在本部署内，如实拒绝/说明。
+ */
+import { extname, isAbsolute } from 'node:path'
+import {
+  isMcpRecord,
+  negotiateMcpProtocolVersion,
+  type StreamableMcpDispatchConfig,
+  type StreamableMcpToolCallResult,
+  type StreamableMcpToolDefinition,
+} from '../utils/mcp-streamable.js'
+import { normalizeMemoryAgent } from './relay-magpie-memory-mcp.js'
+import {
+  ARTIFACT_CAPABILITIES,
+  ArtifactError,
+  artifactData,
+  artifactPageUrl,
+  artifactUrlBase,
+  deleteArtifact,
+  listArtifactMetas,
+  parseArtifactRef,
+  publishArtifact,
+  readArtifact,
+  type ArtifactPublishFile,
+  type ArtifactPublishInput,
+} from './relay-magpie-artifacts.js'
+
+export const ARTIFACTS_MCP_ENDPOINT = '/mcp/magpie/artifacts'
+export const ARTIFACTS_MCP_SERVER_NAME = 'ihui-magpie-artifacts'
+export const ARTIFACTS_MCP_SERVER_TITLE = 'Magpie Artifacts'
+export const ARTIFACTS_MCP_SERVER_VERSION = '1.0.0'
+
+export interface ArtifactsCaller {
+  dir?: string
+  agent?: string
+}
+
+export interface ArtifactsCallerHeaders {
+  'x-magpie-mcp-client'?: string | string[]
+  'x-magpie-cwd'?: string | string[]
+}
+
+function firstHeader(v: string | string[] | undefined): string {
+  if (Array.isArray(v)) return String(v[0] ?? '').trim()
+  return String(v ?? '').trim()
+}
+
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+export function artifactsCallerFromHeaders(headers: ArtifactsCallerHeaders): ArtifactsCaller {
+  const agent = normalizeMemoryAgent(firstHeader(headers['x-magpie-mcp-client']))
+  const cwd = firstHeader(headers['x-magpie-cwd'])
+  const dir = cwd && isAbsolute(cwd) && isDirectory(cwd) ? cwd : ''
+  return { ...(agent ? { agent } : {}), ...(dir ? { dir } : {}) }
+}
+
+const refSchema = {
+  type: 'string',
+  description: 'The artifact: its id or its address, as a publish or list gave it',
+}
+
+const SUPPORTED_ACTIONS = [
+  'get',
+  'list',
+  'query',
+  'set',
+  'update',
+  'str_replace',
+  'delete',
+  'batch',
+]
+
+export const ARTIFACTS_MCP_TOOLS = [
+  {
+    name: 'publish_artifact',
+    title: 'Publish artifact',
+    description:
+      'Publishes an HTML page as an artifact: a private page on this computer, kept with every version, that the user opens in their browser. Use it whenever a page would be clearer than text, or when the user would use the page rather than only read it: a report, a chart or dashboard, a diagram, an explainer, a prototype, a small app or game. Write the page to a file and pass file_path (or pass html); pass id to add a version at the same address; files left out are kept and null removes one. Give the user the address from the answer.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        file_path: {
+          type: 'string',
+          description: 'The page: an .html file, absolute or relative to the folder you work in',
+        },
+        html: { type: 'string', description: 'The page itself, in place of file_path' },
+        title: { type: 'string', description: 'Its name, when the page has no <title>' },
+        description: { type: 'string', description: 'One sentence on what it is' },
+        id: {
+          type: 'string',
+          description: 'An artifact to update (its id or address); left out, a new one is made',
+        },
+        files: {
+          type: 'object',
+          description:
+            'Supporting files by relative path: a local file path, {"text": ...} or {"base64": ...}, or null to remove from an update',
+          additionalProperties: true,
+        },
+        capabilities: {
+          type: 'object',
+          description: `What the page may do beyond static HTML: ${ARTIFACT_CAPABILITIES.join(', ')}. Left out, an update keeps the previous version; {} clears them.`,
+        },
+        label: {
+          type: 'string',
+          description: 'A short name for this version, at most 60 characters',
+        },
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'The version this publish was built on; refuses to overwrite a newer one',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'artifact_guide',
+    title: 'Artifact capabilities guide',
+    description:
+      'How an artifact uses the capabilities publish_artifact declares. Read it before writing a page that uses one.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        capabilities: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'The ones the page uses, e.g. ["db"]',
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'read_artifact',
+    title: 'Read artifact',
+    description:
+      'Reads an artifact: what it is, its versions and files, its capabilities and data count, and the page as published (or one of its files, with path). Read one before changing it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: refSchema,
+        path: { type: 'string', description: 'One of its files instead of the page' },
+        version: {
+          type: 'integer',
+          minimum: 1,
+          description: 'An earlier version; left out, the newest',
+        },
+      },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'list_artifacts',
+    title: 'List artifacts',
+    description:
+      'Lists the artifacts on this computer, most recently updated first, with titles, addresses and versions. Use it to find an artifact to update or open again.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: {
+          type: 'string',
+          description: 'Only those whose title or description has these words',
+        },
+        limit: { type: 'integer', minimum: 1, maximum: 200, default: 25 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'open_artifact',
+    title: 'Open artifact',
+    description: 'Opens an artifact in the user browser, without changing it. Returns its address.',
+    inputSchema: {
+      type: 'object',
+      properties: { id: refSchema, version: { type: 'integer', minimum: 1 } },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'artifact_data',
+    title: 'Artifact data',
+    description:
+      'Reads and writes the data of an artifact whose page declares the db capability. Paths alternate collection and document: "tasks" is a collection, "tasks/t1" a document whose body is a JSON object. Actions: get, list, query, set, update, str_replace, delete, batch.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: refSchema,
+        action: { type: 'string', enum: SUPPORTED_ACTIONS },
+        path: {
+          type: 'string',
+          description: "A document's path (even segments) or a collection's (odd)",
+        },
+        data: { type: 'object', description: "The document's body, for set and update" },
+        where: {
+          type: 'array',
+          description:
+            'For query: at most 10 filters {field, op, value}; op is == != < <= > >= in not-in array-contains',
+          items: { type: 'object' },
+        },
+        order_by: { type: 'string', description: 'For query: field to sort by; left out, by id' },
+        desc: { type: 'boolean' },
+        limit: { type: 'integer', minimum: 1, maximum: 1000 },
+        old_str: {
+          type: 'string',
+          description: "For str_replace: text that occurs once in the document's JSON",
+        },
+        new_str: { type: 'string', description: 'For str_replace: replacement text' },
+        ops: {
+          type: 'array',
+          description: 'For batch: at most 500 writes, each {op: set|update|delete, path, data}',
+          items: { type: 'object' },
+        },
+      },
+      required: ['id', 'action'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'share_artifact',
+    title: 'Share artifact',
+    description:
+      'Shares an artifact on usemagpie.ai, or stops sharing it; only when the user asks. This deployment has no public sharing service and answers so.',
+    inputSchema: {
+      type: 'object',
+      properties: { id: refSchema, stop: { type: 'boolean', description: 'Stop sharing it' } },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'delete_artifact',
+    title: 'Delete artifact',
+    description:
+      'Deletes an artifact and every version of it, for good. Only when the user asks for that artifact to be deleted.',
+    inputSchema: {
+      type: 'object',
+      properties: { id: refSchema },
+      required: ['id'],
+      additionalProperties: false,
+    },
+  },
+] as unknown as readonly StreamableMcpToolDefinition[]
+
+export const ARTIFACT_GUIDE_TEXT = [
+  '# Magpie Artifacts capabilities guide',
+  '',
+  'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
+  'This deployment serves static pages in a sandboxed iframe-like origin and stores pages/files/versions on this computer. The in-page runtime script for capabilities (db API calls from the page, user, assets, sample, comments, downloads, tts, dictation, mcp, files, room, permissions) is NOT bundled yet: `db` data is read and written by the agent/owner through the artifact_data tool, not from page JavaScript.',
+  '',
+  '## db',
+  '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
+  '- Data paths alternate collection and document: "tasks" (collection), "tasks/t1" (document, JSON object).',
+  '- artifact_data actions:',
+  '  - get: {id, action:"get", path:"tasks/t1"} → the document with its id.',
+  '  - list: {id, action:"list"} → collections; {path:"tasks"} → documents of that collection.',
+  '  - query: {path:"tasks", where:[{field:"done", op:"==", value:false}], order_by:"due", desc:false, limit:100}.',
+  '    ops: == != < <= > >= in not-in array-contains; at most 10 filters, limit 1..1000.',
+  '  - set: {path, data:{...}} creates/replaces the whole document.',
+  '  - update: {path, data:{...}} merges nested objects, replaces arrays.',
+  '  - str_replace: {path, old_str, new_str}; old_str must occur exactly once in the pretty-printed JSON and leave a JSON object.',
+  '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data}]} up to 500, all or nothing.',
+  '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db).',
+  '',
+  '## Other declared capabilities',
+  '- user: identifies the viewer; not available from page runtime in this deployment.',
+  '- artifact: page saves itself as a new version; not available from page runtime in this deployment.',
+  '- assets, sample, comments, downloads, tts, dictation, mcp, files, room, permissions: declarations are recorded per version, runtime calls are not available in this deployment.',
+  '',
+  'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
+].join('\n')
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
+function textResult(
+  text: string,
+  structured?: Record<string, unknown>,
+  isError = false,
+): StreamableMcpToolCallResult {
+  return {
+    content: [{ type: 'text', text }],
+    ...(structured ? { structuredContent: structured } : {}),
+    ...(isError ? { isError: true } : {}),
+  } as StreamableMcpToolCallResult
+}
+
+function str(args: Record<string, unknown>, key: string): string {
+  const v = args[key]
+  if (v === undefined || v === null) return ''
+  if (typeof v === 'string') return v
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v)
+  throw new ArtifactError('bad_request', `${key} must be a string`)
+}
+
+function optInt(args: Record<string, unknown>, key: string): number | undefined {
+  const v = args[key]
+  if (v === undefined || v === null || v === '') return undefined
+  const n = typeof v === 'number' ? v : Number(v)
+  if (!Number.isInteger(n)) throw new ArtifactError('bad_request', `${key} must be an integer`)
+  return n
+}
+
+function parseFiles(raw: unknown): ArtifactPublishInput['files'] | undefined {
+  if (raw === undefined || raw === null) return undefined
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ArtifactError('bad_file', 'files must be an object by relative path')
+  }
+  const out: Record<string, ArtifactPublishFile | string | null> = {}
+  for (const [path, spec] of Object.entries(raw as Record<string, unknown>)) {
+    if (spec === null) {
+      out[path] = null
+      continue
+    }
+    if (typeof spec === 'string') {
+      out[path] = spec
+      continue
+    }
+    if (typeof spec !== 'object' || Array.isArray(spec)) {
+      throw new ArtifactError(
+        'bad_file',
+        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, or null`,
+      )
+    }
+    const o = spec as Record<string, unknown>
+    if (typeof o.text === 'string') out[path] = { text: o.text }
+    else if (typeof o.base64 === 'string') out[path] = { base64: o.base64 }
+    else if (typeof o.from === 'string') out[path] = { from: o.from }
+    else
+      throw new ArtifactError(
+        'bad_file',
+        `files[${JSON.stringify(path)}] must be a path, {text}, {base64}, or null`,
+      )
+  }
+  return out
+}
+
+function parseCapabilities(raw: unknown): Record<string, unknown> | undefined {
+  if (raw === undefined) return undefined
+  if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new ArtifactError('bad_capabilities', 'capabilities must be an object like {"db": {}}')
+  }
+  return raw as Record<string, unknown>
+}
+
+function isTextFile(path: string): boolean {
+  const ext = extname(path).toLowerCase()
+  return [
+    '.html',
+    '.htm',
+    '.css',
+    '.js',
+    '.mjs',
+    '.json',
+    '.svg',
+    '.txt',
+    '.md',
+    '.csv',
+    '.xml',
+    '.yml',
+    '.yaml',
+    '.ts',
+    '.tsx',
+    '.map',
+  ].includes(ext)
+}
+
+function refOf(input: string): { id: string; version: number } {
+  const ref = parseArtifactRef(input)
+  if (!ref)
+    throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(input)} isn't an id or address`)
+  return ref
+}
+
+export async function callArtifactsMcpTool(
+  toolName: string,
+  rawArgs: unknown,
+  caller: ArtifactsCaller,
+): Promise<StreamableMcpToolCallResult> {
+  const args =
+    rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs)
+      ? (rawArgs as Record<string, unknown>)
+      : {}
+  try {
+    if (toolName === 'publish_artifact') return await runPublish(args, caller)
+    if (toolName === 'artifact_guide') return runGuide(args)
+    if (toolName === 'read_artifact') return await runRead(args)
+    if (toolName === 'list_artifacts') return await runList(args)
+    if (toolName === 'open_artifact') return await runOpen(args)
+    if (toolName === 'artifact_data') return await runData(args)
+    if (toolName === 'share_artifact') {
+      const ref = refOf(str(args, 'id'))
+      const url = artifactPageUrl(ref.id, 0)
+      return textResult(
+        `Sharing on usemagpie.ai is not available in this deployment; the artifact stays private on this computer at ${url}`,
+        { shared: false, supported: false, id: ref.id },
+        true,
+      )
+    }
+    if (toolName === 'delete_artifact') return await runDelete(args)
+    return textResult(`unknown artifacts tool: ${toolName}`, undefined, true)
+  } catch (e) {
+    if (e instanceof ArtifactError) return textResult(e.message, { code: e.code }, true)
+    return textResult(errorText(e), undefined, true)
+  }
+}
+
+async function runPublish(args: Record<string, unknown>, caller: ArtifactsCaller) {
+  const input: ArtifactPublishInput = {
+    ...(args.file_path !== undefined ? { filePath: str(args, 'file_path') } : {}),
+    ...(args.html !== undefined ? { html: str(args, 'html') } : {}),
+    ...(args.title !== undefined ? { title: str(args, 'title') } : {}),
+    ...(args.description !== undefined ? { description: str(args, 'description') } : {}),
+    ...(args.id !== undefined ? { id: str(args, 'id') } : {}),
+    ...(args.label !== undefined ? { label: str(args, 'label') } : {}),
+    ...(args.files !== undefined ? { files: parseFiles(args.files) } : {}),
+    ...(args.capabilities !== undefined
+      ? { capabilities: parseCapabilities(args.capabilities) }
+      : {}),
+  }
+  const version = optInt(args, 'version')
+  if (version !== undefined) input.version = version
+  const { meta, version: ver } = await publishArtifact(input, caller)
+  const url = artifactPageUrl(meta.id, 0)
+  const filesLine = ver.files.length
+    ? `\nfiles: ${ver.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ')}`
+    : ''
+  const lines = [
+    `Published "${meta.title}" (v${ver.n}): ${url}`,
+    ...(ver.label ? [`label: ${ver.label}`] : []),
+    ...(meta.description ? [`description: ${meta.description}`] : []),
+    ...(ver.capabilities
+      ? [`capabilities: ${Object.keys(ver.capabilities).join(', ') || '(none)'}`]
+      : []),
+    ...(filesLine ? [filesLine.trim()] : []),
+    `id: ${meta.id}`,
+  ]
+  return textResult(lines.join('\n'), {
+    id: meta.id,
+    url,
+    version: ver.n,
+    title: meta.title,
+    ...(ver.label ? { label: ver.label } : {}),
+    files: ver.files,
+    ...(ver.capabilities ? { capabilities: ver.capabilities } : {}),
+  })
+}
+
+function runGuide(args: Record<string, unknown>) {
+  const picked = args.capabilities
+  let text = ARTIFACT_GUIDE_TEXT
+  if (Array.isArray(picked) && picked.length > 0) {
+    const names = picked.map((x) => String(x))
+    const unknown = names.filter((n) => !(ARTIFACT_CAPABILITIES as readonly string[]).includes(n))
+    if (unknown.length > 0) {
+      return textResult(
+        `unknown capabilities: ${unknown.join(', ')}; expected ${ARTIFACT_CAPABILITIES.join(', ')}`,
+        undefined,
+        true,
+      )
+    }
+    text = [
+      `Capabilities asked: ${names.join(', ')}`,
+      '',
+      ...names.map((n) =>
+        n === 'db'
+          ? ARTIFACT_GUIDE_TEXT.slice(
+              ARTIFACT_GUIDE_TEXT.indexOf('## db'),
+              ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
+            )
+          : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; runtime calls are not available in this deployment (declaration is recorded per version).`,
+      ),
+    ].join('\n')
+  }
+  return textResult(text, { capabilities: ARTIFACT_CAPABILITIES })
+}
+
+async function runRead(args: Record<string, unknown>) {
+  const idArg = str(args, 'id')
+  const ref = refOf(idArg)
+  const path = args.path !== undefined ? str(args, 'path') : undefined
+  const version = optInt(args, 'version')
+  const r = await readArtifact(idArg, {
+    ...(path !== undefined ? { path } : {}),
+    ...(version !== undefined ? { version } : {}),
+  })
+  const url = artifactPageUrl(r.artifact.id, 0)
+  const head = [
+    `# ${r.artifact.title}`,
+    `id: ${r.artifact.id}`,
+    ...(r.artifact.description ? [`description: ${r.artifact.description}`] : []),
+    `version: ${r.version.n} of ${r.artifact.versions.length} (${r.version.time})${r.version.label ? ` — ${r.version.label}` : ''}`,
+    `address: ${url}`,
+    `capabilities: ${r.version.capabilities ? Object.keys(r.version.capabilities).join(', ') || '(none)' : '(none)'}`,
+    `files: ${r.version.files.length ? r.version.files.map((f) => `${f.path} (${f.size} bytes)`).join(', ') : '(none)'}`,
+    `data: ${r.dataCount} document${r.dataCount === 1 ? '' : 's'}`,
+    `versions: ${r.artifact.versions.map((v) => `v${v.n}${v.label ? `(${v.label})` : ''}`).join(', ')}`,
+  ].join('\n')
+  if (r.html !== undefined) {
+    return textResult(`${head}\n\n--- page ---\n${r.html}`, {
+      artifact: r.artifact,
+      version: r.version,
+      html: r.html,
+      dataCount: r.dataCount,
+    })
+  }
+  if (isTextFile(path ?? '')) {
+    const text = Buffer.from(r.fileBase64 ?? '', 'base64').toString('utf8')
+    return textResult(`${head}\n\n--- file ${r.filePath} (${r.fileSize} bytes) ---\n${text}`, {
+      artifact: r.artifact,
+      version: r.version,
+      path: r.filePath,
+      text,
+      size: r.fileSize,
+    })
+  }
+  return textResult(
+    `${head}\n\n--- file ${r.filePath} (${r.fileSize} bytes, base64) ---\n${r.fileBase64}`,
+    {
+      artifact: r.artifact,
+      version: r.version,
+      path: r.filePath,
+      base64: r.fileBase64,
+      size: r.fileSize,
+    },
+  )
+}
+
+async function runList(args: Record<string, unknown>) {
+  const query = str(args, 'query').trim().toLowerCase()
+  let limit = optInt(args, 'limit') ?? 25
+  if (limit < 1) limit = 25
+  if (limit > 200) limit = 200
+  const { artifacts, broken } = await listArtifactMetas()
+  const words = query.split(/\s+/).filter(Boolean)
+  const matched = artifacts.filter((m) => {
+    if (words.length === 0) return true
+    const hay = `${m.title} ${m.description ?? ''}`.toLowerCase()
+    return words.every((w) => hay.includes(w))
+  })
+  const picked = matched.slice(0, limit)
+  const lines = picked.map((m) => {
+    const v = m.versions[m.versions.length - 1]!
+    return `- ${m.id} — ${m.title} (v${v.n}, updated ${m.updated}) — ${artifactPageUrl(m.id, 0)}`
+  })
+  const brokenNote = broken.length
+    ? `\n\n${broken.length} artifact folder(s) could not be read: ${broken.map((b) => `${b.folder}: ${b.error}`).join('; ')}`
+    : ''
+  const text = picked.length
+    ? `Artifacts (${picked.length}${matched.length > picked.length ? ` of ${matched.length}` : ''}):\n${lines.join('\n')}${brokenNote}`
+    : `No artifacts${query ? ` matched ${JSON.stringify(query)}` : ''}.${brokenNote}`
+  return textResult(text, {
+    artifacts: picked.map((m) => ({ ...m, url: artifactPageUrl(m.id, 0) })),
+    total: matched.length,
+    broken,
+  })
+}
+
+async function runOpen(args: Record<string, unknown>) {
+  const idArg = str(args, 'id')
+  const ref = refOf(idArg)
+  const version = optInt(args, 'version') ?? ref.version
+  const r = await readArtifact(idArg, version ? { version } : {})
+  const url = artifactPageUrl(r.artifact.id, version)
+  return textResult(`Open ${r.artifact.title} in your browser: ${url}`, {
+    id: r.artifact.id,
+    title: r.artifact.title,
+    url,
+    version: r.version.n,
+    browserOpened: false,
+  })
+}
+
+async function runData(args: Record<string, unknown>) {
+  const idArg = str(args, 'id')
+  const action = str(args, 'action').trim()
+  const result = await artifactData(idArg, action, args)
+  const isList = Array.isArray(result)
+  return textResult(
+    JSON.stringify(result, null, 2),
+    isList ? { action, result } : { action, result: result as Record<string, unknown> },
+  )
+}
+
+async function runDelete(args: Record<string, unknown>) {
+  const meta = await deleteArtifact(str(args, 'id'))
+  return textResult(
+    `Deleted artifact ${meta.id} ("${meta.title}") with all ${meta.versions.length} version${meta.versions.length === 1 ? '' : 's'}.`,
+    {
+      deleted: true,
+      id: meta.id,
+      title: meta.title,
+      versions: meta.versions.length,
+    },
+  )
+}
+
+export function buildMagpieArtifactsMcpDispatchConfig(
+  getCaller: () => ArtifactsCaller = () => ({}),
+): StreamableMcpDispatchConfig {
+  return {
+    tools: ARTIFACTS_MCP_TOOLS,
+    buildInitializeResult: (params) => {
+      const p = isMcpRecord(params) ? params : {}
+      return {
+        protocolVersion: negotiateMcpProtocolVersion(p.protocolVersion),
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: {
+          name: ARTIFACTS_MCP_SERVER_NAME,
+          title: ARTIFACTS_MCP_SERVER_TITLE,
+          version: ARTIFACTS_MCP_SERVER_VERSION,
+        },
+        instructions:
+          'Every HTML page, chart, tool, game or app you make for the user goes to publish_artifact: a private page kept on this computer with every version, opened in their browser. Pass file_path, html, optional files and capabilities; pass id to update at the same address and version to refuse overwriting a newer one. Read artifact_guide before a page uses a capability; never hard-code page data you can seed with artifact_data.',
+      }
+    },
+    runTool: async (name, args) => callArtifactsMcpTool(name, args, getCaller()),
+  }
+}
+
+export function buildMagpieArtifactsMcpServerCard(): Record<string, unknown> {
+  return {
+    name: ARTIFACTS_MCP_SERVER_NAME,
+    title: ARTIFACTS_MCP_SERVER_TITLE,
+    version: ARTIFACTS_MCP_SERVER_VERSION,
+    description:
+      'IHUI AI 本机 Artifacts MCP：发布、读取、列出、打开、管理数据与删除保存在本机的 HTML 产物页面（每版留存，沙箱地址打开）。',
+    protocol: 'MCP Streamable HTTP（JSON-RPC 2.0，单响应 application/json）',
+    transport: { type: 'streamable-http', method: 'POST', endpoint: ARTIFACTS_MCP_ENDPOINT },
+    auth: '仅本机回环请求；Authorization: Bearer <完整权限网关 API Key> + X-Api-Secret',
+    tools: ARTIFACTS_MCP_TOOLS.map((t) => ({
+      name: t.name,
+      title: t.title,
+      description: t.description,
+    })),
+  }
+}
+
+export function artifactsPublicBase(env: NodeJS.ProcessEnv = process.env): string {
+  return artifactUrlBase(env)
+}
+
+/** 供路由读取的上传上限常量（96 MiB JSON 请求体）。 */
+export const ARTIFACTS_MCP_BODY_LIMIT = 96 << 20

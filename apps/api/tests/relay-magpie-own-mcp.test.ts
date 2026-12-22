@@ -16,6 +16,7 @@ describe('Magpie own MCP list', () => {
       'ihui-magpie-sessions',
       'ihui-magpie-settings',
       'ihui-magpie-mailbox',
+      'ihui-magpie-artifacts',
     ])
     expect(servers[0]).toMatchObject({
       path: '/mcp/magpie/search',
@@ -39,6 +40,19 @@ describe('Magpie own MCP list', () => {
     expect(servers[5]).toMatchObject({
       path: '/mcp/magpie/mailbox',
       tools: ['list_channels', 'post', 'read', 'wait'],
+    })
+    expect(servers[6]).toMatchObject({
+      path: '/mcp/magpie/artifacts',
+      tools: [
+        'publish_artifact',
+        'artifact_guide',
+        'read_artifact',
+        'list_artifacts',
+        'open_artifact',
+        'artifact_data',
+        'share_artifact',
+        'delete_artifact',
+      ],
     })
   })
 

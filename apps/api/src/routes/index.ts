@@ -709,6 +709,9 @@ import magpieSessionsMcpRoutes from './magpie-sessions-mcp.js'
 import magpieMailboxMcpRoutes from './magpie-mailbox-mcp.js'
 // 跨 Agent 记忆 MCP（/mcp/magpie/memory，2026-12-23 第 300 批）
 import magpieMemoryMcpRoutes from './magpie-memory-mcp.js'
+// 本机产物页 Artifacts MCP 与沙箱页面读取（/mcp/magpie/artifacts、/a/*，2026-12-23 第 301 批）
+import magpieArtifactsMcpRoutes from './magpie-artifacts-mcp.js'
+import magpieArtifactsPageRoutes from './magpie-artifacts-page.js'
 import v1MidjourneyRoutes from './v1-midjourney.js'
 import v1ResponsesRoutes from './v1-responses.js'
 import v1Assistants from './v1-assistants.js'
@@ -1790,6 +1793,9 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(magpieSessionsMcpRoutes)
   server.register(magpieMailboxMcpRoutes)
   server.register(magpieMemoryMcpRoutes)
+  server.register(magpieArtifactsMcpRoutes)
+  // 产物页公开只读沙箱地址 /a/<id>/ 与 /a/<id>@<n>/
+  server.register(magpieArtifactsPageRoutes)
   // /v1/midjourney/*(Midjourney-Proxy 标准接口:imagine/tasks/:taskId/action/upscale,绝对路径字面量注册)
   server.register(v1MidjourneyRoutes)
   // ===== P0 第三批次对外端点(2026-07-31 立,3 个 OpenAI 协议兼容路由)=====

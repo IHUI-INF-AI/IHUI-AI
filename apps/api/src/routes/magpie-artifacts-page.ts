@@ -1,0 +1,225 @@
+/**
+ * /a/<id>/ 与 /a/<id>@<n>/ — 本机产物页公开读取（2026-12-23 第 301 批）。
+ *
+ * 对齐上游 artifactPage：产物页是别人的代码，在独立不透明源沙箱里跑：
+ * - CSP sandbox 无 allow-same-origin，读不到网关 Cookie/存储/响应；
+ * - nosniff + Referrer-Policy: no-referrer；辅助文件带 ACAO * 供模块脚本与 fetch 读取；
+ * - 编号版本不可变强缓存一年，最新版本 no-cache + ETag；支持 Range 读取大文件；
+ * - 仅只读静态页（本部署未内置页面能力运行时，_api 与 app 安装清单不在本批）。
+ */
+import { createReadStream } from 'node:fs'
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import {
+  ARTIFACT_PAGE_PATH,
+  ArtifactError,
+  artifactContentType,
+  artifactEtag,
+  cleanArtifactPath,
+  openArtifactFile,
+  pageTitle,
+} from '../services/relay-magpie-artifacts.js'
+
+export const ARTIFACT_PAGE_CSP = [
+  'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
+  "default-src 'self' data: blob: https:",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+  "style-src 'self' 'unsafe-inline' https:",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob: https:",
+  "font-src 'self' data: https:",
+  "connect-src 'self' https:",
+].join('; ')
+
+function decodeSeg(raw: string): string {
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    throw new ArtifactError('bad_path', 'malformed path encoding')
+  }
+}
+
+function parseRefSegment(seg: string): { id: string; version: number } | null {
+  const m = /^([a-z2-7]{26})(?:@(\d+))?$/.exec(seg)
+  if (!m) return null
+  let version = 0
+  if (m[2]) {
+    const n = Number(m[2])
+    if (!Number.isInteger(n) || n < 1) return null
+    version = n
+  }
+  return { id: m[1]!, version }
+}
+
+function htmlFragment(html: string, title: string): string {
+  if (/<!doctype\s+html/i.test(html) || /<html[\s>]/i.test(html)) return html
+  const escaped = title.replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c,
+  )
+  return [
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escaped}</title>`,
+    '<style>html{color-scheme:light dark}body{margin:0;padding:16px;font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}</style>',
+    '</head><body>',
+    html,
+    '</body></html>',
+  ].join('')
+}
+
+function parseRange(
+  header: string | undefined,
+  size: number,
+): { start: number; end: number } | null | 'bad' {
+  if (!header) return null
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
+  if (!m) return 'bad'
+  const [, a, b] = m
+  if (!a && !b) return 'bad'
+  let start: number
+  let end: number
+  if (!a) {
+    const suffix = Number(b)
+    if (!Number.isInteger(suffix) || suffix <= 0) return 'bad'
+    start = Math.max(0, size - suffix)
+    end = size - 1
+  } else {
+    start = Number(a)
+    end = b ? Number(b) : size - 1
+  }
+  if (
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    start >= size ||
+    end < start
+  )
+    return 'bad'
+  return { start, end: Math.min(end, size - 1) }
+}
+
+function errorReply(reply: FastifyReply, e: unknown) {
+  if (e instanceof ArtifactError) {
+    const status =
+      e.code === 'not_found' ? 404 : e.code === 'bad_path' || e.code === 'bad_ref' ? 400 : 500
+    return reply
+      .status(status)
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'no-store')
+      .send(e.message.replace(/[\r\n]+/g, ' '))
+  }
+  return reply
+    .status(500)
+    .header('Content-Type', 'text/plain; charset=utf-8')
+    .send('artifact could not be served')
+}
+
+async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    if (request.method === 'HEAD' || request.method === 'GET') {
+      const wildcard = String((request.params as { '*'?: string })['*'] ?? '')
+      const raw = wildcard.split('/')
+      const refSeg = raw[0] ?? ''
+      if (!refSeg) {
+        return reply
+          .status(404)
+          .header('Content-Type', 'text/plain; charset=utf-8')
+          .send('no artifact was named')
+      }
+      const ref = parseRefSegment(refSeg)
+      if (!ref) {
+        return reply
+          .status(404)
+          .header('Content-Type', 'text/plain; charset=utf-8')
+          .send('no artifact was named')
+      }
+      const rest = raw.slice(1)
+      // 目录地址以 / 结尾；没有辅助路径时 rest 为 [''] 或 []，均取 index.html。
+      if (rest.length > 0 && rest[rest.length - 1] === '') rest.pop()
+      let rel: string | undefined
+      if (rest.length > 0) {
+        const decoded = rest.map(decodeSeg)
+        if (
+          decoded.some((s) => !s || s === '.' || s === '..' || s.includes('/') || s.includes('\\'))
+        ) {
+          throw new ArtifactError('bad_path', 'bad file path')
+        }
+        rel = cleanArtifactPath(decoded.join('/'))
+      }
+      const file = await openArtifactFile(ref.id, ref.version, rel)
+      const isHtml =
+        file.filePath === 'index.html' ||
+        file.filePath.endsWith('.html') ||
+        file.filePath.endsWith('.htm')
+      const pinned = ref.version > 0
+      const etag = artifactEtag(ref.id, file.version.n)
+      reply
+        .header('Content-Security-Policy', ARTIFACT_PAGE_CSP)
+        .header('X-Content-Type-Options', 'nosniff')
+        .header('Referrer-Policy', 'no-referrer')
+        .header('Access-Control-Allow-Origin', '*')
+        .header('Cache-Control', pinned ? 'public, max-age=31536000, immutable' : 'no-cache')
+        .header('ETag', etag)
+      if (request.headers['if-none-match'] === etag) {
+        file.stream.destroy()
+        return reply.status(304).send()
+      }
+      if (isHtml && rel === undefined) {
+        // 最新版或编号版页面：小页面直接读完注入基础文档头；CSP 沙箱在响应头。
+        const chunks: Buffer[] = []
+        for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
+        const rawHtml = Buffer.concat(chunks).toString('utf8')
+        const html = htmlFragment(rawHtml, file.meta.title || pageTitle(rawHtml) || ref.id)
+        const buf = Buffer.from(html, 'utf8')
+        reply
+          .header('Content-Type', 'text/html; charset=utf-8')
+          .header('Content-Length', String(buf.length))
+        return reply.status(200).send(buf)
+      }
+      // HTML 辅助文件也走片段包装（相对资源可读，没有 index 的 base）。
+      if (isHtml) {
+        const chunks: Buffer[] = []
+        for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
+        const html = Buffer.concat(chunks).toString('utf8')
+        const buf = Buffer.from(html, 'utf8')
+        reply
+          .header('Content-Type', 'text/html; charset=utf-8')
+          .header('Content-Length', String(buf.length))
+        return reply.status(200).send(buf)
+      }
+      const type = artifactContentType(file.filePath)
+      const range = parseRange(request.headers.range, file.size)
+      if (range === 'bad') {
+        file.stream.destroy()
+        return reply
+          .status(416)
+          .header('Content-Range', `bytes */${file.size}`)
+          .header('Accept-Ranges', 'bytes')
+          .send()
+      }
+      reply.header('Content-Type', type).header('Accept-Ranges', 'bytes')
+      if (range) {
+        const len = range.end - range.start + 1
+        reply
+          .header('Content-Range', `bytes ${range.start}-${range.end}/${file.size}`)
+          .header('Content-Length', String(len))
+        file.stream.destroy()
+        return reply
+          .status(206)
+          .send(createReadStream(file.absolutePath, { start: range.start, end: range.end }))
+      }
+      reply.header('Content-Length', String(file.size))
+      return reply.status(200).send(file.stream)
+    }
+    return reply.status(405).send('method not allowed')
+  } catch (e) {
+    return errorReply(reply, e)
+  }
+}
+
+const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
+  server.get(`${ARTIFACT_PAGE_PATH}*`, serveArtifact)
+}
+
+export default magpieArtifactsPageRoutes
