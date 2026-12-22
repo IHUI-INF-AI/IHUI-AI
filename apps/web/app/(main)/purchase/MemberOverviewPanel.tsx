@@ -19,6 +19,7 @@ import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-
 import { formatPrice, formatZhihui } from '@ihui/shared/utils/format'
 
 import { Card, CardContent } from '@ihui/ui-react'
+import { ErrorState } from '@/components/common/ErrorState'
 import { apiOrThrow } from '@/lib/api'
 import { formatWithDateFormatter, createDateFormatter } from '@/lib/date-format'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -75,6 +76,12 @@ export function MemberOverviewPanel() {
   const loading =
     allow && (summaryQ.isLoading || statsQ.isLoading || couponsQ.isLoading || ordersQ.isLoading)
   const error = summaryQ.error || statsQ.error || couponsQ.error || ordersQ.error
+  const retryAll = () => {
+    void summaryQ.refetch()
+    void statsQ.refetch()
+    void couponsQ.refetch()
+    void ordersQ.refetch()
+  }
 
   const expireText = React.useMemo(() => {
     if (!summary.expireAt) return null
@@ -129,9 +136,15 @@ export function MemberOverviewPanel() {
           </Link>
         </div>
 
-        {error && <p className="text-label text-destructive">{(error as Error).message}</p>}
-
-        {loading ? (
+        {error ? (
+          <ErrorState
+            dense
+            message={t('memberLoadFailed')}
+            hint={(error as Error).message}
+            onRetry={retryAll}
+            retryLabel={t('retry')}
+          />
+        ) : loading ? (
           <div className="flex items-center py-2 text-label text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             {t('loading')}

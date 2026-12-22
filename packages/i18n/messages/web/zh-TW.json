@@ -30151,7 +30151,10 @@
     "memberRecentOrders": "最近訂單",
     "memberNoOrders": "暫無訂單",
     "memberViewBenefits": "查看等級權益",
-    "memberExpireAt": "到期時間"
+    "memberExpireAt": "到期時間",
+    "checkingAuth": "正在確認登入狀態...",
+    "subscribeFailed": "訂閱失敗，請稍後重試",
+    "memberLoadFailed": "會員資訊載入失敗"
   },
   "channelStatus": {
     "title": "渠道狀態",

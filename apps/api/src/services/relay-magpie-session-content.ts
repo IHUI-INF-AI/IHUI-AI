@@ -11,6 +11,7 @@
  * - 只读本机文件，不写盘、不外发；文件读取失败或损坏行一律跳过，不影响其余会话。
  */
 import { createHash } from 'node:crypto'
+import { zstdDecompressSync } from 'node:zlib'
 import {
   copyFileSync,
   existsSync,
@@ -36,6 +37,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'codex',
   'pi',
   'oh-my-pi',
+  'raft',
   'gemini-cli',
   'opencode',
   'cline',
@@ -59,6 +61,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'agy',
   'antigravity',
   'dim',
+  'dsh',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -189,6 +192,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   claudecode: 'claude-code',
   codex: 'codex',
   pi: 'pi',
+  raft: 'raft',
+  raftcomputer: 'raft',
   omp: 'oh-my-pi',
   ohmy: 'oh-my-pi',
   ohmypi: 'oh-my-pi',
@@ -263,6 +268,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   dimcode: 'dim',
   dimalpha: 'dim',
   dimcodealpha: 'dim',
+  dsh: 'dsh',
+  dshcli: 'dsh',
+  deepseekharness: 'dsh',
 }
 
 function expandTildePath(raw: string): string {
@@ -508,6 +516,61 @@ function defaultHermesSessionDirs(env: NodeJS.ProcessEnv): string[] {
     out.push(dbPath)
   }
   return out
+}
+
+function defaultDshHomeDir(env: NodeJS.ProcessEnv): string {
+  const home =
+    process.platform === 'win32'
+      ? String(env.USERPROFILE ?? '').trim() || homedir()
+      : String(env.HOME ?? '').trim() || homedir()
+  const expand = (raw: string): string => {
+    if (raw === '~') return home
+    if (raw.startsWith('~/') || raw.startsWith('~\\')) return join(home, raw.slice(2))
+    return raw
+  }
+  const explicit = String(env.DSH_HOME ?? '').trim()
+  if (explicit) return expand(explicit)
+  const appData =
+    process.platform === 'win32'
+      ? String(env.APPDATA ?? '').trim() || join(home, 'AppData', 'Roaming')
+      : process.platform === 'darwin'
+        ? join(home, 'Library', 'Application Support')
+        : String(env.XDG_CONFIG_HOME ?? '').trim() || join(home, '.config')
+  const absCheck = (value: string): boolean =>
+    process.platform === 'win32'
+      ? isAbsolute(value) || /^[A-Za-z]:[\\/]/.test(value) || value.startsWith('\\\\')
+      : value.startsWith('/')
+  const nextLoc = parseJsonRecord(
+    readFileTextSafe(join(appData, 'DSH NEXT', 'home', 'desktop-next-location.json')),
+  )
+  if (nextLoc) {
+    const nextHome = asText(nextLoc.home, 1000)
+    if (nextHome && absCheck(nextHome)) return nextHome
+  }
+  const state = parseJsonRecord(
+    readFileTextSafe(join(appData, 'DSH Desktop', 'data-directory', 'state.json')),
+  )
+  if (state) {
+    const active = asText(state.activeHome, 1000)
+    if (Number(state.version) === 1 && active && absCheck(active)) return active
+  }
+  const desktopNext = String(env.DSH_DESKTOP_NEXT_HOME ?? '').trim()
+  if (desktopNext) return expand(desktopNext)
+  return join(home, '.dsh')
+}
+
+function defaultDshSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return [defaultDshHomeDir(env)]
+}
+
+function defaultRaftRootDirs(env: NodeJS.ProcessEnv): string[] {
+  const explicit = String(env.SLOCK_HOME ?? '').trim()
+  if (explicit) return [resolve(expandTildePath(explicit))]
+  const home =
+    process.platform === 'win32'
+      ? String(env.USERPROFILE ?? '').trim() || homedir()
+      : String(env.HOME ?? '').trim() || homedir()
+  return [join(home, '.slock')]
 }
 
 function defaultDimDbPath(env: NodeJS.ProcessEnv): string {
@@ -833,7 +896,12 @@ function resolveRoots(
                                                 ? defaultAntigravitySessionDirs(env)
                                                 : agent === 'dim'
                                                   ? defaultDimSessionDirs(env)
-                                                  : (defaults[agent as LocalSessionAdapter] ?? [])
+                                                  : agent === 'dsh'
+                                                    ? defaultDshSessionDirs(env)
+                                                    : agent === 'raft'
+                                                      ? defaultRaftRootDirs(env)
+                                                      : (defaults[agent as LocalSessionAdapter] ??
+                                                        [])
   }
   return out
 }
@@ -3654,6 +3722,511 @@ function loadDimTranscripts(
   return { transcripts: unique, truncated }
 }
 
+function readFileTextSafe(path: string): string {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+function decompressZstdFrames(input: Buffer): Buffer {
+  const chunks: Buffer[] = []
+  let pos = 0
+  while (pos + 4 <= input.length) {
+    const magic = input.readUInt32LE(pos)
+    if (magic >= 0x184d2a50 && magic <= 0x184d2a5f) {
+      if (pos + 8 > input.length) break
+      const size = input.readUInt32LE(pos + 4)
+      const next = pos + 8 + size
+      if (next > input.length) break
+      pos = next
+      continue
+    }
+    if (magic !== 0xfd2fb528) break
+    let cursor = pos + 4
+    if (cursor >= input.length) break
+    const fhd = input[cursor]!
+    cursor += 1
+    const fcsFlag = fhd >> 6
+    const singleSegment = (fhd >> 5) & 1
+    const checksum = (fhd >> 2) & 1
+    const dictFlag = fhd & 3
+    const windowSize = singleSegment ? 0 : 1
+    const dictIdSize = dictFlag === 0 ? 0 : dictFlag === 1 ? 1 : dictFlag === 2 ? 2 : 4
+    const fcsSize =
+      fcsFlag === 0 ? (singleSegment ? 1 : 0) : fcsFlag === 1 ? 2 : fcsFlag === 2 ? 4 : 8
+    cursor += windowSize + dictIdSize + fcsSize
+    if (cursor > input.length) break
+    let last = false
+    let complete = true
+    while (!last) {
+      if (cursor + 3 > input.length) {
+        complete = false
+        break
+      }
+      const header = input[cursor]! | (input[cursor + 1]! << 8) | (input[cursor + 2]! << 16)
+      cursor += 3
+      last = (header & 1) === 1
+      const blockType = (header >> 1) & 3
+      const blockSize = header >>> 3
+      if (blockType === 3) {
+        complete = false
+        break
+      }
+      cursor += blockType === 1 ? 1 : blockSize
+      if (cursor > input.length) {
+        complete = false
+        break
+      }
+    }
+    if (!complete) break
+    if (checksum) {
+      cursor += 4
+      if (cursor > input.length) break
+    }
+    try {
+      chunks.push(zstdDecompressSync(input.subarray(pos, cursor)))
+    } catch {
+      break
+    }
+    pos = cursor
+  }
+  if (chunks.length > 0) return Buffer.concat(chunks)
+  try {
+    return zstdDecompressSync(input)
+  } catch {
+    return Buffer.alloc(0)
+  }
+}
+
+function readDshFileText(filePath: string): string {
+  const raw = readFileSync(filePath)
+  const bytes = filePath.endsWith('.zstd') ? decompressZstdFrames(raw) : raw
+  return bytes.toString('utf8').replace(/^\uFEFF/, '')
+}
+
+function dshContentText(content: unknown): string {
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content)) {
+    const rec = asRecord(content)
+    if (typeof rec.text === 'string') return rec.text
+    return ''
+  }
+  const parts: string[] = []
+  for (const raw of content) {
+    if (typeof raw === 'string') {
+      if (raw) parts.push(raw)
+      continue
+    }
+    const block = asRecord(raw)
+    const type = asText(block.type).toLowerCase()
+    if (type === 'text' || type === 'output_text' || type === 'input_text') {
+      const text = typeof block.text === 'string' ? block.text : ''
+      if (text) parts.push(text)
+    } else if (type === 'image' || type === 'input_image' || type === 'image_url') {
+      parts.push('[image]')
+    } else if (type === 'tool_result') {
+      const inner = dshContentText(block.content ?? block.output ?? block.result)
+      if (inner) parts.push(inner)
+    }
+  }
+  return parts.join('\n')
+}
+
+function dshPrettyArguments(raw: unknown): string {
+  let parsed: unknown = raw
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!trimmed) return ''
+    try {
+      parsed = JSON.parse(trimmed)
+      if (!parsed || typeof parsed !== 'object') return trimmed
+    } catch {
+      return trimmed
+    }
+  }
+  if (parsed === undefined || parsed === null) return ''
+  try {
+    const compact = JSON.stringify(parsed)
+    if (!compact) return ''
+    return compact.length > 4000 ? compact : JSON.stringify(parsed, null, 2)
+  } catch {
+    return ''
+  }
+}
+
+interface DshSessionData {
+  path: string
+  mtimeMs: number
+  header: Record<string, unknown>
+  events: Record<string, unknown>[]
+}
+
+function readDshSessionData(filePath: string, mtimeMs: number): DshSessionData | null {
+  let text = ''
+  try {
+    text = readDshFileText(filePath)
+  } catch {
+    return null
+  }
+  const lines = text.split(/\r?\n/)
+  let headerIndex = -1
+  let header: Record<string, unknown> | null = null
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index]!.trim()
+    if (!line) continue
+    const parsed = parseJsonRecord(line)
+    if (!parsed || asText(parsed.type) !== 'session' || !asText(parsed.id, 300)) return null
+    header = parsed
+    headerIndex = index
+    break
+  }
+  if (!header || headerIndex < 0) return null
+  const events: Record<string, unknown>[] = []
+  for (let index = headerIndex + 1; index < lines.length; index += 1) {
+    const line = lines[index]!.trim()
+    if (!line || line.length > 4_000_000) continue
+    const event = parseJsonRecord(line)
+    if (!event || typeof event.type !== 'string' || !event.type) continue
+    events.push(event)
+  }
+  return { path: filePath, mtimeMs, header, events }
+}
+
+function parseDshSession(data: DshSessionData): LocalTranscript | null {
+  const header = data.header
+  const version = Number(header.version) || 0
+  const seedLength = Number(header.seedLength) || 0
+  const seeded = header.isSeeded === true
+  let seedEndIndex = -1
+  if (version >= 2 && seeded) {
+    for (let index = 0; index < data.events.length; index += 1) {
+      const event = data.events[index]!
+      if (asText(event.type) !== 'session/end-seed') continue
+      if (asRecord(event.data).inherited === true) {
+        seedEndIndex = index
+        break
+      }
+    }
+  }
+  const owns = (event: Record<string, unknown>, index: number): boolean => {
+    if (version < 2) {
+      const seq = Number(event.seq)
+      return !Number.isFinite(seq) || seq >= seedLength
+    }
+    return seedEndIndex < 0 || index > seedEndIndex
+  }
+  const turns: SessionTurn[] = []
+  const names = new Map<string, string>()
+  const answered = new Set<string>()
+  let titleEvent = ''
+  let titleOwnEvent = ''
+  let firstPrompt = ''
+  let firstOwnPrompt = ''
+  let latestEventMs = Number(header.createdAt) || 0
+  for (let index = 0; index < data.events.length; index += 1) {
+    const event = data.events[index]!
+    const time = catpawMsIso(Number(event.time ?? 0))
+    const eventMs = Number(event.time ?? 0)
+    if (Number.isFinite(eventMs) && eventMs > latestEventMs) latestEventMs = eventMs
+    const type = asText(event.type, 80)
+    const eventData = asRecord(event.data)
+    if (type === 'session/title') {
+      const title = asText(eventData.title, 500)
+      if (title) {
+        titleEvent = title
+        if (owns(event, index)) titleOwnEvent = title
+      }
+      continue
+    }
+    if (type === 'user/message') {
+      const source = asRecord(eventData.source)
+      if (asText(source.kind) !== 'user') continue
+      const text = dshContentText(eventData.content).trim()
+      if (!text) continue
+      if (!firstPrompt) firstPrompt = text
+      if (owns(event, index) && !firstOwnPrompt) firstOwnPrompt = text
+      turns.push(turnWithTime('user', text, time))
+      continue
+    }
+    if (type === 'assistant/message') {
+      const message = asRecord(eventData.message)
+      const content = message.content ?? eventData.content
+      const parts: string[] = []
+      if (typeof content === 'string') {
+        if (content.trim()) parts.push(content)
+      } else if (Array.isArray(content)) {
+        for (const rawBlock of content) {
+          const block = asRecord(rawBlock)
+          const blockType = asText(block.type).toLowerCase()
+          if (blockType === 'text' || blockType === 'output_text') {
+            const text = typeof block.text === 'string' ? block.text : ''
+            if (text.trim()) parts.push(text)
+          } else if (
+            blockType === 'image' ||
+            blockType === 'input_image' ||
+            blockType === 'image_url'
+          ) {
+            parts.push('[image]')
+          }
+        }
+      }
+      const text = parts.join('\n').trim()
+      if (text) turns.push(turnWithTime('assistant', text, time))
+      continue
+    }
+    if (type === 'tool/call') {
+      const name = asText(eventData.name, 120) || 'tool'
+      const callId = asText(eventData.callId ?? eventData.call_id ?? eventData.id, 300)
+      if (callId) names.set(callId, name)
+      const input = dshPrettyArguments(eventData.arguments ?? eventData.input)
+      const shown = input.trim() && input !== '{}' ? input : name
+      turns.push(turnWithTime('tool', `[tool ${name}] ${shown}`, time))
+      continue
+    }
+    if (type === 'tool/result') {
+      const message = eventData.message
+      const messageRecord = asRecord(message)
+      let callId = asText(
+        eventData.callId ??
+          eventData.call_id ??
+          messageRecord.callId ??
+          messageRecord.call_id ??
+          messageRecord.toolCallId ??
+          messageRecord.tool_call_id ??
+          messageRecord.toolUseId ??
+          messageRecord.tool_use_id,
+        300,
+      )
+      let content: unknown = undefined
+      if (typeof message === 'string') {
+        content = message
+      } else if (Object.keys(messageRecord).length > 0) {
+        if ('content' in messageRecord) content = messageRecord.content
+        else if ('output' in messageRecord) content = messageRecord.output
+        else if ('text' in messageRecord) content = messageRecord.text
+        if (Array.isArray(messageRecord.content)) {
+          for (const rawBlock of messageRecord.content) {
+            const block = asRecord(rawBlock)
+            if (asText(block.type).toLowerCase() !== 'tool_result') continue
+            if (!callId) {
+              callId = asText(
+                block.tool_use_id ?? block.tool_call_id ?? block.toolUseId ?? block.callId,
+                300,
+              )
+            }
+            content = block.content ?? block.output ?? block.result
+            break
+          }
+        }
+      }
+      if (content === undefined) {
+        content = eventData.output ?? eventData.result ?? eventData.content ?? ''
+      }
+      let out = dshContentText(content).trim()
+      if (!out) {
+        const error = asRecord(eventData.error)
+        const bits = [asText(error.name, 120), asText(error.code, 120)].filter(Boolean)
+        if (bits.length > 0) out = bits.join(': ')
+      }
+      if (callId && answered.has(callId)) continue
+      if (callId) answered.add(callId)
+      if (!out) continue
+      const name =
+        names.get(callId) || asText(messageRecord.name ?? messageRecord.toolName, 120) || 'tool'
+      turns.push(turnWithTime('tool', `[tool result ${name}] ${out}`, time))
+    }
+  }
+  if (turns.length === 0) return null
+  const transcript = finalizeTranscript('dsh', data.path, data.mtimeMs, {
+    id: asText(header.id, 300),
+    cwd: asText(header.cwd, 500),
+    title:
+      collapseWhitespace(titleOwnEvent) ||
+      collapseWhitespace(firstOwnPrompt) ||
+      collapseWhitespace(titleEvent) ||
+      collapseWhitespace(firstPrompt),
+    turns,
+  })
+  const stamps: number[] = []
+  if (latestEventMs > 0) stamps.push(latestEventMs)
+  for (const turn of turns) {
+    if (!turn.time) continue
+    const ms = Date.parse(turn.time)
+    if (Number.isFinite(ms)) stamps.push(ms)
+  }
+  if (stamps.length > 0) transcript.updatedAt = new Date(Math.max(...stamps)).toISOString()
+  return transcript
+}
+
+const DSH_FILE_NAME_RE = /^session(?:\.v(\d+))?\.jsonl(\.zstd)?$/
+
+function loadDshTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const override = (rootsOverride ?? [])
+    .map((item) => resolve(expandTildePath(item)))
+    .filter(Boolean)
+  const homes = override.length > 0 ? override : defaultDshSessionDirs(env)
+  const candidates: { path: string; mtimeMs: number; size: number }[] = []
+  const seenPaths = new Set<string>()
+  for (const homeDir of [...new Set(homes)]) {
+    const sessionsRoot = basename(homeDir) === 'sessions' ? homeDir : join(homeDir, 'sessions')
+    let projects: import('node:fs').Dirent[] = []
+    try {
+      projects = readdirSync(sessionsRoot, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const project of projects) {
+      if (!project.isDirectory()) continue
+      let sessionDirs: import('node:fs').Dirent[] = []
+      try {
+        sessionDirs = readdirSync(join(sessionsRoot, project.name), { withFileTypes: true })
+      } catch {
+        continue
+      }
+      for (const sessionDir of sessionDirs) {
+        if (!sessionDir.isDirectory()) continue
+        const dirPath = join(sessionsRoot, project.name, sessionDir.name)
+        let entries: import('node:fs').Dirent[] = []
+        try {
+          entries = readdirSync(dirPath, { withFileTypes: true })
+        } catch {
+          continue
+        }
+        entries.sort((a, b) => a.name.localeCompare(b.name))
+        let best: { path: string; gen: number; mtimeMs: number; size: number } | null = null
+        for (const entry of entries) {
+          if (!entry.isFile()) continue
+          const match = DSH_FILE_NAME_RE.exec(entry.name)
+          if (!match) continue
+          const full = join(dirPath, entry.name)
+          let st
+          try {
+            st = statSync(full)
+          } catch {
+            continue
+          }
+          if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) continue
+          const gen = match[1] ? Number(match[1]) : 0
+          if (!best || gen > best.gen || (gen === best.gen && st.mtimeMs > best.mtimeMs)) {
+            best = { path: full, gen, mtimeMs: st.mtimeMs, size: st.size }
+          }
+        }
+        if (best && !seenPaths.has(best.path)) {
+          seenPaths.add(best.path)
+          candidates.push(best)
+        }
+      }
+    }
+  }
+  candidates.sort((a, b) => b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path))
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  let mainCount = 0
+  for (const candidate of candidates) {
+    const data = readDshSessionData(candidate.path, candidate.mtimeMs)
+    if (!data) continue
+    if (Number(data.header.delegationDepth) > 0) continue
+    const transcript = parseDshSession(data)
+    if (!transcript) continue
+    if (mainCount >= limit) {
+      truncated = true
+      break
+    }
+    mainCount += 1
+    transcripts.push(transcript)
+  }
+  const seenIds = new Set<string>()
+  const unique = transcripts
+    .filter((transcript) => {
+      if (seenIds.has(transcript.id)) return false
+      seenIds.add(transcript.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
+}
+
+function loadRaftTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const roots =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride.map((item) => resolve(expandTildePath(item)))
+      : defaultRaftRootDirs(env)
+  const found = new Map<string, TranscriptFile>()
+  const addFile = (full: string): void => {
+    if (!full.toLowerCase().endsWith('.jsonl')) return
+    const path = resolve(full)
+    try {
+      const st = statSync(path)
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) return
+      const existing = found.get(path)
+      if (existing && existing.mtimeMs >= st.mtimeMs) return
+      found.set(path, { path, size: st.size, mtimeMs: st.mtimeMs })
+    } catch {
+      // 跳过读不到元数据的文件
+    }
+  }
+  for (const root of [...new Set(roots)]) {
+    const agentsRoot = join(root, 'agents')
+    let agents
+    try {
+      agents = readdirSync(agentsRoot, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const agentDir of agents) {
+      if (!agentDir.isDirectory()) continue
+      for (const sub of ['.pi-sessions', '.builtin-sessions']) {
+        const sessionDir = join(agentsRoot, agentDir.name, sub)
+        let entries
+        try {
+          entries = readdirSync(sessionDir, { withFileTypes: true })
+        } catch {
+          continue
+        }
+        for (const entry of entries) {
+          if (entry.isFile()) addFile(join(sessionDir, entry.name))
+        }
+      }
+    }
+  }
+  const all = [...found.values()].sort(
+    (a, b) => b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path),
+  )
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const file of all) {
+    try {
+      const transcript = parsePiTranscriptLike(
+        'raft',
+        readFileSync(file.path, 'utf8'),
+        file.path,
+        file.mtimeMs,
+      )
+      if (transcript.turns.length === 0) continue
+      if (transcripts.length >= limit) {
+        truncated = true
+        break
+      }
+      transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  return { transcripts, truncated }
+}
+
 function liveagentText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!Array.isArray(value)) return ''
@@ -4286,7 +4859,7 @@ export function parseCodexTranscript(
 }
 
 function parsePiTranscriptLike(
-  agent: 'pi' | 'oh-my-pi' | 'stepcode' | 'cindy',
+  agent: 'pi' | 'oh-my-pi' | 'raft' | 'stepcode' | 'cindy',
   content: string,
   filePath: string,
   mtimeMs: number,
@@ -5021,6 +5594,8 @@ export function parseTranscriptByAgent(
       return parsePiTranscriptLike('pi', content, filePath, mtimeMs)
     case 'oh-my-pi':
       return parsePiTranscriptLike('oh-my-pi', content, filePath, mtimeMs)
+    case 'raft':
+      return parsePiTranscriptLike('raft', content, filePath, mtimeMs)
     case 'gemini-cli':
       return parseGeminiTranscript(content, filePath, mtimeMs)
     case 'opencode':
@@ -5070,6 +5645,8 @@ export function parseTranscriptByAgent(
       )
     case 'dim':
       throw new Error('Dim alpha sessions live in dimcode.sqlite; use the Dim loader')
+    case 'dsh':
+      throw new Error('DeepSeek Harness sessions live in session*.jsonl(.zstd); use the DSH loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -6850,6 +7427,42 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'dsh') {
+      const loaded = loadDshTranscripts(env, options.roots?.dsh, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
+    if (currentAgent === 'raft') {
+      const loaded = loadRaftTranscripts(env, options.roots?.raft, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -7120,6 +7733,22 @@ export function findLocalTranscript(
     const loaded = loadDimTranscripts(
       env,
       options.roots?.dim,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'dsh') {
+    const loaded = loadDshTranscripts(
+      env,
+      options.roots?.dsh,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'raft') {
+    const loaded = loadRaftTranscripts(
+      env,
+      options.roots?.raft,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null

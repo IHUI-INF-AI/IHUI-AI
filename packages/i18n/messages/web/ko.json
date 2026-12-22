@@ -29960,7 +29960,10 @@
     "paymentChannelUnavailable": "아직 결제 채널이 개설되지 않았습니다(판매자 구성이 누락되었습니다). 관리자에게 문의하세요.",
     "countdownHoursMinutes": "{h}시간 {m}분",
     "countdownMinutesSeconds": "{m}분 {sec}초",
-    "countdownSeconds": "{sec}초"
+    "countdownSeconds": "{sec}초",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "subscribeFailed": "구독하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "memberLoadFailed": "회원 정보를 불러오지 못했습니다"
   },
   "channelStatus": {
     "title": "채널 상태",

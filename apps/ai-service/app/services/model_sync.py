@@ -2051,6 +2051,16 @@ class ModelSyncService:
                     for r in existing_rows
                     if self._is_model_sync_pinned(r["metadata"])
                 }
+                # 定价/倍率元数据(priceSource 利润系数、倍率锁定)由定价管线与管理员维护,
+                # 上游目录同步只应更新清单事实,不得整份 metadata 覆盖把它们抹掉,否则
+                # backfillCostPrices 会失去反推依据、已锁定倍率也会被上游 credits 改写。
+                existing_metadata: dict[str, Any] = {}
+                if columns.get("metadata", False):
+                    for r in existing_rows:
+                        try:
+                            existing_metadata[r["model_id"]] = r["metadata"]
+                        except (KeyError, IndexError, TypeError):
+                            continue
                 # 存量行成本价(分/千 token):护栏判定用。双列均 >0 视为已有成本定价,
                 # 同步腿不得用上游 USD 价覆盖其售价列(售价口径归定价管线/人工调价)。
                 existing_cost: dict[str, tuple[float | None, float | None]] = {}
@@ -2186,8 +2196,12 @@ class ModelSyncService:
                     else:
                         # 已存在:更新 context_length + pricing + F4.5 新字段
                         # (不改变 is_relay_public,尊重 admin 手动下架)
-                        if columns.get("metadata", False) and db_model_id in existing_pinned:
-                            metadata_json = {**metadata_json, "model_sync_pin": True}
+                        if columns.get("metadata", False):
+                            metadata_json = self._merge_preserved_metadata(
+                                metadata_json, existing_metadata.get(db_model_id)
+                            )
+                            if db_model_id in existing_pinned:
+                                metadata_json = {**metadata_json, "model_sync_pin": True}
                         if not dry_run:
                             await self._update_model(
                                 conn, config_id, db_model_id, ctx_len,
@@ -2528,6 +2542,24 @@ class ModelSyncService:
             f"WHERE config_id = $1 AND model_id = $2"
         )
         await conn.execute(sql, *params)
+
+    @staticmethod
+    def _merge_preserved_metadata(
+        metadata: dict[str, Any] | None, existing_metadata: Any
+    ) -> dict[str, Any]:
+        """上游目录更新 metadata 时保留管理员/定价管线写入的元数据键。"""
+        merged: dict[str, Any] = dict(metadata or {})
+        old = existing_metadata
+        if isinstance(old, str):
+            try:
+                old = json.loads(old)
+            except (TypeError, ValueError):
+                old = None
+        if isinstance(old, dict):
+            for key in ("priceSource", "pointsMultiplierLocked", "model_sync_pin"):
+                if key in old and key not in merged:
+                    merged[key] = old[key]
+        return merged
 
     @staticmethod
     def _is_model_sync_pinned(metadata: Any) -> bool:

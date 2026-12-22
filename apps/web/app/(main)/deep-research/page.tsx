@@ -11,14 +11,24 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { Button, Textarea, Input } from '@ihui/ui-react'
 import { Loader2, Play, FileText, RefreshCw, Search } from 'lucide-react'
 
 import { useTranslations } from 'next-intl'
 import { getResearchReport, startResearch, type ResearchReportDto } from '@ihui/api-client'
-import { MarkdownViewer } from '@/components/media/MarkdownViewer'
-import { SourcesPanel } from './sources-panel'
-import { RunStatusPanel } from './status-panel'
+
+/** Markdown 报告渲染栈只在已有报告结果时加载，运行状态与来源面板也随结果条件挂载。 */
+const MarkdownViewer = dynamic(
+  () => import('@/components/media/MarkdownViewer').then((m) => m.MarkdownViewer),
+  { loading: () => null },
+)
+const SourcesPanel = dynamic(() => import('./sources-panel').then((m) => m.SourcesPanel), {
+  loading: () => null,
+})
+const RunStatusPanel = dynamic(() => import('./status-panel').then((m) => m.RunStatusPanel), {
+  loading: () => null,
+})
 import {
   HistoryPanel,
   appendDeepResearchHistory,

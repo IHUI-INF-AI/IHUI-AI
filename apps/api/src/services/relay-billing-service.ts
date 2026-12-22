@@ -22,7 +22,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as sleepMs } from '@ihui/shared/utils/async'
-import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
+import { eq, and, sql, asc, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -798,8 +798,86 @@ function selectPricingRowForCallType<T extends { billingMode: string | null }>(
   return rows.find((row) => preferredModes.includes(row.billingMode ?? 'token')) ?? rows[0]
 }
 
+interface ModelConfigPricingRow {
+  id: number | string
+  inputPricePer1k?: number | string | null
+  outputPricePer1k?: number | string | null
+  costInputPricePer1k?: number | string | null
+  costOutputPricePer1k?: number | string | null
+  relayPriceMultiplier?: number | string | null
+  isRelayPublic?: boolean | null
+  enabled?: boolean | null
+}
+
+/**
+ * 同一模型可能在多个 provider 配置下各有一条启用行，旧实现 `.limit(1)` 无排序，
+ * 可能随机选到停用行、缺成本行或不同倍率/售价的重复行。
+ *
+ * 口径：
+ * - 优先启用行；启用行里有公开行时优先公开行（与实际售卖面一致）；
+ * - 售价/倍率取「显式成本行 → 成本较高行 → 倍率高行 → id 小行」的确定性选择；
+ * - 采购成本取所有启用行成本列的最大值（NULL 不参与，显式 0 保留），宁可保守
+ *   不漏记成本，也不让重复配置里缺成本的那一行把毛利算虚高。
+ */
+export function selectModelConfigRow(
+  rows: ModelConfigPricingRow[],
+): ModelConfigPricingRow | undefined {
+  if (rows.length === 0) return undefined
+  const eligible = rows.filter((row) => row.enabled !== false)
+  const pool = eligible.length > 0 ? eligible : rows
+  const publicRows = pool.filter((row) => row.isRelayPublic === true)
+  const candidates = publicRows.length > 0 ? publicRows : pool
+
+  const maxCost = (key: 'costInputPricePer1k' | 'costOutputPricePer1k'): number | null => {
+    let best: number | null = null
+    for (const row of pool) {
+      const n = nonNegativeNumber(row[key])
+      if (n !== null && (best === null || n > best)) best = n
+    }
+    return best
+  }
+  const costInput = maxCost('costInputPricePer1k')
+  const costOutput = maxCost('costOutputPricePer1k')
+
+  const score = (row: ModelConfigPricingRow): [number, number, number, number] => {
+    const hasExplicitCost =
+      row.costInputPricePer1k !== null &&
+      row.costInputPricePer1k !== undefined &&
+      row.costOutputPricePer1k !== null &&
+      row.costOutputPricePer1k !== undefined
+        ? 1
+        : 0
+    const costSum =
+      (nonNegativeNumber(row.costInputPricePer1k) ?? 0) +
+      (nonNegativeNumber(row.costOutputPricePer1k) ?? 0)
+    const multiplier = nonNegativeNumber(row.relayPriceMultiplier) ?? 0
+    const id = Number(row.id)
+    return [hasExplicitCost, costSum, multiplier, Number.isFinite(id) ? -id : 0]
+  }
+  const selected = [...candidates].sort((a, b) => {
+    const sa = score(a)
+    const sb = score(b)
+    if (sa[0] !== sb[0]) return sb[0] - sa[0]
+    if (sa[1] !== sb[1]) return sb[1] - sa[1]
+    if (sa[2] !== sb[2]) return sb[2] - sa[2]
+    return sb[3] - sa[3]
+  })[0]
+
+  if (!selected) return undefined
+  return {
+    id: selected.id,
+    inputPricePer1k: selected.inputPricePer1k ?? null,
+    outputPricePer1k: selected.outputPricePer1k ?? null,
+    costInputPricePer1k: costInput,
+    costOutputPricePer1k: costOutput,
+    relayPriceMultiplier: selected.relayPriceMultiplier ?? null,
+    isRelayPublic: selected.isRelayPublic ?? null,
+    enabled: selected.enabled ?? null,
+  }
+}
+
 async function queryPricingRows(dbModelId: string, callType: PricingCallType = 'chat') {
-  const [modelRow] = await dbRead
+  const modelRows = await dbRead
     .select({
       id: aiModelConfigModels.id,
       inputPricePer1k: aiModelConfigModels.inputPricePer1k,
@@ -809,10 +887,13 @@ async function queryPricingRows(dbModelId: string, callType: PricingCallType = '
       costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
       relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
+      enabled: aiModelConfigModels.enabled,
     })
     .from(aiModelConfigModels)
     .where(eq(aiModelConfigModels.modelId, dbModelId))
-    .limit(1)
+    .orderBy(asc(aiModelConfigModels.id))
+    .limit(50)
+  const modelRow = selectModelConfigRow(modelRows)
 
   // 同一模型可能同时存在 per_image/per_video/per_call/token 多个 active 行:
   // 旧实现只按 effective_at 取最新一条,图片/视频可能落到 token 行(0 token ⇒ 0 元)。
@@ -1051,8 +1132,8 @@ export async function calculateCost(
     source = 'ai_pricing'
     billingMode = (pricingRow.billingMode as CalculateCostResult['billingMode']) ?? 'token'
   } else if (modelRow) {
-    baseInputPricePer1k = modelRow.inputPricePer1k ?? 0
-    baseOutputPricePer1k = modelRow.outputPricePer1k ?? 0
+    baseInputPricePer1k = Number(modelRow.inputPricePer1k ?? 0)
+    baseOutputPricePer1k = Number(modelRow.outputPricePer1k ?? 0)
     source = 'model_config'
   }
 
@@ -1396,8 +1477,8 @@ export async function calculateByokCost(
     baseOutputPricePer1k = pricingRow.outputTokenPrice
     source = 'ai_pricing'
   } else if (modelRow) {
-    baseInputPricePer1k = modelRow.inputPricePer1k ?? 0
-    baseOutputPricePer1k = modelRow.outputPricePer1k ?? 0
+    baseInputPricePer1k = Number(modelRow.inputPricePer1k ?? 0)
+    baseOutputPricePer1k = Number(modelRow.outputPricePer1k ?? 0)
     source = 'model_config'
   }
 

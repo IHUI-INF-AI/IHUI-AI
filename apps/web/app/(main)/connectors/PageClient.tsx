@@ -22,14 +22,43 @@ import { Badge } from '@/components/data'
 import { Button } from '@ihui/ui-react'
 
 import { ConnectorCard } from '@/components/connectors/connector-card'
-import { ManagedQuickSection } from '@/components/connectors/managed-quick-section'
-import { WecomRobotSection } from '@/components/connectors/wecom-robot-section'
-import { WechatHubSection } from '@/components/connectors/wechat-hub-section'
-import { WechatMasterConnectSection } from '@/components/connectors/wechat-master-connect-section'
-import { PersonalWechatSecretaryCard } from '@/components/connectors/personal-wechat-secretary-card'
-import MasterReportingCard from '@/components/wechat-hub/master-reporting-card'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
-import { CoveragePanel } from '@/components/connectors/coverage/coverage-panel'
+
+/** 已登录才展示的各平台接入区块与覆盖面板按需分包，连接器首屏只下载连接器列表。 */
+const ManagedQuickSection = dynamic(
+  () => import('@/components/connectors/managed-quick-section').then((m) => m.ManagedQuickSection),
+  { loading: () => null },
+)
+const WecomRobotSection = dynamic(
+  () => import('@/components/connectors/wecom-robot-section').then((m) => m.WecomRobotSection),
+  { loading: () => null },
+)
+const WechatHubSection = dynamic(
+  () => import('@/components/connectors/wechat-hub-section').then((m) => m.WechatHubSection),
+  { loading: () => null },
+)
+const WechatMasterConnectSection = dynamic(
+  () =>
+    import('@/components/connectors/wechat-master-connect-section').then(
+      (m) => m.WechatMasterConnectSection,
+    ),
+  { loading: () => null },
+)
+const PersonalWechatSecretaryCard = dynamic(
+  () =>
+    import('@/components/connectors/personal-wechat-secretary-card').then(
+      (m) => m.PersonalWechatSecretaryCard,
+    ),
+  { loading: () => null },
+)
+const MasterReportingCard = dynamic(
+  () => import('@/components/wechat-hub/master-reporting-card').then((m) => m.default),
+  { loading: () => null },
+)
+const CoveragePanel = dynamic(
+  () => import('@/components/connectors/coverage/coverage-panel').then((m) => m.CoveragePanel),
+  { loading: () => null },
+)
 
 /** 连接器配置/调用弹窗仅在打开时渲染:按需拆包,连接器首屏不再下载两套重表单。 */
 const ConnectorConfigDialog = dynamic(

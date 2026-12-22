@@ -43,7 +43,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ihui/ui-react'
+import { AuthGatePrompt } from '@/components/common'
 import { fetchApi } from '@/lib/api'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 import { saveRechargeQr } from '@/lib/recharge-qr-session'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
@@ -57,8 +59,11 @@ interface PaymentCreateData {
 
 export function TopupTab() {
   const t = useTranslations('purchase')
+  const tGate = useTranslations('chatHistory')
   const router = useRouter()
   const toast = useToast()
+  // 登录态门：充值下单需要登录，未就绪/未登录时直接给登录引导，避免填完金额才报 401
+  const { ready, allow } = useAuthGate()
   const [amount, setAmount] = React.useState<number>(DEFAULT_YUAN)
   const [amountText, setAmountText] = React.useState<string>(String(DEFAULT_YUAN))
   const [method, setMethod] = React.useState<'wechat' | 'alipay'>('wechat')
@@ -77,6 +82,19 @@ export function TopupTab() {
   }
 
   const invalid = !isValidTopupAmount(amount)
+
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <span>{t('checkingAuth')}</span>
+      </div>
+    )
+  }
+
+  if (!allow) {
+    return <AuthGatePrompt message={tGate('loginRequired')} />
+  }
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()

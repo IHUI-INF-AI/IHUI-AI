@@ -30161,7 +30161,10 @@
     "memberRecentOrders": "最近订单",
     "memberNoOrders": "暂无订单",
     "memberViewBenefits": "查看等级权益",
-    "memberExpireAt": "到期时间"
+    "memberExpireAt": "到期时间",
+    "checkingAuth": "正在确认登录状态...",
+    "subscribeFailed": "订阅失败，请稍后重试",
+    "memberLoadFailed": "会员信息加载失败"
   },
   "channelStatus": {
     "title": "渠道状态",
