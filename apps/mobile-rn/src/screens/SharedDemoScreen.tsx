@@ -173,6 +173,7 @@ export function SharedDemoScreen() {
         <ScrollView style={styles.cardsScroll} contentContainerStyle={styles.cardsContent}>
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoVipCard')}</Text>
           <VipCard
+            t={tStatic}
             level={3}
             levelName="黄金会员"
             expireDate="2027-07-25T00:00:00.000Z"
@@ -186,6 +187,7 @@ export function SharedDemoScreen() {
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoUserInfoCard')}</Text>
           <UserInfoCard
+            t={tStatic}
             avatar="https://aizhs.top/remote-images/daixaodiming.png"
             nickname="李思涵"
             bio="AI 产品经理 · 智能体创作者"
@@ -201,6 +203,7 @@ export function SharedDemoScreen() {
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoBusinessCard')}</Text>
           <BusinessCard
+            t={tStatic}
             avatar="https://aizhs.top/remote-images/daixaodiming.png"
             name="张明"
             title="技术总监"
@@ -232,6 +235,7 @@ export function SharedDemoScreen() {
 
           <Text style={styles.sectionTitle}>{tStatic('uiText.demoCourseCard')}</Text>
           <CourseCard
+            t={tStatic}
             cover="https://aizhs.top/remote-images/daixaodiming.png"
             title="AI 智能体开发实战"
             lecturer="王老师"

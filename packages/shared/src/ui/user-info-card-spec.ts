@@ -74,7 +74,7 @@ export const USER_INFO_CARD_SMALL_FONT_PX = rnType.label.size
 
 
 /** 徽章上下内边距 2:两端现值已同(`py-0.5` / `paddingVertical: 2`)。 */
-export const USER_INFO_CARD_BADGE_PADDING_Y_PX = rnSpacing['2xs']
+
 
 /** 智汇值字号 12:两端现值已同(小程序 `text-xs` / RN 12)。 */
 export const USER_INFO_CARD_TOKEN_FONT_PX = rnType.label.size

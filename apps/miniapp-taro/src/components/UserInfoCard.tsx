@@ -2,30 +2,25 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { aizhsUrl } from '@/constants/icon-urls'
-import { useTt } from '@/i18n'
-import { View, Text, Image } from '@tarojs/components'
-import { cn, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import {
-  USER_INFO_CARD_ACTION_PADDING_X_PX,
-  USER_INFO_CARD_ACTION_PADDING_Y_PX,
-  USER_INFO_CARD_AVATAR_PX,
-  USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
-  USER_INFO_CARD_HEADER_GAP_PX,
-  USER_INFO_CARD_LOGIN_FONT_PX,
-  USER_INFO_CARD_LOGIN_PADDING_Y_PX,
-  USER_INFO_CARD_NAME_FONT_PX,
-  USER_INFO_CARD_PADDING_PX,
-  USER_INFO_CARD_ROW_MARGIN_TOP_PX,
-  USER_INFO_CARD_SMALL_FONT_PX,
-  USER_INFO_CARD_TOKEN_FONT_PX,
-  userInfoCardAvatarStyle,
-} from '@ihui/shared/ui/user-info-card-spec'
-import { toUnit } from '@/utils/rpx'
+import { aizhsUrl } from '@/constants/icon-urls';
+
+import { useTt } from '@/i18n';
+
+import { View, Text, Image } from '@tarojs/components';
+
+import { cn } from '@ihui/design-tokens';
+
+import { USER_INFO_CARD_ACTION_PADDING_X_PX, USER_INFO_CARD_ACTION_PADDING_Y_PX, USER_INFO_CARD_AVATAR_PX, USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX, USER_INFO_CARD_HEADER_GAP_PX, USER_INFO_CARD_LOGIN_FONT_PX, USER_INFO_CARD_LOGIN_PADDING_Y_PX, USER_INFO_CARD_NAME_FONT_PX, USER_INFO_CARD_PADDING_PX, USER_INFO_CARD_ROW_MARGIN_TOP_PX, USER_INFO_CARD_SMALL_FONT_PX, USER_INFO_CARD_TOKEN_FONT_PX, userInfoCardAvatarStyle } from '@ihui/shared/ui/user-info-card-spec';
+
+import { toUnit } from '@/utils/rpx';
+
 // 2026-12-21:智汇值统一 1 元 = 100 智汇值，直接两位小数展示(共享 formatZhihui),不再用万/亿缩写。
-import { formatZhihui } from '@ihui/shared/utils/format'
-import LineIcon from './LineIcon'
-import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types'
+import { formatZhihui } from '@ihui/shared/utils/format';
+
+import LineIcon from './LineIcon';
+
+import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types';
+
 
 /// 档位数字唯一源在 @ihui/shared/ui/user-info-card-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 /// 书写形态:**本族全部档位经 `toUnit(具名档)` 内联**,端内不落第二个数字。

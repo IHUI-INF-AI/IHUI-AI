@@ -53,11 +53,16 @@ import { RankingDetailScreen } from '../src/features/ranking-detail/RankingDetai
 
 const LABELS: Record<string, string> = {
   'rankingDetail.levelDesc': '等级',
-  'rankingDetail.points': '积分',
+  'rankingDetail.points': '智汇值',
   'rankingDetail.rank': '排名',
   'rankingDetail.studyHours': '学习时长',
+  'rankingDetail.rankLabel': '第{rank}名',
 }
-const t = (key: string) => LABELS[key] ?? key
+const t = (key: string, params?: Record<string, string | number>) => {
+  const raw = LABELS[key] ?? key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const base = {
   avatar: 'https://example.com/a.png',

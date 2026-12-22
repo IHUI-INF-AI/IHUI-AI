@@ -8179,9 +8179,50 @@
   "agentTeams": {
     "statusActive": "進行中",
     "statusDissolved": "已解散",
-    "memberBadge": "人"
+    "memberBadge": "人",
+    "createNotice": "已建好「{name}」。",
+    "confirmDissolve": "再點一次確認解散。",
+    "dissolved": "團隊已解散。",
+    "dispatchFailed": "派單沒有送達：{reason}",
+    "unknownReason": "未知原因",
+    "dispatchSkipped": "這次沒有派給智慧體：{reason}",
+    "reasonUnspecified": "原因未說明",
+    "dispatchNotice": "已交給這個智慧體，它的回覆會出現在團隊通訊裡。",
+    "discussFailed": "全隊研討沒有啟動：{reason}",
+    "discussSkippedFallback": "這次沒有啟動全隊研討。",
+    "discussNoticeAll": "已交給全隊智慧體，回覆會自動出現在團隊通訊裡。",
+    "discussNoticeRounds": "已交給全隊智慧體，自動 {rounds} 輪研討，回覆會自動出現在團隊通訊裡。",
+    "discussNoticeAgents": "已交給全隊 {count} 個智慧體，回覆會自動出現在團隊通訊裡。",
+    "discussNoticeAgentsRounds": "已交給全隊 {count} 個智慧體，自動 {rounds} 輪研討，回覆會自動出現在團隊通訊裡。",
+    "markedRead": "已把 {count} 則標成已讀。",
+    "nothingUnread": "沒有需要標的未讀。",
+    "me": "我",
+    "discussionSummary": "全隊研討彙總"
   },
   "subPackageIndex": {
     "title": "更多功能"
+  },
+  "card": {
+    "free": "免費",
+    "courseLevelBeginner": "入門",
+    "courseLevelIntermediate": "進階",
+    "courseLevelAdvanced": "高級",
+    "lecturerName": "講師 · {name}",
+    "enrollCount": "{count} 人報名",
+    "vipPurchase": "購買",
+    "vipPurchaseWithPrice": "{price} 購買",
+    "vipDefaultTitle": "會員尊享",
+    "vipDaysRemaining": "剩 {days} 天",
+    "vipExpireAt": "到期 {date}",
+    "businessQrLabel": "{name} 名片二維碼",
+    "phone": "電話",
+    "phoneMobile": "手機",
+    "email": "信箱",
+    "wechat": "微信",
+    "contact": "聯絡",
+    "following": "追蹤中",
+    "fans": "粉絲",
+    "followed": "已追蹤",
+    "followAdd": "+ 追蹤"
   }
 }

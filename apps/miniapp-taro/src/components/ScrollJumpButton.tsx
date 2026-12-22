@@ -2,19 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { CSSProperties } from 'react'
-import { View, type ITouchEvent } from '@tarojs/components'
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import {
-  scrollJumpBoxStyle,
-  scrollJumpGlyphPx,
-  scrollJumpIconName,
-  SCROLL_JUMP_PRESSED_OPACITY,
-  type ScrollJumpDirection,
-} from '@ihui/shared/ui'
-import LineIcon from '@/components/LineIcon'
-import { useTt } from '@/i18n'
-import { rpx, toUnit } from '@/utils/rpx'
+import type { CSSProperties } from 'react';
+
+import { View, type ITouchEvent } from '@tarojs/components';
+
+import { TARO_RPX_PER_PX } from '@ihui/design-tokens';
+
+import { scrollJumpBoxStyle, scrollJumpGlyphPx, scrollJumpIconName, SCROLL_JUMP_PRESSED_OPACITY, type ScrollJumpDirection } from '@ihui/shared/ui';
+
+import LineIcon from '@/components/LineIcon';
+
+import { useTt } from '@/i18n';
+
+import { toUnit } from '@/utils/rpx';
+
 import './ScrollJumpButton.css'
 
 /**

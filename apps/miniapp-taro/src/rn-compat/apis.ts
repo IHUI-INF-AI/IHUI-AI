@@ -998,13 +998,7 @@ export const BackHandler = {
 
 
 
-export const NativeEventEmitter = class {
-  addListener() {
-    return { remove() {} }
-  }
-  removeAllListeners() {}
-  emit() {}
-}
+
 
 export const InteractionManager = {
   runAfterInteractions: (task: () => unknown) => {

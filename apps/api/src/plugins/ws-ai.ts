@@ -2,29 +2,41 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
-import type { WebSocket } from '@fastify/websocket'
-import fp from 'fastify-plugin'
-import { randomUUID } from 'node:crypto'
-import { wsAuth, WS_CLOSE, WsUserConnectionLimiter, WsRateLimiter } from './ws-helpers.js'
-import { cloneTimbre } from '../routes/ai-vendors.js'
-import { getWsAutoRecoveryManager } from './ws-auto-recovery.js'
-import { aiServiceFetch, aiServiceFetchStream } from '../utils/ai-service-fetch.js'
-import { toUserFriendlyMessage } from '@ihui/shared'
-import { logger } from '../utils/logger.js'
-import {
-  DEFAULT_MAX_COMPLETION_TOKENS,
-  readMaxCompletionTokens,
-  reserveLlmPoints,
-  settleLlmPointsUsage,
-} from '../services/ai-points-billing.js'
-import { releasePointsHold } from '../services/points-service.js'
-import { estimateTokens } from '../services/context-manager-service.js'
-import { resolveDefaultChatModel } from '../utils/retired-providers.js'
-import { findAgentByAgentId } from '../db/agents-queries.js'
-import { db } from '../db/index.js'
-import { agentChatHistory } from '@ihui/database'
-import { sendWsJson as send, touchActivity } from './ws-helpers.js'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+
+
+import fp from 'fastify-plugin';
+
+import { randomUUID } from 'node:crypto';
+
+import { wsAuth, WS_CLOSE, WsUserConnectionLimiter, WsRateLimiter } from './ws-helpers.js';
+
+import { cloneTimbre } from '../routes/ai-vendors.js';
+
+import { getWsAutoRecoveryManager } from './ws-auto-recovery.js';
+
+import { aiServiceFetch, aiServiceFetchStream } from '../utils/ai-service-fetch.js';
+
+import { toUserFriendlyMessage } from '@ihui/shared';
+
+import { logger } from '../utils/logger.js';
+
+import { DEFAULT_MAX_COMPLETION_TOKENS, readMaxCompletionTokens, reserveLlmPoints, settleLlmPointsUsage } from '../services/ai-points-billing.js';
+
+import { releasePointsHold } from '../services/points-service.js';
+
+import { estimateTokens } from '../services/context-manager-service.js';
+
+import { resolveDefaultChatModel } from '../utils/retired-providers.js';
+
+import { findAgentByAgentId } from '../db/agents-queries.js';
+
+import { db } from '../db/index.js';
+
+import { agentChatHistory } from '@ihui/database';
+
+import { sendWsJson as send, touchActivity } from './ws-helpers.js';
+
 
 /**
  * 积分预检异常统一降级:只打日志、返回 null,由调用方继续走 fail-closed 的 503 分支。
