@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: unknown
-// inputsSha256: 351f7b795976fd1daa7d1ac6335e06e8aeadb4d2f14a470f10e7c257941fb407
+// sourceCommit: ed8c864468d3a03357e5c2f47022e4277719c5d1
+// inputsSha256: 122eb0a66e1bf12fae88d830f36fd1ed05ea3b80111a579cb3b72bc221194e5f
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 23efa9eac06d79a3aa4fed3161999f806b90d7c2b970f8267d075107d764a9e6
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -19,7 +19,6 @@
 // input: apps/miniapp-taro/src/app.config.ts 38ae3a9b7ee6c91328f372b56554ef045766d0a6133bd24fa0477c2b0eb1d66a
 // input: apps/miniapp-taro/src/app.tsx a39dc7ba7e8aef5d9b035f1b7eba21aa15d34768845ea8fdad88cd6068b8a3f6
 // input: apps/miniapp-taro/src/components/AgentListPanel.tsx 63726d184950ffd3fc8196ffbde3ec3d3226795e1190e783e0dad30c51071da5
-// input: apps/miniapp-taro/src/components/AgentRuntimePanel.tsx 1f28028ffdd995cfff54211bf9f2f6bf2e6d0d45820be2a0d4d0c0254cd48da0
 // input: apps/miniapp-taro/src/components/AigcVideoInline.tsx 4c1fb3502e9e1b2cc62fd301c39278312bcd01f8e364c8efba408e97a9920d53
 // input: apps/miniapp-taro/src/components/AppUpdateBanner.tsx b73da7d1ae4d7e9592f815f60489521ce509f11d72db01514ded71d0d423d89c
 // input: apps/miniapp-taro/src/components/AuthButton.tsx 0fd6da4d8944706f110a2da63b89ddc9587032aad96e46d2a176a677212b3356
@@ -110,7 +109,6 @@
 // input: apps/miniapp-taro/src/components/adapters/SectionHeader.taro.tsx b4f9b952c6f1abcfb55fef844e913a3d1f7b3be84e22638ec21150c12a5718a3
 // input: apps/miniapp-taro/src/components/adapters/Selecter.taro.tsx 02fa3cf3ce9fe0c3bda057ed286d5c684f27337806bcd4758039d8429cff641a
 // input: apps/miniapp-taro/src/components/adapters/index.ts b0ca0ec78de34f1cea0998217f96caa53c3d76220c031047bec4b54c8d4baec9
-// input: apps/miniapp-taro/src/components/focus-field-style.ts d5ac5c0a6bc00868efa92f6f41ec3901c9865e45dce0170497094db9fd916b9d
 // input: apps/miniapp-taro/src/components/index.ts 91ccd24f84210d2e89177fcb11278acf7a82fd94da14ecb82585c43649dbf047
 // input: apps/miniapp-taro/src/components/legacy-redirect-page.tsx b677aaddc178beb6a105c5fa48ddf77eb10e9efd0db62a58ca9e48c4ea1c1849
 // input: apps/miniapp-taro/src/components/legacy-redirect.ts e7e542f762dd6403d97dc9fecf9940404a2e6d063fb00e6a7cd3579f7299ae7b
@@ -358,7 +356,6 @@
 // input: apps/miniapp-taro/src/pkg-ai/ai/video.tsx 3cca2be749ee68f969c95a051875141720badaa56699937ebc4ac958379bfc10
 // input: apps/miniapp-taro/src/pkg-ai/ai/voice.config.ts 4bb2a410535d8ac77a36b6e653d6dbd1793b467d3f79863bc707d5f2ae7823aa
 // input: apps/miniapp-taro/src/pkg-ai/ai/voice.tsx aa3567066a4102539ae5142cddf78a4e5952353eddff6660422e0460713a300b
-// input: apps/miniapp-taro/src/pkg-ai/ai/waiting-text.ts 25d56a93667c88066becc6cddc77acbafc4bc5cb21db92b6c6fd7fd478d18654
 // input: apps/miniapp-taro/src/pkg-ai/aigc/list.tsx 83a06eaa97e360d1c6d2a5240fd9d25c1a0322ad6c3edf91d378710cad13731a
 // input: apps/miniapp-taro/src/pkg-ai/aigc/publish.tsx 6be2ae39fa79e1253eadb1a5d2ef6cd5d3c48dac538601586d0f45b23f73124d
 // input: apps/miniapp-taro/src/pkg-ai/business-card-edit/index.config.ts 20525159cf673e44142f2898244a4d6c4e1d62f02fafa399df0c147160718a85
@@ -790,9 +787,9 @@
 // input: apps/miniapp-taro/src/utils/webview-nav.ts c7d9560bffc59497f06b9b2ede0280a1444b50b800112b359186ae34069d320e
 // input: apps/miniapp-taro/src/utils/webview-trust.ts 6cfd058e107011b5e3c1037c3fc0b92d4600e178d96d4882e8d4dca690ab1fdc
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
-// scanned: 650 source files(navigateTo url 参数探测,requiresParams 的依据)
+// scanned: 647 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=204(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-22T06:14:43.980Z
+// generatedAt: 2026-12-22T06:21:25.417Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
