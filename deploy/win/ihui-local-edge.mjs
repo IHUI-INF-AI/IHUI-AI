@@ -15,7 +15,6 @@ import http2 from 'node:http2'
 import https from 'node:https'
 import os from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
-import net from 'node:net'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
 import { readFileSync, statSync, promises as fsp } from 'node:fs'
@@ -108,7 +107,6 @@ const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QU
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
 const flightI18nCoreByLocale = new Map()
-let flightExposeCount = 0
 // R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
 // 缓存键只保留这几个匿名偏好，不再把无关 cookie 与登录 cookie 算进去，30→60 秒内命中直接跳过回源。
@@ -2151,7 +2149,7 @@ function appendBundleLinkHeader(headers, routePath, html) {
     hrefs.push([`${CSS_BUNDLE_PREFIX}${cssBundleManifest.routes[route].bundle}`, 'style'])
   }
   if (!hrefs.length) return
-  let link = String(headers.link || '')
+  const link = String(headers.link || '')
   const additions = []
   for (const [href, as] of hrefs) {
     if (link.includes(`<${href}>`) || additions.some((a) => a.startsWith(`<${href}>`))) continue
@@ -2549,7 +2547,6 @@ function reloadEdgeManifestsForBuild() {
 // 2026-12-21（李总“优化到极致”）：合并包重建后不再重启边缘服务（原流程重启两个服务约 9 秒中断）。
 // 边缘进程内热切换：检测到 JS/CSS 合并包 manifest 落盘更新后，立即重载新包并清空所有引用旧包哈希的 HTML/飞行脚本缓存，
 // 再立刻重新预热首页/登录页；watcher 侧检测到 EDGE_HOT_BUNDLE_RELOAD_V1 标记后只重建不重启，首访全程不断流。
-const EDGE_HOT_BUNDLE_RELOAD_V1 = true
 let edgeManifestFileStamp = ''
 let edgeManifestReloadPendingSince = 0
 let edgeManifestContentKey = ''
@@ -3105,7 +3102,6 @@ const LOGIN_CACHE_PREFIX = '/__ihui_login__'
 const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
 // 预热只针对本机监听的主机名；缓存键第四段必须与入站请求 requestHost(req) 一致。
 const PREWARM_HOST_TAG = String(HOST || 'fast.aizhs.top').split(':')[0].toLowerCase()
-const I18N_CACHE_PREFIX = '/__ihui_i18n__'
 const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
 const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
 const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
@@ -3696,7 +3692,7 @@ async function storeLoginEntry(key, entry, entryEpoch = loginCacheEpoch, opts = 
   entry.etag = `W/"${entry.raw.length.toString(16)}-${crypto.createHash('sha1').update(entry.raw).digest('hex').slice(0, 16)}"`
   entry.earlyHints = buildLoginEarlyHints(entry.raw.toString('utf8'))
   const makeVariant = (enc, body) => {
-    let headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
+    const headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
     for (const hop of HOP_BY_HOP) delete headers[hop]
     delete headers['content-length']
     delete headers['etag']
@@ -3775,7 +3771,7 @@ function loginFetchHeaders(req) {
   return headers
 }
 
-function prewarmHeaders(key) {
+function prewarmHeaders(_key) {
   const headers = {
     host: HOST,
     accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -4834,7 +4830,7 @@ async function storeI18nEntry(key, entry) {
   entry.staleUntil = entry.expiresAt + I18N_CACHE_STALE_MS
   entry.variants = new Map()
   const makeVariant = (enc, body) => {
-    let headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
+    const headers = enc ? compressionHeaders(entry.headers, enc) : { ...entry.headers }
     for (const hop of HOP_BY_HOP) delete headers[hop]
     delete headers['content-length']
     delete headers['etag']
@@ -5044,7 +5040,7 @@ function pickImgOpt(req, url) {
     ? { ...baseItem, ...baseItem.sizes[wantedWidth] }
     : baseItem
   const accept = String(req.headers.accept || '').toLowerCase()
-  let candidates = []
+  const candidates = []
   if (item.avif && accept.includes('image/avif')) candidates.push('avif')
   if (item.webp && accept.includes('image/webp')) candidates.push('webp')
   if (!candidates.length) return null
@@ -6126,7 +6122,31 @@ function attachUpgradeHandler(server) {
   })
 }
 
+// 2026-12-23 根治:边缘重启(edge-bundle-watch 自动部署/看门狗)不能把用户正在下载的 APK 掐断。
+// 以前收到停止信号直接退出,在飞连接立刻 RST,客户端只能重试或掉进 Gitee 慢腿;这里改成
+// 停止接收新连接 → 等在飞响应写完(最长 IHUI_LOCAL_EDGE_DRAIN_MS,默认 30s)→ 再退出。
+const liveServers = []
+const liveSockets = new Set()
+let activeRequests = 0
+let draining = false
+
 function attachServerGuards(server) {
+  liveServers.push(server)
+  server.on('connection', (socket) => {
+    liveSockets.add(socket)
+    socket.on('close', () => liveSockets.delete(socket))
+  })
+  server.on('request', (_req, res) => {
+    activeRequests += 1
+    let settled = false
+    const settle = () => {
+      if (settled) return
+      settled = true
+      activeRequests = Math.max(0, activeRequests - 1)
+    }
+    res.once('finish', settle)
+    res.once('close', settle)
+  })
   server.keepAliveTimeout = 65000
   server.headersTimeout = 70000
   attachUpgradeHandler(server)
@@ -6244,6 +6264,36 @@ if (activeWebBuildSignature) console.log(`IHUI edge active web build: ${activeWe
 createServer(LISTEN_HOST_V4)
 if (LISTEN_HOST_V6 && LISTEN_HOST_V6 !== 'off') createServer(LISTEN_HOST_V6)
 createInternalServer()
+
+function shutdownEdge(signal) {
+  if (draining) return
+  draining = true
+  const drainMs = Math.max(1000, Number(process.env.IHUI_LOCAL_EDGE_DRAIN_MS || 30000))
+  try {
+    console.log(`IHUI edge draining on ${signal} active=${activeRequests} sockets=${liveSockets.size} drainMs=${drainMs}`)
+  } catch {}
+  for (const server of liveServers) {
+    try { server.close() } catch {}
+    try { server.closeIdleConnections?.() } catch {}
+  }
+  const finish = () => {
+    for (const socket of liveSockets) { try { socket.destroy() } catch {} }
+    process.exit(0)
+  }
+  if (activeRequests <= 0) { finish(); return }
+  const startedAt = Date.now()
+  const timer = setInterval(() => {
+    if (activeRequests <= 0 || Date.now() - startedAt >= drainMs) {
+      clearInterval(timer)
+      finish()
+    }
+  }, 100)
+  timer.unref?.()
+}
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK']) {
+  try { process.once(sig, () => shutdownEdge(sig)) } catch {}
+}
+
 if (LOGIN_CACHE_TTL_MS > 0) {
   const refreshEvery = Math.max(5000, Math.min(LOGIN_CACHE_REFRESH_MS, Math.floor(LOGIN_CACHE_TTL_MS * 0.9)))
   // R39：监听就绪立即开始预热，不再白等 300ms。

@@ -262,6 +262,65 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
   `confirm_approved` 一步已加"刷新后确认条必须恢复"的断言。
 - 仅 Windows(WebView2)。
 
+### 多身份容器环境指纹与自有代理节点
+
+- 多身份容器环境指纹与自有代理节点:每个身份容器可在「容器菜单 → 环境指纹」里设置独立的浏览器标识(UA)、
+  时区(IANA,如 `Asia/Shanghai`)、页面语言(BCP 47,如 `zh-CN`)、硬件指纹(CPU 核心数 1-128、
+  设备内存 1-64 GB、WebGL 厂商与渲染器字符串)、屏幕与媒体指纹(屏幕宽 800-7680、高 600-4320、
+  缩放 0.5-4、屏幕色深可选 16/24/30/32、Canvas / Audio / WebGL / 元素测量噪声保护开关)、系统与网络指纹(系统平台
+  `navigator.platform` 可选 Windows / macOS / Linux 或自定义字符串 1-64 字、禁用 WebRTC 开关、
+  禁用硬件加速开关(容器独立 WebView2 启动参数关闭 GPU/2D 加速与合成,修改前需关闭该容器标签)、
+  设备与外设指纹(触摸点数 `navigator.maxTouchPoints` 0-10、Do Not Track `1/0/默认`、插件列表
+  跟随默认/仅 PDF 查看器/隐藏插件、摄像头/麦克风/扬声器数量各 0-8，留空沿用真实设备;配置摄像头/麦克风数量后,`getUserMedia` 会按数量返回合成的摄像头画面流(Canvas captureStream 640×480)与麦克风音轨(WebAudio 静音),数量为 0 时请求对应设备返回 `NotFoundError`,不触发宿主真实摄像头/麦克风授权弹窗),
+  位置与状态指纹(地理定位纬度 -90~90 与经度 -180~180 成对配置,精度 1-100000 米默认 50;
+  电池电量 0-100 与充电状态成对配置;屏蔽运动/环境传感器开关;网络类型可选 4G / 3G / 2G / Slow 2G 预设;
+  局域网 IP 伪装可选填私有 IPv4(192.168.x.x / 10.x.x.x / 172.16-31.x.x,写入 WebRTC ICE host 候选与 getStats 本地候选,
+  禁用 WebRTC 开启时不生效);WebRTC 公网 IP 伪装可选填公网 IPv4(写入 srflx/prflx 候选、SDP 与 getStats 本地候选,
+  禁用 WebRTC 开启时不生效);系统字体列表可选 Windows 常用 / macOS 常用 / 最小字体集,控制 queryLocalFonts 与 document.fonts.check 枚举结果;语音合成列表可选 Windows 常用 / macOS 常用 / 静默(空列表),控制 speechSynthesis.getVoices 返回的语音清单;键盘布局可选英语(美国 US)/英语(英国 UK)/德语(德国 DE)/法语(法国 FR),控制 navigator.keyboard.getLayoutMap() 返回的按键映射;通知权限可选允许/拒绝/每次询问,同步覆盖 Notification.permission、Notification.requestPermission() 与 navigator.permissions.query({name:'notifications'}).state;摄像头权限、麦克风权限可选允许/拒绝/每次询问,覆盖对应权限查询;权限设为拒绝时 `getUserMedia` 请求对应媒体类型返回 `NotAllowedError`,权限为允许且数量大于 0 时返回与设备 ID 一致的合成媒体流;剪贴板权限可选允许/拒绝/每次询问,同时覆盖 clipboard-read 与 clipboard-write;屏幕宽高同时设置时同步推导 screen.orientation(横屏/竖屏)并把 availLeft/availTop 归零;配置屏幕尺寸或缩放时同步覆盖 `window.outerWidth/outerHeight`(视口外框增加真实浏览器边框与标签地址栏高度,并限制不超过已配置屏幕宽高)、`window.screenX/screenY/screenLeft/screenTop` 归零,消除停靠子窗原先 `innerWidth === outerWidth` 的自动化特征;配置触摸点数时大于 0 会同步补齐 `ontouchstart/ontouchmove/ontouchend/ontouchcancel` 事件处理器与 `TouchEvent` 兜底,同时接管 `window.matchMedia` 涉及的设备特性查询(`device-width/height`、`min/max-device-*`、`resolution/min/max-resolution`、`-webkit-device-pixel-ratio`、`device-aspect-ratio`、`orientation`、`pointer/any-pointer/hover/any-hover`(触摸点数为 0 时仅精细指针;大于 0 时桌面 UA 主指针仍 fine 且 any-pointer 同时含 coarse、悬停可用,移动 UA 为 coarse 且悬停为 none)及 `screen and (...)` 组合)按容器屏幕宽高、缩放、触摸点数与移动/桌面标识求值并返回完整 MediaQueryList 接口,未知查询原样回退宿主,清空配置后恢复宿主媒体查询);硬件指纹新增 WebGPU 适配器档位(NVIDIA RTX 3060 / AMD RX 6700 XT / Intel Iris Xe / Apple M2 / 禁用 WebGPU,宿主 `requestAdapter` 返回 null 或失败时回退合成适配器并提供 `info/features/limits/requestDevice`,无 `navigator.gpu` 时补齐合成 GPU 入口);Canvas 指纹保护下方新增 `文字测宽保护` 开关(`measureText` 亚像素稳定扰动,保护字体测宽指纹);
+  也可配置独立的自有代理节点 IP
+  (HTTP / HTTPS / SOCKS5 + 主机 + 端口 + 可选账号密码),也支持由 AI 用
+  `containers operation=update`(`cpuCores / deviceMemory / webglVendor / webglRenderer / webgpuProfile /
+  screenWidth / screenHeight / devicePixelRatio / screenColorDepth / canvasNoise / audioNoise / webglNoise / clientRectsNoise / platform / disableWebRtc / disableGpu / lanIp / webrtcPublicIp / fontProfile / speechVoices / keyboardLayout / notificationPermission / cameraPermission / microphonePermission / clipboardPermission /
+  maxTouchPoints / doNotTrack / pluginsMode / cameraCount / microphoneCount / speakerCount /
+  geoLatitude / geoLongitude / geoAccuracy / batteryLevel / batteryCharging / disableSensors / connectionType`)
+  或 Tauri 命令
+  `embedded_browser_dock_container_update` 维护;
+  UA 在首次导航前经 WebView2 设置与 CDP `Emulation.setUserAgentOverride`(含 `userAgentMetadata`,同步
+  `Sec-CH-UA` / `Sec-CH-UA-Platform` / `Sec-CH-UA-Mobile` 请求头与页面内 `navigator.userAgentData`,清空时下发空
+  `userAgent` 恢复默认;站点移动/桌面模式切换时同步校正;只配系统平台未填自定义 UA 时自动读取 WebView2
+  宿主默认 UA 作为覆盖载体,让请求头 `Sec-CH-UA-Platform` 与 `navigator.platform`/`userAgentData.platform` 对齐),
+  时区/语言在导航前经 CDP `Emulation.setTimezoneOverride`
+  / `Emulation.setLocaleOverride` 写入;语言同时通过 `Emulation.setUserAgentOverride` 的 `acceptLanguage`
+  对齐 HTTP `Accept-Language` 请求头,并由同一注入脚本覆盖 `navigator.language` 与 `navigator.languages`;硬件/屏幕/媒体指纹通过 `Page.addScriptToEvaluateOnNewDocument` 在文档创建前
+  覆盖 `navigator.hardwareConcurrency`、`navigator.deviceMemory`、WebGL `getParameter` 的厂商/渲染器返回值、
+  `screen.width/height/availWidth/availHeight`、`screen.colorDepth/pixelDepth`、`window.devicePixelRatio`,`window.outerWidth/outerHeight/screenX/screenY/screenLeft/screenTop`;开启 Canvas 指纹保护后对
+  `CanvasRenderingContext2D.getImageData` / `OffscreenCanvasRenderingContext2D.getImageData` / `toDataURL` / `toBlob` 注入按容器 id 稳定种子生成的确定性微扰(同容器跨刷新稳定、
+  不同容器互不相同),开启 Audio 指纹保护后对 `OfflineAudioContext.startRendering` 输出采样与
+  `AnalyserNode.getFloatFrequencyData` 注入同类确定性微扰;开启 WebGL 指纹保护后对 WebGL/WebGL2
+  `readPixels` 输出字节注入同类确定性微扰,开启元素测量噪声保护后对 `Element` / `Range` 的
+  `getBoundingClientRect` 与 `getClientRects` 注入约 ±0.0001px 的确定性微扰(不影响点击与布局计算);配置了自定义 UA 或系统平台时同步覆盖
+  `navigator.platform` 与 `navigator.userAgentData`(含 `brands` / `mobile` / `platform` 及
+  `getHighEntropyValues` 返回的 platformVersion / architecture / bitness / fullVersionList / formFactors(移动端 UA 返回 ['Mobile'],桌面 UA 返回 ['Desktop']),
+  并按 UA 自动推导系统与浏览器品牌,非 Chromium UA 则隐藏 `userAgentData`);开启「禁用 WebRTC」后
+  移除 `RTCPeerConnection` / `webkitRTCPeerConnection` 防止真实 IP 经 WebRTC 泄漏;设备与外设指纹通过同一
+  文档创建前脚本覆盖 `navigator.maxTouchPoints`(大于 0 时同时补齐 `ontouchstart/ontouchmove/ontouchend/ontouchcancel` 事件处理器与 `TouchEvent` 兜底,并让 `matchMedia` 的 `pointer/any-pointer/hover/any-hover` 与触摸点和桌面/移动 UA 保持一致)、`navigator.doNotTrack`、`navigator.plugins`/`mimeTypes`
+  (仅 PDF 查看器时生成 5 个 PDF 插件与 2 个 MIME 类型,隐藏插件时为空列表)以及
+  `navigator.mediaDevices.enumerateDevices()`(按容器种子生成稳定的合成设备 id/groupId,只替换已配置的
+  videoinput / audioinput / audiooutput 种类,未配置的种类保留真实设备);位置与状态指纹通过同一
+  文档创建前脚本覆盖 `navigator.geolocation`(getCurrentPosition / watchPosition 返回配置经纬度与精度,
+  支持 clearWatch)及 `navigator.permissions.query`(geolocation 返回 granted),覆盖 `navigator.getBattery()`
+  返回固定电量与充电状态;开启屏蔽运动传感器时隐藏 Accelerometer / Gyroscope / Magnetometer /
+  DeviceMotionEvent / DeviceOrientationEvent 等构造器,拦截 devicemotion / deviceorientation 事件与对应权限查询;配置网络类型后通过同一脚本覆盖 `navigator.connection`(effectiveType / rtt / downlink / saveData,按 4G / 3G / 2G / Slow 2G 预设并同步修改原型链,不实际限速网络,限速仍走页面环境模拟的 network 动作);配置系统字体列表后通过同一脚本覆盖 `window.queryLocalFonts` 返回对应档位的字体清单并同步 `FontFaceSet.prototype.check`;配置语音合成列表后在同一脚本覆盖 `speechSynthesis.getVoices`/`SpeechSynthesis.prototype.getVoices` 返回对应档位的合成语音清单(静默档返回空列表);配置 WebGPU 适配器档位后通过同一脚本重写 `GPUAdapter.prototype.info`(返回对应 vendor/architecture/device/description 的 GPUAdapterInfo,并兼容旧版 requestAdapterInfo),并在宿主 `requestAdapter` 返回 null/失败或缺少 `navigator.gpu` 时回退合成 GPUAdapter/GPU 对象(含 features/limits/requestDevice);开启文字测宽保护后在同一脚本包装 `CanvasRenderingContext2D.prototype.measureText` 与 `OffscreenCanvasRenderingContext2D.prototype.measureText`,按容器种子、字体与文本对 `width` 与各 bounding box 指标做 ±0.06px 内稳定亚像素扰动;配置键盘布局后在同一脚本覆盖 `Keyboard.prototype.getLayoutMap`/`navigator.keyboard.getLayoutMap` 返回对应布局的按键映射;配置通知权限后在同一脚本覆盖 `Notification.permission`、`Notification.requestPermission()` 与 `Permissions.prototype.query('notifications')` 返回的状态;配置摄像头、麦克风或剪贴板权限后在同一脚本按权限名覆盖 `Permissions.prototype.query` 返回的状态(剪贴板同时作用于 `clipboard-read` 与 `clipboard-write`);配置摄像头/麦克风数量或对应权限后在同一脚本包装 `MediaDevices.prototype.getUserMedia`:拒绝权限时返回 `NotAllowedError`,数量为 0 时返回 `NotFoundError`,允许且数量大于 0 时返回 Canvas 合成的 640×480 视频轨与 WebAudio 合成的静音音轨(轨道 `getSettings().deviceId` 与 `enumerateDevices` 的合成设备 ID 一致),不触碰宿主真实硬件;配置局域网 IP 后包装 `RTCPeerConnection` 构造器,改写 ICE host 候选与 SDP/本地描述/getStats 本地候选中的 IP;配置 WebRTC 公网 IP 后在同一脚本改写 srflx/prflx 候选、SDP/本地描述/getStats 本地候选,并把候选行的 raddr 关联地址改写为局域网 IP;开启硬件加速禁用时在 WebView2 启动参数追加 `--disable-gpu` 等开关让该容器走软件渲染;
+  跨导航持续生效,
+  清空字段或 `clear=true` 时移除旧脚本;
+  保存后容器内已打开标签自动刷新一次。
+  环境面板与 AI `containers operation=check_proxy` 可检测当前表单/已保存代理节点的连通性,
+  返回出口 IP、归属地与延迟;前端走 Tauri 命令 `embedded_browser_dock_proxy_check`,
+  检测请求本身强制走该代理并支持 HTTP/HTTPS/SOCKS5 与账号密码,不会修改已保存配置。
+- 容器代理防泄漏:配了代理的容器自动追加 Chromium 启动参数
+  `--force-webrtc-ip-handling-policy=disable_non_proxied_udp`,禁止 WebRTC 走非代理 UDP,
+  避免真实 IP 经 STUN 绕过代理泄漏。
+
 ## 自检与验收
 
 单测:

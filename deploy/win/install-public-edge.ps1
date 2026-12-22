@@ -105,6 +105,7 @@ $envs = @(
 & $nssm set $ServiceName AppStderr (Join-Path $here 'public-edge\public-edge.err')
 & $nssm set $ServiceName AppExit Default Restart
 & $nssm set $ServiceName AppRestartDelay 2000
+& $nssm set $ServiceName AppStopMethodConsole 45000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
 & $nssm set $ServiceName AppEnvironmentExtra @envs
 if ($UpstreamService) { sc.exe config $ServiceName depend= $UpstreamService | Out-Null }
