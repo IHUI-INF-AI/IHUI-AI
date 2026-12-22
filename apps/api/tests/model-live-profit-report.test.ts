@@ -1,0 +1,140 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const executeMock = vi.fn()
+
+vi.mock('../src/db/index.js', () => ({
+  db: { execute: (...args: unknown[]) => executeMock(...args) },
+}))
+
+import { getLiveProfitReport } from '../src/services/model-pricing-admin.js'
+
+describe('getLiveProfitReport 模型经营实时大屏口径', () => {
+  beforeEach(() => {
+    executeMock.mockReset()
+  })
+
+  it('中转与媒体合并为对外经营,平台网关成本单列且不混入毛利', async () => {
+    executeMock
+      .mockResolvedValueOnce([
+        {
+          relay_calls: 3,
+          relay_costed_calls: 2,
+          relay_revenue_cents: '100',
+          relay_costed_revenue_cents: '60',
+          relay_cost_cents: '20',
+          gateway_calls: 4,
+          gateway_cost_cents: '7',
+          media_calls: 2,
+          media_costed_calls: 1,
+          media_revenue_cents: '80',
+          media_costed_revenue_cents: '50',
+          media_cost_cents: '30',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          source: 'relay',
+          model: 'relay-loss',
+          calls: 1,
+          costed_calls: 1,
+          revenue_cents: '40',
+          costed_revenue_cents: '40',
+          cost_cents: '45',
+        },
+        {
+          source: 'media',
+          model: 'media-ok',
+          calls: 1,
+          costed_calls: 1,
+          revenue_cents: '50',
+          costed_revenue_cents: '50',
+          cost_cents: '30',
+        },
+        {
+          source: 'gateway',
+          model: 'self-host',
+          calls: 2,
+          costed_calls: 2,
+          revenue_cents: '0',
+          costed_revenue_cents: '0',
+          cost_cents: '7',
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          source: 'relay',
+          bucket: '00:00',
+          first_at: '2026-12-22T00:00:00.000Z',
+          revenue_cents: '100',
+          costed_revenue_cents: '60',
+          cost_cents: '20',
+        },
+        {
+          source: 'gateway',
+          bucket: '00:00',
+          first_at: '2026-12-22T00:00:00.000Z',
+          revenue_cents: '0',
+          costed_revenue_cents: '0',
+          cost_cents: '7',
+        },
+      ])
+
+    const report = await getLiveProfitReport({ window: 'today' })
+
+    expect(report.summary).toMatchObject({
+      calls: 5,
+      costedCalls: 3,
+      revenueCents: 180,
+      costedRevenueCents: 110,
+      costCents: 50,
+      profitCents: 60,
+      gapRevenueCents: 70,
+      gatewayCalls: 4,
+      gatewayCostCents: 7,
+      mediaCalls: 2,
+      mediaRevenueCents: 80,
+      mediaCostCents: 30,
+      mediaProfitCents: 20,
+      negativeModels: 1,
+    })
+    expect(report.summary.costCoverage).toBeCloseTo(0.6, 6)
+    expect(report.summary.margin).toBeCloseTo(60 / 110, 6)
+
+    const gatewayRow = report.rows.find((r) => r.source === 'gateway')
+    expect(gatewayRow?.profitCents).toBeNull()
+    expect(gatewayRow?.margin).toBeNull()
+    const lossRow = report.rows.find((r) => r.model === 'relay-loss')
+    expect(lossRow?.profitCents).toBe(-5)
+    expect(lossRow?.margin).toBeCloseTo(-5 / 40, 6)
+
+    const trendZero = report.trend.find((p) => p.bucket === '00:00')
+    expect(trendZero).toMatchObject({
+      revenueCents: 100,
+      costedRevenueCents: 60,
+      costCents: 20,
+      profitCents: 40,
+      gatewayCostCents: 7,
+    })
+    expect(report.trend.length).toBeGreaterThan(1)
+
+    const sqlText = executeMock.mock.calls
+      .map(([arg]) => JSON.stringify(arg))
+      .join('\n')
+    expect(sqlText).toContain('ai-service.llm_gateway')
+  })
+
+  it('非法窗口回落到今日,空数据时汇总全为 0', async () => {
+    executeMock
+      .mockResolvedValueOnce([{}])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+    const report = await getLiveProfitReport({
+      window: 'bad' as never,
+    })
+    expect(report.window).toBe('today')
+    expect(report.summary.calls).toBe(0)
+    expect(report.summary.profitCents).toBe(0)
+    expect(report.rows).toEqual([])
+    expect(report.trend.length).toBeGreaterThan(0)
+  })
+})

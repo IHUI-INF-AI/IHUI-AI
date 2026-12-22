@@ -28,6 +28,7 @@ import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
 import { WallboardView } from '../wallboard/wallboard-view'
+import { ModelPnlView } from './model-pnl-view'
 
 // ---------- 时间窗与步长 ----------
 
@@ -63,7 +64,7 @@ type ConfigModule = Awaited<ReturnType<typeof loadConfig>>
 
 // ---------- 页面主体 ----------
 
-type MonitorView = 'panels' | 'wallboard'
+type MonitorView = 'panels' | 'wallboard' | 'pnl'
 
 /**
  * 选中态三档实测后的定档(2026-10-20,暗色档计算样式现读):
@@ -96,6 +97,9 @@ function MonitorViewSwitch() {
       <TabsTrigger value="wallboard" className={TRIGGER_CLS}>
         数据大屏
       </TabsTrigger>
+      <TabsTrigger value="pnl" className={TRIGGER_CLS}>
+        模型经营
+      </TabsTrigger>
     </TabsList>
   )
 }
@@ -104,15 +108,16 @@ export default function MonitorPanelsPage() {
   const [view, setView] = React.useState<MonitorView>('panels')
 
   React.useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('view') === 'wallboard') {
-      setView('wallboard')
+    const v = new URLSearchParams(window.location.search).get('view')
+    if (v === 'wallboard' || v === 'pnl') {
+      setView(v)
     }
   }, [])
 
   const switchView = (next: MonitorView) => {
     setView(next)
     const url = new URL(window.location.href)
-    if (next === 'wallboard') url.searchParams.set('view', 'wallboard')
+    if (next === 'wallboard' || next === 'pnl') url.searchParams.set('view', next)
     else url.searchParams.delete('view')
     window.history.replaceState(null, '', url.toString())
   }
@@ -139,6 +144,13 @@ export default function MonitorPanelsPage() {
           className="wb-scroll-host mt-0 flex min-h-0 flex-1 flex-col overflow-y-auto"
         >
           <WallboardView headerExtra={headerExtra} />
+        </TabsContent>
+        {/* 模型经营实时大屏:本层滚动,与监控面板/数据大屏同页切换 */}
+        <TabsContent
+          value="pnl"
+          className="wb-scroll-host mt-0 flex min-h-0 flex-1 flex-col overflow-y-auto"
+        >
+          <ModelPnlView headerExtra={headerExtra} />
         </TabsContent>
       </Tabs>
     </PageContainer>
