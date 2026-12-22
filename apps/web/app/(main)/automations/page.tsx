@@ -134,7 +134,7 @@ export default function AutomationsPage() {
       toast.success(t('toast.runDone'), res.summary.slice(0, 120))
       await load()
     } catch (err) {
-      toast.error(t('toast.runFailed'), toFriendlyOr(err, undefined))
+      toast.error(t('toast.runFailed'), toFriendlyOr(err, ''))
     } finally {
       setRunningId(null)
     }
@@ -147,7 +147,7 @@ export default function AutomationsPage() {
       toast.success(next === 'active' ? t('toast.resumed') : t('toast.paused'))
       await load()
     } catch (err) {
-      toast.error(t('toast.updateFailed'), toFriendlyOr(err, undefined))
+      toast.error(t('toast.updateFailed'), toFriendlyOr(err, ''))
     }
   }
 
@@ -160,7 +160,7 @@ export default function AutomationsPage() {
       setDeleting(null)
       await load()
     } catch (err) {
-      toast.error(t('toast.deleteFailed'), toFriendlyOr(err, undefined))
+      toast.error(t('toast.deleteFailed'), toFriendlyOr(err, ''))
     } finally {
       setDeletePending(false)
     }

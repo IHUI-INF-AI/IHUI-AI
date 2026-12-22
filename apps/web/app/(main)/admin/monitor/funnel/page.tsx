@@ -162,7 +162,7 @@ export default function AdminMonitorFunnelPage() {
           {isError ? (
             <ErrorState
               message="漏斗数据加载失败"
-              hint={toFriendlyOr(error, undefined)}
+              hint={toFriendlyOr(error, '')}
               onRetry={() => void refetch()}
               retryLabel="重试"
             />
