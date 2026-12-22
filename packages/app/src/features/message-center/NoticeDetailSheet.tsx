@@ -19,7 +19,7 @@ import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
+import { Button, DIALOG_HEIGHT_RATIOS, Sheet } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
 
 export function NoticeDetailSheet({
@@ -59,14 +59,14 @@ export function NoticeDetailSheet({
       heightRatio={DIALOG_HEIGHT_RATIOS.extraTall}
       scroll={false}
       headerAction={
-        <Tappable
-          accessibilityRole="button"
+        <Button
+          variant="ghost"
+          size="mini"
           onPress={onClose}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityLabel={t('common.close')}
         >
-          <Text style={styles.closeText}>{t('common.close')}</Text>
-        </Tappable>
+          {t('common.close')}
+        </Button>
       }
     >
       {detail && (
@@ -124,11 +124,6 @@ export function NoticeDetailSheet({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     // ── 容器/遮罩/标题栏已交 ui-native Sheet,这里只留内容段样式 ──
-    closeText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',

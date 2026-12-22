@@ -625,14 +625,15 @@ export function EduTeacherStudyPlanScreen({
             </Tappable>
           ))
         )}
-        <Tappable
+        <Button
+          variant="ghost"
+          size="sm"
           style={styles.modalCancel}
           onPress={() => setPicker(null)}
-          accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
         >
-          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+          {t('common.cancel')}
+        </Button>
       </Sheet>
 
       {/* ── 班级选择 ── */}
@@ -681,14 +682,15 @@ export function EduTeacherStudyPlanScreen({
             </Tappable>
           ))
         )}
-        <Tappable
+        <Button
+          variant="ghost"
+          size="sm"
           style={styles.modalCancel}
           onPress={() => setPicker(null)}
-          accessibilityRole="button"
           accessibilityLabel={t('common.cancel')}
         >
-          <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
-        </Tappable>
+          {t('common.cancel')}
+        </Button>
       </Sheet>
 
       {/* ── 计划表单(受控:值在宿主,onFormChange 回写) ── */}
@@ -1117,11 +1119,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     modalItemTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     modalCancel: { marginTop: rnSpacing.md, paddingVertical: rnSpacing.md, alignItems: 'center' },
-    modalCancelText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
     formPanel: {
       maxHeight: undefined, // 运行时由 useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull) 叠加

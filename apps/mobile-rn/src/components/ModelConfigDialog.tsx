@@ -704,11 +704,14 @@ function BasicModelConfigDialog({
       scroll={false}
       contentGap={false}
       headerAction={
-        <Tappable onPress={onClose} hitSlop={8}>
-          <Text className="text-xs" style={{ color: tokens.text.medium }}>
-            {t('common.cancel')}
-          </Text>
-        </Tappable>
+        <Button
+          variant="ghost"
+          size="mini"
+          onPress={onClose}
+          accessibilityLabel={t('common.cancel')}
+        >
+          {t('common.cancel')}
+        </Button>
       }
     >
       {/* page-gutter-exempt: 弹层内部 16dp 横向留白,非页面 gutter */}

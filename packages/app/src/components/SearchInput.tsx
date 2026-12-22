@@ -634,11 +634,13 @@ export function SearchInput({
 
               {trailingSlot}
             </View>
-            <Tappable
+            {/* button-exempt: 面板取消沿用既有 32 高布局与 Web 悬停浅底反馈，其余外观走 Button ghost/sm */}
+            <Button
+              variant="ghost"
+              size="sm"
               style={[
                 styles.panelClose,
-                // Web hover 反馈:面板里唯一一个文字按钮,悬停时给一层浅底
-                // (按压反馈由 Tappable 默认的 0.6 淡出承担,两者不冲突)
+                // Web hover 反馈:悬停时给一层浅底(按压反馈由 Button 的 active:opacity-60 承担)
                 closeHovered && Platform.OS === 'web'
                   ? { backgroundColor: tokens.surface.muted }
                   : null,
@@ -646,11 +648,10 @@ export function SearchInput({
               onPress={() => setPanelOpen(false)}
               onHoverIn={() => setCloseHovered(true)}
               onHoverOut={() => setCloseHovered(false)}
-              accessibilityRole="button"
               accessibilityLabel="关闭搜索"
             >
               <Text style={[styles.panelCloseText, { color: tokens.text.secondary }]}>取消</Text>
-            </Tappable>
+            </Button>
           </View>
           {/* 2026-12-19 李总:面板里不许有任何分割线 —— 原 panelDivider 发丝线已删。
               输入行与列表只靠留白 + 字号层级分层(能用间距分,不用线、不用底色块)。 */}

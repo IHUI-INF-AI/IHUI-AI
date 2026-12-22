@@ -18,7 +18,6 @@ import {
   Button,
   buttonForeground,
   Sheet,
-  Tappable,
   Refreshable,
   Radio,
 } from '@ihui/ui-native'
@@ -239,13 +238,14 @@ export function ModelIncomeScreen({
         // 内容自带下边距,不加统一间距
         contentGap={false}
         headerAction={
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={onCloseWithdraw}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={t('common.cancel')}
           >
-            <Text style={styles.modalClose}>{t('common.cancel')}</Text>
-          </Tappable>
+            {t('common.cancel')}
+          </Button>
         }
       >
         <Text style={styles.modalSub}>
@@ -377,11 +377,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       fontSize: rnType.caption.size,
       color: tk.text.medium,
-    },
-    modalClose: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
     },
     modalSub: {
       marginTop: rnSpacing.sm,

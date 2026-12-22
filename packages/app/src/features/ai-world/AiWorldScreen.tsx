@@ -101,9 +101,6 @@ export interface AiWorldScreenProps {
 
 const TABS: readonly AiWorldTab[] = ['tools', 'apps', 'news', 'papers', 'projects']
 
-/** 触控扩展热区(对齐原屏 hitSlop) */
-const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 }
-
 /**
  * AiWorldScreen AI 世界(共享层)
  *
@@ -258,9 +255,15 @@ export function AiWorldScreen({
                 />
               </View>
               {filterActive || filterLoading ? (
-                <Tappable accessibilityRole="button" onPress={onClearFilter} hitSlop={HIT_SLOP}>
-                  <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-                </Tappable>
+                <Button
+                  variant="ghost"
+                  size="mini"
+                  className="shrink-0"
+                  onPress={onClearFilter}
+                  accessibilityLabel={t('common.cancel')}
+                >
+                  {t('common.cancel')}
+                </Button>
               ) : null}
             </View>
             {categories.length > 0 ? (
@@ -442,11 +445,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     searchGrow: { flex: 1 },
-    cancelText: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.secondary,
-    },
     chipList: {
       flexGrow: 0,
     },

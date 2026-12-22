@@ -458,13 +458,14 @@ export function MemoryScreen({
         // 表单字段各自带下边距,不加统一间距
         contentGap={false}
         headerAction={
-          <Tappable
-            accessibilityRole="button"
+          <Button
+            variant="ghost"
+            size="mini"
             onPress={onCloseCreate}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel={t('common.cancel')}
           >
-            <Text style={styles.cancelText}>{t('common.cancel')}</Text>
-          </Tappable>
+            {t('common.cancel')}
+          </Button>
         }
       >
         <TextField
@@ -620,11 +621,6 @@ function createStyles(tk: AppThemeTokens) {
     detailText: {
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
-      color: tk.text.secondary,
-    },
-    /* 新建记忆弹层 */
-    cancelText: {
-      fontSize: rnType.body.size,
       color: tk.text.secondary,
     },
     textInput: {
