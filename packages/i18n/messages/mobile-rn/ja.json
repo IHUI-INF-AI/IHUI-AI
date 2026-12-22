@@ -4437,7 +4437,10 @@
     "markAllReadFailed": "すべて既読にできませんでした。もう一度お試しください。",
     "all": "すべて",
     "viewList": "リスト",
-    "viewTimeline": "タイムライン"
+    "viewTimeline": "タイムライン",
+    "searchPlaceholder": "通知のタイトルや内容を検索",
+    "searchNoResults": "一致する通知はありません",
+    "readTitle": "既読"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",

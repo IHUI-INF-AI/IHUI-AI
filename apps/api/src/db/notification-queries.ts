@@ -53,6 +53,8 @@ export async function findNotificationsByUser(
     type?: string
     unreadOnly?: boolean
     partition?: NotificationPartition
+    /** 关键词:标题/正文大小写不敏感模糊匹配(通配符按字面量转义) */
+    q?: string
     /** 复合水位 (createdAt,id);方向固定 newer,只在成对传入时启用 */
     since?: { createdAt: Date; id: string }
   },
@@ -60,6 +62,16 @@ export async function findNotificationsByUser(
   const conds = [eq(notifications.userId, userId)]
   if (opts.type) conds.push(eq(notifications.type, opts.type))
   if (opts.unreadOnly) conds.push(eq(notifications.isRead, false))
+  const keyword = opts.q?.trim()
+  if (keyword) {
+    // 用户输入的 % / _ / \\ 必须按字面量查,不能让关键词变成通配符扫全表。
+    const escaped = keyword.replace(/[\\%_]/g, '\\  if (opts.unreadOnly) conds.push(eq(notifications.isRead, false))
+  // 缺省 active:')
+    const pattern = `%${escaped}%`
+    conds.push(
+      sql`(${notifications.title} ILIKE ${pattern} ESCAPE '\\' OR COALESCE(${notifications.content}, '') ILIKE ${pattern} ESCAPE '\\')`,
+    )
+  }
   // 缺省 active:归档的语义是"从打扰我的流里收走",默认视图若混入归档行就等于没隐藏。
   const partition = opts.partition ?? 'active'
   conds.push(

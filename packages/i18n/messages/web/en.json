@@ -26202,7 +26202,10 @@
       "showingCount": "Showing {shown} of {total}",
       "refresh": "Refresh",
       "backToTop": "Back to top",
-      "resetFilters": "Reset filters"
+      "resetFilters": "Reset filters",
+      "searchPlaceholder": "Search notification titles or content",
+      "searchNoResults": "No matching notifications",
+      "readTitle": "Read"
     },
     "profile": {
       "accountInfo": "Account Info",

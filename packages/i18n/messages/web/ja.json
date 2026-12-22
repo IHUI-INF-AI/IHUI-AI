@@ -26026,7 +26026,10 @@
       "showingCount": "{shown} / {total} 件を表示",
       "refresh": "更新",
       "backToTop": "一番上へ",
-      "resetFilters": "フィルターをリセット"
+      "resetFilters": "フィルターをリセット",
+      "searchPlaceholder": "通知のタイトルや内容を検索",
+      "searchNoResults": "一致する通知はありません",
+      "readTitle": "既読"
     },
     "profile": {
       "accountInfo": "アカウント",

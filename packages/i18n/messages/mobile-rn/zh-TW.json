@@ -4437,7 +4437,10 @@
     "markAllReadFailed": "全部標為已讀失敗，請重試",
     "all": "全部",
     "viewList": "列表",
-    "viewTimeline": "時間軸"
+    "viewTimeline": "時間軸",
+    "searchPlaceholder": "搜尋通知標題或內容",
+    "searchNoResults": "找不到符合的通知",
+    "readTitle": "已讀動態"
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",

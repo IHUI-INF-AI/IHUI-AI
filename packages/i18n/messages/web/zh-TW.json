@@ -26217,7 +26217,10 @@
       "showingCount": "已顯示 {shown} / 共 {total} 條",
       "refresh": "重新整理",
       "backToTop": "回到頂部",
-      "resetFilters": "重設篩選"
+      "resetFilters": "重設篩選",
+      "searchPlaceholder": "搜尋通知標題或內容",
+      "searchNoResults": "找不到符合的通知",
+      "readTitle": "已讀動態"
     },
     "profile": {
       "accountInfo": "賬號信息",

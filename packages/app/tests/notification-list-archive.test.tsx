@@ -13,7 +13,7 @@
 //   4. 失败态必须取 danger 档、在飞态取次要文字档 —— 两态同形就等于没有回显。
 import { createElement } from 'react'
 import { describe, expect, it, vi, afterEach } from 'vitest'
-import { render, fireEvent, cleanup, within } from '@testing-library/react'
+import { act, render, fireEvent, cleanup, within } from '@testing-library/react'
 
 const h = vi.hoisted(() => ({
   scrollHandlers: [] as ((event: { nativeEvent: Record<string, unknown> }) => void)[],
@@ -271,6 +271,33 @@ describe('D195 共享通知屏 分区与可撤销归档', () => {
     const enabled = renderScreen({ onMarkAllRead, unreadCount: 5 })
     fireEvent.click(enabled.oneOf('notificationList.markAllRead'))
     expect(onMarkAllRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('⑬ 已读分组有标题,搜索条与回到顶部按钮按状态出现', () => {
+    const onSearchChange = vi.fn()
+    const r = renderScreen({
+      groupUnread: true,
+      onSearchChange,
+      searchQuery: '',
+      searchPlaceholder: '搜索通知标题或内容',
+    })
+    expect(r.countOf('需要了解') + r.countOf('notificationList.unreadTitle')).toBe(1)
+    expect(r.countOf('notificationList.readTitle')).toBe(1)
+    expect(r.oneOf('搜索通知标题或内容')).toBeTruthy()
+    r.unmount()
+
+    const top = renderScreen({})
+    expect(top.container.innerHTML).not.toContain('notification-back-to-top')
+    act(() => {
+      h.scrollHandlers[h.scrollHandlers.length - 1]?.({
+        nativeEvent: {
+          layoutMeasurement: { height: 600 },
+          contentOffset: { y: 500 },
+          contentSize: { height: 1400 },
+        },
+      })
+    })
+    expect(top.container.innerHTML.toLowerCase()).toContain('notification-back-to-top')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

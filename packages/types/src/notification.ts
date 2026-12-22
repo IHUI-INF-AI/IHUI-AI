@@ -47,7 +47,7 @@ export function isAIResponse(
 }
 
 /** AI 主动提问选项(跨端共享,与 web store 的 QuestionOption 结构一致) */
-interface QuestionOptionPayload {
+export interface QuestionOptionPayload {
   id: string
   label: string
 }
@@ -135,6 +135,8 @@ export interface NotificationListFilters {
   type?: string
   unread?: boolean
   partition?: NotificationPartition
+  /** 关键词:按标题/正文模糊匹配(大小写不敏感);空白串按未传处理。 */
+  q?: string
   /**
    * 断点续读的复合水位(2026-11-24):createdAt ISO 串 + id,**必须成对出现**才生效。
    * 只覆盖「水位之后新增的通知行」,不覆盖已读/归档等状态翻转;没有水位时前后端都
@@ -152,12 +154,14 @@ export const DEFAULT_NOTIFICATION_PREFERENCE_TYPES = [
   'comment',
   'mention',
 ] as const
+export type NotificationPreferenceType = (typeof DEFAULT_NOTIFICATION_PREFERENCE_TYPES)[number]
 
 /** 通知消息类型（筛选 / 广播 / 定向发送共用）。 */
 export const NOTIFICATION_MESSAGE_TYPES = [
   ...DEFAULT_NOTIFICATION_PREFERENCE_TYPES,
   'follow',
 ] as const
+export type NotificationMessageType = (typeof NOTIFICATION_MESSAGE_TYPES)[number]
 
 /** 通知列表项 */
 export interface NotificationItem {

@@ -195,6 +195,10 @@ export interface NotificationListScreenProps {
   hasMore?: boolean
   loadingMore?: boolean
   onLoadMore?: () => void
+  /** 关键词搜索(受控值):给了 onSearchChange 才在屏顶渲染统一搜索条 */
+  searchQuery?: string
+  onSearchChange?: (value: string) => void
+  searchPlaceholder?: string
   /** 「需要了解」节标题;缺省取 notificationList.unreadTitle */
   unreadTitle?: string
   /** 空态标题覆盖(宿主要"暂无消息 + 说明"两行形态时传;不传按分区用屏默认标题) */
