@@ -63,7 +63,6 @@ export function bridgeMethodDigest(methods: readonly string[]): string {
 }
 
 /** 本地期望的清单摘要(注册表值排序后的 FNV)。 */
-export const EXPECTED_BRIDGE_DIGEST = bridgeMethodDigest(DESKTOP_COMMAND_VALUES)
 
 /**
  * 纯判定:输入 native 清单,返回是否可用及差异项。

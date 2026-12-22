@@ -22,7 +22,6 @@
 
 import { z } from 'zod';
 
-
 // ------------------------------------------------------------------ kind ----
 
 /** 交付物五型(与 apps/ai-service create_artifact 工具白名单逐字一致)。 */
@@ -51,7 +50,6 @@ export const ARTIFACT_EXT_BY_KIND: Readonly<Record<DeliverableKind, string>> = {
 }
 
 /** kind → MIME(下载端点 Content-Type 与元数据 mime 字段的唯一词表)。 */
-
 
 // ----------------------------------------------------------- payload 结构 ----
 
@@ -143,6 +141,4 @@ export interface ArtifactWithPayload extends Artifact {
   readonly payload: SlidesDeck | SheetPayload | VideoRefPayload | string
 }
 
-export const artifactWithPayloadSchema: z.ZodType<ArtifactWithPayload> =
-  artifactSchema.extend({ payload: z.unknown() }) as unknown as z.ZodType<ArtifactWithPayload>
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

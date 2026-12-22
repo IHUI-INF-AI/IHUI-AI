@@ -640,16 +640,6 @@ export function saveSettingsTemplate(overwrite = false): boolean {
  * @param settings 已加载的 Settings 对象(避免重复读盘)
  * @param feature 检查的子能力;不传则只检查总开关
  */
-export function isMcpAdvancedEnabled(
-  settings: Settings,
-  feature?: 'credentials' | 'oauth' | 'liveness' | 'acpTransport' | 'httpBackoff',
-): boolean {
-  const advanced = settings.mcp?.advanced;
-  if (!advanced?.enabled) return false;
-  if (!feature) return true;
-  // 子 flag 默认 true(由 advanced.enabled 总控);显式 false 才关闭
-  return advanced[feature] !== false;
-}
 
 /**
  * 合并配置优先级:CLI flag(非 undefined)> settings.json > env > 默认值。

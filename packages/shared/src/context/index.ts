@@ -77,7 +77,6 @@ export interface ContextEditorState {
 
 /** enrich 请求体 */
 
-
 /** enrich 响应 */
 export interface EnrichResult {
   context: string
@@ -139,12 +138,6 @@ export interface CompressionStats {
 }
 
 /** 会话记忆 */
-export interface SessionMemory {
-  summary: string
-  userPreferences: string[]
-  recentFiles: string[]
-  recentSymbols: string[]
-}
 
 /** track 请求体 */
 export interface TrackVisualizationInput {

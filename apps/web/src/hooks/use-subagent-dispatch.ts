@@ -27,7 +27,7 @@ import { fetchApi } from '@/lib/api'
 import { usePageVisibility } from '@/hooks/use-page-visibility'
 import { useAuthStore } from '@/stores/auth'
 import { useSubagentDispatchStore } from '@/stores/subagent-dispatch'
-import type { SubagentDispatch, DispatchInput, SwarmTopologyV2 } from '@ihui/shared/subagents'
+import type { SubagentDispatch, SwarmTopologyV2 } from '@ihui/shared/subagents'
 
 const POLL_INTERVAL_MS = 5_000
 /** 页面隐藏时降频:后台标签页不做 5s 实时轮询 */
@@ -107,18 +107,6 @@ export function useSwarmTopology() {
 }
 
 /** 创建派单 mutation(同时更新 store) */
-export function useCreateDispatch() {
-  const queryClient = useQueryClient()
-  const createInStore = useSubagentDispatchStore((s) => s.createDispatch)
-
-  return useMutation({
-    mutationFn: async (input: DispatchInput) => createInStore(input),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: activeDispatchesKey })
-      void queryClient.invalidateQueries({ queryKey: swarmTopologyKey })
-    },
-  })
-}
 
 /** 取消派单 mutation */
 export function useCancelDispatch() {

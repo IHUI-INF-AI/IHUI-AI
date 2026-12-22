@@ -11,9 +11,9 @@
 // 2026-07-28 P0-3: storage key 迁移 'ihui_invite_code'(下划线) → 'ihui-invite-code'(连字符),
 //   与 @ihui/shared/constants INVITE_CODE_STORAGE_KEY 对齐,保证切端状态一致。
 // 2026-07-28 抽离:迁移逻辑改用 @ihui/shared migrateLegacyStorageKey 通用工具,消除端内重复。
-import { createStore } from 'zustand/vanilla'
-import { getStorageSync, setStorageSync, removeStorageSync } from '@tarojs/taro'
-import { createTaroZustandHook } from './helpers/create-taro-zustand-hook'
+
+import { getStorageSync } from '@tarojs/taro'
+
 import { INVITE_CODE_STORAGE_KEY } from '@/constants/storage'
 import { migrateLegacyStorageKey } from '@ihui/shared'
 import { createTaroStorageTransport } from './storage-adapter'
@@ -29,35 +29,8 @@ migrateLegacyStorageKey(
   INVITE_CODE_STORAGE_KEY,
 )
 
-interface InviteState {
-  inviteCode: string
-  setInviteCode: (code: string) => void
-  getInviteCode: () => string
-  clearInviteCode: () => void
-}
-
-const inviteStoreApi = createStore<InviteState>((set, get) => ({
-  inviteCode: getStorageSync(INVITE_CODE_STORAGE_KEY) || '',
-  setInviteCode: (code) => {
-    setStorageSync(INVITE_CODE_STORAGE_KEY, code)
-    set({ inviteCode: code })
-  },
-  getInviteCode: () => get().inviteCode,
-  clearInviteCode: () => {
-    removeStorageSync(INVITE_CODE_STORAGE_KEY)
-    set({ inviteCode: '' })
-  },
-}))
-
-export const useInviteStore = createTaroZustandHook(inviteStoreApi)
-
-export { useInviteStore }
-
 export function getInviteCode(): string {
   return getStorageSync(INVITE_CODE_STORAGE_KEY) || ''
 }
 
-function setInviteCode(code: string): void {
-  setStorageSync(INVITE_CODE_STORAGE_KEY, code)
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

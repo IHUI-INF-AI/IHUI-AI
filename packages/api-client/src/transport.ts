@@ -18,7 +18,6 @@
 // (见 client.ts 的 GOAL_WIRE_STATUSES),所以这里取用不需要新增 workspace 依赖。
 import { readTraceIdFromResponse, withTraceparentHeader } from '@ihui/types';
 
-
 /** 传输响应 — 兼容 fetch Response 子集 */
 export interface TransportResponse {
   ok: boolean
@@ -168,9 +167,6 @@ export function recordTraceIdFromResponse(responseHeaders: TransportResponse['he
 let lastTraceId: string | null = null
 
 /** 最近一次服务端回带的 trace id(排查与响应头回显用)。 */
-export function getLastTraceId(): string | null {
-  return lastTraceId
-}
 
 /** 读取当前 transport(测试/诊断用) */
 export function getTransport(): Transport {

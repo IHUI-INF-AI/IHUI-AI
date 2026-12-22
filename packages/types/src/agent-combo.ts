@@ -20,7 +20,7 @@ import { isRecord } from './record-guard.js'
  *    新增采样参数时这里必须同批加,否则组合会"存得下、套不上"。
  */
 
-export const AGENT_COMBO_ID_RE = /^[a-z][a-z0-9-]{1,63}$/
+const AGENT_COMBO_ID_RE = /^[a-z][a-z0-9-]{1,63}$/
 
 export const AGENT_COMBO_LIMITS = {
   /** 单用户组合数上限 */

@@ -877,12 +877,10 @@
         // 且均不在 `components/index.ts` 导出面。逐族如下 ——
         //   · 展示组件 10 件:CountdownTimer / DistributionStats / LevelBadge / LoadingSpinner /
         //     ProgressBar / SkeletonCard / TagInput / Toast / VipPayConfirm / VipUpgradeToast
-        //   · 页面 6 件(未登记进 app.config.ts 的 pages/subPackages):distribution/commission-overview、
+        //   · 页面 5 件(未登记进 app.config.ts 的 pages/subPackages):distribution/commission-overview、
         //     exam/host-overlays、member/vip-levels、register/agreement-row、pages/sag2/index、
-        //     setting/notification-save-bar
         //   · 分包页 5 件(未登记进对应 subPackages):pkg-user/{api-keys,groups,patrol,repo-wiki,team-knowledge}/index
         //   · 纯函数/工具 2 件:pkg-ai/ai/{conversation-import-analysis,question-card-core}
-        //   · 分包内区块 1 件:pkg-shop/vip/levels-section
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
         "src/components/CountdownTimer.tsx",
@@ -897,10 +895,8 @@
         "src/components/VipUpgradeToast.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
-        "src/pages/setting/notification-save-bar.tsx",
         "src/pkg-ai/ai/conversation-import-analysis.tsx",
         "src/pkg-ai/ai/question-card-core.ts",
-        "src/pkg-shop/vip/levels-section.tsx",
         "src/pkg-user/patrol/index.tsx",
         // 2026-11-20:两件的判据面与上面「未接线」族不同 ——
         //   · src/utils/index.ts 是本端 utils 的 barrel,产品侧零 import;它只以 `input:` 哈希行

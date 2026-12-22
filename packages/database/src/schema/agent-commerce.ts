@@ -1,7 +1,6 @@
 import { pgTable, uuid, varchar, text, integer, numeric, timestamp, index } from 'drizzle-orm/pg-core';
 import { users } from './users.js';
 
-
 // 智能体购买记录表
 // R81 补齐: D 盘 agent_zhs_py/models/agent_models.py:227-275 ZhsAgentBuy 5 字段
 //   agent_name / bug_name / category_id / discount / prologue
@@ -66,8 +65,6 @@ export const zhsAgentWithdrawalDetail = pgTable(
     outBillNoIdx: index('zhs_agent_withdrawal_out_bill_no_idx').on(t.outBillNo),
   }),
 )
-
-export type ZhsAgentBuy = typeof zhsAgentBuy.$inferSelect
 
 /**
  * 智能体购买定时任务表 - 定时检查购买过期并更新状态。

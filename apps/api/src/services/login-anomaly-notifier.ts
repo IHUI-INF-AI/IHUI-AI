@@ -58,13 +58,6 @@ interface LoginAnomalyInput {
   metadata?: Record<string, unknown>
 }
 
-interface LoginAttemptInput {
-  userId: string
-  ip: string
-  success: boolean
-  userAgent?: string
-}
-
 interface AnomalyRecord {
   id: string
   action: string
@@ -79,9 +72,9 @@ interface AnomalyRecord {
 /* -------------------------------------------------------------------------- */
 
 /** 频繁失败检测窗口(5 分钟) */
-const ATTEMPT_WINDOW_SEC = 5 * 60
+
 /** 频繁失败阈值 */
-const ATTEMPT_FAILURE_THRESHOLD = 5
+
 /** 去重 TTL(默认 6 小时,按事件类型另取) */
 const DEDUP_TTL_SEC = 6 * 60 * 60
 /**
@@ -100,14 +93,12 @@ const RECENT_ANOMALY_DAYS = 30
 /** 站内信类型(写入 notifications.type) */
 const NOTIFICATION_TYPE = 'system'
 
-const K_ATTEMPT = (userId: string, ip: string) => `login:attempt:${userId}:${ip}`
 const K_NOTIFIED = (userId: string, eventHash: string) => `anomaly:notified:${userId}:${eventHash}`
 
 /* -------------------------------------------------------------------------- */
 /* 内存降级存储(Redis 不可用时)                                                */
 /* -------------------------------------------------------------------------- */
 
-const memAttempts = new Map<string, { count: number; expiresAt: number }>()
 const memNotified = new Map<string, number>()
 /** F-312: 内存降级去重表的上限,避免 Redis 长期不可用时按 userId+ip 无限增长 */
 const MEM_NOTIFIED_MAX = 10_000
@@ -214,35 +205,6 @@ export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<v
  * key: login:attempt:{userId}:{ip},TTL 5 分钟,INCR。
  * 成功登录时重置计数。
  */
-export async function recordLoginAttempt(input: LoginAttemptInput): Promise<void> {
-  const { userId, ip, success } = input
-
-  if (success) {
-    // 登录成功 → 重置该 user+ip 的失败计数
-    await resetAttemptCount(userId, ip)
-    return
-  }
-
-  // 登录失败 → INCR 计数
-  const count = await incrAttemptCount(userId, ip)
-
-  // 达到阈值 → 异步触发异常通知(不阻塞)
-  if (count >= ATTEMPT_FAILURE_THRESHOLD) {
-    notifyLoginAnomaly({
-      userId,
-      eventType: 'frequent_login_failure',
-      ip,
-      userAgent: input.userAgent,
-      metadata: { failureCount: count, windowSec: ATTEMPT_WINDOW_SEC },
-    }).catch((e) => {
-      logger.warn('login-anomaly: frequent_login_failure notify failed', {
-        err: e,
-        userId,
-        ip,
-      })
-    })
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* 3. getRecentAnomalies — 查询最近异常记录                                     */
@@ -383,43 +345,6 @@ async function markNotified(
 /* -------------------------------------------------------------------------- */
 /* 内部:登录尝试计数                                                            */
 /* -------------------------------------------------------------------------- */
-
-async function incrAttemptCount(userId: string, ip: string): Promise<number> {
-  const key = K_ATTEMPT(userId, ip)
-  if (!redisClient) {
-    const cur = memAttempts.get(key) ?? { count: 0, expiresAt: 0 }
-    if (cur.expiresAt < Date.now()) cur.count = 0
-    cur.count += 1
-    cur.expiresAt = Date.now() + ATTEMPT_WINDOW_SEC * 1000
-    memAttempts.set(key, cur)
-    return cur.count
-  }
-  try {
-    const count = await redisClient.incr(key)
-    if (count === 1) await redisClient.expire(key, ATTEMPT_WINDOW_SEC)
-    return count
-  } catch (e) {
-    logger.warn('login-anomaly: incrAttemptCount failed, used mem', { err: e })
-    const cur = memAttempts.get(key) ?? { count: 0, expiresAt: 0 }
-    cur.count += 1
-    cur.expiresAt = Date.now() + ATTEMPT_WINDOW_SEC * 1000
-    memAttempts.set(key, cur)
-    return cur.count
-  }
-}
-
-async function resetAttemptCount(userId: string, ip: string): Promise<void> {
-  const key = K_ATTEMPT(userId, ip)
-  if (!redisClient) {
-    memAttempts.delete(key)
-    return
-  }
-  try {
-    await redisClient.del(key)
-  } catch (e) {
-    logger.warn('login-anomaly: resetAttemptCount failed', { err: e })
-  }
-}
 
 /* -------------------------------------------------------------------------- */
 /* 内部:通知发送                                                                */

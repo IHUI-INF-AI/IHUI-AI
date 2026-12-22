@@ -1,8 +1,9 @@
-import { and, desc, eq, gte, sql } from 'drizzle-orm';
-import { db, dbRead } from '../db/index.js';
+import { and, desc, eq } from 'drizzle-orm'
+
+import { dbRead } from '../db/index.js'
+
 import { zhsUserAgentContext } from '@ihui/database';
 import { logger } from '../utils/logger.js';
-
 
 // =============================================================================
 // 类型定义
@@ -26,37 +27,6 @@ export interface ChatMessage {
 }
 
 /** 保存对话入参。 */
-interface SaveConversationInput {
-  userUuid: string
-  /** 模型名称（如 gpt-4o / qwen-plus） */
-  modelName: string
-  /** 用户问题 */
-  problem: string
-  /** 模型回答 */
-  answer: string
-  /** 会话 ID */
-  chatId?: string | null
-  /** 智能体 ID */
-  agentId?: string | null
-  /** agent 资源 URL */
-  agentUrl?: string | null
-  /** 用户资源 URL */
-  userUrl?: string | null
-  /** 扩展字段（存储 token 数等） */
-  field1?: string | null
-  /** 视频比例 */
-  videoRatio?: string | null
-  /** 发送时间（Unix 秒），默认当前时间 */
-  sendTime?: number | null
-  /** 计费信息（仅用于日志，不持久化） */
-  costInfo?: {
-    inputLength?: number
-    outputLength?: number
-    price?: number
-  } | null
-  /** 摘要 */
-  summary?: string | null
-}
 
 /** 查询历史对话入参。 */
 interface GetHistoryInput {
@@ -217,34 +187,6 @@ function formatContextForModel(
  * @param input 对话入参
  * @returns 是否保存成功
  */
-export async function saveConversation(input: SaveConversationInput): Promise<boolean> {
-  try {
-    await db.insert(zhsUserAgentContext).values({
-      userUuid: input.userUuid,
-      agentId: input.agentId ?? '',
-      role: 'user',
-      content: input.problem,
-      contextKey: input.modelName,
-      contextValue: input.answer,
-      fieldName: input.field1 ?? null,
-      sessionId: input.chatId ?? null,
-      tokens: input.costInfo?.outputLength ?? 0,
-    })
-
-    // costInfo 仅用于日志（迁移自 Python 的 logger.info）
-    if (input.costInfo) {
-      const ci = input.costInfo
-      logger.info(
-        `[context-manager] billing: input=${ci.inputLength} output=${ci.outputLength} cost=${ci.price}`,
-      )
-    }
-
-    return true
-  } catch (err) {
-    logger.error('[context-manager] saveConversation failed', { error: err })
-    return false
-  }
-}
 
 /**
  * 获取用户历史对话并格式化为模型可接受的消息数组。
@@ -318,81 +260,6 @@ export async function getConversationHistory(input: GetHistoryInput): Promise<Ch
  * @param page 页码
  * @param pageSize 每页条数
  */
-export async function getUserHistory(
-  userUuid: string,
-  timeType: 'w' | 'm' | 'y' | 'a' = 'w',
-  page = 1,
-  pageSize = 10,
-): Promise<{
-  data: Array<Record<string, unknown>>
-  total: number
-  page: number
-  pageSize: number
-}> {
-  try {
-    const now = new Date()
-    let startTime: Date | null = null
-
-    if (timeType === 'w') {
-      startTime = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    } else if (timeType === 'm') {
-      startTime = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-    } else if (timeType === 'y') {
-      startTime = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000)
-    }
-
-    const conds = [eq(zhsUserAgentContext.userUuid, userUuid)]
-    if (startTime) {
-      conds.push(gte(zhsUserAgentContext.createTime, startTime))
-    }
-
-    const where = and(...conds)
-
-    const [rows, totalRows] = await Promise.all([
-      dbRead
-        .select({
-          id: zhsUserAgentContext.id,
-          agentId: zhsUserAgentContext.agentId,
-          problem: zhsUserAgentContext.content,
-          answer: zhsUserAgentContext.contextValue,
-          createTime: zhsUserAgentContext.createTime,
-          modelName: zhsUserAgentContext.contextKey,
-          chatId: zhsUserAgentContext.sessionId,
-          tokens: zhsUserAgentContext.tokens,
-        })
-        .from(zhsUserAgentContext)
-        .where(where)
-        .orderBy(desc(zhsUserAgentContext.createTime))
-        .limit(pageSize)
-        .offset((page - 1) * pageSize),
-      dbRead
-        .select({ count: sql<number>`count(*)::int` })
-        .from(zhsUserAgentContext)
-        .where(where),
-    ])
-
-    const data = rows.map((r) => ({
-      id: r.id,
-      agent_id: r.agentId,
-      problem: r.problem,
-      answer: r.answer,
-      create_at: r.createTime?.toISOString() ?? null,
-      model_name: r.modelName,
-      chat_id: r.chatId,
-      token: r.tokens,
-    }))
-
-    return {
-      data,
-      total: totalRows[0]?.count ?? 0,
-      page,
-      pageSize,
-    }
-  } catch (err) {
-    logger.error('[context-manager] getUserHistory failed', { error: err })
-    return { data: [], total: 0, page, pageSize }
-  }
-}
 
 /**
  * 构建完整的对话上下文（历史 + 当前问题）。

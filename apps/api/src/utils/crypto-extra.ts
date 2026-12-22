@@ -31,19 +31,6 @@ export function secureRandomBytes(length: number): Buffer {
 /**
  * 无偏随机整数 [0, max),使用拒绝采样消除模偏差。
  */
-export function secureRandomInt(max: number): number {
-  if (!Number.isInteger(max) || max <= 0) {
-    throw new Error('secureRandomInt: max 必须为正整数')
-  }
-  if (max === 1) return 0
-  const RANGE = 2 ** 32
-  const limit = RANGE - (RANGE % max) // 最大可接受值上界(不含)
-  let x = secureRandomBytes(4).readUInt32BE(0)
-  while (x >= limit) {
-    x = secureRandomBytes(4).readUInt32BE(0)
-  }
-  return x % max
-}
 
 /**
  * HMAC-SHA256 签名,返回 hex 字符串。
@@ -57,11 +44,5 @@ export function hmacSHA256(key: string | Buffer, data: string | Buffer): string 
 /**
  * 常量时间验证 HMAC-SHA256 签名。
  */
-export function hmacVerify(
-  key: string | Buffer,
-  data: string | Buffer,
-  signature: string,
-): boolean {
-  return constantTimeCompare(hmacSHA256(key, data), signature)
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

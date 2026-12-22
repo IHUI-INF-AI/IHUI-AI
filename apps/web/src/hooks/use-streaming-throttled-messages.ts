@@ -16,23 +16,6 @@ import * as React from 'react'
  */
 export const STREAMING_MESSAGES_SAMPLE_MS = 250
 
-export function useStreamingThrottledMessages<T>(messages: T, streaming: boolean): T {
-  const [sample, setSample] = React.useState(messages)
-  const latestRef = React.useRef(messages)
-  latestRef.current = messages
-
-  React.useEffect(() => {
-    if (!streaming) setSample(messages)
-  }, [messages, streaming])
-
-  React.useEffect(() => {
-    if (!streaming) return
-    const timer = window.setInterval(() => setSample(latestRef.current), STREAMING_MESSAGES_SAMPLE_MS)
-    return () => window.clearInterval(timer)
-  }, [streaming])
-
-  return streaming ? sample : messages
-}
 interface SubscribableStore<TState> {
   getState: () => TState
   subscribe: (listener: (state: TState, prevState: TState) => void) => () => void

@@ -484,26 +484,5 @@ export default fp(requestContextPlugin, {
  * fn 内的查询仍走调用方自己的 `db`(不经这条租约连接),要让 RLS 策略真正看到上下文,
  * 仍须把查询也固定到该连接(事务 + SET LOCAL 或每请求连接路由)。
  */
-export async function withRlsContext<T>(
-  userId: string,
-  roleId: number,
-  fn: () => Promise<T>,
-  apiKeyId = '',
-): Promise<T> {
-  // F-221:与请求路径同一口径 —— set/clear 固定在同一条连接上(租约池 + 持有上限)
-  let lease: ContextLease | null = null
-  try {
-    lease = await acquireContextLease()
-  } catch (error) {
-    console.error('[request-context] reserve connection failed:', (error as Error).message)
-  }
-  // 2026-12-18:借不到租约就不写上下文(不占主池、不排队),直接执行调用方逻辑
-  if (!lease) return fn()
-  try {
-    await applyRequestContextValues({ userId, roleId: String(roleId), apiKeyId }, lease.executor)
-    return await fn()
-  } finally {
-    await lease.close()
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

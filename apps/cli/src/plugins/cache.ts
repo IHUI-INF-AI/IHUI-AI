@@ -779,9 +779,6 @@ export function authorityTransactionVerdict(
 }
 
 /** 布尔投影(唯一实现 = 上面那条判据);上游同名判据在本仓的对应写法 */
-export function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
-  return authorityTransactionVerdict(authority, transactionId) === 'committed';
-}
 
 /**
  * 归档 marker 的写者是否**已被排除**为"还在写"。三态,绝不折成布尔:

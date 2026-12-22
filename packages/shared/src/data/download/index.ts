@@ -73,10 +73,6 @@ export const DOWNLOAD_PLATFORMS: readonly DownloadPlatformEntry[] = [
   { key: 'cli', labelKey: 'nav.downloadCli', descKey: 'nav.downloadCliDesc', iconName: 'terminal' },
 ]
 
-export const DOWNLOAD_PLATFORM_KEYS: readonly DownloadPlatformKey[] = DOWNLOAD_PLATFORMS.map(
-  (p) => p.key,
-)
-
 /** 系统要求词包键（有则展示，没有的端不展示这一行） */
 export const DOWNLOAD_SYS_REQ_KEY: Readonly<Record<DownloadPlatformKey, string>> = {
   web: 'nav.downloadWebSysReq',
