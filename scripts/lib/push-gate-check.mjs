@@ -18,7 +18,6 @@ const TS = REQUIRE('typescript');
 const CODE_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 const RESOLVE_EXT = ['.ts', '.tsx', '.mts', '.cts', '.d.ts', '.js', '.jsx', '.mjs', '.cjs', '.json'];
 const SKIP_DIRS = ['apps', 'packages'];
-const MAX_GREP_FILES = 400;
 
 function git(args, opts = {}) {
   const res = spawnSync('git', args, {
@@ -530,27 +529,41 @@ async function modulePointsTo(snap, fromPath, targetPath) {
   return false;
 }
 
-async function findImportersUsingRemoved(snap, newrev, removedName, changedFilePath, errors) {
-  const grep = spawnSync('git', ['grep', '-n', '-w', '--no-color', '-e', removedName, newrev, '--', ...SKIP_DIRS], {
-    cwd: snap.cwd,
-    env: snap.env,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  if (grep.status !== 0 && grep.status !== 1) return;
-  const lines = (grep.stdout || '').split('\n').filter(Boolean);
-  const files = new Map();
-  const prefix = `${newrev}:`;
-  for (const line of lines) {
-    if (!line.startsWith(prefix)) continue;
-    const m = line.slice(prefix.length).match(/^(.+?):(\d+):(.*)$/);
-    if (!m) continue;
-    const file = m[1];
-    if (!isProdCodeFile(file)) continue;
-    if (!files.has(file)) files.set(file, []);
-    if (files.size > MAX_GREP_FILES) break;
+/**
+ * 批量复核「被移除的导出是否仍有人具名导入」。
+ * 旧实现逐枚导出跑一次全仓 git grep，清理数千条多余 export 时会退化成 O(导出数 × 全仓扫描)；
+ * 改成沿常驻 git cat-file --batch 单趟扫描 apps/packages 生产代码，按标识符反查候选名；
+ * 与旧语义唯一的收紧是：只把“出现在其它文件里”的命中当潜在导入方，跳过定义文件自身的声明行。
+ */
+async function checkRemovedExportImporters(snap, newrev, removedEntries, errors) {
+  if (!removedEntries.length) return;
+  const byName = new Map();
+  for (const { name, file } of removedEntries) {
+    if (!byName.has(name)) byName.set(name, new Set());
+    byName.get(name).add(file);
   }
-  for (const file of files.keys()) {
+  const candidates = new Map(); // file -> Set<removedName>
+  for (const file of snap.paths) {
+    if (!isProdCodeFile(file)) continue;
+    if (!SKIP_DIRS.some((dir) => file === dir || file.startsWith(`${dir}/`))) continue;
+    const text = await snap.reader.read(`${newrev}:${file}`);
+    if (!text) continue;
+    const re = /[A-Za-z_$][A-Za-z0-9_$]*/g;
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const owners = byName.get(m[0]);
+      if (!owners) continue;
+      let otherOwner = false;
+      for (const owner of owners) {
+        if (owner !== file) { otherOwner = true; break; }
+      }
+      if (!otherOwner) continue;
+      if (!candidates.has(file)) candidates.set(file, new Set());
+      candidates.get(file).add(m[0]);
+    }
+  }
+  const checked = new Set();
+  for (const [file, names] of candidates) {
     if (!snap.exists(file)) continue;
     const parsed = await snap.parseNew(file);
     const sf = parsed.sf;
@@ -558,19 +571,27 @@ async function findImportersUsingRemoved(snap, newrev, removedName, changedFileP
     for (const st of sf.statements) {
       if (!TS.isImportDeclaration(st) || !st.importClause || !TS.isStringLiteral(st.moduleSpecifier)) continue;
       const res = await snap.resolveImport(file, st.moduleSpecifier.text);
-      let target = null;
-      if (res.kind === 'file') target = res.path;
-      else if (res.kind === 'unresolved' && res.candidates.includes(changedFilePath)) target = changedFilePath;
-      if (!target) continue;
-      if (target !== changedFilePath && !(await modulePointsTo(snap, target, changedFilePath))) continue;
       const nb = st.importClause.namedBindings;
-      if (!nb || !TS.isNamedImports(nb)) continue;
-      const uses = nb.elements.some((el) => (el.propertyName || el.name).text === removedName);
-      if (!uses) continue;
-      const has = res.kind === 'unresolved' ? false : await snap.hasExport(target, removedName);
-      if (has !== false) continue;
-      errors.push(`${file}:${lineOf(sf, st)} 仍在导入 “${removedName}”，但它已从 “${changedFilePath}” 移除（推送会破坏该引用的构建）`);
-      break;
+      const importedNames = nb && TS.isNamedImports(nb)
+        ? new Set(nb.elements.map((el) => (el.propertyName || el.name).text))
+        : null;
+      for (const removedName of names) {
+        if (!importedNames || !importedNames.has(removedName)) continue;
+        for (const changedFilePath of byName.get(removedName) || []) {
+          if (file === changedFilePath) continue;
+          const pairKey = `${file}\0${changedFilePath}\0${removedName}`;
+          if (checked.has(pairKey)) continue;
+          let target = null;
+          if (res.kind === 'file') target = res.path;
+          else if (res.kind === 'unresolved' && res.candidates.includes(changedFilePath)) target = changedFilePath;
+          if (!target) continue;
+          if (target !== changedFilePath && !(await modulePointsTo(snap, target, changedFilePath))) continue;
+          const has = res.kind === 'unresolved' ? false : await snap.hasExport(target, removedName);
+          if (has !== false) continue;
+          checked.add(pairKey);
+          errors.push(`${file}:${lineOf(sf, st)} 仍在导入 “${removedName}”，但它已从 “${changedFilePath}” 移除（推送会破坏该引用的构建）`);
+        }
+      }
     }
   }
 }
@@ -678,6 +699,7 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
     }
   }
   const snap = new Snapshot({ cwd, env, newrev, oldrev: diffBase || null });
+  const removedEntries = [];
   try {
     if (changed.some(({ file }) => file === MIGRATION_JOURNAL || (file.startsWith(MIGRATION_DIR) && file.endsWith('.sql')))) {
       await checkMigrationJournal(snap, errors);
@@ -699,10 +721,9 @@ export async function checkPush({ cwd = process.cwd(), env = process.env, oldrev
       const removed = [...oldSurf.names].filter((n) => n !== 'default' && !newSurf.names.has(n));
       if (!removed.length) continue;
       stats.removedExports += removed.length;
-      for (const name of removed) {
-        await findImportersUsingRemoved(snap, newrev, name, file, errors);
-      }
+      for (const name of removed) removedEntries.push({ name, file });
     }
+    await checkRemovedExportImporters(snap, newrev, removedEntries, errors);
   } finally {
     await snap.close();
   }
