@@ -48,7 +48,6 @@ export { itemTimestamp, orderHistoryRows } from '@ihui/shared/chat/conversation-
 
 export function ConversationHistoryScreen({
   t,
-  tt,
   groups,
   itemCount,
   loading,
@@ -125,8 +124,8 @@ export function ConversationHistoryScreen({
               accessibilityRole="button"
               accessibilityLabel={
                 row.pinned
-                  ? tt('ai.historyPage.pinned', '已置顶')
-                  : tt('ai.historyPage.pin', '置顶')
+                  ? t('ai.historyPage.pinned')
+                  : t('ai.historyPage.pin')
               }
               testID={`history-pin-${row.id}`}
             >
@@ -149,28 +148,28 @@ export function ConversationHistoryScreen({
             colorScheme={colorScheme}
             value={keyword}
             onChangeText={onKeywordChange}
-            placeholder={tt('ai.historyPage.searchPlaceholder', '搜索对话历史')}
+            placeholder={t('ai.historyPage.searchPlaceholder')}
           />
         </View>
         {showClearAll ? (
           <Button variant="ghost" size="mini" onPress={onClearAll} testID="history-clear-all">
-            <Text style={styles.clearAll}>{tt('ai.historyPage.clearAll', '清空全部')}</Text>
+            <Text style={styles.clearAll}>{t('ai.historyPage.clearAll')}</Text>
           </Button>
         ) : null}
       </View>
 
       <Tappable style={styles.importRow} onPress={onImport} accessibilityRole="button">
-        <Text style={styles.importText}>{tt('conversationImport.pageTitle', '外部会话导入')}</Text>
+        <Text style={styles.importText}>{t('conversationImport.pageTitle')}</Text>
         <ChevronRight size={ICON_SIZES.lg} color={tk.text.medium} />
       </Tappable>
 
       {degraded && !loading ? (
         <View style={styles.noticeRow}>
           <Text style={styles.noticeText}>
-            {tt('ai.historyPage.fallbackNotice', '服务端会话加载失败，当前显示本机历史记录')}
+            {t('ai.historyPage.fallbackNotice')}
           </Text>
           <Button variant="tertiary" size="mini" style={styles.retry} onPress={onRetry}>
-            <Text style={styles.retryText}>{tt('common.retry', '重试')}</Text>
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Button>
         </View>
       ) : null}
@@ -208,9 +207,9 @@ export function ConversationHistoryScreen({
             ) : undefined
           }
           title={
-            isFiltered ? tt('ai.historyPage.noResult', '未找到相关对话') : t('ai.historyPage.empty')
+            isFiltered ? t('ai.historyPage.noResult') : t('ai.historyPage.empty')
           }
-          actionLabel={isFiltered ? undefined : tt('ai.historyPage.startNew', '开始新对话')}
+          actionLabel={isFiltered ? undefined : t('ai.historyPage.startNew')}
           onAction={isFiltered ? undefined : onStartNew}
         />
       ) : (
@@ -233,10 +232,10 @@ export function ConversationHistoryScreen({
           ListFooterComponent={
             <View style={styles.footer}>
               {loadingMore ? (
-                <Text style={styles.footerText}>{tt('common.loading', '加载中')}</Text>
+                <Text style={styles.footerText}>{t('common.loading')}</Text>
               ) : null}
               {!hasMore ? (
-                <Text style={styles.footerText}>{tt('ai.historyPage.noMore', '没有更多了')}</Text>
+                <Text style={styles.footerText}>{t('ai.historyPage.noMore')}</Text>
               ) : null}
             </View>
           }
