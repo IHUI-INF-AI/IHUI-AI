@@ -55,8 +55,8 @@ import {
   contentToText,
   deriveBizSessionId,
   extractEntUsage,
-  extractTraePlanId,
   extractErrorInfo,
+  extractTraePlanId,
   extractGetUserTokenPayload,
   extractReasoningDelta,
   extractTextDelta,
@@ -68,10 +68,14 @@ import {
   normalizeEventName,
   responseFormatHint,
   sanitizeToolModeSystem,
+  SSE_IDLE_TIMEOUT_MS,
   TERMINAL_EVENT_NAMES,
   type OpenAiUsage,
 } from './trae-protocol.js'
-import { fetchTraeUpstreamCatalog, type TraeUpstreamModelEntry } from './trae-upstream-catalog.js'
+import {
+  fetchTraeUpstreamCatalog,
+  type TraeUpstreamModelEntry,
+} from './trae-upstream-catalog.js'
 import {
   buildTraeToolProtocolHint,
   extractTraeFinalSummary,
@@ -81,7 +85,6 @@ import {
 } from './trae-tool-protocol.js'
 import { buildCookieHeader } from '../relay-account-format.js'
 import { getExactModelContextCapacity } from '@ihui/api-client/model-context-capacity'
-import { createClientId } from '@ihui/shared/utils/client-id'
 
 // =============================================================================
 // 上游端点与 web 渠道指纹常量
@@ -141,7 +144,7 @@ const WEB_TIMEZONE =
   'Asia/Shanghai'
 /** 收尾 stop 的兜底超时(ms):上游 stop 端点慢/挂起时最多等这么久,否则生成器
  *  finally 永不返回 ⇒ SSE 悬挂、账号并发槽位(每账号上限 3)被长期占用(SDB-20) */
-const STOP_TIMEOUT_MS = 3_000
+const STOP_TIMEOUT_MS = 15_000
 
 /**
  * web 渠道请求头(线上实证:solo.trae.cn main bundle 858726/857014)。
@@ -196,7 +199,7 @@ export function isTraeAuthFailure(e: unknown): boolean {
  * 属于账号×模型的能力不匹配,不是账号失效,也不该等上游 SSE 回 1005 才换号——
  * 提前快速失败,转发层不罚号,继续找同平台有资格的其他套餐账号或其他平台。
  */
-class TraePlanRestrictedError extends Error {
+export class TraePlanRestrictedError extends Error {
   readonly model: string
   readonly accountPlanId: number
   readonly allowedPlanIds: number[]
@@ -209,6 +212,13 @@ class TraePlanRestrictedError extends Error {
     this.accountPlanId = accountPlanId
     this.allowedPlanIds = allowedPlanIds
   }
+}
+
+export function isTraePlanRestrictedError(e: unknown): boolean {
+  if (e instanceof TraePlanRestrictedError) return true
+  return (
+    typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'TraePlanRestrictedError'
+  )
 }
 
 // =============================================================================
@@ -332,7 +342,9 @@ function buildCreatePayload(
   // 精确表命中的模型按窗口给字符预算(中文按 1 token≈1 字符保守估),
   // 未登记模型仍守旧的 32K 字符,避免未知上游被大请求打崩。
   const officialContext = getExactModelContextCapacity(req.model ?? '')
-  const maxQueryChars = officialContext ? Math.min(officialContext, 1_000_000) : 32_000
+  const maxQueryChars = officialContext
+    ? Math.min(officialContext, 1_000_000)
+    : 32_000
   const baseQuery = flattenQuery(queryMessages, {
     maxChars: maxQueryChars,
     toolResultMaxChars: 20000,
@@ -605,7 +617,11 @@ async function* translateUpstreamEvents(
   meta: ChunkMeta,
   stops?: readonly string[],
   toolNames?: ReadonlySet<string>,
+  onBeforeCancel?: () => Promise<void>,
 ): AsyncGenerator<Record<string, unknown>> {
+  const traeDebug = process.env.IHUI_TRAE_DEBUG === '1'
+  // 流在 done / 早收 / 异常处 break 时同样要 stop;只有读端自然 EOF(未 break)
+  // 才不会触发 beforeCancel,此时上游已经结束,无需额外 stop。
   const stopFilter = createStopSequenceFilter(stops)
   const toolMode = toolNames !== undefined && toolNames.size > 0
   // 工具模式下正文先整段缓存:模型输出的是"JSON 请求单"而非给用户看的正文,
@@ -615,16 +631,35 @@ async function* translateUpstreamEvents(
   // 工具模式下模型有时输出 {"summary":"...","next_action":"..."} 作为最终总结；
   // 上游在该对象之后可能不发 done 也不关流。识别到完整总结就记下并提前收口。
   let terminalSummary: string | null = null
+  // 工具模式下上游经常在吐完整 {"tool_calls":[...]} 后既不 done 也不关流（实测卡满请求超时）。
+  // 与 summary 同样提前识别：缓冲区已是完整 JSON 对象且解析出合法工具调用就收口。
+  let terminalCalls: TraeParsedToolCall[] | null = null
+  const hasTerminal = (): boolean => terminalSummary !== null || terminalCalls !== null
+  const tryEarlyToolCalls = (): TraeParsedToolCall[] | null => {
+    if (!toolMode || terminalCalls) return null
+    const buffered = (contentBuffer + (stopFilter ? stopFilter.peek() : '')).trim()
+    if (!buffered.endsWith('}') && !buffered.endsWith(']')) return null
+    return parseTraeToolCalls(buffered, toolNames!)
+  }
+  const terminalDrain = {
+    idleTimeoutMsOf: () => (hasTerminal() ? 400 : SSE_IDLE_TIMEOUT_MS),
+    finishOnIdle: hasTerminal,
+    beforeCancel: async () => {
+      await onBeforeCancel?.()
+    },
+  }
   // 线上实证(2026-10-23 真号抓帧):reasoning_content 与 thought 都是**累积快照**——
   // 每帧携带当前全文并随事件重发,不能当增量 append。记录已发长度,只放差量;
   // 快照回退(变短)按全量重发兜底。
   let lastThought = ''
   let lastReasoning = ''
 
-  for await (const ev of iterateSseEvents(body)) {
+  for await (const ev of iterateSseEvents(body, terminalDrain)) {
     const name = normalizeEventName(ev.event)
     const data = ev.data.trim()
-    if (data === '[DONE]' || TERMINAL_EVENT_NAMES.has(name)) break
+    if (data === '[DONE]' || TERMINAL_EVENT_NAMES.has(name)) {
+      break
+    }
 
     let obj: Record<string, unknown> | null = null
     if (data !== '') {
@@ -638,6 +673,9 @@ async function* translateUpstreamEvents(
       }
     }
     if (!obj) continue
+    if (traeDebug) {
+      console.warn('[trae-debug] evt', name, data.slice(0, 260))
+    }
 
     if (name === 'error') {
       const code = obj.code !== undefined && obj.code !== null ? String(obj.code) : 'unknown'
@@ -680,11 +718,15 @@ async function* translateUpstreamEvents(
         if (filtered.emit !== '') {
           if (toolMode) {
             contentBuffer += filtered.emit
-            const summary = extractTraeFinalSummary(contentBuffer)
+            const summary = extractTraeFinalSummary(
+              contentBuffer + (stopFilter ? stopFilter.peek() : ''),
+            )
             if (summary !== null) {
               terminalSummary = summary
               break
             }
+            const earlyCalls = tryEarlyToolCalls()
+            if (earlyCalls) terminalCalls = earlyCalls
           } else
             yield {
               ...chunkBase(meta),
@@ -702,11 +744,15 @@ async function* translateUpstreamEvents(
       if (filtered.emit !== '') {
         if (toolMode) {
           contentBuffer += filtered.emit
-          const summary = extractTraeFinalSummary(contentBuffer)
+          const summary = extractTraeFinalSummary(
+            contentBuffer + (stopFilter ? stopFilter.peek() : ''),
+          )
           if (summary !== null) {
             terminalSummary = summary
             break
           }
+          const earlyCalls = tryEarlyToolCalls()
+          if (earlyCalls) terminalCalls = earlyCalls
         } else
           yield {
             ...chunkBase(meta),
@@ -720,12 +766,30 @@ async function* translateUpstreamEvents(
     // 其余事件(request_wait_in_queue / model_config 无增量等)忽略,不中断流
   }
 
+  if (traeDebug) {
+    console.warn(
+      '[trae-debug] end',
+      JSON.stringify({
+        stops: stops ?? null,
+        bufferLen: contentBuffer.length,
+        pending: stopFilter ? stopFilter.peek().length : -1,
+        summary: terminalSummary === null ? null : terminalSummary.slice(0, 80),
+        head: contentBuffer.slice(0, 100),
+        tail: contentBuffer.slice(-100),
+      }),
+    )
+  }
   // 正常结束时放出被扣住的尾部余量(命中 stop 时为空串)
   if (stopFilter) {
     const tail = stopFilter.flush()
     if (tail !== '') {
-      if (toolMode) contentBuffer += tail
-      else
+      if (toolMode) {
+        contentBuffer += tail
+        if (terminalSummary === null) {
+          const summary = extractTraeFinalSummary(contentBuffer)
+          if (summary !== null) terminalSummary = summary
+        }
+      } else
         yield {
           ...chunkBase(meta),
           choices: [{ index: 0, delta: { content: tail }, finish_reason: null }],
@@ -734,7 +798,7 @@ async function* translateUpstreamEvents(
   }
 
   if (toolMode) {
-    const calls = parseTraeToolCalls(contentBuffer, toolNames)
+    const calls = terminalCalls ?? parseTraeToolCalls(contentBuffer, toolNames)
     if (calls) {
       // OpenAI 流式工具调用:先一帧完整 tool_calls,再收尾帧 finish_reason=tool_calls。
       // arguments 必须是字符串;客户端按 index 拼装,这里 index=0 起顺序编号。
@@ -849,6 +913,9 @@ export const traeAdapter: RelayUpstreamAdapter = {
   providerCode: 'trae',
   // 2026-12-20 实测:Trae 每号并行硬限 2 路,第 3 路并发会被上游 429
   // solo_agent_parallel_limit 打回。默认 3 路会在并发跑评测时把号打进冷却。
+  // 2026-12-21:同号两路独立会话并行时,后创建的一路会反复撞 409 operation_in_progress
+  // (账号级回合锁)直至转发层冷却换号。默认仍保留 2;批处理可通过
+  // IHUI_TRAE_MAX_INFLIGHT_PER_ACCOUNT=1 让单号串行,用稳定吞吐换掉冷却雪崩。
   maxInflightPerAccount: (() => {
     const n = Number(process.env.IHUI_TRAE_MAX_INFLIGHT_PER_ACCOUNT)
     return Number.isFinite(n) && n >= 1 ? Math.min(2, Math.floor(n)) : 2
@@ -886,6 +953,12 @@ export const traeAdapter: RelayUpstreamAdapter = {
     const wantsToolCall =
       buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls) !== null
     const baseMessages = req.messages
+    // 已有工具回执后,模型输出普通正文或 {"summary":...} 收尾对象都是合法最终答复;
+    // 旧逻辑一见 tool_calls 为空就追加“必须输出 tool_calls”的提醒再发一次,会把
+    // 已完成的答案逼成新一轮工具调用(多轮检索死循环/超时的直接原因)。
+    const hasToolResult = baseMessages.some(
+      (m) => (m as { role?: string; tool_call_id?: string }).role === 'tool',
+    )
     const RETRY_NUDGE =
       '[Retry] 上一轮你没有按约定格式输出。现在只输出一个 JSON 对象：{"tool_calls":[{"name":"函数名","arguments":{...}}]}。不要解释、不要拒绝、不要输出 Markdown 代码块，也不要判断函数是否存在。'
     for (let attempt = 1; attempt <= 2; attempt += 1) {
@@ -935,7 +1008,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
           // biz id，绕开旧回合；正常首轮仍用稳定 id，避免无谓的“异常流量”形态。
           const im = createPayload.initial_message as Record<string, unknown>
           const cp = JSON.parse(String(im.common_params)) as Record<string, unknown>
-          cp.biz_session_id = createClientId()
+          cp.biz_session_id = globalThis.crypto.randomUUID()
           im.common_params = JSON.stringify(cp)
         }
         const createRes = await fetchImpl(`${TRAE_REMOTE_BASE}/chat_sessions`, {
@@ -978,11 +1051,17 @@ export const traeAdapter: RelayUpstreamAdapter = {
       meta.id = chatSessionId
 
       // 第 2 步:拉事件流
+      // 独立 AbortController:提前收口时除 reader.cancel 外必须真正 abort 这条
+      // fetch 连接(undici 才会断开 HTTP 流),否则上游会话/账号锁可能不释放。
+      const eventsAbort = new AbortController()
+      const onParentAbort = (): void => eventsAbort.abort()
+      if (opts.signal?.aborted) eventsAbort.abort()
+      else opts.signal?.addEventListener('abort', onParentAbort, { once: true })
       const eventsUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/events?reply_to_message_id=${encodeURIComponent(messageId)}`
       const eventsRes = await fetchImpl(eventsUrl, {
         method: 'GET',
         headers: buildWebHeaders(jwt, 'sse'),
-        signal: opts.signal,
+        signal: eventsAbort.signal,
       })
       await failIfNotOk(eventsRes, '拉取事件流')
       const streamBody = eventsRes.body
@@ -990,13 +1069,14 @@ export const traeAdapter: RelayUpstreamAdapter = {
 
       // 收尾 stop:尽力而为,失败忽略
       const stopUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/stop`
+      let stopDone = false
       const stop = async (): Promise<void> => {
+        if (stopDone) return
+        stopDone = true
         // 收尾必须有独立超时(SDB-20):stop 挂起时生成器 finally 不能永等。
-        // 调用方 signal 只叠加不替代 —— 只跟它走则在它不 abort 时完全无超时。
-        // 注意 signal 必须现算:提前创建会让 3s 从生成开始时起跑、等流结束早已 abort。
-        const signal = opts.signal
-          ? AbortSignal.any([opts.signal, AbortSignal.timeout(STOP_TIMEOUT_MS)])
-          : AbortSignal.timeout(STOP_TIMEOUT_MS)
+        // 必须用独立超时,不能叠调用方 signal:调用方已 abort 时叠加会让 stop 立刻被取消,
+        // 上游回合锁(409 operation_in_progress)因此不释放。
+        const signal = AbortSignal.timeout(STOP_TIMEOUT_MS)
         await fetchImpl(stopUrl, {
           method: 'POST',
           headers: buildWebHeaders(jwt, 'json'),
@@ -1004,19 +1084,39 @@ export const traeAdapter: RelayUpstreamAdapter = {
           // 缺 user_message_id 时上游只返回 code -1(找不到最后一条用户消息)
           body: JSON.stringify({ chat_session_id: chatSessionId, user_message_id: messageId }),
           signal,
-        }).then(async (r) => {
-          await r.body?.cancel()
         })
+          .then(async (r) => {
+            // 必须完整读响应体:直接 cancel body 会提前断开连接,stop 可能未被上游
+            // 处理,导致本号下一回合一直撞 409 operation_in_progress。
+            const text = await r.text().catch(() => '')
+            if (!r.ok && !text.includes('not running')) {
+              console.warn('[trae] stop 未成功', r.status, text.slice(0, 200))
+            }
+          })
+          .catch((err) => {
+            console.warn('[trae] stop 请求失败', String(err instanceof Error ? err.message : err).slice(0, 160))
+          })
       }
 
+      // 无论流是自然 EOF、终态提前收口还是异常断开,每个已创建的上游回合都必须 stop
+      // 并断开事件连接:只在提前 break 时 stop 会让工具模式(finishOnIdle 正常收口)
+      // 的账号长期残留 operation_in_progress。
+      const stopBeforeCancel = async (): Promise<void> => {
+        await stop()
+        eventsAbort.abort()
+      }
       const chunkStream = withStopCleanup(
         translateUpstreamEvents(
           streamBody as ReadableStream<Uint8Array>,
           meta,
           req.stop,
           toolNames,
+          stopBeforeCancel,
         ),
-        stop,
+        async () => {
+          await stop()
+          eventsAbort.abort()
+        },
       )
 
       if (req.stream) return { stream: chunkStream }
@@ -1065,7 +1165,7 @@ export const traeAdapter: RelayUpstreamAdapter = {
         }))
         finishReason = 'tool_calls'
       }
-      if (attempt === 1 && wantsToolCall && toolCalls.length === 0) continue
+      if (attempt === 1 && wantsToolCall && toolCalls.length === 0 && !hasToolResult) continue
       return {
         completion: {
           id: chatSessionId,

@@ -830,7 +830,13 @@ class OpenAICompatLLM:
         }
         affinity_session = _BENCH_AFFINITY_SESSION.get()
         if affinity_session:
-            body["user"] = f"fc-bench:{affinity_session}"[:256]
+            # 2026-12-22:评测每个 HTTP 回合使用独立 Trae 业务会话 scope，
+            # 避免长题多工具回合后复用同一 biz_session_id 连续撞上游
+            # 409 operation_in_progress；模型仍收到完整 messages，多轮上下文不断。
+            scope = affinity_session
+            if str(os.environ.get("IHUI_EVAL_LLM_PER_CALL_AFFINITY") or "") == "1":
+                scope = f"{affinity_session}:c{self.calls}"
+            body["user"] = f"fc-bench:{scope}"[:256]
         tool_payload = self._tool_payload(tools)
         if tool_payload:
             body["tools"] = tool_payload
@@ -856,6 +862,12 @@ class OpenAICompatLLM:
         response = None
         parsed_message: dict[str, Any] | None = None
         for attempt in range(self.attempts):
+            if affinity_session:
+                if str(os.environ.get("IHUI_EVAL_LLM_PER_CALL_AFFINITY") or "") == "1":
+                    scope = f"{affinity_session}:c{self.calls}a{attempt + 1}"
+                else:
+                    scope = affinity_session
+                body["user"] = f"fc-bench:{scope}"[:256]
             # 同 OllamaLLM:绕过系统残留代理,否则外部通道全部 ConnectError。
             try:
                 async with httpx.AsyncClient(timeout=self.timeout, trust_env=False) as client:

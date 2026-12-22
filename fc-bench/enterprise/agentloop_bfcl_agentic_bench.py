@@ -1658,7 +1658,10 @@ async def run_agent_messages(
     final_text = ""
     # 2026-12-21:每个评测题一个独立亲和会话(user 字段),避免同 API Key 的
     # 多题并行共用一个 Trae conversationId 被上游按并发拒绝。
-    affinity_token = set_bench_affinity_session(session_id)
+    # 2026-12-22:评测自愈时可显式固定亲和会话(如全部回合复用已验证可用的账号),
+    # 未设置时保持每题独立 session_id 的原口径。
+    affinity_session = os.environ.get("IHUI_EVAL_FORCE_AFFINITY_SESSION") or session_id
+    affinity_token = set_bench_affinity_session(affinity_session)
     guard_env_prev: dict[str, str | None] = {}
     if disable_action_guards:
         for key in _AGENT_ACTION_GUARD_ENVS:
