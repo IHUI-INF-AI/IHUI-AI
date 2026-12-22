@@ -20329,14 +20329,10 @@
         "balanceInline": "Balance",
         "autoModelsAdded": "Added {count} models",
         "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model",
-<<<<<<< 3a7f45938a75f17a91703581c7efac98e6cfdc8e
-        "contextLength": "Context length"
-=======
         "autoFilledTitle": "Auto-filled {name} template settings",
         "defaultModel": "Default model",
         "contextLength": "Context length",
         "autoFilledHint": "The settings below were auto-filled from the template and can still be adjusted."
->>>>>>> 7d07a61a257633e99761b21a11f69b83b1072b08
       },
       "quickStartTitle": "Free channels & popular platforms — click to start:",
       "quickRecommend": "Recommended",
