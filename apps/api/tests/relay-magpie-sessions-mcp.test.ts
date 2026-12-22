@@ -125,6 +125,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_MINIMAX_SESSIONS_DIR',
     'MAGPIE_ZCODE_DB_PATH',
     'MAGPIE_KIROCREW_SESSIONS_DIR',
+    'MAGPIE_STEPCODE_SESSIONS_DIR',
+    'STEP_CODING_AGENT_DIR',
+    'STEPCODE_CONFIG_DIR',
+    'STEP_CODING_AGENT_SESSION_DIR',
   ]
 
   beforeAll(async () => {
@@ -148,6 +152,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       minimaxData: path.join(root, 'minimax-data'),
       kirocrew: path.join(root, 'kirocrew-sessions'),
       kirocrewHome: path.join(root, 'kirocrew-home'),
+      stepcode: path.join(root, 'stepcode-agent', 'sessions'),
+      stepcodeEnvAgent: path.join(root, 'stepcode-env-agent'),
+      stepcodeEnvSessions: path.join(root, 'stepcode-env-agent', 'sessions', '--work-env--'),
+      stepcodeFlat: path.join(root, 'stepcode-flat'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -751,6 +759,109 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     insertZcodeMessage.run('msg_bad', 'ses_zcT', 7000, 7000, '{not json', 8)
     addZcodePart('ses_zcT', 'msg_c', 'prt_bad', 99, '{not json')
     zcodeDb.close()
+    mkdirSync(roots.stepcode!, { recursive: true })
+    mkdirSync(roots.stepcodeEnvAgent!, { recursive: true })
+    mkdirSync(roots.stepcodeFlat!, { recursive: true })
+    mkdirSync(path.join(roots.stepcode!, '--work-step--', 'deeper'), { recursive: true })
+    mkdirSync(path.join(roots.stepcodeEnvAgent!, 'sessions', '--work-env--'), { recursive: true })
+
+    writeFileSync(
+      path.join(roots.stepcode!, '--work-step--', '2026-12-22T10-00-00_step-main.jsonl'),
+      jsonl(
+        {
+          type: 'session',
+          version: 3,
+          id: 'step-main',
+          timestamp: '2026-12-22T10:00:00.000Z',
+          cwd: '/work/step',
+          provider: 'anthropic',
+          model: 'claude-sonnet-4.5',
+        },
+        {
+          type: 'message',
+          id: 'sm1',
+          timestamp: '2026-12-22T10:00:01.000Z',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: 'step alpha question' }],
+          },
+        },
+        {
+          type: 'message',
+          id: 'sm2',
+          timestamp: '2026-12-22T10:00:02.000Z',
+          message: {
+            role: 'assistant',
+            provider: 'anthropic',
+            model: 'claude-sonnet-4.5',
+            content: [
+              { type: 'text', text: 'step alpha answer' },
+              { type: 'toolCall', id: 'call-1', name: 'read', arguments: { path: 'step.ts' } },
+            ],
+            usage: { input: 10, output: 5, totalTokens: 15 },
+          },
+        },
+        {
+          type: 'message',
+          id: 'sm3',
+          timestamp: '2026-12-22T10:00:03.000Z',
+          message: {
+            role: 'toolResult',
+            toolCallId: 'call-1',
+            toolName: 'read',
+            content: [{ type: 'text', text: 'step tool result' }],
+          },
+        },
+        {
+          type: 'message',
+          id: 'sm4',
+          timestamp: '2026-12-22T10:00:04.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'step final answer' }],
+          },
+        },
+        {
+          type: 'custom',
+          customType: 'step.usage_provenance',
+          data: { usageEntryId: 'sm2', durationMs: 78, ttftMs: 76 },
+        },
+      ),
+    )
+    writeFileSync(path.join(roots.stepcode!, '--work-step--', 'broken.jsonl'), '{not-json\n')
+    writeFileSync(
+      path.join(roots.stepcode!, '--work-step--', 'deeper', 'nested.jsonl'),
+      jsonl(
+        { type: 'session', id: 'step-nested', cwd: '/work/nested' },
+        { type: 'message', message: { role: 'user', content: 'nested step secret' } },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.stepcodeEnvSessions!, 'step-env.jsonl'),
+      jsonl(
+        { type: 'session', id: 'step-env', cwd: '/work/step-env' },
+        {
+          type: 'message',
+          id: 'se1',
+          timestamp: '2026-12-22T09:00:00.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'step env prompt' }] },
+        },
+        {
+          type: 'message',
+          id: 'se2',
+          timestamp: '2026-12-22T09:00:01.000Z',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'step env answer' }] },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.stepcodeFlat!, 'flat-step.jsonl'),
+      jsonl(
+        { type: 'session', id: 'step-flat', cwd: '/work/step-flat' },
+        { type: 'message', message: { role: 'user', content: 'step flat prompt' } },
+        { type: 'message', message: { role: 'assistant', content: 'step flat answer' } },
+      ),
+    )
     writeFileSync(
       path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
       jsonl(
@@ -2109,6 +2220,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_MINIMAX_SESSIONS_DIR = path.join(roots.minimaxData!, 'v2', 'sessions')
     process.env.MAGPIE_ZCODE_DB_PATH = zcodeDbPath
     process.env.MAGPIE_KIROCREW_SESSIONS_DIR = roots.kirocrew
+    process.env.MAGPIE_STEPCODE_SESSIONS_DIR = roots.stepcode
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -3090,6 +3202,57 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       env: { KIROCREW_HOME: roots.kirocrewHome } as NodeJS.ProcessEnv,
     })
     expect(homeSearch.hits.map((hit) => hit.session)).toEqual(['kirocrew:crew-home'])
+  })
+  it('支持 Step Code 的 Pi 格式会话、子目录边界、Agent 目录与独立会话目录发现', () => {
+    expect(normalizeSessionAgent('stepcode')).toBe('stepcode')
+    expect(normalizeSessionAgent('step')).toBe('stepcode')
+    expect(normalizeSessionAgent('step-code')).toBe('stepcode')
+    expect(normalizeSessionAgent('step-code-cli')).toBe('stepcode')
+    const found = searchLocalSessions({
+      query: 'step alpha answer',
+      agent: 'stepcode',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['stepcode:step-main'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    expect(
+      searchLocalSessions({ query: 'nested step secret', agent: 'stepcode', env: process.env })
+        .hits,
+    ).toEqual([])
+    const read = readLocalSession({ session: 'stepcode:step-main', env: process.env })
+    expect(read.title).toBe('step alpha question')
+    expect(read.cwd).toBe('/work/step')
+    expect(read.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'tool', 'assistant'])
+    expect(read.turns[0]!.text).toBe('step alpha question')
+    expect(read.turns[1]!.text).toContain('step alpha answer')
+    expect(read.turns[1]!.text).toContain('[tool read]')
+    expect(read.turns[1]!.text).toContain('"path":"step.ts"')
+    expect(read.turns[2]!.text).toBe('step tool result')
+    expect(read.turns[3]!.text).toBe('step final answer')
+    const envSearch = searchLocalSessions({
+      query: 'step env answer',
+      agent: 'stepcode',
+      env: { STEP_CODING_AGENT_DIR: roots.stepcodeEnvAgent } as NodeJS.ProcessEnv,
+    })
+    expect(envSearch.hits.map((hit) => hit.session)).toEqual(['stepcode:step-env'])
+    const flatSearch = searchLocalSessions({
+      query: 'step flat answer',
+      agent: 'stepcode',
+      env: {
+        STEP_CODING_AGENT_DIR: path.join(root, 'stepcode-empty-agent'),
+        STEP_CODING_AGENT_SESSION_DIR: roots.stepcodeFlat,
+      } as NodeJS.ProcessEnv,
+    })
+    expect(flatSearch.hits.map((hit) => hit.session)).toEqual(['stepcode:step-flat'])
+    const relativeFlat = searchLocalSessions({
+      query: 'step flat answer',
+      agent: 'stepcode',
+      env: {
+        STEP_CODING_AGENT_DIR: roots.stepcodeEnvAgent,
+        STEP_CODING_AGENT_SESSION_DIR: 'relative-flat',
+      } as NodeJS.ProcessEnv,
+    })
+    expect(relativeFlat.hits).toEqual([])
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

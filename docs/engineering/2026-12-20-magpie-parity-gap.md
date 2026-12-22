@@ -1213,3 +1213,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Kiro Crew JSONL 会话的 Header 校验、human 来源过滤、远程工作目录与主目录发现」用例，覆盖持久化模式大小写与空白、本地/远程 executor 工作目录、human:false、relay、retracted、`[sent by session` 注入、旧版无 human 提问、工具/状态/notice（含 null）助手行过滤、头部标题与更新时间、超长头部、private 模式、非法文件名、非 metadata 类型、空会话跳过，以及 `KIROCREW_HOME/sessions` 默认主目录发现。
 - **验证读数**：隔离 Vitest 2 文件 **32/32 通过**（会话 MCP 21/21、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Kiro Crew 会话只读 JSONL 文件；不解析 credits/费用（Crew 自己的额度计数与 token 数、美元金额口径不同）；不读取多成员协作共享正文，只按本机会话文件读取；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 279 批（2026-12-22）：会话 MCP 支持 Step Code（StepFun）Pi 格式会话
+
+- **缺口与目标**：上游 Magpie 已读取 Step Code（`step`，Pi 的 fork）写入的 Pi v3 JSONL 会话：默认在 Step Agent 目录（`STEP_CODING_AGENT_DIR`，否则 `~/<$STEPCODE_CONFIG_DIR 或 .stepcode>/agent`）下的 `sessions/*/*.jsonl`；Step 0.1.8 起 `STEP_CODING_AGENT_SESSION_DIR` 为绝对路径时，还会平铺读取该目录下的 `*.jsonl`（相对路径忽略，因为它按运行时 cwd 解析，本机无法得知）。会话 MCP 尚未读取 Step Code 的存储目录与 Pi 格式转录。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：新增规范 Agent `stepcode` 与 `step` / `step-code` / `step-code-cli` / `step-coding-agent` 别名；`defaultStepCodeAgentDir` 按 `STEP_CODING_AGENT_DIR`（展开 `~` 取绝对路径）或 `~/<STEPCODE_CONFIG_DIR 或 .stepcode>/agent` 解析；`defaultStepCodeSessionDirs` 支持 `MAGPIE_STEPCODE_SESSIONS_DIR` 覆盖，否则 `<agent>/sessions` 加绝对路径 `STEP_CODING_AGENT_SESSION_DIR`；`loadStepCodeTranscripts` 只扫描会话目录一层子目录里的 `*.jsonl`（显式覆盖目录同时支持直接文件与一层子目录），跳过超过 32MB、空文件、坏行文件与无正文会话，按 mtime 倒序截断；复用已有 `parsePiTranscriptLike`（扩展 agent 联合类型 `'stepcode'`）解析 `session` 头、`message` 行的用户/助手/工具结果正文与工具调用，标题回退首条提问，`step.usage_provenance` 等自定义行不进入对话正文。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 Step Code（`stepcode / step / step-code`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Step Code 的 Pi 格式会话、子目录边界、Agent 目录与独立会话目录发现」用例，覆盖 Pi v3 用户/助手/工具结果/工具调用解析、`step.usage_provenance` 行忽略、坏文件跳过、仅一层子目录边界（更深层不读）、`STEP_CODING_AGENT_DIR/sessions/*/*.jsonl` 自动发现、`STEP_CODING_AGENT_SESSION_DIR` 绝对路径平铺发现与相对路径忽略。
+- **验证读数**：隔离 Vitest 2 文件 **33/33 通过**（会话 MCP 22/22、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；只读 JSONL，不写盘；不解析模型计费/用量与 `step.usage_provenance` 的耗时（属于调用统计面）；Step 启动的 `subagent-` / `workflow-` 子会话按普通独立会话读取，未聚合到主会话统计；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

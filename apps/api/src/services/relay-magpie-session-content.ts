@@ -22,7 +22,7 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir, tmpdir } from 'node:os'
-import { basename, dirname, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import {
   defaultLocalSessionRoots,
   defaultOpenCodeDbPaths,
@@ -48,6 +48,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'minimax-code',
   'zcode',
   'kirocrew',
+  'stepcode',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -220,6 +221,10 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   kirocrew: 'kirocrew',
   kiro: 'kirocrew',
   kirocrewcli: 'kirocrew',
+  stepcode: 'stepcode',
+  step: 'stepcode',
+  stepcodecli: 'stepcode',
+  stepcodingagent: 'stepcode',
 }
 
 function expandTildePath(raw: string): string {
@@ -366,6 +371,30 @@ function defaultKiroCrewSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const override = split(env.MAGPIE_KIROCREW_SESSIONS_DIR)
   if (override.length > 0) return override.map((item) => expandTildePath(item))
   return [join(defaultKiroCrewHome(env), 'sessions')]
+}
+
+function defaultStepCodeAgentDir(env: NodeJS.ProcessEnv): string {
+  const explicit = String(env.STEP_CODING_AGENT_DIR ?? '').trim()
+  if (explicit) return resolve(expandTildePath(explicit))
+  const configName = String(env.STEPCODE_CONFIG_DIR ?? '').trim() || '.stepcode'
+  return join(homedir(), configName, 'agent')
+}
+
+function defaultStepCodeSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_STEPCODE_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const dirs = [join(defaultStepCodeAgentDir(env), 'sessions')]
+  const explicitFlat = expandTildePath(String(env.STEP_CODING_AGENT_SESSION_DIR ?? '').trim())
+  if (explicitFlat && isAbsolute(explicitFlat)) {
+    const flat = resolve(explicitFlat)
+    if (!dirs.includes(flat)) dirs.push(flat)
+  }
+  return dirs
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -516,7 +545,9 @@ function resolveRoots(
                             ? defaultZCodeSessionDirs(env)
                             : agent === 'kirocrew'
                               ? defaultKiroCrewSessionDirs(env)
-                              : (defaults[agent as LocalSessionAdapter] ?? [])
+                              : agent === 'stepcode'
+                                ? defaultStepCodeSessionDirs(env)
+                                : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1609,6 +1640,87 @@ function loadKiroCrewTranscripts(
   return { transcripts, truncated: all.length > selected.length }
 }
 
+function loadStepCodeTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const found = new Map<string, TranscriptFile>()
+  const addFile = (full: string): void => {
+    if (!full.endsWith('.jsonl')) return
+    const path = resolve(full)
+    try {
+      const st = statSync(path)
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) return
+      const existing = found.get(path)
+      if (existing && existing.mtimeMs >= st.mtimeMs) return
+      found.set(path, { path, size: st.size, mtimeMs: st.mtimeMs })
+    } catch {
+      // 跳过读不到元数据的文件
+    }
+  }
+  const scanDir = (root: string, includeSubdirs: boolean): void => {
+    const absRoot = resolve(expandTildePath(root))
+    let entries
+    try {
+      entries = readdirSync(absRoot, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const full = join(absRoot, entry.name)
+      if (entry.isFile()) {
+        addFile(full)
+        continue
+      }
+      if (!includeSubdirs || !entry.isDirectory()) continue
+      let children
+      try {
+        children = readdirSync(full, { withFileTypes: true })
+      } catch {
+        continue
+      }
+      for (const child of children) {
+        if (child.isFile()) addFile(join(full, child.name))
+      }
+    }
+  }
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const explicitRoots =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride
+      : split(env.MAGPIE_STEPCODE_SESSIONS_DIR)
+  if (explicitRoots.length > 0) {
+    for (const root of explicitRoots) scanDir(root, true)
+  } else {
+    scanDir(join(defaultStepCodeAgentDir(env), 'sessions'), true)
+    const flat = expandTildePath(String(env.STEP_CODING_AGENT_SESSION_DIR ?? '').trim())
+    if (flat && isAbsolute(flat)) scanDir(flat, false)
+  }
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const selected = all.slice(0, limit)
+  const transcripts: LocalTranscript[] = []
+  for (const file of selected) {
+    try {
+      const transcript = parsePiTranscriptLike(
+        'stepcode',
+        readFileSync(file.path, 'utf8'),
+        file.path,
+        file.mtimeMs,
+      )
+      if (transcript.turns.length > 0) transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  return { transcripts, truncated: all.length > selected.length }
+}
+
 export function parseCodexTranscript(
   content: string,
   filePath: string,
@@ -1678,7 +1790,7 @@ export function parseCodexTranscript(
 }
 
 function parsePiTranscriptLike(
-  agent: 'pi' | 'oh-my-pi',
+  agent: 'pi' | 'oh-my-pi' | 'stepcode',
   content: string,
   filePath: string,
   mtimeMs: number,
@@ -2440,6 +2552,8 @@ export function parseTranscriptByAgent(
       throw new Error('ZCode sessions live in SQLite; use the ZCode loader')
     case 'kirocrew':
       throw new Error('Kiro Crew sessions live in JSONL transcripts; use the Kiro Crew loader')
+    case 'stepcode':
+      throw new Error('Step Code sessions live in Pi-format JSONL; use the Step Code loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4112,6 +4226,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'stepcode') {
+      const loaded = loadStepCodeTranscripts(env, options.roots?.stepcode, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'kirocrew') {
       const loaded = loadKiroCrewTranscripts(env, options.roots?.kirocrew, maxFiles)
       if (loaded.truncated) truncated = true
@@ -4262,6 +4394,14 @@ export function findLocalTranscript(
     const loaded = loadMiniMaxTranscripts(
       env,
       options.roots?.['minimax-code'],
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'stepcode') {
+    const loaded = loadStepCodeTranscripts(
+      env,
+      options.roots?.stepcode,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
