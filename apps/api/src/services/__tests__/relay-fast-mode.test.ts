@@ -8,6 +8,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   isClaudeModel,
+  normalizeServedServiceTier,
   isFastModeFlagOn,
   parseFastModeTier,
   resolveEffectiveServiceTier,
@@ -113,6 +114,15 @@ describe('fast mode 扩档(2026-12-21:fast / ultrafast 与 Claude speed)', () =>
     })
     expect(plan.anthropicSpeed).toBe('fast')
     expect(plan.serviceTier).toBe('priority')
+  })
+
+  it('归一上游报告的 service_tier：忽略空值与 auto/default', () => {
+    expect(normalizeServedServiceTier(' Priority ')).toBe('priority')
+    expect(normalizeServedServiceTier('ultrafast')).toBe('ultrafast')
+    expect(normalizeServedServiceTier('auto')).toBe('')
+    expect(normalizeServedServiceTier('DEFAULT')).toBe('')
+    expect(normalizeServedServiceTier(undefined)).toBe('')
+    expect(normalizeServedServiceTier('x'.repeat(33))).toBe('')
   })
 
   it('全关时保持原有行为', () => {

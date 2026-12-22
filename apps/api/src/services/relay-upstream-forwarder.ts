@@ -85,6 +85,7 @@ import {
   type RelayMiddlewareCaller,
 } from './relay-plugin-middleware.js'
 import { forwardToPiProvider } from './relay-pi-provider-forward.js'
+import { normalizeServedServiceTier } from './relay-fast-mode.js'
 import { isPaidChannelCandidateAllowed, loadPaidChannelPolicy } from './ai-paid-channel-policy.js'
 import { verifyPaidChannelConsentToken } from './ai-paid-channel-consent-token.js'
 
@@ -1578,6 +1579,8 @@ export interface PipedStreamStats {
   sawFinish: boolean
   /** 上游最后一帧给出的 finish_reason（原词，如 stop/tool_calls/end_turn）；没给为 null。 */
   upstreamStop: string | null
+  /** 上游回复报告的实际服务档位（service_tier，已忽略空值/auto/default）；未报告为 null。 */
+  tierServed: string | null
   /**
    * 最近一帧的 `id`（2026-10-23 加）。
    * verbatim 转发的帧带的是上游 id，而收尾的 usage/stop 帧由本服务生成——
@@ -1714,6 +1717,7 @@ export async function pipeChannelStream(
     httpStatus: upstream.status,
     sawFinish: false,
     upstreamStop: null,
+    tierServed: null,
     lastFrameId: null,
     upstreamCredits: null,
     upstreamCostUsd: null,
@@ -1811,6 +1815,8 @@ export async function pipeChannelStream(
     if (stats.ttftMs === null) stats.ttftMs = Date.now() - startedAt
     // 记住上游帧 id，供调用方造收尾帧时复用它（同一条流只应有一个 id）
     if (typeof json['id'] === 'string' && json['id']) stats.lastFrameId = json['id']
+    const servedTier = normalizeServedServiceTier(json['service_tier'] ?? json['serviceTier'])
+    if (servedTier) stats.tierServed = servedTier
     const choices = json['choices'] as Array<Record<string, unknown>> | undefined
     // 上游已给结束帧**且该帧确实被转发**⇒ 记下来，调用方收尾不再补（否则出现两个 finish）。
     // textMode 不转发原始行（由调用方按 text chunk 重发），故那里不算——收尾仍须补结束帧。

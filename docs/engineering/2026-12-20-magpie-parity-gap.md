@@ -909,3 +909,12 @@
 - **实现（`apps/api/src/services/relay-upstream-forwarder.ts`）**：结果类型新增可选 `routeMeta`（只在进程内传递，不进入上游请求）；最外层 `forwardToChannel` 一进入即写入 `status:'routing'` 初始态（asked/group 与原始 effort，model 为空）；路由组分支在 `planRoutingGroupDecision` 完成后、首个成员转发前写入 `rule`、首成员 `model` 与生效 effort（规则 `useEffort` 覆盖原值），并把 `rule/effort` 附到成员返回结果；最终结算保留规则命中，路由组无可用成员返回 `null` 时不清掉已命中的 rule，普通模型请求则清空 rule。
 - **验证读数**：`relay-magpie-route-state.test.ts` **5/5** 通过（新增规则命中/跨阶段保留/显式清空/非法索引归零断言）；隔离 TypeScript 检查两个改动服务文件 **MY_DIAGS 0**；三文件 Prettier 通过。
 - **边界说明**：本批只补齐 chat/completions 转发链路的规则命中、生效 effort 与决策前中间态；`tries` 的 `tier`/`tier_served` 仍需转发层附加档位证据，Responses/Messages 专用入口尚未全部接入会话路由状态；`update-push` 真实发布包服务器线上实弹与 Counting users（零付费不接外部遥测）仍未做，其余历史条目以最新批次为准。
+
+### 第 247 批（2026-12-22）：用量服务档位 tier_sent / tier_served 写入
+
+- **缺口与目标**：Magpie 用量行区分 `tier_asked`（客户端要求档位）、`tier_sent`（实际向后端发出的服务档位）与 `tier_served`（上游回复声明实际提供的档位，`auto`/`default` 视为未声明）；此前平台只由 `deriveGatewayUsageMetadata` 落 `tier_asked`，fast mode 实际发出的档位与上游回报的 `service_tier` 都未落库。本批把两段档位证据接入真实转发链。
+- **实现（`apps/api/src/services/relay-fast-mode.ts`）**：新增导出 `normalizeServedServiceTier`，空值、超长（>32）与大小写 `auto` / `default` 归一为空串，其余去除首尾空白并小写返回，供流式、非流式与后续 route tries 共用单一真相源。
+- **实现（`apps/api/src/services/relay-upstream-forwarder.ts`）**：`PipedStreamStats` 新增 `tierServed`（初始 null）；逐帧解析 SSE JSON 时读取 `service_tier` / `serviceTier`，经 `normalizeServedServiceTier` 写入，后续 `default`/`auto` 帧不覆盖已声明的具体档位。
+- **实现（`apps/api/src/routes/v1-public.ts`）**：fast mode 计算出实际生效档位 `effectiveServiceTier` 后写入 `magpieUsageMeta.tier_sent`（客户端已显式指定 `tier_asked` 时不覆盖实际发出值）；流式成功、流式中断（partial）与非流式成功三条结算路径分别写入上游回报的 `tier_served`，非流式在插件 `onResponse` 改写前读取原始 `rawJson.service_tier`/`serviceTier`。
+- **验证读数**：隔离 Vitest `relay-fast-mode.test.ts` + `relay-pipe-channel-stream.test.ts` **22/22** 通过（新增档位归一、流式 priority 采集与 default 忽略断言）；隔离 TypeScript 检查三份改动生产文件，5 条诊断与 `origin/main` 基线完全一致（均为模型 kind / multipart 类型既有存量，新增改动 **0 错**）；改动文件 Prettier 通过。
+- **边界说明**：本批完成用量记录与流式统计两处档位证据写入；`/v1/magpie/route` tries 的 `tier`/`tier_served` 与 `handed_on`（被厂商退回的 try 单独留行）仍待转发层接线，历史条目以最新批次为准。

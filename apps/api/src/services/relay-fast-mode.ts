@@ -20,6 +20,18 @@ export function isFastModeFlagOn(raw: unknown): boolean {
   return typeof raw === 'string' && TRUTHY.has(raw.trim().toLowerCase())
 }
 
+const EMPTY_SERVED_SERVICE_TIERS = new Set(['auto', 'default'])
+
+/**
+ * 归一上游回复里报告的 service_tier（Magpie 用量行 tier_served / route try tier_served）：
+ * 空值与非具体档位 auto/default（ChatGPT 后端无论是否 Fast 都会回报这两个词）一律视为未报告。
+ */
+export function normalizeServedServiceTier(raw: unknown): string {
+  const value = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+  if (!value || value.length > 32 || EMPTY_SERVED_SERVICE_TIERS.has(value)) return ''
+  return value
+}
+
 /** 解析请求头/环境变量里的快速档位;返回 null 表示未开启。 */
 export function parseFastModeTier(raw: unknown): FastModeTier | null {
   if (typeof raw !== 'string') return null
