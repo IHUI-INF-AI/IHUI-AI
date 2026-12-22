@@ -283,6 +283,10 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     meta.no_usage === true ||
     meta.noUsage === true
   const askedEffort = metaAskedEffort(meta)
+  const reasoningTokens = metaNumber(meta, ['reasoning_tokens', 'reasoningTokens'])
+  const firstTextMs = metaNumber(meta, ['first_text_ms', 'firstTextMs'])
+  const flowMs = metaNumber(meta, ['flow_ms', 'flowMs'])
+  const servedEffort = metaText(meta, ['effort', 'served_effort', 'servedEffort'])
   const upstreamStatusRaw = metaNumber(meta, [
     'upstream_status',
     'upstreamStatus',
@@ -322,6 +326,10 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     origin: 'gateway',
     ...(usageUnknown ? { usage_unknown: true as const } : {}),
     ...(askedEffort ? { asked_effort: askedEffort } : {}),
+    ...(reasoningTokens !== null && reasoningTokens > 0 ? { reasoning: reasoningTokens } : {}),
+    ...(firstTextMs !== null && firstTextMs >= 0 ? { first_text_ms: firstTextMs } : {}),
+    ...(flowMs !== null && flowMs > 0 ? { flow_ms: flowMs } : {}),
+    ...(servedEffort ? { effort: servedEffort } : {}),
     ...(upstreamStatus !== undefined ? { upstream_status: upstreamStatus } : {}),
     ...(requestType ? { request_type: requestType } : {}),
     seq: 1,

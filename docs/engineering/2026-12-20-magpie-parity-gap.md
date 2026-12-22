@@ -677,3 +677,10 @@
 - **实现**：`pipeChannelStream` 解析 SSE 增量的分支扩展：Anthropic 原生 `content_block_delta` 的 `thinking_delta` / `text_delta` 与 `content_block_start` 首块文本，OpenAI Responses API 的 `response.output_text.delta` / `response.reasoning_summary_text.delta` / `response.reasoning_text.delta`，以及 legacy completions 的 `choices[0].text`，都纳入首推理耗时、首文本耗时与 `responseText` 聚合；原有 OpenAI Chat 逻辑不变。
 - **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 2 条并共 5 条通过；2 文件 ESLint 0 错（转发器仅 3 条既有 console 告警）。
 - **边界说明**：仅流式解析层覆盖多协议；非流式仍无法判定首文本到达时刻；账号池复用同一流解析器已自动受益；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 224 批（2026-12-22）：flow_ms 流速窗口与网关用量附加字段补齐
+
+- **参考范围**：Magpie 用量行的 `reasoning` / `first_text_ms` / `flow_ms` / `effort` 附加字段，以及 `flow_ms` 定义「可见正文从累计 10% 字节到 90% 字节的耗时按 10/8 外推」。
+- **实现**：`PipedStreamStats` 新增 `flowMs`，`pipeChannelStream` 记录每个可见正文增量的相对毫秒与 UTF-8 字节数，流收尾按累计字节跨过 10% 与 90% 的时间差乘 10/8 计算；`v1-public` 流式成功计费把 `flow_ms` 与 `reasoning_tokens` 写入 metadata；`mapCallLogToUsageRow` 从 metadata 读出 `reasoning`、`first_text_ms`、`flow_ms`、`effort`（缺省不输出）。
+- **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 2 条共 7 条、`relay-magpie-usage.test.ts` 8 条，两文件 15 条通过；5 文件 ESLint 0 错（转发器仅 3 条既有 console 告警）。
+- **边界说明**：`effort` 目前依赖 metadata 显式提供，路由实际生效档位尚未自动回填；非流式仍不产出 `flow_ms`/`first_text_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

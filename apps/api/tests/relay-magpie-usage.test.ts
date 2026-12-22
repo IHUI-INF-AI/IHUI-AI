@@ -106,6 +106,23 @@ describe('Magpie 用量账本纯函数', () => {
       }),
     )
     expect(budget).toMatchObject({ asked_effort: 'medium', request_type: 'stream' })
+    const timing = mapCallLogToUsageRow(
+      log('timing-fields', '2026-12-22T01:32:30.000Z', {
+        metadata: {
+          agent: 'codex',
+          reasoning_tokens: 12,
+          first_text_ms: 210,
+          flow_ms: 90,
+          effort: 'high',
+        },
+      }),
+    )
+    expect(timing).toMatchObject({
+      reasoning: 12,
+      first_text_ms: 210,
+      flow_ms: 90,
+      effort: 'high',
+    })
     const plain = mapCallLogToUsageRow(log('plain', '2026-12-22T01:33:00.000Z'))
     expect('asked_effort' in plain).toBe(false)
     expect('upstream_status' in plain).toBe(false)

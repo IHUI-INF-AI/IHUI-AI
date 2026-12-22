@@ -1397,6 +1397,8 @@ export interface PipedStreamStats {
   /** 从请求开始到首个可见文本 / 首个推理增量（reasoning_content/reasoning/thinking）的毫秒耗时 */
   firstTextMs: number | null
   firstReasoningMs: number | null
+  /** 可见正文从累计 10% 字节到 90% 字节的耗时按 10/8 外推的整段流速窗口（毫秒），样本不足为 null */
+  flowMs: number | null
   httpStatus: number
   /**
    * 上游是否已经自己发过带 `finish_reason` 的帧（2026-10-23 加）。
@@ -1537,6 +1539,7 @@ export async function pipeChannelStream(
     ttftMs: null,
     firstTextMs: null,
     firstReasoningMs: null,
+    flowMs: null,
     httpStatus: upstream.status,
     sawFinish: false,
     lastFrameId: null,
@@ -1547,6 +1550,8 @@ export async function pipeChannelStream(
     writtenFrames: 0,
   }
   const startedAt = Date.now()
+  // 可见正文增量时间线（相对请求起点毫秒 + 字节数），收尾算 flow_ms
+  const flowSamples: Array<{ at: number; bytes: number }> = []
   const reader = upstream.body!.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
@@ -1679,6 +1684,10 @@ export async function pipeChannelStream(
     }
     if (typeof content === 'string' && content.length > 0) {
       if (stats.firstTextMs === null) stats.firstTextMs = Date.now() - startedAt
+      flowSamples.push({
+        at: Date.now() - startedAt,
+        bytes: Buffer.byteLength(content, 'utf8'),
+      })
       stats.responseText += content
       if (textMode) {
         opts.emitText!(content)
@@ -1783,6 +1792,22 @@ export async function pipeChannelStream(
   // ⇒ 上游故障被伪装成成功流。留底 streamError,调用方据此不记 success/不白扣输入 token。
   if (stats.streamError === null && !sawAnyChunk) {
     stats.streamError = 'upstream returned empty stream (no choices/usage/finish)'
+  }
+  const totalFlowBytes = flowSamples.reduce((sum, sample) => sum + sample.bytes, 0)
+  if (flowSamples.length >= 2 && totalFlowBytes >= 2) {
+    const tenPercent = totalFlowBytes * 0.1
+    const ninetyPercent = totalFlowBytes * 0.9
+    let cumulative = 0
+    let atTen: number | null = null
+    let atNinety: number | null = null
+    for (const sample of flowSamples) {
+      cumulative += sample.bytes
+      if (atTen === null && cumulative >= tenPercent) atTen = sample.at
+      if (atNinety === null && cumulative >= ninetyPercent) atNinety = sample.at
+    }
+    if (atTen !== null && atNinety !== null && atNinety > atTen) {
+      stats.flowMs = Math.round(((atNinety - atTen) * 10) / 8)
+    }
   }
   return stats
 }

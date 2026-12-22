@@ -99,4 +99,30 @@ describe('pipeChannelStream 首文本/首推理耗时', () => {
     expect(stats.firstTextMs).toBeGreaterThanOrEqual(15)
     expect(stats.responseText).toBe('A')
   })
+
+  it('flowMs 按可见正文 10% 到 90% 字节跨度乘以 10/8 计算', async () => {
+    vi.useFakeTimers()
+    const up = makeUpstream()
+    const done = pipeChannelStream(up.response, { writeLine: () => {}, heartbeatMs: 0 })
+    await vi.advanceTimersByTimeAsync(10)
+    for (let i = 0; i < 10; i += 1) {
+      up.push('data: {"choices":[{"delta":{"content":"a"}}]}\n\n')
+      await vi.advanceTimersByTimeAsync(0)
+      if (i < 9) await vi.advanceTimersByTimeAsync(10)
+    }
+    up.close()
+    const stats = await done
+    // 第 1 个 chunk 跨过 10%（t=10ms），第 9 个 chunk 跨过 90%（t=90ms）⇒ (90-10)*10/8=100
+    expect(stats.flowMs).toBe(100)
+  })
+
+  it('只有单个正文块时 flowMs 保持 null', async () => {
+    vi.useFakeTimers()
+    const up = makeUpstream()
+    const done = pipeChannelStream(up.response, { writeLine: () => {}, heartbeatMs: 0 })
+    up.push('data: {"choices":[{"delta":{"content":"一次性整段"}}]}\n\n')
+    up.close()
+    const stats = await done
+    expect(stats.flowMs).toBeNull()
+  })
 })

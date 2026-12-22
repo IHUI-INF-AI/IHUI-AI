@@ -1594,6 +1594,8 @@ async function streamChatCompletion(
               ...(stats.firstReasoningMs !== null
                 ? { first_reasoning_ms: stats.firstReasoningMs }
                 : {}),
+              ...(stats.flowMs !== null ? { flow_ms: stats.flowMs } : {}),
+              ...(stats.reasoningTokens > 0 ? { reasoning_tokens: stats.reasoningTokens } : {}),
               ...(!stats.streamError &&
               stats.reasoningTokens > 0 &&
               stats.firstReasoningMs === null
