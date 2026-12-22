@@ -10,7 +10,7 @@ import { useTranslations } from 'next-intl'
 import { Newspaper, FolderTree, Info } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
+import { adminTabCls as tabCls } from '@/lib/admin-tab'
 
 import { useNewsArticles } from './useNewsArticles'
 import { useNewsInformation } from './useNewsInformation'
@@ -27,14 +27,6 @@ export default function AdminNewsPage() {
 
   const article = useNewsArticles()
   const info = useNewsInformation(tab === 'information')
-
-  const tabCls = (active: boolean) =>
-    cn(
-      'rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
-      active
-        ? 'bg-background text-foreground shadow-elevation-sm'
-        : 'text-muted-foreground hover:text-foreground',
-    )
 
   return (
     <AdminPageContainer>
