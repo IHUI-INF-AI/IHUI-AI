@@ -5149,8 +5149,20 @@
       "title": "画像生成",
       "tryThese": "これらを試す",
       "vertical": "縦 1024×1792",
-      "examples": ["可愛い猫", "夕日の山風景", "未来都市", "抽象芸術"],
-      "styles": ["リアル", "アニメ", "油絵", "水彩", "3D", "ピクセル"]
+      "examples": [
+        "可愛い猫",
+        "夕日の山風景",
+        "未来都市",
+        "抽象芸術"
+      ],
+      "styles": [
+        "リアル",
+        "アニメ",
+        "油絵",
+        "水彩",
+        "3D",
+        "ピクセル"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -6250,7 +6262,12 @@
     "filterEmpty": "この区分のエージェントはいません",
     "stats": "{total} 回実行 · 成功 {succeeded} · 失敗 {failed} · 成功率 {rate}",
     "neverRan": "まだ実行していません",
-    "verdict": { "critical": "要対応", "watch": "注意", "healthy": "正常", "idle": "未稼働" }
+    "verdict": {
+      "critical": "要対応",
+      "watch": "注意",
+      "healthy": "正常",
+      "idle": "未稼働"
+    }
   },
   "masterOrg": {
     "title": "組織",
@@ -7311,5 +7328,34 @@
     "send": "送信",
     "chatFail": "対話に失敗しました",
     "aiDisclaimer": "健康アドバイスは参考情報であり、医師の診断の代わりにはなりません。"
+  },
+  "master": {
+    "ledger": {
+      "title": "経営台帳",
+      "refreshA11y": "経営台帳を更新",
+      "tileDispatches": "依頼数",
+      "tileSuccessRate": "成功率",
+      "tileCost": "消費クレジット",
+      "note": "数値は実行台帳と従業員の実績（直近 7 日）に基づき、推計はしません。Token はモデルがテキストを読み書きする単位です。",
+      "rosterNote": "在籍 {total} 名（レジストリ {registry} · ワークスペース {workspace} · ロール {role}）。",
+      "nextRunNone": "定時タスクはまだありません",
+      "nextRunAt": "次回の定時タスク：{time}",
+      "loading": "経営台帳を確認中…",
+      "unavailable": "台帳を読み込めません。もう一度お試しください。",
+      "retry": "再試行",
+      "empty": "直近 7 日間はまだ依頼がありません。まずチームを拡編するか、マスターにタスクを分割して依頼させてください。",
+      "byMode": "業務種別ごと",
+      "bucket": "{total} 回依頼 · 成功率 {rate}",
+      "who": "成果を出している人・遅れている人",
+      "sortNote": "直近 7 日の消費クレジットが多い順",
+      "hiddenActive": "他 {count} 名は未表示（消費の多い順に表示）",
+      "idleCount": "他に在籍 {count} 名はまだ依頼を受けていません",
+      "noActive": "在籍エージェントはまだ依頼を受けていません。まず最初の 1 件を依頼してみましょう。",
+      "nextStep": "次のステップ",
+      "wakeIdle": "待機中の従業員を起こして初回依頼（{count} 名）",
+      "askNext": "マスターに台帳を読ませて次の一手を聞く",
+      "openExpand": "拡編キットを開く",
+      "openMonetize": "収益化の道筋を開く"
+    }
   }
 }

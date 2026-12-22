@@ -5263,8 +5263,20 @@
       "title": "Image Generation",
       "tryThese": "Try these",
       "vertical": "Portrait 1024×1792",
-      "examples": ["A cute cat", "Sunset mountain landscape", "Futuristic city", "Abstract art"],
-      "styles": ["Realistic", "Anime", "Oil Painting", "Watercolor", "3D", "Pixel"]
+      "examples": [
+        "A cute cat",
+        "Sunset mountain landscape",
+        "Futuristic city",
+        "Abstract art"
+      ],
+      "styles": [
+        "Realistic",
+        "Anime",
+        "Oil Painting",
+        "Watercolor",
+        "3D",
+        "Pixel"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",
@@ -6250,7 +6262,12 @@
     "filterEmpty": "No agents in this group",
     "stats": "{total} runs · {succeeded} succeeded · {failed} failed · {rate} success rate",
     "neverRan": "No runs yet",
-    "verdict": { "critical": "Needs action", "watch": "Watch", "healthy": "Healthy", "idle": "Idle" }
+    "verdict": {
+      "critical": "Needs action",
+      "watch": "Watch",
+      "healthy": "Healthy",
+      "idle": "Idle"
+    }
   },
   "masterOrg": {
     "title": "Organization",
@@ -7311,5 +7328,34 @@
     "send": "Send",
     "chatFail": "Chat failed",
     "aiDisclaimer": "Health suggestions are for reference only and cannot replace a doctor diagnosis."
+  },
+  "master": {
+    "ledger": {
+      "title": "Operations Ledger",
+      "refreshA11y": "Refresh operations ledger",
+      "tileDispatches": "Dispatches",
+      "tileSuccessRate": "Success rate",
+      "tileCost": "Credits spent",
+      "note": "Figures come from the run ledger and employee records (last 7 days), not estimates. Tokens are the unit models use to read and write text.",
+      "rosterNote": "{total} on staff (registry {registry} · workspace {workspace} · roles {role}).",
+      "nextRunNone": "No scheduled task yet",
+      "nextRunAt": "Next scheduled task: {time}",
+      "loading": "Opening the operations ledger…",
+      "unavailable": "The ledger is unavailable right now. Try again.",
+      "retry": "Try again",
+      "empty": "No work dispatched in the last 7 days. Expand a team first, or ask the Master to split a task and dispatch it.",
+      "byMode": "By work type",
+      "bucket": "{total} dispatches · {rate} success rate",
+      "who": "Who is producing and who is lagging",
+      "sortNote": "Sorted by credits spent over the last 7 days, highest first",
+      "hiddenActive": "{count} more not listed (top spenders are shown first)",
+      "idleCount": "{count} more on staff have not received any work yet",
+      "noActive": "No agent on staff has received work yet. Dispatch the first task to get started.",
+      "nextStep": "Next step",
+      "wakeIdle": "Wake idle staff for their first dispatch ({count})",
+      "askNext": "Ask the Master to read the ledger and suggest next steps",
+      "openExpand": "Open team expansion kit",
+      "openMonetize": "Open monetization paths"
+    }
   }
 }

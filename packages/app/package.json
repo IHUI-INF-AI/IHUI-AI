@@ -53,6 +53,11 @@
       "import": "./src/features/agent-teams/use-agent-teams.ts",
       "default": "./src/features/agent-teams/use-agent-teams.ts"
     },
+    "./features/master/master-i18n": {
+      "types": "./src/features/master/master-i18n.tsx",
+      "import": "./src/features/master/master-i18n.tsx",
+      "default": "./src/features/master/master-i18n.tsx"
+    },
     "./features/master/use-master-chat": {
       "types": "./src/features/master/use-master-chat.ts",
       "import": "./src/features/master/use-master-chat.ts",
