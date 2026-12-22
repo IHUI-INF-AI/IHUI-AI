@@ -1,26 +1,29 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
- * 「AI 总管」会话数据层的流式路线（2026-12-10 O76 第三十刀），从 use-master-chat 内原样抽出。
+ * 「AI 总管」会话数据层的流式路线（2026-12-10 O76 第三十刀；2026-12-22 收口共享协议）。
  *
- * 这里只做"接流、切帧、拼文本、认出会话号"，落气泡与状态仍由 hook 通过 flush/onSession 回灌 ——
- * 所以本文件不 import React，也不持有任何状态。
+ * 这里只做「接流、切帧、拼文本、认出会话号」；切帧与事件解码、过渡语/答案/阶段推进
+ * 都走 `@ihui/shared/master/chat`，与 Web 端同一份判据，落气泡与状态仍由 hook 通过
+ * flush/onSession 回灌 —— 所以本文件不 import React，也不持有任何状态。
  *
  * 语义约定：`handled=false` 表示这条端不支持流式或通道断了，调用方应撤掉占位气泡、
- * 原地回落非流式；绝不能让用户读成"这个功能坏了"。
+ * 原地回落非流式；绝不能让用户读成「这个功能坏了」。
  */
+import { masterStageText } from '@ihui/shared'
+import {
+  INITIAL_MASTER_TURN_STATE,
+  masterTurnText,
+  parseMasterSseEvent,
+  reduceMasterTurn,
+  type MasterTurnState,
+} from '@ihui/shared/master/chat'
 import { createSseParser } from './sse-parse'
 import {
-  failText,
-  type ChatPayload,
+  FAIL_TEXT,
   type MasterMemoryDistilled,
   type MasterStreamStarter,
 } from './master-chat-types'
-import { resolveMasterT } from './master-i18n'
 
-interface StreamReplyOptions {
+export interface StreamReplyOptions {
   apiBase: string
   body: string
   stream: MasterStreamStarter
@@ -36,7 +39,7 @@ interface StreamReplyOptions {
   signal?: AbortSignal
 }
 
-interface StreamReplyResult {
+export interface StreamReplyResult {
   /** 流式这条路是否走通（false = 该回落非流式） */
   handled: boolean
   /** 服务端在 error 帧里给的回执，空串表示没有 */
@@ -45,9 +48,7 @@ interface StreamReplyResult {
 
 export async function runStreamReply(options: StreamReplyOptions): Promise<StreamReplyResult> {
   const { apiBase, body, stream, flush, onSession, onMemory, isAlive, signal } = options
-  let assembled = ''
-  let finalSid: string | undefined
-  let finalMemory: MasterMemoryDistilled | null | undefined
+  let turn: MasterTurnState = INITIAL_MASTER_TURN_STATE
   let streamError = ''
 
   const aborted = () => signal?.aborted === true
@@ -57,48 +58,39 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
     flush('')
     const parser = createSseParser((evt) => {
       if (aborted()) return
-      try {
-        if (evt.name === 'token') {
-          const piece = String(JSON.parse(evt.data)?.text ?? '')
-          if (piece) {
-            assembled += piece
-            flush(assembled)
-          }
-        } else if (evt.name === 'final') {
-          const data = JSON.parse(evt.data) as ChatPayload
-          if (data?.session_id) finalSid = data.session_id
-          if (data?.memory_distilled !== undefined) {
-            finalMemory = (data.memory_distilled ?? null) as MasterMemoryDistilled | null
-          }
-          const answer = String(data?.final_response ?? '').trim()
-          // final 是权威形态:它比 token 拼起来的更完整,直接覆盖
-          if (answer) {
-            assembled = answer
-            flush(answer)
-          }
-        } else if (evt.name === 'error') {
-          const payload = JSON.parse(evt.data) as { message?: string }
-          streamError = String(payload?.message ?? '').trim() || failText()
+      const event = parseMasterSseEvent(evt.name, evt.data, FAIL_TEXT)
+      if (!event) return
+      turn = reduceMasterTurn(turn, event)
+      if (event.type === 'token') {
+        flush(masterTurnText(turn, ''))
+      } else if (event.type === 'stage') {
+        if (event.stage === 'tool_call' && !turn.answer) {
+          flush(masterStageText(event.tools))
+        } else if (event.stage === 'tool_result' && !turn.answer) {
+          flush('工具跑完了，正在整理结果…')
+        } else if (event.stage === 'summarize' && !turn.answer) {
+          flush('正在整理结果…')
         }
-      } catch {
-        // 单帧坏掉不该打断整段:跳过它,后面的 token 继续落气泡
+      } else if (event.type === 'final') {
+        flush(masterTurnText(turn, '这次没有拿到回复内容。'))
+      } else if (event.type === 'error') {
+        streamError = event.message || FAIL_TEXT
       }
     })
 
     await stream({ url: `${apiBase}/chat/stream`, body, onChunk: parser, signal })
     if (aborted() || !isAlive()) return { handled: true, error: streamError }
 
-    if (finalSid) onSession(finalSid)
-    if (finalMemory !== undefined) onMemory?.(finalMemory)
-    if (!assembled && !streamError) flush(resolveMasterT()('master.chatHook.emptyReply'))
+    if (turn.sessionId) onSession(turn.sessionId)
+    if (turn.hasMemory) onMemory?.(turn.memory ?? null)
+    if (!turn.finalReply && !streamError) flush('这次没有拿到回复内容。')
     return { handled: true, error: streamError }
   } catch (err) {
     // 用户主动停止：这是正常收尾，不是通道故障，不能再回落非流式重发一遍。
     if (aborted() || (err instanceof Error && err.name === 'AbortError')) {
       return { handled: true, error: '' }
     }
-    // 流式通道不可用(该端不支持/网络中断)⇒ 交给调用方撤占位并回落非流式。
+    // 流式通道不可用(该端不支持/网络中断) ⇒ 交给调用方撤占位并回落非流式。
     return { handled: false, error: '' }
   }
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

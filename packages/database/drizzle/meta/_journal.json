@@ -3924,13 +3924,6 @@
       "when": 1797957000000,
       "tag": "20261223003000_backfill_agent_avatar_assets",
       "breakpoints": true
-    },
-    {
-      "version": "7",
-      "idx": 563,
-      "when": 1797958200000,
-      "tag": "20261223005000_optimize_public_image_assets_webp",
-      "breakpoints": true
     }
   ]
 }

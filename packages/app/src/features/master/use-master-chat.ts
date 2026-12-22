@@ -19,6 +19,7 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { buildMasterChatBody } from '@ihui/shared/master/chat'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
 import { type UseMasterChatOptions, type UseMasterChatResult } from './master-chat-types'
 import {
@@ -30,13 +31,14 @@ import {
 import { createIdFactory, createSessionPersist } from './master-chat-local'
 import { runStreamReply } from './master-chat-stream'
 import { useSessionBoot } from './master-chat-restore'
-import { useMasterT } from './master-i18n'
 
 export type {
   MasterChatStorage,
   MasterRequest,
   MasterStreamRequest,
   MasterStreamStarter,
+  UseMasterChatOptions,
+  UseMasterChatResult,
 } from './master-chat-types'
 
 export function useMasterChat({
@@ -46,8 +48,10 @@ export function useMasterChat({
   storageKey = 'ihui.master.session-id',
   apiBase = '/v1/ai/master',
   historyBase,
+  masterName,
+  model,
+  pageContext,
 }: UseMasterChatOptions): UseMasterChatResult {
-  const t = useMasterT()
   const [messages, setMessages] = useState<MasterChatMessage[]>([])
   const [sending, setSending] = useState(false)
   const [errorText, setErrorText] = useState('')
@@ -114,9 +118,12 @@ export function useMasterChat({
       setMemoryNotice(null)
       setMessages((prev) => [...prev, { id: nextId('u'), role: 'user', content: body }])
 
-      const requestBody = JSON.stringify({
+      const requestBody = buildMasterChatBody({
         message: body,
-        ...(sessionRef.current ? { session_id: sessionRef.current } : {}),
+        sessionId: sessionRef.current,
+        masterName,
+        model,
+        pageContext,
       })
 
       // ── 路线一:流式(hook 消费者给了 stream 才走)──
@@ -192,13 +199,13 @@ export function useMasterChat({
         {
           id: nextId('a'),
           role: 'assistant',
-          content: answer || t('master.chatHook.emptyReply'),
+          content: answer || '这次没有拿到回复内容。',
           ...(answer ? {} : { error: true }),
         },
       ])
       finish()
     },
-    [apiBase, persist, request, stream, t],
+    [apiBase, masterName, model, pageContext, persist, request, stream],
   )
 
   /** 停止当前回复：立即释放发送锁并中止流，已收到的部分文本保留，可立刻再发下一句。 */
@@ -240,7 +247,7 @@ export function useMasterChat({
   /** 撤销刚沉淀的记忆：与 Web 同一份 DELETE 端点，逐条删 added_ids 里的条目。 */
   const undoMemoryNotice = useCallback(async () => {
     const ids = memoryNotice?.added_ids ?? []
-    if (ids.length === 0) return { ok: false, undone: 0, error: t('master.chatHook.noUndoItems') }
+    if (ids.length === 0) return { ok: false, undone: 0, error: '这条记忆没有可撤销的新增项' }
     let undone = 0
     try {
       for (const id of ids) {
@@ -248,15 +255,15 @@ export function useMasterChat({
           `/api/longterm-memory/entries/${encodeURIComponent(id)}`,
           { method: 'DELETE' },
         )
-        if (!res.success) return { ok: false, undone, error: t('master.chatHook.undoFailed') }
+        if (!res.success) return { ok: false, undone, error: '撤销没成功，稍后再试' }
         undone += 1
       }
       if (aliveRef.current) setMemoryNotice(null)
       return { ok: true, undone }
     } catch {
-      return { ok: false, undone, error: t('master.chatHook.undoNetwork') }
+      return { ok: false, undone, error: '网络不通，撤销没成功' }
     }
-  }, [memoryNotice, request, t])
+  }, [memoryNotice, request])
 
   const refreshSessions = useCallback(async () => {
     setSessionsLoading(true)

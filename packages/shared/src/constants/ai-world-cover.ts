@@ -12,36 +12,36 @@
  * RN 侧在宿主映射层用 `resolveWebAssetUrl` / `toAbsoluteAssetUrl` 拼成绝对地址。
  */
 const AI_WORLD_NEWS_COVERS = [
-  '/images/content-covers/ai-01.webp',
-  '/images/content-covers/ai-02.webp',
-  '/images/content-covers/ai-03.webp',
-  '/images/content-covers/ai-05.webp',
-  '/images/content-covers/code-07.webp',
-  '/images/content-covers/art-02.webp',
-  '/images/content-covers/robot-02.webp',
-  '/images/content-covers/news-01.webp',
+  '/images/content-covers/ai-01.jpg',
+  '/images/content-covers/ai-02.jpg',
+  '/images/content-covers/ai-03.jpg',
+  '/images/content-covers/ai-05.jpg',
+  '/images/content-covers/code-07.jpg',
+  '/images/content-covers/art-02.jpg',
+  '/images/content-covers/robot-02.jpg',
+  '/images/content-covers/news-01.jpg',
 ] as const
 
 const AI_WORLD_PAPER_COVERS = [
-  '/images/content-covers/ai-02.webp',
-  '/images/content-covers/ai-05.webp',
-  '/images/content-covers/math-01.webp',
-  '/images/content-covers/math-02.webp',
-  '/images/content-covers/books-01.webp',
-  '/images/content-covers/books-04.webp',
-  '/images/content-covers/classroom-04.webp',
-  '/images/content-covers/server-01.webp',
+  '/images/content-covers/ai-02.jpg',
+  '/images/content-covers/ai-05.jpg',
+  '/images/content-covers/math-01.jpg',
+  '/images/content-covers/math-02.jpg',
+  '/images/content-covers/books-01.jpg',
+  '/images/content-covers/books-04.jpg',
+  '/images/content-covers/classroom-04.jpg',
+  '/images/content-covers/server-01.jpg',
 ] as const
 
 const AI_WORLD_TOOL_COVERS = [
-  '/images/content-covers/code-01.webp',
-  '/images/content-covers/code-04.webp',
-  '/images/content-covers/code-07.webp',
-  '/images/content-covers/server-01.webp',
-  '/images/content-covers/ai-01.webp',
-  '/images/content-covers/art-02.webp',
-  '/images/content-covers/robot-01.webp',
-  '/images/content-covers/marketing-03.webp',
+  '/images/content-covers/code-01.jpg',
+  '/images/content-covers/code-04.jpg',
+  '/images/content-covers/code-07.jpg',
+  '/images/content-covers/server-01.jpg',
+  '/images/content-covers/ai-01.jpg',
+  '/images/content-covers/art-02.jpg',
+  '/images/content-covers/robot-01.jpg',
+  '/images/content-covers/marketing-03.jpg',
 ] as const
 
 export const DEFAULT_AI_WORLD_COVER_PATH = AI_WORLD_NEWS_COVERS[0]

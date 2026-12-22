@@ -6,12 +6,21 @@
  * 「AI 总管」会话数据层的类型与常量（2026-12-10 O76 第二十八刀），从 hook 内原样抽出。
  */
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
-import { resolveMasterT } from './master-i18n'
+import type {
+  MasterHistoryRow,
+  MasterMemoryDistilled,
+  MasterPageContext,
+  MasterReply,
+  MasterToolCallRecord,
+} from '@ihui/shared/master/chat'
+
+export type { MasterHistoryRow, MasterMemoryDistilled, MasterPageContext, MasterToolCallRecord }
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
  * 不在本文件另立一份:两处同名同形必然漂移,而屏要拿它渲染抽屉。
  */
+export type { MasterSessionSummary }
 
 /** 存储适配器。RN 的 AsyncStorage 与 Taro storage 都是同步/异步混用,统一成 Promise 口径。 */
 export interface MasterChatStorage {
@@ -51,22 +60,8 @@ export interface MasterStreamRequest {
 
 export type MasterStreamStarter = (req: MasterStreamRequest) => Promise<void>
 
-/** 本轮长期记忆沉淀回执（与 Web master-chat-panel-types 同形）。 */
-export interface MasterMemoryDistilled {
-  added?: number
-  merged?: number
-  skipped?: number
-  total?: number
-  /** 本轮真新增条目的 memory_id，「撤销」按它逐条删。 */
-  added_ids?: string[]
-}
-
-export interface ChatPayload {
-  session_id?: string
-  final_response?: string
-  display_name?: string
-  memory_distilled?: MasterMemoryDistilled | null
-}
+/** 本轮长期记忆沉淀回执（与 Web 同形，类型来自共享层）。 */
+export type ChatPayload = MasterReply
 
 export interface SessionsPayload {
   sessions?: Array<{
@@ -79,7 +74,7 @@ export interface SessionsPayload {
 
 export interface HistoryPayload {
   session_id?: string
-  messages?: Array<{ role?: string; content?: string; created_at?: string }>
+  messages?: MasterHistoryRow[]
 }
 
 export interface UseMasterChatOptions {
@@ -97,6 +92,12 @@ export interface UseMasterChatOptions {
    * `/api/master/chat/history`，故单独留一个可覆盖的前缀，不在业务层写特判。
    */
   historyBase?: string
+  /** 总管名字：随请求体一起送给后端（与 Web 同字段，缺省仍按后端默认）。 */
+  masterName?: string
+  /** 显式模型；`auto` 或缺省不落请求体，由后端按 persona 档位选。 */
+  model?: string
+  /** 当前页面坐标（RN 取进入总管前的来源页）；缺省不带上。 */
+  pageContext?: MasterPageContext | null
 }
 
 export interface UseMasterChatResult {
@@ -122,7 +123,5 @@ export interface UseMasterChatResult {
   undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
 }
 
-export function failText(t?: import('../../types').TFunction): string {
-  return (t ?? resolveMasterT())('master.chatTypes.failText')
-}
-
+export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
+export const NET_TEXT = '网络不通,检查一下连接。'

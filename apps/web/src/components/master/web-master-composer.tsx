@@ -16,6 +16,16 @@ import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { ArrowUp, Mic, Plus, Square, X } from 'lucide-react'
 import type { ChatAttachmentInput } from '@ihui/types'
+import {
+  INITIAL_COMPOSITION_LATCH,
+  isCompositionEndPress,
+  noteCompositionEnd,
+  noteCompositionStart,
+  noteKeyDown,
+  noteKeyUp,
+  shouldSubmitOnEnter,
+  type CompositionLatch,
+} from '@ihui/shared/chat/enter-submit'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
 import { toast } from '@/components/common/Toaster'
@@ -33,7 +43,9 @@ const RealtimeVoiceDialog = dynamic(
   { ssr: false },
 )
 
-interface WebMasterComposerProps {
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+export interface WebMasterComposerProps {
   placeholder: string
   isStreaming: boolean
   onSend: (
@@ -67,6 +79,10 @@ export function WebMasterComposer({
   const fileInputRef = React.useRef<HTMLInputElement | null>(null)
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const textareaRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const latchRef = React.useRef<CompositionLatch>(INITIAL_COMPOSITION_LATCH)
+  const valueRef = React.useRef(value)
+  valueRef.current = value
+  const submitRef = React.useRef<() => void>(() => {})
   const refs = useMessageReferences()
   const { canSend: attachmentsReady, blockingReason } = canSendReferences(refs.references)
 
@@ -166,6 +182,37 @@ export function WebMasterComposer({
     const attachments = buildAttachments()
     acceptSent(onSend(text, attachments.length > 0 ? attachments : undefined))
   }, [acceptSent, buildAttachments, guardAttachments, onSend, value])
+  submitRef.current = submit
+
+  const handleCompositionStart = React.useCallback(() => {
+    latchRef.current = noteCompositionStart()
+  }, [])
+  const handleCompositionEnd = React.useCallback(() => {
+    latchRef.current = noteCompositionEnd(nowMs())
+  }, [])
+  const handleKeyUp = React.useCallback(() => {
+    latchRef.current = noteKeyUp(latchRef.current)
+  }, [])
+  const handleKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    const at = nowMs()
+    const latch = latchRef.current
+    const nativeComposing =
+      event.nativeEvent.isComposing === true || event.nativeEvent.keyCode === 229
+    const allowed = shouldSubmitOnEnter({
+      key: event.key,
+      shiftKey: event.shiftKey,
+      defaultPrevented: event.defaultPrevented,
+      localComposing: latch.active,
+      nativeComposing,
+      justEndedComposing: isCompositionEndPress(latch, at),
+      imeKeyCode229: event.nativeEvent.keyCode === 229,
+      hasContent: valueRef.current.trim().length > 0,
+    })
+    latchRef.current = noteKeyDown(latch)
+    if (!allowed) return
+    event.preventDefault()
+    submitRef.current()
+  }, [])
 
   const handleInterrupt = React.useCallback(() => {
     if (!onInterruptAndSend) return
@@ -239,17 +286,19 @@ export function WebMasterComposer({
       <div className="rounded-xl border border-line-container bg-card">
         {headerSlot}
         <div className="px-3 pt-2">
-          <div className="mx-auto mb-1 h-1.5 w-14 rounded-md border border-line-container bg-card" aria-hidden="true" />
+          <div
+            className="mx-auto mb-1 h-1.5 w-14 rounded-md border border-line-container bg-card"
+            aria-hidden="true"
+          />
           <div className="relative">
             <textarea
               ref={textareaRef}
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-                event.preventDefault()
-                submit()
-              }}
+              onCompositionStart={handleCompositionStart}
+              onCompositionEnd={handleCompositionEnd}
+              onKeyUp={handleKeyUp}
+              onKeyDown={handleKeyDown}
               placeholder={placeholder}
               rows={MASTER_COMPOSER_SPEC.input.defaultLines}
               aria-label={placeholder}
@@ -339,7 +388,9 @@ export function WebMasterComposer({
         </div>
       </div>
 
-      <p className="px-2 pt-1.5 text-center text-label text-muted-foreground">{t('aiDisclaimer')}</p>
+      <p className="px-2 pt-1.5 text-center text-label text-muted-foreground">
+        {t('aiDisclaimer')}
+      </p>
 
       {voiceOpen ? <RealtimeVoiceDialog open onClose={() => setVoiceOpen(false)} /> : null}
     </div>

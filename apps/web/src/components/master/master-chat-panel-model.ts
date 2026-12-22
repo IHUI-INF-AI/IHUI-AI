@@ -4,6 +4,12 @@
 
 import type { ChatAttachmentInput } from '@ihui/types'
 import { fetchApi } from '@ihui/api-client'
+import {
+  buildMasterChatBody as buildMasterChatBodyShared,
+  buildMasterPageContextLine,
+  projectMasterHistory,
+  toMasterToolCalls as toMasterToolCallsShared,
+} from '@ihui/shared/master/chat'
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
 import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
@@ -25,17 +31,8 @@ export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
  * 空行整行省略 —— 采集不到标题/提示时不写"页面标题:"这种空壳,免得模型以为
  * 那是一个空字符串的事实。
  */
-function buildPageContextLine(ctx: {
-  pageName: string
-  pathname: string
-  heading?: string | null
-  alert?: string | null
-}): string {
-  const lines = [`当前页面：${ctx.pageName}（${ctx.pathname}）`]
-  if (ctx.heading) lines.push(`页面标题：${ctx.heading}`)
-  if (ctx.alert) lines.push(`页面提示：${ctx.alert}`)
-  return lines.join('\n')
-}
+/** 与 RN 共用同一份页面坐标拼法（@ihui/shared/master/chat）。 */
+export const buildPageContextLine = buildMasterPageContextLine
 
 /** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值,超出直接不读、不静默截号。 */
 export const MAX_ATTACHMENTS_PER_TURN = 10
@@ -101,37 +98,23 @@ export async function readAttachmentContext(
   return { context, failures }
 }
 
-/** 总管工具记录 → 共用消息组件的工具卡数据；让用户在气泡里看到真实调用，而不是只看到总结。 */
+/** 总管工具记录 → 共用消息组件的工具卡数据；形状判据在共享层，Web/RN 同一份。 */
 export function toMasterToolCalls(
   records: MasterToolCallRecord[] | undefined,
 ): NonNullable<ChatMessage['toolCalls']> {
-  return (records ?? []).map((record, index) => {
-    const status: 'success' | 'error' = record.ok ? 'success' : 'error'
-    return {
-      id: `master-tool-${index}-${record.tool ?? 'tool'}`,
-      toolName: record.tool ?? 'unknown',
-      args: record.arguments ?? {},
-      result: record.result,
-      status,
-      isError: !record.ok,
-      iteration: index + 1,
-      durationMs: record.duration_ms,
-      serverSource: 'builtin',
-    }
-  })
+  return toMasterToolCallsShared(records)
 }
 
 /** 后端历史 → 共用消息形状；旧会话没有 metadata 时只回放文字。 */
 export function historyMessageToChat(row: MasterHistoryMessage, index: number): ChatMessage | null {
-  if (row.role !== 'user' && row.role !== 'assistant') return null
-  const toolCalls = toMasterToolCalls(Array.isArray(row.tool_calls) ? row.tool_calls : undefined)
-  const parsed = row.created_at ? Date.parse(row.created_at) : Number.NaN
+  const projected = projectMasterHistory([row])[0]
+  if (!projected) return null
   return {
-    id: `master-history-${row.role}-${index}`,
-    role: row.role,
-    content: row.content ?? '',
-    createdAt: Number.isFinite(parsed) ? parsed : Date.now() + index,
-    ...(toolCalls.length > 0 ? { toolCalls } : {}),
+    id: `master-history-${projected.role}-${index}`,
+    role: projected.role,
+    content: projected.content,
+    createdAt: projected.createdAt ?? Date.now() + index,
+    ...(projected.toolCalls.length > 0 ? { toolCalls: projected.toolCalls } : {}),
   }
 }
 
@@ -156,14 +139,6 @@ export function buildMasterChatBody(input: {
   } | null
   model: string
 }): string {
-  const { message, sessionId, masterName, attachmentContext, pageContext, model } = input
-  return JSON.stringify({
-    message,
-    session_id: sessionId,
-    master_name: masterName,
-    ...(attachmentContext ? { attachment_context: attachmentContext } : {}),
-    ...(pageContext ? { page_context: buildPageContextLine(pageContext) } : {}),
-    ...(model && model !== 'auto' ? { model } : {}),
-  })
+  return buildMasterChatBodyShared(input)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

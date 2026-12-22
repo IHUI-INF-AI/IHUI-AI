@@ -105,4 +105,42 @@ describe('runStreamReply 记忆沉淀回执', () => {
     expect(receivedSignal).toBe(controller.signal)
     expect(result).toEqual({ handled: true, error: '' })
   })
+
+  it('与 Web 同一份推进：工具阶段显示人话进度，token 接答案，final 覆盖权威正文', async () => {
+    const flushes: string[] = []
+    const result = await runStreamReply({
+      apiBase: '/v1/ai/master',
+      body: '{}',
+      stream: streamOf([
+        'event: token\ndata: {"text":"我先看看"}\n\n',
+        'event: stage\ndata: {"stage":"tool_call","tools":["agent_ops"]}\n\n',
+        'event: token\ndata: {"text":"答案一"}\n\n',
+        'event: token\ndata: {"text":"答案二"}\n\n',
+        'event: final\ndata: {"final_response":"权威答案","session_id":"s9"}\n\n',
+      ]),
+      flush: (text) => flushes.push(text),
+      onSession: () => {},
+      isAlive: () => true,
+    })
+    expect(result).toEqual({ handled: true, error: '' })
+    expect(flushes[0]).toBe('')
+    expect(flushes).toContain('我先看看')
+    expect(flushes.some((text) => text.includes('交给子智能体'))).toBe(true)
+    expect(flushes).toContain('答案一')
+    expect(flushes).toContain('答案一答案二')
+    expect(flushes[flushes.length - 1]).toBe('权威答案')
+  })
+
+  it('final 没给正文时显示兜底话术，不留空气泡', async () => {
+    const flushes: string[] = []
+    await runStreamReply({
+      apiBase: '/v1/ai/master',
+      body: '{}',
+      stream: streamOf(['event: final\ndata: {"session_id":"s10"}\n\n']),
+      flush: (text) => flushes.push(text),
+      onSession: () => {},
+      isAlive: () => true,
+    })
+    expect(flushes[flushes.length - 1]).toBe('这次没有拿到回复内容。')
+  })
 })

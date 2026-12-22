@@ -15,6 +15,13 @@ import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction 
 import { useTranslations } from 'next-intl'
 import type { QueryClient } from '@tanstack/react-query'
 import type { ChatAttachmentInput } from '@ihui/types'
+import {
+  INITIAL_MASTER_TURN_STATE,
+  masterTurnFinished,
+  masterTurnText,
+  reduceMasterTurn,
+  type MasterTurnState,
+} from '@ihui/shared/master/chat'
 
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
@@ -30,7 +37,7 @@ import { createBubbleUpsert } from './master-chat-bubble'
 import { postMasterFallback } from './master-chat-fallback'
 import { runMasterChatStream } from './master-chat-stream-reader'
 
-interface UseMasterChatSendOptions {
+export interface UseMasterChatSendOptions {
   masterName: string
   model: string
   pageContext: MasterChatPanelProps['pageContext']
@@ -69,9 +76,7 @@ export function useMasterChatSend({
     if (total < 60) return t('waitSec', { n: total })
     const minutes = Math.floor(total / 60)
     const rest = total % 60
-    return rest === 0
-      ? t('waitMin', { n: minutes })
-      : t('waitMinSec', { m: minutes, s: rest })
+    return rest === 0 ? t('waitMin', { n: minutes }) : t('waitMinSec', { m: minutes, s: rest })
   }
   const stageText = (tools?: readonly string[] | null): string => {
     const names = (tools ?? []).map((name) => String(name).trim()).filter(Boolean)
@@ -119,12 +124,9 @@ export function useMasterChatSend({
 
       void (async () => {
         const assistantId = nextMessageId('assistant')
-        // 2026-12-03 流式分段：过渡语（调工具前那句"我看看"）与最终答案分开累积。
-        // 只有答案阶段才写进气泡正文，避免两种文字粘在一起、收尾时又整段被覆盖而跳字。
-        let accumulated = ''
-        let answer = ''
-        let phase: 'opening' | 'tool' | 'answer' = 'opening'
-        let finalArrived = false
+        // 2026-12-22 跨端统一：过渡语 / 工具阶段 / 答案阶段的状态推进走共享 reducer
+        // （@ihui/shared/master/chat），RN 端同一份；Web 这里只加阶段话术与等待计时。
+        let turn: MasterTurnState = INITIAL_MASTER_TURN_STATE
 
         /** 同一条助手气泡按 id 就地更新：流式追加文字、收尾时用权威文本覆盖。 */
         const upsertBubble = createBubbleUpsert(assistantId, setMessages)
@@ -192,20 +194,15 @@ export function useMasterChatSend({
             handlers: {
               onToken: (text) => {
                 stopWaitTimer()
-                if (phase === 'tool') phase = 'answer'
-                if (phase === 'answer') {
-                  answer += text
-                  upsertBubble(answer)
-                } else {
-                  accumulated += text
-                  upsertBubble(accumulated)
-                }
+                turn = reduceMasterTurn(turn, { type: 'token', text })
+                upsertBubble(masterTurnText(turn, ''))
               },
               onStage: (stage, tools) => {
+                const before = turn
+                turn = reduceMasterTurn(turn, { type: 'stage', stage, tools })
                 if (stage === 'tool_call') {
                   // 进入工具阶段：后续文字只可能是答案，过渡语到此为止。
                   // 文案走 masterStageText：用户看「交给子智能体去做」，不看 agent_ops。
-                  phase = 'tool'
                   const stageLine = stageText(tools)
                   startWaitTimer(stageLine)
                   upsertBubble(stageLine)
@@ -214,16 +211,16 @@ export function useMasterChatSend({
                   // 计时继续：整理结果是整轮里最长的一段，这里停表等于最长那段看不见秒数。
                   // 已经有答案在流时不计时——那时气泡里是正文，拼「已等」会把正文搅乱。
                   stopWaitTimer()
-                  if (answer) {
-                    upsertBubble(answer)
+                  if (before.answer) {
+                    upsertBubble(masterTurnText(turn, ''))
                   } else {
                     startWaitTimer(t('toolDone'))
                     upsertBubble(t('toolDone'))
                   }
                 } else if (stage === 'summarize') {
                   stopWaitTimer()
-                  if (answer) {
-                    upsertBubble(answer)
+                  if (before.answer) {
+                    upsertBubble(masterTurnText(turn, ''))
                   } else {
                     startWaitTimer(t('summarizing'))
                     upsertBubble(t('summarizing'))
@@ -232,14 +229,14 @@ export function useMasterChatSend({
               },
               onFinal: (data) => {
                 stopWaitTimer()
-                finalArrived = true
+                turn = reduceMasterTurn(turn, { type: 'final', reply: data })
                 onMemoryDistilled?.(data.memory_distilled ?? null)
                 if (data.session_id) {
                   setSessionId(data.session_id)
                   onSessionIdChange?.(data.session_id)
                 }
                 const toolCalls = toMasterToolCalls(data.tool_calls)
-                upsertBubble(data.final_response || t('noText', { name: masterName }), {
+                upsertBubble(masterTurnText(turn, t('noText', { name: masterName })), {
                   model: data.model,
                   ...(toolCalls.length > 0 ? { toolCalls } : {}),
                 })
@@ -247,7 +244,7 @@ export function useMasterChatSend({
             },
           })
 
-          if (!finalArrived) {
+          if (!masterTurnFinished(turn)) {
             throw new Error(t('streamInterrupted'))
           }
         } catch (err) {
@@ -257,7 +254,7 @@ export function useMasterChatSend({
           }
 
           // 一个字的正文都没拿到 ⇒ 退回非流式老通道，不让"新通道故障"变成"完全不能用"。
-          if (!accumulated && !answer) {
+          if (!turn.opening && !turn.answer) {
             try {
               const data = await postMasterFallback(requestBody, controller.signal)
               onMemoryDistilled?.(data.memory_distilled ?? null)
@@ -281,9 +278,12 @@ export function useMasterChatSend({
               // 等于让人去看实现细节；回落这一步才是真正让这次发送失败的地方。
               // 文案同样要过 describeMasterError：裸 err.message 会把
               // "Failed to fetch"、"Cannot read properties of null" 这类英文原文甩给用户。
-              upsertBubble(t('callFailed', { error: describeMasterError(fallbackErr, t('sendFailed')) }), {
-                error: true,
-              })
+              upsertBubble(
+                t('callFailed', { error: describeMasterError(fallbackErr, t('sendFailed')) }),
+                {
+                  error: true,
+                },
+              )
               return
             }
           }
