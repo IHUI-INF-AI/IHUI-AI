@@ -16,14 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -118,15 +111,6 @@ export function PlaygroundScreen() {
     }
   }, [apiKey, model, systemPrompt, userMessage, temperature, maxTokens])
 
-  const inputStyle = [
-    styles.input,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      color: tk.text.primary,
-    },
-  ]
 
   return (
     <PageShell
@@ -143,68 +127,55 @@ export function PlaygroundScreen() {
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>API Key</Text>
         <Input
-          plain
           value={apiKey}
           onChangeText={setApiKey}
           secureTextEntry
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="sk-…"
-          placeholderTextColor={tk.text.tertiary}
-          style={inputStyle}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>模型</Text>
         <Input
-          plain
           value={model}
           onChangeText={setModel}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="gpt-4o-mini"
-          placeholderTextColor={tk.text.tertiary}
-          style={inputStyle}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>系统提示（可留空）</Text>
         <Input
-          plain
           value={systemPrompt}
           onChangeText={setSystemPrompt}
           multiline
-          style={[inputStyle, styles.multiline]}
+          style={styles.multiline}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>提问内容</Text>
         <Input
-          plain
           value={userMessage}
           onChangeText={setUserMessage}
           multiline
           placeholder="想测试什么就直接写"
-          placeholderTextColor={tk.text.tertiary}
-          style={[inputStyle, styles.multiline]}
+          style={styles.multiline}
         />
 
         <View style={styles.row}>
           <View style={styles.flex1}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>温度</Text>
             <Input
-              plain
               value={temperature}
               onChangeText={setTemperature}
               keyboardType="decimal-pad"
-              style={inputStyle}
             />
           </View>
           <View style={styles.flex1}>
             <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token</Text>
             <Input
-              plain
               value={maxTokens}
               onChangeText={setMaxTokens}
               keyboardType="number-pad"
-              style={inputStyle}
             />
           </View>
         </View>

@@ -203,15 +203,6 @@ function LegacyAdminActionDetail({
   }, [id, onBack, onChanged])
 
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-    },
-  ]
 
   const status = row ? String(row.status ?? '') : ''
   const opinion = row ? String(row.remark || row.follow || row.reason || '') : ''
@@ -225,14 +216,12 @@ function LegacyAdminActionDetail({
         处置原因（驳回必填）
       </Text>
       <Input
-        plain
         multiline
         value={reason}
         onChangeText={setReason}
         placeholder="填写原因，便于申请人知道怎么改"
-        placeholderTextColor={tk.text.tertiary}
         maxLength={500}
-        style={[...inputStyle, styles.textarea]}
+        style={styles.textarea}
       />
     </View>
   )

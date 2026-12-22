@@ -8,18 +8,9 @@
  * 与 Web `/chat/settings` 同取 GET/PUT /api/chat/settings：
  * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
  */
-
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -116,15 +107,6 @@ export function ChatSettingsScreen() {
   }
 
   const tk = tokens
-  const fieldStyle = [
-    styles.input,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-      borderColor: tk.line.divider,
-      backgroundColor: tk.surface.inputBg,
-    },
-  ]
 
   return (
     <PageShell
@@ -144,41 +126,32 @@ export function ChatSettingsScreen() {
           <ErrorToast message={toastError} />
           <Text style={[styles.label, { color: tk.text.secondary }]}>默认模型 ID</Text>
           <Input
-            plain
             value={form.model}
             onChangeText={(text) => setForm((prev) => ({ ...prev, model: text }))}
             placeholder="例如 gpt-4o-mini"
-            placeholderTextColor={tk.text.medium}
             autoCapitalize="none"
-            style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>温度（0–2）</Text>
           <Input
-            plain
             value={form.temperature}
             onChangeText={(text) => setForm((prev) => ({ ...prev, temperature: text }))}
             keyboardType="decimal-pad"
-            style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>最大 token（1–32768）</Text>
           <Input
-            plain
             value={form.maxTokens}
             onChangeText={(text) => setForm((prev) => ({ ...prev, maxTokens: text }))}
             keyboardType="number-pad"
-            style={fieldStyle}
           />
           <Text style={[styles.label, { color: tk.text.secondary }]}>
             {t('chatSettingsPage.systemPrompt')}
           </Text>
           <Input
-            plain
             value={form.systemPrompt}
             onChangeText={(text) => setForm((prev) => ({ ...prev, systemPrompt: text }))}
             multiline
             placeholder="留空则不追加系统提示"
-            placeholderTextColor={tk.text.medium}
-            style={[fieldStyle, styles.textarea]}
+            style={styles.textarea}
           />
           {error ? <FieldError message={error} colorScheme={resolvedTheme} /> : null}
           {saved ? <Text style={[styles.hint, { color: tk.text.secondary }]}>已保存</Text> : null}

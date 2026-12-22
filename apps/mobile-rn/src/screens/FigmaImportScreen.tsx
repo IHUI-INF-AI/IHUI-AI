@@ -16,15 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  RN_FONT_FAMILIES,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { cardSurface, Button, Input, OptionChip } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -89,15 +81,6 @@ export function FigmaImportScreen() {
   const card = cardSurface(tk)
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
-  const inputStyle = [
-    styles.input,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      color: tk.text.primary,
-    },
-  ]
 
   return (
     <PageShell
@@ -114,26 +97,20 @@ export function FigmaImportScreen() {
 
         <Text style={[styles.label, caption]}>fileKey</Text>
         <Input
-          plain
           value={fileKey}
           onChangeText={setFileKey}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="例如 abcdef123456"
-          placeholderTextColor={tk.text.tertiary}
-          style={inputStyle}
         />
 
         <Text style={[styles.label, caption]}>nodeId</Text>
         <Input
-          plain
           value={nodeId}
           onChangeText={setNodeId}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="例如 12:34"
-          placeholderTextColor={tk.text.tertiary}
-          style={inputStyle}
         />
 
         <View style={styles.chips}>

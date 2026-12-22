@@ -9,18 +9,9 @@
  * `POST /api/webrtc-voice/session|offer|ice-candidate|end`。
  * 媒体面走 `react-native-webrtc` 的原生 RTCPeerConnection，不再用 WebView 冒充。
  */
-
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Button, Input, cardSurface } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -167,15 +158,6 @@ export function EduAiVoiceScreen() {
           ? '通话已结束'
           : '暂无进行中的通话'
   const tk = tokens
-  const fieldStyle = [
-    styles.input,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-      borderColor: tk.line.divider,
-      backgroundColor: tk.surface.inputBg,
-    },
-  ]
 
   return (
     <PageShell
@@ -198,15 +180,12 @@ export function EduAiVoiceScreen() {
             {t('eduAi.voice.calleeId')}
           </Text>
           <Input
-            plain
             value={calleeId}
             onChangeText={setCalleeId}
             editable={!active && !starting}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="例如 u_123456"
-            placeholderTextColor={tk.text.medium}
-            style={fieldStyle}
           />
           {error ? <ErrorToast message={error} /> : null}
           {!active ? (

@@ -16,14 +16,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ErrorToast, FieldError, getTokens } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { cardSurface, Input } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { ActionButton } from './ActionButton'
@@ -65,15 +58,6 @@ export function SelfMediaChannelPanel({
   const [filePath, setFilePath] = useState('')
 
   const card = cardSurface(tk)
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-    },
-  ]
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
 
@@ -225,48 +209,34 @@ export function SelfMediaChannelPanel({
         {tab === 'wechat' ? (
           <>
             <Input
-              plain
               value={title}
               onChangeText={setTitle}
               placeholder="文章标题"
-              placeholderTextColor={tk.text.tertiary}
-              style={inputStyle}
             />
             <Input
-              plain
               value={digest}
               onChangeText={setDigest}
               placeholder="摘要（可选）"
-              placeholderTextColor={tk.text.tertiary}
-              style={inputStyle}
             />
             <Input
-              plain
               value={mdPath}
               onChangeText={setMdPath}
               placeholder="已有 Markdown 路径（可选）"
-              placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
-              style={inputStyle}
             />
             <Input
-              plain
               value={cover}
               onChangeText={setCover}
               placeholder="封面图片地址（可选）"
-              placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
-              style={inputStyle}
             />
             <Input
-              plain
               value={mdContent}
               onChangeText={setMdContent}
               placeholder="Markdown 正文（直接粘贴内容）"
-              placeholderTextColor={tk.text.tertiary}
               multiline
               textAlignVertical="top"
-              style={[...inputStyle, styles.multiline]}
+              style={styles.multiline}
             />
             <View style={styles.actions}>
               <ActionButton
@@ -309,30 +279,21 @@ export function SelfMediaChannelPanel({
         ) : (
           <>
             <Input
-              plain
               value={date}
               onChangeText={setDate}
               placeholder="日期（4 位，如 1216）"
-              placeholderTextColor={tk.text.tertiary}
               keyboardType="number-pad"
-              style={inputStyle}
             />
             <Input
-              plain
               value={topic}
               onChangeText={setTopic}
               placeholder="选题方向（可选）"
-              placeholderTextColor={tk.text.tertiary}
-              style={inputStyle}
             />
             <Input
-              plain
               value={filePath}
               onChangeText={setFilePath}
               placeholder="已有口播文件路径（校验用，可选）"
-              placeholderTextColor={tk.text.tertiary}
               autoCapitalize="none"
-              style={inputStyle}
             />
             <View style={styles.actions}>
               <ActionButton
