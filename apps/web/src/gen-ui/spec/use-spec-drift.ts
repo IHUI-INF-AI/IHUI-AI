@@ -5,6 +5,7 @@
 /** 按 spec 的来源表自动取结构并生成漂移报告；两页共用同一个 query key，避免重复请求 */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { CrudSpec } from './schema'
@@ -37,7 +38,7 @@ export function useSpecDrift(spec: CrudSpec | null): SpecDriftState {
       const notFound = status === 404
       const message = notFound
         ? `来源表 ${table} 未导入或已删除；请先在管理台导入表结构。`
-        : `来源表结构连续 3 次读取失败：${query.error.message}`
+        : `来源表结构连续 3 次读取失败：${toUserFriendlyMessage(query.error)}`
       return {
         applicable: true,
         table,

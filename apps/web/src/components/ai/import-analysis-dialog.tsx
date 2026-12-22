@@ -22,6 +22,7 @@
  * ≈493KB,静态 import 会把这份体积拖进每一个引用本弹窗的 chunk。目录只在用户
  * 真要点开弹窗时才拉 —— 挂载后再 load,首屏不等它(见下方 catalog 状态)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -179,7 +180,7 @@ export function ImportAnalysisDialog({
             data-testid="import-analysis-error"
             role="alert"
           >
-            {t('analysisLoadFailed', { error: catalog.message })}
+            {t('analysisLoadFailed', { error: toUserFriendlyMessage(catalog.message) })}
           </p>
         )}
 

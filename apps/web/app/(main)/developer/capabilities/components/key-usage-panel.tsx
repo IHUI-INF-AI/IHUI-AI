@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -190,7 +191,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
       ) : state.phase === 'error' ? (
         <p className="text-size-caption text-rose-600 dark:text-rose-400">
           {t('usageError')}
-          <span className="ml-1 font-mono">{state.message}</span>
+          <span className="ml-1 font-mono">{toUserFriendlyMessage(state.message)}</span>
         </p>
       ) : (
         <p className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
@@ -204,7 +205,7 @@ export function KeyUsagePanel({ apiKey }: { apiKey: DeveloperApiKeyWithQuota }):
       ) : publishState.phase === 'error' ? (
         <p className="text-caption text-rose-600 dark:text-rose-400">
           {t('usageError')}
-          <span className="ml-1 font-mono">{publishState.message}</span>
+          <span className="ml-1 font-mono">{toUserFriendlyMessage(publishState.message)}</span>
         </p>
       ) : (
         <p className="flex items-center gap-1.5 pt-2 text-caption text-muted-foreground">

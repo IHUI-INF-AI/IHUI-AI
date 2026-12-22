@@ -192,7 +192,7 @@ export default function BackendHealthPage() {
                       <Clock className="h-3 w-3" />
                       {s.latency === null ? '—' : `${s.latency}ms`}
                     </div>
-                    {s.message && <div className="mt-1 text-label text-red-600">{s.message}</div>}
+                    {s.message && <div className="mt-1 text-label text-red-600">{toUserFriendlyMessage(s.message)}</div>}
                   </CardContent>
                 </Card>
               )

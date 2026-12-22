@@ -366,7 +366,7 @@ export default function GenUiConsolePage() {
     },
     onError: (mutationError: Error) => {
       setMessage(null)
-      setError(`回滚失败：${mutationError.message}`)
+      setError(`回滚失败：${toUserFriendlyMessage(mutationError)}`)
     },
   })
 

@@ -142,7 +142,7 @@ export function RelaySignInPanel() {
           stopped = true
           await cancel(session.id, '登录窗已关闭，登录未完成')
         } else if (probe.status === 'error') {
-          setError(probe.message)
+          setError(toUserFriendlyMessage(probe.message))
         }
       } catch {
         // 瞬态（窗口未建好/IPC 注入竞态）：下一轮再试。

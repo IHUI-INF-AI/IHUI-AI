@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -80,7 +81,7 @@ export function MyKeysPanel(): React.JSX.Element {
         ) : state.phase === 'error' ? (
           <p className="rounded-md bg-muted/60 px-3 py-2 text-label text-rose-600 dark:text-rose-400">
             {t('keysError')}
-            <span className="ml-1 font-mono">{state.message}</span>
+            <span className="ml-1 font-mono">{toUserFriendlyMessage(state.message)}</span>
           </p>
         ) : state.list.length === 0 ? (
           <div className="flex flex-wrap items-center gap-2 rounded-md bg-muted/60 px-3 py-3">

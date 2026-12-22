@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -74,7 +75,7 @@ export default function SsoMobileAuthPage() {
           return
         }
         setState('failed')
-        setErrorMsg(json.message || t('exchangeFailed'))
+        setErrorMsg(toUserFriendlyMessage(json.message || t('exchangeFailed')))
       } catch {
         if (!cancelled) {
           setState('failed')
