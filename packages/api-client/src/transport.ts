@@ -162,9 +162,15 @@ export function applyTraceparentToHeaders(
 
 /** 记下来自响应的排查编号(拿不到就置 null,不回退成请求侧的值冒充"服务端确认过")。 */
 export function recordTraceIdFromResponse(responseHeaders: TransportResponse['headers']): void {
-  void readTraceIdFromResponse(responseHeaders)
+  lastTraceId = readTraceIdFromResponse(responseHeaders)
 }
 
+let lastTraceId: string | null = null
+
+/** 最近一次服务端回带的 trace id(排查与响应头回显用)。 */
+export function getLastTraceId(): string | null {
+  return lastTraceId
+}
 
 /** 读取当前 transport(测试/诊断用) */
 export function getTransport(): Transport {
