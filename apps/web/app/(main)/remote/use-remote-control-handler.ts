@@ -154,6 +154,9 @@ export function useRemoteControlHandler(ctx: RemoteControlHandlerContext) {
           // 被控端可能在我们连上之后才进来，这时必须补发一次 start，
           // 否则最早的 start 会被服务端直接丢掉（被控端还不在房间里）。
           sendStart(true)
+          // 被控端本来就在线时不会再有 host_online；这里直接发起直连打洞，
+          // 否则稳定在线的主机永远只走中继，浪费低延迟的 P2P 通道。
+          startP2P()
         }
         return
       }
