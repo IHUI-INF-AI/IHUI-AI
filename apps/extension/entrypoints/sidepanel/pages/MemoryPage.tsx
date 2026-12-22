@@ -7,6 +7,7 @@
  * 数据源:fetchApi('/memory') → GET /api/memory(api-client 未封装,直接调用)。
  * 列表项:标题 + 摘要 + 时间 + 类型标签,点击 chrome.tabs.create 跳 web 详情。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -43,7 +44,7 @@ export default function MemoryPage() {
       if (res.success) setItems(res.data?.entries ?? [])
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

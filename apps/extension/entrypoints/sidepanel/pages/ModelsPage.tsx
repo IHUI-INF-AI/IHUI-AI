@@ -8,6 +8,7 @@
  * 数据源:getAiModels() → GET /api/ai/models(分页 PageData<AiModel>)。
  * 列表项:模型名 + 厂商 + 描述 + 类型标签,点击 chrome.tabs.create 跳 web 详情。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { getAiModels, type AiModel } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -32,7 +33,7 @@ export default function ModelsPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

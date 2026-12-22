@@ -8,6 +8,7 @@
  * 列表项:图标 + 名称 + 描述 + 分类徽章 + 标签,点击 chrome.tabs.create 跳 web 详情。
  * 注:AiSkillMeta 未暴露调用次数/评分字段,改用 category 徽章 + tags 替代展示。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useMemo, useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { semanticIconComponent } from '../../../src/lib/generated/semantic-icons'
@@ -52,7 +53,7 @@ export default function AiSkillsPage() {
       if (res.success) setSkills(res.data)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

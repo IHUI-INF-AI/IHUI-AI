@@ -20,6 +20,7 @@
  * 单条失败不中断其余,失败原因去重后全部展示(不静默吞掉),空消息会话单列原因。
  * 不透传 conv.model:该列直接进 LLM 网关,外部工具模型 id 未必在用户目录内。
  */
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -132,7 +133,7 @@ export default function ConversationImportPage() {
       // 默认全选
       setSelected(new Set(res.data.conversations.map((_, i) => i)))
     } catch (e) {
-      setParseError(e instanceof Error ? e.message : t('common.failed'))
+      setParseError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setParsing(false)
     }
@@ -181,7 +182,7 @@ export default function ConversationImportPage() {
         }
       } catch (e) {
         failed += 1
-        failureReasons.push(e instanceof Error ? e.message : String(e))
+        failureReasons.push(toUserFriendlyMessage(e))
       }
       done += 1
       setProgress({ done, total: convs.length })

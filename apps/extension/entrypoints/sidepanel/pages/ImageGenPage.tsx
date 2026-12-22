@@ -7,6 +7,7 @@
  * createAigcTask / getAigcTask / getAigcTasks → /api/ai/aigc/records。
  * 流程:输入 prompt → 创建任务 → 轮询状态 → 展示结果图片 + 历史列表。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useRef, useState } from 'react'
 import { Palette } from 'lucide-react'
 import {
@@ -76,7 +77,7 @@ export default function ImageGenPage() {
       timerRef.current = setTimeout(() => void pollTask(taskId, attempt + 1), POLL_INTERVAL_MS)
     } catch (e) {
       setGenerating(false)
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     }
   }
 
@@ -97,7 +98,7 @@ export default function ImageGenPage() {
       void pollTask(res.data.taskId)
     } catch (e) {
       setGenerating(false)
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     }
   }
 

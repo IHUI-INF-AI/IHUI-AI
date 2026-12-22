@@ -9,6 +9,7 @@
  * 顶部 Input + 搜索按钮,回车或点击触发;结果列表展示 title + summary + type badge。
  * 点击结果项 chrome.tabs.create 跳 web(item.url 优先,否则跳 /search?q=)。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState, type FormEvent } from 'react'
 import { searchContent, type SearchResult } from '@ihui/api-client'
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -49,7 +50,7 @@ export default function SearchPage() {
       if (res.success) setResult(res.data)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

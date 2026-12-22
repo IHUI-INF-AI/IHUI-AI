@@ -8,6 +8,7 @@
  * 数据源:getAnnouncements() → GET /api/announcements(分页 PageData<Announcement>)。
  * 列表项:标题 + 时间 + 内容摘要,点击展开/收起正文;"在网页版打开"按钮跳 web。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { getAnnouncements, type Announcement } from '@ihui/api-client'
 import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
@@ -31,7 +32,7 @@ export default function AnnouncementsPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

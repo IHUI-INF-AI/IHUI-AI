@@ -8,6 +8,7 @@
  * 数据源:getNews() → GET /api/news/articles(分页 PageData<News>)。
  * 列表项:标题 + 摘要 + 时间 + 来源,点击 chrome.tabs.create 跳 web 详情。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { getNews, type News } from '@ihui/api-client'
 import { buildNewsArticlesQuery } from '@ihui/shared/news'
@@ -31,7 +32,7 @@ export default function NewsPage() {
       if (res.success) setNews(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }
