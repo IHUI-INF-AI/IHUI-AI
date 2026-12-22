@@ -4,8 +4,9 @@
 
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { RotateCcw } from 'lucide-react'
+import { Activity, ClipboardList, RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback/Tooltip'
 import type { AgentPlanDetail } from '@ihui/api-client'
@@ -66,7 +67,23 @@ export function AgentPlanResult({ detail, onReset }: Props) {
         )
       )}
 
-      <div className="flex items-center justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {detail.session_id && (
+          <Link
+            href={`/agent-timeline?sessionId=${encodeURIComponent(detail.session_id)}`}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <Activity className="h-4 w-4" />
+            {t('timelineLink')}
+          </Link>
+        )}
+        <Link
+          href={`/agent-plan/progress?planId=${encodeURIComponent(detail.plan_id)}`}
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ClipboardList className="h-4 w-4" />
+          {t('progressPageLink')}
+        </Link>
         <Button variant="outline" onClick={onReset}>
           <RotateCcw />
           {t('reset')}

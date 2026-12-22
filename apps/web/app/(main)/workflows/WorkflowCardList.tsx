@@ -6,8 +6,8 @@
 
 import { useTranslations, useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
-import { Loader2, Workflow, Zap, Clock, Play } from 'lucide-react'
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
+import { Loader2, Workflow, Zap, Clock, Play, Plus } from 'lucide-react'
+import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TRIGGER_BADGE, STATUS_DOT, TRIGGER_KEYS, WF_STATUS_KEYS } from './helpers'
 import type { WfStatus, WorkflowItem } from './types'
@@ -16,9 +16,11 @@ interface Props {
   wfs: WorkflowItem[]
   isLoading: boolean
   onItemClick: (id: string) => void
+  /** 空态里的新建入口，避免用户空列表时找不到下一步 */
+  onCreate?: () => void
 }
 
-export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
+export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Props) {
   const t = useTranslations('workflows')
   const locale = useLocale()
   if (isLoading) {
@@ -32,8 +34,14 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick }: Props) {
 
   if (wfs.length === 0) {
     return (
-      <div className="rounded-lg py-8 text-center text-body text-muted-foreground">
-        {t('noData')}
+      <div className="flex flex-col items-center gap-3 rounded-lg py-10 text-center text-body text-muted-foreground">
+        <p>{t('noData')}</p>
+        {onCreate && (
+          <Button size="sm" onClick={onCreate}>
+            <Plus className="h-4 w-4" />
+            {t('create.title')}
+          </Button>
+        )}
       </div>
     )
   }

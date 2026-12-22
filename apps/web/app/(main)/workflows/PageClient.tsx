@@ -6,6 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -95,6 +96,12 @@ export default function WorkflowsPageClient() {
             {t('title')}
           </h1>
           <p className="page-subtitle">{t('subtitle')}</p>
+          <Link
+            href="/automations"
+            className="mt-1 inline-block text-label text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+          >
+            {t('relatedAutomation')}
+          </Link>
         </div>
         <WorkflowCreateDialog
           open={createOpen}
@@ -111,6 +118,7 @@ export default function WorkflowsPageClient() {
         wfs={wfsQ.data ?? []}
         isLoading={wfsQ.isLoading}
         onItemClick={(id) => router.push(`/workflows/${id}`)}
+        onCreate={() => setCreateOpen(true)}
       />
     </PageShell>
   )

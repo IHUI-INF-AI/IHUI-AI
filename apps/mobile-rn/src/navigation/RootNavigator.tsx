@@ -562,7 +562,7 @@ export type RootStackParamList = {
   SkillEarnings: undefined
   StockAnalysis: undefined
   VoiceLibrary: undefined
-  AgentPlanProgress: undefined
+  AgentPlanProgress: { planId?: string } | undefined
   ScheduleTasks: undefined
   HrSelfService: { tab?: 'payroll' | 'leave' | 'perf' | 'training' | 'expense' } | undefined
   CourseDetail: { id: string }
@@ -717,7 +717,7 @@ export type RootStackParamList = {
   AiOrchestration: undefined
   TenantApps: undefined
   McpProjects: undefined
-  AgentTimeline: undefined
+  AgentTimeline: { sessionId?: string } | undefined
   ModelsEval: undefined
   AgentKanban: undefined
   AgentCanvas: undefined
@@ -1108,6 +1108,7 @@ export type RootStackParamList = {
 // MainStackParamList / MainTabKey / mainScreenForTab 已提取到 tab-utils.ts,
 // 避免 RootNavigator ↔ screen 的 require cycle。此处 re-export 保持向后兼容。
 import type { MainStackParamList } from './tab-utils'
+export { mainScreenForTab, type MainTabKey } from './tab-utils'
 
 const RootStack = createNativeStackNavigator<RootStackParamList>()
 // Main 用隐藏 tab bar 的 Bottom Tabs 而非 Stack:

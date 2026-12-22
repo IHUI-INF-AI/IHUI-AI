@@ -107,7 +107,8 @@
     "totalCost": "Total cost",
     "totalEvents": "Total events",
     "totalTokens": "Total tokens",
-    "window": "Time window"
+    "window": "Time window",
+    "recent": "Recently viewed"
   },
   "knowledgeCard": {
     "needRepoName": "Please enter the full repository name (owner/repo)",
@@ -26907,7 +26908,8 @@
       "unknown": "Unknown Trigger",
       "webhook": "Webhook"
     },
-    "instance": "Workflow Instance"
+    "instance": "Workflow Instance",
+    "relatedAutomation": "Just need a single task on a schedule? Go to Automations"
   },
   "workspace": {
     "actions": "Actions",
@@ -29079,7 +29081,9 @@
     "notFound": "Plan not found or expired",
     "conflict": "This action is not allowed in the current plan status",
     "generic": "Request failed, please try again later",
-    "progress": "Progress"
+    "progress": "Progress",
+    "progressPageLink": "View task progress",
+    "timelineLink": "Replay activity timeline"
   },
   "compare": {
     "title": "Product Comparison",
@@ -29452,7 +29456,8 @@
       "failedPermanent": "Permanently failed",
       "failedRetriesExhausted": "Retries exhausted",
       "completed": "Completed"
-    }
+    },
+    "relatedWorkflows": "Need multi-step orchestration? Go to Workflows"
   },
   "mediaTasksPage": {
     "cancelAllRemoteFailed": "{count} task(s) failed to cancel remotely (marked cancelled locally)",

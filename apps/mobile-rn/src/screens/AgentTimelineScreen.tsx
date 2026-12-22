@@ -9,9 +9,10 @@
  * 一次拿五类活动(step / compaction / checkpoint / cost / injection),按时间序原生列表呈现。
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
@@ -67,38 +68,101 @@ const KIND_COLORS: Record<TimelineEvent['kind'], 'brand' | 'success' | 'warning'
   injection: 'warning',
 }
 
+interface RecentSession {
+  session_id: string
+  total: number
+  at: string
+}
+
+const RECENT_KEY = 'agentTimeline.recent.v1'
+
+async function readRecentSessions(): Promise<RecentSession[]> {
+  try {
+    const raw = await AsyncStorage.getItem(RECENT_KEY)
+    const arr: unknown = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(arr)) return []
+    return arr
+      .filter(
+        (item): item is RecentSession =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof (item as RecentSession).session_id === 'string' &&
+          (item as RecentSession).session_id.length > 0,
+      )
+      .slice(0, 8)
+  } catch {
+    return []
+  }
+}
+
+async function saveRecentSession(sessionId: string, total: number): Promise<RecentSession[]> {
+  const prev = await readRecentSessions()
+  const next = [
+    { session_id: sessionId, total, at: new Date().toISOString() },
+    ...prev.filter((r) => r.session_id !== sessionId),
+  ].slice(0, 8)
+  try {
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    /* 忽略存储失败 */
+  }
+  return next
+}
+
 export function AgentTimelineScreen() {
   const navigation = useNavigation<NavigationProp>()
+  const route = useRoute<RouteProp<RootStackParamList, 'AgentTimeline'>>()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
 
   const [sessionId, setSessionId] = useState('')
+  const [recent, setRecent] = useState<RecentSession[]>([])
   const [data, setData] = useState<TimelineData | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const hydratedRef = useRef(false)
 
-  const load = useCallback(async () => {
-    const sid = sessionId.trim()
-    if (!sid) {
-      setError('请先填会话 ID')
-      return
-    }
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetchApi<TimelineData>(
-        `/api/timeline?session_id=${encodeURIComponent(sid)}`,
-      )
-      if (!res.success) throw new Error(res.error || '时间线加载失败')
-      setData(res.data ?? { events: [], summary: {} })
-    } catch (e) {
-      setData(null)
-      setError(errorMessageOr(e, '加载失败'))
-    } finally {
-      setLoading(false)
-    }
-  }, [sessionId])
+  const load = useCallback(
+    async (rawSid?: string) => {
+      const sid = (rawSid ?? sessionId).trim()
+      if (!sid) {
+        setError('请先填会话 ID')
+        return
+      }
+      setLoading(true)
+      setError(null)
+      try {
+        const res = await fetchApi<TimelineData>(
+          `/api/timeline?session_id=${encodeURIComponent(sid)}`,
+        )
+        if (!res.success) throw new Error(res.error || '时间线加载失败')
+        const next = res.data ?? { events: [], summary: {} }
+        setData(next)
+        setRecent(await saveRecentSession(sid, next.events.length))
+      } catch (e) {
+        setData(null)
+        setError(errorMessageOr(e, '加载失败'))
+      } finally {
+        setLoading(false)
+      }
+    },
+    [sessionId],
+  )
+
+  // 进入页面读取最近查看；带路由参数 sessionId 时直接拉取
+  useEffect(() => {
+    if (hydratedRef.current) return
+    hydratedRef.current = true
+    void (async () => {
+      setRecent(await readRecentSessions())
+      const initial = route.params?.sessionId?.trim()
+      if (initial) {
+        setSessionId(initial)
+        await load(initial)
+      }
+    })()
+  }, [load, route.params?.sessionId])
 
   const events = data?.events ?? []
 
@@ -138,6 +202,25 @@ export function AgentTimelineScreen() {
             {loading ? '加载中…' : '拉取时间线'}
           </Button>
         </View>
+
+        {recent.length > 0 ? (
+          <View style={[styles.card, cardSurface(tk)]}>
+            <Text style={[styles.cardTitle, { color: tk.text.primary }]}>最近查看</Text>
+            {recent.map((r) => (
+              <Button
+                key={r.session_id}
+                variant="tertiary"
+                size="sm"
+                onPress={() => {
+                  setSessionId(r.session_id)
+                  void load(r.session_id)
+                }}
+              >
+                {`${r.session_id} · ${r.total} 条事件`}
+              </Button>
+            ))}
+          </View>
+        ) : null}
 
         {error ? (
           <View

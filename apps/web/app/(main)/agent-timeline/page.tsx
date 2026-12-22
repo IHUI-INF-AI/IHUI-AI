@@ -112,6 +112,46 @@ const KIND_COUNT_KEY: Record<TimelineEvent['kind'], string> = {
   injection: 'countInjection',
 }
 
+const RECENT_KEY = 'agentTimeline.recent.v1'
+
+interface RecentSession {
+  session_id: string
+  total: number
+  at: string
+}
+
+function loadRecentSessions(): RecentSession[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY)
+    const arr: unknown = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(arr)) return []
+    return arr
+      .filter(
+        (item): item is RecentSession =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof (item as RecentSession).session_id === 'string' &&
+          (item as RecentSession).session_id.length > 0,
+      )
+      .slice(0, 8)
+  } catch {
+    return []
+  }
+}
+
+function saveRecentSession(sessionId: string, total: number): RecentSession[] {
+  const next: RecentSession[] = [
+    { session_id: sessionId, total, at: new Date().toISOString() },
+    ...loadRecentSessions().filter((r) => r.session_id !== sessionId),
+  ].slice(0, 8)
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    /* 忽略存储失败 */
+  }
+  return next
+}
+
 export default function AgentTimelinePage() {
   const t = useTranslations('agentTimeline')
   const KIND_LABEL: Record<TimelineEvent['kind'], string> = {
@@ -127,15 +167,17 @@ export default function AgentTimelinePage() {
   const [needLogin, setNeedLogin] = React.useState(false)
   const [data, setData] = React.useState<TimelineData | null>(null)
   const [expanded, setExpanded] = React.useState<string | null>(null)
+  const [recent, setRecent] = React.useState<RecentSession[]>([])
   const load = React.useCallback(
-    async (sid: string) => {
-      if (!sid.trim()) return
+    async (rawSid: string) => {
+      const sid = rawSid.trim()
+      if (!sid) return
       setLoading(true)
       setError('')
       setNeedLogin(false)
       setData(null)
       const res = await fetchApi<TimelineData>(
-        `/api/timeline?session_id=${encodeURIComponent(sid.trim())}`,
+        `/api/timeline?session_id=${encodeURIComponent(sid)}`,
       )
       setLoading(false)
       if (!res.success) {
@@ -145,9 +187,28 @@ export default function AgentTimelinePage() {
       }
       setData(res.data)
       setExpanded(null)
+      setRecent(saveRecentSession(sid, res.data.total))
+      // 把当前会话写进地址栏，刷新或分享可直接回到同一条时间线
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('sessionId', sid)
+        window.history.replaceState(null, '', url.toString())
+      } catch {
+        /* 忽略地址栏更新失败 */
+      }
     },
     [t],
   )
+
+  // 进入页面：读取最近查看记录；带 ?sessionId= 时直接加载
+  React.useEffect(() => {
+    setRecent(loadRecentSessions())
+    const sid = new URLSearchParams(window.location.search).get('sessionId')?.trim()
+    if (sid) {
+      setSessionId(sid)
+      void load(sid)
+    }
+  }, [load])
 
   const fmtTime = (iso: string) =>
     iso ? createDateFormatter(undefined, 'monthDayTimeSeconds').format(new Date(iso)) : '-'
@@ -178,6 +239,31 @@ export default function AgentTimelinePage() {
           {t('load')}
         </Button>
       </div>
+
+      {recent.length > 0 && (
+        <div className="mb-6 rounded-xl border border-line-container p-3">
+          <div className="mb-2 flex items-center gap-1.5 text-label font-medium text-muted-foreground">
+            <History className="h-3.5 w-3.5" /> {t('recent')}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {recent.map((r) => (
+              <TapTarget
+                key={r.session_id}
+                onClick={() => {
+                  setSessionId(r.session_id)
+                  void load(r.session_id)
+                }}
+                className="max-w-full rounded-md border border-line-container px-2.5 py-1.5 text-left text-label transition hover:bg-muted/40"
+              >
+                <span className="block max-w-[280px] truncate font-mono">{r.session_id}</span>
+                <span className="text-muted-foreground">
+                  {t('totalEvents')}: {r.total}
+                </span>
+              </TapTarget>
+            ))}
+          </div>
+        </div>
+      )}
 
       {needLogin && (
         <p className="mb-4 flex items-center gap-1.5 rounded-lg bg-destructive/10 p-3 text-body text-destructive">

@@ -2,8 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useMemo, useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
@@ -13,6 +14,48 @@ import { cardSurface, Button, ProgressBar } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import Loading from '../components/common/Loading'
+import type { RootStackParamList } from '../navigation/RootNavigator'
+
+interface RecentPlan {
+  plan_id: string
+  goal: string
+  status: string
+  done: number
+  total: number
+  at: string
+}
+
+const RECENT_KEY = 'agentPlan.recent.v1'
+
+async function readRecentPlans(): Promise<RecentPlan[]> {
+  try {
+    const raw = await AsyncStorage.getItem(RECENT_KEY)
+    const arr: unknown = raw ? JSON.parse(raw) : []
+    if (!Array.isArray(arr)) return []
+    return arr
+      .filter(
+        (item): item is RecentPlan =>
+          !!item &&
+          typeof item === 'object' &&
+          typeof (item as RecentPlan).plan_id === 'string' &&
+          (item as RecentPlan).plan_id.length > 0,
+      )
+      .slice(0, 20)
+  } catch {
+    return []
+  }
+}
+
+async function saveRecentPlan(entry: RecentPlan): Promise<RecentPlan[]> {
+  const prev = await readRecentPlans()
+  const next = [entry, ...prev.filter((p) => p.plan_id !== entry.plan_id)].slice(0, 20)
+  try {
+    await AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    /* 忽略存储失败 */
+  }
+  return next
+}
 
 interface PlanTask {
   task_id: string
@@ -38,36 +81,66 @@ interface PlanTasksResult {
 
 export function AgentPlanProgressScreen() {
   const navigation = useNavigation()
+  const route = useRoute<RouteProp<RootStackParamList, 'AgentPlanProgress'>>()
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [planId, setPlanId] = useState('')
+  const [recent, setRecent] = useState<RecentPlan[]>([])
   const [detail, setDetail] = useState<PlanDetail | null>(null)
   const [tasks, setTasks] = useState<PlanTasksResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+  const hydratedRef = useRef(false)
 
-  const load = useCallback(async () => {
-    const id = planId.trim()
-    if (!id) return
-    setLoading(true)
-    setError(false)
-    setDetail(null)
-    setTasks(null)
-    try {
-      const [d, t] = await Promise.all([
-        fetchApi<PlanDetail>(`/api/agent-plan/${encodeURIComponent(id)}`),
-        fetchApi<PlanTasksResult>(`/api/agent-plan/${encodeURIComponent(id)}/tasks`),
-      ])
-      if (!d.success || !t.success) throw new Error(d.error || t.error || 'load failed')
-      setDetail(d.data)
-      setTasks(t.data)
-    } catch {
-      setError(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [planId])
+  const load = useCallback(
+    async (rawId?: string) => {
+      const id = (rawId ?? planId).trim()
+      if (!id) return
+      setLoading(true)
+      setError(false)
+      setDetail(null)
+      setTasks(null)
+      try {
+        const [d, t] = await Promise.all([
+          fetchApi<PlanDetail>(`/api/agent-plan/${encodeURIComponent(id)}`),
+          fetchApi<PlanTasksResult>(`/api/agent-plan/${encodeURIComponent(id)}/tasks`),
+        ])
+        if (!d.success || !t.success) throw new Error(d.error || t.error || 'load failed')
+        setDetail(d.data)
+        setTasks(t.data)
+        setRecent(
+          await saveRecentPlan({
+            plan_id: d.data.plan_id,
+            goal: d.data.goal,
+            status: d.data.status,
+            done: t.data.summary.done,
+            total: t.data.summary.total,
+            at: new Date().toISOString(),
+          }),
+        )
+      } catch {
+        setError(true)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [planId],
+  )
+
+  // 进入页面先读「最近查看」；若带路由参数 planId 则直接加载
+  useEffect(() => {
+    if (hydratedRef.current) return
+    hydratedRef.current = true
+    void (async () => {
+      setRecent(await readRecentPlans())
+      const initial = route.params?.planId?.trim()
+      if (initial) {
+        setPlanId(initial)
+        await load(initial)
+      }
+    })()
+  }, [load, route.params?.planId])
 
   const done = tasks?.summary.done ?? 0
   const total = tasks?.summary.total ?? 0
@@ -99,6 +172,25 @@ export function AgentPlanProgressScreen() {
             {t('planProgress.load')}
           </Button>
         </View>
+
+        {!detail && recent.length > 0 ? (
+          <View style={[styles.card, cardSurface(tk)]}>
+            <Text style={[styles.title, { color: tk.text.primary }]}>最近查看</Text>
+            {recent.map((r) => (
+              <Button
+                key={r.plan_id}
+                variant="tertiary"
+                size="sm"
+                onPress={() => {
+                  setPlanId(r.plan_id)
+                  void load(r.plan_id)
+                }}
+              >
+                {`${r.goal || r.plan_id} · ${r.done}/${r.total}`}
+              </Button>
+            ))}
+          </View>
+        ) : null}
 
         {loading ? (
           <Loading variant="skeleton" skeleton="list" skeletonCount={4} />

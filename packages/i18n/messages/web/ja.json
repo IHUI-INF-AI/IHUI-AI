@@ -107,7 +107,8 @@
     "totalCost": "総コスト",
     "totalEvents": "イベント総数",
     "totalTokens": "総トークン",
-    "window": "時間ウィンドウ"
+    "window": "時間ウィンドウ",
+    "recent": "最近表示したもの"
   },
   "knowledgeCard": {
     "needRepoName": "リポジトリ名(owner/repo)を入力してください",
@@ -26731,7 +26732,8 @@
       "unknown": "不明なトリガー",
       "webhook": "ウェブフック"
     },
-    "instance": "ワークフローインスタンス"
+    "instance": "ワークフローインスタンス",
+    "relatedAutomation": "定時に単一タスクを実行するだけなら「自動化」へ"
   },
   "workspace": {
     "actions": "操作",
@@ -28903,7 +28905,9 @@
     "notFound": "計画が見つからないか、期限切れです",
     "conflict": "現在の計画状態ではこの操作は許可されていません",
     "generic": "リクエストに失敗しました。後でもう一度お試しください",
-    "progress": "進捗"
+    "progress": "進捗",
+    "progressPageLink": "タスクの進捗を表示",
+    "timelineLink": "アクティビティタイムラインを再生"
   },
   "compare": {
     "title": "製品比較",
@@ -29276,7 +29280,8 @@
       "failedPermanent": "恒久的な失敗",
       "failedRetriesExhausted": "リトライ回数が上限に達しました",
       "completed": "完了しました"
-    }
+    },
+    "relatedWorkflows": "複数ステップのフロー編成が必要なら「ワークフロー」へ"
   },
   "mediaTasksPage": {
     "cancelAllRemoteFailed": "{count}件のリモート取消に失敗しました（ローカルではキャンセル済み）",

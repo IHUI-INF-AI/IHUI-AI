@@ -15,6 +15,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import Link from 'next/link'
 import { Button, TapTarget, Input } from '@ihui/ui-react'
 import {
   CheckCircle2,
@@ -36,18 +37,12 @@ import {
   type PlanTasksResult,
   type PlanVersionsResult,
 } from '@/api/agent-plan-api'
+import {
+  loadRecentPlans,
+  recordRecentPlan,
+  type RecentPlanEntry as RecentPlan,
+} from '@/lib/agent-plan-recent'
 import { AiAssistButton } from '@/components/ai/ai-assist'
-
-const RECENT_KEY = 'agentPlan.recent.v1'
-
-interface RecentPlan {
-  plan_id: string
-  goal: string
-  status: string
-  done: number
-  total: number
-  at: string
-}
 
 const STATUS_LABEL: Record<string, string> = {
   draft: '草稿',
@@ -65,16 +60,6 @@ const TASK_STATUS_LABEL: Record<string, string> = {
   blocked: '阻塞',
 }
 
-function loadRecent(): RecentPlan[] {
-  try {
-    const raw = localStorage.getItem(RECENT_KEY)
-    const arr = raw ? (JSON.parse(raw) as RecentPlan[]) : []
-    return Array.isArray(arr) ? arr.slice(0, 20) : []
-  } catch {
-    return []
-  }
-}
-
 export default function AgentPlanProgressPage() {
   const [planId, setPlanId] = React.useState('')
   const [recent, setRecent] = React.useState<RecentPlan[]>([])
@@ -89,39 +74,13 @@ export default function AgentPlanProgressPage() {
   const [diffLoading, setDiffLoading] = React.useState(false)
   const [diffError, setDiffError] = React.useState('')
 
-  React.useEffect(() => {
-    setRecent(loadRecent())
-  }, [])
-
-  const updateRecent = (d: PlanDetail, s: PlanTasksResult) => {
-    setRecent((prev) => {
-      const next: RecentPlan[] = [
-        {
-          plan_id: d.plan_id,
-          goal: d.goal,
-          status: d.status,
-          done: s.summary?.done ?? 0,
-          total: s.summary?.total ?? 0,
-          at: new Date().toISOString(),
-        },
-        ...prev.filter((p) => p.plan_id !== d.plan_id),
-      ].slice(0, 20)
-      try {
-        localStorage.setItem(RECENT_KEY, JSON.stringify(next))
-      } catch {
-        /* 忽略存储失败 */
-      }
-      return next
-    })
-  }
-
   const loadPlan = React.useCallback(async (id: string) => {
-    if (!id.trim()) return
+    const pid = id.trim()
+    if (!pid) return
     setLoading(true)
     setError('')
     setDiff('')
     setDiffError('')
-    const pid = id.trim()
     try {
       const [d, t, v] = await Promise.all([
         fetchPlanDetail(pid),
@@ -132,7 +91,24 @@ export default function AgentPlanProgressPage() {
       setTasksData(t)
       setVersionsData(v)
       setSelectedVersion(v.current_version ?? 1)
-      updateRecent(d, t)
+      setRecent(
+        recordRecentPlan({
+          plan_id: d.plan_id,
+          goal: d.goal,
+          status: d.status,
+          done: t.summary?.done ?? 0,
+          total: t.summary?.total ?? 0,
+          at: new Date().toISOString(),
+        }),
+      )
+      // 把当前计划写进地址栏，刷新/分享可回到同一份计划
+      try {
+        const url = new URL(window.location.href)
+        url.searchParams.set('planId', pid)
+        window.history.replaceState(null, '', url.toString())
+      } catch {
+        /* 忽略地址栏更新失败 */
+      }
     } catch (e) {
       setDetail(null)
       setTasksData(null)
@@ -142,6 +118,16 @@ export default function AgentPlanProgressPage() {
       setLoading(false)
     }
   }, [])
+
+  // 进入页面：读取最近记录；带 ?planId= 时直接打开对应计划
+  React.useEffect(() => {
+    setRecent(loadRecentPlans())
+    const pid = new URLSearchParams(window.location.search).get('planId')?.trim()
+    if (pid) {
+      setPlanId(pid)
+      void loadPlan(pid)
+    }
+  }, [loadPlan])
 
   const openRecent = (p: RecentPlan) => {
     setPlanId(p.plan_id)
@@ -172,6 +158,13 @@ export default function AgentPlanProgressPage() {
     setDiff('')
     setDiffError('')
     setError('')
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('planId')
+      window.history.replaceState(null, '', url.toString())
+    } catch {
+      /* 忽略地址栏更新失败 */
+    }
   }
 
   const done = tasksData?.summary?.done ?? 0
@@ -189,9 +182,27 @@ export default function AgentPlanProgressPage() {
         >
           <ChevronLeft className="h-4 w-4" /> 返回列表
         </button>
-        <div className="mb-6 flex items-center gap-2">
-          <FileText className="h-5 w-5 text-primary" />
-          <h1 className="text-display font-bold">计划任务进度</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <FileText className="h-5 w-5 text-primary" />
+            <h1 className="text-display font-bold">计划任务进度</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-body">
+            {detail.session_id && (
+              <Link
+                href={`/agent-timeline?sessionId=${encodeURIComponent(detail.session_id)}`}
+                className="inline-flex items-center gap-1.5 text-muted-foreground transition hover:text-foreground"
+              >
+                <Search className="h-4 w-4" /> 回放活动时间线
+              </Link>
+            )}
+            <Link
+              href="/agent-plan"
+              className="inline-flex items-center gap-1.5 text-muted-foreground transition hover:text-foreground"
+            >
+              <ChevronLeft className="h-4 w-4" /> 去计划工作台
+            </Link>
+          </div>
         </div>
 
         {error && (
@@ -380,9 +391,17 @@ export default function AgentPlanProgressPage() {
   // 列表/输入视图
   return (
     <div className="mx-auto max-w-4xl px-4 py-4">
-      <div className="mb-4 flex items-center gap-2">
-        <FileText className="h-5 w-5 text-primary" />
-        <h1 className="text-display font-bold">计划任务进度</h1>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <FileText className="h-5 w-5 text-primary" />
+          <h1 className="text-display font-bold">计划任务进度</h1>
+        </div>
+        <Link
+          href="/agent-plan"
+          className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" /> 去计划工作台
+        </Link>
       </div>
       <p className="mb-4 text-body text-muted-foreground">
         查看计划任务勾选态与版本演进。输入 plan_id 打开某份计划,或点击下方最近查看。
@@ -417,9 +436,17 @@ export default function AgentPlanProgressPage() {
           <ListChecks className="h-4 w-4" /> 最近查看({recent.length})
         </h2>
         {recent.length === 0 ? (
-          <p className="flex items-center justify-center gap-2 py-10 text-body text-muted-foreground">
-            <FileText className="h-5 w-5" /> 尚无记录,输入 plan_id 打开后会自动保存到这里
-          </p>
+          <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+            <p className="flex items-center gap-2 text-body text-muted-foreground">
+              <FileText className="h-5 w-5" /> 尚无最近记录：先在计划工作台生成并批准一份计划，会自动出现在这里
+            </p>
+            <Link
+              href="/agent-plan"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body transition hover:bg-muted"
+            >
+              去计划工作台
+            </Link>
+          </div>
         ) : (
           <ul className="space-y-2">
             {recent.map((p) => (

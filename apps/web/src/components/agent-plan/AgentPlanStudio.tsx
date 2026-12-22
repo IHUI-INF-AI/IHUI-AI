@@ -5,7 +5,9 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { ClipboardList } from 'lucide-react'
 import { Card, CardContent } from '@ihui/ui-react'
 import { useToast } from '@/hooks/use-toast'
 import {
@@ -14,6 +16,7 @@ import {
   type AgentPlanDetail,
   type CreateAgentPlanInput,
 } from '@ihui/api-client'
+import { patchRecentPlan, recordRecentPlan } from '@/lib/agent-plan-recent'
 import { AgentPlanInput } from './AgentPlanInput'
 import { AgentPlanView } from './AgentPlanView'
 import { AgentPlanResult } from './AgentPlanResult'
@@ -58,6 +61,15 @@ export function AgentPlanStudio() {
       updated_at: '',
       result: null,
     }
+    // 记入「最近计划」，进度页无需用户手抄 plan_id
+    recordRecentPlan({
+      plan_id: res.data.plan_id,
+      goal: input.goal,
+      status: 'draft',
+      done: 0,
+      total: 0,
+      at: new Date().toISOString(),
+    })
     setDetail(created)
     setEditedMd(res.data.plan_md)
     setIsEditing(false)
@@ -77,6 +89,7 @@ export function AgentPlanStudio() {
       toastError(toErrorMessage(t, res))
       return
     }
+    patchRecentPlan(detail.plan_id, { status: res.data.status })
     setDetail({ ...detail, status: res.data.status, result: res.data.result })
     setIsEditing(false)
     setPhase('result')
@@ -91,9 +104,18 @@ export function AgentPlanStudio() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-display font-semibold">{t('title')}</h1>
-        <p className="text-body text-muted-foreground">{t('description')}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-display font-semibold">{t('title')}</h1>
+          <p className="text-body text-muted-foreground">{t('description')}</p>
+        </div>
+        <Link
+          href="/agent-plan/progress"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line-container px-3 py-1.5 text-body text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ClipboardList className="h-4 w-4" />
+          {t('progressPageLink')}
+        </Link>
       </div>
 
       <Card>

@@ -107,7 +107,8 @@
     "totalCost": "总成本",
     "totalEvents": "事件总数",
     "totalTokens": "总 Token",
-    "window": "时间窗口"
+    "window": "时间窗口",
+    "recent": "最近查看"
   },
   "knowledgeCard": {
     "needRepoName": "请输入仓库全名(owner/repo)",
@@ -26932,7 +26933,8 @@
       "unknown": "未知触发类型",
       "webhook": "Webhook"
     },
-    "instance": "工作流实例"
+    "instance": "工作流实例",
+    "relatedAutomation": "只需到点执行单个任务？去「定时自动化」"
   },
   "workspace": {
     "actions": "操作",
@@ -29104,7 +29106,9 @@
     "notFound": "计划不存在或已过期",
     "conflict": "当前计划状态下不允许此操作",
     "generic": "请求失败，请稍后重试",
-    "progress": "进度"
+    "progress": "进度",
+    "progressPageLink": "查看任务进度",
+    "timelineLink": "回放活动时间线"
   },
   "compare": {
     "title": "产品对比",
@@ -29477,7 +29481,8 @@
       "failedPermanent": "永久失败",
       "failedRetriesExhausted": "重试次数已耗尽",
       "completed": "已完成"
-    }
+    },
+    "relatedWorkflows": "需要多步骤流程编排？去「工作流」"
   },
   "mediaTasksPage": {
     "cancelAllRemoteFailed": "{count} 个任务远端取消失败（已本地置为已取消）",

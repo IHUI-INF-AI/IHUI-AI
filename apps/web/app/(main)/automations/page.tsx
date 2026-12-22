@@ -13,6 +13,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
 import { Empty } from '@/components/common'
@@ -188,9 +189,17 @@ export default function AutomationsPage() {
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-heading font-semibold">{t('title')}</h1>
-        <p className="page-subtitle">{t('subtitle')}</p>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-heading font-semibold">{t('title')}</h1>
+          <p className="page-subtitle">{t('subtitle')}</p>
+        </div>
+        <Link
+          href="/workflows"
+          className="mt-1 inline-block shrink-0 text-label text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+        >
+          {t('relatedWorkflows')}
+        </Link>
       </div>
 
       <Tabs defaultValue="agent" className="space-y-4">
