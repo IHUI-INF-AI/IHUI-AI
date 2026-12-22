@@ -37,6 +37,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'codex',
   'pi',
   'oh-my-pi',
+  'raft',
   'gemini-cli',
   'opencode',
   'cline',
@@ -191,6 +192,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   claudecode: 'claude-code',
   codex: 'codex',
   pi: 'pi',
+  raft: 'raft',
+  raftcomputer: 'raft',
   omp: 'oh-my-pi',
   ohmy: 'oh-my-pi',
   ohmypi: 'oh-my-pi',
@@ -560,6 +563,16 @@ function defaultDshSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultDshHomeDir(env)]
 }
 
+function defaultRaftRootDirs(env: NodeJS.ProcessEnv): string[] {
+  const explicit = String(env.SLOCK_HOME ?? '').trim()
+  if (explicit) return [resolve(expandTildePath(explicit))]
+  const home =
+    process.platform === 'win32'
+      ? String(env.USERPROFILE ?? '').trim() || homedir()
+      : String(env.HOME ?? '').trim() || homedir()
+  return [join(home, '.slock')]
+}
+
 function defaultDimDbPath(env: NodeJS.ProcessEnv): string {
   const explicit = String(env.DIMCODE_HOME ?? '').trim()
   if (explicit) return join(resolve(expandTildePath(explicit)), 'rust', 'dimcode.sqlite')
@@ -885,7 +898,10 @@ function resolveRoots(
                                                   ? defaultDimSessionDirs(env)
                                                   : agent === 'dsh'
                                                     ? defaultDshSessionDirs(env)
-                                                    : (defaults[agent as LocalSessionAdapter] ?? [])
+                                                    : agent === 'raft'
+                                                      ? defaultRaftRootDirs(env)
+                                                      : (defaults[agent as LocalSessionAdapter] ??
+                                                        [])
   }
   return out
 }
@@ -4137,6 +4153,80 @@ function loadDshTranscripts(
   return { transcripts: unique, truncated }
 }
 
+function loadRaftTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const roots =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride.map((item) => resolve(expandTildePath(item)))
+      : defaultRaftRootDirs(env)
+  const found = new Map<string, TranscriptFile>()
+  const addFile = (full: string): void => {
+    if (!full.toLowerCase().endsWith('.jsonl')) return
+    const path = resolve(full)
+    try {
+      const st = statSync(path)
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) return
+      const existing = found.get(path)
+      if (existing && existing.mtimeMs >= st.mtimeMs) return
+      found.set(path, { path, size: st.size, mtimeMs: st.mtimeMs })
+    } catch {
+      // 跳过读不到元数据的文件
+    }
+  }
+  for (const root of [...new Set(roots)]) {
+    const agentsRoot = join(root, 'agents')
+    let agents
+    try {
+      agents = readdirSync(agentsRoot, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const agentDir of agents) {
+      if (!agentDir.isDirectory()) continue
+      for (const sub of ['.pi-sessions', '.builtin-sessions']) {
+        const sessionDir = join(agentsRoot, agentDir.name, sub)
+        let entries
+        try {
+          entries = readdirSync(sessionDir, { withFileTypes: true })
+        } catch {
+          continue
+        }
+        for (const entry of entries) {
+          if (entry.isFile()) addFile(join(sessionDir, entry.name))
+        }
+      }
+    }
+  }
+  const all = [...found.values()].sort(
+    (a, b) => b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path),
+  )
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const file of all) {
+    try {
+      const transcript = parsePiTranscriptLike(
+        'raft',
+        readFileSync(file.path, 'utf8'),
+        file.path,
+        file.mtimeMs,
+      )
+      if (transcript.turns.length === 0) continue
+      if (transcripts.length >= limit) {
+        truncated = true
+        break
+      }
+      transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  return { transcripts, truncated }
+}
+
 function liveagentText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!Array.isArray(value)) return ''
@@ -4769,7 +4859,7 @@ export function parseCodexTranscript(
 }
 
 function parsePiTranscriptLike(
-  agent: 'pi' | 'oh-my-pi' | 'stepcode' | 'cindy',
+  agent: 'pi' | 'oh-my-pi' | 'raft' | 'stepcode' | 'cindy',
   content: string,
   filePath: string,
   mtimeMs: number,
@@ -5504,6 +5594,8 @@ export function parseTranscriptByAgent(
       return parsePiTranscriptLike('pi', content, filePath, mtimeMs)
     case 'oh-my-pi':
       return parsePiTranscriptLike('oh-my-pi', content, filePath, mtimeMs)
+    case 'raft':
+      return parsePiTranscriptLike('raft', content, filePath, mtimeMs)
     case 'gemini-cli':
       return parseGeminiTranscript(content, filePath, mtimeMs)
     case 'opencode':
@@ -7353,6 +7445,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'raft') {
+      const loaded = loadRaftTranscripts(env, options.roots?.raft, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -7631,6 +7741,14 @@ export function findLocalTranscript(
     const loaded = loadDshTranscripts(
       env,
       options.roots?.dsh,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'raft') {
+    const loaded = loadRaftTranscripts(
+      env,
+      options.roots?.raft,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null

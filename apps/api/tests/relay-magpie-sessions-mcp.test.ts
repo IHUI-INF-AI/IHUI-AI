@@ -147,6 +147,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'HERMES_HOME',
     'DIMCODE_HOME',
     'DSH_HOME',
+    'SLOCK_HOME',
     'MAGPIE_AGY_DIR',
     'MAGPIE_AGY_ACP_DIR',
     'MAGPIE_ANTIGRAVITY_DIR',
@@ -197,6 +198,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       hermesLocalAppData: path.join(root, 'hermes-localappdata'),
       dim: path.join(root, 'dim-home'),
       dsh: path.join(root, 'dsh-home'),
+      raft: path.join(root, 'slock-home'),
       agy: path.join(root, 'agy-data'),
       agyAcp: path.join(root, 'agy-acp'),
       antigravity: path.join(root, 'antigravity'),
@@ -4729,6 +4731,109 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         createdAt: Date.parse('2026-12-23T02:40:00.000Z'),
       },
     ])
+
+    const raftPiDir = path.join(roots.raft!, 'agents', 'agent-a', '.pi-sessions')
+    mkdirSync(raftPiDir, { recursive: true })
+    writeFileSync(
+      path.join(raftPiDir, '2026-12-23_raft-pi.jsonl'),
+      jsonl(
+        {
+          type: 'session',
+          version: 3,
+          id: 'raft-pi',
+          timestamp: '2026-12-23T04:00:00.000Z',
+          cwd: '/work/raft/pi',
+        },
+        {
+          type: 'message',
+          id: 'rm1',
+          timestamp: '2026-12-23T04:00:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'Raft pi question' }] },
+        },
+        {
+          type: 'message',
+          id: 'rm2',
+          timestamp: '2026-12-23T04:00:02.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Raft pi answer' }],
+          },
+        },
+      ),
+    )
+    writeFileSync(path.join(raftPiDir, 'broken.jsonl'), 'not json\n')
+    const raftBuiltinDir = path.join(roots.raft!, 'agents', 'agent-b', '.builtin-sessions')
+    mkdirSync(raftBuiltinDir, { recursive: true })
+    writeFileSync(
+      path.join(raftBuiltinDir, '2026-12-23_raft-builtin.jsonl'),
+      jsonl(
+        {
+          type: 'session',
+          version: 3,
+          id: 'raft-builtin',
+          timestamp: '2026-12-23T04:10:00.000Z',
+          cwd: '/work/raft/builtin',
+        },
+        {
+          type: 'message',
+          id: 'rb1',
+          timestamp: '2026-12-23T04:10:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'Raft builtin question' }] },
+        },
+        {
+          type: 'message',
+          id: 'rb2',
+          timestamp: '2026-12-23T04:10:02.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Raft builtin answer' }],
+          },
+        },
+      ),
+    )
+    const raftHandoffDir = path.join(roots.raft!, 'runtime-sessions')
+    mkdirSync(raftHandoffDir, { recursive: true })
+    writeFileSync(
+      path.join(raftHandoffDir, 'handoff.jsonl'),
+      jsonl(
+        { type: 'session', id: 'raft-handoff', cwd: '/work/raft/handoff' },
+        {
+          type: 'message',
+          timestamp: '2026-12-23T04:20:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'Handoff not session' }] },
+        },
+      ),
+    )
+    const raftOtherDir = path.join(roots.raft!, 'agents', 'agent-a', 'other')
+    mkdirSync(raftOtherDir, { recursive: true })
+    writeFileSync(
+      path.join(raftOtherDir, 'session.jsonl'),
+      jsonl(
+        { type: 'session', id: 'raft-other', cwd: '/work/raft/other' },
+        {
+          type: 'message',
+          timestamp: '2026-12-23T04:25:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'Other folder not session' }] },
+        },
+      ),
+    )
+    const raftAltRoot = path.join(root, 'raft-alt-root')
+    const raftAltDir = path.join(raftAltRoot, 'agents', 'agent-c', '.builtin-sessions')
+    mkdirSync(raftAltDir, { recursive: true })
+    writeFileSync(
+      path.join(raftAltDir, 'alt.jsonl'),
+      jsonl(
+        { type: 'session', id: 'raft-alt', cwd: '/work/raft/alt' },
+        {
+          type: 'message',
+          timestamp: '2026-12-23T04:30:01.000Z',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: 'Alternate root raft question' }],
+          },
+        },
+      ),
+    )
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -4764,6 +4869,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.HERMES_HOME = roots.hermesHome
     process.env.DIMCODE_HOME = roots.dim
     process.env.DSH_HOME = roots.dsh
+    process.env.SLOCK_HOME = roots.raft
     process.env.MAGPIE_AGY_DIR = roots.agy
     process.env.MAGPIE_AGY_ACP_DIR = roots.agyAcp
     process.env.MAGPIE_ANTIGRAVITY_DIR = roots.antigravity
@@ -6991,5 +7097,80 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       searchLocalSessions({ query: 'default home marker', agent: 'dsh', env: fallbackEnv }).hits[0]!
         .session,
     ).toBe('dsh:dsh-default')
+  })
+
+  it('支持 Raft（slock agents 内嵌 Pi 会话）的 .pi-sessions / .builtin-sessions 发现、正文读取、目录边界与截断', () => {
+    expect(normalizeSessionAgent('raft')).toBe('raft')
+    expect(normalizeSessionAgent('raft-computer')).toBe('raft')
+    const direct = parseTranscriptByAgent(
+      'raft',
+      jsonl(
+        { type: 'session', id: 'raft-direct', cwd: '/work/raft/direct' },
+        {
+          type: 'message',
+          timestamp: '2026-12-23T03:50:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'Direct raft prompt' }] },
+        },
+      ),
+      '/tmp/raft-direct.jsonl',
+    )
+    expect(direct.agent).toBe('raft')
+    expect(direct.title).toBe('Direct raft prompt')
+    expect(direct.cwd).toBe('/work/raft/direct')
+
+    const found = searchLocalSessions({ query: 'Raft', agent: 'raft', env: process.env })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['raft:raft-builtin', 'raft:raft-pi'])
+    const piHit = searchLocalSessions({
+      query: 'Raft pi question',
+      agent: 'raft',
+      env: process.env,
+    }).hits[0]!
+    expect(piHit.session).toBe('raft:raft-pi')
+    expect(piHit.title).toBe('Raft pi question')
+
+    const pi = readLocalSession({ session: 'raft:raft-pi', env: process.env })
+    expect(pi.title).toBe('Raft pi question')
+    expect(pi.cwd).toBe('/work/raft/pi')
+    expect(pi.updatedAt).toBe('2026-12-23T04:00:02.000Z')
+    expect(pi.turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
+    expect(pi.turns.map((turn) => turn.text)).toEqual(['Raft pi question', 'Raft pi answer'])
+    expect(pi.turns[0]!.time).toBe('2026-12-23T04:00:01.000Z')
+
+    const builtin = readLocalSession({ session: 'raft:raft-builtin', env: process.env })
+    expect(builtin.title).toBe('Raft builtin question')
+    expect(builtin.cwd).toBe('/work/raft/builtin')
+    expect(builtin.updatedAt).toBe('2026-12-23T04:10:02.000Z')
+    expect(builtin.turns.map((turn) => turn.text)).toEqual([
+      'Raft builtin question',
+      'Raft builtin answer',
+    ])
+
+    for (const absent of ['Handoff not session', 'Other folder not session']) {
+      const result = searchLocalSessions({ query: absent, agent: 'raft', env: process.env })
+      expect(result.hits.map((hit) => hit.session)).toEqual([])
+    }
+    expect(() => readLocalSession({ session: 'raft:raft-handoff', env: process.env })).toThrow(
+      'no session',
+    )
+    expect(() => readLocalSession({ session: 'raft:raft-other', env: process.env })).toThrow(
+      'no session',
+    )
+
+    const alternate = searchLocalSessions({
+      query: 'Alternate root raft question',
+      agent: 'raft',
+      env: process.env,
+      roots: { raft: [path.join(root, 'raft-alt-root')] },
+    })
+    expect(alternate.hits.map((hit) => hit.session)).toEqual(['raft:raft-alt'])
+
+    const limited = searchLocalSessions({
+      query: 'Raft',
+      agent: 'raft',
+      env: process.env,
+      maxFilesPerAgent: 1,
+    })
+    expect(limited.truncated).toBe(true)
+    expect(limited.hits).toHaveLength(1)
   })
 })
