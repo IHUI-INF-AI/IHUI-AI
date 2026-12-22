@@ -1017,6 +1017,7 @@ export default function RemotePage() {
       <RemoteMessageBanner
         message={message}
         phase={phase}
+        floating={immersive && isPhoneUi}
         connect={connect}
         setDevices={setDevices}
         setDevicesKnown={setDevicesKnown}

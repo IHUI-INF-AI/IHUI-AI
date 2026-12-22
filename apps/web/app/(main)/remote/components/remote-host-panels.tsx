@@ -73,45 +73,58 @@ interface RemoteMessageBannerProps {
   setDevices: SetStateLike<OnlineDevice[]>
   setDevicesKnown: SetStateLike<boolean>
   tr: (key: string, values?: Record<string, string | number>) => string
+  /** 手机横屏沉浸态：提示悬浮在画面上方，不占布局、不挤动画面 */
+  floating?: boolean
 }
 
 export function RemoteMessageBanner(props: RemoteMessageBannerProps) {
-  const { message, phase, connect, setDevices, setDevicesKnown, tr } = props
+  const { message, phase, connect, setDevices, setDevicesKnown, tr, floating } = props
   // 无消息时不渲染空容器：空 div 仍带 bg-amber-50 + py-2，横屏沉浸模式下会在
   // 画面顶部露出一条空白黄色横条并把视频整体往下挤。
   if (!message && phase !== 'error') return null
-  return (
-    <>
-  <div className="space-y-2">
-    {message ? (
+  const messageNode = message ? (
+    floating && phase !== 'error' ? (
+      <div
+        role="status"
+        aria-live="polite"
+        className="pointer-events-none absolute left-1/2 top-3 z-[75] max-w-[78vw] -translate-x-1/2 truncate rounded-xl bg-[#171b24] px-3.5 py-1.5 text-center text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+      >
+        {message}
+      </div>
+    ) : (
       <div className="font-[weight:inherit] rounded-md bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
         {message}
       </div>
-    ) : null}
-    {phase === 'error' && (
-      <AiDiagnosisCard
-        ctx={{ channel: 'generic', errorCode: 'remote.connect_failed', errorText: message }}
-        plan={{
-          id: 'remote-reconnect',
-          title: tr('reconnectDeviceTitle'),
-          steps: [
-            {
-              id: 'refresh-devices',
-              label: tr('refreshDevicesLabel'),
-              kind: 'read',
-              run: async () => {
-                const res = await fetchApi<OnlineDevice[]>('/remote/devices')
-                if (!res.success) throw new Error(res.error || tr('refreshDevicesFail'))
-                setDevices(Array.isArray(res.data) ? res.data : [])
-                setDevicesKnown(true)
+    )
+  ) : null
+  // 沉浸态只有悬浮提示，不生成占位容器，画面保持铺满
+  if (floating && phase !== 'error') return messageNode
+  return (
+    <div className="space-y-2">
+      {messageNode}
+      {phase === 'error' && (
+        <AiDiagnosisCard
+          ctx={{ channel: 'generic', errorCode: 'remote.connect_failed', errorText: message }}
+          plan={{
+            id: 'remote-reconnect',
+            title: tr('reconnectDeviceTitle'),
+            steps: [
+              {
+                id: 'refresh-devices',
+                label: tr('refreshDevicesLabel'),
+                kind: 'read',
+                run: async () => {
+                  const res = await fetchApi<OnlineDevice[]>('/remote/devices')
+                  if (!res.success) throw new Error(res.error || tr('refreshDevicesFail'))
+                  setDevices(Array.isArray(res.data) ? res.data : [])
+                  setDevicesKnown(true)
+                },
               },
-            },
-            { id: 'reconnect', label: tr('reconnectLabel'), kind: 'write', run: () => connect() },
-          ],
-        }}
-      />
-    )}
-  </div>
-    </>
+              { id: 'reconnect', label: tr('reconnectLabel'), kind: 'write', run: () => connect() },
+            ],
+          }}
+        />
+      )}
+    </div>
   )
 }
