@@ -102,11 +102,14 @@ const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTM
 // 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
 const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
-// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 64 个槽位，给核心工作页多语言/币种桶留足空间，避免预热桶挤掉真实访客条目。
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 64
+// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 96 个槽位，给核心工作页多语言/币种桶留足空间，避免预热桶挤掉真实访客条目。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 96
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
 const dynamicHtmlInflight = new Map()
+let dynamicHtmlBackgroundActive = 0
+const dynamicHtmlBackgroundQueue = []
+const DYNAMIC_HTML_BACKGROUND_CONCURRENCY = 2
 const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency']
 // 汇率快照 ihui-fx-snapshot 不参与缓存键：客户端每次拉汇率都会写入不同时间戳的新快照，
 // 各用户值都不同；若进键会让每个活跃浏览器各自占用一份缓存、几乎每次都 MISS 回源 SSR。
@@ -1063,18 +1066,38 @@ function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
   if (entry && entry.lastRefreshAt && now - entry.lastRefreshAt < DYNAMIC_HTML_REFRESH_RETRY_MS) return
   if (entry) entry.lastRefreshAt = now
   dynamicHtmlRefreshing.add(cacheKey)
-  const started = Date.now()
-  try {
-    fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
+  dynamicHtmlBackgroundQueue.push({ req, bundleKey, cacheKey, entry })
+  drainDynamicHtmlBackgroundQueue()
+}
+
+function drainDynamicHtmlBackgroundQueue() {
+  while (dynamicHtmlBackgroundActive < DYNAMIC_HTML_BACKGROUND_CONCURRENCY && dynamicHtmlBackgroundQueue.length) {
+    const task = dynamicHtmlBackgroundQueue.shift()
+    const { req, bundleKey, cacheKey, entry } = task
+    const live = readDynamicHtmlCache(cacheKey)
+    if (dynamicHtmlInflight.has(cacheKey) || (live && live.expiresAt > Date.now())) {
+      dynamicHtmlRefreshing.delete(cacheKey)
+      continue
+    }
+    dynamicHtmlBackgroundActive++
+    const started = Date.now()
+    let settled = false
+    const done = (result) => {
+      if (settled) return
+      settled = true
+      dynamicHtmlBackgroundActive--
       dynamicHtmlRefreshing.delete(cacheKey)
       if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-        console.log(`${new Date().toISOString()} background dynamic-html refresh ${result.error ? 'failed ' + result.error.message : 'ok'} ${Date.now() - started}ms ${req.url}`)
+        console.log(`${new Date().toISOString()} background dynamic-html refresh ${result && result.error ? 'failed ' + result.error.message : 'ok'} ${Date.now() - started}ms ${req.url}`)
       }
-      if (result.error && entry) entry.lastRefreshAt = Date.now()
-    })
-  } catch (err) {
-    dynamicHtmlRefreshing.delete(cacheKey)
-    if (entry) entry.lastRefreshAt = Date.now()
+      if (result && result.error && entry) entry.lastRefreshAt = Date.now()
+      drainDynamicHtmlBackgroundQueue()
+    }
+    try {
+      fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => done(result))
+    } catch (err) {
+      done({ error: err })
+    }
   }
 }
 
@@ -1096,7 +1119,9 @@ function serveDynamicBundleHtml(req, res, started, match) {
       const fresh = hit.expiresAt > Date.now()
       // 内部预热遇陈旧缓存时不回旧页，继续走一次回源刷新：真正串行等待新壳落缓存，
       // 避免旧写法里每个内部请求瞬间拿到 STALE 而把十几个 SSR 刷新同时并发打向上游。
-      if (!(prewarmRefresh && !fresh)) {
+      // 后台已有同键刷新（含排队）时直接复用其成果，预热不重复回源。
+      const backgroundBusy = !fresh && dynamicHtmlRefreshing.has(cacheKey)
+      if (!(prewarmRefresh && !fresh && !backgroundBusy)) {
         const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
         if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
           const notModified = {
@@ -1110,12 +1135,12 @@ function serveDynamicBundleHtml(req, res, started, match) {
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
             console.log(`${new Date().toISOString()} ${req.method} ${req.url} 304 ${Date.now() - started}ms ${cacheState}`)
           }
-          if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+          if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
           return
         }
         const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': cacheState }
         finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded, hit.etag)
-        if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+        if (!fresh && !prewarmRefresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
         return
       }
     }
@@ -3975,9 +4000,10 @@ function prewarmPublicPages() {
 
 // 登录后核心工作页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
 // 必须回源 Next SSR，本机实测单页 0.3~1.5 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
-// 启动及每 4 分钟用默认中英文/无 cookie 桶低优先级串行预热 8 个高频工作页，用户首访直接拿已压缩的缓存壳。
+// 启动及每 4 分钟用 7 个常见语言/币种桶低优先级串行预热 9 个高频工作页，用户首访直接拿已压缩的缓存壳。
 const APP_SHELL_PREWARM_ROUTES = [
   '/dashboard',
+  '/assets',
   '/workspace',
   '/settings',
   '/apps',
@@ -4003,9 +4029,11 @@ function prewarmAppShells() {
   lastAppShellPrewarmAt = now
   const buckets = [
     { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
+    { cookie: '', lang: 'en-US,en;q=0.9' }, // 无 locale Cookie 但浏览器英文头（壳仍中文、默认 USD）
     { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
     { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
-    { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面默认（auto→USD）
+    { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面 + 英文浏览器头
+    { cookie: 'locale=en', lang: 'zh-CN,zh;q=0.9' }, // 英文界面 + 中文浏览器头
     { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
   ]
   const p = (async () => {
