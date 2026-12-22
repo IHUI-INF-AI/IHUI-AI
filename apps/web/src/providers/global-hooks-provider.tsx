@@ -16,6 +16,8 @@ import { useRum } from '@/hooks/use-rum'
 import { useGlobalShortcuts } from '@/hooks/use-global-shortcuts'
 import { useGlobalNotification } from '@/hooks/use-global-notification'
 import { useNotificationRingtone } from '@/hooks/use-notification-ringtone'
+import { useConversationBroadcastSync } from '@/hooks/use-conversation-broadcast-sync'
+import { useNotificationStateSync } from '@/hooks/use-notification-state-sync'
 import { usePreferenceSyncOnLogin } from '@/hooks/use-ringtone-preference'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import {
@@ -112,6 +114,16 @@ const SHORTCUT_DESC_KEYS: Record<string, string> = {
  *
  * 帮助面板（Ctrl+/ 触发）以最简 overlay 呈现，避免引入额外依赖。
  */
+/**
+ * 整站级广播消费单挂点：会话元数据同步 + 通知状态翻转同步只挂这一次。
+ * 放在独立叶子组件里，状态变化不会引起 GlobalHooksProvider 及其子树重渲染。
+ */
+function BroadcastSyncBridge() {
+  useConversationBroadcastSync()
+  useNotificationStateSync()
+  return null
+}
+
 export function GlobalHooksProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const t = useTranslations('chat')
@@ -283,6 +295,7 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   return (
     <>
       {children}
+      <BroadcastSyncBridge />
       {/* O37/O38:整站挂一次,消费登录前失败页留下的待续诊断上下文(无待续时零渲染) */}
       <AiAssistResumer />
       {/* 总管全局轻通知:离开总管区时,任务终态/待确认新增弹一条,点击直达(2026-12-09) */}

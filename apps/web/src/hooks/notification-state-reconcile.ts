@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 通知权威状态对账(2026-11-24)。
  *
@@ -33,11 +32,13 @@ function applyNotificationStateSnapshot(state: NotificationStateSnapshot): void 
   if (state.deletedIds.length > 0) store.deleteByIds(state.deletedIds)
 }
 
-/**
- * 拿本地已知 ids 跑权威对账:按 500 分片查完、合并后一次性 apply。
- * 任一分片失败/取消 ⇒ 整批不 apply(不留半批状态),下次重连重来。
- */
-export async function reconcileNotificationState(isCancelled: () => boolean): Promise<void> {
+// 多个 useWebSocket 消费方各自会收到重连边沿；共享同一份在途对账，并在 1.5 秒内去重，
+// 避免一次重连触发 N 条完全相同的 state-query 分片请求风暴。
+const RECONCILE_COOLDOWN_MS = 1_500
+let reconcileInflight: Promise<void> | null = null
+let reconcileSettledAt = 0
+
+async function runReconcile(isCancelled: () => boolean): Promise<void> {
   const allIds = useNotificationStore.getState().notifications.map((n) => n.id)
   if (allIds.length === 0 || isCancelled()) return
   const merged: NotificationStateSnapshot = { readIds: [], archivedIds: [], deletedIds: [] }
@@ -56,4 +57,25 @@ export async function reconcileNotificationState(isCancelled: () => boolean): Pr
   } catch {
     // 静默失败:下次重连再试,不把失败冒充已对齐
   }
+}
+
+/**
+ * 拿本地已知 ids 跑权威对账:按 500 分片查完、合并后一次性 apply。
+ * 任一分片失败/取消 ⇒ 整批不 apply(不留半批状态),下次重连重来。
+ */
+export function reconcileNotificationState(isCancelled: () => boolean): Promise<void> {
+  if (reconcileInflight) return reconcileInflight
+  if (Date.now() - reconcileSettledAt < RECONCILE_COOLDOWN_MS) return Promise.resolve()
+  const request = runReconcile(isCancelled).finally(() => {
+    reconcileSettledAt = Date.now()
+    if (reconcileInflight === request) reconcileInflight = null
+  })
+  reconcileInflight = request
+  return request
+}
+
+/** 单测用：清空模块级去重状态，避免用例间共享冷却窗口。 */
+export function __resetNotificationStateReconcileForTest(): void {
+  reconcileInflight = null
+  reconcileSettledAt = 0
 }

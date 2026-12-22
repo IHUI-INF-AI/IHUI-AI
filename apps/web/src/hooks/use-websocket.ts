@@ -10,8 +10,6 @@ import {
   type UseWebSocketReturn,
 } from '@ihui/shared/notifications/use-notification-websocket'
 import { useAuthStore } from '@/stores/auth'
-import { useConversationBroadcastSync } from '@/hooks/use-conversation-broadcast-sync'
-import { useNotificationStateSync } from '@/hooks/use-notification-state-sync'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 import type {
   WSNotification,
@@ -40,13 +38,9 @@ export function useWebSocket(): UseWebSocketReturn {
     }),
     [],
   )
-  // D153(2026-09-29 立)会话元数据的 per-user 广播消费面挂在这里,而不是新加一个
-  // 组件级挂载点:本入口已被全局通知/任务接收/侧栏消费者挂载,而订阅走 api-client 的
-  // 引用计数单例 ⇒ 多个消费者仍只对应**一条**设备级广播连接(票面禁止"每人一条常连")。
-  useConversationBroadcastSync()
-  // 通知状态翻转(2026-11-24):与会话广播共用同一条设备级广播连接(引用计数单例),
-  // 消费别的设备把通知标已读/归档的帧;createdAt 水位补增量只覆盖新增行,收不到翻转。
-  useNotificationStateSync()
+  // 会话元数据广播同步与通知状态翻转同步是整站级副作用，已收敛到
+  // GlobalHooksProvider 的 BroadcastSyncBridge 单挂点；原先挂在本 hook 内会随每个
+  // useWebSocket 消费方重复订阅/重复重连对账。这里只负责返回共享连接状态。
   return useNotificationWebSocketShared(token, config)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

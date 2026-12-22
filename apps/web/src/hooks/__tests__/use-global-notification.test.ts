@@ -75,6 +75,7 @@ import {
   extractNotificationWatermark,
   useGlobalNotification,
 } from '../use-global-notification'
+import { __resetNotificationStateReconcileForTest } from '../notification-state-reconcile'
 
 const ROW = {
   id: 'n-missed',
@@ -95,6 +96,7 @@ const okCount = () => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  __resetNotificationStateReconcileForTest()
   h.ws.connected = false
   h.ws.lastMessage = null
   h.notifications = [{ id: 'n-missed' }]
