@@ -26,10 +26,9 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Refreshable, Tappable } from '@ihui/ui-native'
+import { Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -170,10 +169,6 @@ export function DocsScreen() {
     void open(deepDocSlug)
   }, [deepDocSlug, openKey, open])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-  }
-
   const renderBody = (content: string) =>
     content
       .split('\n')
@@ -217,10 +212,10 @@ export function DocsScreen() {
                   {post.description}
                 </Text>
               ) : null}
-              <View style={[styles.card, card]}>{renderBody(post.content)}</View>
+              <View style={[styles.card, cardSurface(tk)]}>{renderBody(post.content)}</View>
             </>
           ) : (
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
                 没有找到这篇博客
               </Text>
@@ -252,10 +247,10 @@ export function DocsScreen() {
             <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>读取中…</Text>
           ) : null}
           {detailState === 'ok' && detail?.content ? (
-            <View style={[styles.card, card]}>{renderBody(detail.content)}</View>
+            <View style={[styles.card, cardSurface(tk)]}>{renderBody(detail.content)}</View>
           ) : null}
           {detailState === 'missing' ? (
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={{ color: tk.text.primary, fontSize: rnType.bodySm.size }}>
                 这篇正文还没发布到文档库
               </Text>
@@ -306,7 +301,7 @@ export function DocsScreen() {
                 <Tappable
                   key={entry.key}
                   onPress={() => void open(entry.key)}
-                  style={[styles.row, card]}
+                  style={[styles.row, cardSurface(tk)]}
                 >
                   <View style={styles.flex1}>
                     <Text
@@ -337,7 +332,7 @@ export function DocsScreen() {
               <Tappable
                 key={post.slug}
                 onPress={() => setOpenBlog(post.slug)}
-                style={[styles.row, card]}
+                style={[styles.row, cardSurface(tk)]}
               >
                 <View style={styles.flex1}>
                   <Text
@@ -371,10 +366,9 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.md },
+  card: { gap: rnSpacing['2xs'], padding: rnSpacing.md },
   row: {
     alignItems: 'center',
-    borderRadius: rnRadiusFor.card,
     flexDirection: 'row',
     gap: rnSpacing.sm,
     padding: rnSpacing.md,

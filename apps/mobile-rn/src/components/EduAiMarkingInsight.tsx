@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, cardSurface } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import { rnRadiusFor, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import Loading from './common/Loading'
@@ -83,7 +83,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   const { t } = useI18n()
   const fg = tokens.text.primary
   const sub = tokens.text.secondary
-  const cardBg = tokens.surface.card
+  const cardStyle = cardSurface(tokens)
 
   const [history, setHistory] = useState<RecordSummary[] | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -142,7 +142,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   if (tab === 'history') {
     if (!history || history.length === 0) {
       return (
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={{ color: sub, fontSize: rnType.bodySm.size }}>
             {t('eduMarking.historyEmpty')}
           </Text>
@@ -154,7 +154,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
         {history.map((rec) => {
           const open = openId === rec.id
           return (
-            <View key={rec.id} style={[styles.card, { backgroundColor: cardBg }]}>
+            <View key={rec.id} style={[styles.card, cardStyle]}>
               <Tappable style={styles.rowBetween} onPress={() => void toggleDetail(rec.id)}>
                 <View style={{ flex: 1, gap: rnSpacing['2xs'] }}>
                   <Text
@@ -247,7 +247,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   const emptyText = tab === 'analysis' ? t('eduMarking.analysisEmpty') : t('eduMarking.reportEmpty')
   if (!insight || insight.totalCount === 0) {
     return (
-      <View style={[styles.card, { backgroundColor: cardBg }]}>
+      <View style={[styles.card, cardStyle]}>
         <Text style={{ color: sub, fontSize: rnType.bodySm.size }}>{emptyText}</Text>
       </View>
     )
@@ -256,7 +256,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   if (tab === 'report') {
     return (
       <View style={{ gap: rnSpacing.sm }}>
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={{ color: sub, fontSize: rnType.caption.size }}>
             {t('eduMarking.reportPeriod', { days: 30 })}
           </Text>
@@ -275,7 +275,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
           </Text>
         </View>
         {insight.highlights.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: cardBg }]}>
+          <View style={[styles.card, cardStyle]}>
             <Text style={[styles.title, { color: fg }]}>{t('eduMarking.reportHighlights')}</Text>
             {insight.highlights.map((h, i) => (
               <Text key={i} style={{ color: sub, fontSize: rnType.bodySm.size }}>{`· ${h}`}</Text>
@@ -283,7 +283,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
           </View>
         ) : null}
         {insight.subjects.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: cardBg }]}>
+          <View style={[styles.card, cardStyle]}>
             <Text style={[styles.title, { color: fg }]}>{t('eduMarking.reportSubjects')}</Text>
             {insight.subjects.map((s) => (
               <View key={s.subject} style={styles.barRow}>
@@ -300,7 +300,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
           </View>
         ) : null}
         {insight.errorTypes.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: cardBg }]}>
+          <View style={[styles.card, cardStyle]}>
             <Text style={[styles.title, { color: fg }]}>{t('eduMarking.reportErrorTypes')}</Text>
             {insight.errorTypes.map((e) => (
               <Text key={e.type} style={{ color: sub, fontSize: rnType.bodySm.size }}>
@@ -310,7 +310,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
           </View>
         ) : null}
         {insight.suggestions.length > 0 ? (
-          <View style={[styles.card, { backgroundColor: cardBg }]}>
+          <View style={[styles.card, cardStyle]}>
             <Text style={[styles.title, { color: fg }]}>{t('eduMarking.reportSuggestions')}</Text>
             {insight.suggestions.map((s, i) => (
               <Text
@@ -334,7 +334,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
           { label: t('eduMarking.analysisWrong'), value: String(insight.wrongCount) },
           { label: t('eduMarking.analysisMastery'), value: insight.masteryLabel },
         ].map((item) => (
-          <View key={item.label} style={[styles.statCard, { backgroundColor: cardBg }]}>
+          <View key={item.label} style={[styles.statCard, cardStyle]}>
             <Text style={{ color: sub, fontSize: rnType.caption.size }}>{item.label}</Text>
             <Text style={{ color: fg, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold }}>
               {item.value}
@@ -343,7 +343,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
         ))}
       </View>
       {insight.subjects.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={[styles.title, { color: fg }]}>{t('eduMarking.analysisSubjects')}</Text>
           {insight.subjects.map((s) => (
             <View key={s.subject} style={styles.barRow}>
@@ -360,7 +360,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
         </View>
       ) : null}
       {insight.errorTypes.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={[styles.title, { color: fg }]}>{t('eduMarking.analysisErrorTypes')}</Text>
           {insight.errorTypes.map((e) => (
             <Text key={e.type} style={{ color: sub, fontSize: rnType.bodySm.size }}>
@@ -370,7 +370,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
         </View>
       ) : null}
       {insight.weakPoints.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={[styles.title, { color: fg }]}>{t('eduMarking.analysisWeakPoints')}</Text>
           {insight.weakPoints.map((w) => (
             <View key={w.errorType} style={{ gap: rnSpacing['2xs'] }}>
@@ -389,7 +389,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
         </View>
       ) : null}
       {insight.wrongItems.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: cardBg }]}>
+        <View style={[styles.card, cardStyle]}>
           <Text style={[styles.title, { color: fg }]}>{t('eduMarking.analysisWrongItems')}</Text>
           {insight.wrongItems.slice(0, 8).map((w, i) => (
             <View key={`${w.recordId}-${i}`} style={{ gap: rnSpacing['2xs'] }}>
@@ -413,14 +413,13 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { padding: rnSpacing.md, gap: rnSpacing.xs },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   statCard: {
     flexGrow: 1,
     minWidth: '45%',
-    borderRadius: rnRadiusFor.card,
     padding: rnSpacing.md,
     gap: rnSpacing['2xs'],
   },

@@ -33,7 +33,7 @@ import {
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Input, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
 import { useTheme } from '../context/ThemeContext'
@@ -457,10 +457,6 @@ export function DeveloperConsoleScreen() {
     [runKeyAction],
   )
 
-  // 描边宽度与颜色同源:宽度不进 StyleSheet 静态档,深浅色切换才不会掉回 RN 默认黑
-  const card = {
-    backgroundColor: tk.surface.card,
-  }
   const inputStyle = [
     styles.input,
     {
@@ -512,13 +508,13 @@ export function DeveloperConsoleScreen() {
 
         <ErrorToast message={error} />
         {notice ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={{ ...body, color: tk.text.secondary }}>{notice}</Text>
           </View>
         ) : null}
 
         {active === 'overview' ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者能力入口</Text>
             <Text style={caption}>
               API Key 在「模型 → API 密钥」里生成；调用统计看「调用日志」，计费看「账单」，
@@ -541,7 +537,7 @@ export function DeveloperConsoleScreen() {
         ) : null}
 
         {active === 'guides' ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者指南</Text>
             {GUIDES.map((g) => (
               <View key={g.key} style={styles.guideRow}>
@@ -565,7 +561,7 @@ export function DeveloperConsoleScreen() {
         ) : null}
 
         {active === 'account' ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>开发者账号</Text>
             <Text style={caption}>以下每项都进原生屏，App 内不重复做表单。</Text>
             {ACCOUNT_ENTRIES.map((a) => (
@@ -600,7 +596,7 @@ export function DeveloperConsoleScreen() {
                 搜索
               </Button>
             </View>
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               {logs.length === 0 && !loading ? (
                 <Text style={caption}>没有匹配的调用记录。</Text>
               ) : null}
@@ -620,7 +616,7 @@ export function DeveloperConsoleScreen() {
         ) : null}
 
         {active === 'billing' ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             {bills.length === 0 && !loading ? <Text style={caption}>还没有账单。</Text> : null}
             {bills.map((bill, i) => (
               <View key={bill.id ?? i} style={[styles.line, lineDivider]}>
@@ -636,7 +632,7 @@ export function DeveloperConsoleScreen() {
         ) : null}
 
         {active === 'api-docs' ? (
-          <View style={[styles.card, card]}>
+          <View style={[styles.card, cardSurface(tk)]}>
             {API_ENDPOINTS.map((endpoint) => (
               <View key={endpoint.path} style={[styles.line, lineDivider]}>
                 <Text style={body} numberOfLines={1}>
@@ -665,7 +661,7 @@ export function DeveloperConsoleScreen() {
                 新增
               </Button>
             </View>
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               {hooks.length === 0 && !loading ? <Text style={caption}>还没有订阅。</Text> : null}
               {hooks.map((hook) => (
                 <View key={hook.id} style={[styles.line, lineDivider]}>
@@ -692,7 +688,7 @@ export function DeveloperConsoleScreen() {
 
         {active === 'relay' ? (
           <>
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>用量汇总</Text>
               <Text style={caption}>
                 调用 {usage?.summary?.totalCalls ?? '—'} 次 · token{' '}
@@ -716,7 +712,7 @@ export function DeveloperConsoleScreen() {
               </Button>
             </View>
             {issuedCredential ? (
-              <View style={[styles.card, card]}>
+              <View style={[styles.card, cardSurface(tk)]}>
                 <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
                   新密钥明文（仅显示一次）
                 </Text>
@@ -725,7 +721,7 @@ export function DeveloperConsoleScreen() {
                 </Text>
               </View>
             ) : null}
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               {keys.length === 0 && !loading ? <Text style={caption}>还没有网关密钥。</Text> : null}
               {keys.map((key) => {
                 const revoked = key.status === 'revoked'
@@ -783,7 +779,7 @@ export function DeveloperConsoleScreen() {
 
         {active === 'sandbox' ? (
           <>
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>沙箱环境快照</Text>
               <Text style={caption}>
                 环境 {sandbox?.environment ?? '—'} · 生成于{' '}
@@ -794,7 +790,7 @@ export function DeveloperConsoleScreen() {
                 {sandbox?.webhookCount ?? 0} 条
               </Text>
             </View>
-            <View style={[styles.card, card]}>
+            <View style={[styles.card, cardSurface(tk)]}>
               <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>订阅实况</Text>
               <Text style={caption}>
                 API 订阅：{sandbox?.apiSubscription?.planName ?? '未订阅'}
@@ -843,7 +839,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
   },
-  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { gap: rnSpacing.xs, padding: rnSpacing.md },
   line: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },
   hookFoot: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   guideRow: { gap: rnSpacing['2xs'], paddingVertical: rnSpacing.xs },

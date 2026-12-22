@@ -6,9 +6,9 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Button } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -61,14 +61,11 @@ export function EnterpriseScreen() {
     lineHeight: rnType.caption.lineHeight,
     color: tk.text.secondary,
   }
-  const card = {
-    backgroundColor: tk.surface.card,
-  }
 
   return (
     <PageShell title="企业服务" onBack={() => navigation.goBack()} colorScheme={resolvedTheme}>
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={[styles.card, card]}>
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={{ ...caption, color: tk.brand.DEFAULT, fontWeight: FONT_WEIGHTS.medium }}>
             企业服务 · 私有化与定制
           </Text>
@@ -83,7 +80,7 @@ export function EnterpriseScreen() {
 
         <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>能拿到什么</Text>
         {MODULES.map((item) => (
-          <View key={item.title} style={[styles.card, card]}>
+          <View key={item.title} style={[styles.card, cardSurface(tk)]}>
             <Text style={{ ...caption, color: tk.brand.DEFAULT }}>{item.tag}</Text>
             <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>{item.title}</Text>
             <Text style={caption}>{item.desc}</Text>
@@ -91,7 +88,7 @@ export function EnterpriseScreen() {
         ))}
 
         <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>合作方式</Text>
-        <View style={[styles.card, card]}>
+        <View style={[styles.card, cardSurface(tk)]}>
           {BENEFITS.map((line) => (
             <View key={line} style={styles.bulletRow}>
               <Text style={[styles.bullet, { color: tk.brand.DEFAULT }]}>·</Text>
@@ -125,7 +122,7 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacingFor.pagePadTop,
     paddingBottom: rnSpacingFor.pageBottom,
   },
-  card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
+  card: { gap: rnSpacing.xs, padding: rnSpacing.md },
   bulletRow: { flexDirection: 'row', gap: rnSpacing.xs },
   bullet: { fontSize: rnType.body.size, lineHeight: rnType.body.lineHeight },
   bulletText: { flex: 1 },

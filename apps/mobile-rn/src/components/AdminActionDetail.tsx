@@ -20,7 +20,7 @@ import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatMoney } from '@ihui/shared/utils'
 import { fmtYuan } from '../utils/format-yuan'
-import { Button, Input } from '@ihui/ui-native'
+import { Button, Input, cardSurfaceRaised } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
 import { AdminDetailField } from './AdminDetailField'
 import {
@@ -202,11 +202,6 @@ function LegacyAdminActionDetail({
     }
   }, [id, onBack, onChanged])
 
-  const card = {
-    backgroundColor: tk.surface.card,
-    borderColor: tk.line.container,
-    borderWidth: STROKE_WIDTH.base,
-  }
   const rowDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const inputStyle = [
     styles.input,
@@ -243,7 +238,7 @@ function LegacyAdminActionDetail({
   )
 
   return (
-    <View style={[styles.card, card]}>
+    <View style={[styles.card, cardSurfaceRaised(tk)]}>
       <View style={styles.head}>
         <View style={styles.flex1}>
           <Text
@@ -644,7 +639,6 @@ export function AdminActionDetail(props: AdminActionDetailProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: rnRadiusFor.card,
     gap: rnSpacing.xs,
     padding: rnSpacing.md,
   },

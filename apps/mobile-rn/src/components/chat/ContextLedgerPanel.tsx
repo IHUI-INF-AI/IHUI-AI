@@ -17,7 +17,7 @@ import { formatPercent } from '../../lib/percent'
 import { t as tStatic } from '../../i18n'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { rnSpacingFor, rnType, FONT_WEIGHTS, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { rnSpacingFor, rnType, FONT_WEIGHTS, rnSpacing } from '@ihui/design-tokens'
 import type { ContextLedger, ContextLedgerCategory } from '@ihui/shared'
 import { formatContextWindow, formatTokenCount } from '@ihui/shared/utils/format'
 import {
@@ -28,7 +28,7 @@ import {
 } from '../../utils/context-ledger'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
-import { Tappable } from '@ihui/ui-native'
+import { Tappable, cardSurface } from '@ihui/ui-native'
 
 interface ContextLedgerPanelProps {
   ledger: ContextLedger
@@ -63,7 +63,7 @@ export function ContextLedgerPanel({ ledger, turnIndex }: ContextLedgerPanelProp
   const identity = contextLedgerIdentity(ledger)
   const turnLabel = `第 ${turnIndex + 1} 轮`
   return (
-    <View style={styles.card} testID="context-ledger-panel">
+    <View style={[styles.card, cardSurface(tokens)]} testID="context-ledger-panel">
       <Tappable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -108,8 +108,6 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacingFor.cardGap,
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
   },
   header: {
     flexDirection: 'row',
