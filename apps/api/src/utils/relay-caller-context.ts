@@ -39,3 +39,18 @@ export function callerFromHeaders(headers: Record<string, unknown> | undefined):
     ...(via.length > 0 ? { via } : {}),
   }
 }
+
+/**
+ * 会话路由标识（第 239 批，对标 Magpie `X-Magpie-Session`）：用于 `GET /v1/magpie/route`
+ * 跟踪一次会话最近一轮请求的路由状态。也接受常见 agent 客户端自带的会话头。
+ */
+export function routeSessionOf(headers: Record<string, unknown> | undefined): string | undefined {
+  const raw = headerValue(headers, [
+    'x-magpie-session',
+    'x-ihui-session',
+    'x-claude-code-session-id',
+    'x-session-id',
+  ])
+  if (!raw) return undefined
+  return clip(raw, 200)
+}

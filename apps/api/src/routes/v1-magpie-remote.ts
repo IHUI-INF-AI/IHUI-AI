@@ -18,6 +18,7 @@ import {
   deleteMagpieRoutingGroupForCaller,
   getMagpieLimitStatus,
   getMagpieStatuslineForCaller,
+  isMagpieCallerFullAccess,
   listMagpieAccountsForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
@@ -45,6 +46,7 @@ import {
   subscribeMagpieRouteEvents,
   type MagpieRouteChange,
 } from '../services/relay-magpie-route-events.js'
+import { waitForMagpieSessionRoute } from '../services/relay-magpie-route-state.js'
 
 interface ApiKeyLike {
   id: string
@@ -353,6 +355,47 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
   }
   server.post('/v1/magpie/update', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
   server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
+
+  // 会话路由状态（第 239 批，对标 Magpie `GET /v1/magpie/route?session=<id>`）：
+  // 返回该会话最近一轮请求的路由状态；after=<seq>&wait=<秒，最大 60> 长轮询等待变化。
+  // 受限 Key 只能读到自己的会话；别的 Key 的会话返回 route: null。
+  server.get('/v1/magpie/route', { preHandler: [requireApiKeyAuth] }, async (request, reply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    const q = (request.query ?? {}) as Record<string, unknown>
+    const session = queryText(q.session, 200)
+    if (!session) {
+      return reply.status(400).send({
+        code: 400,
+        error: 'session_required',
+        errorCode: 'session_required',
+        message: '需要 session 参数',
+      })
+    }
+    try {
+      const full = await isMagpieCallerFullAccess(caller).catch(() => false)
+      const afterRaw = Array.isArray(q.after) ? q.after[0] : q.after
+      let after: number | undefined
+      if (afterRaw !== undefined && afterRaw !== '') {
+        const n = Number(afterRaw)
+        if (Number.isFinite(n) && n >= 0) after = Math.floor(n)
+      }
+      const waitRaw = Array.isArray(q.wait) ? q.wait[0] : q.wait
+      const waitNum = waitRaw !== undefined && waitRaw !== '' ? Number(waitRaw) : 0
+      const waitSeconds = Number.isFinite(waitNum) ? Math.max(0, Math.min(60, waitNum)) : 0
+      const route = await waitForMagpieSessionRoute({
+        session,
+        callerId: caller.id,
+        full,
+        ...(after !== undefined ? { after } : {}),
+        waitSeconds,
+      })
+      reply.header('Cache-Control', 'no-store')
+      return reply.send({ route })
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
 
   // 路由实时事件（第 203 批，对标 Magpie `/v1/magpie/route-events/snapshot` 与
   // `/v1/magpie/route-events?after=<cursor>`）：只读、完整权限 Key；快照给出游标与

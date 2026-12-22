@@ -808,3 +808,15 @@
   - `v1-public.ts` 流式成功结算写入 `upstream_stop`（取自 stats）与 `sent_model`（渠道 `upstreamModel`）；流式中断结算同样从部分统计与渠道带出；非流式渠道成功结算从响应 `choices[0].finish_reason` 与渠道 `upstreamModel` 写入。
 - **验证读数**：`relay-pipe-channel-stream.test.ts` 7/7 通过（含新增 2 条 upstreamStop 采集）；改动三文件 ESLint 0 错（既有 3 条 no-console 警告）；`tests/relay-upstream-forwarder-f616-617-670.test.ts` 8 条失败为并行会话引入的平台付费通道策略默认拦截基线问题（返回 403 平台付费通道未授权），与本批 finish_reason 统计无关。
 - **边界说明**：`tier_sent`/`tier_served` 与 `handed_on` 仍未由转发层逐处写入；洞察页 Requests 面板逐次尝试 UI、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 239 批（2026-12-22）：会话路由状态接口 `GET /v1/magpie/route?session=`
+
+- **参考范围**：Magpie `GET /v1/magpie/route?session=<id>`——返回会话最近一轮请求的路由状态（asked / group / rule / model / effort / tries / done / status / served），支持 `after=<seq>&wait=<秒，最大 60>` 长轮询；受限 Key 只能读自己的会话。
+- **实现**：
+  - 新增 `relay-magpie-route-state.ts`：进程内每会话最近路由状态（最多 500 个会话）、单调递增 seq、等待者通知与 `after/wait` 长轮询（上限 60 秒）、受限 Key 按 callerId 隔离；只含模型与路由标识，不含提示词、回复、Key 或凭据。
+  - `relay-caller-context.ts` 新增 `routeSessionOf`：识别 `X-Magpie-Session`、`X-Ihui-Session`、`X-Claude-Code-Session-Id`、`X-Session-Id`（最多 200 字）。
+  - `relay-upstream-forwarder.ts` 最外层转发返回后写入会话路由：asked、group（`group/<slug>` 解析）、当前成员 provider/model（成功取渠道 providerCode 与 upstreamModel，失败取最后一次尝试）、effort、每次尝试 attempts（含 fallback/fail/wire）、done/status/served；失败/无渠道立即标记 done。
+  - `v1-public.ts` 聊天流式与非流式请求携带会话标识与网关 Key id；流式成功/错误结算与非流式成功结算补齐 done/status/served。
+  - `v1-magpie-remote.ts` 新增 `GET /v1/magpie/route`：校验 `session` 必填，返回 `{ route }` 或 `{ route: null }`，`Cache-Control: no-store`；通过 `isMagpieCallerFullAccess` 判断完整权限 Key 可读全部会话，受限 Key 只读自己的。
+- **验证读数**：`tests/relay-magpie-route-state.test.ts` + `tests/relay-magpie-remote-api-routes.test.ts` 两文件 17/17 通过；七文件 ESLint 0 错（既有 3 条 no-console 警告）。
+- **边界说明**：`rule` 字段当前固定 null（路由组规则决策命中详情尚未接入）；`tries` 的 tier/tier_served 与 `/v1/magpie/route` 的实时“路由决定后、请求厂商前”中间状态尚未逐阶段推送；本轮只覆盖 chat/completions 转发链路的会话头，Responses/Messages 专用入口需后续接入。

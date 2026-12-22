@@ -152,7 +152,8 @@ import {
 } from './v1-protocol-extensions.js'
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
-import { callerFromHeaders } from '../utils/relay-caller-context.js'
+import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
+import { completeMagpieSessionRoute } from '../services/relay-magpie-route-state.js'
 import { explainModelAvailability } from '../services/model-availability-explain.js'
 import {
   detectRetrievalKind,
@@ -1171,6 +1172,9 @@ async function streamChatCompletion(
     preDeducted?: PreDeduction | null
     /** session-affinity 亲和性 key(建议 apiKeyId) */
     affinityKey?: string
+    /** 会话路由状态标识（第 239 批） */
+    routeSession?: string
+    routeCallerId?: string
     /** Key 级出口绑定(2026-11-17):null = 跟随全局 */
     egressRegion?: 'cn' | 'global' | null
     /** 隐私脱敏会话(2026-12-20):非空时把上游响应里的占位符还原回原文 */
@@ -1420,6 +1424,8 @@ async function streamChatCompletion(
         logitBias,
         userId,
         affinityKey: opts.affinityKey,
+        routeSession: opts.routeSession,
+        routeCallerId: opts.routeCallerId,
         egressRegion: opts.egressRegion ?? null,
         bodyOverride: channelParamOps.body,
         signal: controller.signal,
@@ -1575,6 +1581,13 @@ async function streamChatCompletion(
                 : estimateTextTokens(responseText)
           // 格②(2026-09-26):耗时改由单调钟样本经唯一适配器投影(不可信 ⇒ 0 + latencyTrusted:false)
           const latency = persistableLatency(opts.sw.stop())
+          completeMagpieSessionRoute(opts.routeSession, {
+            done: true,
+            status: stats.streamError ? (hasPartialOutput ? 'partial' : 'error') : 'success',
+            served: stats.streamError
+              ? null
+              : `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || model}`,
+          })
           void recordCall({
             apiKeyId: opts.apiKeyId,
             userId: opts.userId,
@@ -2773,6 +2786,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         flavor,
         preDeducted: preDeduction,
         affinityKey: relayAffinityKeyOf(apiKey?.id, user),
+        routeSession: routeSessionOf(request.headers),
+        routeCallerId: apiKey?.id,
         egressRegion: apiKey?.egressRegion ?? null,
       })
     }
@@ -2921,6 +2936,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               ? { caller: callerFromHeaders(request.headers) }
               : {}),
             affinityKey: relayAffinityKeyOf(apiKey?.id, user),
+            routeSession: routeSessionOf(request.headers),
+            routeCallerId: apiKey?.id,
             egressRegion: apiKey?.egressRegion ?? null,
             bodyOverride: paramOpsResult.body,
           })
@@ -3327,6 +3344,13 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
       // 隐私脱敏还原(2026-12-20):把响应正文 / reasoning / tool_calls 参数里的占位符还原回原文
       const firstChoice = result.choices[0]
+      completeMagpieSessionRoute(routeSessionOf(request.headers), {
+        done: true,
+        status: 'success',
+        served: usedChannel
+          ? `${usedChannel.providerCode}/${usedChannel.upstreamModel || billingModel}`
+          : null,
+      })
       if (privacySession && firstChoice) {
         firstChoice.message = privacySession.unmaskValue(
           firstChoice.message,
