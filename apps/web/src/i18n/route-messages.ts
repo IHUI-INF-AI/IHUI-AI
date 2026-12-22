@@ -132,9 +132,16 @@ const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
 const CORE_KEYS = Array.from(new Set<string>([...shellNs, ...CORE_WEB_KEYS]))
 const CORE_KEYS_SET = new Set<string>(CORE_KEYS)
 const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
+// 首页路由映射（route-ns-map 的 `/`）里还有 agentStatus/masterQuickLinks/taskMonitor 等
+// 只在首页取词的命名空间；此前 pickHomeMessages 只认 CORE+HOME，漏了它们（挂载缺词会
+// 触发定向补词请求 + setMessages 重渲染）。统一从同一张映射表取，杜绝第二份清单。
+const HOME_ROUTE_KEYS = Array.from(new Set<string>(routeNsMap['/'] ?? []))
+// 首页静态闭包只需上式并集；shared 剩余 ~89KB 命名空间（master/知识库/管理等）只在
+// 切页或动态面板才用，不再整本随首页 RSC 下发。admin 保留 shared 壳级小词典（既有守门）。
+const HOME_SHARED_ONLY_KEYS = ['admin'] as const
 
 /**
- * 首页专用：以 **shared 词库** 为底，壳级 CORE + 营销区从 full 深合并词库取值。
+ * 首页专用：shared 只留 admin 壳级小词典，CORE + 营销区 + 首页路由映射从 full 深合并词库取值。
  *
  * 2026-12-13 补(F-053)：此前 `SHELL_KEYS` 是 shared 的全部顶层 key 与 web 全局壳
  * key 的并集，而 `pickMessages` 从合并后的 fullMessages 取值——shared 与 web
@@ -142,17 +149,22 @@ const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
  * 174 个命名空间（实测 470KB，`admin` 一项就 121KB）。
  *
  * 2026-12-22 修：此前这里只把 WEB_SHELL_KEYS 从 full 覆盖，漏掉了 shellNs 里不在
- * WEB_SHELL_KEYS 的壳级命名空间（ai/aiAssist/docs/points 等）——首页首帧只拿到
+ * WEB_SHELL_KEYS 的壳级命名空间（ai/aiAssist/docs/points 等）以及 route-ns-map 首页
+ * 映射项（agentStatus/masterQuickLinks/taskMonitor/visualAnnotation）——首页首帧只拿到
  * shared 旧版，挂载即缺键，触发 `/i18n-messages?ns=ai`(78KB) + setMessages 全树重渲染
- * （生产实测首页水合期一次 1493ms 长任务）。现在统一按 CORE_KEYS + HOME_KEYS 从
- * full 取完整深合并版本，保证首页首帧壳词库零缺口。
+ * （生产实测首页水合期一次 1493ms 长任务）。现在统一按 CORE_KEYS + HOME_KEYS +
+ * HOME_ROUTE_KEYS 从 full 取完整深合并版本，保证首页首帧零缺口；同时只保留 shared
+ * 壳级小词典 admin，不再铺底整本 shared（实测少下发约 89KB 无关词条）。
  */
 export function pickHomeMessages(
   fullMessages: AbstractIntlMessages,
   sharedMessages: AbstractIntlMessages,
 ): AbstractIntlMessages {
-  const picked: AbstractIntlMessages = { ...sharedMessages }
-  for (const key of [...CORE_KEYS, ...HOME_KEYS]) {
+  const picked: AbstractIntlMessages = pickMessages(sharedMessages, HOME_SHARED_ONLY_KEYS)
+  const homeKeys = Array.from(
+    new Set<string>([...CORE_KEYS, ...HOME_KEYS, ...HOME_ROUTE_KEYS]),
+  )
+  for (const key of homeKeys) {
     if (Object.prototype.hasOwnProperty.call(fullMessages, key)) {
       const value = fullMessages[key]
       if (value !== undefined) picked[key] = value
