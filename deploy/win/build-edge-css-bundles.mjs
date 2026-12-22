@@ -323,13 +323,51 @@ async function main() {
       const links = offlineResolve(route)
       if (!links || !links.length) {
         skipped++
-        console.log(`SKIP ${route} (no page manifest in active build, edge falls back to raw upstream)`)
         continue
       }
       linksByRoute.set(route, links)
       builtRoutes.push(route)
     }
-    console.log(`css links resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${skipped}`)
+    // 不在 app-path-routes-manifest 里的别名/重写路由（如 /news/story/[id] 实际复用 /news/[id] 页面）
+    // 按 patterns 样例补抓一次原始 HTML，避免这类高频详情页退回 3 个阻塞 CSS。
+    if (skipped > 0) {
+      let sampleByKey = new Map()
+      try {
+        const specs = JSON.parse(readFileSync(join(HERE, 'edge-bundle-pattern-routes.json'), 'utf8'))
+        sampleByKey = new Map(specs.map((s) => [s.key, s.sample]))
+      } catch {}
+      for (const route of ROUTES) {
+        if (linksByRoute.has(route)) continue
+        const sample = sampleByKey.get(route) || (!/[\[\]]/.test(route) ? route : null)
+        if (!sample) {
+          console.log(`SKIP ${route} (no page manifest in active build, edge falls back to raw upstream)`)
+          continue
+        }
+        try {
+          const res = await request(client, sample, routeFetchHeaders)
+          if (res.status < 200 || res.status >= 300) {
+            console.log(`SKIP ${route} (sample ${sample} status ${res.status})`)
+            continue
+          }
+          const html = res.body.toString('utf8')
+          let links = stylesheetLinks(html)
+          if (!links.length && html.includes('/__edge/css/')) {
+            const prev = existing.routes?.[route]
+            if (prev?.links?.length) links = prev.links
+          }
+          if (!links.length) {
+            console.log(`SKIP ${route} (sample ${sample} has no css links)`)
+            continue
+          }
+          linksByRoute.set(route, links)
+          builtRoutes.push(route)
+          console.log(`FALLBACK ${route} sample=${sample} links=${links.length}`)
+        } catch (err) {
+          console.log(`SKIP ${route} (sample ${sample} failed: ${err.message})`)
+        }
+      }
+    }
+    console.log(`css links resolved offline count=${builtRoutes.length}/${ROUTES.length} skipped=${ROUTES.length - builtRoutes.length}`)
   } else {
     const routeResults = await mapLimit(ROUTES, 6, async (route) => {
       const res = await request(client, route, routeFetchHeaders)
