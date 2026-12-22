@@ -13,7 +13,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -165,22 +164,10 @@ export function PublishAiDraftScreen() {
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={[styles.label, { color: tk.text.secondary }]}>这次想讲什么 *</Text>
           <Input
-            plain
             value={brief}
             onChangeText={setBrief}
             multiline
-            placeholder="一句话说清主题、人群和想传达的结论"
-            placeholderTextColor={tk.text.medium}
-            style={[
-              styles.textarea,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                color: tk.text.primary,
-                borderColor: tk.line.divider,
-                backgroundColor: tk.surface.inputBg,
-              },
-            ]}
-          />
+            placeholder="一句话说清主题、人群和想传达的结论" style={styles.textarea} />
 
           <Text style={[styles.label, { color: tk.text.secondary }]}>{t('aiDraft.toneLabel')}</Text>
           <View style={styles.chipRow}>
@@ -295,13 +282,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.label.lineHeight,
     marginTop: rnSpacing['xs-loose'],
   },
-  textarea: {
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.md,
-    minHeight: 96,
-    textAlignVertical: 'top',
-    fontSize: rnType.body.size,
-  },
+  textarea: { minHeight: 96, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   chip: {
     borderRadius: rnRadiusFor.card,

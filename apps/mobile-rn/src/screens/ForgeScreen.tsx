@@ -252,39 +252,20 @@ export function ForgeScreen() {
         <View style={[styles.card, card]}>
           <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>发起新锻造</Text>
           <Input
-            plain
             value={objective}
             onChangeText={setObjective}
             placeholder="这次要锻造什么目标？"
-            placeholderTextColor={tk.text.tertiary}
+           
             multiline
             textAlignVertical="top"
-            style={[
-              styles.input,
-              styles.objectiveInput,
-              {
-                backgroundColor: tk.surface.inputBg,
-                borderColor: tk.line.container,
-                borderWidth: STROKE_WIDTH.base,
-                color: tk.text.primary,
-              },
-            ]}
-          />
+           
+           style={styles.objectiveInput} />
           <Input
-            plain
             value={title}
             onChangeText={setTitle}
             placeholder="运行标题（可选）"
-            placeholderTextColor={tk.text.tertiary}
-            style={[
-              styles.input,
-              {
-                backgroundColor: tk.surface.inputBg,
-                borderColor: tk.line.container,
-                borderWidth: STROKE_WIDTH.base,
-                color: tk.text.primary,
-              },
-            ]}
+           
+           
           />
           <View style={styles.chips}>
             {(
@@ -386,14 +367,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
   },
-  input: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
+objectiveInput: { minHeight: 72, textAlignVertical: 'top' },
   detailHead: {
     alignItems: 'center',
     flexDirection: 'row',

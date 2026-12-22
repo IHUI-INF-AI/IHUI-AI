@@ -1011,24 +1011,22 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
             </View>
             <Text style={styles.dagLabel}>DAG JSON</Text>
             <Input
-              plain
               multiline
               value={dagText}
               onChangeText={setDagText}
               autoCapitalize="none"
               autoCorrect={false}
-              style={[styles.dagField, styles.dagFieldTall, styles.dagMono]}
-            />
+             
+             style={[styles.dagFieldTall, styles.dagMono]} />
             <Text style={styles.dagLabel}>初始输入(可选)</Text>
             <Input
-              plain
               multiline
               value={dagInput}
               onChangeText={setDagInput}
               placeholder="整图执行的输入文本"
-              placeholderTextColor={tk.text.tertiary}
-              style={[styles.dagField, styles.dagInputTall]}
-            />
+             
+             
+             style={styles.dagInputTall} />
             {dagError ? (
               <View style={styles.bannerColumn}>
                 <Text style={styles.bannerDangerText}>{dagError}</Text>
@@ -1196,18 +1194,7 @@ function makeStyles(tk: AppTokens) {
       ...rnType.caption,
       color: tk.text.secondary,
     },
-    dagField: {
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      color: tk.text.primary,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-    },
-    dagFieldTall: {
+dagFieldTall: {
       minHeight: 140,
       textAlignVertical: 'top',
     },

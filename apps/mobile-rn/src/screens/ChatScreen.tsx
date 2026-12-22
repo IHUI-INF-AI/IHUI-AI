@@ -609,7 +609,6 @@ function QuestionDock(props: {
               ) : null}
               {question.allowCustom ? (
                 <Input
-                  plain
                   value={draft.customText}
                   onChangeText={(text) =>
                     onChangeDraft(sub.id, (prev) => ({ ...prev, customText: text }))
@@ -620,11 +619,11 @@ function QuestionDock(props: {
                       ? t('chat.question.customOnlyPlaceholder')
                       : t('chat.question.customPlaceholder')
                   }
-                  placeholderTextColor={tokens.text.medium}
-                  style={styles.questionCustom}
+                 
+                 
                   multiline
                   textAlignVertical="top"
-                />
+                 style={styles.questionCustom} />
               ) : null}
               {!canAnswer && subs.length > 1 ? (
                 <Text style={styles.questionHint}>{t('chat.question.answerAllHint')}</Text>
@@ -4530,12 +4529,11 @@ export function ChatScreen() {
       >
         <View style={styles.urlInputBody}>
           <Input
-            plain
-            style={styles.urlInputField}
+           
             value={urlInputValue}
             onChangeText={setUrlInputValue}
             placeholder={t('chat.webLinkPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
+           
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
@@ -5013,19 +5011,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.badge.lineHeight,
     color: tokens.text.medium,
   },
-  questionCustom: {
-    minHeight: rpx(38),
-    maxHeight: rpx(96),
-    paddingVertical: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.popover,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
-    color: tokens.text.primary,
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-  },
+  questionCustom: { minHeight: rpx(38), maxHeight: rpx(96), textAlignVertical: 'top' },
   questionCountdown: {
     fontSize: rnType.badge.size,
     lineHeight: rnType.badge.lineHeight,
@@ -5258,18 +5244,7 @@ const styles = StyleSheet.create({
     padding: rnSpacing.lg,
     gap: rnSpacing.md,
   },
-  urlInputField: {
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['sm-loose'],
-    borderRadius: rnRadiusFor.card,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
-    fontSize: rnType.body.size,
-    lineHeight: rnType.body.lineHeight,
-    color: tokens.text.primary,
-  },
-  urlInputConfirmText: {
+urlInputConfirmText: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.brand.ctaForeground,

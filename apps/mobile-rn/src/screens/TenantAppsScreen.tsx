@@ -274,21 +274,12 @@ export function TenantAppsScreen() {
             访问租户子域名时可留空；主域访问时填租户 UUID 或 slug。
           </Text>
           <Input
-            plain
             value={tenantKey}
             onChangeText={saveTenantKey}
             placeholder={t('tenantApps.tenantPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+           
             autoCapitalize="none"
-            style={[
-              styles.input,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.inputBg,
-                borderColor: tk.line.container,
-                color: tk.text.primary,
-              },
-            ]}
+           
           />
           <View style={styles.actionRow}>
             <Button
@@ -349,62 +340,35 @@ export function TenantAppsScreen() {
               </View>
 
               <Input
-                plain
                 value={app.appId}
                 onChangeText={(v) => patchApp(app.platform, { appId: v })}
                 placeholder={meta.appIdLabel}
-                placeholderTextColor={tk.text.tertiary}
+               
                 autoCapitalize="none"
-                style={[
-                  styles.input,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.inputBg,
-                    borderColor: tk.line.container,
-                    color: tk.text.primary,
-                  },
-                ]}
+               
               />
               <Input
-                plain
                 value={secrets[app.platform] ?? ''}
                 onChangeText={(v) => setSecrets((prev) => ({ ...prev, [app.platform]: v }))}
                 placeholder={
                   app.configured ? `已配置（${app.appSecretMasked}），留空沿用` : 'App Secret'
                 }
-                placeholderTextColor={tk.text.tertiary}
+               
                 secureTextEntry
                 autoCapitalize="none"
-                style={[
-                  styles.input,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.inputBg,
-                    borderColor: tk.line.container,
-                    color: tk.text.primary,
-                  },
-                ]}
+               
               />
               {meta.extra.map((field) => (
                 <Input
-                  plain
                   key={field.key}
                   value={app.extra[field.key] ?? ''}
                   onChangeText={(v) =>
                     patchApp(app.platform, { extra: { ...app.extra, [field.key]: v } })
                   }
                   placeholder={field.label}
-                  placeholderTextColor={tk.text.tertiary}
+                 
                   autoCapitalize="none"
-                  style={[
-                    styles.input,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.inputBg,
-                      borderColor: tk.line.container,
-                      color: tk.text.primary,
-                    },
-                  ]}
+                 
                 />
               ))}
 
@@ -458,12 +422,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   },
   meta: { fontSize: rnType.caption.size, lineHeight: rnType.caption.lineHeight },
-  input: {
-    borderRadius: rnRadius.md,
-    fontSize: rnType.bodySm.size,
-    padding: rnSpacing.sm,
-  },
-  actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
+actionRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
   action: {
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.xs,

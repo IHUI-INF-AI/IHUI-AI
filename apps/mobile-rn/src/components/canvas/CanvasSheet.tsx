@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button, cardSurfaceRaised, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
-import { FONT_WEIGHTS, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
 import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
 
@@ -71,18 +71,7 @@ function makePanelStyles(tk: AppTokens) {
       gap: rnSpacing.sm,
       alignItems: 'center',
     },
-    field: {
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      color: tk.text.primary,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-    },
-    fieldTall: {
+fieldTall: {
       minHeight: 96,
       textAlignVertical: 'top',
     },
