@@ -30737,7 +30737,18 @@
     "conflictDialog": {
       "title": "衝突檢測結果",
       "noConflicts": "未檢測到衝突"
-    }
+    },
+    "needLogin": "請先登入後使用智慧排課",
+    "retry": "重試",
+    "loadTermsFailed": "載入學期資料失敗",
+    "loadRulesFailed": "排課規則載入失敗",
+    "loadTeachersFailed": "教師時間表載入失敗",
+    "loadChangesFailed": "調課申請載入失敗",
+    "saveFailed": "儲存失敗，請稍後重試",
+    "deleteFailed": "刪除失敗，請稍後重試",
+    "autoScheduleFailed": "自動排課失敗，請稍後重試",
+    "checkConflictsFailed": "衝突檢測失敗，請稍後重試",
+    "approveFailed": "調課審批操作失敗，請稍後重試"
   },
   "eduGrades": {
     "pageTitle": "成績管理",
@@ -30976,7 +30987,14 @@
     "copiedCourses": "已複製 {count} 節課程",
     "copyFailed": "複製失敗",
     "exportFailed": "匯出失敗",
-    "exportFilePrefix": "課程表"
+    "exportFilePrefix": "課程表",
+    "checkingAuth": "正在確認登入狀態...",
+    "loadClassesFailed": "班級資料載入失敗",
+    "loadScheduleFailed": "課程表載入失敗",
+    "saveFailed": "儲存課程失敗，請稍後重試",
+    "deleteFailed": "刪除課程失敗，請稍後重試",
+    "saveTermFailed": "儲存學期失敗，請稍後重試",
+    "saveClassFailed": "儲存班級失敗，請稍後重試"
   },
   "eduHomework": {
     "aiGradingPrompt": "請以任課老師視角評閱這份學生作業，判斷完成度、正確性與表達質量。",
@@ -31606,7 +31624,8 @@
     "weekdayWed": "三",
     "pageTitle": "學習計畫管理",
     "pageSubtitle": "管理班級的學習計畫，支持月計畫自動拆解為週計畫",
-    "loadTermsFailed": "加載學期數據失敗，請稍後重試"
+    "loadTermsFailed": "加載學期數據失敗，請稍後重試",
+    "saveClassFailed": "儲存班級失敗，請稍後重試"
   },
   "apiKeyPerms": {
     "agentsRead": "讀取智能體",

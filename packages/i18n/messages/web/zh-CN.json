@@ -30747,7 +30747,18 @@
     "conflictDialog": {
       "title": "冲突检测结果",
       "noConflicts": "未检测到冲突"
-    }
+    },
+    "needLogin": "请先登录后使用智能排课",
+    "retry": "重试",
+    "loadTermsFailed": "加载学期数据失败",
+    "loadRulesFailed": "排课规则加载失败",
+    "loadTeachersFailed": "教师时间表加载失败",
+    "loadChangesFailed": "调课申请加载失败",
+    "saveFailed": "保存失败，请稍后重试",
+    "deleteFailed": "删除失败，请稍后重试",
+    "autoScheduleFailed": "自动排课失败，请稍后重试",
+    "checkConflictsFailed": "冲突检测失败，请稍后重试",
+    "approveFailed": "调课审批操作失败，请稍后重试"
   },
   "eduGrades": {
     "pageTitle": "成绩管理",
@@ -30986,7 +30997,14 @@
     "copiedCourses": "已复制 {count} 条课程",
     "copyFailed": "复制失败",
     "exportFailed": "导出失败",
-    "exportFilePrefix": "课程表"
+    "exportFilePrefix": "课程表",
+    "checkingAuth": "正在确认登录状态...",
+    "loadClassesFailed": "班级数据加载失败",
+    "loadScheduleFailed": "课程表加载失败",
+    "saveFailed": "保存课程失败，请稍后重试",
+    "deleteFailed": "删除课程失败，请稍后重试",
+    "saveTermFailed": "保存学期失败，请稍后重试",
+    "saveClassFailed": "保存班级失败，请稍后重试"
   },
   "eduHomework": {
     "aiGradingPrompt": "请以任课老师视角评阅这份学生作业,判断完成度、正确性与表达质量。",
@@ -31616,7 +31634,8 @@
     "weekdayWed": "三",
     "pageTitle": "学习计划管理",
     "pageSubtitle": "管理班级的学习计划，支持月计划自动拆解为周计划",
-    "loadTermsFailed": "加载学期数据失败，请稍后重试"
+    "loadTermsFailed": "加载学期数据失败，请稍后重试",
+    "saveClassFailed": "保存班级失败，请稍后重试"
   },
   "apiKeyPerms": {
     "agentsRead": "读取智能体",

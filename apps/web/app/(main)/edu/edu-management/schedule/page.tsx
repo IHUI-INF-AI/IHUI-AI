@@ -4,11 +4,9 @@
 
 'use client'
 
-import {
-  eduTermListQueryOptions,
-  eduClassListQueryOptions,
-} from '../edu-queries'
+import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -39,6 +37,7 @@ import {
   eduTermUpdate,
 } from '@ihui/api-client'
 import { toast, AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -54,7 +53,6 @@ import {
   SelectValue,
   TapTarget,
 } from '@ihui/ui-react'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 import { type EduClass, type Term } from '../study-plan/types'
 import {
@@ -78,7 +76,8 @@ export default function SchedulePage() {
   const queryClient = useQueryClient()
   // 2026-10-15 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  const { ready, allow } = useAuthGate()
 
   /* ── State ── */
   const [selectedTermId, setSelectedTermId] = React.useState('')
@@ -97,6 +96,7 @@ export default function SchedulePage() {
     data: termsData,
     isLoading: termsLoading,
     error: termsError,
+    refetch: refetchTerms,
   } = useQuery({
     ...eduTermListQueryOptions<{ list: Term[] }>(),
     enabled: allow,
@@ -112,7 +112,12 @@ export default function SchedulePage() {
     }
   }, [terms, selectedTermId])
 
-  const { data: classesData, isLoading: classesLoading } = useQuery({
+  const {
+    data: classesData,
+    isLoading: classesLoading,
+    error: classesError,
+    refetch: refetchClasses,
+  } = useQuery({
     ...eduClassListQueryOptions<{ list: EduClass[] }>(selectedTermId),
 
     enabled: allow && !!selectedTermId,
@@ -127,7 +132,12 @@ export default function SchedulePage() {
     }
   }, [classes, selectedClassId])
 
-  const { data: schedulesData, isLoading: schedulesLoading } = useQuery({
+  const {
+    data: schedulesData,
+    isLoading: schedulesLoading,
+    error: schedulesError,
+    refetch: refetchSchedules,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'schedule', selectedTermId, selectedClassId],
     queryFn: async () => {
       const r = await eduScheduleList<{ list: ScheduleEntry[] }>({
@@ -225,7 +235,7 @@ export default function SchedulePage() {
       invalidate()
       toast.success(t('copiedCourses', { count: result.count }))
     } catch (e: unknown) {
-      toast.error((e as { message?: string }).message ?? t('copyFailed'))
+      toast.error(errorMessageOr(e, t('copyFailed')))
     } finally {
       setCopyingLastWeek(false)
     }
@@ -255,7 +265,7 @@ export default function SchedulePage() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: unknown) {
-      toast.error((e as { message?: string }).message ?? t('exportFailed'))
+      toast.error(errorMessageOr(e, t('exportFailed')))
     } finally {
       setExporting(false)
     }
@@ -329,16 +339,43 @@ export default function SchedulePage() {
   }
 
   const handleSaveSchedule = async (data: ScheduleFormData) => {
-    if (editingSchedule) {
-      await updateSchedule.mutateAsync({ id: editingSchedule.id, data })
-    } else {
-      await createSchedule.mutateAsync(data)
+    try {
+      if (editingSchedule) {
+        await updateSchedule.mutateAsync({ id: editingSchedule.id, data })
+      } else {
+        await createSchedule.mutateAsync(data)
+      }
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveFailed')))
+      throw err
     }
   }
 
   const handleDeleteSchedule = async () => {
-    if (editingSchedule) {
+    if (!editingSchedule) return
+    try {
       await deleteSchedule.mutateAsync(editingSchedule.id)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('deleteFailed')))
+      throw err
+    }
+  }
+
+  const handleSaveTerm = async (data: Partial<Term>) => {
+    try {
+      await saveTerm.mutateAsync(data)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveTermFailed')))
+      throw err
+    }
+  }
+
+  const handleSaveClass = async (data: { name: string; grade: string }) => {
+    try {
+      await saveClass.mutateAsync(data)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveClassFailed')))
+      throw err
     }
   }
 
@@ -388,6 +425,17 @@ export default function SchedulePage() {
   }
 
   /* ── Loading / Error states ── */
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">
@@ -410,10 +458,11 @@ export default function SchedulePage() {
   if (termsError) {
     return (
       <PageShell className="space-y-4">
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu-management.schedule.error' }}
-          variant="danger"
-          description={t('loadTermsFailed')}
+        <ErrorState
+          message={t('loadTermsFailed')}
+          hint={(termsError as Error).message}
+          onRetry={() => void refetchTerms()}
+          retryLabel={tc('retry')}
         />
       </PageShell>
     )
@@ -545,10 +594,30 @@ export default function SchedulePage() {
 
       {/* Schedule area */}
       <Card>
-        {schedulesLoading ? (
+        {classesError && !selectedClassId ? (
+          <div className="p-4">
+            <ErrorState
+              dense
+              message={t('loadClassesFailed')}
+              hint={(classesError as Error).message}
+              onRetry={() => void refetchClasses()}
+              retryLabel={tc('retry')}
+            />
+          </div>
+        ) : schedulesLoading ? (
           <div className="flex items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
             {t('loadingSchedule')}
+          </div>
+        ) : schedulesError ? (
+          <div className="p-4">
+            <ErrorState
+              dense
+              message={t('loadScheduleFailed')}
+              hint={(schedulesError as Error).message}
+              onRetry={() => void refetchSchedules()}
+              retryLabel={tc('retry')}
+            />
           </div>
         ) : !selectedClassId ? (
           <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
@@ -742,9 +811,7 @@ export default function SchedulePage() {
         open={termDialogOpen}
         onOpenChange={setTermDialogOpen}
         terms={terms}
-        onSave={async (data) => {
-          await saveTerm.mutateAsync(data)
-        }}
+        onSave={handleSaveTerm}
       />
 
       {/* Class Dialog */}
@@ -752,9 +819,7 @@ export default function SchedulePage() {
         open={classDialogOpen}
         onOpenChange={setClassDialogOpen}
         classes={classes}
-        onSave={async (data) => {
-          await saveClass.mutateAsync(data)
-        }}
+        onSave={handleSaveClass}
       />
     </FeaturePageShell>
   )

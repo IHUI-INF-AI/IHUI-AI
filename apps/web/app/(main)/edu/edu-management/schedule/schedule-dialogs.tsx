@@ -26,7 +26,6 @@ import { Tooltip } from '@/components/feedback'
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
 import { ClassDialogView } from '../class-dialog'
-import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface ScheduleEntry {
@@ -152,12 +151,25 @@ export function ScheduleEditDialog({
     try {
       await onSave(form)
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = async () => {
+    if (!onDelete) return
+    setDeleting(true)
+    try {
+      await onDelete()
+      onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -273,9 +285,9 @@ export function TermDialog({
   const [isCurrent, setIsCurrent] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
 
-
   React.useEffect(() => {
-    if (open) applyTermToForm(null, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
+    if (open)
+      applyTermToForm(null, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
   }, [open])
 
   const handleSave = async () => {
@@ -284,6 +296,8 @@ export function TermDialog({
     try {
       await onSave({ name: name.trim(), startDate, endDate, isCurrent })
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setSaving(false)
     }
@@ -306,9 +320,24 @@ export function TermDialog({
                 role="button"
                 tabIndex={0}
                 className="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-body transition-colors hover:bg-accent"
-                onClick={() => applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })}
+                onClick={() =>
+                  applyTermToForm(term, {
+                    setName,
+                    setStartDate,
+                    setEndDate,
+                    setIsCurrent,
+                    setEditTerm,
+                  })
+                }
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') applyTermToForm(term, { setName, setStartDate, setEndDate, setIsCurrent, setEditTerm })
+                  if (e.key === 'Enter' || e.key === ' ')
+                    applyTermToForm(term, {
+                      setName,
+                      setStartDate,
+                      setEndDate,
+                      setIsCurrent,
+                      setEditTerm,
+                    })
                 }}
               >
                 <span className={cn(editTerm?.id === term.id && 'font-medium')}>
