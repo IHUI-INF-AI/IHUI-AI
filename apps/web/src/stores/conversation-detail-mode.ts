@@ -29,7 +29,7 @@ import { noopStorage } from './noop-storage'
  * 一侧:根单例/原键不动(既有消费面零回归),非根窗格各自一份实例(键含窗格身份)。
  * 此前是全局单值 ⇒ pane-1 切档位会把根窗格的消息渲染档位一起改掉,双窗格互顶。
  */
-export type ConversationDetailMode = 'steps' | 'commands' | 'narrative'
+type ConversationDetailMode = 'steps' | 'commands' | 'narrative'
 
 export const CONVERSATION_DETAIL_MODES: readonly ConversationDetailMode[] = [
   'steps',
@@ -47,10 +47,10 @@ interface ConversationDetailModeState {
 }
 
 /** 根窗格/单窗格的持久化键(历史键,不得改:改了等于把用户既有偏好清掉) */
-export const CONVERSATION_DETAIL_MODE_STORAGE_KEY = 'ihui-conversation-detail-mode'
+const CONVERSATION_DETAIL_MODE_STORAGE_KEY = 'ihui-conversation-detail-mode'
 
 /** 窗格实例的持久化键前缀(键 = 前缀 + 窗格叶 id) */
-export const CONVERSATION_DETAIL_MODE_PANE_KEY_PREFIX = `${CONVERSATION_DETAIL_MODE_STORAGE_KEY}-`
+const CONVERSATION_DETAIL_MODE_PANE_KEY_PREFIX = `${CONVERSATION_DETAIL_MODE_STORAGE_KEY}-`
 
 function buildConversationDetailModeStore(persistName: string) {
   return create<ConversationDetailModeState>()(
@@ -75,7 +75,7 @@ function buildConversationDetailModeStore(persistName: string) {
 type ConversationDetailModeStore = ReturnType<typeof buildConversationDetailModeStore>
 
 /** 根单例(原键、原形态);Provider 外的消费面继续用它 ⇒ 零回归 */
-export const useConversationDetailModeStore = buildConversationDetailModeStore(
+const useConversationDetailModeStore = buildConversationDetailModeStore(
   CONVERSATION_DETAIL_MODE_STORAGE_KEY,
 )
 
@@ -87,7 +87,7 @@ const paneStores = new Map<string, ConversationDetailModeStore>()
  * paneId 空/空白直接抛:静默回落单例 = 两窗格共用一份档位,正是本票要消灭的缺陷形态
  * (与 getAiToolsPanelStoreForPane 同一判据)。
  */
-export function getConversationDetailModeStoreForPane(paneId: string): ConversationDetailModeStore {
+function getConversationDetailModeStoreForPane(paneId: string): ConversationDetailModeStore {
   const key = paneId.trim()
   if (!key)
     throw new Error('getConversationDetailModeStoreForPane: paneId 不能为空(回落单例 = 窗格间互串)')

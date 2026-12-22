@@ -99,7 +99,7 @@ interface MainCredentialStorePaths {
   lockPath: string;
 }
 
-export interface MainCredentialStoreFailure {
+interface MainCredentialStoreFailure {
   code: string;
   detail: string;
   remediation: string;

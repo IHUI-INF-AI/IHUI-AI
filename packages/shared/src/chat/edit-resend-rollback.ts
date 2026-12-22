@@ -38,7 +38,7 @@ export const EDIT_RESEND_PHASES = [
   'syncFailed',
   'replaceFailed',
 ] as const
-export type EditResendPhase = (typeof EDIT_RESEND_PHASES)[number]
+type EditResendPhase = (typeof EDIT_RESEND_PHASES)[number]
 
 /** 四组失败态 + 回退失败兜底(独立键 `failure.<key>`,显式渲染位) */
 export const EDIT_RESEND_FAILURE_PHASES = [
@@ -104,7 +104,7 @@ export interface EditResendImpact {
 }
 
 /** 预览视图:要回退的文件清单 + 要重发的编辑文本 */
-export interface EditResendPreview {
+interface EditResendPreview {
   readonly files: readonly EditResendImpactFile[]
   readonly fileCount: number
   readonly unrecordedCount: number

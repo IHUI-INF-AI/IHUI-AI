@@ -61,7 +61,7 @@ export function canTransition(from: SettlementState, to: SettlementState): boole
  */
 type BackoffStrategy = 'exponential' | 'fixed'
 
-export interface BackoffOptions {
+interface BackoffOptions {
   strategy?: BackoffStrategy
   /** 首次退避基准毫秒(默认 30_000 = 30s) */
   baseMs?: number

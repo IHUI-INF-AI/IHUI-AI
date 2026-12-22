@@ -78,7 +78,7 @@ export const tourRecommendations = pgTable(
  * 记录内容之间的依赖：A 依赖 B 才能上线 / 下线。
  * - relation_type: requires(强依赖) / suggests(建议) / conflicts(互斥)。
  */
-export const tourDependencies = pgTable(
+const tourDependencies = pgTable(
   'tour_dependencies',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -105,7 +105,7 @@ export const tourDependencies = pgTable(
  * - status: pending / processed / failed。
  * - type: content.published / content.offline / recommendation.served 等。
  */
-export const tourEvents = pgTable(
+const tourEvents = pgTable(
   'tour_events',
   {
     id: uuid('id').defaultRandom().primaryKey(),

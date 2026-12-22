@@ -53,7 +53,7 @@ export const AUTO_TOPUP_ACTIONS = [
   'saveError',
   'dismiss',
 ] as const
-export type AutoTopupActionName = (typeof AUTO_TOPUP_ACTIONS)[number]
+type AutoTopupActionName = (typeof AUTO_TOPUP_ACTIONS)[number]
 
 /** 动作 → 结果消息键(开关四态 + 保存两态,与任务原文六键逐条对齐;
  *  `save` 在词包按仓内嵌套点路径约定落为 `save.success`) */
@@ -90,7 +90,7 @@ export interface AutoTopupState {
 }
 
 /** 动作上下文:`confirm` 动作必须带 `confirmed: true`,否则视为跳过确认而被拒绝 */
-export interface AutoTopupActionContext {
+interface AutoTopupActionContext {
   readonly confirmed?: boolean
 }
 
@@ -250,20 +250,20 @@ function assertNeverAction(action: never): never {
 // 逐字段校验(与任务原文错误键逐条对齐)
 // ---------------------------------------------------------------------------
 
-export const TARGET_ERROR_KEYS = [
+const TARGET_ERROR_KEYS = [
   'target.error.missing',
   'target.error.wholeNumber',
   'target.error.maximum',
   'target.error.minimumDifference',
 ] as const
-export type TargetErrorKey = (typeof TARGET_ERROR_KEYS)[number]
+type TargetErrorKey = (typeof TARGET_ERROR_KEYS)[number]
 
-export const THRESHOLD_ERROR_KEYS = [
+const THRESHOLD_ERROR_KEYS = [
   'threshold.error.missing',
   'threshold.error.wholeNumber',
   'threshold.error.minimum',
 ] as const
-export type ThresholdErrorKey = (typeof THRESHOLD_ERROR_KEYS)[number]
+type ThresholdErrorKey = (typeof THRESHOLD_ERROR_KEYS)[number]
 
 interface FieldValidation<TErrorKey extends string> {
   readonly ok: boolean
@@ -352,7 +352,7 @@ export function validateThreshold(
 export const AUTO_TOPUP_EQUIVALENT_PHASES = ['loading', 'loaded', 'error'] as const
 type AutoTopupEquivalentPhase = (typeof AUTO_TOPUP_EQUIVALENT_PHASES)[number]
 
-export interface AutoTopupEquivalentState {
+interface AutoTopupEquivalentState {
   readonly phase: AutoTopupEquivalentPhase
   /** loaded 相必带:换算出的额度数 */
   readonly creditCount?: number
@@ -403,10 +403,10 @@ function assertNeverEquivalent(state: never): never {
 // ---------------------------------------------------------------------------
 
 export const AUTO_TOPUP_RECOVERY_ACTIONS = ['updatePaymentMethod', 'buyCredits'] as const
-export type AutoTopupRecoveryAction = (typeof AUTO_TOPUP_RECOVERY_ACTIONS)[number]
+type AutoTopupRecoveryAction = (typeof AUTO_TOPUP_RECOVERY_ACTIONS)[number]
 
 /** 首充失败两形状:amount(带预计金额)/ generic(无金额) */
-export type AutoTopupImmediateFailure =
+type AutoTopupImmediateFailure =
   { readonly kind: 'amount'; readonly amount: string } | { readonly kind: 'generic' }
 
 interface FailureRecoveryView {

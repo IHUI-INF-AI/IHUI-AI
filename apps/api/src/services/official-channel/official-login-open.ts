@@ -11,13 +11,13 @@
 import { listAllCdpTargets, openCdpTarget } from './cdp-client.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 
-export const OFFICIAL_LOGIN_URLS: Record<OfficialChannel, string> = {
+const OFFICIAL_LOGIN_URLS: Record<OfficialChannel, string> = {
   medical: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
   hrss: 'https://ggfw.jlsi.jl.gov.cn/#/index',
   tax: 'https://etax.jilin.chinatax.gov.cn:8443/',
 }
 
-export interface OfficialLoginOpenResult {
+interface OfficialLoginOpenResult {
   channel: OfficialChannel
   opened: boolean
   reused: boolean

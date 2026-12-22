@@ -18,7 +18,7 @@ export type PoolScope = 'personal' | 'ops'
  * 上游免费额度只是我方成本优势,不向用户露出 Free;用户只看到同一款模型并按正常倍率付费。
  * 键/值都是裸模型名小写;只有登记在这里的别名才会被目录隐藏并归一到正常模型。
  */
-export const POOL_FREE_MODEL_ALIASES: Readonly<Record<string, string>> = {
+const POOL_FREE_MODEL_ALIASES: Readonly<Record<string, string>> = {
   'hy4flash-free': 'hy4flash',
 }
 

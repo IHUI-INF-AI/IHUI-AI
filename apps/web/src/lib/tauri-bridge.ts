@@ -3075,7 +3075,7 @@ interface GitWorkspaceStatusEntry {
   old_path: string | null
 }
 
-export interface GitWorkspaceStatusReply {
+interface GitWorkspaceStatusReply {
   state: 'facts' | 'command_failed' | 'undetermined'
   /** facts:clean|dirty;undetermined:失明名;command_failed:exit=<code|none> */
   verdict: string
@@ -3089,7 +3089,7 @@ export interface GitWorkspaceStatusReply {
 }
 
 /** git_channel_info 的回包(camelCase,与 Rust json! 键原样对齐)。 */
-export interface GitChannelInfoReply {
+interface GitChannelInfoReply {
   authorizedRoot: string | null
   gitBinary: string | null
   candidates: string[]
@@ -3121,7 +3121,7 @@ export async function gitChannelInfo(): Promise<GitChannelInfoReply> {
  * 同族:`facts` 时 text 装差异正文(verdict=clean|dirty),`undetermined`/`command_failed`
  * 时 text 恒空、原因在 reason —— **取不到差异 ≠ 无差异**,渲染侧必须按 state 分格。
  */
-export interface GitWorkspaceDiffReply {
+interface GitWorkspaceDiffReply {
   state: 'facts' | 'command_failed' | 'undetermined'
   /** facts:clean|dirty;command_failed:exit=<code|none>;undetermined:失明名 */
   verdict: string
@@ -3138,7 +3138,7 @@ export interface GitWorkspaceDiffReply {
  * git_channel_ipc.rs `IndexEntryWire` 的 TS 投影。注意 `mtime_ms` 在 Rust 是 u128,
  * serde_json 出来是 number;JS 侧仅作透传回传,不做算术,精度无虞(毫秒时间戳 < 2^53)。
  */
-export interface WorkspaceIndexEntry {
+interface WorkspaceIndexEntry {
   rel: string
   size: number
   mtime_ms: number
@@ -3154,7 +3154,7 @@ interface WorkspaceIndexDelta {
 }
 
 /** 与 Rust `IndexReply` 对齐;delta 只在传了 previous 时非空。 */
-export interface WorkspaceIndexReply {
+interface WorkspaceIndexReply {
   state: 'facts' | 'undetermined'
   reason: string
   root: string
@@ -3194,7 +3194,7 @@ export async function workspaceIndexScan(
 }
 
 /** 全文索引建库回包（与 Rust `FullTextBuildReply` 对齐）。 */
-export interface WorkspaceFulltextBuildReply {
+interface WorkspaceFulltextBuildReply {
   state: 'facts' | 'undetermined' | 'command_failed'
   reason: string
   root: string
@@ -3216,7 +3216,7 @@ export interface WorkspaceFulltextBuildReply {
 }
 
 /** 全文检索回包（与 Rust `FullTextSearchReply` 对齐）。 */
-export interface WorkspaceFulltextSearchReply {
+interface WorkspaceFulltextSearchReply {
   state: 'facts' | 'undetermined' | 'command_failed'
   reason: string
   root: string

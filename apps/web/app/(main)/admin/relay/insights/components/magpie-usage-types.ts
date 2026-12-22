@@ -51,7 +51,7 @@ export interface UsageRow {
   conversationId: string
 }
 
-export interface UsageSplit {
+interface UsageSplit {
   requests: number
   tokens: number
 }

@@ -25,11 +25,11 @@ export const CLOUD_CHAT_OPS = [
   'readCloudChatTurns',
   'sendToCloudChat',
 ] as const
-export type CloudChatOp = (typeof CLOUD_CHAT_OPS)[number]
+type CloudChatOp = (typeof CLOUD_CHAT_OPS)[number]
 
 /** 单个动作的三态(active/completed/following;following = 等待上游动作) */
 export const CLOUD_CHAT_OP_PHASES = ['active', 'completed', 'following'] as const
-export type CloudChatOpPhase = (typeof CLOUD_CHAT_OP_PHASES)[number]
+type CloudChatOpPhase = (typeof CLOUD_CHAT_OP_PHASES)[number]
 
 /** 活动条一行:某个云端聊天操作在某个时点的三态落格 */
 export interface CloudChatOpEntry {

@@ -51,7 +51,7 @@ export type OrgFailureReason =
   | 'server' // 5xx:服务端自己的问题,不是用户的输入问题
   | 'unknown'
 
-export type OrgWriteResult = { ok: true } | { ok: false; reason: OrgFailureReason }
+type OrgWriteResult = { ok: true } | { ok: false; reason: OrgFailureReason }
 
 /** 复用契约包的分组行:抄一份本地接口就会在两侧字段演进时静默分叉(守门 134 的净零逃逸同型)。 */
 export type ConversationFolder = ConversationGroup
@@ -106,7 +106,7 @@ export const EMPTY_FOLDER_LIST: readonly ConversationFolder[] = Object.freeze([]
 type OrgStore = OrgServerState & OrgServerActions
 
 /** 从失败分支的**结构化字段**判因;字段缺席才看文案。 */
-export function reasonFromFields(
+function reasonFromFields(
   status?: number,
   errorCode?: string,
   message?: string,
@@ -124,7 +124,7 @@ export function reasonFromFields(
 }
 
 /** 异常路径的归因(抛出来的那些,不是 ApiResult 失败分支)。 */
-export function classifyThrow(e: unknown): OrgFailureReason {
+function classifyThrow(e: unknown): OrgFailureReason {
   const msg = errorMessage(e)
   const lowered = msg.toLowerCase()
   if (
@@ -150,7 +150,7 @@ export function unwrap<T>(
   return { ok: false, reason: reasonFromFields(r.status, r.errorCode, r.error) }
 }
 
-export function blockedName(name: string): OrgFailureReason | null {
+function blockedName(name: string): OrgFailureReason | null {
   return name ? null : 'name-too-long'
 }
 

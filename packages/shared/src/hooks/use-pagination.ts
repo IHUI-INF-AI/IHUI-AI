@@ -4,7 +4,7 @@
 
 import * as React from 'react'
 
-export interface UsePaginationOptions {
+interface UsePaginationOptions {
   /** 初始总数(默认 0,可后续通过 setTotal 更新;prop 变化会同步到 state) */
   total?: number
   /** 每页大小(默认 10) */
@@ -13,7 +13,7 @@ export interface UsePaginationOptions {
   initialPage?: number
 }
 
-export interface UsePaginationReturn {
+interface UsePaginationReturn {
   page: number
   pageSize: number
   total: number

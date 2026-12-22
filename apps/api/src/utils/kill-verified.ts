@@ -74,7 +74,7 @@ interface KillCommandResult {
 type KillExecutor = (bin: string, argv: string[]) => Promise<string | KillCommandResult>
 
 /** 存活复核口:该 pid 现测是否仍在场(信号 0 探测,不杀伤)。 */
-export type PidLivenessProbe = (pid: number) => Promise<boolean>
+type PidLivenessProbe = (pid: number) => Promise<boolean>
 
 /**
  * 默认存活复核:`process.kill(pid, 0)` 只探存在性不发信号;EPERM = 在场但无权发信号
