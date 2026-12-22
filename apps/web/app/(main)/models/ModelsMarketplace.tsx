@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -44,13 +45,20 @@ import {
   normalizeTier,
   type ModelUsageCategory,
 } from '@ihui/shared'
-import { ModelDetailDialog } from './ModelDetailDialog'
 import { relayComparablePrice } from './RelayMeteredPrice'
-import { QuickKeyDialog } from './QuickKeyDialog'
 import { getFavoriteModelIds, toggleFavoriteModel, SORT_KEY, QUICK_FILTER_KEY } from './helpers'
 import { isFreeModel } from './helpers/models-format'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import type { Model, QuickFilter, SortKey, ViewMode } from './types'
+
+/** 模型详情与一键配置 Key 弹窗按需加载,模型广场首屏不再打包两套弹窗。 */
+const ModelDetailDialog = dynamic(
+  () => import('./ModelDetailDialog').then((m) => m.ModelDetailDialog),
+  { loading: () => null },
+)
+const QuickKeyDialog = dynamic(() => import('./QuickKeyDialog').then((m) => m.QuickKeyDialog), {
+  loading: () => null,
+})
 import {
   EmptyState,
   FilterChip,
@@ -587,24 +595,28 @@ export function ModelsMarketplace({
       )}
 
       {/* 详情对话框 */}
-      <ModelDetailDialog
-        model={selected}
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        isConfigured={selected ? isModelConfigured(selected) : false}
-        canConfigure={selected ? hasPresetTemplate(selected.provider) : false}
-        onConfigure={handleOpenQuickKey}
-      />
+      {dialogOpen ? (
+        <ModelDetailDialog
+          model={selected}
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          isConfigured={selected ? isModelConfigured(selected) : false}
+          canConfigure={selected ? hasPresetTemplate(selected.provider) : false}
+          onConfigure={handleOpenQuickKey}
+        />
+      ) : null}
 
       {/* 一键配置 API Key 弹窗 */}
-      <QuickKeyDialog
-        model={qkTarget}
-        open={qkOpen}
-        onOpenChange={setQkOpen}
-        onSaved={() => {
-          // 保存成功后刷新 cfgData(query 已 invalidate,useQuery 自动重取)
-        }}
-      />
+      {qkOpen ? (
+        <QuickKeyDialog
+          model={qkTarget}
+          open={qkOpen}
+          onOpenChange={setQkOpen}
+          onSaved={() => {
+            // 保存成功后刷新 cfgData(query 已 invalidate,useQuery 自动重取)
+          }}
+        />
+      ) : null}
     </div>
   )
 }
