@@ -10,9 +10,17 @@
  * - 搜索口径：同一轮消息或工具调用里包含全部关键词，引号内短语按完整子串匹配，不区分大小写；
  * - 只读本机文件，不写盘、不外发；文件读取失败或损坏行一律跳过，不影响其余会话。
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
-import { homedir } from 'node:os'
+import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import {
   defaultLocalSessionRoots,
@@ -32,6 +40,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'grok',
   'kimi',
   'workbuddy',
+  'cursor',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -177,6 +186,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   workbuddyai: 'workbuddy',
   codebuddy: 'workbuddy',
   codebuddycode: 'workbuddy',
+  cursor: 'cursor',
+  cursorcli: 'cursor',
+  cursoragent: 'cursor',
 }
 
 function expandTildePath(raw: string): string {
@@ -254,6 +266,22 @@ function defaultWorkBuddySessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [...bases].map((base) => join(base, 'projects'))
 }
 
+function defaultCursorSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_CURSOR_SESSIONS_DIR)
+  if (override.length > 0) return override
+  const base = env.CURSOR_CONFIG_DIR
+    ? expandTildePath(env.CURSOR_CONFIG_DIR)
+    : env.XDG_CONFIG_HOME
+      ? join(env.XDG_CONFIG_HOME, 'cursor')
+      : join(homedir(), '.cursor')
+  return [join(base, 'chats')]
+}
+
 function defaultClineSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
@@ -305,7 +333,9 @@ function resolveRoots(
               ? defaultKimiSessionDirs(env)
               : agent === 'workbuddy'
                 ? defaultWorkBuddySessionDirs(env)
-                : (defaults[agent as LocalSessionAdapter] ?? [])
+                : agent === 'cursor'
+                  ? defaultCursorSessionDirs(env)
+                  : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1330,6 +1360,8 @@ export function parseTranscriptByAgent(
       return parseKimiTranscript(content, filePath, mtimeMs)
     case 'workbuddy':
       return parseWorkBuddyTranscript(content, filePath, mtimeMs)
+    case 'cursor':
+      throw new Error('Cursor sessions live in store.db SQLite; use the Cursor loader')
   }
 }
 
@@ -1359,6 +1391,7 @@ const openCodeCache = new Map<
 export function resetSessionContentCacheForTest(): void {
   transcriptCache.clear()
   openCodeCache.clear()
+  cursorCache.clear()
 }
 
 function loadOpenCodeSqlite(): OpenCodeSqliteModule | null {
@@ -1776,6 +1809,311 @@ function parseOpenCodeLegacyRoot(
   return { transcripts, truncated }
 }
 
+interface CursorPbFields {
+  vals: Buffer[]
+  varint: number
+}
+
+function cursorPbFields(buf: Buffer, bytesField: number, varField: number): CursorPbFields {
+  const vals: Buffer[] = []
+  let varint = 0
+  let i = 0
+  const readVarint = (): bigint | null => {
+    let result = 0n
+    let shift = 0n
+    while (i < buf.length && shift < 70n) {
+      const byte = buf[i++]!
+      result |= BigInt(byte & 0x7f) << shift
+      if ((byte & 0x80) === 0) return result
+      shift += 7n
+    }
+    return null
+  }
+  while (i < buf.length) {
+    const key = readVarint()
+    if (key === null) break
+    const num = Number(key >> 3n)
+    const typ = Number(key & 7n)
+    if (typ === 0) {
+      const value = readVarint()
+      if (value === null) break
+      if (num === varField) varint = Number(value)
+    } else if (typ === 1) {
+      if (i + 8 > buf.length) break
+      i += 8
+    } else if (typ === 2) {
+      const length = readVarint()
+      if (length === null) break
+      const len = Number(length)
+      if (len < 0 || i + len > buf.length) break
+      if (num === bytesField) vals.push(buf.subarray(i, i + len))
+      i += len
+    } else if (typ === 5) {
+      if (i + 4 > buf.length) break
+      i += 4
+    } else {
+      break
+    }
+  }
+  return { vals, varint }
+}
+
+function cursorReadBlob(db: OpenCodeSqliteDatabase, id: Buffer | string): Buffer | null {
+  const hex = typeof id === 'string' ? id.trim().toLowerCase() : id.toString('hex')
+  if (!hex || hex.length % 2 !== 0 || !/^[0-9a-f]+$/.test(hex)) return null
+  const rows = querySqliteRows(db, 'SELECT data FROM blobs WHERE id = ?', hex)
+  const data = rows[0]?.data
+  if (data instanceof Uint8Array) return Buffer.from(data)
+  if (typeof data === 'string') return Buffer.from(data, 'binary')
+  return null
+}
+
+function openCursorStoreCopy(dbPath: string): {
+  db: OpenCodeSqliteDatabase
+  cleanup: () => void
+} | null {
+  const sqlite = loadOpenCodeSqlite()
+  if (!sqlite) return null
+  let dir = ''
+  try {
+    dir = mkdtempSync(join(tmpdir(), 'ihui-cursor-store-'))
+    const copy = join(dir, 'store.db')
+    copyFileSync(dbPath, copy)
+    const wal = `${dbPath}-wal`
+    if (existsSync(wal)) copyFileSync(wal, `${copy}-wal`)
+    const db = new sqlite.DatabaseSync(copy)
+    return {
+      db,
+      cleanup: () => {
+        try {
+          db.close?.()
+        } catch {
+          // 忽略关闭失败
+        }
+        try {
+          rmSync(dir, { recursive: true, force: true })
+        } catch {
+          // 忽略临时目录清理失败
+        }
+      },
+    }
+  } catch {
+    if (dir) {
+      try {
+        rmSync(dir, { recursive: true, force: true })
+      } catch {
+        // 忽略清理失败
+      }
+    }
+    return null
+  }
+}
+
+function cursorMetaValue(raw: unknown): Record<string, unknown> | null {
+  if (typeof raw !== 'string') return null
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  let text = trimmed
+  if (!trimmed.startsWith('{')) {
+    try {
+      text = Buffer.from(trimmed, 'hex').toString('utf8')
+    } catch {
+      return null
+    }
+  }
+  try {
+    return asRecord(JSON.parse(text) as unknown)
+  } catch {
+    return null
+  }
+}
+
+const CURSOR_CONTEXT_TAGS =
+  'user_info|project_layout|rules|always_applied_workspace_rules|agent_requestable_workspace_rules|user_rules|agent_skills|available_skills|open_and_recently_viewed_files|system_reminder|system-reminder|instructions_update|mcp_instructions|mcp_file_system|mcp_file_system_servers|git_status|agent_transcripts|cursor_rules_context|attached_files|system_notification|task_notification|agent_notification'
+const CURSOR_CONTEXT_RE = new RegExp(
+  `<(${CURSOR_CONTEXT_TAGS})(?:\\s[^>]*)?>[\\s\\S]*?</(${CURSOR_CONTEXT_TAGS})>`,
+  'g',
+)
+
+function cursorTypedText(all: string): string {
+  const matches = [...all.matchAll(/<user_query>([\s\S]*?)<\/user_query>/gi)]
+    .map((match) => (match[1] ?? '').trim())
+    .filter(Boolean)
+  if (matches.length > 0) return matches.join('\n')
+  const rest = all.replace(CURSOR_CONTEXT_RE, '').trim()
+  if (rest.startsWith('<')) return ''
+  return rest
+}
+
+function cursorMessageParts(content: unknown): Array<Record<string, unknown>> {
+  if (typeof content === 'string') return [{ type: 'text', text: content }]
+  if (!Array.isArray(content)) return []
+  return content.map((item) =>
+    typeof item === 'string' ? { type: 'text', text: item } : asRecord(item),
+  )
+}
+
+function cursorTitleOf(raw: unknown): string {
+  const title = asText(raw, 500)
+  return title.toLowerCase() === 'new agent' ? '' : title
+}
+
+function parseCursorStoreTranscript(dbPath: string, mtimeMs: number): LocalTranscript | null {
+  const folderDir = dirname(dbPath)
+  const folderId = basename(folderDir)
+  if (!/^[A-Za-z0-9._-]+$/.test(folderId)) return null
+  const metaFile = parseJsonRecord(readFileSafe(join(folderDir, 'meta.json'))) ?? {}
+  const opened = openCursorStoreCopy(dbPath)
+  if (!opened) return null
+  try {
+    const metaRow = querySqliteRows(opened.db, "SELECT value FROM meta WHERE key = '0'")[0]
+    const meta = cursorMetaValue(metaRow?.value)
+    if (!meta) return null
+    const rootHex = asText(meta.latestRootBlobId, 200).trim().toLowerCase()
+    if (!rootHex || rootHex.length % 2 !== 0 || !/^[0-9a-f]+$/.test(rootHex)) return null
+    const rootBlob = cursorReadBlob(opened.db, rootHex)
+    if (!rootBlob) return null
+    const stateFields = cursorPbFields(rootBlob, -1, 26)
+    const ids: Buffer[] = []
+    const archives = cursorPbFields(rootBlob, 13, 0).vals
+    for (const archiveId of archives) {
+      const archive = cursorReadBlob(opened.db, archiveId)
+      if (!archive) continue
+      ids.push(...cursorPbFields(archive, 1, 0).vals)
+    }
+    ids.push(...cursorPbFields(rootBlob, 1, 0).vals)
+    const updatedRaw =
+      metaFile.updatedAtMs ??
+      metaFile.createdAtMs ??
+      meta.createdAt ??
+      (stateFields.varint || mtimeMs)
+    const updatedIso = epochIso(updatedRaw) ?? isoTime(mtimeMs) ?? new Date(mtimeMs).toISOString()
+    const turns: SessionTurn[] = []
+    for (const messageId of ids) {
+      const blob = cursorReadBlob(opened.db, messageId)
+      if (!blob) continue
+      let parsed: Record<string, unknown>
+      try {
+        parsed = asRecord(JSON.parse(blob.toString('utf8')) as unknown)
+      } catch {
+        continue
+      }
+      const role = asText(parsed.role).toLowerCase()
+      if (role === 'system') continue
+      const parts = cursorMessageParts(parsed.content)
+      if (role === 'user') {
+        const typed = cursorTypedText(
+          parts
+            .filter((part) => asText(part.type).toLowerCase() === 'text')
+            .map((part) => asText(part.text, MAX_TURN_CHARS))
+            .join('\n'),
+        )
+        if (typed) turns.push(turnWithTime('user', typed, updatedIso))
+        continue
+      }
+      if (role !== 'assistant' && role !== 'tool') continue
+      for (const part of parts) {
+        const type = asText(part.type).toLowerCase()
+        if (type === 'text') {
+          const text = asText(part.text)
+          if (!text) continue
+          if (role === 'tool') turns.push(turnWithTime('tool', text, updatedIso))
+          else turns.push(turnWithTime('assistant', text, updatedIso))
+        } else if (type === 'tool-call') {
+          const name = asText(part.toolName, 120) || 'tool'
+          const args = grokFormatArguments(part.input ?? part.args)
+          turns.push(
+            turnWithTime('tool', args ? `[tool ${name}] ${args}` : `[tool ${name}]`, updatedIso),
+          )
+        } else if (type === 'tool-result') {
+          const name = asText(part.toolName, 120) || 'tool'
+          const output = workBuddyOutputText(part.result ?? part.output)
+          if (output)
+            turns.push(turnWithTime('tool', `[tool result ${name}] ${output}`, updatedIso))
+        }
+      }
+    }
+    const title = cursorTitleOf(metaFile.title) || cursorTitleOf(meta.name)
+    const cwd = asText(metaFile.cwd, 500)
+    return finalizeTranscript('cursor', dbPath, mtimeMs, { id: folderId, cwd, title, turns })
+  } catch {
+    return null
+  } finally {
+    opened.cleanup()
+  }
+}
+
+function listCursorStores(
+  roots: string[],
+  maxFiles: number,
+): { files: TranscriptFile[]; truncated: boolean } {
+  const found = new Map<string, TranscriptFile>()
+  const walk = (root: string, depth: number): void => {
+    if (depth > 8 || !existsSync(root)) return
+    let entries
+    try {
+      entries = readdirSync(root, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const full = join(root, entry.name)
+      if (entry.isDirectory()) walk(full, depth + 1)
+      else if (entry.isFile() && entry.name.toLowerCase() === 'store.db') {
+        try {
+          const st = statSync(full)
+          if (st.size > 0 && st.size <= MAX_SESSION_FILE_BYTES) {
+            found.set(resolve(full), {
+              path: resolve(full),
+              size: st.size,
+              mtimeMs: st.mtimeMs,
+            })
+          }
+        } catch {
+          // 忽略不可读文件
+        }
+      }
+    }
+  }
+  for (const root of roots) walk(resolve(root), 0)
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  return { files: all.slice(0, maxFiles), truncated: all.length > maxFiles }
+}
+
+const cursorCache = new Map<string, { stamp: string; transcript: LocalTranscript | null }>()
+
+function loadCursorTranscriptFile(file: TranscriptFile): LocalTranscript | null {
+  const stamp = [
+    file.mtimeMs,
+    file.size,
+    fileStamp(`${file.path}-wal`),
+    fileStamp(`${file.path}-shm`),
+    fileStamp(join(dirname(file.path), 'meta.json')),
+  ].join('|')
+  const cached = cursorCache.get(file.path)
+  if (cached && cached.stamp === stamp) return cached.transcript
+  const transcript = parseCursorStoreTranscript(file.path, file.mtimeMs)
+  if (cursorCache.size > 500) cursorCache.clear()
+  cursorCache.set(file.path, { stamp, transcript })
+  return transcript
+}
+
+function loadCursorTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const roots =
+    rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultCursorSessionDirs(env)
+  const listed = listCursorStores(roots, maxFiles)
+  const transcripts: LocalTranscript[] = []
+  for (const file of listed.files) {
+    const transcript = loadCursorTranscriptFile(file)
+    if (transcript && transcript.turns.length > 0) transcripts.push(transcript)
+  }
+  transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts, truncated: listed.truncated }
+}
 function readFileSafe(path: string): string {
   try {
     return readFileSync(path, 'utf8')
@@ -1980,6 +2318,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'cursor') {
+      const loaded = loadCursorTranscripts(env, options.roots?.cursor, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     const files = listTranscriptFiles(currentAgent, roots[currentAgent], maxFiles)
     for (const file of files) {
       if (budget <= 0) {
@@ -2072,6 +2428,14 @@ export function findLocalTranscript(
   const roots = resolveRoots(env, options.roots)
   if (agent === 'opencode') {
     const loaded = loadOpenCodeTranscripts(env, options.roots?.opencode, MAX_OPENCODE_SESSIONS)
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'cursor') {
+    const loaded = loadCursorTranscripts(
+      env,
+      options.roots?.cursor,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
   }
   const files = listTranscriptFiles(

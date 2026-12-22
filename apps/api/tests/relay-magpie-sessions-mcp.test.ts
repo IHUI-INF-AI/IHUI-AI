@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -113,6 +114,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_GROK_SESSIONS_DIR',
     'MAGPIE_KIMI_SESSIONS_DIR',
     'MAGPIE_WORKBUDDY_SESSIONS_DIR',
+    'MAGPIE_CURSOR_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -128,6 +130,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       kimi: path.join(root, 'kimi-home', 'sessions'),
       workbuddy: path.join(root, 'workbuddy-projects'),
       workbuddyAi: path.join(root, 'workbuddy-ai-projects'),
+      cursor: path.join(root, 'cursor-chats'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -924,6 +927,111 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       ),
     )
     writeFileSync(path.join(roots.workbuddy!, 'wb-broken.jsonl'), '{"type":"message"')
+    const cursorDbDir = path.join(
+      roots.cursor!,
+      createHash('md5').update('/work/cursor-widget').digest('hex'),
+      'cursor-chat-1',
+    )
+    mkdirSync(cursorDbDir, { recursive: true })
+    const cursorVarint = (value: number): Buffer => {
+      const out: number[] = []
+      let v = BigInt(value)
+      do {
+        let byte = Number(v & 0x7fn)
+        v >>= 7n
+        if (v > 0n) byte |= 0x80
+        out.push(byte)
+      } while (v > 0n)
+      return Buffer.from(out)
+    }
+    const cursorPbBytes = (field: number, payload: Buffer): Buffer =>
+      Buffer.concat([cursorVarint((field << 3) | 2), cursorVarint(payload.length), payload])
+    const cursorPbVarint = (field: number, value: number): Buffer =>
+      Buffer.concat([cursorVarint(field << 3), cursorVarint(value)])
+    const cursorBlobs = new Map<string, Buffer>()
+    const cursorPutJson = (value: unknown): Buffer => {
+      const data = Buffer.from(JSON.stringify(value), 'utf8')
+      const hex = createHash('sha256').update(data).digest('hex')
+      cursorBlobs.set(hex, data)
+      return Buffer.from(hex, 'hex')
+    }
+    const cursorUserOld = cursorPutJson({
+      role: 'user',
+      content: '<system_reminder>skip me</system_reminder>Archived cursor prompt about widgets',
+    })
+    const cursorArchiveBlob = cursorPbBytes(1, cursorUserOld)
+    const cursorArchiveData = cursorArchiveBlob
+    const cursorArchiveHex = createHash('sha256').update(cursorArchiveData).digest('hex')
+    cursorBlobs.set(cursorArchiveHex, cursorArchiveData)
+    const cursorUserNew = cursorPutJson({
+      role: 'user',
+      content:
+        '<user_info>hidden cursor context</user_info><user_query>Investigate the cursor widget</user_query>',
+    })
+    const cursorAssistant = cursorPutJson({
+      role: 'assistant',
+      content: [
+        { type: 'reasoning', text: 'secret cursor reasoning' },
+        { type: 'text', text: 'Checking the cursor widget' },
+        { type: 'tool-call', toolName: 'read_file', input: { path: 'cursor.ts' } },
+        {
+          type: 'tool-result',
+          toolName: 'read_file',
+          result: { text: 'cursor.ts:1 widget = 1' },
+        },
+        { type: 'text', text: 'Cursor all good' },
+      ],
+    })
+    const cursorContextOnly = cursorPutJson({
+      role: 'user',
+      content: [{ type: 'text', text: '<user_info>only cursor context</user_info>' }],
+    })
+    const cursorSystem = cursorPutJson({ role: 'system', content: 'cursor system noise' })
+    const cursorRootState = Buffer.concat([
+      cursorPbBytes(13, Buffer.from(cursorArchiveHex, 'hex')),
+      cursorPbBytes(1, cursorUserNew),
+      cursorPbBytes(1, cursorAssistant),
+      cursorPbBytes(1, cursorContextOnly),
+      cursorPbBytes(1, cursorSystem),
+      cursorPbVarint(26, 1793001000000),
+    ])
+    const cursorRootData = Buffer.from(cursorRootState)
+    const cursorRootHex = createHash('sha256').update(cursorRootData).digest('hex')
+    cursorBlobs.set(cursorRootHex, cursorRootData)
+    const cursorDbPath = path.join(cursorDbDir, 'store.db')
+    const cursorSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const cursorDb = new cursorSqlite.DatabaseSync(cursorDbPath)
+    cursorDb.exec(
+      'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT); CREATE TABLE blobs (id TEXT PRIMARY KEY, data BLOB);',
+    )
+    const cursorMetaJson = JSON.stringify({
+      latestRootBlobId: cursorRootHex,
+      name: 'Cursor fallback title',
+      createdAt: 1793000000000,
+    })
+    cursorDb
+      .prepare('INSERT INTO meta (key, value) VALUES (?, ?)')
+      .run('0', Buffer.from(cursorMetaJson, 'utf8').toString('hex'))
+    const insertBlob = cursorDb.prepare('INSERT INTO blobs (id, data) VALUES (?, ?)')
+    for (const [id, data] of cursorBlobs) insertBlob.run(id, data)
+    cursorDb.close()
+    writeFileSync(
+      path.join(cursorDbDir, 'meta.json'),
+      JSON.stringify({
+        title: 'Cursor widget session',
+        cwd: '/work/cursor-widget',
+        updatedAtMs: 1793001000000,
+      }),
+    )
+    const cursorBrokenDir = path.join(roots.cursor!, 'no-md5-folder', 'cursor-broken')
+    mkdirSync(cursorBrokenDir, { recursive: true })
+    writeFileSync(path.join(cursorBrokenDir, 'store.db'), 'not a cursor database')
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -936,6 +1044,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_GROK_SESSIONS_DIR = roots.grok
     process.env.MAGPIE_KIMI_SESSIONS_DIR = roots.kimi
     process.env.MAGPIE_WORKBUDDY_SESSIONS_DIR = roots.workbuddy + ';' + roots.workbuddyAi
+    process.env.MAGPIE_CURSOR_SESSIONS_DIR = roots.cursor
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1405,6 +1514,59 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     ])
     expect(aiRead.text).not.toContain('@scene:workspace')
     expect(() => readLocalSession({ session: 'workbuddy:wb-broken', env: process.env })).toThrow(
+      'no session',
+    )
+  })
+  it('支持 Cursor CLI store.db SQLite 与 protobuf 会话', () => {
+    expect(normalizeSessionAgent('cursor-cli')).toBe('cursor')
+    expect(normalizeSessionAgent('Cursor')).toBe('cursor')
+    const mainSearch = searchLocalSessions({
+      query: '"investigate the cursor widget"',
+      agent: 'cursor',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(mainSearch.hits.map((h) => h.session)).toEqual(['cursor:cursor-chat-1'])
+    expect(mainSearch.hits[0]!.role).toBe('user')
+
+    const archivedSearch = searchLocalSessions({
+      query: 'archived cursor prompt',
+      agent: 'cursor',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(archivedSearch.hits.some((h) => h.session === 'cursor:cursor-chat-1')).toBe(true)
+
+    const mainRead = readLocalSession({ session: 'cursor:cursor-chat-1', env: process.env })
+    expect(mainRead.title).toBe('Cursor widget session')
+    expect(mainRead.cwd).toBe('/work/cursor-widget')
+    expect(mainRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(mainRead.turns[0]!.text).toBe('Archived cursor prompt about widgets')
+    expect(mainRead.turns[1]!.text).toBe('Investigate the cursor widget')
+    expect(mainRead.turns[2]!.text).toBe('Checking the cursor widget')
+    expect(mainRead.turns[3]!.text).toBe('[tool read_file] {\"path\":\"cursor.ts\"}')
+    expect(mainRead.turns[4]!.text).toBe('[tool result read_file] cursor.ts:1 widget = 1')
+    expect(mainRead.turns[5]!.text).toBe('Cursor all good')
+    expect(mainRead.text).toContain('Archived cursor prompt about widgets')
+    expect(mainRead.text).not.toContain('hidden cursor context')
+    expect(mainRead.text).not.toContain('secret cursor reasoning')
+    expect(mainRead.text).not.toContain('only cursor context')
+    expect(mainRead.text).not.toContain('cursor system noise')
+    expect(mainRead.text).not.toContain('<user_query>')
+
+    const crossAgent = searchLocalSessions({
+      query: 'investigate the cursor widget',
+      env: process.env,
+    })
+    expect(crossAgent.hits.some((h) => h.session === 'cursor:cursor-chat-1')).toBe(true)
+    expect(() => readLocalSession({ session: 'cursor:cursor-broken', env: process.env })).toThrow(
       'no session',
     )
   })
