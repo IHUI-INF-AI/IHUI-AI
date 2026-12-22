@@ -109,6 +109,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_GEMINI_SESSIONS_DIR',
     'MAGPIE_OPENCODE_DB_PATH',
     'MAGPIE_OPENCODE_LEGACY_DIR',
+    'MAGPIE_CLINE_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -119,6 +120,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       pi: path.join(root, 'pi'),
       omp: path.join(root, 'omp'),
       gemini: path.join(root, 'gemini'),
+      cline: path.join(root, 'cline'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
 
@@ -464,6 +466,82 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       }),
     )
 
+    const clineSessionDir = path.join(roots.cline!, 'cline-sess-1')
+    mkdirSync(clineSessionDir, { recursive: true })
+    writeFileSync(
+      path.join(clineSessionDir, 'cline-sess-1.json'),
+      JSON.stringify({
+        session_id: 'cline-sess-1',
+        started_at: '2026-12-21T09:00:00.000Z',
+        cwd: '/work/cline',
+        prompt: 'Cline fallback prompt',
+        metadata: { title: 'Cline widget pipeline session' },
+      }),
+    )
+    writeFileSync(
+      path.join(clineSessionDir, 'cline-sess-1.messages.json'),
+      JSON.stringify({
+        messages: [
+          {
+            role: 'user',
+            content: 'Fix the widget pipeline in Cline',
+            ts: Date.parse('2026-12-21T09:00:00.000Z'),
+          },
+          {
+            role: 'assistant',
+            content: [
+              { type: 'thinking', thinking: 'internal thought' },
+              { type: 'text', text: 'I will inspect the widget pipeline.' },
+              {
+                type: 'tool_use',
+                name: 'read_file',
+                input: { path: 'widget.ts' },
+              },
+            ],
+            ts: Date.parse('2026-12-21T09:01:00.000Z'),
+            modelInfo: { id: 'claude-sonnet' },
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                content: [{ type: 'text', text: 'widget.ts:1 const widget = 1' }],
+              },
+            ],
+            ts: Date.parse('2026-12-21T09:01:05.000Z'),
+          },
+          {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'The widget pipeline is fixed.' }],
+            ts: Date.parse('2026-12-21T09:02:00.000Z'),
+          },
+        ],
+      }),
+    )
+    writeFileSync(
+      path.join(clineSessionDir, 'agent-2.messages.json'),
+      JSON.stringify({
+        messages: [
+          {
+            role: 'user',
+            content: 'Investigate the subagent secret',
+            ts: Date.parse('2026-12-21T09:03:00.000Z'),
+          },
+          {
+            role: 'assistant',
+            content: 'Subagent secret resolved',
+            ts: Date.parse('2026-12-21T09:04:00.000Z'),
+          },
+        ],
+      }),
+    )
+    mkdirSync(path.join(roots.cline!, 'broken-session'), { recursive: true })
+    writeFileSync(
+      path.join(roots.cline!, 'broken-session', 'broken-session.messages.json'),
+      '{"messages":[',
+    )
+
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -472,6 +550,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_GEMINI_SESSIONS_DIR = roots.gemini
     process.env.MAGPIE_OPENCODE_DB_PATH = opencodeDb
     process.env.MAGPIE_OPENCODE_LEGACY_DIR = path.join(opencodeLegacyRoot, 'storage', 'message')
+    process.env.MAGPIE_CLINE_SESSIONS_DIR = roots.cline
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -756,6 +835,48 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       now: Date.parse('2026-12-22T12:00:00.000Z'),
     })
     expect(crossAgent.hits.some((h) => h.session === 'opencode:oc-v2')).toBe(true)
+  })
+
+  it('支持 Cline JSON 存储、子代理文件与损坏文件跳过', () => {
+    expect(normalizeSessionAgent('Cline')).toBe('cline')
+    const mainSearch = searchLocalSessions({
+      query: 'widget pipeline',
+      agent: 'cline',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(mainSearch.hits.map((h) => h.session)).toEqual(['cline:cline-sess-1'])
+    expect(mainSearch.hits[0]!.role).toBe('user')
+
+    const mainRead = readLocalSession({ session: 'cline:cline-sess-1', env: process.env })
+    expect(mainRead.title).toBe('Cline widget pipeline session')
+    expect(mainRead.cwd).toBe('/work/cline')
+    expect(mainRead.turns.map((t) => t.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(mainRead.text).toContain('[tool read_file]')
+    expect(mainRead.text).toContain('[tool result]')
+    expect(mainRead.text).toContain('widget.ts:1 const widget = 1')
+    expect(mainRead.text).toContain('The widget pipeline is fixed.')
+    expect(mainRead.text).not.toContain('internal thought')
+
+    const subagent = readLocalSession({ session: 'cline:agent-2', env: process.env })
+    expect(subagent.title).toBe('Investigate the subagent secret')
+    expect(subagent.turns.map((t) => t.role)).toEqual(['user', 'assistant'])
+    expect(() => readLocalSession({ session: 'cline:broken-session', env: process.env })).toThrow(
+      /no session/,
+    )
+
+    const crossAgent = searchLocalSessions({
+      query: 'subagent secret',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(crossAgent.hits.some((h) => h.session === 'cline:agent-2')).toBe(true)
   })
 
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {

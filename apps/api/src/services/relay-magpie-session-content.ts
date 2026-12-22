@@ -1,10 +1,10 @@
 /**
- * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-265 批）。
+ * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-266 批）。
  *
  * 供 `/mcp/magpie/sessions` 的 search_sessions / read_session 使用：
  * - 复用 relay-magpie-local-sessions 的存储目录解析（defaultLocalSessionRoots /
  *   defaultOpenCodeDbPaths / defaultOpenCodeLegacyDirs）与文件约束；
- * - 解析 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI 的本地会话正文；
+ * - 解析 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、Cline 的本地会话正文；
  * - 解析 OpenCode 的 SQLite（session/message/part 与 session_v2/session_message）
  *   及旧版 JSON 存储（storage/session、storage/message、storage/part），有数据库时只读数据库；
  * - 搜索口径：同一轮消息或工具调用里包含全部关键词，引号内短语按完整子串匹配，不区分大小写；
@@ -12,6 +12,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import {
   defaultLocalSessionRoots,
@@ -27,6 +28,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'oh-my-pi',
   'gemini-cli',
   'opencode',
+  'cline',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -162,6 +164,23 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   gemini: 'gemini-cli',
   geminicli: 'gemini-cli',
   opencode: 'opencode',
+  cline: 'cline',
+}
+
+function defaultClineSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_CLINE_SESSIONS_DIR)
+  if (override.length > 0) return override
+  const direct = split(env.CLINE_SESSION_DATA_DIR)
+  if (direct.length > 0) return direct
+  const dataOverride = split(env.CLINE_DATA_DIR)
+  if (dataOverride.length > 0) return dataOverride.map((dir) => join(dir, 'sessions'))
+  const base = env.CLINE_DIR?.trim() || join(homedir(), '.cline')
+  return [join(base, 'data', 'sessions')]
 }
 
 export function normalizeSessionAgent(raw: string): SupportedSessionAgent | '' {
@@ -189,7 +208,11 @@ function resolveRoots(
   for (const agent of SUPPORTED_SESSION_AGENTS) {
     const override = roots?.[agent]
     out[agent] =
-      override && override.length > 0 ? override : (defaults[agent as LocalSessionAdapter] ?? [])
+      override && override.length > 0
+        ? override
+        : agent === 'cline'
+          ? defaultClineSessionDirs(env)
+          : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -203,6 +226,7 @@ interface TranscriptFile {
 function matchesSessionFile(agent: SupportedSessionAgent, filePath: string): boolean {
   const lower = basename(filePath).toLowerCase()
   if (agent === 'gemini-cli') return /^session-.*\.jsonl?$/.test(lower)
+  if (agent === 'cline') return lower.endsWith('.messages.json')
   return lower.endsWith('.jsonl')
 }
 
@@ -557,6 +581,109 @@ export function parseGeminiTranscript(
   return finalizeTranscript('gemini-cli', filePath, mtimeMs, { id, cwd, turns })
 }
 
+function epochIso(value: unknown): string | undefined {
+  if (typeof value === 'string' && !/^\d+$/.test(value.trim())) return isoTime(value)
+  if (typeof value === 'string' || typeof value === 'number') {
+    const n = Number(value)
+    if (!Number.isFinite(n) || n <= 0) return undefined
+    const ms = n > 1e12 ? n : n > 1e9 ? n * 1000 : n
+    return isoTime(ms)
+  }
+  return isoTime(value)
+}
+
+function clineContentTurns(
+  content: unknown,
+  role: 'user' | 'assistant',
+  time: string | undefined,
+): SessionTurn[] {
+  if (typeof content === 'string') {
+    const text = asText(content)
+    return text ? [turnWithTime(role, text, time)] : []
+  }
+  const blocks = Array.isArray(content) ? content : []
+  if (blocks.length === 0) {
+    const text = asText(asRecord(content).text)
+    return text ? [turnWithTime(role, text, time)] : []
+  }
+  const turns: SessionTurn[] = []
+  for (const raw of blocks) {
+    const block = asRecord(raw)
+    const type = asText(block.type).toLowerCase()
+    if (type === 'text') {
+      const text = asText(block.text)
+      if (text) turns.push(turnWithTime(role, text, time))
+      continue
+    }
+    if (type === 'thinking' || type === 'redacted_thinking') continue
+    if (type === 'tool_use') {
+      const name = asText(block.name, 120) || 'tool'
+      turns.push(
+        turnWithTime('tool', `[tool ${name}] ${safeJson(block.input ?? {}, 10_000)}`, time),
+      )
+      continue
+    }
+    if (type === 'tool_result') {
+      const parts: string[] = []
+      if (typeof block.content === 'string') {
+        const text = asText(block.content, 20_000)
+        if (text) parts.push(text)
+      } else if (Array.isArray(block.content)) {
+        for (const item of block.content) {
+          const c = asRecord(item)
+          if (asText(c.type).toLowerCase() === 'text') {
+            const text = asText(c.text, 20_000)
+            if (text) parts.push(text)
+          }
+        }
+      }
+      const name = asText(block.name, 120)
+      if (parts.length > 0) {
+        turns.push(
+          turnWithTime('tool', `[tool result${name ? ` ${name}` : ''}] ${parts.join('\n')}`, time),
+        )
+      }
+    }
+  }
+  return turns
+}
+
+export function parseClineTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const base = basename(filePath).replace(/\.messages\.json$/i, '')
+  const dir = dirname(filePath)
+  let manifest: Record<string, unknown> | null = null
+  if (basename(dir) === base && existsSync(join(dir, `${base}.json`))) {
+    manifest = parseJsonRecord(readFileSafe(join(dir, `${base}.json`)))
+  }
+  const parsed = (() => {
+    try {
+      return JSON.parse(content) as unknown
+    } catch {
+      return null
+    }
+  })()
+  const root = Array.isArray(parsed) ? { messages: parsed } : asRecord(parsed)
+  const rawMessages = Array.isArray(root.messages) ? root.messages : []
+  const turns: SessionTurn[] = []
+  for (const raw of rawMessages) {
+    const msg = asRecord(raw)
+    const roleRaw = asText(msg.role).toLowerCase()
+    if (roleRaw !== 'user' && roleRaw !== 'assistant') continue
+    const time = epochIso(msg.ts)
+    turns.push(...clineContentTurns(msg.content, roleRaw, time))
+  }
+  const metadata = asRecord(manifest?.metadata)
+  const title =
+    asText(metadata.title, 500) || asText(manifest?.title, 500) || asText(manifest?.prompt, 500)
+  const cwd = asText(manifest?.cwd, 500)
+  const id = asText(manifest?.session_id, 200) || base
+  return finalizeTranscript('cline', filePath, mtimeMs, { id, cwd, title, turns })
+}
+
 export function parseTranscriptByAgent(
   agent: SupportedSessionAgent,
   content: string,
@@ -576,6 +703,8 @@ export function parseTranscriptByAgent(
       return parseGeminiTranscript(content, filePath, mtimeMs)
     case 'opencode':
       throw new Error('OpenCode sessions live in SQLite or storage JSON; use the OpenCode loader')
+    case 'cline':
+      return parseClineTranscript(content, filePath, mtimeMs)
   }
 }
 
@@ -1106,7 +1235,8 @@ function loadTranscript(
   let transcript: LocalTranscript | null = null
   try {
     const content = readFileSync(file.path, 'utf8')
-    transcript = parseTranscriptByAgent(agent, content, file.path, file.mtimeMs)
+    const parsed = parseTranscriptByAgent(agent, content, file.path, file.mtimeMs)
+    transcript = parsed.turns.length > 0 ? parsed : null
   } catch {
     transcript = null
   }
