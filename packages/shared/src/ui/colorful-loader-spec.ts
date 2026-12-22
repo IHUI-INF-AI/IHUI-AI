@@ -56,11 +56,6 @@ export function colorfuleLoaderDotSizePx(sizePx: number): number {
   return Math.min(COLORFUL_LOADER_MAX_DOT_PX, Math.max(4, sizePx / 10))
 }
 
-/** RN 端单环 spinner 的边框宽:max(2, size/12),收进共享源免得端内自定档。 */
-export function colorfuleLoaderRingBorderPx(sizePx: number): number {
-  return Math.max(2, sizePx / 12)
-}
-
 /** 第 i 个彩点的颜色(动态计算色无法 token 化,§5c/守门 93 已认可 HSL 循环为装饰色)。 */
 export function colorfuleLoaderDotColor(i: number): string {
   return `hsl(${i * COLORFUL_LOADER_HUE_STEP}, 70%, 60%)`

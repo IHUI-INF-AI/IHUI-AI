@@ -62,20 +62,6 @@ interface AgentComboDraft {
   params: AgentComboParams
 }
 
-export interface AgentComboListResponse {
-  combos: AgentCombo[]
-  authenticated: boolean
-}
-
-export interface AgentComboDetailResponse {
-  combo: AgentCombo
-}
-
-export interface AgentComboDeleteResponse {
-  id: string
-  removed: true
-}
-
 interface AgentComboIssue {
   path: string
   message: string

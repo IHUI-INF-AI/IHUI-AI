@@ -109,14 +109,6 @@ export const BOTTOM_ACTION_BAR_CHIP_ROW_GAP_PX = rnSpacing.sm
 export const BOTTOM_ACTION_BAR_CHIP_FONT_PX = rnType.body.size
 
 /**
- * 已选模型提示条的文字字号(逻辑 px)。
- * 取值依据:规则 4 + 规则 2 —— 收编前小程序 `fontSize: rpx(20)` = 10、RN `MODEL_BAR_FONT_SIZE = 13`,
- * **两端都不在档**;10 的吸附点只有 12(到 14 差 4),13 可落 12 或 14 —— 取两端的公共吸附档 12,
- * 并按紧凑规则在公共档里取较小者。
- */
-export const BOTTOM_ACTION_BAR_MODEL_BAR_FONT_PX = rnType.label.size
-
-/**
  * 正文(输入框文字 / 旧模式文字按钮标签)字号(逻辑 px)。
  * 取值依据:规则 4 —— RN 侧这两处原值都是 15(不在档),就近吸附到 14(15 到 14 差 1,
  * 到 12 / 18 各差 3);而 14 正是另一端现值 —— 小程序默认变体的输入框走 Tailwind `text-sm` = 14,
@@ -133,18 +125,6 @@ export const BOTTOM_ACTION_BAR_TEXT_FONT_PX = rnType.body.size
  * 以免端内再抄一枚裸数字(这一档此前只有语音钮以 `size={70}` 的裸 rpx 出现过)。
  */
 export const BOTTOM_ACTION_BAR_ICON_GLYPH_PX = ICON_SIZES['4xl']
-
-/**
- * 【A 两端同档】已选模型条的前导图章 / 尾随 ChevronDown 墨迹 14。
- * 定档依据(2026-09-26 票⑥,按 AGENTS「web → 触控可读 → 机制差异」第一档):
- * web `model-selector.tsx:836` 的 `CheckCircle2` 与 `:839` 的 `ChevronDown` 都是 `h-3.5 w-3.5` = 14。
- * 收编前两端的现值各抄各的 —— 小程序 `name="check"` 12(原 `rpx(24)`)、RN
- * `BottomActionBar.tsx:500` 的 `<ChevronDown size={10}>` —— 两个数字都不在 web 档上,
- * 而 14 与本文件的正文字号档同值,不新增档。
- * 备注:这一枚此前被本文件登记成"小程序单端档、RN 无对照";实读推翻 ——
- * RN 有同槽(模型条尾随箭头),只是取了另一档,属取值分叉而非机制差异。
- */
-export const BOTTOM_ACTION_BAR_MODEL_BADGE_PX = ICON_SIZES.sm
 
 /**
  * 【A 两端同档】附件「+」与发送钮的方块 32。
