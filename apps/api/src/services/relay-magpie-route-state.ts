@@ -8,6 +8,7 @@
  * tries / done / status / served，以及单调 seq 供 `after=<seq>&wait=<seconds>` 长轮询。
  * 只含模型与路由标识，不含提示词、回复、Key 或凭据。
  */
+import { normalizeServedServiceTier } from './relay-fast-mode.js'
 export interface MagpieRouteTry {
   provider: string
   model: string
@@ -140,6 +141,26 @@ export function touchMagpieSessionRoute(
   }
   notify(session)
   return snapshot(row)
+}
+
+/**
+ * 回填最后一次尝试的上游回报档位（Magpie `/v1/magpie/route` 的 tries[].tier_served）。
+ * 上游未声明或只回报 auto/default 时不做任何修改。
+ */
+export function setMagpieSessionRouteTryTierServed(
+  sessionInput: string | undefined,
+  tierServedInput: unknown,
+): MagpieSessionRoute | null {
+  const session = clean(sessionInput, 200)
+  const tierServed = normalizeServedServiceTier(tierServedInput)
+  if (!session || !tierServed) return null
+  const prev = sessions.get(session)
+  if (!prev || prev.tries.length === 0) return null
+  const tries = prev.tries.map((t) => ({ ...t }))
+  const lastTry = tries[tries.length - 1]
+  if (!lastTry) return null
+  tries[tries.length - 1] = { ...lastTry, tier_served: tierServed }
+  return touchMagpieSessionRoute(session, { tries })
 }
 
 export function completeMagpieSessionRoute(

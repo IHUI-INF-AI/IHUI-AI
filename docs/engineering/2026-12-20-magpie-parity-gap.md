@@ -918,3 +918,12 @@
 - **实现（`apps/api/src/routes/v1-public.ts`）**：fast mode 计算出实际生效档位 `effectiveServiceTier` 后写入 `magpieUsageMeta.tier_sent`（客户端已显式指定 `tier_asked` 时不覆盖实际发出值）；流式成功、流式中断（partial）与非流式成功三条结算路径分别写入上游回报的 `tier_served`，非流式在插件 `onResponse` 改写前读取原始 `rawJson.service_tier`/`serviceTier`。
 - **验证读数**：隔离 Vitest `relay-fast-mode.test.ts` + `relay-pipe-channel-stream.test.ts` **22/22** 通过（新增档位归一、流式 priority 采集与 default 忽略断言）；隔离 TypeScript 检查三份改动生产文件，5 条诊断与 `origin/main` 基线完全一致（均为模型 kind / multipart 类型既有存量，新增改动 **0 错**）；改动文件 Prettier 通过。
 - **边界说明**：本批完成用量记录与流式统计两处档位证据写入；`/v1/magpie/route` tries 的 `tier`/`tier_served` 与 `handed_on`（被厂商退回的 try 单独留行）仍待转发层接线，历史条目以最新批次为准。
+
+### 第 248 批（2026-12-22）：会话路由 tries 档位与 tier_served 回填
+
+- **缺口与目标**：Magpie 的 `/v1/magpie/route` 每条 try 带 `tier`（该跳实际发出档位）与 `tier_served`（上游回复声明实际提供档位）；第 246 批补齐 rule/effort/routing 中间态、第 247 批把档位写入用量记录后，会话路由状态里的 tries 仍只有 provider/model/fallback/fail/wire，前端与 Agent 看不到每跳档位证据。本批把两段档位写入 route tries。
+- **实现（`apps/api/src/services/relay-upstream-forwarder.ts`）**：`routeTriesOf(attempts, tier?)` 对每条未跳过尝试写入规范化后的发出档位 `tier`（取请求实际 `req.serviceTier`，fast mode 生效档位在进入转发前已落到该字段）；无档位时不写空字段。
+- **实现（`apps/api/src/services/relay-magpie-route-state.ts`）**：新增导出 `setMagpieSessionRouteTryTierServed`，用第 247 批同一真相源 `normalizeServedServiceTier` 归一上游回报档位（空值/超长/`auto`/`default` 直接忽略），只回填最后一跳的 `tier_served`，保留原有 tries 副本与 `tier` 等字段，并通过 `touchMagpieSessionRoute` 推高 `seq` 唤醒长轮询；会话不存在或无 try 时返回 null。
+- **实现（`apps/api/src/routes/v1-public.ts`）**：流式结算（成功/中途失败均按统计结果）在 `completeMagpieSessionRoute` 后回填 `stats.tierServed`；非流式成功回填 `nonStreamTierServed`，与第 247 批用量 metadata 同源。
+- **验证读数**：`relay-magpie-route-state.test.ts` **6/6** 通过（新增 tries 保留发送档位、末跳 tier_served 回填、seq 递增、default 忽略、缺失会话返回 null）；隔离 TypeScript 检查改动生产文件，5 条诊断与 `origin/main` 基线完全一致（均为 model kind / multipart 既有存量，新增改动 **0 错**）；4 个改动文件 Prettier 通过。
+- **边界说明**：本批补齐 `/v1/magpie/route` tries 的档位字段；`handed_on`（被厂商退回的 try 单独留行）与 Responses/Messages 专用入口的会话路由状态接入仍待后续批次，历史条目以最新批次为准。

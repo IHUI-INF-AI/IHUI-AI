@@ -671,8 +671,12 @@ async function callRoutingClassifierModel(args: {
   }
 }
 
-function routeTriesOf(attempts: RelayForwardAttempt[] | undefined): MagpieRouteTry[] {
+function routeTriesOf(
+  attempts: RelayForwardAttempt[] | undefined,
+  tier?: string,
+): MagpieRouteTry[] {
   const rows = (attempts ?? []).filter((a) => a.status !== 'skipped')
+  const sentTier = typeof tier === 'string' ? tier.trim() : ''
   return rows.map((a, i) => ({
     provider: a.provider_code,
     model: a.model,
@@ -680,6 +684,7 @@ function routeTriesOf(attempts: RelayForwardAttempt[] | undefined): MagpieRouteT
     ...(a.status === 'failed'
       ? { fail: a.error || (a.http_status ? `http ${a.http_status}` : 'failed') }
       : {}),
+    ...(sentTier ? { tier: sentTier } : {}),
   }))
 }
 
@@ -700,7 +705,7 @@ export async function forwardToChannel(
   const recordSessionRoute = (result: ForwardResult) => {
     if (!req.routeSession) return
     const ok = result?.ok ? result : null
-    const tries = routeTriesOf(result?.attempts)
+    const tries = routeTriesOf(result?.attempts, req.serviceTier)
     const model = ok
       ? `${ok.channel.providerCode}/${ok.channel.upstreamModel || req.model}`
       : tries.length > 0

@@ -6,6 +6,7 @@ import {
   completeMagpieSessionRoute,
   getMagpieSessionRoute,
   resetMagpieSessionRoutesForTest,
+  setMagpieSessionRouteTryTierServed,
   touchMagpieSessionRoute,
   waitForMagpieSessionRoute,
 } from '../src/services/relay-magpie-route-state.js'
@@ -95,6 +96,26 @@ describe('Magpie 会话路由状态（第 239 批）', () => {
       rule: { ruleIndex: -1, use: 'invalid-index' },
     })
     expect(getMagpieSessionRoute('s4', { full: true })?.rule).toBeNull()
+  })
+
+  it('tries 保留发送档位，成功后回填最后一跳 tier_served 并推高 seq', () => {
+    touchMagpieSessionRoute('s5', {
+      asked: 'gpt-5',
+      tries: [
+        { provider: 'trae', model: 'gpt-5', tier: 'priority', fallback: false },
+        { provider: 'trae', model: 'gpt-5', tier: 'priority', fallback: true },
+      ],
+      status: 'running',
+    })
+    const before = getMagpieSessionRoute('s5', { full: true })
+    expect(before?.tries[0]).toMatchObject({ tier: 'priority' })
+
+    const updated = setMagpieSessionRouteTryTierServed('s5', ' Priority ')
+    expect(updated?.tries[0]).toMatchObject({ tier: 'priority' })
+    expect(updated?.tries[1]).toMatchObject({ tier: 'priority', tier_served: 'priority' })
+    expect(updated!.seq).toBeGreaterThan(before!.seq)
+    expect(setMagpieSessionRouteTryTierServed('s5', 'default')).toBeNull()
+    expect(setMagpieSessionRouteTryTierServed('missing', 'priority')).toBeNull()
   })
 
   it('after/wait 在当前 seq 已超过 after 时立即返回，缺失会话返回 null', async () => {

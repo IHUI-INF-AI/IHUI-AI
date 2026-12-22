@@ -156,7 +156,10 @@ import {
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
 import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
-import { completeMagpieSessionRoute } from '../services/relay-magpie-route-state.js'
+import {
+  completeMagpieSessionRoute,
+  setMagpieSessionRouteTryTierServed,
+} from '../services/relay-magpie-route-state.js'
 import { explainModelAvailability } from '../services/model-availability-explain.js'
 import {
   detectRetrievalKind,
@@ -1592,6 +1595,9 @@ async function streamChatCompletion(
               ? null
               : `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || model}`,
           })
+          if (stats.tierServed) {
+            setMagpieSessionRouteTryTierServed(opts.routeSession, stats.tierServed)
+          }
           void recordCall({
             apiKeyId: opts.apiKeyId,
             userId: opts.userId,
@@ -3362,6 +3368,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           ? `${usedChannel.providerCode}/${usedChannel.upstreamModel || billingModel}`
           : null,
       })
+      if (nonStreamTierServed) {
+        setMagpieSessionRouteTryTierServed(routeSessionOf(request.headers), nonStreamTierServed)
+      }
       if (privacySession && firstChoice) {
         firstChoice.message = privacySession.unmaskValue(
           firstChoice.message,
