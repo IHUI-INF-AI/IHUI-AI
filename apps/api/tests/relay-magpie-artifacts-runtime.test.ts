@@ -5,7 +5,11 @@ import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import Fastify from 'fastify'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { publishArtifact, readArtifactMeta } from '../src/services/relay-magpie-artifacts.js'
+import {
+  deleteArtifact,
+  publishArtifact,
+  readArtifactMeta,
+} from '../src/services/relay-magpie-artifacts.js'
 import {
   ARTIFACT_RUNTIME_JS,
   artifactPageToken,
@@ -586,6 +590,20 @@ describe('artifact runtime HTTP api', () => {
     })
     expect(write.status).toBe(200)
     await waitFor('"paths":["tasks/a"]')
+
+    acc = ''
+    await deleteArtifact(p.meta.id)
+    await waitFor('data: {}')
+    let ended = false
+    const endStart = Date.now()
+    while (Date.now() - endStart < 3000) {
+      const { done } = await reader.read()
+      if (done) {
+        ended = true
+        break
+      }
+    }
+    expect(ended).toBe(true)
 
     ctrl.abort()
     await new Promise((resolve) => setTimeout(resolve, 50))
