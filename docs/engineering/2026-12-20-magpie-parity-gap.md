@@ -600,3 +600,10 @@
 - **实现**：`relay-otel-export-service.ts` 新增 `RelayOtelAttempt` 与 `RelayOtelCapture.attempts`；`buildOtlpTracePayload` 有尝试历史时生成父请求 span 和按时间顺序排列的 generation 子 span（`parentSpanId` 指向父 span、共享 traceId、`magpie.attempt.index/status/wait_ms`、`http.response.status_code`、`error.type/error.message`、失败 status code=2）。`relay-upstream-forwarder.ts` 新增 `RelayForwardAttempt`，候选循环记录成功、非 2xx 失败、网络/超时异常、插件跳过与 provider 冷却跳过，并随成功/失败结果返回 `attempts`。计费 `recordCall` 从 metadata `otel_attempts/otelAttempts` 读取快照并传入 OTLP；`v1-public` 流式与非流式成功调用把转发器 `attempts` 写入 `otel_attempts`。
 - **验证读数**：`relay-otel-export-service.test.ts` 新增父/子 span 瀑布用例，单文件 15 条通过；OTLP 服务、测试、路由、转发器与计费干净 blob ESLint 均 0 错（转发器仅 3 条既有 console 告警）；计费改动通过基于 HEAD 重建的干净 blob 提交。
 - **边界说明**：流式信封层重试（同一请求多次 `forwardToChannel`）目前只保留最后一次调用的尝试快照；失败调用路径与号池落腿尚未把尝试历史写入 `otel_attempts`；Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 213 批（2026-12-22）：Langfuse 预设 Web 管理端控件
+
+- **参考范围**：Magpie OTLP 设置页的 Langfuse 一键预设（主机 + 公钥 + 私钥 → 规范 endpoint、Basic 鉴权头、开启 traces/metrics）。
+- **实现**：新增 `observability-langfuse-preset.tsx`（平台独占：Web 管理端），提供主机/公钥/私钥输入与「应用 Langfuse 预设」动作，调用 `POST /api/admin/relay/observability/langfuse-preset`，成功后写回查询缓存、同步表单状态、清空内存中的私钥并提示。`observability-panel.tsx` 在字段区上方挂载该控件，并将处理状态并入忙碌态。
+- **验证读数**：两个 Web 组件经 ESLint 0 错 0 告警；服务端预设保存逻辑与路由沿用第 208 批已通过测试。本批未做真实浏览器截图验收，页面验收仍待补。
+- **边界说明**：该控件仅 Web 管理端（跨端规则允许的纯运维后台，已标注「平台独占：Web 管理端」）；会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

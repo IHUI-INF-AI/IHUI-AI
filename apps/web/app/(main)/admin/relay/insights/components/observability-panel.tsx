@@ -11,6 +11,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { ObservabilityFields } from './observability-fields'
+import { ObservabilityLangfusePreset } from './observability-langfuse-preset'
 import {
   OTEL_DEFAULT_FORM,
   type OtelSettings,
@@ -120,6 +121,14 @@ export function ObservabilityPanel() {
         {q.error ? (
           <p className="text-label text-destructive">{(q.error as Error).message}</p>
         ) : null}
+
+        <ObservabilityLangfusePreset
+          disabled={busy}
+          onApplied={(data) => {
+            setDirty(false)
+            setForm(data.settings)
+          }}
+        />
 
         <ObservabilityFields form={form} onPatch={patch} />
 
