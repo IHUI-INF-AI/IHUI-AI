@@ -3234,12 +3234,269 @@
       return api.inspect(handle, attrs || []);
     }
 
+    function pageMarkdown(opts) {
+      opts = opts || {};
+      var mode = String(opts.mode || 'article').toLowerCase() === 'full' ? 'full' : 'article';
+      var sel = opts.selector ? String(opts.selector) : '';
+      var includeLinks = opts.includeLinks !== false;
+      var includeImages = opts.includeImages !== false;
+      var maxChars = Math.max(500, Math.min(200000, Number(opts.maxChars) || 200000));
+      var BLOCK_TAGS = /^(address|article|aside|blockquote|center|details|dialog|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)$/;
+      var SKIP_ALWAYS = /^(script|style|noscript|template|svg|canvas|iframe|object|embed|button|input|select|textarea)$/;
+      function tagOf(el) { return String((el && el.tagName) || '').toLowerCase(); }
+      function absUrl(raw) {
+        try { return new URL(String(raw || ''), location.href).href; } catch (e) { return String(raw || ''); }
+      }
+      function hiddenByStyle(el) {
+        try {
+          if (!el || el.nodeType !== 1) return false;
+          if (el.hidden) return true;
+          if (String(el.getAttribute('aria-hidden') || '').toLowerCase() === 'true') return true;
+          var view = (el.ownerDocument && el.ownerDocument.defaultView) || window;
+          var cs = view.getComputedStyle(el);
+          if (!cs) return false;
+          return cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0;
+        } catch (e) { return false; }
+      }
+      function shouldSkip(el) {
+        var tag = tagOf(el);
+        if (SKIP_ALWAYS.test(tag)) return true;
+        var id = String(el.id || '');
+        if (id.indexOf('__ihui_') === 0) return true;
+        if (mode !== 'full' && /^(nav|footer|aside|form)$/.test(tag)) return true;
+        if (mode !== 'full') {
+          var cls = ' ' + String(el.className || '') + ' ';
+          if (/(^|[\s_-])(comment|comments|comment-list|related|recommend|advert|advertisement|share|social|sidebar|breadcrumb|cookie|newsletter)([\s_-]|$)/i.test(cls)) return true;
+        }
+        return hiddenByStyle(el);
+      }
+      function cleanInline(value) {
+        return String(value == null ? '' : value)
+          .replace(/\u00a0/g, ' ')
+          .replace(/[ \t]+/g, ' ')
+          .replace(/ *\n */g, '\n')
+          .replace(/\n{3,}/g, '\n\n')
+          .trim();
+      }
+      function repeat(str, n) { var out = ''; for (var i = 0; i < n; i++) out += str; return out; }
+      function pickRoot() {
+        if (sel) {
+          try { return document.querySelector(sel); } catch (e) { return null; }
+        }
+        if (mode === 'full') return document.body || document.documentElement;
+        var sels = 'article,main,[role="main"],[itemprop="articleBody"],.article,.article-content,.post-content,.entry-content,.markdown-body,.rich_media_content,#js_content,#article,#content';
+        var list = [];
+        try { list = document.querySelectorAll(sels); } catch (e) { list = []; }
+        var best = null, bestScore = 0;
+        for (var i = 0; i < list.length; i++) {
+          var el = list[i];
+          if (hiddenByStyle(el)) continue;
+          var raw = '';
+          try { raw = String(el.innerText != null ? el.innerText : el.textContent || ''); } catch (e) { raw = ''; }
+          var len = raw.replace(/\s+/g, '').length;
+          if (len < 60) continue;
+          var tag = tagOf(el);
+          var score = len;
+          if (tag === 'article' || String(el.getAttribute('itemprop') || '') === 'articleBody') score += 420;
+          if (tag === 'main' || String(el.getAttribute('role') || '') === 'main') score += 300;
+          var cls = String(el.className || '');
+          if (/article|content|post|entry|markdown|body/i.test(cls)) score += 80;
+          var links = 0;
+          try { links = el.querySelectorAll('a').length; } catch (e) {}
+          if (links > 16) score -= (links - 16) * 14;
+          if (score > bestScore) { best = el; bestScore = score; }
+        }
+        return best || document.body || document.documentElement;
+      }
+      function inlineMd(node) {
+        if (!node) return '';
+        if (node.nodeType === 3) return String(node.nodeValue || '').replace(/\s+/g, ' ');
+        if (node.nodeType !== 1) return '';
+        var el = node, tag = tagOf(el);
+        if (shouldSkip(el)) return '';
+        if (tag === 'br') return '\n';
+        if (tag === 'img') {
+          if (!includeImages) return '';
+          var src = absUrl(el.getAttribute('src') || el.getAttribute('data-src') || '');
+          if (!src || /^data:/i.test(src) && src.length > 2000) return '';
+          var alt = String(el.getAttribute('alt') || '').replace(/[\[\]]/g, ' ').trim();
+          return src ? '![' + alt + '](' + src + ')' : '';
+        }
+        var inner = '';
+        var kids = el.childNodes || [];
+        for (var i = 0; i < kids.length; i++) inner += inlineMd(kids[i]);
+        if (tag === 'code') {
+          var raw = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!raw) return '';
+          var tick = raw.indexOf('`') >= 0 ? '``' : '`';
+          return tick + raw + tick;
+        }
+        if (tag === 'a' && includeLinks) {
+          var hrefRaw = String(el.getAttribute('href') || '').trim();
+          var label = inner.replace(/\s+/g, ' ').trim();
+          if (!hrefRaw || /^javascript:/i.test(hrefRaw)) return inner;
+          var href = absUrl(hrefRaw);
+          if (!label) label = href;
+          return '[' + label.replace(/\]/g, '\\]') + '](' + href + ')';
+        }
+        if (tag === 'strong' || tag === 'b') {
+          var bold = inner.trim();
+          return bold ? '**' + bold + '**' : inner;
+        }
+        if (tag === 'em' || tag === 'i') {
+          var em = inner.trim();
+          return em ? '*' + em + '*' : inner;
+        }
+        if (tag === 'del' || tag === 's' || tag === 'strike') {
+          var del = inner.trim();
+          return del ? '~~' + del + '~~' : inner;
+        }
+        return inner;
+      }
+      function renderChildren(el, depth) {
+        var out = [], buf = '';
+        function flush() {
+          var t = cleanInline(buf);
+          if (t) out.push(t);
+          buf = '';
+        }
+        var kids = el.childNodes || [];
+        for (var i = 0; i < kids.length; i++) {
+          var child = kids[i];
+          if (child.nodeType === 1) {
+            var tag = tagOf(child);
+            if (BLOCK_TAGS.test(tag)) {
+              flush();
+              var block = renderBlock(child, depth);
+              if (block) out.push(block);
+              continue;
+            }
+          } else if (child.nodeType === 8) {
+            continue;
+          }
+          buf += inlineMd(child);
+        }
+        flush();
+        return out.join('\n\n');
+      }
+      function renderList(el, depth) {
+        var ordered = tagOf(el) === 'ol';
+        var idx = ordered ? (parseInt(String(el.getAttribute('start') || '1'), 10) || 1) : 1;
+        var lines = [];
+        var kids = el.children || [];
+        var indent = repeat('  ', depth);
+        for (var i = 0; i < kids.length; i++) {
+          var li = kids[i];
+          if (tagOf(li) !== 'li') continue;
+          if (shouldSkip(li)) continue;
+          var body = cleanInline(renderChildren(li, depth + 1));
+          var bodyLines = body ? body.split('\n') : [''];
+          var marker = ordered ? (idx++) + '. ' : '- ';
+          lines.push(indent + marker + bodyLines[0]);
+          for (var j = 1; j < bodyLines.length; j++) {
+            lines.push(bodyLines[j] ? (/^\s/.test(bodyLines[j]) ? bodyLines[j] : indent + '  ' + bodyLines[j]) : '');
+          }
+        }
+        return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      }
+      function renderTable(el) {
+        var rows = [];
+        try { rows = Array.prototype.slice.call(el.rows || []); } catch (e) { rows = []; }
+        if (!rows.length) return '';
+        var matrix = [];
+        for (var i = 0; i < rows.length && matrix.length < 300; i++) {
+          var cells = Array.prototype.slice.call(rows[i].cells || []);
+          var row = [];
+          for (var c = 0; c < cells.length; c++) {
+            row.push(cleanInline(inlineMd(cells[c])).replace(/\|/g, '\\|').replace(/\n+/g, ' '));
+          }
+          if (row.join('').trim()) matrix.push(row);
+        }
+        if (!matrix.length) return '';
+        var cols = 0;
+        for (var r = 0; r < matrix.length; r++) cols = Math.max(cols, matrix[r].length);
+        if (!cols) return '';
+        function pad(row) { var copy = row.slice(); while (copy.length < cols) copy.push(''); return '| ' + copy.join(' | ') + ' |'; }
+        var seps = [];
+        for (var k = 0; k < cols; k++) seps.push('---');
+        var lines = [pad(matrix[0]), '| ' + seps.join(' | ') + ' |'];
+        for (var r2 = 1; r2 < matrix.length; r2++) lines.push(pad(matrix[r2]));
+        return lines.join('\n');
+      }
+      function renderBlock(el, depth) {
+        var tag = tagOf(el);
+        if (shouldSkip(el)) return '';
+        if (/^h[1-6]$/.test(tag)) {
+          var txt = cleanInline(inlineMd(el)).replace(/\n+/g, ' ');
+          return txt ? repeat('#', Number(tag.slice(1))) + ' ' + txt : '';
+        }
+        if (tag === 'p') return cleanInline(inlineMd(el));
+        if (tag === 'hr') return '---';
+        if (tag === 'pre') {
+          var raw = String(el.textContent || '').replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ').replace(/^\n+|\n+$/g, '');
+          if (!raw) return '';
+          var lang = '';
+          var codeEl = el.querySelector ? el.querySelector('code') : null;
+          var cls = String((codeEl && codeEl.className) || el.className || '');
+          var m = cls.match(/language-([a-z0-9_+-]+)/i) || cls.match(/lang-([a-z0-9_+-]+)/i);
+          if (m) lang = m[1];
+          var runs = raw.match(/`+/g) || [];
+          var maxRun = 0;
+          for (var ri = 0; ri < runs.length; ri++) maxRun = Math.max(maxRun, runs[ri].length);
+          var fence = repeat('`', Math.max(3, maxRun + 1));
+          return fence + lang + '\n' + raw + '\n' + fence;
+        }
+        if (tag === 'blockquote') {
+          var inner = renderChildren(el, depth);
+          if (!inner) return '';
+          return inner.split('\n').map(function (line) { return line ? '> ' + line : '>'; }).join('\n');
+        }
+        if (tag === 'ul' || tag === 'ol') return renderList(el, depth);
+        if (tag === 'table') return renderTable(el);
+        if (tag === 'figure') {
+          return renderChildren(el, depth);
+        }
+        var content = renderChildren(el, depth);
+        if (content) return content;
+        if (!el.children || !el.children.length) {
+          var plain = cleanInline(inlineMd(el));
+          return plain;
+        }
+        return '';
+      }
+      var root = pickRoot();
+      if (!root) return fail('EMPTY_PAGE', '页面没有可转换为 Markdown 的内容');
+      var markdown = renderBlock(root, 0);
+      markdown = String(markdown || '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!markdown) return fail('EMPTY_PAGE', '页面没有可转换为 Markdown 的可见内容');
+      var fullLen = markdown.length;
+      var truncated = false;
+      if (fullLen > maxChars) {
+        markdown = markdown.slice(0, Math.max(1, maxChars - 1)) + '…';
+        truncated = true;
+      }
+      var ogTitleEl = document.querySelector('meta[property="og:title"]');
+      var title = String(document.title || '').trim();
+      if (!title && ogTitleEl) title = String(ogTitleEl.getAttribute('content') || '').trim();
+      return {
+        ok: true,
+        url: location.href,
+        title: title,
+        mode: mode,
+        markdown: markdown,
+        chars: fullLen,
+        truncated: truncated,
+        root: tagOf(root) + (root.id ? '#' + root.id : ''),
+      };
+    }
+
     window.__ihuiAgentTools = {
       prepare: prepare,
       click: clickSynthetic,
       type: typeInto,
       readInput: readInput,
       extractData: extractData,
+      pageMarkdown: pageMarkdown,
       storage: storageAction,
       selectOption: selectOption,
       hover: hoverSynthetic,

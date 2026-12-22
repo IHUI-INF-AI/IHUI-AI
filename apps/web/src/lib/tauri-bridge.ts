@@ -1457,6 +1457,28 @@ export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })
 }
 
+/** 把当前页正文转成 Markdown 并写入指定 .md 文件。 */
+export async function saveDockedBrowserMarkdown(
+  path: string,
+): Promise<{ ok: boolean; chars: number; error?: string }> {
+  try {
+    const res = await embeddedBrowserAgent('page_markdown', {
+      saveTo: path,
+      mode: 'article',
+      frontMatter: true,
+      maxChars: 2000,
+    })
+    const ok = res?.ok !== false
+    return {
+      ok,
+      chars: typeof res?.chars === 'number' ? res.chars : Number(res?.chars) || 0,
+      error: ok ? undefined : String(res?.error || '导出 Markdown 失败'),
+    }
+  } catch (e) {
+    return { ok: false, chars: 0, error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 interface DockedBrowserReaderLabels {
   title?: string
   exit?: string

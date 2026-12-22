@@ -1369,6 +1369,30 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
         }
         return Some(clip(&parts.join(" "), 140));
     }
+    if action == "page_markdown" {
+        let mode = obj
+            .get("mode")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| s == "full")
+            .unwrap_or_else(|| "article".to_string());
+        let mut parts = vec![format!("mode={mode}")];
+        if let Some(sel) = obj.get("selector").and_then(Value::as_str) {
+            if !sel.trim().is_empty() {
+                parts.push(format!("selector={}", clip(sel.trim(), 60)));
+            }
+        }
+        if let Some(path) = obj
+            .get("saveTo")
+            .or_else(|| obj.get("path"))
+            .and_then(Value::as_str)
+        {
+            if !path.trim().is_empty() {
+                parts.push(format!("saveTo={}", clip(path.trim(), 70)));
+            }
+        }
+        return Some(clip(&parts.join(" "), 140));
+    }
     if action == "drag" {
         let num = |v: Option<&Value>| -> Option<f64> {
             v.and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok())))

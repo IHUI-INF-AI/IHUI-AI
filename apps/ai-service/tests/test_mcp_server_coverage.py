@@ -1296,9 +1296,10 @@ class TestDesktopBrowserTool:
             "audit",
             "workflow",
             "network_har",
+            "page_markdown",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 63
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 64
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1480,9 +1481,17 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow", "network_har"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow", "network_har", "page_markdown"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
+        assert "page_markdown" in props["action"]["description"]
+        assert "page_markdown" in props["saveTo"]["description"]
+        assert "page_markdown" in props["mode"]["description"]
+        assert "page_markdown" in props["maxChars"]["description"]
+        assert "page_markdown" in props["selector"]["description"]
+        for key in ("frontMatter", "includeLinks", "includeImages"):
+            assert key in props, f"schema 缺少 Markdown 导出字段 {key}"
+            assert key in props["action"]["description"] or key in str(browser_tool.description)
         assert props["ruleAction"]["enum"] == ["block", "allow", "mock", "redirect"]
         for key in ("requestHeaders", "removeRequestHeaders", "headers", "contentType", "body", "redirectTo", "redact", "redactQuery", "includeBodies"):
             assert key in props, f"schema 缺少网络调试字段 {key}"

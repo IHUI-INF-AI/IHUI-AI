@@ -108,6 +108,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "print",
     "print_pdf",
     "page_source",
+    // 2026-12-22 网页转干净 Markdown（可选正文/整页、可写 .md 文件）。
+    "page_markdown",
     "save_page",
     "downloads",
     "permissions",
@@ -550,6 +552,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "console_messages"
             | "network_requests"
             | "network_har"
+            | "page_markdown"
             | "page_source"
     )
 }
@@ -578,6 +581,7 @@ fn is_confirmable_action(action: &str) -> bool {
             | "console_messages"
             | "network_requests"
             | "network_har"
+            | "page_markdown"
             | "history"
             | "dialog"
             | "highlight"
@@ -2001,6 +2005,76 @@ async fn do_extract_data(app: &AppHandle, dock_tabs: bool, params: &Value) -> Re
         out["frameId"] = json!(t.frame_id);
         out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
     }
+    Ok(out)
+}
+
+async fn do_page_markdown(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let mode_raw = p_str(params, "mode").unwrap_or_else(|| "article".to_string());
+    let mode = if mode_raw.eq_ignore_ascii_case("full") { "full" } else { "article" };
+    let preview_max = p_u64(params, "maxChars").unwrap_or(50000).clamp(500, 200000) as usize;
+    let opts = json!({
+        "mode": mode,
+        "selector": p_str(params, "selector"),
+        "includeLinks": params.get("includeLinks").and_then(Value::as_bool).unwrap_or(true),
+        "includeImages": params.get("includeImages").and_then(Value::as_bool).unwrap_or(true),
+        "maxChars": 200000,
+    });
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "pageMarkdown",
+        vec![opts],
+        Duration::from_millis(12000),
+    )
+    .await?;
+    out["action"] = json!("page_markdown");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    if out.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Ok(out);
+    }
+    let raw_md = out.get("markdown").and_then(Value::as_str).unwrap_or("").to_string();
+    let title = out.get("title").and_then(Value::as_str).unwrap_or("").to_string();
+    let url = out.get("url").and_then(Value::as_str).unwrap_or("").to_string();
+    let front_matter = params.get("frontMatter").and_then(Value::as_bool).unwrap_or(true);
+    let document = if front_matter {
+        let t = serde_json::to_string(&title).unwrap_or_else(|_| "\"\"".to_string());
+        let u = serde_json::to_string(&url).unwrap_or_else(|_| "\"\"".to_string());
+        format!("---\ntitle: {t}\nsource: {u}\n---\n\n{raw_md}")
+    } else {
+        raw_md
+    };
+    let doc_chars = document.chars().count();
+    let mut saved_to: Option<String> = None;
+    if let Some(path) = p_str(params, "saveTo")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+    {
+        let p = std::path::PathBuf::from(&path);
+        if let Some(parent) = p.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        std::fs::write(&p, document.as_bytes()).map_err(|e| format!("写入 Markdown 失败: {e}"))?;
+        saved_to = Some(p.to_string_lossy().to_string());
+    }
+    let truncated = doc_chars > preview_max;
+    let preview: String = if truncated {
+        let mut s: String = document.chars().take(preview_max.saturating_sub(1)).collect();
+        s.push('…');
+        s
+    } else {
+        document.clone()
+    };
+    out["markdown"] = json!(preview);
+    out["chars"] = json!(doc_chars);
+    out["truncated"] = json!(truncated);
+    out["savedTo"] = json!(saved_to);
+    out["frontMatter"] = json!(front_matter);
     Ok(out)
 }
 
@@ -5871,6 +5945,7 @@ async fn embedded_browser_agent_inner(
                 "content": content,
             }))
         }
+        "page_markdown" => do_page_markdown(&app, dock_tabs, &params).await,
         "save_page" => {
             let path = p_str(&params, "path").ok_or_else(|| "save_page 需要 path（.mhtml/.mht 保存含资源归档，.html 保存渲染后 HTML）".to_string())?;
             let message = dock::embedded_browser_dock_save_page(app.clone(), path.clone()).await?;
@@ -6112,14 +6187,14 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 63);
+        assert_eq!(AGENT_ACTIONS.len(), 64);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
             "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
             "select_option", "get_attribute", "wait_for", "wait_for_response", "console_messages", "network_requests", "network_har",
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
-            "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
+            "find", "reader", "translate", "print", "print_pdf", "page_source", "page_markdown", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
             "selection", "highlight", "clipboard",
@@ -6144,6 +6219,7 @@ mod tests {
             "console_messages",
             "network_requests",
             "network_har",
+            "page_markdown",
             "history",
             "dialog",
             "highlight",
@@ -6181,6 +6257,7 @@ mod tests {
             "console_messages",
             "network_requests",
             "network_har",
+            "page_markdown",
             "page_source",
         ] {
             assert!(is_readonly_action(a), "{a} 应可在用户接管期间只读观测");

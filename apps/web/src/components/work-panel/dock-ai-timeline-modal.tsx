@@ -527,9 +527,9 @@ export function DockAiTimelineModal({
         aria-modal="true"
         aria-label={t('aiTimelineTitle')}
         data-testid="dock-ai-timeline-modal"
-        className="flex max-h-[76vh] w-[min(680px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+        className="flex max-h-[76vh] w-[min(680px,95%)] flex-col overflow-y-auto rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
       >
-        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line-container bg-shell-panel px-4 py-3">
           <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
             <Activity aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span className="truncate">{t('aiTimelineTitle')}</span>
@@ -786,7 +786,7 @@ export function DockAiTimelineModal({
           saveExport={saveExport}
         />
 
-        <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="p-3">
           {loading ? (
             <div className="py-8 text-center text-[10px] text-muted-foreground">
               {t('aiTimelineLoading')}

@@ -135,6 +135,7 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'console_messages',
   'network_requests',
   'network_har',
+  'page_markdown',
   'dialog',
   'upload_file',
   'drag',

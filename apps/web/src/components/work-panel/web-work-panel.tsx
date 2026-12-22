@@ -137,6 +137,7 @@ import {
   captureDockedBrowserFullScreenshot,
   dockedBrowserSelectAll,
   saveDockedBrowserPage,
+  saveDockedBrowserMarkdown,
   dockedBrowserReaderMode,
   getDockedBrowserSiteMode,
   setDockedBrowserSiteMode,
@@ -1884,6 +1885,27 @@ export function WebWorkPanel() {
     const err = await saveDockedBrowserPage(path)
     if (err) toast.error(twRef.current('pageSaveFailed', { error: err }))
     else toast.success(twRef.current('pageSaveSuccess', { path }))
+  }, [isDockedMode, title])
+
+  const handleExportMarkdown = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const safeName =
+      (title || '')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .trim()
+        .slice(0, 60) || 'page'
+    const path = await pickSavePath(`${safeName}.md`, [{ name: 'Markdown', extensions: ['md'] }])
+    if (!path) {
+      toast.info(twRef.current('pageSavePickFailed'))
+      return
+    }
+    const res = await saveDockedBrowserMarkdown(path)
+    if (!res.ok) {
+      toast.error(twRef.current('pageMarkdownFailed', { error: res.error ?? '' }))
+    } else {
+      toast.success(twRef.current('pageMarkdownSaved', { path, chars: res.chars }))
+    }
   }, [isDockedMode, title])
 
   const handleViewSource = React.useCallback(async () => {
@@ -4078,6 +4100,11 @@ export function WebWorkPanel() {
                 setPageToolsMenu(null)
                 void handleSavePage()
               }}
+            />
+            <DockMenuItem
+              icon={<FileText aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsExportMarkdown')}
+              onClick={() => void handleExportMarkdown()}
             />
             <DockMenuItem
               icon={<Code2 className="h-3.5 w-3.5" />}
