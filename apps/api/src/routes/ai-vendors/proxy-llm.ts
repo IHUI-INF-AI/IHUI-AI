@@ -342,6 +342,8 @@ export async function chargePointsForCall(
       completionTokens,
       totalTokens: promptTokens + completionTokens,
       requestType: 'llm_chat',
+      // 同一计费引用重试只落一条成本,避免回调重放/重试双记。
+      idempotencyKey: `llm_cost:${referenceId}`,
       metadata: JSON.stringify({
         referenceId,
         source: 'proxy_llm',
@@ -367,6 +369,8 @@ export async function chargePointsForCall(
       description: `LLM 调用扣智汇值(model=${modelId}, tokens=${promptTokens + completionTokens})`,
       referenceId,
       holdReferenceId: request.id,
+      // 上方已单独落平台成本账,禁止结算函数再补一条 llm_chat 成本(否则一笔调用双记成本、利润被低估)。
+      costRecordedByCaller: true,
     })
     if (settlement.shortfall > 0) {
       request.log.warn(

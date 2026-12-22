@@ -87,6 +87,7 @@ describe('普通 LLM 代理 — 成本与积分双账', () => {
         completionTokens: 500,
         totalTokens: 1500,
         requestType: 'llm_chat',
+        idempotencyKey: 'llm_cost:req-1',
       }),
     )
     expect(mocks.settleLlmPointsUsage).toHaveBeenCalledWith(
@@ -98,6 +99,8 @@ describe('普通 LLM 代理 — 成本与积分双账', () => {
         source: 'llm_chat',
         referenceId: 'req-1',
         holdReferenceId: 'req-pre',
+        // 成本已由上方 recordAiCost 落账,结算不得再补记一次,避免双记成本压低毛利。
+        costRecordedByCaller: true,
       }),
     )
   })
