@@ -26,6 +26,7 @@
  * 错误一律诚实上屏:解析失败带服务端原文、truncated 与 warnings 在预览区逐条列出、
  * 逐会话 commit 失败原因去重后展示 —— 不做静默吞掉。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
@@ -275,7 +276,7 @@ export function ConversationImportPanel() {
       setSelected(new Set(res.data.conversations.map((_, i) => i)))
       toast.success(t('parseSuccess', { count: res.data.conversations.length }))
     },
-    onError: (e: Error) => toast.error(t('parseFailed', { error: e.message })),
+    onError: (e: Error) => toast.error(t('parseFailed', { error: toUserFriendlyMessage(e) })),
   })
 
   // 逐会话串行 commit:单个失败不中断,完成后失效会话列表(侧栏立即可见)
@@ -377,7 +378,7 @@ export function ConversationImportPanel() {
       qc.invalidateQueries({ queryKey: ['chat', 'conversations'] })
       qc.invalidateQueries({ queryKey: ['conversation-import-history'] })
     },
-    onError: (e: Error) => toast.error(t('commitFailed', { error: e.message })),
+    onError: (e: Error) => toast.error(t('commitFailed', { error: toUserFriendlyMessage(e) })),
   })
 
   /**

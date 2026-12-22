@@ -14,6 +14,7 @@
  * 安全:表名走后端白名单(前端只发白名单内的 key);清理按 created_at < now() - keepDays 天,
  * 单批上限 50000 行;页面强制「先预览再执行」,执行前二次确认。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -82,7 +83,7 @@ export default function DataManagementPage() {
         void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'data-management', 'stats'] })
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const daysOf = (table: string) => keepDays[table] ?? '90'

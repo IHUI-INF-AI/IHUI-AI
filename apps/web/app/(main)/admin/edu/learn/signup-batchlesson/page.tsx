@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClass } from '@/lib/form-styles'
 
 import * as React from 'react'
@@ -82,7 +83,7 @@ export default function AdminLearnSignupBatchLessonPage() {
       toast.success('已重新提交')
       qc.invalidateQueries({ queryKey: ['admin', 'learn', 'signup-batchlesson'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const rows = data?.list ?? []

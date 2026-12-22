@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
 import { AI_IMAGE_SIZES_STAR } from '@ihui/shared'
@@ -44,7 +45,7 @@ export const ImageGenQwen = React.memo(function ImageGenQwen() {
       setTaskId(data.taskId)
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const { data: task } = useAiTask(taskId)

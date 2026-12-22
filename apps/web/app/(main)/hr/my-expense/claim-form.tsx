@@ -12,6 +12,7 @@
  *   ① 审批人:默认链由 /my/approvers 预选,员工点名字即可改(不用知道 UUID);
  *   ② 票据:逐件上传、逐件报错;失败时保留已成功件,重试只补失败的。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -71,7 +72,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
       setVouchers([])
       onSubmitted?.()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const canSubmit =
@@ -110,7 +111,7 @@ export function ClaimForm({ roster, onSubmitted }: { roster?: Roster; onSubmitte
         })
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       if (added.length > 0) setVouchers((prev) => [...prev, ...added])
       setUploading(false)

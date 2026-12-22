@@ -21,7 +21,7 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RoutingGroupBasicFields } from './routing-group-basic-fields'
 import { RoutingGroupMembersEditor, type MemberDraft } from './routing-group-members-editor'
 import { RoutingGroupRulesFields } from './routing-group-rules-fields'
@@ -150,7 +150,7 @@ export function RoutingGroupEditorDialog({
       void qc.invalidateQueries({ queryKey: ROUTING_GROUPS_VIEW_KEY })
       onClose()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   return (

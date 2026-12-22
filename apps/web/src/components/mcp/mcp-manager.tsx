@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -171,7 +172,7 @@ export function McpManager() {
       queryClient.invalidateQueries({ queryKey: ['mcp', 'servers'] })
       setDialogOpen(false)
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const toggleMutation = useMutation({
@@ -183,7 +184,7 @@ export function McpManager() {
       return unwrapApiResult(res)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mcp', 'servers'] }),
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const deleteMutation = useMutation({
@@ -197,7 +198,7 @@ export function McpManager() {
       toast.success(t('deleteSuccess'))
       queryClient.invalidateQueries({ queryKey: ['mcp', 'servers'] })
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const handleDelete = async (server: McpServer) => {

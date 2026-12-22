@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
@@ -58,7 +59,7 @@ export default function SettingsPage() {
         body: JSON.stringify({ info }),
       }),
     onSuccess: () => toast.success(t('infoSaved')),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const savePrefsMut = useMutation({
@@ -68,13 +69,13 @@ export default function SettingsPage() {
         body: JSON.stringify({ preferences: prefs }),
       }),
     onSuccess: () => toast.success(t('prefsSaved')),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
     mutationFn: () => apiOrThrow('/api/developer/settings', { method: 'DELETE' }),
     onSuccess: () => toast.success(t('accountDeleted')),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   if (!ready) {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
@@ -59,7 +60,7 @@ export function AgentLibrarySkills({
       setContent('')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   const installMut = useMutation({
@@ -73,7 +74,7 @@ export function AgentLibrarySkills({
       setSource('')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '安装失败'),
   })
 
   const toggleMut = useMutation({
@@ -83,7 +84,7 @@ export function AgentLibrarySkills({
         body: JSON.stringify({ enabled: skill.enabled === false }),
       }),
     onSuccess: refresh,
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
 
   const removeMut = useMutation({
@@ -95,7 +96,7 @@ export function AgentLibrarySkills({
       toast.success('技能已从 Library 删除')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
   })
 
   return (

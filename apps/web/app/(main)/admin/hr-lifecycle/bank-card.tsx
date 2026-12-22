@@ -8,6 +8,7 @@
  * 员工收款账户(2026-11-23 补):代发文件要靠卡号,而此前前端没有任何维护入口 ——
  * 缺卡只能等导出时发现。这里做"选员工 → 看当前(掩码)→ 覆盖写"。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -82,7 +83,7 @@ export function BankCard() {
       qc.invalidateQueries({ queryKey: ['hrl', 'employee-bank', employeeId] })
       qc.invalidateQueries({ queryKey: ['hrl', 'payout'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const b = bankQ.data

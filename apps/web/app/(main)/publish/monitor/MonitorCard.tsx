@@ -13,6 +13,7 @@
  *
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / 无渐变遮罩 / 状态徽章成功绿失败红进行中黄
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import type { LucideIcon } from 'lucide-react'
@@ -150,7 +151,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
       toast.success(r.data.passed ? t('verifyPassed') : t('verifyFailed'))
       onChanged()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setVerifying(false)
     }
@@ -170,7 +171,7 @@ export function MonitorCard({ item, onChanged }: { item: MonitorItem; onChanged:
       toast.success(t('refreshMetrics'))
       onChanged()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setRefreshing(false)
     }

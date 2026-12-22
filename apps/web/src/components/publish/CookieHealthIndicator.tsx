@@ -16,6 +16,7 @@
  * AGENTS.md §4:rounded-md / 无分割线 / subtle 配色 / 禁渐变遮罩 / 禁 rounded-full(指示点豁免)
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RefreshCw, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -140,13 +141,13 @@ export function CookieHealthIndicator({
           if (!managed) await loadHealth()
           onRefreshed?.()
         } else {
-          toast.error(r.data.message || t('cookieHealth.refreshFailed'))
+          toast.error(toUserFriendlyMessage(r.data) || t('cookieHealth.refreshFailed'))
         }
       } else if (!r.success) {
         toast.error(r.error || t('cookieHealth.refreshFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setRefreshing(false)
     }

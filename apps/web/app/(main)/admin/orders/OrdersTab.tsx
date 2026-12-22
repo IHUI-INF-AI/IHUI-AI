@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompact } from '@/lib/form-styles'
 
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
@@ -176,7 +177,7 @@ export function OrdersTab({
       toast.success('删除成功')
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 发货原挂在 /admin/shop/payments(该页列表接口不存在,永远 404);后端口径本就写 eduOrders,
@@ -187,7 +188,7 @@ export function OrdersTab({
       toast.success('已标记发货')
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })

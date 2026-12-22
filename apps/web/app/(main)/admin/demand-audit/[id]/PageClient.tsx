@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -74,7 +75,7 @@ export default function DemandAuditDetailPage() {
       toast.success(t('operateSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'demand-audit'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function fmtDate(v?: string) {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
 import * as React from 'react'
@@ -44,7 +45,7 @@ export const ImageGenJimeng = React.memo(function ImageGenJimeng() {
       return unwrapApiResult(res)
     },
     onSuccess: () => toast.success(t('generateSuccess')),
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const images = mutation.data ? extractMediaUrls(mutation.data) : []

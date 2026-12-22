@@ -12,6 +12,7 @@
  *  - 导入:解析 JSON,逐个创建 provider + model(API Key 留空,提示用户补)
  *  - 支持 file 上传 + 文本粘贴
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -228,7 +229,7 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
       onClose()
     },
     onError: (e: Error) => {
-      toast.error(t('importFailed', { error: e.message }))
+      toast.error(t('importFailed', { error: toUserFriendlyMessage(e) }))
     },
   })
 

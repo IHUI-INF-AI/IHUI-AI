@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -159,7 +160,7 @@ export function LogPanel() {
       )
       toast.success(t('log.exported', { count: all.items.length }))
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setExporting(false)
     }

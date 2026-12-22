@@ -14,6 +14,7 @@
  * 规则命中口径:上游返回 upstreamStatus(可叠加 keyword 子串)时,改写为 downstreamStatus +
  * messageTemplate;priority 高者先命中;exposeUpstreamMessage 决定是否把上游原文透给调用方。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -138,7 +139,7 @@ export default function ErrorRulesPage() {
         updatedText: '规则已更新',
         createdText: '规则已创建',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -150,7 +151,7 @@ export default function ErrorRulesPage() {
       invalidate()
       toast.success('规则已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -162,7 +163,7 @@ export default function ErrorRulesPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })

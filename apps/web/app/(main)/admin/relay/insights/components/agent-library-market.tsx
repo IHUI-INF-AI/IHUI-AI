@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Search, Share2 } from 'lucide-react'
@@ -85,7 +86,7 @@ export function AgentLibraryMarket() {
       toast.success(`已安装到 Library：${item.name}（${item.kind}）`)
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '安装失败'),
   })
 
   const handleInstall = (item: LibraryMarketItem) => {
@@ -112,7 +113,7 @@ export function AgentLibraryMarket() {
       toast.success('已登记到本地分享')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '分享失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '分享失败'),
   })
 
   const likeMut = useMutation({
@@ -121,7 +122,7 @@ export function AgentLibraryMarket() {
         method: 'POST',
       }),
     onSuccess: refresh,
-    onError: (e) => toast.error(e instanceof Error ? e.message : '点赞失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '点赞失败'),
   })
 
   const deleteMut = useMutation({
@@ -133,7 +134,7 @@ export function AgentLibraryMarket() {
       toast.success('已删除本地分享')
       refresh()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
   })
 
   const items = listQ.data?.items ?? []

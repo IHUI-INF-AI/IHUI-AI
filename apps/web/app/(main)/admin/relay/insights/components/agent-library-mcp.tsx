@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save } from 'lucide-react'
@@ -88,7 +89,7 @@ export function AgentLibraryMcp({
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   const toggleMut = useMutation({
@@ -101,7 +102,7 @@ export function AgentLibraryMcp({
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
   const removeMut = useMutation({
     mutationFn: async (serverName: string) =>
@@ -114,7 +115,7 @@ export function AgentLibraryMcp({
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
   })
   return (
     <section className="space-y-3" data-testid="agent-library-mcp">

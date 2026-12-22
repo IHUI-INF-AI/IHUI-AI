@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -26,7 +27,7 @@ export function AgentLibraryCheckSetting({ status }: { status: LibraryStatus }) 
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'library', 'scan'] })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
   return (
     <div className="space-y-2 rounded-lg bg-muted/30 p-3" data-testid="agent-library-check-setting">

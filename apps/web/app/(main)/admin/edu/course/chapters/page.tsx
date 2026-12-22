@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -92,7 +93,7 @@ export default function EduCourseChaptersPage() {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course', 'chapters', lessonId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreateCh() {

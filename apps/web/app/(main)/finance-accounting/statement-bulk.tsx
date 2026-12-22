@@ -8,6 +8,7 @@
  * 流水批量关联(2026-11-23 补):POST /statements/attach 此前无入口 ——
  * 一笔汇总转账对应多笔业务时,只能一条条 match。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -77,7 +78,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
       qc.invalidateQueries({ queryKey: ['fin', 'statements-bulk', ledgerId, period] })
       qc.invalidateQueries({ queryKey: ['fin', 'reconcile', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<StatementRow>[] = [

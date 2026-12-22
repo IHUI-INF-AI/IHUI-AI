@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenEditFormHandler, makeCloseFormHandler, makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -74,7 +75,7 @@ export default function AuthTokensPage() {
         updatedText: '更新成功',
         createdText: '创建成功',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => apiOrThrow(`${RESOURCE}/${id}`, { method: 'DELETE' }),
@@ -84,7 +85,7 @@ export default function AuthTokensPage() {
         clearSelection: () => setDelId(null),
         toast,
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setOpen })

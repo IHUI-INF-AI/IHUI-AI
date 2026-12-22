@@ -11,6 +11,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -82,7 +83,7 @@ export default function SmsReceivePage() {
     try {
       setBalance(await fetchBalance())
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setBalanceLoading(false)
     }
@@ -145,7 +146,7 @@ export default function SmsReceivePage() {
       setPhoneHistoryTotal(total)
       setPlatformStats(stats)
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setHistoryLoading(false)
     }
@@ -279,7 +280,7 @@ export default function SmsReceivePage() {
             setAutoBlocked((n) => n + 1)
             toast.info(`${prevPhone} 已注册过(登录验证码),已拉黑`)
           } catch (e) {
-            toast.error(`拉黑失败(${(e as Error).message}),仍继续换号`)
+            toast.error(`拉黑失败(${toUserFriendlyMessage(e)}),仍继续换号`)
           }
         } else {
           try {
@@ -306,7 +307,7 @@ export default function SmsReceivePage() {
           toast.success(`已换号 ${p}(第 ${autoRoundRef.current} 轮),请重新去平台发送验证码`)
         } catch (e) {
           setPhase(opts.stopPhase)
-          toast.error(`自动换号失败: ${(e as Error).message}。可手动重新取号继续`)
+          toast.error(`自动换号失败: ${toUserFriendlyMessage(e)}。可手动重新取号继续`)
         }
       } finally {
         autoAdvancingRef.current = false
@@ -417,7 +418,7 @@ export default function SmsReceivePage() {
       void refreshPhoneHistory(p)
       void refreshRelatedStats(p)
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setGetting(false)
     }
@@ -436,7 +437,7 @@ export default function SmsReceivePage() {
         setPhase('waiting') // 尚未收到,可再点
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setQuerying(false)
     }
@@ -452,7 +453,7 @@ export default function SmsReceivePage() {
       setPhase('idle')
       toast.success('已释放')
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -466,7 +467,7 @@ export default function SmsReceivePage() {
       setPhase('idle')
       toast.success('已拉黑')
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -486,7 +487,7 @@ export default function SmsReceivePage() {
       toast.success('发送成功')
       setSendForm({ toPhone: '', content: '' })
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setSending(false)
     }
@@ -499,7 +500,7 @@ export default function SmsReceivePage() {
       setUsedUnion(await fetchUsedUnion())
       setCooldownDeadline(Date.now() + USED_COOLDOWN_SECONDS * 1000)
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setUsedLoading(false)
     }

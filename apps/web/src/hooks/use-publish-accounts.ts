@@ -13,6 +13,7 @@
  * 非 GET 401 由 fetchApi 层统一弹登录框,此处不重复 toast)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react';
 
 import { apiOrThrow, isAbortError, type ApiFailure } from '@/lib/api';
@@ -44,7 +45,7 @@ type ListResponse = { items?: PublishAccount[]; list?: PublishAccount[] } | Publ
 function reportError(toast: ReturnType<typeof useToast>, e: unknown) {
   const err = e as ApiFailure
   if (err.status === 401) return
-  toast.error(err.message)
+  toast.error(toUserFriendlyMessage(err))
 }
 
 export function usePublishAccounts() {

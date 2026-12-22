@@ -8,6 +8,7 @@
  * 合同到期作业(2026-11-23 补):合同列表只有"按状态查",看不到"30 天内到期几何";
  * /contracts/summary 与 /contracts/expiring 两个口径此前没有任何界面。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -109,7 +110,7 @@ export function ContractOps() {
       setProbMonths('0')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const renewMut = useMutation({
@@ -127,7 +128,7 @@ export function ContractOps() {
       setAction(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const terminateMut = useMutation({
@@ -141,7 +142,7 @@ export function ContractOps() {
       setAction(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const expireMut = useMutation({
@@ -150,7 +151,7 @@ export function ContractOps() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const s = sumQ.data

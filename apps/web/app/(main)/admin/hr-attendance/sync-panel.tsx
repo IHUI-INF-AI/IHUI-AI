@@ -18,6 +18,7 @@
  * 批次,裁决/确认仍走人工闸,本面板不绕过。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { type useTranslations } from 'next-intl'
@@ -81,7 +82,7 @@ export function SyncPanel({ t }: { t: TFunc }) {
       }
       qc.invalidateQueries({ queryKey: ['hr', 'attendance-sync', 'status'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const last = statusQuery.data

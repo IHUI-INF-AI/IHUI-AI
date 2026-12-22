@@ -10,6 +10,7 @@
  * 任务进度轮询由 SubmitBar 内部管理。AGENTS.md §4:< 250 行 / rounded-md / 无分割线。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { PageSuspense } from '@/components/common/PageSuspense'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -150,7 +151,7 @@ function NewPublishPage() {
         const list = Array.isArray(data) ? data : (data.items ?? data.list ?? [])
         setAccounts(list.filter((a) => a.status === 'active'))
       } catch (e) {
-        toast.error((e as Error).message)
+        toast.error(toUserFriendlyMessage(e))
       }
     })()
   }, [toast, allow])
@@ -188,7 +189,7 @@ function NewPublishPage() {
       }
       toast.success(t('new.uploadSuccess', { filename: result.filename }))
     } catch (err) {
-      toast.error(t('new.uploadFailed'), (err as Error).message)
+      toast.error(t('new.uploadFailed'), toUserFriendlyMessage(err))
     } finally {
       setUploadingKey(null)
     }
@@ -238,7 +239,7 @@ function NewPublishPage() {
       if (taskId) setSubmittedTaskId(taskId)
       else router.push('/publish/history')
     } catch (e) {
-      toast.error(t('new.submitFailed'), (e as Error).message)
+      toast.error(t('new.submitFailed'), toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }

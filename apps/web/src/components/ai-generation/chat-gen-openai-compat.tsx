@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -377,7 +378,7 @@ export const ChatGenOpenAICompat = React.memo(function ChatGenOpenAICompat() {
       return text
     },
     onSuccess: (text) => setAnswer(text),
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const onVendorChange = (vendorKey: string) => {

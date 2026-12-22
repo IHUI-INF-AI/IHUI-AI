@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -106,7 +107,7 @@ export function InterviewTab() {
       setInterviewerName('')
       qc.invalidateQueries({ queryKey: ['hrl', 'interviews'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const [scoreInput, setScoreInput] = React.useState<Record<string, string>>({})
@@ -123,7 +124,7 @@ export function InterviewTab() {
       toast.success(t('interviewFeedbackSaved'))
       qc.invalidateQueries({ queryKey: ['hrl', 'interviews'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 试用复核 ----------
@@ -164,7 +165,7 @@ export function InterviewTab() {
       qc.invalidateQueries({ queryKey: ['hrl', 'probation-reviews'] })
       qc.invalidateQueries({ queryKey: ['hrl', 'probation-due'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const interviewColumns: Column<HrInterview>[] = [

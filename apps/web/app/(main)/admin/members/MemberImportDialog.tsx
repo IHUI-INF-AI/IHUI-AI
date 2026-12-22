@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -63,7 +64,7 @@ export function MemberImportDialog({
     },
     onError: (e: Error) => {
       setErr(e.message)
-      toast.error(e.message)
+      toast.error(toUserFriendlyMessage(e))
     },
   })
 

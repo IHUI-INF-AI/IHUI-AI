@@ -17,6 +17,7 @@
  *  - description
  *  - enabled
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -212,7 +213,7 @@ export function ProviderFormDialog({
       onSaved()
       onClose()
     },
-    onError: (e: Error) => toast.error(t('saveFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('saveFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   /** G-718(2026-10-03):具名 invalid field —— 收集**全部**非法字段(不再第一条早退),

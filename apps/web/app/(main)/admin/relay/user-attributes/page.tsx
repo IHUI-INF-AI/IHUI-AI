@@ -14,6 +14,7 @@
  * 用途:给用户挂 KV 标签(tier=vip / source=referral / industry=edu),供分组、风控、运营筛选;
  * 避免把业务标签硬编码进代码或塞进 email 等字段。key 仅允许 [a-z0-9_],value ≤ 255。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -85,7 +86,7 @@ export default function UserAttributesPage() {
       setNewValue('')
       toast.success('属性已保存')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -100,7 +101,7 @@ export default function UserAttributesPage() {
       invalidate()
       toast.success('属性已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const findMut = useMutation({
@@ -118,7 +119,7 @@ export default function UserAttributesPage() {
       setFindResult(ids)
       toast.success(`命中 ${ids.length} 个用户`)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const loadUser = () => {

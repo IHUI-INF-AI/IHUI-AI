@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -57,7 +58,7 @@ export function MembersTable({
       toast.success(actionMessages[vars.action])
       qc.invalidateQueries({ queryKey: ['admin', 'members'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -67,7 +68,7 @@ export function MembersTable({
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'members'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleDelete(member: Member) {

@@ -8,6 +8,7 @@
  * 单条抖音作品卡 — 封面/标题/互动数 + 展开官方文本。
  * 官方文本按需拉取(video.text 一次一条),不在列表阶段批量打接口。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -73,7 +74,7 @@ export function VideoCard({ video, transcript, onLoadTranscript }: VideoCardProp
       setSaved(true)
       toast.success(t('savedToKnowledge'))
     } catch (err) {
-      toast.error((err as Error).message)
+      toast.error(toUserFriendlyMessage(err))
     } finally {
       setSaving(false)
     }

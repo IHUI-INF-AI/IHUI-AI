@@ -14,6 +14,7 @@
  *  - 添加/编辑/删除 model
  *  - 健康状态 + 30 天用量展示
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
@@ -202,7 +203,7 @@ export function ProviderCardV2({
         else toast.success(message, options)
       }
     },
-    onError: (e: Error) => toast.error(t('syncModelsFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('syncModelsFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   // 拉取上游 model
@@ -214,7 +215,7 @@ export function ProviderCardV2({
         icon: <Sparkles className="h-4 w-4 text-amber-500" />,
       })
     },
-    onError: (e: Error) => toast.error(t('fetchFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('fetchFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   // 删除 provider
@@ -225,7 +226,7 @@ export function ProviderCardV2({
       invalidate()
       onDeleted(provider.id)
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   // Model 操作
@@ -235,7 +236,7 @@ export function ProviderCardV2({
       toast.success(t('modelDeleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const testModelMut = useMutation({
@@ -246,7 +247,7 @@ export function ProviderCardV2({
       })
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('testFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('testFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   function handleDeleteProvider() {

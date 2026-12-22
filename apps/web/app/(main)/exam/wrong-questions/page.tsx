@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -117,7 +118,7 @@ export default function WrongQuestionsPage() {
       toast.success(t('markSuccess'))
       qc.invalidateQueries({ queryKey: ['exam', 'wrong-questions'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // AI 讲解:POST /exam/wrong-questions/:questionId/explain(首调生成并落库,此后回放缓存,G-978072)
@@ -134,7 +135,7 @@ export default function WrongQuestionsPage() {
         text: d.explanation,
       })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   if (!ready) {

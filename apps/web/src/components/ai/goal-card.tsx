@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
@@ -181,7 +182,7 @@ export function GoalCard() {
       }
     } catch (e) {
       setStatus(previousStatus)
-      toast.error(t('resumeFailed', { message: (e as Error)?.message ?? '' }))
+      toast.error(t('resumeFailed', { message: toUserFriendlyMessage(e) ?? '' }))
     }
   }
 

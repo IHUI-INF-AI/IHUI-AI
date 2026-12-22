@@ -13,6 +13,7 @@
  *   · PayrollTab    一键算薪 + 工资单查看 + 状态推进
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -68,7 +69,7 @@ export function MonthlyTab({ t }: { t: TFunc }) {
       toast.success(t('monthlyBuilt'))
       qc.invalidateQueries({ queryKey: ['hr', 'monthly'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   return (
@@ -190,7 +191,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       qc.invalidateQueries({ queryKey: ['hr', 'payrollItems', month] })
       qc.invalidateQueries({ queryKey: ['hr', 'payrollPeriods'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const statusMut = useMutation({
@@ -203,7 +204,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       toast.success(t('statusUpdated'))
       qc.invalidateQueries({ queryKey: ['hr', 'payrollPeriods'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 财务交割:生成某月薪资的财务凭证(算薪→记账联动,纯产出不入账)
@@ -229,7 +230,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
         toast.error(t('handoffUnbalanced'))
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 交割凭证单导出(Excel):fetchRaw 拿 Blob(自动带鉴权),ObjectURL 触发下载
@@ -286,7 +287,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
       qc.invalidateQueries({ queryKey: ['hr', 'payrollItems', month] })
       qc.invalidateQueries({ queryKey: ['hr', 'payrollPeriods'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 算薪前体检:社保/公积金费率配置缺一档,引擎就会整月拒绝出单

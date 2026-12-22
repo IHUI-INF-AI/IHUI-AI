@@ -9,7 +9,7 @@ import { Loader2, Wand2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { OtelStatus } from './observability-types'
 
 interface Props {
@@ -39,7 +39,7 @@ export function ObservabilityLangfusePreset({ onApplied, disabled }: Props) {
       setSecretKey('')
       toast.success('Langfuse 预设已写入并开启 OTLP 导出')
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Langfuse 预设保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : 'Langfuse 预设保存失败'),
   })
 
   const busy = mut.isPending || disabled

@@ -12,6 +12,7 @@
  * 未绑定且无待确认邀请时,只显示"请联系 HR 关联账号"的提示,不暴露任何档案信息。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -76,7 +77,7 @@ export function HrSelfLinkPanel({ hint }: { hint?: string }) {
       void qc.invalidateQueries({ queryKey: ['hr', 'self'] })
       void qc.invalidateQueries({ queryKey: ['hr', 'my-payroll'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   if (meQuery.isLoading) {

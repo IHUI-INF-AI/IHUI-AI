@@ -1,5 +1,6 @@
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
@@ -48,7 +49,7 @@ export function AgentLibraryInstructions({
       onSaved()
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   const patchSet = (idx: number, patch: Partial<LibraryInstructionSet>) => {

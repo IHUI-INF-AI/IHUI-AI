@@ -18,6 +18,7 @@
  * AGENTS.md §4:rounded-lg / 无分割线 / subtle 配色 / 禁渐变遮罩
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import {
   Upload,
@@ -130,7 +131,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
         toast.error(r.error || t('batchImport.templateFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -145,7 +146,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
         toast.error(r.error || t('batchImport.exportFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setExporting(false)
     }
@@ -167,7 +168,7 @@ export function BatchImportDialog({ open, onOpenChange, onSuccess }: BatchImport
         setPhase('preview')
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
       setPhase('preview')
     }
   }

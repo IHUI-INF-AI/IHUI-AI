@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -66,7 +67,7 @@ export default function ConnectedAccountsPage() {
         toast.error(res.error || t('connectedAccountsUnbindFail'))
       }
     },
-    onError: (e: Error) => toast.error(e.message || t('connectedAccountsUnbindFail')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('connectedAccountsUnbindFail')),
   })
 
   const bindings = data ?? []

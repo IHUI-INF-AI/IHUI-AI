@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -53,7 +54,7 @@ export default function JobLogsPage() {
       setClearOpen(false)
       setPage(1)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string | number) => deleteJobLog(id),
@@ -61,7 +62,7 @@ export default function JobLogsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'job-logs'] })
       toast.success(t('deleteSuccess'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleSearchChange(patch: Partial<JobLogSearch>) {

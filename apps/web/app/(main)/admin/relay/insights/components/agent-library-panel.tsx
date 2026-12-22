@@ -9,6 +9,7 @@
  * 一次维护指令 / MCP 服务器 / 技能，应用时按 Claude Code、Codex、Gemini CLI、OpenCode、
  * Qwen Code 各自的原生格式写入；撤销只删除 Library 自己写入的受管块与登记条目。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, Library, Loader2, Play, RefreshCw, Undo2 } from 'lucide-react'
@@ -83,7 +84,7 @@ export function AgentLibraryPanel() {
       else toast.success(msg)
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
   })
 
   const busy = runMut.isPending

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -113,7 +114,7 @@ export function useNewsInformation(enabled: boolean) {
       toast.success('删除成功')
       qc.invalidateQueries({ queryKey: ['admin', 'news', 'information'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreateInfo() {

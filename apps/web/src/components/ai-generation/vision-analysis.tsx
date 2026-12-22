@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -89,7 +90,7 @@ export function VisionAnalysis() {
       return unwrapApiResult(res)
     },
     onSuccess: () => toast.success(t('generateSuccess')),
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const answer = mutation.data ? extractText(mutation.data) : ''

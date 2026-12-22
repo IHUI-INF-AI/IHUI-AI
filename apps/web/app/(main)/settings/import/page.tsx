@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -140,7 +141,7 @@ function CliImportSection() {
       setSelected(new Set(res.preview.providers.map((p) => p.sourceId)))
       toast.success(t('parseSuccess', { count: res.preview.providers.length }))
     },
-    onError: (e: Error) => toast.error(t('parseFailed', { error: e.message })),
+    onError: (e: Error) => toast.error(t('parseFailed', { error: toUserFriendlyMessage(e) })),
   })
 
   // 提交导入
@@ -157,7 +158,7 @@ function CliImportSection() {
       qc.invalidateQueries({ queryKey: ['cli-import-history'] })
       qc.invalidateQueries({ queryKey: ['user-llm-configs'] })
     },
-    onError: (e: Error) => toast.error(t('commitFailed', { error: e.message })),
+    onError: (e: Error) => toast.error(t('commitFailed', { error: toUserFriendlyMessage(e) })),
   })
 
   function handleFileChange(f: File | null) {

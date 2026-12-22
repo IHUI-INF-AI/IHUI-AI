@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -67,7 +68,7 @@ export default function DemandSquareDetailPage() {
       setReason('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const statusMut = useMutation({
@@ -80,7 +81,7 @@ export default function DemandSquareDetailPage() {
       toast.success(t('statusChanged'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -89,7 +90,7 @@ export default function DemandSquareDetailPage() {
       toast.success(t('deleteSuccess'))
       router.push('/admin/demand-audit')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const demand = data?.demand

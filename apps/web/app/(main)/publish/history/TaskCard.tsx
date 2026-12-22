@@ -12,6 +12,7 @@
  * AGENTS.md §4:rounded-md(禁 rounded-full)/ 无分割线 / 无渐变遮罩
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronUp, ExternalLink, Loader2 } from 'lucide-react'
@@ -200,7 +201,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
       toast.success(action === 'cancel' ? t('history.cancelled') : label)
       onChanged?.()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setActing(null)
     }
@@ -245,7 +246,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
       )
       onChanged?.()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setActing(null)
     }

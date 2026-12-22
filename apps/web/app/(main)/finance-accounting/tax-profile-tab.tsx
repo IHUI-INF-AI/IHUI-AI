@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalYm } from '@ihui/shared/utils/date-utils'
 import { FIN_TAX_TYPES, TAX_FILING_CYCLES } from '@ihui/types'
 
@@ -118,7 +119,7 @@ export function TaxProfileTab({
       setDeemedRate('')
       qc.invalidateQueries({ queryKey: ['fin', 'tax-profiles', clientId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deactivate = useMutation({
@@ -128,7 +129,7 @@ export function TaxProfileTab({
       toast.success(t('taxProfileDeactivated'))
       qc.invalidateQueries({ queryKey: ['fin', 'tax-profiles', clientId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const genCalendar = useMutation({
@@ -141,7 +142,7 @@ export function TaxProfileTab({
       toast.success(t('calendarGenerated'))
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const patchProfile = useMutation({
@@ -168,7 +169,7 @@ export function TaxProfileTab({
       setEditing(null)
       qc.invalidateQueries({ queryKey: ['fin', 'tax-profiles', clientId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const backfillAll = useMutation({
@@ -181,7 +182,7 @@ export function TaxProfileTab({
       toast.success(t('calendarGenerated'))
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const bindLedgerMut = useMutation({
@@ -194,7 +195,7 @@ export function TaxProfileTab({
       toast.success(t('actionDone'))
       setLedgerToBind('')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const profilesColumns: Column<FinTaxProfile>[] = [

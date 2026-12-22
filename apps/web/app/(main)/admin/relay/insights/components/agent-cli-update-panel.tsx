@@ -7,6 +7,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpCircle, Loader2, RefreshCw } from 'lucide-react'
@@ -82,7 +83,7 @@ export function AgentCliUpdatePanel() {
       toast.success(`${res.agent.name} 已更新：${res.before || '未知'} → ${res.agent.version}`)
       return true
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : `${agent.name} 更新失败`)
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : `${agent.name} 更新失败`)
       return false
     } finally {
       setUpdatingId(null)

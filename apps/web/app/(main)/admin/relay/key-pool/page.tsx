@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import { unwrapApiResult } from '@/lib/api-result'
@@ -281,7 +282,7 @@ export default function AdminRelayKeyPoolPage() {
       toast.success(ctx?.action ?? '操作成功')
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'key-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
   })
 
   const addMutation = useMutation({
@@ -299,7 +300,7 @@ export default function AdminRelayKeyPoolPage() {
       setForm(EMPTY_FORM)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'key-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '添加失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '添加失败'),
   })
 
   const submitAdd = (e: React.FormEvent) => {

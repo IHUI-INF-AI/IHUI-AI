@@ -11,6 +11,7 @@
  * 写入(发布、评论、点赞)不在此页,走原有发布链路。
  * 状态机在 useDouyinWorkspace,本文件只负责排版。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -84,7 +85,7 @@ export default function WorkspacePage() {
       if (all.length === 0) return
       exportCsv(all, ws.tab)
     } catch (err) {
-      toast.error((err as Error).message || t('errExport'))
+      toast.error(toUserFriendlyMessage(err) || t('errExport'))
     } finally {
       setExporting(false)
     }

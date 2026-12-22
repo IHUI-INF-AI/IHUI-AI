@@ -8,6 +8,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Copy, History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
@@ -89,7 +90,7 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
           // 复制不打断当前单聊；结果用全局提示当场回执（后方面板里的提示条被抽屉挡着）。
           void ctx.copyDefinition(def).then((result) => {
             if (result.ok) toast.success(result.message)
-            else toast.error(t('copyFailed'), { description: result.message })
+            else toast.error(t('copyFailed'), { description: toUserFriendlyMessage(result) })
           })
         },
       })
@@ -105,7 +106,7 @@ export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
           // 抽屉盖着工作区，结果必须当场回执，不然点了没反应似的。
           void ctx.toggleDefinition(def).then((result) => {
             if (result.ok) toast.success(result.message)
-            else toast.error(t('toggleFailed'), { description: result.message })
+            else toast.error(t('toggleFailed'), { description: toUserFriendlyMessage(result) })
           })
         },
       })

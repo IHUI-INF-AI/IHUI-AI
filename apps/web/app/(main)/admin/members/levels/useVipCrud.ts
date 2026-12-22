@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { makeCloseFormHandler, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
@@ -61,7 +62,7 @@ export function useVipCrud(config: VipCrudConfig) {
       toast.success(editing ? '更新成功' : '创建成功')
       closeDialog()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({
@@ -71,7 +72,7 @@ export function useVipCrud(config: VipCrudConfig) {
       toast.success('删除成功')
       setDelId(null)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreate() {

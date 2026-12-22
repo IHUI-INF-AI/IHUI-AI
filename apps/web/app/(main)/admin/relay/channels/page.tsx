@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -219,7 +220,7 @@ export default function AdminRelayChannelsPage() {
       if (vars.method === 'POST' && !isGroup) setAddForm(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || t('operationFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('operationFailed')),
   })
 
   const probeMut = useMutation({
@@ -245,7 +246,7 @@ export default function AdminRelayChannelsPage() {
       }
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || t('operationFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('operationFailed')),
   })
 
   // Batch enable/disable via the batch-toggle endpoint.
@@ -275,7 +276,7 @@ export default function AdminRelayChannelsPage() {
       setSelected(new Set())
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || t('batchOperationFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('batchOperationFailed')),
   })
 
   // Batch delete by calling the single-delete endpoint.
@@ -295,7 +296,7 @@ export default function AdminRelayChannelsPage() {
       setSelected(new Set())
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || t('batchDeleteFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('batchDeleteFailed')),
   })
 
   // Connectivity test via the free :id/test endpoint.
@@ -318,7 +319,7 @@ export default function AdminRelayChannelsPage() {
     },
     onError: (e: Error) => {
       setTestResult(null)
-      toast.error(e.message || t('testFailed'))
+      toast.error(toUserFriendlyMessage(e) || t('testFailed'))
     },
   })
 

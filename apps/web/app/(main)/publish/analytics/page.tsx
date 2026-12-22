@@ -13,6 +13,7 @@
  * AGENTS.md §4:< 200 行 / rounded-md / 无分割线
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -126,7 +127,7 @@ export default function AnalyticsPage() {
       toast.success(t('analytics.douyin.refreshed'))
     } catch (e) {
       setDouyinError(e instanceof Error && e.message ? e.message : '加载失败')
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setDouyinRefreshing(false)
     }

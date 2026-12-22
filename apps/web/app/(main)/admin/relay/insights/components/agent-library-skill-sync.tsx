@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Sparkles } from 'lucide-react'
@@ -31,7 +32,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
       )
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
 
   const checkMut = useMutation({
@@ -43,7 +44,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
       setChecks(res.skills)
       toast.message(`检查完成：共 ${res.skills.length} 个可检查来源的技能`)
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '检查更新失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '检查更新失败'),
   })
 
   const updateAllMut = useMutation({
@@ -59,7 +60,7 @@ export function AgentLibrarySkillSync({ status }: { status: LibraryStatus }) {
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
       checkMut.mutate()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '更新失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '更新失败'),
   })
 
   return (

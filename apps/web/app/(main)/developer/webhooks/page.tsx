@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
@@ -55,7 +56,7 @@ export default function WebhooksPage() {
       closeDialog()
       toast.success(editing ? 'Webhook 已更新' : 'Webhook 已创建')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({
@@ -65,7 +66,7 @@ export default function WebhooksPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'webhooks'] })
       toast.success('Webhook 已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -75,14 +76,14 @@ export default function WebhooksPage() {
         body: JSON.stringify({ enabled: !wh.enabled }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['developer', 'webhooks'] }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const testMut = useMutation({
     mutationFn: (id: string) =>
       apiOrThrow(`/api/developer/webhooks/subscriptions/${id}/test`, { method: 'POST' }),
     onSuccess: () => toast.success('测试消息已发送'),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function closeDialog() {

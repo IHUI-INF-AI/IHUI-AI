@@ -14,7 +14,7 @@ import { Copy, Loader2, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useConfirm } from '@/hooks/use-confirm'
 import { RoutingGroupEditorDialog } from './routing-group-editor-dialog'
 import {
@@ -54,7 +54,7 @@ export function RoutingGroupsAdminPanel() {
       toast.success('路由组已删除')
       invalidate()
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
   })
 
   const groups = q.data ?? []

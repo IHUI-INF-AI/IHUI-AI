@@ -13,6 +13,7 @@
  *   · 升级:到点未决的实例一键扫描升级(有升级目标则追加一级,无则记轨迹顺延)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { Button, Input } from '@ihui/ui-react'
@@ -72,7 +73,7 @@ export function InstancesPanel() {
       setLeaveId('')
       void qc.invalidateQueries({ queryKey: ['hr', 'approval', 'instances'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const decideMut = useMutation({
@@ -92,7 +93,7 @@ export function InstancesPanel() {
       setRemark('')
       void qc.invalidateQueries({ queryKey: ['hr', 'approval', 'instances'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const escalateMut = useMutation({
@@ -101,7 +102,7 @@ export function InstancesPanel() {
       toast.success(t('escalatedDone', { count: v.escalated }))
       void qc.invalidateQueries({ queryKey: ['hr', 'approval', 'instances'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<InstanceRow>[] = [
