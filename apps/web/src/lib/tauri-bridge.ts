@@ -2376,7 +2376,7 @@ export interface BrowserSettings {
 }
 
 export const DEFAULT_BROWSER_SETTINGS: BrowserSettings = {
-  maxDockTabs: 6,
+  maxDockTabs: 10,
   maxTabs: 12,
   idleDiscardSecs: 900,
   homePage: 'https://aizhs.top/',

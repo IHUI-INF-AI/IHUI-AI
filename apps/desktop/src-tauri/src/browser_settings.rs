@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use tauri::Manager;
 
 /// 停靠浏览器(工作区面板)标签上限的允许区间。
-pub const DOCK_TABS_RANGE: std::ops::RangeInclusive<u32> = 4..=12;
+pub const DOCK_TABS_RANGE: std::ops::RangeInclusive<u32> = 4..=20;
 /// 独立窗口标签上限的允许区间。
 pub const TABS_RANGE: std::ops::RangeInclusive<u32> = 4..=16;
 /// 空闲休眠阈值的允许区间(秒);0 = 关闭空闲休眠(只冻结、不销毁)。
@@ -32,7 +32,7 @@ pub const IDLE_SECS_RANGE: std::ops::RangeInclusive<u32> = 60..=86_400;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct BrowserSettings {
-    /// 停靠档同时存在的标签数上限(默认 6)。
+    /// 停靠档同时存在的标签数上限(默认 10;不用/最久未用的标签会自动回收腾位)。
     pub max_dock_tabs: u32,
     /// 独立窗口同时存在的标签数上限(默认 12)。
     pub max_tabs: u32,
@@ -69,7 +69,7 @@ pub const DEFAULT_COLOR_SCHEME: &str = "system";
 impl Default for BrowserSettings {
     fn default() -> Self {
         Self {
-            max_dock_tabs: 6,
+            max_dock_tabs: 10,
             max_tabs: 12,
             idle_discard_secs: 900,
             home_page: DEFAULT_HOME_PAGE.to_string(),
@@ -281,7 +281,7 @@ mod tests {
     #[test]
     fn defaults_are_the_documented_values() {
         let d = BrowserSettings::default();
-        assert_eq!(d.max_dock_tabs, 6);
+        assert_eq!(d.max_dock_tabs, 10);
         assert_eq!(d.max_tabs, 12);
         assert_eq!(d.idle_discard_secs, 900);
         assert_eq!(d.home_page, DEFAULT_HOME_PAGE);
@@ -360,7 +360,7 @@ mod tests {
         let merged = BrowserSettingsPatch { max_tabs: Some(10), ..Default::default() }
             .merge_into(BrowserSettings::default());
         assert_eq!(merged.max_tabs, 10);
-        assert_eq!(merged.max_dock_tabs, 6);
+        assert_eq!(merged.max_dock_tabs, 10);
         assert_eq!(merged.idle_discard_secs, 900);
         assert_eq!(merged.home_page, DEFAULT_HOME_PAGE);
         assert_eq!(merged.search_engine, DEFAULT_SEARCH_ENGINE);

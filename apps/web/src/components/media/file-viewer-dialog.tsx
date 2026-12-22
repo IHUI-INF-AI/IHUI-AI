@@ -78,11 +78,17 @@ interface Props {
   target: FileViewerTarget | null
   onClose: () => void
   annotations?: FileViewerAnnotations
+  /**
+   * dialog(默认):文档中心/项目文件共用的居中弹窗；
+   * workspace:系统文件关联/外部文件唤起时铺满主窗工作区，不再是浮层小弹窗。
+   */
+  variant?: 'dialog' | 'workspace'
 }
 
 const formatBytes = formatFileSize
 
-export function FileViewerDialog({ target, onClose, annotations }: Props) {
+export function FileViewerDialog({ target, onClose, annotations, variant = 'dialog' }: Props) {
+  const isWorkspace = variant === 'workspace'
   const t = useTranslations('docs.projectFiles')
   const [url, setUrl] = React.useState<string | null>(null)
   const [blob, setBlob] = React.useState<Blob | null>(null)
@@ -177,22 +183,27 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
   return (
     <Dialog
       open={!!target}
+      modal={!isWorkspace}
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
     >
       <DialogContent
+        overlayClassName={isWorkspace ? '!hidden' : undefined}
+        data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
         className={cn(
-          panel === 'revision'
-            ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
-            : expanded
-              ? 'h-[92vh] max-w-[96vw]'
-              : panel === 'ai'
-                ? 'h-[88vh] max-w-[min(96vw,78rem)]'
-                : 'max-w-3xl',
+          isWorkspace
+            ? '!fixed !inset-x-0 !bottom-0 !top-11 !left-0 !right-0 !z-[70] !grid !h-auto !max-h-none !w-auto !max-w-none !translate-x-0 !translate-y-0 !grid-rows-[auto_minmax(0,1fr)] !gap-0 !rounded-none !border-0 !bg-background !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
+            : panel === 'revision'
+              ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
+              : expanded
+                ? 'h-[92vh] max-w-[96vw]'
+                : panel === 'ai'
+                  ? 'h-[88vh] max-w-[min(96vw,78rem)]'
+                  : 'max-w-3xl',
         )}
       >
-        <DialogHeader className="pr-8">
+        <DialogHeader className={isWorkspace ? 'border-b border-border px-4 py-2 pr-12' : 'pr-8'}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <DialogTitle className="break-words">{target?.name ?? ''}</DialogTitle>
@@ -343,10 +354,11 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
           <div
             className={cn(
               'min-h-0 overflow-y-auto',
+              isWorkspace && 'px-4 py-3',
               panel === 'ai' && 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
             )}
           >
-            <div className="min-h-[300px] min-w-0">
+            <div className={cn('min-w-0', isWorkspace ? 'min-h-full' : 'min-h-[300px]')}>
               {annotations?.error ? (
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
                   <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
@@ -375,7 +387,13 @@ export function FileViewerDialog({ target, onClose, annotations }: Props) {
                 <UniversalFilePreview
                   src={url}
                   name={target.name}
-                  className={expanded ? 'max-h-[72vh]' : 'max-h-[60vh]'}
+                  className={
+                    isWorkspace
+                      ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[calc(100vh-10rem)] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-sm'
+                      : expanded
+                        ? 'max-h-[72vh]'
+                        : 'max-h-[60vh]'
+                  }
                   annotationPins={annotations?.pins}
                   focusedAnnotationId={annotations?.focusedId}
                   onAnnotationSelect={annotations?.onSelect}
