@@ -1776,9 +1776,12 @@ const DOUBAO_COOKIE_META_FALLBACK = Object.freeze({
   isSecure: 1, isHttpOnly: 1, sameSite: 0, ttlDays: 30,
 })
 
-/** msToken 是无魔数二进制票,不能套豆包 32 字节头;其余键套头 */
-function doubaoNeedsAppPrefix(name) {
-  return String(name ?? '') !== 'msToken'
+/**
+ * Chromium 125+ 所有 cookie 明文前都带 32 字节 host_key 的 SHA-256 摘要
+ * (含 .bytedance.com 的 msToken);写回端一律按各自 host 套头,与提取端同源互逆。
+ */
+export function doubaoNeedsAppPrefix(_name) {
+  return true
 }
 
 function doubaoCookieRowMeta(name, nowUs) {
@@ -1794,7 +1797,7 @@ function doubaoCookieRowMeta(name, nowUs) {
 /**
  * 写回配方(2026-10-28 本机实证,2026-11-26 元数据/编码修正):豆包登录态 = 字节 passport 族 cookie 整包。
  * 落点是 Chromium 旧列名 schema 的 Cookies 库(NOT NULL 全列),值 = v10 封
- * (32 字节豆包自家头 + utf8 真值;msToken 例外=裸二进制 latin1,AES-256-GCM,
+ * (32 字节 host_key 的 SHA-256 头 + utf8 真值,含 msToken,全部同构),AES-256-GCM,
  * 密钥 = Local State os_crypt 剥 DPAPI 前缀后 CurrentUser 解)。行存在 ⇒ UPDATE 全列,
  * 不存在 ⇒ INSERT(逐键原生元数据)。进程控制走 CLIENT_IMAGES['Doubao'](main() 关/拉)。
  */
@@ -1880,10 +1883,8 @@ function applyDoubao(payload, opts = {}) {
           ' VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
       )
       for (const e of entries) {
-        // msToken 无豆包魔数(二进制票),其余键套 32 字节头;写后按同一读法自检
-        const plaintext = doubaoNeedsAppPrefix(e.name)
-          ? extract.wrapDoubaoAppPrefix(e.value)
-          : Buffer.from(e.value, 'latin1')
+        // 所有键统一按所属 host 的 SHA-256 摘要套 32 字节头(含 msToken);写后按同一读法自检
+        const plaintext = extract.wrapDoubaoAppPrefix(e.value, e.host)
         const blob = encryptSafeStorageBlob(plaintext, key)
         const meta = doubaoCookieRowMeta(e.name, nowUs)
         const expStr = String(meta.expires_utc)
@@ -1915,21 +1916,12 @@ function applyDoubao(payload, opts = {}) {
           const blob = asBlob(row?.encrypted_value)
           if (!blob) return false
           const rawPlain = extract.decryptOsCryptString(blob, key, { rawBuffer: true })
-          const plain = extract.decodeDoubaoSafeStorageValue
-            ? extract.decodeDoubaoSafeStorageValue(rawPlain, e.name)
-            : extract.stripDoubaoAppPrefix(rawPlain)
-          if (plain === e.value) continue
-          // msToken 是二进制票,字节↔latin1 往返;存量号池票含 U+FFFD(历史解码损坏),
-          // 写入时 >0xFF 码点被截断,读回无法逐字相等。按"写入字节"复核:只要读回字节
-          // 与写入字节一致就算自检通过 —— 损坏是池侧存量问题,不阻塞 10 条登录票写回。
-          if (!doubaoNeedsAppPrefix(e.name) && plain.length === e.value.length) {
-            let byteEqual = true
-            for (let i = 0; i < plain.length; i++) {
-              if (plain.charCodeAt(i) !== (e.value.charCodeAt(i) & 0xff)) { byteEqual = false; break }
-            }
-            if (byteEqual) continue
-          }
-          return false
+          const plain = extract.decodeDoubaoSafeStorageValue(
+            rawPlain,
+            e.name,
+            e.host,
+          )
+          if (plain !== e.value) return false
         }
         return true
       } finally {

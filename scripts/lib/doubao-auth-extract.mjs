@@ -33,8 +33,11 @@
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 
 // node:sqlite(22.x experimental)经 createRequire 取用;与 codearts-auth-extract.mjs 同法
 const require = createRequire(import.meta.url)
@@ -80,15 +83,29 @@ const HOST_SUFFIXES = ['.doubao.com', '.bytedance.com']
 const GLOBAL_HOST_SUFFIXES = ['.cici.com']
 
 /**
- * 豆包桌面端自家一层包装(2026-10-27 实证):os_crypt 解密后的明文**再套一层**
- * 固定 32 字节二进制头(全会话族 cookie 恒定同魔数,10 键逐一比对一致),其后才是真值
- * (sessionid 剥头后 = 32 字符 hex 真值;sid_guard 剥头后尾部为可读 GMT 日期串)。
- * 非该魔数的明文原样返回(不冒进)。
+ * Chromium 125+ 在 os_crypt 明文前固定前置 32 字节 **host_key 的 SHA-256**。
+ * 先前把它误当成「豆包自家固定魔数」,只剥 `.doubao.com` 那一枚(sha256('.doubao.com') 恰好
+ * 等于旧魔数),`.bytedance.com` 的 msToken 因此带着 32 字节二进制前缀进池 —— 带控制字节,
+ * 被 `buildCookieHeader` 当坏 cookie 丢弃,同时池里的 msToken 也失去风控票效力,chat 触发
+ * 710022004/710022002。剥头必须按真实 host_key 摘要走,不再有「msToken 例外」。
  */
 const DOUBAO_APP_PLAIN_PREFIX_HEX = '55f747e1cd4f97038127e7f1466c5c5dc911c8fa4e5c6283d28cb91e538f5889'
+const HOST_PREFIX_BYTES = 32
 
-export function stripDoubaoAppPrefix(plaintextOrBuf) {
-  const buf = Buffer.isBuffer(plaintextOrBuf) ? plaintextOrBuf : Buffer.from(String(plaintextOrBuf), 'utf8')
+function hostPrefixOf(host) {
+  return crypto.createHash('sha256').update(String(host ?? '')).digest()
+}
+
+export function stripDoubaoAppPrefix(plaintextOrBuf, host = '') {
+  let buf = Buffer.isBuffer(plaintextOrBuf)
+    ? plaintextOrBuf
+    : Buffer.from(String(plaintextOrBuf), 'utf8')
+  if (host) {
+    const hp = hostPrefixOf(host)
+    if (buf.length > HOST_PREFIX_BYTES && buf.subarray(0, HOST_PREFIX_BYTES).equals(hp)) {
+      buf = buf.subarray(HOST_PREFIX_BYTES)
+    }
+  }
   const HEADER_LEN = DOUBAO_APP_PLAIN_PREFIX_HEX.length / 2
   if (buf.length > HEADER_LEN && buf.subarray(0, HEADER_LEN).toString('hex') === DOUBAO_APP_PLAIN_PREFIX_HEX) {
     return buf.subarray(HEADER_LEN).toString('utf8')
@@ -97,29 +114,43 @@ export function stripDoubaoAppPrefix(plaintextOrBuf) {
 }
 
 /**
- * 写回端配套(2026-10-28):明文值前重新拼上豆包自家 32 字节头,再交 os_crypt 封。
- * (与 stripDoubaoAppPrefix 互逆;头魔数即上面实证的恒定值。)
+ * 写回端配套:明文值前重新拼上该 cookie 所属 host_key 的 SHA-256 前缀,再交 os_crypt 封。
+ * (与 stripDoubaoAppPrefix 互逆;不传 host 时保留旧固定 `.doubao.com` 头兼容旧调用。)
  */
-export function wrapDoubaoAppPrefix(value) {
-  return Buffer.concat([
-    Buffer.from(DOUBAO_APP_PLAIN_PREFIX_HEX, 'hex'),
-    Buffer.from(String(value), 'utf8'),
-  ])
+export function wrapDoubaoAppPrefix(value, host = '') {
+  const header = host ? hostPrefixOf(host) : Buffer.from(DOUBAO_APP_PLAIN_PREFIX_HEX, 'hex')
+  return Buffer.concat([header, Buffer.from(String(value), 'utf8')])
 }
 
 /**
- * 豆包 Cookie 明文 → 可往返字符串(2026-11-26 实证修正)。
- * 绝大多数票是「32 字节豆包魔数 + ASCII/UTF-8 真值」;**msToken 例外**:原生库里是
- * 无魔数的二进制票。旧版无条件 `.toString('utf8')` 会把不可解码字节变成 U+FFFD
- * (号池里 11 枚 msToken 全带替换字符),写回后字节损坏、客户端 `Cookie load problem`。
- * 这里对 msToken 用 latin1 一一映射字节↔码点,写出端同样以 latin1 还原,零信息丢失。
+ * 豆包 Cookie 明文 → 可往返字符串。所有 cookie(含 msToken)都按 host_key 摘要剥 32 字节头,
+ * 再按 UTF-8 解码;msToken 真值实证为 176 位可打印 ASCII,旧版把它当「无头二进制 latin1」
+ * 是误判,会让池里落一串含控制字符的损坏 msToken,chat 风控直接拒绝。
  */
-export function decodeDoubaoSafeStorageValue(plaintextOrBuf, name) {
+export function decodeDoubaoSafeStorageValue(plaintextOrBuf, _name, host = '') {
   const buf = Buffer.isBuffer(plaintextOrBuf)
     ? plaintextOrBuf
     : Buffer.from(String(plaintextOrBuf ?? ''), 'utf8')
-  if (String(name ?? '') === 'msToken') return buf.toString('latin1')
-  return stripDoubaoAppPrefix(buf)
+  return stripDoubaoAppPrefix(buf, host)
+}
+
+/**
+ * 修复旧版提取器落库的损坏 msToken:旧逻辑要么按 latin1 保留了 32 字节 host 摘要前缀,
+ * 要么把摘要当 UTF-8 解出一串 U+FFFD。真票面本身是 100+ 位可打印 ASCII,从尾部向前取
+ * 最长可打印后缀即可无损剥离两种历史前缀;不满足形态则原样返回(不猜)。
+ */
+export function repairLegacyDoubaoMsToken(value) {
+  const s = String(value ?? '')
+  if (!s) return s
+  const isTokenChar = (ch) => {
+    const c = ch.codePointAt(0)
+    return c >= 0x21 && c <= 0x7e
+  }
+  if ([...s].every(isTokenChar)) return s
+  let i = s.length
+  while (i > 0 && isTokenChar(s[i - 1])) i--
+  const suffix = s.slice(i)
+  return suffix.length >= 100 ? suffix : s
 }
 
 /**
@@ -148,12 +179,90 @@ export function decryptOsCryptString(blob, aesKey, opts = {}) {
   return opts.rawBuffer ? pt : pt.toString('utf8')
 }
 
+function openCookiesDatabase(dbPath) {
+  const { DatabaseSync } = require('node:sqlite')
+  const query = (db) => db.prepare('SELECT host_key, name, value, encrypted_value FROM cookies').all()
+  let db = null
+  let firstError = null
+  try {
+    db = new DatabaseSync(dbPath, { readOnly: true })
+    return { db, rows: query(db), snapshotDir: null }
+  } catch (e) {
+    firstError = e
+    try {
+      db?.close()
+    } catch {
+      /* 已坏连接关闭失败不覆盖原始错因 */
+    }
+  }
+
+  // Windows 下豆包 NetworkService 独占 Cookies 库:兼容直接读失败后的只读句柄快照回退。
+  // 仅复制字节、不关闭客户端、不改原库;读完立刻清理临时快照。
+  if (process.platform === 'win32') {
+    const helper = path.join(path.dirname(fileURLToPath(import.meta.url)), 'doubao-cookie-snapshot.ps1')
+    if (fs.existsSync(helper)) {
+      let snapshotDir = null
+      try {
+        snapshotDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-doubao-cookies-'))
+        const snapshotPath = path.join(snapshotDir, 'Cookies')
+        const systemRoot = process.env.SystemRoot || process.env.windir || 'C:\\Windows'
+        const absPowerShell = path.join(
+          systemRoot,
+          'System32',
+          'WindowsPowerShell',
+          'v1.0',
+          'powershell.exe',
+        )
+        const r = spawnSync(
+          fs.existsSync(absPowerShell) ? absPowerShell : 'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            helper,
+            '-SourcePath',
+            dbPath,
+            '-OutPath',
+            snapshotPath,
+          ],
+          { encoding: 'utf8', timeout: 30000, windowsHide: true },
+        )
+        if (r.status === 0 && fs.existsSync(snapshotPath) && fs.statSync(snapshotPath).size > 0) {
+          const sdb = new DatabaseSync(snapshotPath, { readOnly: true })
+          try {
+            return { db: sdb, rows: query(sdb), snapshotDir }
+          } catch (e) {
+            try {
+              sdb.close()
+            } catch {
+              /* 忽略关闭失败 */
+            }
+            firstError = e
+          }
+        }
+      } catch (e) {
+        firstError = e
+      }
+      if (snapshotDir) fs.rmSync(snapshotDir, { recursive: true, force: true })
+    }
+  }
+
+  throw Object.assign(
+    new Error(
+      `Cookies 库只读打开失败(${firstError instanceof Error ? firstError.message : String(firstError)})。` +
+        '若豆包客户端正在运行且无法取得只读快照,请关闭它再重试',
+    ),
+    { code: 'DOUBAO_COOKIES_UNREADABLE' },
+  )
+}
+
 /**
  * 只读读取指定 profile 的 Cookies 库,按 域×键名 双过滤抽会话族。
  * 明文 value 直接取;encrypted_value 走 v10/v11 解密;其余形态 skipped 点名。
  */
 export function readCookieSessionRows(userDataDir, profile, opts = {}) {
-  const { DatabaseSync } = require('node:sqlite')
   const dbPath = path.join(userDataDir, profile, 'Network', 'Cookies')
   if (!fs.existsSync(dbPath)) {
     return {
@@ -162,23 +271,12 @@ export function readCookieSessionRows(userDataDir, profile, opts = {}) {
       dbPath,
     }
   }
-  let db
-  try {
-    db = new DatabaseSync(dbPath, { readOnly: true })
-  } catch (e) {
-    throw Object.assign(
-      new Error(
-        `Cookies 库只读打开失败(${e instanceof Error ? e.message : String(e)})。` +
-          '若豆包客户端正在运行,请先关闭它再重试(库被独占时只读也进不去)',
-      ),
-      { code: 'DOUBAO_COOKIES_UNREADABLE' },
-    )
-  }
+  const opened = openCookiesDatabase(dbPath)
   const entries = []
   const skips = []
   let aesKey = null
   try {
-    const rows = db.prepare('SELECT host_key, name, value, encrypted_value FROM cookies').all()
+    const rows = opened.rows
     for (const row of rows) {
       const host = cstr(row.host_key)
       const name = cstr(row.name)
@@ -232,6 +330,7 @@ export function readCookieSessionRows(userDataDir, profile, opts = {}) {
           value: decodeDoubaoSafeStorageValue(
             decryptOsCryptString(blob, aesKey, { rawBuffer: true }),
             name,
+            host,
           ),
         })
       } catch (e) {
@@ -239,7 +338,8 @@ export function readCookieSessionRows(userDataDir, profile, opts = {}) {
       }
     }
   } finally {
-    db.close()
+    opened.db.close()
+    if (opened.snapshotDir) fs.rmSync(opened.snapshotDir, { recursive: true, force: true })
   }
   return { entries, skips, dbPath }
 }

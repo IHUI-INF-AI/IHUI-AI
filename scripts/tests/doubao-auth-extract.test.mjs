@@ -3,8 +3,15 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import assert from 'node:assert/strict'
+import crypto from 'node:crypto'
 import test from 'node:test'
-import { deriveAccountUid, decodeDoubaoSafeStorageValue } from '../lib/doubao-auth-extract.mjs'
+import {
+  decodeDoubaoSafeStorageValue,
+  deriveAccountUid,
+  repairLegacyDoubaoMsToken,
+  stripDoubaoAppPrefix,
+  wrapDoubaoAppPrefix,
+} from '../lib/doubao-auth-extract.mjs'
 
 /**
  * 票 Y-25 钉:同账号换会话票(sessionid 族轮换)后,派生的稳定 uid 不变、仍命中旧行。
@@ -58,13 +65,46 @@ test('uid_tt 值不含 cookie 明文(uid 是哈希,零凭据回显)', () => {
   assert.ok(!uid.includes('SECRET-UID-VALUE'), 'uid 是 sha256 摘要,不得含原值明文')
 })
 
-test('msToken 是二进制票:latin1 往返零丢失,不能按 UTF-8 解码成 U+FFFD(2026-11-26 根因)', () => {
-  const raw = Buffer.from([0x95, 0xab, 0x85, 0xae, 0x29, 0x04, 0xf7, 0xd0, 0xd8, 0x13, 0xff, 0x80])
-  const text = decodeDoubaoSafeStorageValue(raw, 'msToken')
-  assert.equal(Buffer.from(text, 'latin1').equals(raw), true, 'latin1 往返必须逐字节相等')
-  assert.equal(text.includes('\uFFFD'), false, 'latin1 不产生替换字符')
-  // 对照:普通会话票仍按豆包魔数剥头(这里无魔数 ⇒ 原样 utf8)
-  const plain = decodeDoubaoSafeStorageValue(Buffer.from('abc', 'utf8'), 'sessionid')
-  assert.equal(plain, 'abc')
+test('msToken 按 host_key 的 SHA-256 剥 32 字节头:得到 176 位可打印票面,不再携带二进制前缀', () => {
+  const host = '.bytedance.com'
+  const token = 'A'.repeat(176)
+  const raw = Buffer.concat([
+    crypto.createHash('sha256').update(host).digest(),
+    Buffer.from(token, 'utf8'),
+  ])
+  const text = decodeDoubaoSafeStorageValue(raw, 'msToken', host)
+  assert.equal(text, token, '应剥掉 32 字节 host 摘要,只留可打印 msToken')
+  assert.equal(text.length, 176)
+  assert.equal(/[\u0000-\u0020\u007f-\uffff]/.test(text), false, '不得残留控制字符或替换字符')
+  assert.equal(Buffer.from(text, 'utf8').toString('latin1'), token, '可打印 ASCII 的 UTF-8 与 latin1 一致')
+})
+
+test('普通会话票按所属 host 剥头;不传 host 时仍兼容旧 .doubao.com 固定头', () => {
+  assert.equal(stripDoubaoAppPrefix(wrapDoubaoAppPrefix('abc', '.doubao.com'), '.doubao.com'), 'abc')
+  assert.equal(decodeDoubaoSafeStorageValue(wrapDoubaoAppPrefix('abc'), 'sessionid'), 'abc')
+  assert.equal(decodeDoubaoSafeStorageValue(Buffer.from('abc', 'utf8'), 'sessionid'), 'abc')
+})
+
+test('repairLegacyDoubaoMsToken 剥掉旧落库值的坏前缀,正常票原样不动', () => {
+  const token = 'B'.repeat(176)
+  const latin1Legacy = Buffer.concat([
+    crypto.createHash('sha256').update('.bytedance.com').digest(),
+    Buffer.from(token, 'utf8'),
+  ]).toString('latin1')
+  assert.equal(repairLegacyDoubaoMsToken(latin1Legacy), token)
+  const utf8Legacy = '\uFFFD'.repeat(27) + token
+  assert.equal(repairLegacyDoubaoMsToken(utf8Legacy), token)
+  assert.equal(repairLegacyDoubaoMsToken(token), token)
+  assert.equal(repairLegacyDoubaoMsToken('short'), 'short')
+  assert.equal(repairLegacyDoubaoMsToken(''), '')
+})
+
+test('wrapDoubaoAppPrefix 与 stripDoubaoAppPrefix 跨 host 互逆', () => {
+  for (const host of ['.doubao.com', '.bytedance.com', '.cici.com']) {
+    const value = `token-${host}`
+    const wrapped = wrapDoubaoAppPrefix(value, host)
+    assert.equal(wrapped.length, 32 + Buffer.byteLength(value))
+    assert.equal(stripDoubaoAppPrefix(wrapped, host), value)
+  }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
