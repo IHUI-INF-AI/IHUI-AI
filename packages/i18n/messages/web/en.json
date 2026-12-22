@@ -26202,10 +26202,7 @@
       "showingCount": "Showing {shown} of {total}",
       "refresh": "Refresh",
       "backToTop": "Back to top",
-      "resetFilters": "Reset filters",
-      "searchPlaceholder": "Search notification titles or content",
-      "searchNoResults": "No matching notifications",
-      "readTitle": "Read"
+      "resetFilters": "Reset filters"
     },
     "profile": {
       "accountInfo": "Account Info",
@@ -36356,6 +36353,8 @@
     "visitTrend": "Visit trends",
     "statistics": "Statistics Snapshot",
     "downloads": "Download statistics",
+    "userStat": "User statistics",
+    "revenueStat": "Revenue statistics",
     "users": "All users",
     "members": "member",
     "authUserVip": "VIP records",

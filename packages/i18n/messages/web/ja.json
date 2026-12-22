@@ -26026,10 +26026,7 @@
       "showingCount": "{shown} / {total} 件を表示",
       "refresh": "更新",
       "backToTop": "一番上へ",
-      "resetFilters": "フィルターをリセット",
-      "searchPlaceholder": "通知のタイトルや内容を検索",
-      "searchNoResults": "一致する通知はありません",
-      "readTitle": "既読"
+      "resetFilters": "フィルターをリセット"
     },
     "profile": {
       "accountInfo": "アカウント",
@@ -36360,6 +36357,8 @@
     "visitTrend": "訪問傾向",
     "statistics": "統計スナップショット",
     "downloads": "統計をダウンロードする",
+    "userStat": "ユーザー統計",
+    "revenueStat": "収益統計",
     "users": "すべてのユーザー",
     "members": "メンバー",
     "authUserVip": "VIPレコード",

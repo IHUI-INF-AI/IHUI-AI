@@ -26026,10 +26026,7 @@
       "showingCount": "{shown} / {total}개 표시 중",
       "refresh": "새로고침",
       "backToTop": "맨 위로",
-      "resetFilters": "필터 초기화",
-      "searchPlaceholder": "알림 제목이나 내용 검색",
-      "searchNoResults": "일치하는 알림이 없습니다",
-      "readTitle": "읽음"
+      "resetFilters": "필터 초기화"
     },
     "profile": {
       "accountInfo": "계정 정보",
@@ -36360,6 +36357,8 @@
     "visitTrend": "방문 동향",
     "statistics": "통계 스냅샷",
     "downloads": "통계 다운로드",
+    "userStat": "사용자 통계",
+    "revenueStat": "수익 통계",
     "users": "모든 사용자",
     "members": "회원",
     "authUserVip": "VIP 기록",

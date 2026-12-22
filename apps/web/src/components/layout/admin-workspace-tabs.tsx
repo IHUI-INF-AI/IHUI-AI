@@ -33,6 +33,8 @@ const ANALYTICS_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/visit-tracking', labelKey: 'visitTracking' },
   { href: '/admin/visit-trend', labelKey: 'visitTrend' },
   { href: '/admin/statistics', labelKey: 'statistics' },
+  { href: '/admin/user-stat', labelKey: 'userStat' },
+  { href: '/admin/revenue-stat', labelKey: 'revenueStat' },
   { href: '/admin/downloads', labelKey: 'downloads' },
 ]
 
@@ -64,7 +66,7 @@ const EDU_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 学习管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
-const LEARN_TABS: AdminWorkspaceTab[] = [
+export const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', labelKey: 'eduCourseChapters' },
   { href: '/admin/edu/course/categories', labelKey: 'eduCourseCategories' },
   { href: '/admin/edu/learn/signup-batch', labelKey: 'eduLearnSignupBatch' },
@@ -73,13 +75,13 @@ const LEARN_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 学员管理:学员列表与等级配置统一入口。 */
-const STUDENT_TABS: AdminWorkspaceTab[] = [
+export const STUDENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/student', labelKey: 'eduStudent' },
   { href: '/admin/edu/student/levels', labelKey: 'eduStudentLevels' },
 ]
 
 /** 考试管理:考试主页、场次安排、成绩、排名统一入口。 */
-const EXAM_TABS: AdminWorkspaceTab[] = [
+export const EXAM_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/exam', labelKey: 'eduExam' },
   { href: '/admin/edu/exam/arrangements', labelKey: 'eduExamArrangements' },
   { href: '/admin/edu/exam/questions', labelKey: 'eduExamQuestions' },
@@ -90,14 +92,14 @@ const EXAM_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 教育财务:支付日志、发票管理、财务统计统一入口。 */
-const EDU_FINANCE_TABS: AdminWorkspaceTab[] = [
+export const EDU_FINANCE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/finance', labelKey: 'eduFinance' },
   { href: '/admin/edu/finance/invoices', labelKey: 'eduFinanceInvoices' },
   { href: '/admin/edu/finance/statistics', labelKey: 'eduFinanceStatistics' },
 ]
 
 /** 课程管理:课程列表与回收站统一入口。 */
-const COURSE_TABS: AdminWorkspaceTab[] = [
+export const COURSE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course', labelKey: 'eduCourse' },
   { href: '/admin/edu/course/trash', labelKey: 'eduCourseTrash' },
 ]

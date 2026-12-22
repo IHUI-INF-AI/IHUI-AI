@@ -174,11 +174,9 @@ export function I18nProvider({
   // （几十 KB），壳级词库首帧客户端已持有，不再重复下载整本（生产实测整本 chunk 约 999KB）。
   // 接口映射不到该路由（messages=null）或请求失败时回落整本，行为不退化。
   const initialPathRef = useRef(pathname)
-  // 首帧词库是否已含完整壳级 CORE（ai/chat 等）：/login 只下发 5 个最小命名空间时不含，
-  // 切页请求必须带 core=1 让服务端把 CORE 一起发回来，否则页面会缺壳词库。
-  const hasShellCoreRef = useRef(
-    !!initialMessages && 'ai' in initialMessages && 'chat' in initialMessages,
-  )
+  // 切页补词请求在途标记：这期间触发的 MISSING_MESSAGE 先攒着，等切片落地再决定要不要补，
+  // 避免切片刚好包含本页命名空间时又并发发一轮 ?ns= 补丁 + 多一次全树重渲染。
+  const pathSlicePendingRef = useRef(false)
   useEffect(() => {
     if (pathname === initialPathRef.current) return
     if (messagesComplete || !locale || loadedLocale !== locale) return
@@ -190,8 +188,17 @@ export function I18nProvider({
         if (!cancelled) setMessages(m)
       })
     }
+    // 首帧词库是否已含壳级 CORE：首页/普通路由首帧就带完整 CORE，但 /login 只发 5 个最小命名空间。
+    // 首页 web 侧 ai 命名空间由空闲补词补进来，所以每次切页按当前 messagesRef 现判，不能只看首帧。
+    const known = messagesRef.current as Record<string, unknown>
+    const hasShellCore = 'ai' in known && 'chat' in known
+    pathSlicePendingRef.current = true
+    const settle = () => {
+      pathSlicePendingRef.current = false
+      if (nsPatchPendingRef.current && nsPatchPendingRef.current.size > 0) flushNsPatch()
+    }
     fetch(
-      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(pathname)}${hasShellCoreRef.current ? '' : '&core=1'}`,
+      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(pathname)}${hasShellCore ? '' : '&core=1'}`,
       { credentials: 'same-origin' },
     )
       .then((res) =>
@@ -208,18 +215,22 @@ export function I18nProvider({
         if (slice && Object.keys(slice).length > 0) {
           // 顶层浅合并:切片只带本页命名空间,与已持有的壳级词库不重叠,不破坏既有引用
           setMessages((prev) => ({ ...prev, ...slice }))
+          settle()
           return
         }
         // 2026-12-20:路由在映射里、本页切片本来就空(空 ns 路由) ⇒ 不必回落整本
-        if (data?.mapped) return
+        if (data?.mapped) { settle(); return }
+        settle()
         return applyFull()
       })
-      .catch(() => applyFull())
+      .catch(() => { settle(); return applyFull() })
       .catch((err: unknown) => {
+        pathSlicePendingRef.current = false
         reportI18nError(err instanceof Error ? err : new Error(String(err)))
       })
     return () => {
       cancelled = true
+      pathSlicePendingRef.current = false
     }
   }, [pathname, locale, loadedLocale, messagesComplete])
 
@@ -331,8 +342,9 @@ export function I18nProvider({
       nsPatchTimerRef.current = null
       const pending = nsPatchPendingRef.current
       nsPatchPendingRef.current = null
+      const knownNow = messagesRef.current as Record<string, unknown>
       const ns = Array.from(pending ?? [])
-        .filter(Boolean)
+        .filter((k) => Boolean(k) && !(k in knownNow))
         .slice(0, 12)
       if (ns.length === 0) return
       const fallbackFull = () => {
@@ -388,7 +400,7 @@ export function I18nProvider({
     if (!ns) return
     if (!nsPatchPendingRef.current) nsPatchPendingRef.current = new Set<string>()
     nsPatchPendingRef.current.add(ns)
-    flushNsPatch()
+    if (!pathSlicePendingRef.current) flushNsPatch()
   }
 
   return (
