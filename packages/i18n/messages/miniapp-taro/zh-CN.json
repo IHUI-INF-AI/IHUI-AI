@@ -362,8 +362,8 @@
       "records": "提现记录",
       "availableYuan": "可提现金额(元)"
     },
-    "balance": "余额",
-    "frozen": "冻结金额",
+    "balance": "可用智汇值",
+    "frozen": "冻结智汇值",
     "loadFailed": "加载钱包失败",
     "title": "我的钱包",
     "totalRecharge": "累计充值",
@@ -4267,9 +4267,9 @@
     "tabAll": "全部",
     "tabEarn": "获取",
     "tabSpend": "消耗",
-    "balance": "当前余额",
+    "balance": "当前可用智汇值",
     "empty": "暂无明细记录",
-    "balanceAfter": "变动后余额"
+    "balanceAfter": "交易后余额"
   },
   "points": {
     "title": "智汇值中心",
@@ -4292,7 +4292,7 @@
     "txTitle": "智汇值流水",
     "empty": "暂无智汇值记录",
     "loadFailed": "加载智汇值失败",
-    "balance": "余额",
+    "balance": "交易后余额",
     "loadMore": "加载更多"
   },
   "profileEdit": {
@@ -5828,11 +5828,11 @@
     }
   },
   "tokenValue": {
-    "balanceLabel": "智汇值余额",
+    "balanceLabel": "可用智汇值",
     "bonus": "奖励",
     "empty": "暂无数据",
     "frozen": "冻结",
-    "packagesTitle": "充值套餐",
+    "packagesTitle": "充值档位",
     "popular": "热门",
     "recordsTitle": "交易记录",
     "tab": {
@@ -6397,13 +6397,13 @@
     }
   },
   "pointsMall": {
-    "balance": "当前积分",
+    "balance": "当前智汇值",
     "empty": "暂无商品",
-    "pointsUnit": "积分",
+    "pointsUnit": "智汇值",
     "redeem": "兑换",
     "retry": "重试",
     "stock": "库存",
-    "subtitle": "用积分兑换好礼",
-    "title": "积分商城"
+    "subtitle": "用智汇值兑换好礼",
+    "title": "智汇值商城"
   }
 }

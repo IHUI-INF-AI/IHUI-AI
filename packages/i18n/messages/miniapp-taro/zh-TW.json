@@ -4299,14 +4299,14 @@
     "title": "智匯值規則"
   },
   "pointsMall": {
-    "balance": "目前積分",
+    "balance": "目前智匯值",
     "empty": "暫無商品",
-    "pointsUnit": "積分",
+    "pointsUnit": "智匯值",
     "redeem": "兌換",
     "retry": "重試",
     "stock": "庫存",
-    "subtitle": "用積分兌換好禮",
-    "title": "積分商城"
+    "subtitle": "用智匯值兌換好禮",
+    "title": "智匯值商城"
   },
   "pointsRecord": {
     "title": "智匯值明細",
