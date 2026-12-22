@@ -36,16 +36,16 @@
  * ============================================================================
  */
 
-import { createStore, type StoreApi } from 'zustand/vanilla';
-import { useStore, type UseBoundStore } from 'zustand/react';
-import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
-import type { PersistTransport } from './transport';
+import { createStore, type StoreApi } from 'zustand/vanilla'
+import { useStore, type UseBoundStore } from 'zustand/react'
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
+import type { PersistTransport } from './transport'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type AccentColor = 'green' | 'blue' | 'purple' | 'orange' | 'red'
 export type FontSize = 'small' | 'medium' | 'large'
 
- interface ThemeStoreState {
+export interface ThemeStoreState {
   theme: ThemeMode
   accentColor: AccentColor
   fontSize: FontSize
@@ -74,7 +74,7 @@ interface CreateThemeStoreOptions {
   version?: number
 }
 
- interface CreatedThemeStore {
+export interface CreatedThemeStore {
   useThemeStore: UseBoundStore<StoreApi<ThemeStoreState>>
   getState: () => ThemeStoreState
   setState: StoreApi<ThemeStoreState>['setState']

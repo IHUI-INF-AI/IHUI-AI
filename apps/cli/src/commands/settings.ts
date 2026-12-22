@@ -12,7 +12,7 @@
  *   - 提供 loadSettings / getSettingsPath / saveSettingsTemplate 接口
  */
 
-import { errorCodeOrUnknown as settingsReadCode } from '@ihui/shared/utils/error-code';
+import { errorCodeOrUnknown as settingsReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import { writePrivateFile } from '../lib/private-file.js';
 import * as path from 'node:path';
@@ -21,10 +21,23 @@ import { resolveSandboxOptions } from '../sandbox/index.js';
 import { tryParseJson, isRecord } from '../util/json.js';
 import { filterProjectLayerSettings } from '../config/layer-policy.js';
 import { parsePermissionMode, type PermissionMode } from '../tools/permissions.js';
-import { loadConfig, setSessionConfig, clearSessionConfig, DEFAULT_SETTINGS } from '../config/index.js';
-import { asCredentialKindDeclaration, type CredentialKindDeclaration, type ServeSettingsConfig } from '../config/credentials.js';
+import {
+  loadConfig,
+  setSessionConfig,
+  clearSessionConfig,
+  DEFAULT_SETTINGS,
+} from '../config/index.js';
+import {
+  asCredentialKindDeclaration,
+  type CredentialKindDeclaration,
+  type ServeSettingsConfig,
+} from '../config/credentials.js';
 import { DEFAULT_SANDBOX_PROFILE, type SandboxProfile } from '../config/sandbox-profile.js';
-import { applyStoredMainCredentials, migratePlaintextCredentials, withoutMainCredentialFields } from '../lib/main-credential-store.js';
+import {
+  applyStoredMainCredentials,
+  migratePlaintextCredentials,
+  withoutMainCredentialFields,
+} from '../lib/main-credential-store.js';
 import type { ApprovalPolicySpec, SandboxModeId } from '@ihui/types';
 
 export interface SandboxSettings {
@@ -627,6 +640,16 @@ export function saveSettingsTemplate(overwrite = false): boolean {
  * @param settings 已加载的 Settings 对象(避免重复读盘)
  * @param feature 检查的子能力;不传则只检查总开关
  */
+export function isMcpAdvancedEnabled(
+  settings: Settings,
+  feature?: 'credentials' | 'oauth' | 'liveness' | 'acpTransport' | 'httpBackoff',
+): boolean {
+  const advanced = settings.mcp?.advanced;
+  if (!advanced?.enabled) return false;
+  if (!feature) return true;
+  // 子 flag 默认 true(由 advanced.enabled 总控);显式 false 才关闭
+  return advanced[feature] !== false;
+}
 
 /**
  * 合并配置优先级:CLI flag(非 undefined)> settings.json > env > 默认值。

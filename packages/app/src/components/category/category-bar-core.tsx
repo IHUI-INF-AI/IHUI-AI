@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { type ComponentType, type ReactNode } from 'react';
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react'
 
 /**
  * 分类栏(**形态 A 横滑条** / **形态 B 下拉窗**)的平台无关组件核心。
@@ -68,6 +68,12 @@ export function categoryItemA11yLabel(item: CategoryCoreItem): string {
  * 刻意不 memo:调用点多处直接内联 `items={x.map(...)}`,数组身份每轮都变,
  * 依赖它只会把「滚动跟 items 身份跑」这一型 bug 换个写法带回来。
  */
+export function useCategorySelectedIndex(
+  items: readonly CategoryCoreItem[],
+  selectedId: string | null,
+): number {
+  return selectedId === null ? -1 : items.findIndex((it) => it.id === selectedId)
+}
 
 /**
  * 选中项滚入视野的**时序单一源**:effect 只认下标变化。
@@ -77,6 +83,21 @@ export function categoryItemA11yLabel(item: CategoryCoreItem): string {
  * 回调经 ref 取最新值,避免把 `scrollTo` 身份写进依赖。
  * 未布局完成时 `scrollToIndex` 会抛错 —— 吞掉,不让一次过早的滚动把整条挂掉。
  */
+export function useScrollCategoryIntoView(
+  selectedIndex: number,
+  scrollTo: (index: number) => void,
+): void {
+  const scrollRef = useRef(scrollTo)
+  scrollRef.current = scrollTo
+  useEffect(() => {
+    if (selectedIndex < 0) return
+    try {
+      scrollRef.current(selectedIndex)
+    } catch {
+      // 未布局完成时 scrollToIndex 抛错,忽略
+    }
+  }, [selectedIndex])
+}
 
 interface CategoryItemContentProps<T, I> {
   item: CategoryCoreItem

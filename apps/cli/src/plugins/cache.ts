@@ -36,7 +36,7 @@
  *                                          + **ownerPid/ownerId(G-731 写者证据)**
  *                                          + **authorityPath/authorityKey(G-730 权威面)**
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -49,7 +49,12 @@ import { captureWriteBaseline, commitAtomicWrite, sleepSync } from '../util/atom
 import { assertGitCloneInputs } from './url-shape.js';
 // G-747:符号链接可达性判定的**唯一**实现(G-705 落地)。本文件只消费它的四态结论 ——
 // 不得在此再抄一份可降级错误码名单,也不得自己包一层真实路径解析(两处实现必漂移,AGENTS §4/守门 131)。
-import { checkSymlinkContainment, isDefiniteDirectoryAbsence, isDefinitePathAbsence, type ContainmentStage } from './path-safety.js';
+import {
+  checkSymlinkContainment,
+  isDefiniteDirectoryAbsence,
+  isDefinitePathAbsence,
+  type ContainmentStage,
+} from './path-safety.js';
 // 只取**类型**(编译期擦除):installer.js 在运行期 import 本文件,值边会成环,类型边不会。
 import type { PluginPathUnsafeReason } from './installer.js';
 
@@ -774,6 +779,9 @@ export function authorityTransactionVerdict(
 }
 
 /** 布尔投影(唯一实现 = 上面那条判据);上游同名判据在本仓的对应写法 */
+export function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
+  return authorityTransactionVerdict(authority, transactionId) === 'committed';
+}
 
 /**
  * 归档 marker 的写者是否**已被排除**为"还在写"。三态,绝不折成布尔:

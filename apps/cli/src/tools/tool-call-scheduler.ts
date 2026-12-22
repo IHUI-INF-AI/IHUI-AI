@@ -52,6 +52,21 @@ function batchLimit(value: number): number {
  * 不按完成先后重排。任一枚 reject 时整批 reject(与旧 `Promise.all` 语义一致),
  * 后续批次不再启动。
  */
+export async function executeToolCallsInBatches<T, R>(
+  calls: readonly T[],
+  getLimit: () => number,
+  worker: (call: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let start = 0; start < calls.length; ) {
+    const limit = batchLimit(getLimit());
+    const batch = calls.slice(start, start + limit);
+    const batchResults = await Promise.all(batch.map((call, offset) => worker(call, start + offset)));
+    results.push(...batchResults);
+    start += batch.length;
+  }
+  return results;
+}
 
 /**
  * 读写分离调度（2026-11-30，对齐 Codex / Claude Code 的 readonly gate）。

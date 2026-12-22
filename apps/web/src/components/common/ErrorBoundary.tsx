@@ -4,14 +4,14 @@
 
 'use client'
 
-import * as React from 'react';
-import { Button } from '@ihui/ui-react';
-import 'next-intl';
-import { AlertCircle } from 'lucide-react';
-import { redactCrashText } from '@ihui/shared/utils/redact';
-import { resolveErrorAttribution } from '@/lib/error-attribution';
-import { useNavigationStore } from '@/stores/navigation';
-import { AiDiagnosisCard } from '@/components/ai/ai-assist';
+import * as React from 'react'
+import { Button } from '@ihui/ui-react'
+import { useTranslations } from 'next-intl'
+import { AlertCircle, RefreshCw } from 'lucide-react'
+import { redactCrashText } from '@ihui/shared/utils/redact'
+import { resolveErrorAttribution } from '@/lib/error-attribution'
+import { useNavigationStore } from '@/stores/navigation'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 interface ErrorBoundaryProps {
   children: React.ReactNode
@@ -39,6 +39,26 @@ interface ErrorBoundaryProps {
 interface ErrorBoundaryState {
   hasError: boolean
   error?: Error
+}
+
+export function ErrorFallback({ error, onReset }: { error?: Error; onReset: () => void }) {
+  const t = useTranslations('common')
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg bg-destructive/5 p-3 text-center">
+      <AlertCircle className="h-10 w-10 text-destructive" />
+      <h3 className="text-base font-medium">{t('errorTitle')}</h3>
+      <p className="max-w-md text-body text-muted-foreground">
+        {error?.message ?? t('unknownError')}
+      </p>
+      <Button
+        onClick={onReset}
+        className="mt-2 inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-body font-medium text-cta-foreground hover:bg-cta/90"
+      >
+        <RefreshCw className="h-4 w-4" />
+        {t('retry')}
+      </Button>
+    </div>
+  )
 }
 
 /**

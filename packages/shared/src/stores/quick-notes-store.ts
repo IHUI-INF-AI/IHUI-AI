@@ -13,10 +13,10 @@
  *    插入对话 = 宿主端把 composeInsertText 结果喂给既有输入框 setState 通道,不另开事件总线。
  */
 
-import { createStore, type StoreApi } from 'zustand/vanilla';
-import { useStore } from 'zustand/react';
-import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
-import type { PersistTransport } from './transport';
+import { createStore, type StoreApi } from 'zustand/vanilla'
+import { useStore } from 'zustand/react'
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
+import type { PersistTransport } from './transport'
 
 /** 快捷笔记实体(文字纵切片):标题/正文/分组/归档态/时间戳 */
 export interface QuickNote {
@@ -38,7 +38,7 @@ interface QuickNoteCreateInput {
 
 type QuickNotePatch = Partial<Pick<QuickNote, 'title' | 'content' | 'group' | 'archived'>>
 
- interface QuickNotesState {
+export interface QuickNotesState {
   notes: QuickNote[]
   createNote: (input: QuickNoteCreateInput) => QuickNote
   updateNote: (id: string, patch: QuickNotePatch) => void
@@ -59,7 +59,7 @@ interface CreateQuickNotesStoreOptions {
   newId?: (now: number) => string
 }
 
- interface CreatedQuickNotesStore {
+export interface CreatedQuickNotesStore {
   useQuickNotesStore: {
     (): QuickNotesState
     <U>(selector: (state: QuickNotesState) => U): U

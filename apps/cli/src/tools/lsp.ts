@@ -16,19 +16,59 @@
  *     **每一类都带原因与出路**;塌成一句"LSP 不可用"就是本票要消灭的形态
  *   - 与 codegraph(正则解析,离线兜底)互补:LSP 精准(类型系统),codegraph 无需二进制
  */
-import { sleep } from '@ihui/shared/utils/async';
-import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { sleep } from '@ihui/shared/utils/async'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { killProcessTreeSync } from '../util/spawn-isolated.js';
 import * as path from 'node:path';
 import * as fs from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { StreamMessageReader, StreamMessageWriter } from 'vscode-jsonrpc/node';
-import { createProtocolConnection, InitializeRequest, InitializedNotification, DefinitionRequest, ReferencesRequest, HoverRequest, DidOpenTextDocumentNotification, PublishDiagnosticsNotification, WorkspaceSymbolRequest, RenameRequest, CodeActionRequest, type InitializeParams, type TextDocumentItem, type TextDocumentPositionParams, type PublishDiagnosticsParams, type Location, type Hover, type Diagnostic, type SymbolInformation, type WorkspaceEdit, type CodeAction, type CodeActionParams } from 'vscode-languageserver-protocol';
+import {
+  createProtocolConnection,
+  InitializeRequest,
+  InitializedNotification,
+  DefinitionRequest,
+  ReferencesRequest,
+  HoverRequest,
+  DidOpenTextDocumentNotification,
+  PublishDiagnosticsNotification,
+  WorkspaceSymbolRequest,
+  RenameRequest,
+  CodeActionRequest,
+  type InitializeParams,
+  type TextDocumentItem,
+  type TextDocumentPositionParams,
+  type PublishDiagnosticsParams,
+  type Location,
+  type Hover,
+  type Diagnostic,
+  type SymbolInformation,
+  type WorkspaceEdit,
+  type CodeAction,
+  type CodeActionParams,
+} from 'vscode-languageserver-protocol';
 import { registerTools, type Tool, type ToolResult } from './index.js';
 import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
-import { LSP_SERVERS, DEFAULT_LSP_LANGUAGE, allRegisteredExtensions, extensionOf, findLspConfigForFile, findLspConfigByLanguage, languageIdForFile, type LspBinaryCandidate, type LspRequestKind, type LspServerConfig } from '../lsp/language-table.js';
-import { probeAllLspServers, resolveLspCandidate, checkWorkspaceMarkers, formatLspProbeOutcome, type LspProbeOutcome } from '../lsp/probe.js';
+import {
+  LSP_SERVERS,
+  DEFAULT_LSP_LANGUAGE,
+  allRegisteredExtensions,
+  extensionOf,
+  findLspConfigForFile,
+  findLspConfigByLanguage,
+  languageIdForFile,
+  type LspBinaryCandidate,
+  type LspRequestKind,
+  type LspServerConfig,
+} from '../lsp/language-table.js';
+import {
+  probeAllLspServers,
+  resolveLspCandidate,
+  checkWorkspaceMarkers,
+  formatLspProbeOutcome,
+  type LspProbeOutcome,
+} from '../lsp/probe.js';
 
 const LSP_INIT_TIMEOUT_MS = 15_000;
 const LSP_REQUEST_TIMEOUT_MS = 10_000;
@@ -667,6 +707,9 @@ function clientFor(workspacePath: string, config: LspServerConfig): LspClient {
 /**
  * 向后兼容:获取默认语言的 LSP client(原 getLspClient)。
  */
+export function getLspClient(workspacePath: string): LspClient {
+  return getLspClientByLanguage(workspacePath, DEFAULT_LSP_LANGUAGE)!;
+}
 
 export function disposeLspClient(): void {
   for (const client of clientMap.values()) {

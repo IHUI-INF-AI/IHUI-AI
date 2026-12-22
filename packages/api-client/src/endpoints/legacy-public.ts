@@ -17,11 +17,18 @@
  * - /api/points[/transactions]            (gamification.ts → getMyPoints/getPointTransactions)
  * - /api/search[/hot-words]              (search.ts → searchContent/getHotWords)
  */
-import type { ApiResult, Carousel, Agreement, HotWord, SearchContentItem } from '@ihui/types';
+import type {
+  ApiResult,
+  Carousel,
+  Agreement,
+  HotWord,
+  SearchContentItem,
+  PointRecord,
+} from '@ihui/types'
 
-import { fetchApi } from '../client.js';
-import { fetchArrayApi } from '../payload-shape.js';
-import { buildQs, type PageData } from '../utils.js';
+import { fetchApi } from '../client.js'
+import { fetchArrayApi } from '../payload-shape.js'
+import { buildQs, type PageData } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -43,6 +50,16 @@ export interface Announcement {
 }
 
 /** 积分账户信息(对齐后端 /api/points 响应) */
+interface PointAccountInfo {
+  userId: string
+  totalPoints: number
+  availablePoints: number
+  frozenPoints: number
+  level?: number
+  levelName?: string
+  nextLevelPoints?: number
+  [key: string]: unknown
+}
 
 /** 搜索类型(对齐后端 searchTypes) */
 export interface SearchType {
@@ -107,8 +124,16 @@ export async function getUnreadAnnouncementCount(): Promise<ApiResult<number>> {
 // ===================== points（积分） =====================
 
 /** 获取当前用户积分信息(需登录) */
+export async function getMyPoints(): Promise<ApiResult<PointAccountInfo>> {
+  return fetchApi<PointAccountInfo>('/api/zhihui-value/account')
+}
 
 /** 获取积分流水(需登录) */
+export async function getPointTransactions(
+  query: { page?: number; pageSize?: number; type?: 'earn' | 'spend'; source?: string } = {},
+): Promise<ApiResult<PageData<PointRecord>>> {
+  return fetchApi<PageData<PointRecord>>(`/api/zhihui-value/transactions${buildQs(query)}`)
+}
 
 // ===================== search（搜索） =====================
 

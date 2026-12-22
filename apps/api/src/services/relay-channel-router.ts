@@ -24,14 +24,20 @@
  *
  * 注意:本服务只负责选 key + 熔断状态,不调用上游(调用链路由由 vendor-caller-service 等负责)
  */
-import { eq, and, inArray, isNull, or, sql } from 'drizzle-orm';
-import IORedis, { type Redis } from 'ioredis';
-import { dbRead } from '../db/index.js';
-import { config } from '../config/index.js';
-import { aiModelConfig, aiModelConfigModels, aiRelayKeyPool, aiRelayChannelGroups, aiRelayChannelGroupMembers } from '@ihui/database';
-import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js';
-import { resolveWireModel } from './relay-model-wire.js';
-import { checkQuota } from './channel-quota-service.js';
+import { eq, and, inArray, isNull, or, sql } from 'drizzle-orm'
+import IORedis, { type Redis } from 'ioredis'
+import { dbRead } from '../db/index.js'
+import { config } from '../config/index.js'
+import {
+  aiModelConfig,
+  aiModelConfigModels,
+  aiRelayKeyPool,
+  aiRelayChannelGroups,
+  aiRelayChannelGroupMembers,
+} from '@ihui/database'
+import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
+import { resolveWireModel } from './relay-model-wire.js'
+import { checkQuota } from './channel-quota-service.js'
 
 // ============================================================================
 // 常量
@@ -641,12 +647,24 @@ function selectByLeastConnections(items: WeightedItem[]): WeightedItem | null {
  * 记录渠道连接开始(活跃连接数 +1)。
  * 供长连接/流式请求处理器在连接建立时调用。
  */
+export function trackConnectionStart(channelId: string): void {
+  const current = activeConnectionsMap.get(channelId) ?? 0
+  activeConnectionsMap.set(channelId, current + 1)
+}
 
 /**
  * 记录渠道连接结束(活跃连接数 -1,降到 0 时清理条目)。
  * 供长连接/流式请求处理器在连接关闭时调用。
  * 必须与 trackConnectionStart 配对调用(建议在 finally 块中调用)。
  */
+export function trackConnectionEnd(channelId: string): void {
+  const current = activeConnectionsMap.get(channelId) ?? 0
+  if (current <= 1) {
+    activeConnectionsMap.delete(channelId)
+  } else {
+    activeConnectionsMap.set(channelId, current - 1)
+  }
+}
 
 /** 按策略选 key(2026-09-12:round-robin/affinity 改异步 Redis 共享)。 */
 async function selectByStrategy(

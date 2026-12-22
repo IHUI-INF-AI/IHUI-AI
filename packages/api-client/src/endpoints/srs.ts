@@ -2,10 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-import { fetchApi } from '../client.js';
-import { buildQs } from '../utils.js';
+import { fetchApi } from '../client.js'
+import { buildQs } from '../utils.js'
 
 /**
  * SRS 媒体服务器相关 API(对接后端 apps/api/src/routes/srs.ts)。
@@ -43,6 +43,12 @@ interface SrsStreamList {
   list: SrsStream[]
   page: number
   pageSize: number
+}
+
+interface SrsStreamStatus {
+  streamKey: string
+  /** SRS 原始流状态对象(结构由 SRS 服务端返回,此处保留 unknown 以兼容不同版本) */
+  srsStatus: unknown
 }
 
 export interface SrsServer {
@@ -110,6 +116,9 @@ export async function getSrsStreams(
 }
 
 /** 流详情(按 streamKey 查询)— GET /srs/streams/:key */
+export async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
+  return fetchApi<SrsStream>(`/srs/streams/${encodeURIComponent(key)}`)
+}
 
 /** 创建直播流(生成推流密钥+URL)— POST /srs/streams */
 export async function createSrsStream(data: SrsCreateStreamInput): Promise<ApiResult<SrsStream>> {
@@ -148,6 +157,9 @@ export async function kickSrsStream(
 }
 
 /** 查询 SRS 实时流状态 — GET /srs/streams/:key/status */
+export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
+  return fetchApi<SrsStreamStatus>(`/srs/streams/${encodeURIComponent(key)}/status`)
+}
 
 // ===== SRS 服务器管理 =====
 
