@@ -100,6 +100,10 @@ import {
 } from '../src/services/anthropic-adapter'
 import v1MessagesRoutes from '../src/routes/v1-messages'
 import { recordCall } from '../src/services/relay-billing-service.js'
+import {
+  getMagpieSessionRoute,
+  resetMagpieSessionRoutesForTest,
+} from '../src/services/relay-magpie-route-state.js'
 
 // =============================================================================
 // 1. anthropicRequestToOpenAI(5 用例)
@@ -534,6 +538,7 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
   const originalFetch = globalThis.fetch
 
   beforeEach(() => {
+    resetMagpieSessionRoutesForTest()
     server = Fastify({ logger: false })
     // 统一错误格式为 {code, message},匹配 errorResponseSchema(避免 Fastify 默认
     // 校验错误格式 {statusCode,error,message} 与 response schema 不匹配导致 500)
@@ -568,7 +573,7 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     const res = await server.inject({
       method: 'POST',
       url: '/v1/anthropic/messages',
-      headers: { 'x-api-key': 'ihui_test_key' },
+      headers: { 'x-api-key': 'ihui_test_key', 'x-magpie-session': 's-msg-success' },
       payload: {
         model: 'claude-3-5-sonnet',
         max_tokens: 1024,
@@ -577,6 +582,19 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     })
 
     expect(res.statusCode).toBe(200)
+    expect(getMagpieSessionRoute('s-msg-success', { full: true })).toMatchObject({
+      done: true,
+      status: 'success',
+      model: 'claude-3-5-sonnet',
+      served: 'openai/claude-3-5-sonnet',
+      tries: [
+        {
+          provider: 'openai',
+          model: 'claude-3-5-sonnet',
+          wire: 'claude-3-5-sonnet',
+        },
+      ],
+    })
     const body = res.json()
     expect(body.type).toBe('message')
     expect(body.role).toBe('assistant')
@@ -584,6 +602,46 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     expect(body.stop_reason).toBe('end_turn')
     expect(body.usage.input_tokens).toBe(5)
     expect(body.usage.output_tokens).toBe(8)
+  })
+
+  it('非流式上游 500 ⇒ 会话路由落 error 并回填 tries.fail', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      text: async () => 'boom',
+      json: async () => ({}),
+    }) as unknown as typeof globalThis.fetch
+
+    await server.register(v1MessagesRoutes, { prefix: '/v1/anthropic' })
+    await server.ready()
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/anthropic/messages',
+      headers: { 'x-api-key': 'ihui_test_key', 'x-magpie-session': 's-msg-error' },
+      payload: {
+        model: 'claude-3-5-sonnet',
+        max_tokens: 64,
+        messages: [{ role: 'user', content: 'hi' }],
+      },
+    })
+
+    expect(res.statusCode).toBe(503)
+    const route = getMagpieSessionRoute('s-msg-error', { full: true })
+    expect(route).toMatchObject({
+      done: true,
+      status: 'error',
+      model: 'claude-3-5-sonnet',
+      served: null,
+      tries: [
+        {
+          provider: 'openai',
+          model: 'claude-3-5-sonnet',
+          wire: 'claude-3-5-sonnet',
+          fail: 'http 500',
+        },
+      ],
+    })
   })
 
   it('流式:返回 Anthropic SSE 事件流', async () => {
@@ -609,7 +667,7 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     const res = await server.inject({
       method: 'POST',
       url: '/v1/anthropic/messages',
-      headers: { 'x-api-key': 'ihui_test_key' },
+      headers: { 'x-api-key': 'ihui_test_key', 'x-magpie-session': 's-msg-stream' },
       payload: {
         model: 'claude-3-5-sonnet',
         max_tokens: 1024,
@@ -619,6 +677,19 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     })
 
     expect(res.statusCode).toBe(200)
+    expect(getMagpieSessionRoute('s-msg-stream', { full: true })).toMatchObject({
+      done: true,
+      status: 'success',
+      model: 'claude-3-5-sonnet',
+      served: 'openai/claude-3-5-sonnet',
+      tries: [
+        {
+          provider: 'openai',
+          model: 'claude-3-5-sonnet',
+          wire: 'claude-3-5-sonnet',
+        },
+      ],
+    })
     expect(res.headers['content-type']).toContain('text/event-stream')
     const text = res.body
     // 应包含 Anthropic SSE 事件类型
@@ -655,7 +726,7 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     const res = await server.inject({
       method: 'POST',
       url: '/v1/anthropic/messages',
-      headers: { 'x-api-key': 'ihui_test_key' },
+      headers: { 'x-api-key': 'ihui_test_key', 'x-magpie-session': 's-msg-partial' },
       payload: {
         model: 'claude-3-5-sonnet',
         max_tokens: 1024,
@@ -665,6 +736,15 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     })
 
     expect(res.statusCode).toBe(200)
+    expect(getMagpieSessionRoute('s-msg-partial', { full: true })).toMatchObject({
+      done: true,
+      status: 'partial',
+      served: null,
+      tries: [{ provider: 'openai', model: 'claude-3-5-sonnet', wire: 'claude-3-5-sonnet' }],
+    })
+    expect(getMagpieSessionRoute('s-msg-partial', { full: true })?.tries[0]?.fail).toContain(
+      'upstream reset',
+    )
     const call = vi.mocked(recordCall).mock.calls.at(-1)?.[0]
     expect(call?.status).toBe('partial')
     expect(call?.completionTokens).toBeGreaterThan(0)

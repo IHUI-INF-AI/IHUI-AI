@@ -65,6 +65,7 @@ import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarde
 import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
 import {
   completeMagpieSessionRoute,
+  setMagpieSessionRouteTryFail,
   setMagpieSessionRouteTryTierServed,
   touchMagpieSessionRoute,
 } from '../services/relay-magpie-route-state.js'
@@ -90,6 +91,26 @@ interface ApiKeyContext {
   key: string
   permissions: string[]
   rateLimit: number
+}
+
+function messagesRouteTries(
+  model: string,
+  sentTier?: unknown,
+): Array<{
+  provider: string
+  model: string
+  wire: string
+  tier?: string
+}> {
+  const tier = typeof sentTier === 'string' ? sentTier.trim() : ''
+  return [
+    {
+      provider: modelToProviderCode(model),
+      model,
+      wire: model,
+      ...(tier ? { tier } : {}),
+    },
+  ]
 }
 
 const errorResponseSchema = {
@@ -514,10 +535,13 @@ async function streamAnthropicMessages(
     raw.end()
 
     if (opts.routeSession) {
+      if (streamError) setMagpieSessionRouteTryFail(opts.routeSession, streamError)
       completeMagpieSessionRoute(opts.routeSession, {
         done: true,
         status: streamError ? (billableCompletionChars > 0 ? 'partial' : 'error') : 'success',
-        served: null,
+        served: streamError
+          ? null
+          : `${opts.providerCode || modelToProviderCode(opts.model)}/${opts.model}`,
       })
       if (relayTierServed) {
         setMagpieSessionRouteTryTierServed(opts.routeSession, relayTierServed)
@@ -719,6 +743,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             key_revoked: 'API Key 已被吊销',
           }
           const statusCode = quotaCheck.reason === 'key_not_found' ? 401 : 402
+          completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           return reply
             .status(statusCode)
             .send(error(statusCode, reasonMap[quotaCheck.reason ?? ''] ?? '额度不足'))
@@ -751,6 +776,14 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
       if (fastModePlan.serviceTier !== undefined && !magpieUsageMeta.tier_sent) {
         magpieUsageMeta.tier_sent = fastModePlan.serviceTier
       }
+      // 第 257 批(对标 Magpie /v1/magpie/route tries):Messages 走 ai-service/pi 直转,
+      // 不经过 forwardToChannel,需在入口自行登记这一跳的 provider/model/wire 与发送档位。
+      if (routeSession) {
+        touchMagpieSessionRoute(routeSession, {
+          model: body.model,
+          tries: messagesRouteTries(body.model, fastModePlan.serviceTier),
+        })
+      }
       // 用量›上下文拆解(2026-12-21,对标 Magpie):Anthropic 原生形态同样采集(仅内存最近 10 条)。
       const anthropicCaller = callerFromHeaders(request.headers)
       recordContextRequest({
@@ -772,6 +805,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             openaiReq.messages as unknown as Array<Record<string, unknown>>,
           )
           if (session.blocked) {
+            completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
             return reply
               .status(503)
               .send(
@@ -786,6 +820,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             outboundMessages = masked as unknown as OpenAIChatRequest['messages']
           }
         } catch {
+          completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           return reply.status(503).send(error(503, '隐私脱敏处理失败，请稍后重试'))
         }
       }
@@ -867,6 +902,8 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           if (!piResult || !piResult.ok) {
             const reason =
               piResult && !piResult.ok ? piResult.reason : `pi 转发器未接受模型 ${body.model}`
+            setMagpieSessionRouteTryFail(routeSession, reason)
+            completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
             return reply.status(502).send(error(502, reason))
           }
           const raw = (await piResult.response.json()) as {
@@ -906,6 +943,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
 
         if (!resp.ok) {
+          setMagpieSessionRouteTryFail(routeSession, `http ${resp.status}`)
           completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
@@ -956,6 +994,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
 
         if (data.error) {
+          setMagpieSessionRouteTryFail(routeSession, data.error_message ?? 'AI service error')
           completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
@@ -1079,7 +1118,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
         const anthropicResp = openAIResponseToAnthropic(openaiResp, body.model)
 
-        completeMagpieSessionRoute(routeSession, { done: true, status: 'success', served: null })
+        completeMagpieSessionRoute(routeSession, {
+          done: true,
+          status: 'success',
+          served: `${modelToProviderCode(body.model)}/${body.model}`,
+        })
         if (nonStreamTierServed) {
           setMagpieSessionRouteTryTierServed(routeSession, nonStreamTierServed)
         }
@@ -1121,6 +1164,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
         return reply.send(anthropicResp)
       } catch (e) {
+        setMagpieSessionRouteTryFail(routeSession, (e as Error).message || 'AI service unavailable')
         completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
         if (apiKey) {
           const latency = persistableLatency(sw.stop())

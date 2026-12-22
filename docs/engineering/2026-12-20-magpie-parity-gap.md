@@ -991,3 +991,12 @@
   - `apps/api/src/routes/v1-magpie-remote.ts` 新增 `POST /v1/magpie/agent-config`：`requireApiKeyAuth` + `assertMagpieFullAccess` 全权限校验；`hasBrowserHeaders` 命中 `Origin/Sec-Fetch-*` 一律 403；不支持的 Agent 返回 422 `agent_config_unsupported` 与可支持列表；`model` 缺省取 `models[0]`。
 - **验证读数**：新增 `relay-agent-config-files.test.ts` 3 个用例（URL/变量名校验、四类 Agent 后处理不留哨兵、真实调用生成器产出 codex 配置且目录清理）隔离 Vitest **3/3 通过**；新增服务 0 条 TS 诊断、新增路由行无新增诊断；Prettier 通过。
 - **边界说明**：子进程 `windowsHide: true` 静默运行，不弹控制台窗口；只生成文件内容，不写服务器本机 Agent 目录，临时目录在 finally 清理。
+
+### 第 257 批（2026-12-22）：Anthropic Messages 会话路由状态补齐 tries / served / fail
+
+- **缺口与目标**：平台 `POST /v1/anthropic/messages` 走 ai-service 或 Pi 插件直转，不经过 `forwardToChannel`；入口虽然已经调用 `touchMagpieSessionRoute` 建立会话，但 `tries` 始终为空、`model` 为 null、`served` 恒为 null，失败时也没有 `fail`，`GET /v1/magpie/route?session=...` 看不到这一跳的实际路由结果。此外配额不足、隐私脱敏拦截/异常、Pi 非流式转发失败这几个早退路径没有收口会话状态，会话会永远停在 `routing`。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-route-state.ts` 新增 `setMagpieSessionRouteTryFail`，只修改最后一跳 `tries[last].fail`，保留该跳已有 `tier` / `fallback` / `wire` 等字段并推高 `seq`；空值、无会话、无尝试返回 null，与既有 `setMagpieSessionRouteTryTierServed` 同一边界风格。
+  - `apps/api/src/routes/v1-messages.ts` 在 fast mode 解析后按全站 `modelToProviderCode` 口径登记单跳 `{provider, model, wire}` 并携带发送档位 `tier`，同时写入顶层 `model`；成功完成时 `served=${provider}/${model}`，流式成功同样回填；上游 HTTP 失败、业务 error、网络异常、半途断流与 Pi 转发失败分别回填 `tries.fail`；配额不足、隐私脱敏拦截/异常也在返回前把会话收口为 `done:true, status:error`。
+- **验证读数**：隔离 Vitest 共 33 个用例，32 通过，唯一失败为既有「路由归属」用例按隔离路径读取 `routes/index.ts` 的 ENOENT（与本次改动无关）；其中 `relay-magpie-route-state.test.ts` 7/7 通过（新增失败回填用例 1 个），`v1-messages.test.ts` 25/26 通过（新增非流式失败落路由 error + `fail=http 500` 用例，并在非流式/流式/F-89 半途断流用例中钉住 `tries` / `served` / `fail`）；隔离 TypeScript 两文件 **0 诊断**；Prettier 通过。
+- **边界说明**：该入口仍是直转单跳，不模拟路由组多跳尝试；流式仅在未出错时回填 `served`，半途断流保留真实 `partial` 状态与错误摘要，不冒充满血成功。
