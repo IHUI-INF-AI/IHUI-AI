@@ -18,9 +18,11 @@ import {
 import { getMagpieProviderNativeTarget } from '../services/relay-magpie-admin-providers.js'
 import {
   MAGPIE_NATIVE_BODY_LIMIT,
+  NativeSsePrivacyUnmasker,
   NativeUsageCapture,
   buildMagpieNativeTargetUrl,
   decodeMagpieNativePath,
+  encodeNativeJsonBody,
   extractNativeModelFromBody,
   extractNativeUsage,
   filterNativeRequestHeaders,
@@ -28,10 +30,16 @@ import {
   isMagpieNativeMethod,
   isNativeResponseHeaderDropped,
   parseMagpieNativeRawUrl,
+  parseNativeJsonBody,
   signNativeRequestHeaders,
 } from '../services/relay-magpie-native.js'
 import type { MagpieProviderNativeTarget as ProviderNativeTarget } from '../services/relay-magpie-admin-providers.js'
 import { recordMagpieNativeCall } from '../services/relay-magpie-native-log.js'
+import {
+  createPrivacyMaskSession,
+  isPrivacyMaskEnabled,
+  privacyMaskMeta,
+} from '../services/relay-privacy-mask.js'
 
 interface ApiKeyLike {
   id: string
@@ -44,7 +52,11 @@ interface ApiKeyLike {
 function callerOf(request: FastifyRequest, reply: FastifyReply): MagpieGatewayCaller | null {
   const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyLike }).apiKey
   if (!apiKey?.id) {
-    reply.status(401).send({ code: 401, error: 'gateway_key_required', message: '需要网关 Key' })
+    reply.status(401).send({
+      code: 401,
+      error: 'gateway_key_required',
+      message: '需要网关 Key',
+    })
     return null
   }
   return {
@@ -60,18 +72,30 @@ function sendNativeError(reply: FastifyReply, status: number, code: string, mess
   return reply.status(status).send({ code: status, error: code, errorCode: code, message })
 }
 
-function statusAndCodeOf(err: unknown): { status: number; code: string; message: string } {
+function statusAndCodeOf(err: unknown): {
+  status: number
+  code: string
+  message: string
+} {
   if (err instanceof MagpieGatewayApiError) {
     return { status: err.statusCode, code: err.code, message: err.message }
   }
   if (err && typeof err === 'object') {
-    const e = err as { statusCode?: unknown; code?: unknown; message?: unknown }
+    const e = err as {
+      statusCode?: unknown
+      code?: unknown
+      message?: unknown
+    }
     const status = typeof e.statusCode === 'number' ? e.statusCode : 500
     const code = typeof e.code === 'string' && e.code ? e.code : 'native_request_failed'
     const message = typeof e.message === 'string' && e.message ? e.message : '原生透传失败'
     return { status, code, message }
   }
-  return { status: 500, code: 'native_request_failed', message: '原生透传失败' }
+  return {
+    status: 500,
+    code: 'native_request_failed',
+    message: '原生透传失败',
+  }
 }
 
 function bodyBufferOf(request: FastifyRequest): Buffer | undefined {
@@ -174,14 +198,48 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
     )
   }
 
+  const privacySession = isPrivacyMaskEnabled() ? createPrivacyMaskSession() : null
+  let outboundBody = body
+  if (privacySession && body) {
+    const parsedBody = parseNativeJsonBody(body)
+    if (!parsedBody.ok) {
+      return sendNativeError(
+        reply,
+        400,
+        'native_json_required',
+        '隐私掩码开启时，原生透传只接受 JSON 请求体',
+      )
+    }
+    try {
+      const masked = await privacySession.maskValueAsync(parsedBody.value)
+      if (privacySession.blocked) {
+        return sendNativeError(
+          reply,
+          503,
+          'privacy_mask_blocked',
+          '隐私掩码命中阻断规则，请求未发送',
+        )
+      }
+      outboundBody = parsedBody.value === undefined ? undefined : encodeNativeJsonBody(masked)
+    } catch {
+      return sendNativeError(
+        reply,
+        503,
+        'privacy_mask_unavailable',
+        '隐私掩码服务不可用，请求未发送',
+      )
+    }
+  }
+
   const filtered = filterNativeRequestHeaders(
     request.headers as Record<string, string | string[] | number | undefined>,
   )
+  if (privacySession && outboundBody) filtered['content-type'] = 'application/json'
   let outgoingHeaders: Record<string, string>
   if (arkShort) {
     const minimal: Record<string, string> = {}
     if (filtered.accept) minimal.accept = filtered.accept
-    if (body) minimal['content-type'] = 'application/json'
+    if (outboundBody) minimal['content-type'] = 'application/json'
     outgoingHeaders = signNativeRequestHeaders(minimal, target.apiKey, target.protocol)
   } else {
     outgoingHeaders = signNativeRequestHeaders(filtered, target.apiKey, target.protocol)
@@ -199,7 +257,7 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
     upstream = await fetch(targetUrl, {
       method,
       headers: outgoingHeaders,
-      body: body && method !== 'GET' ? new Uint8Array(body) : undefined,
+      body: outboundBody && method !== 'GET' ? new Uint8Array(outboundBody) : undefined,
       redirect: 'manual',
       signal: controller.signal,
     })
@@ -219,13 +277,23 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
       ok: false,
       errorMessage: errorText,
       latencyMs: Date.now() - started,
-      usage: { input: 0, output: 0, total: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0 },
+      usage: {
+        input: 0,
+        output: 0,
+        total: 0,
+        cacheRead: 0,
+        cacheWrite: 0,
+        reasoning: 0,
+      },
       configId: target.configId,
       keyPoolId: target.keyPoolId,
       keyName: target.keyName,
       clientIp: request.ip || null,
       stream: false,
       usageUnknown: false,
+      ...(Object.keys(privacyMaskMeta(privacySession)).length
+        ? { extraMetadata: privacyMaskMeta(privacySession) }
+        : {}),
     })
     return sendNativeError(reply, 502, 'native_upstream_unreachable', errorText)
   }
@@ -246,6 +314,23 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
   })
   res.flushHeaders()
 
+  const contentTypeLower = contentType.toLowerCase()
+  const sseUnmasker =
+    privacySession && contentTypeLower.includes('text/event-stream')
+      ? new NativeSsePrivacyUnmasker(privacySession, target.protocol)
+      : null
+  const decoder = sseUnmasker ? new TextDecoder() : null
+  const unmaskWholeResponse =
+    privacySession && !sseUnmasker && /json|text\//i.test(contentTypeLower)
+  let bufferedForUnmask: Buffer[] = []
+  let bufferedBytes = 0
+  const writeOutput = async (chunk: Buffer): Promise<void> => {
+    if (chunk.length === 0) return
+    if (!res.write(chunk)) {
+      await new Promise<void>((resolve) => res.once('drain', resolve))
+    }
+  }
+
   try {
     if (upstream.body) {
       const reader = upstream.body.getReader()
@@ -255,10 +340,27 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
         if (!value || value.byteLength === 0) continue
         const chunk = Buffer.from(value.buffer, value.byteOffset, value.byteLength)
         capture.push(chunk)
-        if (!res.write(chunk)) {
-          await new Promise<void>((resolve) => res.once('drain', resolve))
+        if (sseUnmasker && decoder) {
+          const textOut = sseUnmasker.push(decoder.decode(chunk, { stream: true }))
+          if (textOut) await writeOutput(Buffer.from(textOut, 'utf8'))
+        } else if (unmaskWholeResponse && privacySession) {
+          bufferedBytes += chunk.length
+          if (bufferedBytes > MAGPIE_NATIVE_BODY_LIMIT) {
+            throw new Error('隐私掩码响应体超过上限')
+          }
+          bufferedForUnmask.push(chunk)
+        } else {
+          await writeOutput(chunk)
         }
       }
+    }
+    if (sseUnmasker && decoder) {
+      const tail = sseUnmasker.push(decoder.decode()) + sseUnmasker.flush()
+      if (tail) await writeOutput(Buffer.from(tail, 'utf8'))
+    } else if (unmaskWholeResponse && privacySession) {
+      const plain = Buffer.concat(bufferedForUnmask).toString('utf8')
+      await writeOutput(Buffer.from(privacySession.unmaskText(plain), 'utf8'))
+      bufferedForUnmask = []
     }
     res.end()
   } catch (err) {
@@ -283,6 +385,7 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
         ? `${nativePayloadLabel(target)} answered ${upstream.status}`
         : null
   const usageUnknown = !failed && usage.total === 0 && usage.input === 0 && usage.output === 0
+  const privacyAuditMeta = privacyMaskMeta(privacySession)
 
   void recordMagpieNativeCall({
     userId: caller.userId,
@@ -301,8 +404,9 @@ async function handleNative(request: FastifyRequest, reply: FastifyReply): Promi
     keyPoolId: target.keyPoolId,
     keyName: target.keyName,
     clientIp: request.ip || null,
-    stream: contentType.toLowerCase().includes('text/event-stream'),
+    stream: contentTypeLower.includes('text/event-stream'),
     usageUnknown,
+    ...(Object.keys(privacyAuditMeta).length ? { extraMetadata: privacyAuditMeta } : {}),
   })
 }
 
@@ -311,7 +415,10 @@ export async function v1MagpieNativeRoutes(server: FastifyInstance): Promise<voi
     reply.header('Cache-Control', 'no-store')
   })
   await server.register(async (scope) => {
-    const parserOpts = { parseAs: 'buffer' as const, bodyLimit: MAGPIE_NATIVE_BODY_LIMIT }
+    const parserOpts = {
+      parseAs: 'buffer' as const,
+      bodyLimit: MAGPIE_NATIVE_BODY_LIMIT,
+    }
     const bufferParser = (
       _request: FastifyRequest,
       body: Buffer,

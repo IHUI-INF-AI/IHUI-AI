@@ -14,7 +14,7 @@ import {
   sendToolApprovalResponse,
 } from '@ihui/api-client'
 import type { ToolApprovalRequest, ToolApprovalScope } from '@ihui/types'
-import { AGENT_TASK_EVENTS, parseToolApprovalEvent } from '@ihui/shared'
+import { AGENT_TASK_EVENTS, parseToolApprovalEvent } from '@ihui/shared/sse/agent-events'
 import { Modal, confirmDialog } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import {

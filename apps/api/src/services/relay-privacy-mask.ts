@@ -1,7 +1,14 @@
-import { EMAIL_RE, SECRET_RULES } from '@ihui/shared/utils/redact';
-import { isLocalPrivacyModelConfigured, minePrivacyWithLocalModel, type PrivacyLocalEntity } from './relay-privacy-local-model.js';
-import { BUILTIN_PRIVACY_MODEL_WEIGHTS, isBuiltinPrivacyModelEnabled, minePrivacyWithBuiltinModel } from './relay-privacy-builtin-model.js';
-
+import { EMAIL_RE, SECRET_RULES } from '@ihui/shared/utils/redact'
+import {
+  isLocalPrivacyModelConfigured,
+  minePrivacyWithLocalModel,
+  type PrivacyLocalEntity,
+} from './relay-privacy-local-model.js'
+import {
+  BUILTIN_PRIVACY_MODEL_WEIGHTS,
+  isBuiltinPrivacyModelEnabled,
+  minePrivacyWithBuiltinModel,
+} from './relay-privacy-builtin-model.js'
 
 type PrivacyMaskKind =
   | 'private_key'
@@ -91,11 +98,23 @@ const LOCAL_MODEL_ENTITY_META: Record<
 > = {
   person: { kind: 'person', key: 'person', tag: 'PERSON', label: '姓名' },
   address: { kind: 'address', key: 'address', tag: 'ADDRESS', label: '地址' },
-  password: { kind: 'password', key: 'password', tag: 'PASSWORD', label: '密码' },
-  other: { kind: 'other', key: 'other', tag: 'SENSITIVE_ENTITY', label: '其他敏感实体' },
+  password: {
+    kind: 'password',
+    key: 'password',
+    tag: 'PASSWORD',
+    label: '密码',
+  },
+  other: {
+    kind: 'other',
+    key: 'other',
+    tag: 'SENSITIVE_ENTITY',
+    label: '其他敏感实体',
+  },
 }
 
-export function isPrivacyMaskEnabled(env: Record<string, string | undefined> = process.env): boolean {
+export function isPrivacyMaskEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
   const v = (env.RELAY_PRIVACY_MASK ?? '').trim().toLowerCase()
   return v === '1' || v === 'true' || v === 'on' || v === 'yes'
 }
@@ -183,7 +202,8 @@ function loadPrivacyMaskPolicy(
     if (!Array.isArray(parsed)) throw new Error('RELAY_PRIVACY_MASK_CUSTOM 必须是数组')
     const usedTags = new Set<string>()
     for (const item of parsed) {
-      if (!item || typeof item !== 'object') throw new Error('RELAY_PRIVACY_MASK_CUSTOM 元素必须是对象')
+      if (!item || typeof item !== 'object')
+        throw new Error('RELAY_PRIVACY_MASK_CUSTOM 元素必须是对象')
       const rec = item as Record<string, unknown>
       const tagRaw = typeof rec['tag'] === 'string' ? rec['tag'].trim().toUpperCase() : ''
       if (!/^[A-Z][A-Z0-9_]{0,31}$/.test(tagRaw)) {
@@ -198,8 +218,10 @@ function loadPrivacyMaskPolicy(
       const flagsRaw = typeof rec['flags'] === 'string' ? rec['flags'] : undefined
       let action: PrivacyMaskAction | undefined
       if (rec['action'] !== undefined) {
-        const parsedAction = typeof rec['action'] === 'string' ? parsePrivacyAction(rec['action']) : null
-        if (!parsedAction) throw new Error(`自定义脱敏规则 ${tagRaw} 的 action 非法: ${String(rec['action'])}`)
+        const parsedAction =
+          typeof rec['action'] === 'string' ? parsePrivacyAction(rec['action']) : null
+        if (!parsedAction)
+          throw new Error(`自定义脱敏规则 ${tagRaw} 的 action 非法: ${String(rec['action'])}`)
         action = parsedAction
       }
       const labelRaw = typeof rec['label'] === 'string' ? rec['label'].trim() : ''
@@ -220,7 +242,10 @@ function loadPrivacyMaskPolicy(
   const customKeys = new Set<string>(customRules.map((r) => r.tag))
   const actions: Record<string, PrivacyMaskAction> = {}
   const rawActions = env.RELAY_PRIVACY_MASK_ACTIONS ?? ''
-  for (const piece of rawActions.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)) {
+  for (const piece of rawActions
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     const idx = piece.lastIndexOf(':')
     if (idx <= 0) throw new Error(`RELAY_PRIVACY_MASK_ACTIONS 条目非法: ${piece}`)
     const keyRaw = piece.slice(0, idx).trim()
@@ -237,7 +262,10 @@ function loadPrivacyMaskPolicy(
   const neverLiterals: string[] = []
   const neverRegexes: RegExp[] = []
   const rawNever = env.RELAY_PRIVACY_MASK_NEVER ?? ''
-  for (const piece of rawNever.split(',').map((s) => s.trim()).filter(Boolean)) {
+  for (const piece of rawNever
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)) {
     if (piece.startsWith('/') && piece.lastIndexOf('/') > 0) {
       const last = piece.lastIndexOf('/')
       const body = piece.slice(1, last)
@@ -247,7 +275,9 @@ function loadPrivacyMaskPolicy(
           neverRegexes.push(new RegExp(body, f))
           continue
         } catch (e) {
-          throw new Error(`RELAY_PRIVACY_MASK_NEVER 正则非法: ${e instanceof Error ? e.message : String(e)}`)
+          throw new Error(
+            `RELAY_PRIVACY_MASK_NEVER 正则非法: ${e instanceof Error ? e.message : String(e)}`,
+          )
         }
       }
     }
@@ -316,7 +346,13 @@ export class PrivacyMaskSession {
   /** 按规则动作处理单个命中串：返回占位符或原文（warn/never），并维护本次会话统计。 */
   private maskOne(
     match: string,
-    meta: { key: string; kind: PrivacyMaskKind | null; tag: string; label: string; action: PrivacyMaskAction },
+    meta: {
+      key: string
+      kind: PrivacyMaskKind | null
+      tag: string
+      label: string
+      action: PrivacyMaskAction
+    },
   ): string {
     if (this.isNever(match)) return match
     if (meta.action === 'warn') {
@@ -361,9 +397,9 @@ export class PrivacyMaskSession {
       const meta = LOCAL_MODEL_ENTITY_META[entity.kind] ?? LOCAL_MODEL_ENTITY_META.other
       const action = this.policy.actions[meta.key] ?? this.policy.defaultAction
       const parts = out.split(entity.text)
-      let rebuilt = parts[0]
+      let rebuilt = parts[0] ?? ''
       for (let i = 1; i < parts.length; i += 1) {
-        rebuilt += this.maskOne(entity.text, { ...meta, action }) + parts[i]
+        rebuilt += this.maskOne(entity.text, { ...meta, action }) + (parts[i] ?? '')
       }
       out = rebuilt
     }
@@ -374,7 +410,10 @@ export class PrivacyMaskSession {
    * 规则脱敏 + 内置上下文模型（默认开启，权重内嵌零依赖）+ 可选外部本机模型补充挖掘。
    * 外部模型抛错直接向上抛，由路由 fail-closed 返回 503；内置模型纯函数不会失败。
    */
-  async maskTextAsync(text: string, env: Record<string, string | undefined> = process.env): Promise<string> {
+  async maskTextAsync(
+    text: string,
+    env: Record<string, string | undefined> = process.env,
+  ): Promise<string> {
     if (!text) return text
     // 外部模型先调用：若它不可用/输出非法直接抛出，此时会话尚未记入任何脱敏命中，
     // 不留下半截状态（fail-closed 原子性）。
@@ -399,6 +438,27 @@ export class PrivacyMaskSession {
       const out: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
         out[k] = this.maskValue(v)
+      }
+      return out
+    }
+    return value
+  }
+
+  /** maskValue 的异步版本：每个字符串都经过本机模型补充挖掘，供原生透传 JSON 体使用。 */
+  async maskValueAsync(
+    value: unknown,
+    env: Record<string, string | undefined> = process.env,
+  ): Promise<unknown> {
+    if (typeof value === 'string') return this.maskTextAsync(value, env)
+    if (Array.isArray(value)) {
+      const out: unknown[] = []
+      for (const item of value) out.push(await this.maskValueAsync(item, env))
+      return out
+    }
+    if (value && typeof value === 'object') {
+      const out: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        out[k] = await this.maskValueAsync(v, env)
       }
       return out
     }
@@ -436,7 +496,10 @@ export class PrivacyMaskSession {
           if (!fn || typeof fn !== 'object') return tc
           const f = fn as Record<string, unknown>
           if (typeof f['arguments'] !== 'string') return tc
-          return { ...t, function: { ...f, arguments: this.maskText(f['arguments']) } }
+          return {
+            ...t,
+            function: { ...f, arguments: this.maskText(f['arguments']) },
+          }
         })
       }
       return copy
@@ -464,7 +527,10 @@ export class PrivacyMaskSession {
             typeof (part as Record<string, unknown>)['text'] === 'string'
           ) {
             const p = part as Record<string, unknown>
-            parts.push({ ...p, text: await this.maskTextAsync(p['text'] as string, env) })
+            parts.push({
+              ...p,
+              text: await this.maskTextAsync(p['text'] as string, env),
+            })
           } else {
             parts.push(part)
           }
@@ -491,7 +557,10 @@ export class PrivacyMaskSession {
           }
           calls.push({
             ...t,
-            function: { ...f, arguments: await this.maskTextAsync(f['arguments'], env) },
+            function: {
+              ...f,
+              arguments: await this.maskTextAsync(f['arguments'], env),
+            },
           })
         }
         copy['tool_calls'] = calls
@@ -592,7 +661,9 @@ interface PrivacyMaskSummary {
 }
 
 /** 审计用摘要;没有任何命中返回 null(不往流水 metadata 里塞空字段)。 */
-export function privacyMaskSummary(session: PrivacyMaskSession | null | undefined): PrivacyMaskSummary | null {
+export function privacyMaskSummary(
+  session: PrivacyMaskSession | null | undefined,
+): PrivacyMaskSummary | null {
   if (!session) return null
   if (session.hits === 0 && session.warnHits === 0 && session.blockHits === 0) return null
   const summary: PrivacyMaskSummary = {
@@ -607,7 +678,9 @@ export function privacyMaskSummary(session: PrivacyMaskSession | null | undefine
 }
 
 /** 流式响应 metadata 的隐私脱敏回执键:未命中脱敏时返回空对象。 */
-export function privacyMaskMeta(session: PrivacyMaskSession | null | undefined): Record<string, unknown> {
+export function privacyMaskMeta(
+  session: PrivacyMaskSession | null | undefined,
+): Record<string, unknown> {
   const s = privacyMaskSummary(session)
   return s ? { privacyMasked: s } : {}
 }
@@ -617,7 +690,7 @@ export function privacyMaskMeta(session: PrivacyMaskSession | null | undefined):
 // =============================================================================
 
 /** 单个文本字段的流式还原器:push 扔进增量文本,flush 吐出结尾被扣留的尾巴。 */
-class PlaceholderStreamUnmasker {
+export class PlaceholderStreamUnmasker {
   private buf = ''
   constructor(private readonly lookup: (placeholder: string) => string | undefined) {}
 
@@ -754,7 +827,9 @@ export function createPrivacyStreamUnmasker(session: PrivacyMaskSession): Privac
       const rest = u.flush()
       if (!rest) continue
       const toolIndex = Number(key.split(':')[1]) || 0
-      out.push({ tool_calls: [{ index: toolIndex, function: { arguments: rest } }] })
+      out.push({
+        tool_calls: [{ index: toolIndex, function: { arguments: rest } }],
+      })
     }
     return out
   }
@@ -801,7 +876,9 @@ export function privacyMaskAdminStatus(
   } catch (e) {
     policyError = e instanceof Error ? e.message : String(e)
   }
-  let external: PrivacyMaskAdminStatus['externalLocalModel'] = { configured: isLocalPrivacyModelConfigured(env) }
+  let external: PrivacyMaskAdminStatus['externalLocalModel'] = {
+    configured: isLocalPrivacyModelConfigured(env),
+  }
   if (external.configured) {
     try {
       const rawUrl = String(env.RELAY_PRIVACY_LOCAL_MODEL_URL ?? '').trim()

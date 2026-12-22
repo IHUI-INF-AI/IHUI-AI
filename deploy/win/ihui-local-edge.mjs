@@ -13,6 +13,7 @@
 import http from 'node:http'
 import http2 from 'node:http2'
 import https from 'node:https'
+import os from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import net from 'node:net'
 import zlib from 'node:zlib'
@@ -30,6 +31,9 @@ import {
 import { buildDirectRouteBootScript } from './lib/direct-route-boot-script.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+// 公网入口在部署构建/回滚备份并行吃满 CPU 时曾被挤到 10~140ms 抖动；
+// 提升到 High 优先级（非实时），保证后台构建期间边缘事件循环仍稳定亚毫秒响应。
+try { os.setPriority(process.pid, -10) } catch {}
 const EDGE_DIR = process.env.IHUI_LOCAL_EDGE_DIR || join(HERE, 'local-edge')
 const UPSTREAM_HOST = '127.0.0.1'
 const UPSTREAM_PORT = Number(process.env.IHUI_LOCAL_EDGE_UPSTREAM_PORT || 8801)

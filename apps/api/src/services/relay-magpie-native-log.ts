@@ -29,6 +29,8 @@ export interface MagpieNativeCallRecord {
   clientIp: string | null
   stream: boolean
   usageUnknown: boolean
+  /** 隐私掩码等附加审计字段（仅请求内摘要，不含原文） */
+  extraMetadata?: Record<string, unknown>
 }
 
 export async function recordMagpieNativeCall(row: MagpieNativeCallRecord): Promise<void> {
@@ -45,6 +47,7 @@ export async function recordMagpieNativeCall(row: MagpieNativeCallRecord): Promi
       ...(row.stream ? { request_type: 'stream' } : {}),
       ...(row.usageUnknown ? { usage_unknown: true } : {}),
       ...(row.usage.reasoning > 0 ? { reasoning_tokens: row.usage.reasoning } : {}),
+      ...(row.extraMetadata ?? {}),
     }
     await db.insert(llmCallLogs).values({
       userId: row.userId,

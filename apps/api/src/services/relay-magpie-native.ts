@@ -8,6 +8,7 @@
  * 用平台保存的该供应商 API Key 重新签名，响应原样流式返回。
  * 只做“网关自己的事”：路径合法性、鉴权头剥离与重签、Ark 短路径兼容、用量提取与调用流水。
  */
+import { PlaceholderStreamUnmasker, type PrivacyMaskSession } from './relay-privacy-mask.js'
 
 export const MAGPIE_NATIVE_PREFIX = '/v1/magpie/native/'
 export const MAGPIE_NATIVE_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const
@@ -465,5 +466,216 @@ export class NativeUsageCapture {
 
   snapshot(): Buffer {
     return Buffer.concat(this.chunks)
+  }
+}
+
+/** 解析原生透传的 JSON 请求体；屏蔽开启时非 JSON 体必须被拒绝（上游语义）。 */
+export function parseNativeJsonBody(
+  body: Buffer | undefined,
+): { ok: true; value: unknown } | { ok: false } {
+  if (!body || body.length === 0) return { ok: true, value: undefined }
+  try {
+    return { ok: true, value: JSON.parse(body.toString('utf8')) }
+  } catch {
+    return { ok: false }
+  }
+}
+
+/** 把隐私掩码后的值编码回供应商可接收的 JSON 字节（等价于原 JSON，仅字符串内容替成占位符）。 */
+export function encodeNativeJsonBody(value: unknown): Buffer {
+  return Buffer.from(JSON.stringify(value), 'utf8')
+}
+
+type StreamKeyKind =
+  | 'oa:content'
+  | 'oa:reasoning_content'
+  | 'oa:reasoning'
+  | 'oa:tool'
+  | 'an:text'
+  | 'an:thinking'
+  | 'an:tool'
+  | 'gm:text'
+
+interface StreamerEntry {
+  kind: StreamKeyKind
+  index: number
+  subIndex?: number
+  unmasker: PlaceholderStreamUnmasker
+}
+
+/**
+ * 原生透传流式响应的隐私占位符还原器：按 OpenAI / Anthropic / Gemini 的 SSE 增量字段
+ * 各维护一个 PlaceholderStreamUnmasker，允许占位符跨多个 SSE 事件被逐字吐回；
+ * 其他字符串字段按整串 unmaskText 兜底。流收尾时把被扣留的占位符尾巴按同协议事件吐出。
+ */
+export class NativeSsePrivacyUnmasker {
+  private readonly entries = new Map<string, StreamerEntry>()
+  private pending = ''
+
+  constructor(
+    private readonly session: PrivacyMaskSession,
+    private readonly protocol: MagpieNativeProtocol,
+  ) {}
+
+  private streamer(kind: StreamKeyKind, index: number, subIndex = 0): PlaceholderStreamUnmasker {
+    const key = `${kind}:${index}:${subIndex}`
+    let entry = this.entries.get(key)
+    if (!entry) {
+      entry = {
+        kind,
+        index,
+        ...(subIndex ? { subIndex } : {}),
+        unmasker: new PlaceholderStreamUnmasker((ph) => this.session.lookupPlaceholder(ph)),
+      }
+      this.entries.set(key, entry)
+    }
+    return entry.unmasker
+  }
+
+  private processOpenAi(root: Record<string, unknown>): void {
+    const choices = root['choices']
+    if (!Array.isArray(choices)) return
+    for (let i = 0; i < choices.length; i += 1) {
+      const c = choices[i]
+      if (!c || typeof c !== 'object') continue
+      const delta = (c as Record<string, unknown>)['delta']
+      if (!delta || typeof delta !== 'object') continue
+      const d = delta as Record<string, unknown>
+      if (typeof d['content'] === 'string' && d['content'].length > 0) {
+        d['content'] = this.streamer('oa:content', i).push(d['content'])
+      }
+      for (const key of ['reasoning_content', 'reasoning'] as const) {
+        if (typeof d[key] === 'string' && (d[key] as string).length > 0) {
+          const kind = key === 'reasoning' ? 'oa:reasoning' : 'oa:reasoning_content'
+          d[key] = this.streamer(kind, i).push(d[key] as string)
+        }
+      }
+      const tcs = d['tool_calls']
+      if (Array.isArray(tcs)) {
+        for (let j = 0; j < tcs.length; j += 1) {
+          const tc = tcs[j]
+          if (!tc || typeof tc !== 'object') continue
+          const fn = (tc as Record<string, unknown>)['function']
+          if (!fn || typeof fn !== 'object') continue
+          const f = fn as Record<string, unknown>
+          if (typeof f['arguments'] !== 'string' || f['arguments'].length === 0) continue
+          const toolIndex =
+            typeof (tc as Record<string, unknown>)['index'] === 'number'
+              ? ((tc as Record<string, unknown>)['index'] as number)
+              : j
+          f['arguments'] = this.streamer('oa:tool', i, toolIndex).push(f['arguments'])
+        }
+      }
+    }
+  }
+
+  private processAnthropic(root: Record<string, unknown>): void {
+    if (root['type'] !== 'content_block_delta') return
+    const delta = root['delta']
+    if (!delta || typeof delta !== 'object') return
+    const d = delta as Record<string, unknown>
+    const idx = typeof root['index'] === 'number' ? root['index'] : 0
+    if (typeof d['text'] === 'string' && d['text'].length > 0) {
+      d['text'] = this.streamer('an:text', idx).push(d['text'])
+    }
+    if (typeof d['thinking'] === 'string' && d['thinking'].length > 0) {
+      d['thinking'] = this.streamer('an:thinking', idx).push(d['thinking'])
+    }
+    if (typeof d['partial_json'] === 'string' && d['partial_json'].length > 0) {
+      d['partial_json'] = this.streamer('an:tool', idx).push(d['partial_json'])
+    }
+  }
+
+  private processGemini(root: Record<string, unknown>): void {
+    const candidates = root['candidates']
+    if (!Array.isArray(candidates)) return
+    for (let i = 0; i < candidates.length; i += 1) {
+      const c = candidates[i]
+      if (!c || typeof c !== 'object') continue
+      const content = (c as Record<string, unknown>)['content']
+      if (!content || typeof content !== 'object') continue
+      const parts = (content as Record<string, unknown>)['parts']
+      if (!Array.isArray(parts)) continue
+      for (let j = 0; j < parts.length; j += 1) {
+        const p = parts[j]
+        if (!p || typeof p !== 'object') continue
+        const pr = p as Record<string, unknown>
+        if (typeof pr['text'] === 'string' && pr['text'].length > 0) {
+          pr['text'] = this.streamer('gm:text', i, j).push(pr['text'])
+        }
+      }
+    }
+  }
+
+  private processLine(line: string): string {
+    const stripped = line.replace(/\r?\n+$/, '')
+    const ending = line.slice(stripped.length)
+    if (!stripped.startsWith('data:')) return this.session.unmaskText(line)
+    const payload = stripped.slice(5).trim()
+    if (!payload || payload === '[DONE]') return line
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(payload)
+    } catch {
+      return this.session.unmaskText(line)
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return this.session.unmaskText(line)
+    }
+    const root = parsed as Record<string, unknown>
+    // 先按整串兜底还原非流式字段（如错误消息/echo 字段），再处理增量字段。
+    if (typeof root['error'] === 'object' && root['error'])
+      root['error'] = this.session.unmaskValue(root['error'])
+    if (this.protocol === 'openai') this.processOpenAi(root)
+    else if (this.protocol === 'anthropic') this.processAnthropic(root)
+    else this.processGemini(root)
+    return `data: ${JSON.stringify(root)}${ending || '\n'}`
+  }
+
+  push(text: string): string {
+    if (!text) return ''
+    this.pending += text
+    let out = ''
+    for (;;) {
+      const nl = this.pending.indexOf('\n')
+      if (nl === -1) break
+      const line = this.pending.slice(0, nl + 1)
+      this.pending = this.pending.slice(nl + 1)
+      out += this.processLine(line)
+    }
+    return out
+  }
+
+  private flushLineForEntry(entry: StreamerEntry, rest: string): string {
+    const data = JSON.stringify(rest)
+    if (entry.kind === 'oa:content') {
+      return `data: {"choices":[{"index":${entry.index},"delta":{"content":${data}}}]}\n\n`
+    }
+    if (entry.kind === 'oa:reasoning_content' || entry.kind === 'oa:reasoning') {
+      return `data: {"choices":[{"index":${entry.index},"delta":{"${entry.kind === 'oa:reasoning' ? 'reasoning' : 'reasoning_content'}":${data}}}]}\n\n`
+    }
+    if (entry.kind === 'oa:tool') {
+      return `data: {"choices":[{"index":${entry.index},"delta":{"tool_calls":[{"index":${entry.subIndex ?? 0},"function":{"arguments":${data}}}]}}]}\n\n`
+    }
+    if (entry.kind === 'an:text') {
+      return `data: {"type":"content_block_delta","index":${entry.index},"delta":{"type":"text_delta","text":${data}}}\n\n`
+    }
+    if (entry.kind === 'an:thinking') {
+      return `data: {"type":"content_block_delta","index":${entry.index},"delta":{"type":"thinking_delta","thinking":${data}}}\n\n`
+    }
+    if (entry.kind === 'an:tool') {
+      return `data: {"type":"content_block_delta","index":${entry.index},"delta":{"type":"input_json_delta","partial_json":${data}}}\n\n`
+    }
+    return `data: {"candidates":[{"content":{"parts":[{"text":${data}}],"role":"model"}}]}\n\n`
+  }
+
+  flush(): string {
+    let out = this.pending ? this.processLine(this.pending) : ''
+    this.pending = ''
+    for (const entry of this.entries.values()) {
+      const rest = entry.unmasker.flush()
+      if (rest) out += this.flushLineForEntry(entry, rest)
+    }
+    return out
   }
 }

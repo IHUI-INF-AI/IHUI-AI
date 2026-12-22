@@ -20350,7 +20350,10 @@
         "balanceInline": "餘額",
         "autoModelsAdded": "已加入 {count} 個模型",
         "autoUpstreamFallback": "未取得上游模型清單，已改用平臺預設模型",
-        "contextLength": "上下文長度"
+        "autoFilledTitle": "已自動填入 {name} 範本設定",
+        "defaultModel": "預設模型",
+        "contextLength": "上下文長度",
+        "autoFilledHint": "以下為由範本自動填入的設定，可繼續調整。"
       },
       "quickStartTitle": "免費渠道與常用平臺，點選即開始設定：",
       "quickRecommend": "推薦",

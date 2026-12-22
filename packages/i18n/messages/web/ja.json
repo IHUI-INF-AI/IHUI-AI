@@ -20363,7 +20363,10 @@
         "balanceInline": "残高",
         "autoModelsAdded": "{count} 個のモデルを追加しました",
         "autoUpstreamFallback": "上流のモデル一覧を取得できなかったため、プラットフォームの既定モデルを使用しました",
-        "contextLength": "コンテキスト長"
+        "autoFilledTitle": "{name} テンプレート設定を自動入力しました",
+        "defaultModel": "デフォルトモデル",
+        "contextLength": "コンテキスト長",
+        "autoFilledHint": "以下はテンプレートから自動入力された設定です。引き続き調整できます。"
       },
       "quickStartTitle": "無料チャネルと人気プラットフォーム — クリックして開始：",
       "quickRecommend": "おすすめ",
