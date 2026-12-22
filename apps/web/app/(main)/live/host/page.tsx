@@ -143,7 +143,7 @@ export default function LiveHostPage() {
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换个性化数据区 */}
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的直播" />
+        <AuthGatePrompt />
       ) : (
         <>
           <h3 className="mb-3 text-body font-medium">{t('myStreams')}</h3>

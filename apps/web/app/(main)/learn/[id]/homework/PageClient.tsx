@@ -89,7 +89,7 @@ export default function CourseHomeworkPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </Link>
-        <AuthGatePrompt message="请先登录后查看作业" />
+        <AuthGatePrompt />
       </div>
     )
 

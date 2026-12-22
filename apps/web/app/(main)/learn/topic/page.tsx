@@ -261,7 +261,7 @@ export default function LearnTopicPage() {
       )}
 
       {/* 2026-09-30 登录态门:付费专题并入上方列表渲染,未登录时在此提示(公开课程照常显示) */}
-      {!allow && <AuthGatePrompt message="请先登录后查看我的付费专题" />}
+      {!allow && <AuthGatePrompt />}
     </PageShell>
   )
 }

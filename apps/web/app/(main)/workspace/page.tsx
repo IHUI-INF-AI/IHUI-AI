@@ -179,7 +179,7 @@ export default function WorkspacePage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的项目" className="my-auto" />
+        <AuthGatePrompt className="my-auto" />
       ) : isLoading ? (
         <div className="my-auto empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />

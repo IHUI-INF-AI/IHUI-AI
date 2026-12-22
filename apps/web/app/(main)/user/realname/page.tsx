@@ -47,7 +47,7 @@ export default function RealnamePage() {
   return (
     <PageShell className="space-y-4">
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看实名信息" />
+        <AuthGatePrompt />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />

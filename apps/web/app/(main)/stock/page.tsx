@@ -174,7 +174,7 @@ export default function StockAnalysePage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {!allow ? (
-            <AuthGatePrompt message="请先登录后查看 AI 智汇值余额" />
+            <AuthGatePrompt />
           ) : balanceQuery.isError ? (
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.stock.error' }}
@@ -315,7 +315,7 @@ export default function StockAnalysePage() {
         </CardHeader>
         <CardContent className="space-y-2">
           {!allow ? (
-            <AuthGatePrompt message="请先登录后查看分析历史" />
+            <AuthGatePrompt />
           ) : historyQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />

@@ -113,7 +113,7 @@ export default function MySkillPurchasesPage() {
       )}
 
       {!allow ? (
-        <AuthGatePrompt message="登录后查看你的购买记录" />
+        <AuthGatePrompt />
       ) : query.isLoading ? (
         <div className="flex items-center justify-center gap-2 rounded-lg py-12 text-body text-muted-foreground">
           <Loader2 className="h-4 w-4 animate-spin" />
