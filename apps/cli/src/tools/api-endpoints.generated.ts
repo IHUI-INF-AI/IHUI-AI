@@ -8,7 +8,7 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 12e2dee6dcda2edff2167f4b79ac991c2e900765
+// sourceCommit: 7f9cc944a87fc8aa116e394e84b729cf6f613a6d
 // inputsSha256: 3efbe7cf4ca759ff99f7cd28b72b77b6d88709cc3b7f0dad208d4a2222cfbd3c
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
@@ -646,7 +646,7 @@
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
 // files: 634
 // endpoints: 6520
-// generatedAt: 2026-12-22T17:48:28.671Z
+// generatedAt: 2026-12-22T18:03:27.053Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -7169,5 +7169,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T17:48:28.671Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T18:03:27.053Z'
 export const API_ENDPOINT_LINE_COUNT = 6520
