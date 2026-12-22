@@ -42,7 +42,6 @@ type PageType = 'index' | 'model' | 'study'
 
 const PAGE_SIZE = 10
 const API_PATH = '/api/study/videos'
-const BACK_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 } as const
 
 /** 赛道分类(对齐 Uniapp categoryDictionary 静态占位) */
 const TRACK_CATEGORIES = [
@@ -160,7 +159,7 @@ export function StudyIndexScreen() {
                 icon={showSearch ? X : Search}
                 onPress={() => setShowSearch((v) => !v)}
                 accessibilityLabel={showSearch ? '关闭搜索' : '搜索'}
-                hitSlop={BACK_HIT_SLOP}
+                colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
               />
             </View>
           }

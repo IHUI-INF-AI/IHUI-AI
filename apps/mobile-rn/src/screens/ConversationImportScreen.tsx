@@ -23,7 +23,6 @@ import {
   ConversationImportScreen as SharedConversationImportScreen,
   type CommittedImportConversation,
   type ConversationImportHistoryRow,
-  type ConversationImportHistoryStatus,
   type ConversationImportSourceOption,
   type ImportCommitResult,
   type ImportParseResult,

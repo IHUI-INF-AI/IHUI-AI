@@ -452,6 +452,7 @@ export function PlazaScreen() {
               icon={showSearch ? X : Search}
               onPress={() => setShowSearch((v) => !v)}
               accessibilityLabel={showSearch ? t('common.close') : t('common.search')}
+              colorScheme={resolvedTheme}
             />
           }
         />

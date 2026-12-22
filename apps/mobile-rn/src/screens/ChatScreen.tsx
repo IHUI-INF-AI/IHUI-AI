@@ -4051,11 +4051,13 @@ export function ChatScreen() {
                 icon={Search}
                 onPress={() => setChatSearchVisible(true)}
                 accessibilityLabel={t('chat.searchMessages')}
+                colorScheme={resolvedTheme}
               />
               <HeaderIconButton
                 icon={Bot}
                 onPress={showAgentList}
                 accessibilityLabel={t('chat.topBarAgent')}
+                colorScheme={resolvedTheme}
               />
               {/* 2026-12-16 真机 v382:「我的」按钮从顶栏撤掉;2026-12-19 抽屉菜单归左侧
                   (与其余主 Tab 一致),右槽只留 3 枚 = 116dp,不再压住绝对居中的「智汇AI」标题。 */}
@@ -4063,6 +4065,7 @@ export function ChatScreen() {
                 icon={QrCode}
                 onPress={() => setQrCodeVisible(true)}
                 accessibilityLabel={t('chat.topBarCommunity')}
+                colorScheme={resolvedTheme}
               />
             </View>
           }
