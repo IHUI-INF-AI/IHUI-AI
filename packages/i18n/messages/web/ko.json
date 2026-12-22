@@ -11959,7 +11959,7 @@
         "epoch": "Epoch Capabilities Index"
       },
       "sourceName": {
-        "opencompass": "OpenCompass 司南"
+        "opencompass": "OpenCompass"
       }
     }
   },
@@ -35966,7 +35966,7 @@
     "home": {
       "hotWindow": "{hours}시간 화제도",
       "quickTitle": "바로가기",
-      "leaderboardHint": "권위榜 9종 + 사이트 종합",
+      "leaderboardHint": "권위 랭킹 9종 + 사이트 종합",
       "resetHint": "한도 리셋 주기·예측",
       "freeTokensHint": "매일 무료 한도·지원금",
       "agentHint": "Skill / MCP / API 연결",
