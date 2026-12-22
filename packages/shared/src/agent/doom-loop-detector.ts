@@ -33,7 +33,7 @@ export const DOOM_LOOP_WINDOW_SIZE = 10
 /** 窗口尾部连续相同调用达到该数即报警(滑动窗口判据)。 */
 export const DOOM_LOOP_REPEAT_THRESHOLD = 3
 /** 只读工具连续同参重复达该数 ⇒ 给一次提醒(不升级终止)。 */
-export const READONLY_REMIND_THRESHOLD = 6
+
 /** 窗口时间冷却(ms);0 = 不按时间淘汰,只按容量淘汰。 */
 export const DOOM_LOOP_COOLDOWN_MS = 0
 /** 连续第 N 轮触发窗口报警 ⇒ 终止(首轮只反思)。 */

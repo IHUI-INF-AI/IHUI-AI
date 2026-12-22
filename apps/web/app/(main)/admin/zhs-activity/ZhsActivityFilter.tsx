@@ -4,38 +4,13 @@
 
 'use client'
 
-import {} from 'lucide-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { DatePicker } from '@/components/form/DatePicker'
 
-interface Props {
-  searchName: string
-  setSearchName: (v: string) => void
-  searchBegin: string
-  setSearchBegin: (v: string) => void
-}
 
-export function ZhsActivityFilter({
-  searchName,
-  setSearchName,
-  searchBegin,
-  setSearchBegin,
-}: Props) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <SearchInput
-        value={searchName}
-        onChange={(e) => setSearchName(e.target.value)}
-        placeholder="搜索活动名称"
-        size="lg"
-        wrapperClassName="w-full max-w-xs"
-      />
-      <DatePicker
-        value={searchBegin}
-        onChange={(v) => setSearchBegin(v as string)}
-        placeholder="开始时间"
-      />
-    </div>
-  )
-}
+
+
+
+
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export {};

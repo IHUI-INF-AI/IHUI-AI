@@ -18,16 +18,13 @@
  *   (权威出处 apps/api/src/routes/developer.ts GET /api-keys/:id/usage;
  *    旧标注 ApiKeyQuotaInfo 系失实——该形状后端零端点返回,键名对齐修正)
  */
-import { unwrapApiResult } from '@/lib/api-result'
-import { fetchApi } from '@/lib/api'
-import type { DeveloperApiKeyUsage } from '@ihui/api-client/endpoints/developer-capabilities'
-import type {
-  ApiKeyInfo,
-  ApiKeyPermission,
-  CreateApiKeyRequest,
-  CreateApiKeyResponse,
-  RotateApiKeyResponse,
-} from '@ihui/types'
+import { unwrapApiResult } from '@/lib/api-result';
+
+import { fetchApi } from '@/lib/api';
+
+
+import type { ApiKeyInfo, CreateApiKeyRequest, CreateApiKeyResponse, RotateApiKeyResponse } from '@ihui/types';
+
 
 /** 列出当前用户的 API 密钥(脱敏,不含 secret)。 */
 export async function fetchApiKeys(): Promise<ApiKeyInfo[]> {
@@ -54,22 +51,7 @@ export async function deleteApiKey(id: string): Promise<void> {
 }
 
 /** 更新 API 密钥(权限 / 状态 / 名称 / 速率)。 */
-export async function updateApiKey(
-  id: string,
-  patch: {
-    name?: string
-    permissions?: ApiKeyPermission[]
-    rateLimit?: number
-    status?: 'active' | 'revoked'
-  },
-): Promise<ApiKeyInfo> {
-  const res = await fetchApi<{ apiKey: ApiKeyInfo }>(`/api/developer/api-keys/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(patch),
-  })
-  if (!res.success) throw new Error(res.error)
-  return res.data.apiKey
-}
+
 
 /** 轮换 API 密钥 secret,返回新 secret(旧 secret 立即失效)。 */
 export async function rotateApiKeySecret(id: string): Promise<RotateApiKeyResponse> {
@@ -80,8 +62,5 @@ export async function rotateApiKeySecret(id: string): Promise<RotateApiKeyRespon
 }
 
 /** 查询 API 密钥用量(后端由 api_logs 聚合,非配额窗口)。 */
-export async function fetchApiKeyUsage(id: string): Promise<DeveloperApiKeyUsage> {
-  const res = await fetchApi<DeveloperApiKeyUsage>(`/api/developer/api-keys/${id}/usage`)
-  return unwrapApiResult(res)
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

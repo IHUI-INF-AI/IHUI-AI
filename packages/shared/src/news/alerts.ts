@@ -6,7 +6,7 @@ export const NEWS_ALERT_NAME_MAX = 40
 export const NEWS_ALERT_KEYWORDS_MAX = 8
 const NEWS_ALERT_KEYWORD_MAX = 24
 const NEWS_ALERT_TOPICS_MAX = 6
-export const NEWS_ALERT_RULE_VERSION = 1
+
 export const NEWS_ALERT_DELIVERY_TYPE = 'news_alert'
 
 export type NewsAlertChannel = 'in_app' | 'feishu' | 'dingtalk'

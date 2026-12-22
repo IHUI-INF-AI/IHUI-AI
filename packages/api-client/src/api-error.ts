@@ -28,17 +28,7 @@ type ApiErrorCategory =
   | 'upstream'
   | 'internal'
 
-export const API_ERROR_CATEGORIES: readonly ApiErrorCategory[] = [
-  'rate_limited',
-  'quota_exhausted',
-  'auth',
-  'forbidden',
-  'not_found',
-  'conflict',
-  'validation',
-  'upstream',
-  'internal',
-]
+
 
 export class ApiError extends Error {
   status?: number

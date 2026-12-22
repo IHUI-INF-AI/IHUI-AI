@@ -2,9 +2,9 @@ import { date, index, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varc
 import { hrEmployee } from './hr-ai-management.js';
 
 
-export const TRAINING_COURSE_STATUSES = ['active', 'retired'] as const
-export const TRAINING_PLAN_STATUSES = ['draft', 'open', 'closed'] as const
-export const TRAINING_ENROLL_STATUSES = ['enrolled', 'completed', 'dropped'] as const
+
+
+
 
 export const hrTrainingCourse = pgTable(
   'hr_training_course',

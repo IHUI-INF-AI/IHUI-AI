@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens';
+
 
 /**
  * VerifyCodeModal 的结构与几何单一源(小程序端与 RN 端共用),形状照 login-popup-spec / navbar-spec。
@@ -58,7 +59,7 @@ export const VERIFY_CODE_BOX_FONT_PX = rnType.title.size
  * 卡片最大宽 320(规则2):RN CARD_MAX_WIDTH = 360 vs 小程序 max-w-xs = 320,取小。
  * 320 在两端 375px 逻辑屏上都留足外边距;格子行(6×36+5×8 = 256px)在卡内宽(320-40 = 280px)不溢出。
  */
-export const VERIFY_CODE_CARD_MAX_WIDTH_PX = 320
+
 
 /** 卡片内边距 20(规则2):RN CARD_PADDING = 24 vs 小程序 px-5 = 20,取小。 */
 export const VERIFY_CODE_CARD_PADDING_PX = rnSpacing.xl
@@ -73,7 +74,7 @@ export const VERIFY_CODE_TITLE_FONT_PX = rnType.title.size
 export const VERIFY_CODE_DESC_FONT_PX = rnType.label.size
 
 /** 主按钮高 40(规则3):RN CONFIRM_BUTTON_HEIGHT = 40 显式档,小程序 py-[20rpx] 隐式撑高 → 取 40,小程序补显式高。 */
-export const VERIFY_CODE_BUTTON_HEIGHT_PX = 40
+
 
 /** 按钮文字字号 14(规则1):RN confirmText = 14 = 小程序 text-sm。 */
 export const VERIFY_CODE_BUTTON_FONT_PX = rnType.body.size
@@ -88,7 +89,7 @@ export const VERIFY_CODE_COUNTDOWN_FONT_PX = rnType.label.size
 export const VERIFY_CODE_PHONE_FONT_PX = rnType.body.size
 
 /** 关闭钮盒 24(单侧档,规则6登记):仅 RN 有 × 钮(现值 24);小程序关闭走文字。同 PHONE_FONT 的报数逻辑。 */
-export const VERIFY_CODE_CLOSE_BOX_PX = 24
+
 
 /** × 字形字号 16(单侧档,规则6登记):仅 RN 有(现值 16,落既有档)。 */
 export const VERIFY_CODE_CLOSE_ICON_FONT_PX = ICON_SIZES.md

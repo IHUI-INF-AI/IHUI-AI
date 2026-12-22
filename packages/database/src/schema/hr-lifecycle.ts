@@ -215,7 +215,7 @@ export const hrCandidate = pgTable(
 )
 
 /** 面试方式:onsite(现场) / phone(电话) / video(视频) */
-export const HR_INTERVIEW_MODES = ['onsite', 'phone', 'video'] as const
+
 
 /**
  * 面试安排与面评表 (hr_interview)。
