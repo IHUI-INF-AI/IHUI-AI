@@ -225,7 +225,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
           // 直接走平台统一 toast(sonner 代理),不再派发无人消费的自定义事件:
           // 之前 dispatchEvent('ihui:toast') 在 apps/web/src 全量没有 addEventListener,
           // 区块点了「提示」等于零副作用(桌面事件链路守门规则 D)。
-          toast(String(payload.message ?? ''))
+          toast(toFriendlyOr(payload.message, ''))
           reply(id, true, { ok: true })
           return
         }

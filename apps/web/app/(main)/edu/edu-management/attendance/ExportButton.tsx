@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Download, Loader2 } from 'lucide-react'
@@ -60,7 +61,7 @@ export function ExportButton({
     } catch (error) {
       setFailed(true)
       // 后端可读 message 优先显示,不许静默
-      setFailureMessage(error instanceof Error ? error.message.trim() : '')
+      setFailureMessage(toFriendlyOr(error, '').trim())
     } finally {
       setExporting(false)
     }

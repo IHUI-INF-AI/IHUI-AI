@@ -6,6 +6,7 @@
  * 主题大事记共享 Hook(2026-12-21 立,Web / RN 唯一取数实现)。
  * slug 为空时不发请求,弹层关闭即静默。
  */
+import { toFriendlyOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsTopicChronicle } from '@ihui/api-client'
 
@@ -69,7 +70,7 @@ export function useNewsTopicChronicle(
           setData(normalizeNewsTopicChronicle(res.data, fallbackTopic, days))
         }
       } catch (err) {
-        if (!cancelled) setError(err instanceof Error ? err.message : '主题大事记加载失败')
+        if (!cancelled) setError(toFriendlyOr(err, '主题大事记加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

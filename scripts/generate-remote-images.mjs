@@ -366,322 +366,58 @@ async function qrPng(text, size) {
 }
 
 // ── 规格:路径 → 生成动作 ───────────────────────────────────────────────────
-// kind: icon | badge | cover | tile | bg | bgjpg | step | rank | button | qr | brand | ai | derivedIcon
+// 只保留当前登记表 / 活代码 / 页面硬编码地址真实引用的特殊规格（2026-12-23 第 490 批：
+// 同步移除已随旧远程图登记表退场的 245 条历史规格，避免生成器继续为死路径造图）。
+// kind: icon | badge | tile | bg | bgjpg | rank | button | qr | ai
 const SPECS = {}
 function spec(rel, kind, opts = {}) { SPECS[rel] = { kind, ...opts } }
 
-// —— 横幅 / 插画(AI 基图派生,格式沿用登记表后缀)——
-spec('tabbar/home/carousel4-footer1/carousel1.jpg', 'ai', { key: 'bannerCourse', w: 900, h: 360, jpg: true })
-spec('tabbar/home/carousel4-footer1/carousel2.jpg', 'ai', { key: 'bannerCommunity', w: 900, h: 360, jpg: true })
-spec('tabbar/home/carousel4-footer1/carousel3.jpg', 'ai', { key: 'bannerService', w: 900, h: 360, jpg: true })
-spec('tabbar/home/carousel4-footer1/lunbo1.png', 'ai', { key: 'marketing1', w: 900, h: 360 })
-spec('tabbar/home/carousel4-footer1/lunbo2.png', 'ai', { key: 'marketing2', w: 900, h: 360 })
-spec('tabbar/home/carousel4-footer1/carousel4-footer1-two.png', 'ai', { key: 'bannerAgent', w: 900, h: 360 })
-spec('tabbar/home/carousel4-footer1/BottomFigure.png', 'ai', { key: 'mascot', w: 600, h: 600 })
-spec('tabbar/ai_agent/lunbo6.jpg', 'ai', { key: 'bannerAgent', w: 900, h: 380, jpg: true })
+// —— 横幅 / 插画（本地 staging 基图派生，格式沿用登记表后缀）——
 spec('tabbar/ai_agent/jiqiren-big.png', 'ai', { key: 'mascot', w: 640, h: 640 })
-spec('tabbar/home/second/jiqiren-big.png', 'ai', { key: 'mascot', w: 640, h: 640 })
 spec('tabbar/home/second/jiqiren.png', 'ai', { key: 'mascot', w: 320, h: 320 })
-spec('tabbar/ai_agent/user-avatar.png', 'ai', { key: 'avatar', w: 240, h: 240 })
-spec('tabbar/home/second/user-avatar.jpg', 'ai', { key: 'avatar', w: 240, h: 240, jpg: true })
-spec('sys-mini/jieshaoye.jpg', 'ai', { key: 'introTall', w: 750, h: 1334, jpg: true })
-spec('recruitment/recruit2.png', 'ai', { key: 'recruit', w: 750, h: 480 })
-spec('recruitment/recruit3.png', 'ai', { key: 'recruit', w: 750, h: 480, jpg: true, jpgName: 'recruitment/recruit3.png' })
 spec('recruitment/bigtp@2x.png', 'ai', { key: 'marketing1', w: 1200, h: 600 })
-spec('recruitment/xuancai@2x.png', 'ai', { key: 'recruit', w: 750, h: 400 })
-spec('remote-images/empty.png', 'ai', { key: 'empty', w: 480, h: 480 })
-spec('sys-mini/Emphty.png', 'ai', { key: 'empty', w: 480, h: 480 })
-spec('remote-images/sikao.png', 'ai', { key: 'thinking', w: 480, h: 480 })
-spec('remote-images/sikao_active.png', 'ai', { key: 'thinking', w: 480, h: 480 })
 spec('remote-images/sikao_icon.png', 'ai', { key: 'thinking', w: 240, h: 240 })
-spec('remote-images/vip_back.png', 'ai', { key: 'vipBg', w: 750, h: 500 })
-spec('sys-mini/xtk/Welcome.png', 'ai', { key: 'welcome', w: 750, h: 420 })
-spec('tabbar/ai_agent/背景和logo.png', 'ai', { key: 'bannerAgent', w: 750, h: 500 })
-spec('tabbar/ai_agent/12071746256773_.pic.jpg', 'ai', { key: 'bannerService', w: 750, h: 420, jpg: true })
-spec('remote-images/tixian.jpg', 'ai', { key: 'marketing1', w: 750, h: 420, jpg: true })
-spec('remote-images/celance.jpg', 'ai', { key: 'bannerCourse', w: 750, h: 420, jpg: true })
-spec('remote-images/cps.jpg', 'ai', { key: 'marketing2', w: 750, h: 420, jpg: true })
-spec('remote-images/shar.jpg', 'ai', { key: 'bannerCommunity', w: 750, h: 420, jpg: true })
-spec('remote-images/fl.pic.jpg', 'ai', { key: 'bannerService', w: 750, h: 420, jpg: true })
-spec('remote-images/userIcon.jpg', 'ai', { key: 'avatar', w: 240, h: 240, jpg: true })
-spec('remote-images/xiugai.jpg', 'ai', { key: 'welcome', w: 750, h: 400, jpg: true })
-spec('remote-images/appenda.png', 'ai', { key: 'bannerCommunity', w: 750, h: 360 })
-spec('sys-mini/WechatIMG54.png', 'ai', { key: 'bannerService', w: 600, h: 400 })
-spec('sys-backs/2025/09/24/391_42_20250924094836A218.png', 'ai', { key: 'introTall', w: 600, h: 800 })
-spec('tabbar/tabbar/_20250418212023.png', 'ai', { key: 'bannerAgent', w: 600, h: 300 })
-spec('tabbar/tabbar/_20250418221944.png', 'ai', { key: 'bannerCourse', w: 600, h: 300 })
 
 // —— 程序化背景 ——
-spec('card/background.png', 'bg', { w: 750, h: 560, hue: 214 })
-spec('sys-mini/dd-bg.png', 'bg', { w: 750, h: 240, hue: 214, radius: 24 })
-spec('sys-mini/default/huodongBG.png', 'bg', { w: 750, h: 480, hue: 25 })
-spec('yongjin/mxbackground.png', 'bg', { w: 750, h: 460, hue: 45 })
-spec('yongjin/juxing5Copy2@2x.png', 'bg', { w: 700, h: 300, hue: 214, radius: 20 })
-spec('remote-images/user-bg.png', 'bg', { w: 750, h: 520, hue: 214 })
-spec('remote-images/backf2.png', 'bg', { w: 750, h: 400, hue: 205 })
-spec('remote-images/tishi_back.png', 'bg', { w: 680, h: 240, hue: 40, radius: 20 })
-spec('remote-images/tixian.jpg'.replace('.png', '.jpg'), 'bgjpg', { w: 750, h: 400, hue: 45 })
-spec('sys-mini/default/sdh_back.jpg', 'bgjpg', { w: 750, h: 480, hue: 214 })
-spec('sys-mini/default/mingpian.jpg', 'bgjpg', { w: 680, h: 400, hue: 214 })
-spec('sys-mini/xgzt.jpg', 'bgjpg', { w: 750, h: 400, hue: 205 })
 spec('remote-images/default/mingpian.png', 'bg', { w: 680, h: 400, hue: 214, radius: 20 })
-spec('remote-images/space_one.png', 'bg', { w: 600, h: 300, hue: 214, radius: 20 })
-spec('remote-images/space_two.png', 'bg', { w: 600, h: 300, hue: 160, radius: 20 })
-spec('remote-images/xtk/model_card_btn_bg.png', 'bg', { w: 600, h: 160, hue: 214, radius: 20 })
 spec('remote-images/yejiao.png', 'bg', { w: 750, h: 200, hue: 214 })
-spec('sys-mini/123444456.png', 'bg', { w: 600, h: 400, hue: 214, radius: 20 })
 
-// —— 二维码(真码,统一指向 https://aizhs.top;待真实数据替换,报告注明)——
-spec('home/ewm.png', 'qr', { size: 400 })
-spec('recruitment/ewm@2x.png', 'qr', { size: 500 })
+// —— 二维码 ——
 spec('remote-images/erweima.png', 'qr', { size: 500 })
-spec('remote-images/saomaa.jpg', 'qrjpg', { size: 600 })
-spec('tabbar/coursePlanet/微信图片_20250419152536.png', 'qr', { size: 500 })
-spec('remote-images/sqb_20250816161049A277.png', 'qr', { size: 500 })
-spec('remote-images/qqb_20250816161046A276.png', 'qr', { size: 500 })
-spec('remote-images/szdy_20250816161421A290.png', 'qr', { size: 500 })
-spec('remote-images/qzdy_20250816161419A289.png', 'qr', { size: 500 })
-spec('remote-images/erweima-icon.png', 'icon', { glyph: 'qr', size: 96 })
 
-// —— 厂牌(仓内官方 SVG 资产,不伪造)——
-spec('sys-mini/default/wechat.png', 'brand', { src: 'wechatSvg', size: 96 })
-spec('sys-mini/xtk/wx_icon.png', 'brand', { src: 'wechatSvg', size: 96 })
-spec('user/wxfb.png', 'brand', { src: 'wechatSvg', size: 96 })
-spec('user/zfb.png', 'brand', { src: 'alipaySvg', size: 96 })
-spec('sys-mini/default/wallet.png', 'icon', { glyph: 'wallet' })
-spec('sys-mini/wallet-zf.png', 'icon', { glyph: 'wallet', color: C.blue })
-spec('sys-mini/xtk/wx_wallet.png', 'icon', { glyph: 'wallet', color: C.green })
-
-// —— 徽章(中文/ASCII 文字)——
-spec('remote-images/vip_label.png', 'badge', { text: 'VIP', from: C.gold, to: '#B45309' })
-spec('remote-images/yue_label.png', 'badge', { text: '月卡', from: C.blue, to: C.navy })
-spec('remote-images/xian_label.png', 'badge', { text: '限时', from: C.red, to: '#B91C1C' })
-spec('remote-images/yibuy_label.png', 'badge', { text: '已购', from: '#6B7280', to: '#374151' })
-spec('remote-images/useNum.png', 'badge', { text: '次卡', from: C.blue, to: C.navy })
+// —— 徽章 / 排名 / 瓦片 / 按钮 ——
 spec('remote-images/hot.png', 'badge', { text: 'HOT', from: C.red, to: '#B91C1C', w: 96, h: 44, fontSize: 24 })
-spec('remote-images/new.png', 'badge', { text: 'NEW', from: C.green, to: '#15803D', w: 96, h: 44, fontSize: 24 })
-spec('remote-images/bjcspNew.png', 'badge', { text: 'NEW', from: C.gold, to: '#B45309', w: 96, h: 44, fontSize: 24 })
-spec('remote-images/xtk/new.png', 'badge', { text: 'NEW', from: C.red, to: '#B91C1C', w: 96, h: 44, fontSize: 24 })
+spec('remote-images/useNum.png', 'badge', { text: '次卡', from: C.blue, to: C.navy })
 spec('remote-images/rankone.png', 'rank', { n: 1, color: C.gold })
-spec('remote-images/ranktwo.png', 'rank', { n: 2, color: C.silver })
-spec('remote-images/rankthree.png', 'rank', { n: 3, color: C.bronze })
-
-// —— 步骤圆 ——
-spec('remote-images/3_01.png', 'step', { n: 1 })
-spec('remote-images/3_02.png', 'step', { n: 2 })
-spec('remote-images/3_03.png', 'step', { n: 3 })
-
-// —— 课程星球封面 ——
-for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) spec(`tabbar/coursePlanet/${n}.png`, 'cover', { n, i: n })
-
-// —— 广场功能瓦片 ——
-const PLAZA_GLYPHS = ['robot', 'chat', 'music', 'video', 'graduation-cap', 'file', 'image', 'text-doc', 'briefcase', 'chart', 'bulb', 'globe', 'layers', 'sparkles']
-for (const k of ['01', '02', '03', '04', '11', '12', '13', '14']) {
-  const idx = Number(k) - 1
-  spec(`sys-mini/xtk/plaza_icon${k}.png`, 'tile', { glyph: PLAZA_GLYPHS[idx % PLAZA_GLYPHS.length], i: idx })
-}
-
-// —— 按钮底 ——
-spec('sys-mini/xtk/wx_btn_yes.png', 'button', { text: '确认', from: C.green, to: '#15803D' })
-spec('sys-mini/xtk/wx_btn_no.png', 'button', { text: '取消', from: '#9CA3AF', to: '#4B5563' })
+spec('sys-mini/xtk/plaza_icon01.png', 'tile', { glyph: 'robot', i: 0 })
 spec('remote-images/fuyong_btn.png', 'button', { from: C.blue, to: C.navy, text: '复用' })
-spec('sys-mini/xtk/userinfo_btn_bg.png', 'button', { from: C.blue, to: C.navy })
-spec('sys-mini/xtk/model_income_btn_bg.png', 'button', { from: C.gold, to: '#B45309' })
 
-// —— 表单图标(set_need_*)——
-spec('sys-mini/xtk/set_need_addimage.png', 'icon', { glyph: 'image' })
-spec('sys-mini/xtk/set_need_image.png', 'icon', { glyph: 'image' })
-spec('sys-mini/xtk/set_need_money.png', 'icon', { glyph: 'coin' })
-spec('sys-mini/xtk/set_need_select_down.png', 'icon', { glyph: 'arrow-down' })
-spec('sys-mini/xtk/set_need_text.png', 'icon', { glyph: 'text-doc' })
-spec('sys-mini/xtk/set_need_time.png', 'icon', { glyph: 'clock' })
-spec('sys-mini/xtk/set_need_time_end.png', 'icon', { glyph: 'clock', color: C.grey })
-spec('sys-mini/xtk/set_need_work.png', 'icon', { glyph: 'briefcase' })
-
-// —— 学习图标(study_*)——
-spec('sys-mini/xtk/study_comment_info.png', 'icon', { glyph: 'chat' })
-spec('sys-mini/xtk/study_icon_add_grad.png', 'icon', { glyph: 'pluscircle', color: C.blue })
-spec('sys-mini/xtk/study_icon_blink.png', 'icon', { glyph: 'sparkles', color: C.gold })
-spec('sys-mini/xtk/study_icon_playing.png', 'icon', { glyph: 'play', color: C.blue })
-spec('sys-mini/xtk/study_icon_right_end.png', 'icon', { glyph: 'check', color: C.green })
-spec('sys-mini/xtk/study_icon_tip.png', 'icon', { glyph: 'bell', color: C.gold })
-spec('sys-mini/xtk/study_icon_video.png', 'icon', { glyph: 'video' })
-spec('remote-images/study_icon_right.png', 'icon', { glyph: 'arrow-right' })
-spec('remote-images/video_icon.png', 'icon', { glyph: 'video' })
-spec('remote-images/icon-yinpin.png', 'icon', { glyph: 'audio' })
-
-// —— AI 功能图标(xtk ai*)——
-spec('sys-mini/xtk/ai2.png', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('sys-mini/xtk/aiBk.png', 'bg', { w: 400, h: 240, hue: 214, radius: 20 })
-spec('sys-mini/xtk/aimove.png', 'icon', { glyph: 'move' })
-spec('sys-mini/xtk/aimusic.png', 'icon', { glyph: 'music' })
-spec('sys-mini/xtk/aiText.png', 'icon', { glyph: 'text-doc' })
-spec('sys-mini/xtk/aiWork.png', 'icon', { glyph: 'briefcase' })
-
-// —— 模型图标 ——
-spec('remote-images/model.png', 'icon', { glyph: 'layers' })
-spec('remote-images/model_active.png', 'icon', { glyph: 'layers', color: C.blue })
-spec('sys-mini/xtk/my_model.png', 'icon', { glyph: 'layers' })
-spec('sys-mini/xtk/my_model_delete.png', 'icon', { glyph: 'trash', color: C.red })
-spec('sys-mini/xtk/model_edit_down.png', 'icon', { glyph: 'arrow-down' })
-spec('sys-mini/xtk/model_edit_helf.png', 'icon', { glyph: 'undo' })
-spec('sys-mini/xtk/model_edit_yes.png', 'icon', { glyph: 'circle-check', color: C.green })
-spec('sys-mini/xtk/model_edit_yuan.png', 'icon', { glyph: 'undo', color: C.blue })
-spec('sys-mini/xtk/model_income_icon_form.png', 'icon', { glyph: 'clipboard' })
-spec('sys-mini/xtk/model_income_right.png', 'icon', { glyph: 'arrow-right', color: C.blue })
-spec('sys-mini/xtk/my_input.png', 'icon', { glyph: 'edit' })
-spec('sys-mini/xtk/textareaOpen.png', 'icon', { glyph: 'edit' })
-spec('sys-mini/penicon.png', 'icon', { glyph: 'edit' })
-spec('sys-mini/xiugai.png', 'icon', { glyph: 'edit' })
-spec('sys-mini/xtk/image_or.png', 'icon', { glyph: 'image', color: C.gold })
-
-// —— 箭头 / 导航 ——
-const ARROWS = {
-  'tabbar/home/zhong/right-arrow.png': ['chevron-right-sm', {}],
-  'tabbar/home/xia/right-arrow.png': ['chevron-right-sm', {}],
-  'tabbar/home/zhongxia/right-arrow.png': ['chevron-right-sm', {}],
-  'tabbar/home/second/right.png': ['chevron-right-sm', {}],
-  'tabbar/coursePlanet/right.png': ['chevron-right-sm', {}],
-  'user/right.png': ['chevron-right-sm', {}],
-  'user/左.png': ['arrow-left', {}],
-  'tabbar/coursePlanet/下.png': ['arrow-down', {}],
-  'remote-images/back.svg': ['arrow-left', {}],
-  'remote-images/search-shang.png': ['arrow-up', {}],
-  'sys-mini/xiala.png': ['arrow-down', {}],
-  'sys-mini/xtk/cancel.png': ['close', {}],
-  'remote-images/close_input.png': ['close', {}],
-  'remote-images/close_agent.png': ['close', { color: C.grey }],
-  'sys-mini/privateback.png': ['arrow-left', {}],
-  'remote-images/default/back_hudie.png': ['arrow-left', {}],
-  'tabbar/home/zhong/backA.png': ['arrow-left', { color: C.blue }],
-  'sys-mini/search-shang.png': ['arrow-up', {}],
-}
-for (const [p, [glyph, o]] of Object.entries(ARROWS)) spec(p, 'icon', { glyph, size: 64, ...o })
-spec('remote-images/search.svg', 'icon', { glyph: 'search', size: 64 })
-spec('remote-images/search-add.png', 'icon', { glyph: 'search-plus', size: 64 })
-spec('remote-images/add_kf.png', 'icon', { glyph: 'headset', size: 96 })
-spec('remote-images/copy.png', 'icon', { glyph: 'copy', size: 64 })
-spec('remote-images/download.png', 'icon', { glyph: 'download', size: 64 })
-spec('remote-images/play.svg', 'icon', { glyph: 'play', size: 64, color: C.blue })
-spec('remote-images/pause.svg', 'icon', { glyph: 'pause', size: 64, color: C.blue })
-
-// —— 会员/权益 ——
-spec('remote-images/king.png', 'icon', { glyph: 'crown', color: C.gold })
-spec('remote-images/userVip_nor.png', 'icon', { glyph: 'gem', color: C.ink })
-spec('remote-images/buymonth_icon.png', 'icon', { glyph: 'calendar', color: C.blue })
-spec('remote-images/free_time_icon.png', 'icon', { glyph: 'clock', color: C.green })
-spec('remote-images/free_use_icon.png', 'icon', { glyph: 'sparkles', color: C.green })
-spec('remote-images/free_vip_icon.png', 'icon', { glyph: 'gem', color: C.gold })
-spec('remote-images/hasbuy_icon.png', 'icon', { glyph: 'circle-check', color: C.green })
-spec('remote-images/vip_back.png', 'ai', { key: 'vipBg', w: 750, h: 500 })
-spec('remote-images/shoucang.png', 'icon', { glyph: 'bookmark' })
-spec('remote-images/choucang_active.png', 'icon', { glyph: 'bookmark-fill', color: C.gold })
-spec('remote-images/like.png', 'icon', { glyph: 'heart' })
-spec('remote-images/like_active.png', 'icon', { glyph: 'heart-fill', color: C.red })
-
-// —— 分销/佣金 ——
-spec('remote-images/fenxiao-icon.png', 'icon', { glyph: 'users', color: C.blue })
-spec('remote-images/tuandui-icon.png', 'icon', { glyph: 'users', color: C.blue })
-spec('remote-images/geren-icon.png', 'icon', { glyph: 'user', color: C.blue })
-spec('remote-images/shouru-icon.png', 'icon', { glyph: 'chart', color: C.green })
-spec('yongjin/money.png', 'icon', { glyph: 'coin', color: C.gold })
-spec('yongjin/date.png', 'icon', { glyph: 'calendar' })
-spec('yongjin/qz.png', 'icon', { glyph: 'gem', color: C.gold })
-spec('tabbar/home/xia/commission.png', 'icon', { glyph: 'coin', color: C.gold })
-
-// —— 内容/功能 ——
-spec('remote-images/knowledge-icon.png', 'icon', { glyph: 'graduation-cap', color: C.blue })
-spec('remote-images/course-icon.png', 'icon', { glyph: 'graduation-cap' })
-spec('remote-images/ai-icon.png', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('remote-images/icon1.png', 'icon', { glyph: 'sparkles', color: C.green })
-spec('remote-images/file.png', 'icon', { glyph: 'file' })
+// —— 图标 ——
 spec('remote-images/agentshare.png', 'icon', { glyph: 'share', color: C.blue })
-spec('remote-images/new_share.png', 'icon', { glyph: 'share', color: C.green })
-spec('remote-images/drawer_menu4.png', 'icon', { glyph: 'menu-grid' })
-spec('remote-images/pt-head.png', 'ai', { key: 'avatar', w: 200, h: 200 })
-spec('remote-images/tishi_icon.png', 'icon', { glyph: 'bell', color: C.gold })
+spec('remote-images/copy.png', 'icon', { glyph: 'copy', size: 64 })
 spec('remote-images/daixaodiming.png', 'icon', { glyph: 'rocket', color: C.blue })
-spec('remote-images/danshuzhiq.png', 'icon', { glyph: 'chart', color: C.blue })
-spec('remote-images/soamazixun.png', 'icon', { glyph: 'scan', color: C.blue })
-spec('sys-mini/caopanshouqy.png', 'icon', { glyph: 'shield', color: C.blue })
-spec('sys-mini/privateadvisory.png', 'icon', { glyph: 'headset', color: C.blue })
-spec('sys-mini/lingqu.png', 'icon', { glyph: 'gift', color: C.gold })
-spec('sys-mini/wenjuan.png', 'icon', { glyph: 'clipboard', color: C.blue })
-spec('sys-mini/team1.png', 'icon', { glyph: 'users' })
-spec('sys-mini/home-icon.png', 'icon', { glyph: 'home', color: C.blue })
-spec('sys-mini/fasong.png', 'icon', { glyph: 'send', color: C.blue })
-spec('sys-mini/default/home/send.png', 'icon', { glyph: 'send', color: C.blue })
-spec('tabbar/home/xia/Forward.png', 'icon', { glyph: 'share' })
-spec('tabbar/home/xia/message.png', 'icon', { glyph: 'chat' })
-spec('tabbar/home/xia/KnowledgePlanet.png', 'icon', { glyph: 'graduation-cap', color: C.blue })
-spec('tabbar/home/xia/popular-courser.png', 'icon', { glyph: 'fire', color: C.red })
-spec('tabbar/home/zhongxia/popular-courser.png', 'icon', { glyph: 'fire', color: C.red })
-spec('tabbar/home/zhongxia/popular-courses-nav.png', 'icon', { glyph: 'graduation-cap', color: C.blue })
-spec('tabbar/home/zhong/ai-video.png', 'icon', { glyph: 'video', color: C.blue })
-spec('tabbar/home/zhong/aizhinengshe.png', 'icon', { glyph: 'robot', color: C.blue })
-spec('tabbar/home/zhong/custom-made.png', 'icon', { glyph: 'gear', color: C.blue })
-spec('tabbar/course/fufei.png', 'icon', { glyph: 'gem', color: C.gold })
-spec('user/act.png', 'icon', { glyph: 'gift', color: C.gold })
-spec('user/topup.png', 'icon', { glyph: 'arrow-down-circle', color: C.green })
-spec('user/删除.png', 'icon', { glyph: 'trash', color: C.red })
-spec('sys-mini/xtk/dev_copy.png', 'icon', { glyph: 'copy' })
+spec('remote-images/download.png', 'icon', { glyph: 'download', size: 64 })
+spec('remote-images/file.png', 'icon', { glyph: 'file' })
+spec('remote-images/geren-icon.png', 'icon', { glyph: 'user', color: C.blue })
+spec('remote-images/icon-yinpin.png', 'icon', { glyph: 'audio' })
+spec('remote-images/king.png', 'icon', { glyph: 'crown', color: C.gold })
+spec('remote-images/model.png', 'icon', { glyph: 'layers' })
+spec('remote-images/search.svg', 'icon', { glyph: 'search', size: 64 })
+spec('remote-images/shoucang.png', 'icon', { glyph: 'bookmark' })
+spec('remote-images/tishi_icon.png', 'icon', { glyph: 'bell', color: C.gold })
+spec('remote-images/video_icon.png', 'icon', { glyph: 'video' })
+spec('sys-mini/xtk/aiText.png', 'icon', { glyph: 'text-doc' })
+spec('sys-mini/xtk/aimusic.png', 'icon', { glyph: 'music' })
 spec('sys-mini/xtk/devlogo.png', 'icon', { glyph: 'shield', color: C.blue })
-spec('sys-mini/xtk/iHuiInfAI.png', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('sys-mini/xtk/enter_page.png', 'icon', { glyph: 'arrow-right', color: C.blue })
-spec('sys-mini/xtk/bumen2.png', 'icon', { glyph: 'users', color: C.blue })
-spec('sys-mini/default/bumen.png', 'icon', { glyph: 'users', color: C.blue })
-spec('sys-mini/default/gold.png', 'icon', { glyph: 'coin', color: C.gold })
-spec('sys-mini/default/gold_active.png', 'icon', { glyph: 'coin', color: C.gold })
-spec('sys-mini/default/userVip_act.png', 'icon', { glyph: 'gem', color: C.gold })
-spec('sys-mini/default/ljkt_icon.png', 'icon', { glyph: 'play', color: C.blue })
-spec('sys-mini/default/select.png', 'icon', { glyph: 'radio-off', size: 64 })
-spec('sys-mini/default/selected.png', 'icon', { glyph: 'radio-on', size: 64, color: C.blue })
-spec('sys-mini/default/xing.png', 'icon', { glyph: 'star', color: C.gold })
-spec('sys-mini/default/zuan.png', 'icon', { glyph: 'gem', color: C.blue })
-spec('sys-mini/default/zuan_title.png', 'icon', { glyph: 'gem', color: C.blue })
-spec('sys-mini/default/aihui.png', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('sys-mini/xtk/company.png', 'icon', { glyph: 'briefcase', color: C.blue })
-spec('sys-mini/xtk/cash.png', 'icon', { glyph: 'credit-card', color: C.green })
-spec('sys-mini/xtk/plaza_win_left.png', 'bg', { w: 120, h: 320, hue: 214, radius: 16 })
-spec('sys-mini/xtk/plaza_win_right.png', 'bg', { w: 120, h: 320, hue: 205, radius: 16 })
-spec('sys-mini/xtk/dev_pay_boder_nomal.png', 'bg', { w: 320, h: 96, hue: 214, radius: 16 })
-spec('sys-mini/xtk/dev_pay_border_color.png', 'bg', { w: 320, h: 96, hue: 25, radius: 16 })
-spec('sys-mini/xtk/dev_pay_border_image.png', 'bg', { w: 320, h: 96, hue: 160, radius: 16 })
-spec('sys-mini/xtk/dev_pay_icon.png', 'icon', { glyph: 'credit-card', color: C.gold })
-spec('sys-mini/xtk/headertitley.png'.replace('xtk/', 'xtk/'), 'badge', { text: 'AI', from: C.blue, to: C.navy, w: 280, h: 90, fontSize: 40, radius: 18 })
-spec('remote-images/headertitley.png', 'badge', { text: 'AI', from: C.blue, to: C.navy, w: 280, h: 90, fontSize: 40, radius: 18 })
-spec('remote-images/headertitlet.png', 'badge', { text: 'AI', from: C.ink, to: '#374151', w: 280, h: 90, fontSize: 40, radius: 18 })
-spec('remote-images/guanlogo.png', 'icon', { glyph: 'shield', color: C.blue })
-spec('remote-images/wirelesslogo.png', 'icon', { glyph: 'globe', color: C.blue })
-spec('remote-images/xizi-logo.jpg', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('remote-images/Vector.png', 'icon', { glyph: 'arrow-right', size: 64, color: C.blue })
-spec('remote-images/Ellipse.png', 'icon', { glyph: 'smile', size: 64, color: C.blue })
-spec('remote-images/20250530152648.png', 'bg', { w: 600, h: 400, hue: 214, radius: 20 })
-spec('remote-images/text-tip.jpg', 'bgjpg', { w: 600, h: 240, hue: 40 })
-spec('distribution/图标', 'icon', { glyph: 'users', color: C.blue })
-spec('remote-images/empty.png', 'ai', { key: 'empty', w: 480, h: 480 })
+spec('sys-mini/xtk/image_or.png', 'icon', { glyph: 'image', color: C.gold })
+spec('sys-mini/xtk/my_input.png', 'icon', { glyph: 'edit' })
+spec('sys-mini/xtk/my_model.png', 'icon', { glyph: 'layers' })
+spec('tabbar/course/fufei.png', 'icon', { glyph: 'gem', color: C.gold })
+spec('tabbar/home/xia/commission.png', 'icon', { glyph: 'coin', color: C.gold })
+spec('tabbar/home/xia/message.png', 'icon', { glyph: 'chat' })
+spec('tabbar/home/zhong/ai-video.png', 'icon', { glyph: 'video', color: C.blue })
 
-// —— tabbar(tab 图)——
-spec('tabbar/tabbar/home.png', 'icon', { glyph: 'home', size: 96, color: C.blue })
-spec('tabbar/tabbar/2.png', 'icon', { glyph: 'graduation-cap', size: 96 })
-spec('tabbar/tabbar/3.png', 'icon', { glyph: 'robot', size: 96 })
-spec('tabbar/tabbar/4.png', 'icon', { glyph: 'chat', size: 96 })
-spec('tabbar/tabbar/5.png', 'icon', { glyph: 'users', size: 96 })
-spec('tabbar/tabbar/6.png', 'icon', { glyph: 'gem', size: 96 })
-spec('tabbar/tabbar/7.png', 'icon', { glyph: 'user', size: 96 })
-
-// —— 结构性怪路径补丁(2026-10-14 现读实测:无扩展名 / 双斜杠 —— 文件系统与 HTTP 语义下
-//    双斜杠折叠为单斜杠,写盘仍有真实价值;尺子按扩展名过滤,这 7 张不计入其判定,
-//    `sys-center/default/statis/` 是尾斜杠目录 URL,结构上无法成为文件,跳过)——
-spec('distribution/图标', 'icon', { glyph: 'menu-grid', color: C.blue })
-spec('distribution/文档', 'icon', { glyph: 'file', color: C.blue })
-spec('distribution/矩形', 'bg', { w: 320, h: 160, hue: 214, radius: 16 })
-spec('tabbar/tabbar/图片', 'bg', { w: 600, h: 300, hue: 214 })
-spec('tabbar/ai_agent/图片', 'ai', { key: 'bannerAgent', w: 600, h: 300 })
-spec('sys-mini/Wechat_white@2x.png', 'brandWhite', { src: 'wechatSvg', size: 96 })
-spec('sys-mini/save@2x.png', 'icon', { glyph: 'arrow-down-circle', size: 96, color: C.blue })
-
-// —— 通用兜底(登记表里存在但上面没点名的,一律 96px 线稿)——
+// —— 通用兜底（登记表里存在但上面没点名的，一律 96px 线稿）——
 const FALLBACK_GLYPHS = ['sparkles', 'globe', 'layers', 'star', 'chat']
 function fallbackSpec(rel, i) {
   spec(rel, 'icon', { glyph: FALLBACK_GLYPHS[i % FALLBACK_GLYPHS.length], size: 96, color: C.grey })
