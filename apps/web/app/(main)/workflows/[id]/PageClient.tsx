@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -55,9 +56,14 @@ import {
 import { cn } from '@/lib/utils'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { TRIGGER_KEYS, INSTANCE_STATUS_KEYS, DETAIL_TAB_KEYS } from '../helpers'
-import { WorkflowEditor } from '../editor/WorkflowEditor'
 import type { WorkflowStep } from '../editor/types'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+
+/** 工作流编辑器依赖 @xyflow/react 流程图库:按需异步加载,不进入详情页首屏入口包。 */
+const WorkflowEditor = dynamic(
+  () => import('../editor/WorkflowEditor').then((m) => m.WorkflowEditor),
+  { loading: () => null },
+)
 
 type TriggerType = WorkflowTriggerType
 type InstStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'

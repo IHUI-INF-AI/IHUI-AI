@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -17,8 +18,12 @@ import { QueueList, PRIORITY_BADGE, PRIORITY_KEYS } from '@/components/subagents
 import type { DispatchStatus, AgentRole } from '@ihui/shared/subagents/index'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import DispatchHistoryPanel from '@/components/subagents/DispatchHistoryPanel'
 import { createDateFormatter } from '@/lib/date-format'
+
+/** 下方回看面板内含活动流 Markdown 与拓扑依赖,按需异步加载,不进入页面首屏入口包。 */
+const DispatchHistoryPanel = dynamic(() => import('@/components/subagents/DispatchHistoryPanel'), {
+  loading: () => null,
+})
 
 const STATUS_BADGE: Record<DispatchStatus, string> = {
   pending: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',

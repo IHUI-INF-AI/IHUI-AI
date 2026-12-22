@@ -6,17 +6,23 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Workflow } from 'lucide-react'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { WorkflowCreateDialog } from './WorkflowCreateDialog'
 import { WorkflowCardList } from './WorkflowCardList'
 import { createWorkflow, listWorkflows } from '@ihui/api-client'
 import { EMPTY_FORM } from './helpers'
 import { PageShell } from '@/components/common'
+
+/** 创建弹窗内含 @xyflow/react 流程图编辑器:只在用户点击「新建工作流」时按需加载。 */
+const WorkflowCreateDialog = dynamic(
+  () => import('./WorkflowCreateDialog').then((m) => m.WorkflowCreateDialog),
+  { loading: () => null },
+)
 
 export default function WorkflowsPageClient() {
   const t = useTranslations('workflows')
@@ -103,16 +109,18 @@ export default function WorkflowsPageClient() {
             {t('relatedAutomation')}
           </Link>
         </div>
-        <WorkflowCreateDialog
-          open={createOpen}
-          onOpenChange={handleOpenChange}
-          form={form}
-          setForm={setForm}
-          formErr={formErr}
-          createPending={createMut.isPending}
-          onSubmit={handleCreate}
-          onCancel={() => setCreateOpen(false)}
-        />
+        {createOpen ? (
+          <WorkflowCreateDialog
+            open={createOpen}
+            onOpenChange={handleOpenChange}
+            form={form}
+            setForm={setForm}
+            formErr={formErr}
+            createPending={createMut.isPending}
+            onSubmit={handleCreate}
+            onCancel={() => setCreateOpen(false)}
+          />
+        ) : null}
       </div>
       <WorkflowCardList
         wfs={wfsQ.data ?? []}

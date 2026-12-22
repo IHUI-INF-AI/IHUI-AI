@@ -10,6 +10,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, UsersRound } from 'lucide-react'
 
@@ -20,9 +21,13 @@ import {
   type SubagentDispatch,
   type SubagentGlobalStats,
 } from '@ihui/api-client'
-import { RunDetail } from './DispatchHistoryRunDetail'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Button, TapTarget, SelectableChip } from '@ihui/ui-react'
+
+/** 运行详情(活动流 Markdown + Swarm 拓扑)仅在用户选中某条派单时按需加载。 */
+const RunDetail = dynamic(() => import('./DispatchHistoryRunDetail').then((m) => m.RunDetail), {
+  loading: () => null,
+})
 
 type StatusFilter = 'all' | 'running' | 'completed' | 'failed'
 

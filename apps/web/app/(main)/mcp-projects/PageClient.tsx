@@ -5,6 +5,7 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Boxes } from 'lucide-react'
@@ -22,14 +23,34 @@ import {
   TabsTrigger,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { McpManager } from '@/components/mcp/mcp-manager'
-import { McpQuickCall } from '@/components/mcp/mcp-quick-call'
-import { McpUseManager } from '@/components/mcp/mcp-use-manager'
-import { McpPromptManager } from '@/components/mcp/mcp-prompt-manager'
-import { McpResourceViewer, type McpResource } from '@/components/mcp/mcp-resource-viewer'
-import { McpDataStructure } from '@/components/mcp/mcp-data-structure'
+import type { McpResource } from '@/components/mcp/mcp-resource-viewer'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+
+/** 各 MCP 标签页管理器按激活标签按需加载,首屏只下发当前 servers 面板。 */
+const McpManager = dynamic(() => import('@/components/mcp/mcp-manager').then((m) => m.McpManager), {
+  loading: () => null,
+})
+const McpQuickCall = dynamic(
+  () => import('@/components/mcp/mcp-quick-call').then((m) => m.McpQuickCall),
+  { loading: () => null },
+)
+const McpUseManager = dynamic(
+  () => import('@/components/mcp/mcp-use-manager').then((m) => m.McpUseManager),
+  { loading: () => null },
+)
+const McpPromptManager = dynamic(
+  () => import('@/components/mcp/mcp-prompt-manager').then((m) => m.McpPromptManager),
+  { loading: () => null },
+)
+const McpResourceViewer = dynamic(
+  () => import('@/components/mcp/mcp-resource-viewer').then((m) => m.McpResourceViewer),
+  { loading: () => null },
+)
+const McpDataStructure = dynamic(
+  () => import('@/components/mcp/mcp-data-structure').then((m) => m.McpDataStructure),
+  { loading: () => null },
+)
 
 export default function McpProjectsPageClient() {
   const t = useTranslations('common.mcp')
@@ -86,7 +107,13 @@ function McpResourceBrowser() {
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data: resources = [], isLoading, isError, error, refetch } = useQuery({
+  const {
+    data: resources = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['mcp', 'resources'],
     queryFn: async () => {
       const res = await fetchApi<McpResource[]>('/api/ai/mcp/resources')
