@@ -99,6 +99,9 @@ export function DockContainersMenu({
   const [envSpeechVoices, setEnvSpeechVoices] = React.useState('')
   const [envWebgpuProfile, setEnvWebgpuProfile] = React.useState('')
   const [envKeyboardLayout, setEnvKeyboardLayout] = React.useState('')
+  const [envColorScheme, setEnvColorScheme] = React.useState('')
+  const [envReducedMotion, setEnvReducedMotion] = React.useState('')
+  const [envContrast, setEnvContrast] = React.useState('')
   const [envNotificationPermission, setEnvNotificationPermission] = React.useState('')
   const [envCameraPermission, setEnvCameraPermission] = React.useState('')
   const [envMicrophonePermission, setEnvMicrophonePermission] = React.useState('')
@@ -228,6 +231,9 @@ export function DockContainersMenu({
     setEnvSpeechVoices(c.speechVoices ?? '')
     setEnvWebgpuProfile(c.webgpuProfile ?? '')
     setEnvKeyboardLayout(c.keyboardLayout ?? '')
+    setEnvColorScheme(c.colorScheme ?? '')
+    setEnvReducedMotion(c.reducedMotion ?? '')
+    setEnvContrast(c.contrast ?? '')
     setEnvNotificationPermission(c.notificationPermission ?? '')
     setEnvCameraPermission(c.cameraPermission ?? '')
     setEnvMicrophonePermission(c.microphonePermission ?? '')
@@ -329,6 +335,9 @@ export function DockContainersMenu({
       setEnvSpeechVoices('')
       setEnvWebgpuProfile('')
       setEnvKeyboardLayout('')
+      setEnvColorScheme('')
+      setEnvReducedMotion('')
+      setEnvContrast('')
       setEnvNotificationPermission('')
       setEnvCameraPermission('')
       setEnvMicrophonePermission('')
@@ -452,6 +461,18 @@ export function DockContainersMenu({
       toast.error(t('dockContainerKeyboardLayoutInvalid'))
       return
     }
+    if (envColorScheme && !['light', 'dark'].includes(envColorScheme)) {
+      toast.error(t('dockContainerColorSchemeInvalid'))
+      return
+    }
+    if (envReducedMotion && !['reduce', 'no-preference'].includes(envReducedMotion)) {
+      toast.error(t('dockContainerReducedMotionInvalid'))
+      return
+    }
+    if (envContrast && !['more', 'less', 'no-preference'].includes(envContrast)) {
+      toast.error(t('dockContainerContrastInvalid'))
+      return
+    }
     if (
       envNotificationPermission &&
       !['granted', 'denied', 'default'].includes(envNotificationPermission)
@@ -564,6 +585,9 @@ export function DockContainersMenu({
     if (envSpeechVoices || c.speechVoices) patch.speechVoices = envSpeechVoices
     if (envWebgpuProfile || c.webgpuProfile) patch.webgpuProfile = envWebgpuProfile
     if (envKeyboardLayout || c.keyboardLayout) patch.keyboardLayout = envKeyboardLayout
+    if (envColorScheme || c.colorScheme) patch.colorScheme = envColorScheme
+    if (envReducedMotion || c.reducedMotion) patch.reducedMotion = envReducedMotion
+    if (envContrast || c.contrast) patch.contrast = envContrast
     if (envNotificationPermission || c.notificationPermission) {
       patch.notificationPermission = envNotificationPermission
     }
@@ -1199,6 +1223,63 @@ export function DockContainersMenu({
                         <option value="fr">{t('dockContainerKeyboardFr')}</option>
                       </NativeSelect>
                     </label>
+                  </div>
+                  <div className="space-y-1.5 border-t border-line-divider pt-1.5">
+                    <div className="text-[11px] font-medium text-foreground">
+                      {t('dockContainerDisplayPrefs')}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1.5">
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerColorScheme')}
+                        </span>
+                        <NativeSelect
+                          value={envColorScheme}
+                          aria-label={t('dockContainerColorScheme')}
+                          onChange={(e) => setEnvColorScheme(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="light">{t('dockContainerColorSchemeLight')}</option>
+                          <option value="dark">{t('dockContainerColorSchemeDark')}</option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerReducedMotion')}
+                        </span>
+                        <NativeSelect
+                          value={envReducedMotion}
+                          aria-label={t('dockContainerReducedMotion')}
+                          onChange={(e) => setEnvReducedMotion(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="reduce">{t('dockContainerReducedMotionReduce')}</option>
+                          <option value="no-preference">
+                            {t('dockContainerReducedMotionNoPreference')}
+                          </option>
+                        </NativeSelect>
+                      </label>
+                      <label className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {t('dockContainerContrast')}
+                        </span>
+                        <NativeSelect
+                          value={envContrast}
+                          aria-label={t('dockContainerContrast')}
+                          onChange={(e) => setEnvContrast(e.target.value)}
+                          className="h-7 w-[132px] shrink-0 px-2 text-label"
+                        >
+                          <option value="">{t('dockContainerPlatformDefault')}</option>
+                          <option value="more">{t('dockContainerContrastMore')}</option>
+                          <option value="less">{t('dockContainerContrastLess')}</option>
+                          <option value="no-preference">
+                            {t('dockContainerContrastNoPreference')}
+                          </option>
+                        </NativeSelect>
+                      </label>
+                    </div>
                   </div>
                   <div className="space-y-1.5 border-t border-line-divider pt-1.5">
                     <div className="text-[11px] font-medium text-foreground">

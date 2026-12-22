@@ -936,6 +936,75 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     })
   })
 
+  it('展示并提交显示偏好媒体查询，非法值拦截保存', async () => {
+    const prefsContainer: DockedBrowserContainer = {
+      ...container,
+      id: 'prefs',
+      name: '显示号',
+      colorScheme: 'light',
+      reducedMotion: 'no-preference',
+      contrast: 'less',
+    }
+    vi.mocked(getDockedBrowserContainers).mockResolvedValue({
+      active: 'default',
+      containers: [prefsContainer],
+    })
+    render(
+      <DockContainersMenu
+        t={t}
+        x={0}
+        y={0}
+        containers={[prefsContainer]}
+        active="default"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+        onOpenTabIn={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 显示号' }))
+    const scheme = screen.getByLabelText('dockContainerColorScheme') as HTMLSelectElement
+    const motion = screen.getByLabelText('dockContainerReducedMotion') as HTMLSelectElement
+    const contrast = screen.getByLabelText('dockContainerContrast') as HTMLSelectElement
+    expect(scheme.value).toBe('light')
+    expect(Array.from(scheme.options).map((o) => o.value)).toEqual(['', 'light', 'dark'])
+    expect(motion.value).toBe('no-preference')
+    expect(Array.from(motion.options).map((o) => o.value)).toEqual([
+      '',
+      'reduce',
+      'no-preference',
+    ])
+    expect(contrast.value).toBe('less')
+    expect(Array.from(contrast.options).map((o) => o.value)).toEqual([
+      '',
+      'more',
+      'less',
+      'no-preference',
+    ])
+    const extra = document.createElement('option')
+    extra.value = 'sepia'
+    extra.textContent = 'sepia'
+    scheme.appendChild(extra)
+    fireEvent.change(scheme, { target: { value: 'sepia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    expect(toast.error).toHaveBeenCalledWith('dockContainerColorSchemeInvalid')
+    expect(dockedBrowserContainerUpdate).not.toHaveBeenCalled()
+
+    fireEvent.change(scheme, { target: { value: 'dark' } })
+    fireEvent.change(motion, { target: { value: 'reduce' } })
+    fireEvent.change(contrast, { target: { value: 'more' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    await waitFor(() => {
+      expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
+        'prefs',
+        expect.objectContaining({
+          colorScheme: 'dark',
+          reducedMotion: 'reduce',
+          contrast: 'more',
+        }),
+      )
+    })
+  })
+
   it('触摸点数或媒体设备数量非法时拦截提交', async () => {
     renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 默认身份' }))

@@ -2060,6 +2060,12 @@ export interface DockedBrowserContainer {
   webgpuProfile?: string | null
   /** 容器级键盘布局档位（us/uk/de/fr） */
   keyboardLayout?: string | null
+  /** 容器级颜色方案媒体查询（light/dark） */
+  colorScheme?: string | null
+  /** 容器级减少动态效果媒体查询（reduce/no-preference） */
+  reducedMotion?: string | null
+  /** 容器级对比度媒体查询（more/less/no-preference） */
+  contrast?: string | null
   /** 容器级通知权限状态（granted/denied/default） */
   notificationPermission?: string | null
   /** 容器级摄像头权限状态（granted/denied/default） */
@@ -2111,6 +2117,9 @@ export interface DockContainerEnvironment {
   speechVoices?: string
   webgpuProfile?: string
   keyboardLayout?: string
+  colorScheme?: string
+  reducedMotion?: string
+  contrast?: string
   notificationPermission?: string
   cameraPermission?: string
   microphonePermission?: string
@@ -2229,6 +2238,9 @@ export function dockedBrowserContainerUpdate(
     if (env.speechVoices !== undefined) args.speechVoices = env.speechVoices
     if (env.webgpuProfile !== undefined) args.webgpuProfile = env.webgpuProfile
     if (env.keyboardLayout !== undefined) args.keyboardLayout = env.keyboardLayout
+    if (env.colorScheme !== undefined) args.colorScheme = env.colorScheme
+    if (env.reducedMotion !== undefined) args.reducedMotion = env.reducedMotion
+    if (env.contrast !== undefined) args.contrast = env.contrast
     if (env.notificationPermission !== undefined) {
       args.notificationPermission = env.notificationPermission
     }

@@ -216,6 +216,15 @@ struct DockContainer {
     /// 容器级键盘布局档位（us / uk / de / fr）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     keyboard_layout: Option<String>,
+    /// 容器级颜色方案媒体查询（light / dark）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    color_scheme: Option<String>,
+    /// 容器级减少动态效果媒体查询（reduce / no-preference）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    reduced_motion: Option<String>,
+    /// 容器级对比度媒体查询（more / less / no-preference）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    contrast: Option<String>,
     /// 容器级通知权限状态（granted / denied / default）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     notification_permission: Option<String>,
@@ -286,6 +295,9 @@ fn default_container() -> DockContainer {
         speech_voices: None,
         webgpu_profile: None,
         keyboard_layout: None,
+        color_scheme: None,
+        reduced_motion: None,
+        contrast: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -932,6 +944,42 @@ fn clean_container_keyboard_layout(raw: &str) -> Result<Option<String>, String> 
     Err("键盘布局仅支持 us / uk / de / fr".to_string())
 }
 
+/// 规范化容器颜色方案媒体查询：空串清除，仅接受 light / dark。
+fn clean_container_color_scheme(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "light" | "dark") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("颜色方案仅支持 light / dark".to_string())
+}
+
+/// 规范化容器减少动态效果媒体查询：空串清除，仅接受 reduce / no-preference。
+fn clean_container_reduced_motion(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "reduce" | "no-preference") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("动态效果偏好仅支持 reduce / no-preference".to_string())
+}
+
+/// 规范化容器对比度媒体查询：空串清除，仅接受 more / less / no-preference。
+fn clean_container_contrast(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "more" | "less" | "no-preference") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("对比度偏好仅支持 more / less / no-preference".to_string())
+}
+
 /// 规范化容器通知权限状态：空串清除，仅接受 granted / denied / default。
 fn clean_container_notification_permission(raw: &str) -> Result<Option<String>, String> {
     let trimmed = raw.trim();
@@ -1193,6 +1241,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .as_deref()
         .map(str::trim)
         .filter(|v| matches!(*v, "us" | "uk" | "de" | "fr"));
+    let color_scheme = spec
+        .color_scheme
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "light" | "dark"));
+    let reduced_motion = spec
+        .reduced_motion
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "reduce" | "no-preference"));
+    let contrast = spec
+        .contrast
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "more" | "less" | "no-preference"));
     let notification_permission = spec
         .notification_permission
         .as_deref()
@@ -1239,6 +1302,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && speech_voices.is_none()
         && webgpu_profile.is_none()
         && keyboard_layout.is_none()
+        && color_scheme.is_none()
+        && reduced_motion.is_none()
+        && contrast.is_none()
         && notification_permission.is_none()
         && camera_permission.is_none()
         && microphone_permission.is_none()
@@ -1347,7 +1413,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__RENDERER__", &renderer_json);
         js.push_str(&webgl);
     }
-    if has_screen || max_touch_points.is_some() {
+    if has_screen
+        || max_touch_points.is_some()
+        || color_scheme.is_some()
+        || reduced_motion.is_some()
+        || contrast.is_some()
+    {
         let sw = spec
             .screen_width
             .map(|v| v.to_string())
@@ -1366,6 +1437,12 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let touch_json = max_touch_points
             .map(|v| v.to_string())
             .unwrap_or_else(|| "null".to_string());
+        let color_scheme_json =
+            serde_json::to_string(&color_scheme).unwrap_or_else(|_| "null".to_string());
+        let reduced_motion_json =
+            serde_json::to_string(&reduced_motion).unwrap_or_else(|_| "null".to_string());
+        let contrast_json =
+            serde_json::to_string(&contrast).unwrap_or_else(|_| "null".to_string());
         let mobile_json = {
             let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
             let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
@@ -1383,6 +1460,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
   try { Object.defineProperty(window, '__ihuiScreenPatched', { value: true, configurable: true }); } catch (e) {}
   const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
   const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
+  const COLOR_SCHEME = __COLOR_SCHEME__, REDUCED_MOTION = __REDUCED_MOTION__, CONTRAST = __CONTRAST__;
   const def = function (obj, key, val) {
     if (!obj || val === null) return;
     try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
@@ -1543,6 +1621,21 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
           if (MOBILE) return v === 'none';
           return v === 'hover';
         }
+        if (f === 'prefers-color-scheme') {
+          if (COLOR_SCHEME === null) return null;
+          if (v !== 'light' && v !== 'dark') return null;
+          return v === COLOR_SCHEME;
+        }
+        if (f === 'prefers-reduced-motion') {
+          if (REDUCED_MOTION === null) return null;
+          if (v !== 'reduce' && v !== 'no-preference') return null;
+          return v === REDUCED_MOTION;
+        }
+        if (f === 'prefers-contrast') {
+          if (CONTRAST === null) return null;
+          if (v !== 'more' && v !== 'less' && v !== 'no-preference') return null;
+          return v === CONTRAST;
+        }
         return null;
       };
       const evalQuery = function (q) {
@@ -1618,7 +1711,10 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         .replace("__DPR__", &dpr)
         .replace("__CDEPTH__", &color_depth)
         .replace("__TOUCH__", &touch_json)
-        .replace("__MOBILE__", &mobile_json);
+        .replace("__MOBILE__", &mobile_json)
+        .replace("__COLOR_SCHEME__", &color_scheme_json)
+        .replace("__REDUCED_MOTION__", &reduced_motion_json)
+        .replace("__CONTRAST__", &contrast_json);
         js.push_str(&screen);
     }
     if canvas_noise {
@@ -3478,6 +3574,9 @@ fn containers_json(app: &AppHandle) -> Value {
                 "speechVoices": c.speech_voices,
                 "webgpuProfile": c.webgpu_profile,
                 "keyboardLayout": c.keyboard_layout,
+                "colorScheme": c.color_scheme,
+                "reducedMotion": c.reduced_motion,
+                "contrast": c.contrast,
                 "notificationPermission": c.notification_permission,
                 "cameraPermission": c.camera_permission,
                 "microphonePermission": c.microphone_permission,
@@ -12611,6 +12710,9 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         speech_voices: None,
         webgpu_profile: None,
         keyboard_layout: None,
+        color_scheme: None,
+        reduced_motion: None,
+        contrast: None,
         notification_permission: None,
         camera_permission: None,
         microphone_permission: None,
@@ -12746,6 +12848,9 @@ pub fn embedded_browser_dock_container_update(
     speech_voices: Option<String>,
     webgpu_profile: Option<String>,
     keyboard_layout: Option<String>,
+    color_scheme: Option<String>,
+    reduced_motion: Option<String>,
+    contrast: Option<String>,
     notification_permission: Option<String>,
     camera_permission: Option<String>,
     microphone_permission: Option<String>,
@@ -13003,6 +13108,27 @@ pub fn embedded_browser_dock_container_update(
     } else {
         keyboard_layout
             .map(|raw| clean_container_keyboard_layout(&raw))
+            .transpose()?
+    };
+    let color_scheme_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        color_scheme
+            .map(|raw| clean_container_color_scheme(&raw))
+            .transpose()?
+    };
+    let reduced_motion_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        reduced_motion
+            .map(|raw| clean_container_reduced_motion(&raw))
+            .transpose()?
+    };
+    let contrast_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        contrast
+            .map(|raw| clean_container_contrast(&raw))
             .transpose()?
     };
     let notification_permission_patch: Option<Option<String>> = if clear_all {
@@ -13275,6 +13401,15 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = keyboard_layout_patch {
             target.keyboard_layout = next;
+        }
+        if let Some(next) = color_scheme_patch {
+            target.color_scheme = next;
+        }
+        if let Some(next) = reduced_motion_patch {
+            target.reduced_motion = next;
+        }
+        if let Some(next) = contrast_patch {
+            target.contrast = next;
         }
         if let Some(next) = notification_permission_patch {
             target.notification_permission = next;
@@ -14141,6 +14276,24 @@ mod tests {
         assert_eq!(clean_container_keyboard_layout("").unwrap(), None);
         assert!(clean_container_keyboard_layout("jp").is_err());
         assert_eq!(
+            clean_container_color_scheme(" dark ").unwrap().as_deref(),
+            Some("dark")
+        );
+        assert_eq!(clean_container_color_scheme("").unwrap(), None);
+        assert!(clean_container_color_scheme("auto").is_err());
+        assert_eq!(
+            clean_container_reduced_motion(" reduce ").unwrap().as_deref(),
+            Some("reduce")
+        );
+        assert_eq!(clean_container_reduced_motion("").unwrap(), None);
+        assert!(clean_container_reduced_motion("slow").is_err());
+        assert_eq!(
+            clean_container_contrast(" more ").unwrap().as_deref(),
+            Some("more")
+        );
+        assert_eq!(clean_container_contrast("").unwrap(), None);
+        assert!(clean_container_contrast("high").is_err());
+        assert_eq!(
             clean_container_notification_permission(" granted ")
                 .unwrap()
                 .as_deref(),
@@ -14228,6 +14381,19 @@ mod tests {
         assert!(keyboard_js.contains("\"KeyY\":\"z\""));
         assert!(keyboard_js.contains("getLayoutMap"));
         assert!(keyboard_js.contains("Keyboard.prototype"));
+
+        let mut prefs_only = default_container();
+        prefs_only.color_scheme = Some("dark".to_string());
+        prefs_only.reduced_motion = Some("reduce".to_string());
+        prefs_only.contrast = Some("more".to_string());
+        let prefs_js = container_fingerprint_script(&prefs_only).unwrap();
+        assert!(prefs_js.contains("COLOR_SCHEME = \"dark\""));
+        assert!(prefs_js.contains("REDUCED_MOTION = \"reduce\""));
+        assert!(prefs_js.contains("CONTRAST = \"more\""));
+        assert!(prefs_js.contains("prefers-color-scheme"));
+        assert!(prefs_js.contains("prefers-reduced-motion"));
+        assert!(prefs_js.contains("prefers-contrast"));
+        assert!(!prefs_js.contains("__COLOR_SCHEME__"));
 
         let mut notif_only = default_container();
         notif_only.notification_permission = Some("granted".to_string());
