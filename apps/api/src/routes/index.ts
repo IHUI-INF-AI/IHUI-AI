@@ -101,6 +101,7 @@ import { newsSearchRoutes } from './news-search.js'
 import { newsAlertRoutes } from './news-alerts.js'
 import { newsTopicsRoutes } from './news-topics.js'
 import { newsResetsRoutes } from './news-resets.js'
+import { newsFreeTokensRoutes } from './news-free-tokens.js'
 import { newsAgentSkillRoutes } from './news-agent-skill.js'
 import { certificateRoutes, adminCertificateRoutes } from './certificate.js'
 import { paymentGatewayRoutes, adminPaymentGatewayRoutes } from './payment-gateway.js'
@@ -905,6 +906,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(newsTopicsRoutes, { prefix: '/api' })
   // 五家额度重置监控（codex / antigravity / claude / grok-bot / minimax）：/api/news/resets* + Agent Markdown + Atom 订阅源
   server.register(newsResetsRoutes, { prefix: '/api' })
+  // Token 羊毛公开读取（网页 JSON + Agent Markdown）：/api/news/free-tokens、/api/news/agent/free-tokens
+  server.register(newsFreeTokensRoutes, { prefix: '/api' })
   server.register(newsAgentSkillRoutes, { prefix: '/api' })
   server.register(adminNewsRoutes, { prefix: '/api/admin' })
   // 证书模块：/api/certificates/* + /api/admin/certificates/*

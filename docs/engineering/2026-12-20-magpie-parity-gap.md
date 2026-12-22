@@ -712,3 +712,12 @@
 - **实现**：网关计费结果 `otelCostDetails` 原先直接把人民币「元」数值写入 `input/output/total`；改为在 `relay-billing-service.ts` 内复用既有唯一汇率出口 `usdToCny()`（`AI_PRICE_USD_TO_CNY`，默认 7.2），把 `分 → 美元` 按 `Math.round((cents / fx) * 100) / 10_000` 四位小数折算后再写 `cost_details`，不新增第二份汇率配置。计费文件按 `git show HEAD:` 重建干净 blob，仅覆盖本批改动，避免带入工作树并发污染。
 - **验证读数**：OTLP 导出单测 15 条（含 `cost_details` JSON 断言）通过；计费干净 blob 相对 HEAD 仅本批 4 行替换。
 - **边界说明**：折算依赖 `AI_PRICE_USD_TO_CNY` 汇率配置，非实时行情；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 229 批（2026-12-22）：修复历史红测两处——调用方头解析空值保护 + 号池忙碌重试边界
+
+- **参考范围**：网关中间件 `ctx.caller` 头解析健壮性；号池并发闸「直接失败」语义与忙碌重选注释口径一致（`relay-account-forwarder.ts` 注释明确「已真正发起上游尝试……才短等重选」）。
+- **实现**：
+  - `relay-caller-context.ts` 的 `headerValue` / `callerFromHeaders` 接受 `undefined` 头对象并以 `headers ?? {}` 遍历；修复无 `headers` 的请求上下文（含 F-337 流式渠道测试夹具）在 `callerFromHeaders(request.headers)` 抛错被 catch 吞掉、渠道流分支整段跳过导致 `recordChannelResult` / `recordCall` 均未执行的问题。
+  - `relay-account-forwarder.ts` 新增 `attemptedUpstream`（初始化为 `priorAttempts` 中非 `skipped` 尝试存在；真正进入 `attemptWithAccount` 前置真），只有已真正打过上游且末次原因为「并发已达上限」时才进入 700–1200ms 短等重选；纯并发闸挡下（如第 4 个并发请求）立即失败，不再拖延。
+- **验证读数**：`tests/f-337-sse-error-frame.test.ts` 由 3 失败 7 通过转为 **10/10 通过**；`tests/relay-account-forwarder.test.ts` 由 1 失败 50 通过转为 **51/51 通过**；两文件 ESLint 0 错。
+- **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

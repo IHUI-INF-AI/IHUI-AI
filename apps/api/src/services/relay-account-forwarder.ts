@@ -2262,6 +2262,9 @@ export async function forwardToAccountPool(
   try {
     // 账号池内每次候选尝试都记入 attempts（账号标识只落匿名稳定 ref，不泄露账号 id/名称）
     const attempts: RelayForwardAttempt[] = [...(options?.priorAttempts ?? [])]
+    // 是否已真正发起过上游尝试（含上一轮忙碌重选的 priorAttempts）；只被并发闸挡下时
+    // 不应进入「短等重选」，否则第 4 个并发请求会被拖延而不是立即失败。
+    let attemptedUpstream = (options?.priorAttempts ?? []).some((a) => a.status !== 'skipped')
     const accountRefFor = (row: { id: string; providerCode: string }): string =>
       `acct-${createHash('sha256').update(`${row.id}:${row.providerCode}`).digest('hex').slice(0, 12)}`
     const pushAttempt = (
@@ -2453,6 +2456,7 @@ export async function forwardToAccountPool(
         if (globalHandle) void globalHandle.release()
       }
       const proxy = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })
+      attemptedUpstream = true
       let attempt: AccountAttempt
       try {
         attempt = await attemptWithAccount(adapter, row, attemptReq, rawModel, {
@@ -2611,6 +2615,7 @@ export async function forwardToAccountPool(
     // 同样短等重选：否则候选里的配额耗尽号会把“还有空槽的号”掩盖成 502。
     if (
       req.signal?.aborted !== true &&
+      attemptedUpstream &&
       /并发已达上限/.test(lastError)
     ) {
       const retries = options?.busyRetryCount ?? 0

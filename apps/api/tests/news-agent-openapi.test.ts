@@ -32,7 +32,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.6.0')
   })
 
-  it('覆盖统一入口、专用短地址、重置监控与 recent 兼容入口、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 40 条路径', () => {
+  it('覆盖统一入口、专用短地址、重置监控与 recent 兼容入口、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 41 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -48,6 +48,7 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/monthly/{month}',
       '/api/news/agent/reports',
       '/api/news/agent/topics',
+      '/api/news/agent/free-tokens',
       '/api/news/agent/resets',
       '/api/news/agent/resets/{provider}',
       '/api/news/agent/resets/{provider}/recent',
@@ -151,9 +152,9 @@ describe('news-agent-openapi', () => {
     }
   })
 
-  it('文档口径与当前能力一致：20 个 MCP 工具、40 条路径，指南 3.6 列出 recent 与重置工具', () => {
+  it('文档口径与当前能力一致：20 个 MCP 工具、41 条路径，指南 3.6 列出 recent 与重置工具', () => {
     expect(spec.info.description).toContain('当前 20 个工具')
-    expect(spec.info.description).toContain('OpenAPI 共 40 条路径')
+    expect(spec.info.description).toContain('OpenAPI 共 41 条路径')
     expect(spec.info.description).not.toContain('16 个工具')
     expect(spec.paths['/api/news/mcp']?.get?.summary).toContain('20 个工具')
     const guideSource = readFileSync(
@@ -164,6 +165,9 @@ describe('news-agent-openapi', () => {
     expect(guideSource).toContain('20 个工具：news_latest')
     expect(guideSource).toContain('news_resets、news_reset')
     expect(guideSource).toContain('/api/news/agent/{provider}-resets/recent')
+    expect(guideSource).toContain('/api/news/agent/free-tokens')
+    expect(guideSource).toContain('/news/free-tokens.md')
+    expect(guideSource).toContain('/news/leaderboard.md')
     expect(guideSource).not.toContain('18 个工具')
   })
 })
