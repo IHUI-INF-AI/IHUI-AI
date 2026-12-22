@@ -27,6 +27,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 import { getTokens } from '../../theme/tokens'
 import { createScheduleStyles } from './master-schedule-styles'
+import { useMasterT } from './master-i18n'
 import {
   buildSchedulePayload,
   emptyScheduleDraft,
@@ -71,17 +72,17 @@ export interface MasterScheduleScreenProps {
   testID?: string
 }
 
-const TRIGGER_KINDS: Array<{ key: MasterScheduleTriggerKind; label: string }> = [
-  { key: 'always', label: '7×24 常驻' },
-  { key: 'daily', label: '每天' },
-  { key: 'interval', label: '每隔一段' },
-  { key: 'once', label: '某个时刻一次' },
+const TRIGGER_KINDS: Array<{ key: MasterScheduleTriggerKind; labelKey: string }> = [
+  { key: 'always', labelKey: 'master.schedule.trigger.always' },
+  { key: 'daily', labelKey: 'master.schedule.trigger.daily' },
+  { key: 'interval', labelKey: 'master.schedule.trigger.interval' },
+  { key: 'once', labelKey: 'master.schedule.trigger.once' },
 ]
 
-const FILTERS: Array<{ key: FilterKind; label: string }> = [
-  { key: 'all', label: '全部' },
-  { key: 'remind', label: '提醒' },
-  { key: 'dispatch', label: '派活' },
+const FILTERS: Array<{ key: FilterKind; labelKey: string }> = [
+  { key: 'all', labelKey: 'master.schedule.filter.all' },
+  { key: 'remind', labelKey: 'master.schedule.filter.remind' },
+  { key: 'dispatch', labelKey: 'master.schedule.filter.dispatch' },
 ]
 
 export function MasterScheduleScreen({
@@ -99,6 +100,7 @@ export function MasterScheduleScreen({
   onRun,
   testID,
 }: MasterScheduleScreenProps) {
+  const t = useMasterT()
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createScheduleStyles(tk), [tk])
 
@@ -169,7 +171,7 @@ export function MasterScheduleScreen({
   const submitForm = async () => {
     if (busy) return
     setFormToastError('')
-    const built = buildSchedulePayload(draft, editing)
+    const built = buildSchedulePayload(draft, editing, t)
     if (!built.ok) {
       setFormError(built.error)
       return
@@ -180,7 +182,7 @@ export function MasterScheduleScreen({
         : null
       : onCreate
     if (!handler) {
-      setFormToastError('这个入口还没接上保存能力')
+      setFormToastError(t('master.schedule.saveUnavailable'))
       return
     }
     setBusy('form')
@@ -189,23 +191,26 @@ export function MasterScheduleScreen({
     try {
       const res = await handler(built.payload)
       if (!res.ok) {
-        setFormToastError(res.error || '没存成，稍后再试')
+        setFormToastError(res.error || t('master.schedule.saveFailed'))
         return
       }
       const targetAgent = draft.agent.trim()
       setNotice(
         editing
-          ? '已改好，下次按新规则走'
+          ? t('master.schedule.updated')
           : draft.kind === 'always' && targetAgent
-            ? `7×24 常驻已开启：「${targetAgent}」现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮`
+            ? t('master.schedule.alwaysStarted', {
+                agent: targetAgent,
+                minutes: ALWAYS_ON_INTERVAL_MINUTES,
+              })
             : targetAgent
-              ? `已排好：到点让「${targetAgent}」干活`
-              : '已排好这条提醒',
+              ? t('master.schedule.scheduledAgent', { agent: targetAgent })
+              : t('master.schedule.scheduledReminder'),
       )
       setComposing(false)
       setEditing(null)
     } catch {
-      setFormToastError('网络断了，稍后再试')
+      setFormToastError(t('master.schedule.networkRetry'))
     } finally {
       setBusy('')
     }
@@ -218,14 +223,14 @@ export function MasterScheduleScreen({
     try {
       const res = await onRun(item.taskId)
       if (!res.ok) {
-        setNotice(res.error || '试跑没成，稍后再试')
+        setNotice(res.error || t('master.schedule.runFailed'))
         return
       }
       setNotice(
-        item.kind === 'dispatch' ? '已让它在后台跑，结果会回到总管会话' : '已按这条提醒真发了一次',
+        item.kind === 'dispatch' ? t('master.schedule.runDispatched') : t('master.schedule.runReminded'),
       )
     } catch {
-      setNotice('网络断了，试跑没成')
+      setNotice(t('master.schedule.networkRunFailed'))
     } finally {
       setRunningId('')
     }
@@ -239,12 +244,15 @@ export function MasterScheduleScreen({
     try {
       const res = await onToggle(item.taskId, nextEnabled)
       if (!res.ok) {
-        setNotice(res.error || (nextEnabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试'))
+        setNotice(
+          res.error ||
+            (nextEnabled ? t('master.schedule.resumeFailed') : t('master.schedule.pauseFailed')),
+        )
         return
       }
-      setNotice(nextEnabled ? '已恢复，会按原节奏接着跑' : '已暂停，恢复前不会再自动跑')
+      setNotice(nextEnabled ? t('master.schedule.resumed') : t('master.schedule.pausedNotice'))
     } catch {
-      setNotice('网络断了，稍后再试')
+      setNotice(t('master.schedule.networkRetry'))
     } finally {
       setTogglingId('')
     }
@@ -266,13 +274,13 @@ export function MasterScheduleScreen({
     try {
       const res = await onDelete(item.taskId)
       if (!res.ok) {
-        setNotice(res.error || '没撤成，稍后再试')
+        setNotice(res.error || t('master.schedule.deleteFailed'))
         return
       }
       setExpandedId((prev) => (prev === item.taskId ? '' : prev))
-      setNotice('已撤销定时任务')
+      setNotice(t('master.schedule.deleted'))
     } catch {
-      setNotice('网络断了，稍后再试')
+      setNotice(t('master.schedule.networkRetry'))
     } finally {
       setDeletingId('')
     }
@@ -301,9 +309,13 @@ export function MasterScheduleScreen({
 
   const formView = (
     <View style={styles.form} testID={testID ? `${testID}-form` : undefined}>
-      <Text style={styles.formTitle}>{editing ? '改这一条' : '新建定时任务'}</Text>
+      <Text style={styles.formTitle}>
+        {editing ? t('master.schedule.form.editTitle') : t('master.schedule.form.newTitle')}
+      </Text>
       <Text style={styles.fieldLabel}>
-        {draft.kind === 'always' ? '常驻要办成什么' : '提醒什么'}
+        {draft.kind === 'always'
+          ? t('master.schedule.form.alwaysGoal')
+          : t('master.schedule.form.remindLabel')}
       </Text>
       <TextField
         colorScheme={colorScheme}
@@ -314,14 +326,18 @@ export function MasterScheduleScreen({
         onBlur={() => setFocusedField('')}
         placeholder={
           draft.kind === 'always'
-            ? '比如：围绕账号涨粉，每轮主动找选题、写稿、复盘数据'
-            : '比如：每天早上提醒我看昨天的运行账本'
+            ? t('master.schedule.form.alwaysPlaceholder')
+            : t('master.schedule.form.remindPlaceholder')
         }
         placeholderTextColor={placeholderColor}
         multiline
-        accessibilityLabel={draft.kind === 'always' ? '常驻要办成什么' : '提醒什么'}
+        accessibilityLabel={
+          draft.kind === 'always'
+            ? t('master.schedule.form.alwaysGoal')
+            : t('master.schedule.form.remindLabel')
+        }
       />
-      <Text style={styles.fieldLabel}>什么时候触发</Text>
+      <Text style={styles.fieldLabel}>{t('master.schedule.form.triggerLabel')}</Text>
       <View style={styles.filterRow}>
         {TRIGGER_KINDS.map((kind) => {
           const active = draft.kind === kind.key
@@ -331,8 +347,8 @@ export function MasterScheduleScreen({
               selected={active}
               role="radio"
               onPress={() => patchDraft({ kind: kind.key })}
-              accessibilityLabel={kind.label}
-              label={kind.label}
+              accessibilityLabel={t(kind.labelKey)}
+              label={t(kind.labelKey)}
               variant="outline"
               palette={{
                 activeBg: tk.surface.muted,
@@ -352,13 +368,12 @@ export function MasterScheduleScreen({
       </View>
       {draft.kind === 'always' ? (
         <Text style={styles.formHint}>
-          全天候不停，约每 {ALWAYS_ON_INTERVAL_MINUTES}{' '}
-          分钟自动接一轮（上一轮没跑完不叠跑），建完马上先跑第一轮。
+          {t('master.schedule.form.alwaysHint', { minutes: ALWAYS_ON_INTERVAL_MINUTES })}
         </Text>
       ) : null}
       {draft.kind === 'daily' ? (
         <>
-          <Text style={styles.fieldLabel}>每天几点（HH:mm）</Text>
+          <Text style={styles.fieldLabel}>{t('master.schedule.form.dailyLabel')}</Text>
           <TextField
             colorScheme={colorScheme}
             style={inputStyle('dailyAt')}
@@ -368,13 +383,13 @@ export function MasterScheduleScreen({
             onBlur={() => setFocusedField('')}
             placeholder="09:00"
             placeholderTextColor={placeholderColor}
-            accessibilityLabel="每天几点"
+            accessibilityLabel={t('master.schedule.form.dailyA11y')}
           />
         </>
       ) : null}
       {draft.kind === 'interval' ? (
         <>
-          <Text style={styles.fieldLabel}>每隔多少分钟（5–1440）</Text>
+          <Text style={styles.fieldLabel}>{t('master.schedule.form.intervalLabel')}</Text>
           <TextField
             colorScheme={colorScheme}
             style={inputStyle('minutes')}
@@ -385,13 +400,13 @@ export function MasterScheduleScreen({
             placeholder="60"
             placeholderTextColor={placeholderColor}
             keyboardType="number-pad"
-            accessibilityLabel="每隔多少分钟"
+            accessibilityLabel={t('master.schedule.form.intervalA11y')}
           />
         </>
       ) : null}
       {draft.kind === 'once' ? (
         <>
-          <Text style={styles.fieldLabel}>哪个时刻（本机时间 YYYY-MM-DD HH:mm）</Text>
+          <Text style={styles.fieldLabel}>{t('master.schedule.form.onceLabel')}</Text>
           <TextField
             colorScheme={colorScheme}
             style={inputStyle('at')}
@@ -401,12 +416,14 @@ export function MasterScheduleScreen({
             onBlur={() => setFocusedField('')}
             placeholder="2026-12-16 09:00"
             placeholderTextColor={placeholderColor}
-            accessibilityLabel="哪个时刻"
+            accessibilityLabel={t('master.schedule.form.onceA11y')}
           />
         </>
       ) : null}
       <Text style={styles.fieldLabel}>
-        {draft.kind === 'always' ? '让哪个智能体 7×24 常驻干活' : '指派给谁（可选）'}
+        {draft.kind === 'always'
+          ? t('master.schedule.form.alwaysAssignLabel')
+          : t('master.schedule.form.assignOptional')}
       </Text>
       <TextField
         colorScheme={colorScheme}
@@ -417,12 +434,12 @@ export function MasterScheduleScreen({
         onBlur={() => setFocusedField('')}
         placeholder={
           draft.kind === 'always'
-            ? '选一个要它全天候干活的智能体'
-            : '留空就是纯提醒；填智能体名，到点让它干活'
+            ? t('master.schedule.form.alwaysAgentPlaceholder')
+            : t('master.schedule.form.agentPlaceholder')
         }
         placeholderTextColor={placeholderColor}
         editable={!draft.isWorkflow}
-        accessibilityLabel="指派给谁"
+        accessibilityLabel={t('master.schedule.form.assignA11y')}
       />
       {!draft.isWorkflow && agentNames.length > 0 ? (
         <ScrollView
@@ -439,7 +456,7 @@ export function MasterScheduleScreen({
                 selected={active}
                 role="checkbox"
                 onPress={() => patchDraft({ agent: active ? '' : name })}
-                accessibilityLabel={`指派给 ${name}`}
+                accessibilityLabel={t('master.schedule.form.assignToA11y', { name })}
                 label={name}
                 variant="outline"
                 palette={{
@@ -460,9 +477,7 @@ export function MasterScheduleScreen({
         </ScrollView>
       ) : null}
       {draft.isWorkflow ? (
-        <Text style={styles.formHint}>
-          这条是多智能体工作流：这里只改文案与时间，执行编排保持原样。
-        </Text>
+        <Text style={styles.formHint}>{t('master.schedule.form.workflowHint')}</Text>
       ) : null}
       {formError ? <FieldError message={formError} colorScheme={colorScheme} /> : null}
       <ErrorToast message={formToastError} />
@@ -473,9 +488,9 @@ export function MasterScheduleScreen({
           style={styles.secondaryButton}
           onPress={closeForm}
           disabled={busy === 'form'}
-          accessibilityLabel="取消"
+          accessibilityLabel={t('common.cancel')}
         >
-          <Text style={styles.secondaryButtonText}>取消</Text>
+          <Text style={styles.secondaryButtonText}>{t('common.cancel')}</Text>
         </Button>
         <Button
           variant="default"
@@ -483,10 +498,16 @@ export function MasterScheduleScreen({
           style={styles.primaryButton}
           onPress={() => void submitForm()}
           disabled={busy === 'form'}
-          accessibilityLabel={editing ? '保存修改' : '保存新建'}
+          accessibilityLabel={
+            editing ? t('master.schedule.form.saveEditA11y') : t('master.schedule.form.saveNewA11y')
+          }
         >
           <Text style={styles.primaryButtonText}>
-            {busy === 'form' ? '保存中…' : editing ? '保存修改' : '保存'}
+            {busy === 'form'
+              ? t('master.schedule.form.saving')
+              : editing
+                ? t('master.schedule.form.saveEdit')
+                : t('master.schedule.form.save')}
           </Text>
         </Button>
       </View>
@@ -496,14 +517,14 @@ export function MasterScheduleScreen({
   return (
     <PageShell
       colorScheme={colorScheme}
-      title="定时任务"
+      title={t('master.schedule.title')}
       onBack={onBack}
       actions={
         <View style={styles.headerActions}>
           <CategoryMenu
             items={FILTERS.map((option) => ({
               id: option.key,
-              label: `${option.label} ${counts[option.key]}`,
+              label: `${t(option.labelKey)} ${counts[option.key]}`,
             }))}
             selectedId={filter}
             onSelect={(id) => setFilter(id as FilterKind)}
@@ -514,7 +535,7 @@ export function MasterScheduleScreen({
             <HeaderIconButton
               icon={RefreshCw}
               onPress={() => void onRefresh()}
-              accessibilityLabel="刷新定时任务"
+              accessibilityLabel={t('master.schedule.refreshA11y')}
               colorScheme={colorScheme}
             />
           ) : null}
@@ -540,8 +561,8 @@ export function MasterScheduleScreen({
           <View style={styles.emptyAction}>
             <EmptyState
               glyph="◷"
-              title="还没有定时任务"
-              desc="提醒或到点派活都能建：写一句干什么、选个时间；建好会出现在这里，随时能改、能试跑、能撤销。"
+              title={t('master.schedule.emptyTitle')}
+              desc={t('master.schedule.emptyDesc')}
               colorScheme={colorScheme}
             />
             {onCreate ? (
@@ -550,9 +571,9 @@ export function MasterScheduleScreen({
                 size="mini"
                 style={styles.emptyButton}
                 onPress={openCreate}
-                accessibilityLabel="新建定时任务"
+                accessibilityLabel={t('master.schedule.newTask')}
               >
-                <Text style={styles.primaryButtonText}>新建定时任务</Text>
+                <Text style={styles.primaryButtonText}>{t('master.schedule.newTask')}</Text>
               </Button>
             ) : null}
           </View>
@@ -575,7 +596,9 @@ export function MasterScheduleScreen({
               <>
                 <View style={styles.topRow}>
                   <Text style={styles.topSummary}>
-                    {loading ? '正在同步定时任务…' : `共 ${counts.all} 条`}
+                    {loading
+                      ? t('master.schedule.syncing')
+                      : t('master.schedule.total', { count: counts.all })}
                   </Text>
                   {onCreate ? (
                     <Button
@@ -583,17 +606,17 @@ export function MasterScheduleScreen({
                       size="mini"
                       style={styles.primaryButton}
                       onPress={openCreate}
-                      accessibilityLabel="新建定时任务"
+                      accessibilityLabel={t('master.schedule.newTask')}
                     >
                       <Plus size={ICON_SIZES.sm} color={tk.brand.ctaForeground} />
-                      <Text style={styles.primaryButtonText}>新建</Text>
+                      <Text style={styles.primaryButtonText}>{t('master.schedule.createNew')}</Text>
                     </Button>
                   ) : null}
                 </View>
                 {notice ? <Text style={styles.noticeText}>{notice}</Text> : null}
                 {error && items.length > 0 ? <ErrorToast message={error} /> : null}
                 {visible.length === 0 ? (
-                  <Text style={styles.meta}>这个筛选下暂时没有任务。</Text>
+                  <Text style={styles.meta}>{t('master.schedule.emptyFilter')}</Text>
                 ) : (
                   visible.map((item) => {
                     const dispatch = item.kind === 'dispatch'
@@ -604,8 +627,14 @@ export function MasterScheduleScreen({
                     const toggling = togglingId === item.taskId
                     const paused = item.enabled === false
                     const lastText = item.lastRunAt
-                      ? `${scheduleTimeText(item.lastRunAt)} ${item.lastStatus === 'error' ? '失败' : item.lastStatus === 'ok' ? '成功' : ''}`.trim()
-                      : '还没跑过'
+                      ? `${scheduleTimeText(item.lastRunAt)} ${
+                          item.lastStatus === 'error'
+                            ? t('master.schedule.status.failed')
+                            : item.lastStatus === 'ok'
+                              ? t('master.schedule.status.ok')
+                              : ''
+                        }`.trim()
+                      : t('master.schedule.neverRun')
                     return (
                       <View
                         key={item.taskId}
@@ -617,23 +646,27 @@ export function MasterScheduleScreen({
                             style={[styles.kindBadge, dispatch ? styles.kindBadgeDispatch : null]}
                           >
                             <Text style={dispatch ? styles.kindTextDispatch : styles.kindText}>
-                              {scheduleKindLabel(item.kind)}
+                              {scheduleKindLabel(item.kind, t)}
                             </Text>
                           </View>
                           <Text style={styles.cardTitle} numberOfLines={2}>
-                            {scheduleTitle(item)}
+                            {scheduleTitle(item, t)}
                           </Text>
                         </View>
-                        <Text style={styles.triggerText}>{scheduleTriggerText(item)}</Text>
+                        <Text style={styles.triggerText}>{scheduleTriggerText(item, t)}</Text>
                         <Text style={styles.meta}>
                           {paused
-                            ? '已暂停 · 恢复后按原节奏接着跑'
-                            : `下次：${scheduleTimeText(item.nextRunAt) || '没有下次了'}`}{' '}
-                          · 上次：{lastText}
+                            ? t('master.schedule.pausedMeta')
+                            : t('master.schedule.nextMeta', {
+                                time: scheduleTimeText(item.nextRunAt) || t('master.schedule.noNext'),
+                              })}{' '}
+                          · {t('master.schedule.lastMeta', { last: lastText })}
                         </Text>
                         {dispatch && item.target ? (
                           <Text style={styles.targetText} numberOfLines={1}>
-                            {item.mode ? `工作流：${item.target}` : `指派给：${item.target}`}
+                            {item.mode
+                              ? t('master.schedule.workflowTarget', { target: item.target })
+                              : t('master.schedule.assignTarget', { target: item.target })}
                           </Text>
                         ) : null}
                         {item.lastError ? (
@@ -644,16 +677,24 @@ export function MasterScheduleScreen({
                           <Tappable
                             onPress={() => setExpandedId(expanded ? '' : item.taskId)}
                             accessibilityRole="button"
-                            accessibilityLabel={expanded ? '收起上次结果' : '看上次结果'}
+                            accessibilityLabel={
+                              expanded
+                                ? t('master.schedule.collapseResultA11y')
+                                : t('master.schedule.expandResultA11y')
+                            }
                             hitSlop={6}
                           >
-                            <Text style={styles.meta}>{expanded ? '收起结果' : '看上次结果'}</Text>
+                            <Text style={styles.meta}>
+                              {expanded
+                                ? t('master.schedule.collapseResult')
+                                : t('master.schedule.expandResult')}
+                            </Text>
                           </Tappable>
                         ) : null}
                         {expanded ? (
                           <View style={styles.resultBox}>
                             <Text style={styles.resultText}>
-                              {item.lastResult || item.lastError || '这次没有输出文本'}
+                              {item.lastResult || item.lastError || t('master.schedule.noOutput')}
                             </Text>
                           </View>
                         ) : null}
@@ -665,10 +706,18 @@ export function MasterScheduleScreen({
                               style={styles.secondaryButton}
                               onPress={() => void togglePause(item)}
                               disabled={busyAny}
-                              accessibilityLabel={`${paused ? '恢复' : '暂停'}:${scheduleTitle(item)}`}
+                              accessibilityLabel={
+                                paused
+                                  ? t('master.schedule.resumeA11y', { title: scheduleTitle(item, t) })
+                                  : t('master.schedule.pauseA11y', { title: scheduleTitle(item, t) })
+                              }
                             >
                               <Text style={styles.secondaryButtonText}>
-                                {toggling ? '处理中…' : paused ? '恢复' : '暂停'}
+                                {toggling
+                                  ? t('master.schedule.processing')
+                                  : paused
+                                    ? t('master.schedule.resume')
+                                    : t('master.schedule.pause')}
                               </Text>
                             </Button>
                           ) : null}
@@ -679,10 +728,10 @@ export function MasterScheduleScreen({
                               style={styles.secondaryButton}
                               onPress={() => void runNow(item)}
                               disabled={busyAny}
-                              accessibilityLabel={`立刻试跑:${scheduleTitle(item)}`}
+                              accessibilityLabel={t('master.schedule.runNowA11y', { title: scheduleTitle(item, t) })}
                             >
                               <Text style={styles.secondaryButtonText}>
-                                {running ? '试跑中…' : '立刻试跑'}
+                                {running ? t('master.schedule.running') : t('master.schedule.runNow')}
                               </Text>
                             </Button>
                           ) : null}
@@ -693,9 +742,9 @@ export function MasterScheduleScreen({
                               style={styles.secondaryButton}
                               onPress={() => openEdit(item)}
                               disabled={busyAny}
-                              accessibilityLabel={`改一改:${scheduleTitle(item)}`}
+                              accessibilityLabel={t('master.schedule.editA11y', { title: scheduleTitle(item, t) })}
                             >
-                              <Text style={styles.secondaryButtonText}>改一改</Text>
+                              <Text style={styles.secondaryButtonText}>{t('master.schedule.edit')}</Text>
                             </Button>
                           ) : null}
                           {onDelete ? (
@@ -707,12 +756,16 @@ export function MasterScheduleScreen({
                               disabled={busyAny}
                               accessibilityLabel={
                                 confirming
-                                  ? `确认撤销:${scheduleTitle(item)}`
-                                  : `撤销:${scheduleTitle(item)}`
+                                  ? t('master.schedule.confirmDeleteA11y', { title: scheduleTitle(item, t) })
+                                  : t('master.schedule.deleteA11y', { title: scheduleTitle(item, t) })
                               }
                             >
                               <Text style={styles.secondaryButtonDangerText}>
-                                {deleting ? '撤销中…' : confirming ? '确认撤销' : '撤销'}
+                                {deleting
+                                  ? t('master.schedule.deleting')
+                                  : confirming
+                                    ? t('master.schedule.confirmDelete')
+                                    : t('master.schedule.delete')}
                               </Text>
                             </Button>
                           ) : null}

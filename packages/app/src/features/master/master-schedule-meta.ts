@@ -11,6 +11,8 @@
 // 7×24 常驻节奏（后端 everyMinutes 最小值）：与 Web / shared 同一份常驻口径，2026-12-17 立。
 import { padNumber } from '@ihui/shared/utils/pad'
 import { ALWAYS_ON_INTERVAL_MINUTES, firstTriggerConfigValue } from '@ihui/shared/master'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 export type MasterScheduleKind = 'remind' | 'dispatch'
 
@@ -62,12 +64,12 @@ export interface MasterScheduleDraft {
   isWorkflow: boolean
 }
 
-const WEEKDAY = ['日', '一', '二', '三', '四', '五', '六']
-
 /** 把调度器的 trigger 翻成人话；认不出的原始形态不硬编。 */
 export function scheduleTriggerText(
   item: Pick<MasterScheduleItem, 'triggerType' | 'triggerConfig'>,
+  t?: TFunction,
 ): string {
+  const tt = resolveMasterT(t)
   const config = item.triggerConfig ?? {}
   if (item.triggerType === 'cron') {
     const hour = String(config.hour ?? '*')
@@ -77,25 +79,31 @@ export function scheduleTriggerText(
       const index = Number(dayOfWeek)
       const day =
         Number.isInteger(index) && index >= 0 && index <= 6
-          ? `周${WEEKDAY[index]}`
-          : `周${dayOfWeek}`
-      return `${day} ${hour}:${minute}`
+          ? tt(`master.schedule.weekday.${index}`)
+          : tt('master.schedule.weekday.other', { day: String(dayOfWeek) })
+      return tt('master.schedule.triggerText.weekdayAt', { day, hour, minute })
     }
-    return `每天 ${hour}:${minute}`
+    return tt('master.schedule.triggerText.daily', { hour, minute })
   }
   if (item.triggerType === 'interval') {
     const minutes = Number(config.minutes ?? 0)
     if (minutes === ALWAYS_ON_INTERVAL_MINUTES) {
-      return `7×24 常驻（约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟一轮）`
+      return tt('master.schedule.triggerText.always', { minutes: ALWAYS_ON_INTERVAL_MINUTES })
     }
-    if (minutes >= 60 && minutes % 60 === 0) return `每 ${minutes / 60} 小时`
-    return minutes > 0 ? `每 ${minutes} 分钟` : '固定间隔'
+    if (minutes >= 60 && minutes % 60 === 0) {
+      return tt('master.schedule.triggerText.hours', { hours: minutes / 60 })
+    }
+    return minutes > 0
+      ? tt('master.schedule.triggerText.minutes', { minutes })
+      : tt('master.schedule.triggerText.fixedInterval')
   }
   if (item.triggerType === 'date') {
     const raw = String(config.run_date ?? '')
-    return `一次性 · ${scheduleTimeText(raw) || '待定'}`
+    return tt('master.schedule.triggerText.once', {
+      time: scheduleTimeText(raw) || tt('master.schedule.timeTbd'),
+    })
   }
-  return item.triggerType || '未知'
+  return item.triggerType || tt('master.schedule.triggerText.unknown')
 }
 
 /** ISO 时刻 → 本地 `MM-DD HH:mm`；解析不了返回空串，不显示 Invalid Date。 */
@@ -120,32 +128,40 @@ export function sortScheduleItems(items: MasterScheduleItem[]): MasterScheduleIt
   })
 }
 
-export function scheduleKindLabel(kind: MasterScheduleKind): string {
-  return kind === 'dispatch' ? '派活' : '提醒'
+export function scheduleKindLabel(kind: MasterScheduleKind, t?: TFunction): string {
+  return resolveMasterT(t)(kind === 'dispatch' ? 'master.schedule.kind.dispatch' : 'master.schedule.kind.remind')
 }
 
 /** 卡片主文案：标题优先，其次内容，再退到派活目标。 */
-export function scheduleTitle(item: Pick<MasterScheduleItem, 'title' | 'text' | 'target'>): string {
-  return (item.title || item.text || item.target || '未命名任务').trim()
+export function scheduleTitle(
+  item: Pick<MasterScheduleItem, 'title' | 'text' | 'target'>,
+  t?: TFunction,
+): string {
+  return (item.title || item.text || item.target || resolveMasterT(t)('master.schedule.untitled')).trim()
 }
 
 /** 把上游 detail.code 翻成能让用户动手的下一步（与 Web 同一张表）。 */
-export function describeScheduleError(code: string | undefined, fallback?: string): string {
+export function describeScheduleError(
+  code: string | undefined,
+  fallback?: string,
+  t?: TFunction,
+): string {
+  const tt = resolveMasterT(t)
   switch (code) {
     case 'SCHEDULE_QUOTA_REACHED':
-      return '每人最多 20 条，先撤销几条旧的再建'
+      return tt('master.schedule.error.quota')
     case 'SCHEDULER_UNAVAILABLE':
-      return '调度器没起来，任务不会触发；先让服务恢复再建'
+      return tt('master.schedule.error.schedulerUnavailable')
     case 'SCHEDULE_MODE_CONFLICT':
-      return '「指派给某个智能体」和「多智能体工作流」只能二选一'
+      return tt('master.schedule.error.modeConflict')
     case 'SCHEDULE_TIME_REQUIRED':
-      return '还要选触发时间'
+      return tt('master.schedule.error.timeRequired')
     case 'SCHEDULE_TIME_INVALID':
-      return '时间格式不对，换一个再试'
+      return tt('master.schedule.error.timeInvalid')
     case 'SCHEDULE_LOGIN_REQUIRED':
-      return '先登录，定时任务按账号归属'
+      return tt('master.schedule.error.loginRequired')
   }
-  return fallback?.trim() || '操作没成，稍后再试'
+  return fallback?.trim() || tt('master.schedule.error.fallback')
 }
 
 /** ISO 时刻 → 表单认的本机 `YYYY-MM-DD HH:mm`。 */
@@ -249,36 +265,38 @@ type SchedulePayloadResult =
 export function buildSchedulePayload(
   draft: MasterScheduleDraft,
   initial?: MasterScheduleItem | null,
+  t?: TFunction,
 ): SchedulePayloadResult {
+  const tt = resolveMasterT(t)
   const isEdit = Boolean(initial)
   const text = draft.text.trim()
-  if (!text && !isEdit) return { ok: false, error: '先写一句要提醒什么' }
+  if (!text && !isEdit) return { ok: false, error: tt('master.schedule.error.needText') }
   const payload: MasterSchedulePayload = {}
   if (text) payload.text = text
 
   if (draft.kind === 'always') {
     if (!draft.isWorkflow && !draft.agent.trim()) {
-      return { ok: false, error: '7×24 常驻要先选一个要干活的智能体' }
+      return { ok: false, error: tt('master.schedule.error.needAgent') }
     }
     payload.everyMinutes = ALWAYS_ON_INTERVAL_MINUTES
     if (!isEdit) payload.startNow = true
   } else if (draft.kind === 'daily') {
     const match = /^(\d{1,2}):(\d{2})$/.exec(draft.dailyAt.trim())
-    if (!match) return { ok: false, error: '时间填成 HH:mm，比如 09:00' }
+    if (!match) return { ok: false, error: tt('master.schedule.error.dailyFormat') }
     const hour = Number(match[1])
     const minute = Number(match[2])
-    if (hour > 23 || minute > 59) return { ok: false, error: '时间填成 HH:mm，比如 09:00' }
+    if (hour > 23 || minute > 59) return { ok: false, error: tt('master.schedule.error.dailyFormat') }
     payload.dailyAt = `${padNumber(hour)}:${padNumber(minute)}`
   } else if (draft.kind === 'interval') {
     const value = Number(draft.minutes)
     if (!Number.isFinite(value) || value < 5 || value > 1440) {
-      return { ok: false, error: '间隔填 5 到 1440 分钟' }
+      return { ok: false, error: tt('master.schedule.error.intervalRange') }
     }
     payload.everyMinutes = Math.round(value)
   } else {
-    if (!draft.at.trim()) return { ok: false, error: '还没填具体时刻，比如 2026-12-16 09:00' }
+    if (!draft.at.trim()) return { ok: false, error: tt('master.schedule.error.needAt') }
     const parsed = parseLocalDateTime(draft.at)
-    if (!parsed) return { ok: false, error: '这个时刻读不出来，按 YYYY-MM-DD HH:mm 填' }
+    if (!parsed) return { ok: false, error: tt('master.schedule.error.atInvalid') }
     payload.at = parsed.toISOString()
   }
 

@@ -20,6 +20,7 @@ import {
 } from '@ihui/rn-app'
 
 import { useTheme } from '../context/ThemeContext'
+import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
 
 interface RawScheduleItem {
@@ -69,13 +70,18 @@ function toItem(row: RawScheduleItem): MasterScheduleItem {
   }
 }
 
-function errorTextOf(res: { error?: string; errorCode?: string }, fallback: string): string {
-  return describeScheduleError(res.errorCode, res.error || fallback)
+function errorTextOf(
+  res: { error?: string; errorCode?: string },
+  fallback: string,
+  t: ReturnType<typeof useI18n>['t'],
+): string {
+  return describeScheduleError(res.errorCode, res.error || fallback, t)
 }
 
 export function MasterScheduleScreen() {
   const navigation = useNavigation()
   const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
   const [items, setItems] = useState<MasterScheduleItem[]>([])
   const [agentNames, setAgentNames] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
@@ -107,7 +113,7 @@ export function MasterScheduleScreen() {
     try {
       const res = await fetchApi<ScheduleListData>(`${WEB_BASE_URL}/api/master/schedule`)
       if (!res.success || !Array.isArray(res.data?.items)) {
-        setError(errorTextOf(res, '定时任务没读出来，稍后再试'))
+        setError(errorTextOf(res, '定时任务没读出来，稍后再试', t))
         return
       }
       setItems((res.data?.items ?? []).map(toItem).filter((item) => item.taskId))
@@ -117,7 +123,7 @@ export function MasterScheduleScreen() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   useFocusEffect(
     useCallback(() => {
@@ -139,14 +145,14 @@ export function MasterScheduleScreen() {
             ? { headers: { 'content-type': 'application/json' }, body: init.body }
             : {}),
         })
-        if (!res.success) return { ok: false, error: errorTextOf(res, fallback) }
+        if (!res.success) return { ok: false, error: errorTextOf(res, fallback, t) }
         await load()
         return { ok: true }
       } catch {
         return { ok: false, error: '网络通了再试一次' }
       }
     },
-    [load],
+    [load, t],
   )
 
   return (
