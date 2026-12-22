@@ -1590,6 +1590,11 @@ async function streamChatCompletion(
                 ? { first_reasoning_ms: stats.firstReasoningMs }
                 : {}),
               ...(!stats.streamError &&
+              stats.reasoningTokens > 0 &&
+              stats.firstReasoningMs === null
+                ? { reasoning_hidden: true }
+                : {}),
+              ...(!stats.streamError &&
               streamPromptTokens === 0 &&
               streamCompletionTokens === 0 &&
               (stats.upstreamCredits ?? null) === null

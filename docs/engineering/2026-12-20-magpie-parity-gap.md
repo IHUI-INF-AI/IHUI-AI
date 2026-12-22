@@ -628,3 +628,10 @@
 - **实现**：`relay-upstream-forwarder.ts` 的 `PipedStreamStats` 新增 `firstTextMs` 与 `firstReasoningMs`（初始 null）；解析 SSE 增量时，首个非空 `reasoning_content` / `reasoning` / `thinking` 记录首推理耗时，首个非空 `content` 记录首文本耗时，各只记录一次。`v1-public` 流式渠道成功调用把两者写入计费 metadata 的 `first_text_ms` / `first_reasoning_ms`，由既有计费链路透传进 OTLP span 属性 `magpie.first_text_ms` / `magpie.first_reasoning_ms`。
 - **验证读数**：新增 `relay-stream-first-token-timing.test.ts` 2 条，加心跳测试共 6 条通过；ESLint 0 错（转发器仅 3 条既有 console 告警）。
 - **边界说明**：仅在 OpenAI 兼容 SSE 的渠道路径采集，非流式与账号池/Anthropic 原生事件尚未产出；`reasoning_hidden` 仍未自动判定；会话 trace/span 导出、feed 定时压缩、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 217 批（2026-12-22）：流式 reasoning_hidden 自动判定
+
+- **参考范围**：Magpie OTLP 属性 `magpie.reasoning_hidden`：上游计了推理 token 但流里没有下发任何推理文本时，标记推理被上游隐藏。
+- **实现**：`v1-public` 流式渠道成功调用在「非流式错误、`reasoningTokens > 0`、`firstReasoningMs === null`」时自动向计费 metadata 写入 `reasoning_hidden: true`，由既有计费链路透传为 OTLP span 属性 `magpie.reasoning_hidden=1`。
+- **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 1 条（有 reasoning_tokens 但无推理增量时 `firstReasoningMs` 保持 null），单文件 3 条通过；ESLint 0 错。
+- **边界说明**：仅覆盖流式渠道路径；非流式与账号池/Anthropic 原生事件尚未产出该标记；会话 trace/span 导出、feed 定时压缩、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

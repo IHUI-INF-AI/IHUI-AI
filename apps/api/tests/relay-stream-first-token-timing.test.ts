@@ -42,6 +42,21 @@ describe('pipeChannelStream 首文本/首推理耗时', () => {
     expect(stats.responseText).toBe('答案继续')
   })
 
+  it('有 reasoning_tokens 但上游未发推理增量时首推理耗时为 null（供 reasoning_hidden 判定）', async () => {
+    vi.useFakeTimers()
+    const up = makeUpstream()
+    const done = pipeChannelStream(up.response, { writeLine: () => {}, heartbeatMs: 0 })
+    up.push(
+      'data: {"choices":[{"delta":{"content":"答案"}}],"usage":{"prompt_tokens":10,"completion_tokens":20,"completion_tokens_details":{"reasoning_tokens":12}}}\n\n',
+    )
+    up.close()
+    const stats = await done
+    expect(stats.reasoningTokens).toBe(12)
+    expect(stats.firstReasoningMs).toBeNull()
+    expect(stats.firstTextMs).not.toBeNull()
+    expect(stats.streamError).toBeNull()
+  })
+
   it('只有可见文本时首推理耗时保持 null', async () => {
     vi.useFakeTimers()
     const up = makeUpstream()
