@@ -1292,6 +1292,19 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         let webgl = r#"(function () {
   const VENDOR = __VENDOR__;
   const RENDERER = __RENDERER__;
+  const caps = (function () {
+    const t = String(RENDERER || '') + ' ' + String(VENDOR || '');
+    if (/swiftshader|llvmpipe|software|basic render|microsoft basic/i.test(t)) {
+      return { size: 8192, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 4, point: 1024, aniso: 4 };
+    }
+    if (/apple|\bm1\b|\bm2\b|\bm3\b|metal/i.test(t)) {
+      return { size: 16384, viewport: 16384, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 1024, fu: 1024, vary: 31, samples: 4, point: 511, aniso: 16 };
+    }
+    return { size: 16384, viewport: 32767, tex: 16, vtex: 16, ctex: 32, attrib: 16, vu: 4095, fu: 1024, vary: 30, samples: 8, point: 1024, aniso: 16 };
+  })();
+  const isGL2 = function (ctx) {
+    return typeof window.WebGL2RenderingContext === 'function' && ctx instanceof window.WebGL2RenderingContext;
+  };
   const patch = function (proto) {
     if (!proto || !proto.getParameter || proto.__ihuiFpPatched) return;
     try {
@@ -1300,12 +1313,34 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
       proto.getParameter = function (param) {
         if (VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return VENDOR;
         if (RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return RENDERER;
+        if (RENDERER !== null) {
+          switch (param) {
+            case 0x0D33: case 0x851C: case 0x84E8: return caps.size;
+            case 0x0D3A: return new Int32Array([caps.viewport, caps.viewport]);
+            case 0x8872: return caps.tex;
+            case 0x8B4C: return caps.vtex;
+            case 0x8B4D: return caps.ctex;
+            case 0x8869: return caps.attrib;
+            case 0x8DFB: return caps.vu;
+            case 0x8DFD: return caps.fu;
+            case 0x8DFC: return caps.vary;
+            case 0x8D57: return isGL2(this) ? caps.samples : orig.call(this, param);
+            case 0x846E: return new Float32Array([1, 1]);
+            case 0x846D: return new Float32Array([1, caps.point]);
+            case 0x84FF: {
+              const cur = orig.call(this, param);
+              if (cur !== null && cur !== undefined) return caps.aniso;
+              break;
+            }
+          }
+        }
         return orig.call(this, param);
       };
     } catch (e) {}
   };
   try { patch(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
   try { patch(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWebglCapsPatched', { value: true, configurable: true }); } catch (e) {}
 })();
 "#
         .replace("__VENDOR__", &vendor_json)
@@ -13950,6 +13985,11 @@ mod tests {
         assert!(js.contains("\"IHUI ANGLE Renderer\""));
         assert!(js.contains("0x9245"));
         assert!(js.contains("0x9246"));
+        assert!(js.contains("__ihuiWebglCapsPatched"));
+        assert!(js.contains("0x0D33"));
+        assert!(js.contains("0x8DFB"));
+        assert!(js.contains("0x846D"));
+        assert!(js.contains("Int32Array([caps.viewport, caps.viewport])"));
     }
 
     #[test]
