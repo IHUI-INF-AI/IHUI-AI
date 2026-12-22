@@ -17177,7 +17177,10 @@
       "analysisWeakPoints": "취약점과 조언",
       "analysisWrongItems": "최근 오답",
       "historyDelete": "삭제",
-      "trendDelta": "이전 대비 {delta}점"
+      "trendDelta": "이전 대비 {delta}점",
+      "tabHistory": "채점 기록",
+      "tabAnalysis": "학습 분석",
+      "tabReport": "학업 보고서"
     },
     "metaLearner": {
       "agentErrors": "에이전트 오류",

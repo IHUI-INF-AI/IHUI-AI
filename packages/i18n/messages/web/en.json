@@ -17143,7 +17143,10 @@
       "analysisWeakPoints": "Weak points & advice",
       "analysisWrongItems": "Recent wrong questions",
       "historyDelete": "Delete",
-      "trendDelta": "{delta} pts vs earlier"
+      "trendDelta": "{delta} pts vs earlier",
+      "tabHistory": "Records",
+      "tabAnalysis": "Learning Analysis",
+      "tabReport": "Academic Report"
     },
     "metaLearner": {
       "agentErrors": "Agent Errors",

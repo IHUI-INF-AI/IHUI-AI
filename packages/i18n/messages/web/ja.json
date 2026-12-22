@@ -17177,7 +17177,10 @@
       "analysisWeakPoints": "弱点とアドバイス",
       "analysisWrongItems": "最近の誤り問題",
       "historyDelete": "削除",
-      "trendDelta": "前期比 {delta} ポイント"
+      "trendDelta": "前期比 {delta} ポイント",
+      "tabHistory": "採点記録",
+      "tabAnalysis": "学習分析",
+      "tabReport": "学習レポート"
     },
     "metaLearner": {
       "agentErrors": "エージェントエラー",

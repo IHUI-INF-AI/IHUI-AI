@@ -17168,7 +17168,10 @@
       "analysisWeakPoints": "薄弱点与建议",
       "analysisWrongItems": "最近错题",
       "historyDelete": "删除",
-      "trendDelta": "较前期 {delta} 个百分点"
+      "trendDelta": "较前期 {delta} 个百分点",
+      "tabHistory": "批改记录",
+      "tabAnalysis": "学情分析",
+      "tabReport": "学业报告"
     },
     "metaLearner": {
       "agentErrors": "Agent 错误",
