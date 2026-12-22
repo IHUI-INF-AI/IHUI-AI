@@ -5,7 +5,6 @@
 /* eslint-disable @next/next/no-img-element */
 'use client'
 
-import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -14,87 +13,18 @@ import { CalendarDays, Loader2, UserRound } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
-import { getPlazaDetail, type PlazaItem } from '@ihui/api-client'
+import { getPlazaDetail } from '@ihui/api-client'
 import { PageShell } from '@/components/common'
-
-const CYCLE_UNIT_KEYS: Readonly<Record<string, string>> = {
-  '0': 'unitDay',
-  '1': 'unitWeek',
-  '2': 'unitMonth',
-  '3': 'unitYear',
-  day: 'unitDay',
-  week: 'unitWeek',
-  month: 'unitMonth',
-  year: 'unitYear',
-}
-
-const TRACK_LABEL_KEYS: Readonly<Record<string, string>> = {
-  tech: 'trackTech',
-  design: 'trackDesign',
-  market: 'trackMarket',
-  operation: 'trackOperation',
-}
-
-function imagesOf(item: PlazaItem): string[] {
-  const result: string[] = []
-  const rawImgs = item['imgs']
-  if (typeof rawImgs === 'string' && rawImgs.trim()) {
-    for (const part of rawImgs.split(',')) {
-      const url = part.trim()
-      if (url) result.push(url)
-    }
-  } else if (Array.isArray(rawImgs)) {
-    for (const part of rawImgs) {
-      const url = String(part ?? '').trim()
-      if (url) result.push(url)
-    }
-  }
-  const rawCover = item['cover']
-  if (typeof rawCover === 'string' && rawCover.trim()) {
-    const url = rawCover.trim()
-    if (!result.includes(url)) result.push(url)
-  }
-  return result
-}
-
-function formatDay(value?: string | null): string {
-  if (!value) return '-'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(
-    date.getDate(),
-  ).padStart(2, '0')}`
-}
-
-function formatPrice(value: number | string | null | undefined): string {
-  const n = Number(value)
-  if (!Number.isFinite(n) || n <= 0) return '0'
-  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
-}
-
-function statusOf(item: PlazaItem): string {
-  return String(item.taskStatus || item.status || '')
-}
-
-function ContactLink({ contact }: { contact: string }) {
-  const trimmed = contact.trim()
-  if (!trimmed) return null
-  if (/^[+0-9-]{6,}$/.test(trimmed)) {
-    return (
-      <a className="text-primary hover:underline" href={`tel:${trimmed}`}>
-        {trimmed}
-      </a>
-    )
-  }
-  if (trimmed.includes('@')) {
-    return (
-      <a className="text-primary hover:underline" href={`mailto:${trimmed}`}>
-        {trimmed}
-      </a>
-    )
-  }
-  return <span>{trimmed}</span>
-}
+import {
+  CYCLE_UNIT_KEYS,
+  ContactLink,
+  DetailRow,
+  TRACK_LABEL_KEYS,
+  formatDay,
+  formatPrice,
+  imagesOf,
+  statusOf,
+} from './PlazaDetailSupport'
 
 export default function PlazaDetailPageClient() {
   const t = useTranslations('plazaMarket')
@@ -242,13 +172,3 @@ export default function PlazaDetailPageClient() {
     </PageShell>
   )
 }
-
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="text-right text-foreground">{children}</span>
-    </div>
-  )
-}
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

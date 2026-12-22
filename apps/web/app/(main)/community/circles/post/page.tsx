@@ -1,13 +1,14 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 'use client'
 
 import { Suspense, useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ImagePlus, Loader2, X } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { uploadFileMultipart } from '@ihui/api-client'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
@@ -16,6 +17,7 @@ import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/
 import { PageShell } from '@/components/common'
 import { useAuth } from '@/hooks/use-auth'
 import { LoginRequiredCard } from '../../_shared/ui'
+import { CirclePostImagePicker, type PostImage } from './CirclePostImagePicker'
 
 interface CirclesData {
   list: Array<{ id: string; name: string; isJoined?: boolean }>
@@ -35,7 +37,7 @@ function CirclePostPageInner() {
   const [circleId, setCircleId] = useState(() => searchParams.get('circleId') ?? '')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [images, setImages] = useState<Array<{ key: string; uri: string }>>([])
+  const [images, setImages] = useState<PostImage[]>([])
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -122,119 +124,92 @@ function CirclePostPageInner() {
       </header>
 
       {!isAuthenticated ? (
-        <LoginRequiredCard title={t('loginTitle')} hint={t('loginHint')} actionLabel={tc('login')} />
+        <LoginRequiredCard
+          title={t('loginTitle')}
+          hint={t('loginHint')}
+          actionLabel={tc('login')}
+        />
       ) : (
         <Card>
           <CardContent className="space-y-4 p-4 min-[640px]:p-5">
-          <div className="space-y-2">
-            <label htmlFor="circle-select" className="text-label font-medium text-muted-foreground">
-              {t('selectCircle')}
-            </label>
-            <NativeSelect
-              id="circle-select"
-              value={circleId}
-              onChange={(e) => setCircleId(e.target.value)}
-              disabled={circlesQ.isLoading}
-            >
-              <option value="">{t('selectCircle')}</option>
-              {(circlesQ.data?.list ?? []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} · {c.isJoined ? t('joinedTag') : t('notJoinedTag')}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="post-title" className="text-label font-medium text-muted-foreground">
-              {t('titleLabel')}
-            </label>
-            <Input
-              id="post-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t('titlePlaceholder')}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="post-content" className="text-label font-medium text-muted-foreground">
-              {t('contentLabel')}
-            </label>
-            <Textarea
-              id="post-content"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={t('contentPlaceholder')}
-              rows={6}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-label font-medium text-muted-foreground">{t('images')}</p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={onFileChange}
-              data-testid="circle-post-file"
-            />
-            <div className="grid grid-cols-3 gap-2 min-[640px]:grid-cols-5">
-              {images.map((img) => (
-                <div
-                  key={img.key}
-                  className="relative aspect-square overflow-hidden rounded-lg bg-muted bg-cover bg-center"
-                  style={{ backgroundImage: `url(${img.uri})` }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onRemoveImage(img.key)}
-                    className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-md bg-background/80 text-foreground"
-                    aria-label={t('cancel')}
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-              {images.length < 9 ? (
-                <button
-                  type="button"
-                  onClick={onPickImage}
-                  disabled={uploading}
-                  className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
-                >
-                  {uploading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <ImagePlus className="h-5 w-5" aria-hidden="true" />
-                  )}
-                  <span>{images.length}/9</span>
-                </button>
-              ) : null}
+            <div className="space-y-2">
+              <label
+                htmlFor="circle-select"
+                className="text-label font-medium text-muted-foreground"
+              >
+                {t('selectCircle')}
+              </label>
+              <NativeSelect
+                id="circle-select"
+                value={circleId}
+                onChange={(e) => setCircleId(e.target.value)}
+                disabled={circlesQ.isLoading}
+              >
+                <option value="">{t('selectCircle')}</option>
+                {(circlesQ.data?.list ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.isJoined ? t('joinedTag') : t('notJoinedTag')}
+                  </option>
+                ))}
+              </NativeSelect>
             </div>
-          </div>
 
-          {error ? (
-            <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
-              {error}
+            <div className="space-y-2">
+              <label htmlFor="post-title" className="text-label font-medium text-muted-foreground">
+                {t('titleLabel')}
+              </label>
+              <Input
+                id="post-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t('titlePlaceholder')}
+              />
             </div>
-          ) : null}
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Button disabled={createMut.isPending || uploading} onClick={handleSubmit}>
-              {createMut.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : null}
-              {t('submit')}
-            </Button>
-            <Button variant="tertiary" onClick={() => router.push('/community/circles')}>
-              {tc('cancel')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+            <div className="space-y-2">
+              <label
+                htmlFor="post-content"
+                className="text-label font-medium text-muted-foreground"
+              >
+                {t('contentLabel')}
+              </label>
+              <Textarea
+                id="post-content"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={t('contentPlaceholder')}
+                rows={6}
+              />
+            </div>
+
+            <CirclePostImagePicker
+              images={images}
+              uploading={uploading}
+              fileRef={fileRef}
+              onFileChange={(e) => void onFileChange(e)}
+              onPickImage={onPickImage}
+              onRemoveImage={onRemoveImage}
+            />
+
+            {error ? (
+              <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
+                {error}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button disabled={createMut.isPending || uploading} onClick={handleSubmit}>
+                {createMut.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
+                {t('submit')}
+              </Button>
+              <Button variant="tertiary" onClick={() => router.push('/community/circles')}>
+                {tc('cancel')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </PageShell>
   )
