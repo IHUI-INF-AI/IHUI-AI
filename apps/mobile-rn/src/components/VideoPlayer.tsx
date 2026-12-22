@@ -22,26 +22,27 @@
  * - 'react-native-video' 在测试环境被 mock 为纯 React 组件(无原生绑定)
  * - 控件点击/拖拽事件通过 fireEvent 触发
  */
-import { tokens } from '../theme/active-tokens'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { acquireVideoImmersive, releaseVideoImmersive } from '../lib/video-immersive'
-import { StyleSheet, Text, View, type LayoutChangeEvent, type View as ViewType } from 'react-native'
-import Video, { type VideoRef, type OnProgressData, type OnLoadData } from 'react-native-video'
-import { useI18n } from '../i18n'
-import type { VideoPlayerMinimalProps } from '@ihui/types'
-import { rnCssLight, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
-import {
-  VP_CONTROL_BUTTON_HIT_SLOP_PX,
-  VP_CONTROL_GAP_PX,
-  VP_LABEL_FONT_PX,
-  VP_OVERLAY_PADDING_PX,
-  VP_PROGRESS_BAR_HIT_SLOP_PX,
-  VP_PROGRESS_ROW_HEIGHT_PX,
-  VP_STAGE_ASPECT,
-  VP_TRACK_HEIGHT_PX,
-} from '@ihui/shared/ui/video-player-spec'
+import { tokens } from '../theme/active-tokens';
 
-import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+import { acquireVideoImmersive, releaseVideoImmersive } from '../lib/video-immersive';
+
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+
+import Video, { type VideoRef, type OnProgressData, type OnLoadData } from 'react-native-video';
+
+import { useI18n } from '../i18n';
+
+import type { VideoPlayerMinimalProps } from '@ihui/types';
+
+import { rnCssLight, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-tokens';
+
+import { VP_CONTROL_BUTTON_HIT_SLOP_PX, VP_CONTROL_GAP_PX, VP_LABEL_FONT_PX, VP_OVERLAY_PADDING_PX, VP_PROGRESS_BAR_HIT_SLOP_PX, VP_PROGRESS_ROW_HEIGHT_PX, VP_STAGE_ASPECT, VP_TRACK_HEIGHT_PX } from '@ihui/shared/ui/video-player-spec';
+
+
+import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native';
+
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 
 // 共享类型 VideoPlayerMinimalProps 已下沉到 @ihui/types,
@@ -356,7 +357,7 @@ export function VideoPlayer({
 }
 
 // 保留 ViewType 引用避免 lint 抱怨(用于未来挂载外层容器 ref)
-export type VideoPlayerHandle = ViewType
+
 
 export default VideoPlayer
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

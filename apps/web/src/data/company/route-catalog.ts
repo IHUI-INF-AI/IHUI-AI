@@ -12,11 +12,14 @@
  *  - 归口优先沿用能力库已登记的入口前缀，其次按一级目录归属，最后落到平台运营部，保证 100% 有归口。
  */
 
-import { pageNameFromPath } from '@ihui/shared/chat/page-names'
+import { pageNameFromPath } from '@ihui/shared/chat/page-names';
 
-import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
-import { COMPANY_DEPARTMENTS } from './departments'
+import { UI_ROUTES } from '@/lib/ui-routes.generated';
+
+
+import { COMPANY_DEPARTMENTS } from './departments';
+
 
 type CompanyDeptId =
   'gm' | 'edu' | 'content' | 'marketing' | 'sales' | 'finance' | 'hr' | 'tech' | 'ops' | 'cs'
@@ -267,8 +270,7 @@ export const COMPANY_ADMIN_PAGE_TOTAL = UI_ROUTES.filter(
 ).length
 
 /** 登录、镜像、短链、内部调试等不进业务目录的页面数，用于和全站总数对账。 */
-export const COMPANY_EXCLUDED_PAGE_TOTAL =
-  UI_ROUTES.length - COMPANY_USER_PAGE_TOTAL - COMPANY_ADMIN_PAGE_TOTAL
+
 
 /** 部门页面数：每个目录页面只归一个部门，合计等于 COMPANY_USER_PAGE_TOTAL。 */
 export function companyDeptRouteCount(deptId: string): number {

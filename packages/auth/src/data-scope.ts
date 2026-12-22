@@ -36,10 +36,7 @@ export enum DataScope {
 }
 
 /** roleId → DataScope 默认映射 */
-export const DEFAULT_ROLE_SCOPE_MAP: Record<number, DataScope> = {
-  1: DataScope.ALL,
-  2: DataScope.ORGANIZATION,
-}
+
 
 /**
  * 根据角色 ID 推断 DataScope。

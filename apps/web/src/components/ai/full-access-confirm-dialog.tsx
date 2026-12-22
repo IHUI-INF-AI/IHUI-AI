@@ -4,12 +4,17 @@
 
 'use client'
 
-import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { AlertTriangle, ShieldX } from 'lucide-react'
+import * as React from 'react';
 
-import { Modal } from '@/components/feedback'
-import { cn } from '@/lib/utils'
+import { useTranslations } from 'next-intl';
+
+import { AlertTriangle, ShieldX } from 'lucide-react';
+
+
+import { Modal } from '@/components/feedback';
+
+import { cn } from '@/lib/utils';
+
 
 /** 首次启用高风险模式(bypass-permissions)确认弹窗(2026-07-25 深化,深度遵循统一工程规范)
  *
@@ -34,14 +39,10 @@ import { cn } from '@/lib/utils'
  * 触发逻辑在调用方控制:本组件只负责 UI 与读写这唯一一条授权记录。
  */
 
-import {
-  FULL_ACCESS_SUPPRESSION_KEY,
-  clearFullAccessSuppression,
-  evaluateFullAccessSuppression,
-  grantFullAccessSuppression,
-  recordFullAccessAcknowledgement,
-} from '@/lib/full-access-suppression'
-import { Button } from '@ihui/ui-react'
+import { clearFullAccessSuppression, evaluateFullAccessSuppression, grantFullAccessSuppression, recordFullAccessAcknowledgement } from '@/lib/full-access-suppression';
+
+import { Button } from '@ihui/ui-react';
+
 
 /** 本弹窗对应的守卫对象(封闭集见 FULL_ACCESS_GUARD_SUBJECTS)。 */
 const GUARD_SUBJECT = 'bypass-permissions' as const
@@ -194,7 +195,5 @@ export function FullAccessConfirmDialog({
 export default FullAccessConfirmDialog
 
 /** 暴露内部 storage key 供自验脚本引用(避免硬编码;读侧只有 @/lib/full-access-suppression 一处) */
-export const __FULL_ACCESS_STORAGE_KEYS__ = {
-  suppressed: FULL_ACCESS_SUPPRESSION_KEY,
-} as const
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

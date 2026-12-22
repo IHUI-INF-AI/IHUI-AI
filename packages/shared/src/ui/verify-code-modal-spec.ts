@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens';
+import { rnType, rnSpacing } from '@ihui/design-tokens';
+
 
 
 /**
@@ -65,10 +66,10 @@ export const VERIFY_CODE_BOX_FONT_PX = rnType.title.size
 export const VERIFY_CODE_CARD_PADDING_PX = rnSpacing.xl
 
 /** 卡片外边距(水平)16(规则1):RN center.paddingHorizontal = 16 = 小程序 mx-8 = 32rpx(16px)。 */
-export const VERIFY_CODE_CARD_MARGIN_X_PX = rnSpacing.lg
+
 
 /** 标题字号 16(规则2+4):RN title = 18 vs 小程序 text-base = 16,取小;18 非既有档位(12/14/16/24),就近 16。 */
-export const VERIFY_CODE_TITLE_FONT_PX = rnType.title.size
+
 
 /** 描述行字号 12(规则1):RN description = 12 = 小程序 text-xs。 */
 export const VERIFY_CODE_DESC_FONT_PX = rnType.label.size
@@ -92,7 +93,7 @@ export const VERIFY_CODE_PHONE_FONT_PX = rnType.body.size
 
 
 /** × 字形字号 16(单侧档,规则6登记):仅 RN 有(现值 16,落既有档)。 */
-export const VERIFY_CODE_CLOSE_ICON_FONT_PX = ICON_SIZES.md
+
 
 /** 隐藏键盘接收器边长 1(单侧档,规则6登记):仅 RN 有(1×1 opacity 0 TextInput,G-978007);小程序走 6 枚 FocusInput。 */
 export const VERIFY_CODE_HIDDEN_INPUT_PX = 1

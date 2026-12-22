@@ -73,7 +73,7 @@ const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
 ]
 
 /** 兼容旧导出：默认指向门户实际使用的 mhzx 客户端。 */
-export const ETAX_OAUTH_CLIENT_ID = ETAX_OAUTH_CLIENT_MHZX.clientId
+
 export const ETAX_OAUTH_CALLBACK = ETAX_OAUTH_CLIENT_MHZX.callback
 const TPASS_OAUTH_LOGIN_PATH = '/api/v1.0/auth/oauth2/login'
 

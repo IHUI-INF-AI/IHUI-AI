@@ -14,29 +14,18 @@
  * - 滚动内容在渐隐区以上从胶囊四周自然可见,末项让位仍由 tabBarScrollReserve 保证。
  * 5 Tab 等宽布局;选中态用强调档,未选中用中性灰。
  */
-import { Dimensions, PixelRatio, StyleSheet } from 'react-native'
-import type { ViewStyle, TextStyle } from 'react-native'
-import { currentRnTheme, tokens as tk } from '../theme/active-tokens'
-import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens'
-import {
-  floatingBarFace,
-  floatingBarOutline,
-  floatingBarShell,
-  floatingBarThicknessBase,
-} from '@ihui/ui-native'
-import {
-  TAB_BAR_FONT_SIZE_ACTIVE_PX,
-  TAB_BAR_FONT_SIZE_PX,
-  TAB_BAR_GAP_BOTTOM_MIN_PX,
-  TAB_BAR_GAP_TOP_PX,
-  TAB_BAR_HEIGHT_PX,
-  TAB_BAR_HEIGHT_SHORT_PX,
-  TAB_BAR_ICON_SIZE_PX,
-  TAB_BAR_INDICATOR_H_PX,
-  TAB_BAR_INDICATOR_INSET_PX,
-  TAB_BAR_MARGIN_H_PX,
-  TAB_BAR_SHORT_VIEWPORT_DP,
-} from '@ihui/shared/ui/tab-bar-spec'
+import { Dimensions, PixelRatio, StyleSheet } from 'react-native';
+
+import type { ViewStyle, TextStyle } from 'react-native';
+
+import { currentRnTheme, tokens as tk } from '../theme/active-tokens';
+
+import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
+
+import { floatingBarFace, floatingBarOutline, floatingBarShell, floatingBarThicknessBase } from '@ihui/ui-native';
+
+import { TAB_BAR_FONT_SIZE_ACTIVE_PX, TAB_BAR_FONT_SIZE_PX, TAB_BAR_GAP_BOTTOM_MIN_PX, TAB_BAR_GAP_TOP_PX, TAB_BAR_HEIGHT_PX, TAB_BAR_HEIGHT_SHORT_PX, TAB_BAR_ICON_SIZE_PX, TAB_BAR_INDICATOR_H_PX, TAB_BAR_INDICATOR_INSET_PX, TAB_BAR_MARGIN_H_PX, TAB_BAR_SHORT_VIEWPORT_DP } from '@ihui/shared/ui/tab-bar-spec';
+
 
 /*
  * 下面这批同名量一律**转发** @ihui/shared/ui/tab-bar-spec —— 两端底部胶囊是同一个界面元素,
@@ -90,8 +79,7 @@ export const TAB_BAR_RADIUS = rnRadiusFor.panel
  * 胶囊高 + 顶隙 + 底隙 + 16dp 呼吸余量。safe-area 部分由各屏按 useSafeAreaInsets 追加
  * (App.tsx 的 SafeAreaView 只包 top 边,底部 inset 未全局占用)。
  */
-export const TAB_BAR_FLOAT_RESERVE =
-  TAB_BAR_HEIGHT + TAB_BAR_FLOAT_GAP_TOP + TAB_BAR_FLOAT_GAP_BOTTOM_MIN + rnSpacing.lg
+
 
 /**
  * 胶囊底距(px)。2026-12-09 恢复「有导航 inset 就整段抬走」:

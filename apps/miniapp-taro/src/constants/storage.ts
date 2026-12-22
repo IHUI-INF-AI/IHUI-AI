@@ -82,7 +82,7 @@ export const NOTIFICATION_RINGTONE_KEY = 'ihui-notification-ringtone' as const
 export const NOTIFICATION_SOUND_ENABLED_KEY = 'ihui-notification-sound-enabled' as const
 export const BUSINESS_CARD_DATA_KEY = 'ihui-business-card-data' as const
 
-const SSO_CODE_LEGACY_KEY = 'ihui_sso_code' as const
+
 export const WEBVIEW_FILE_CACHE_KEY = 'webviewFileCache' as const
 
 /**
@@ -104,8 +104,5 @@ export const KEEP_KEYS_ON_CLEAR: readonly string[] = [
  * 可清除的 key 分组(按类型)
  * 用于 setting/cache 页面分类清理(图片 / 文件)
  */
-export const CLEARABLE_KEY_GROUPS = {
-  IMAGE: [IMAGE_HISTORY_KEY, IMAGE_FAVORITES_KEY],
-  FILE: [VIDEO_HISTORY_KEY, SSO_CODE_LEGACY_KEY],
-} as const
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

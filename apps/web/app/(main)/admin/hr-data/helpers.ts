@@ -4,7 +4,8 @@
 
 import { apiOrThrow as api } from '@/lib/api';
 
-import { HR_IMPORT_KINDS, type HrImportKind } from '@ihui/types';
+import { type HrImportKind } from '@ihui/types';
+
 
 import { formatMoney } from '@ihui/shared/utils/format';
 
@@ -24,7 +25,7 @@ export const IMPORT_PERM = 'hr:attendance:manage'
 export const PAYROLL_PERM = 'hr:payroll:manage'
 
 /** 导入类型(与后端 importKind 一致) */
-export const IMPORT_KINDS = HR_IMPORT_KINDS
+
 export type ImportKind = HrImportKind
 
 /** 批次状态 → 语义色。verified 绿(已完成)、rejected 红(作废)、其余灰(待处理)。 */

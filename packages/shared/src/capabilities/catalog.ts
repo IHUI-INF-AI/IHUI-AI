@@ -1181,7 +1181,7 @@ export const CAPABILITY_CATALOG: readonly Capability[] = [
   },
 ]
 
-export const CAPABILITY_COUNT = CAPABILITY_CATALOG.length
+
 
 export const AGENT_READY_CAPABILITIES: readonly Capability[] = CAPABILITY_CATALOG.filter(
   (capability) => capability.status === 'agent-ready',

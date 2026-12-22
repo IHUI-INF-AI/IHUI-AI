@@ -16,7 +16,8 @@
 import { create } from 'zustand';
 
 
-import { BUSINESS_FORM_KINDS, type BusinessFormKind } from '@ihui/shared/chat/business-forms';
+import { type BusinessFormKind } from '@ihui/shared/chat/business-forms';
+
 
 
 /**
@@ -67,12 +68,10 @@ interface BusinessFormState {
   clearFormsForMessages: (messageIds: readonly string[]) => void
 }
 
-function isKnownKind(value: string): value is BusinessFormKind {
-  return (BUSINESS_FORM_KINDS as readonly string[]).includes(value)
-}
+
 
 /** 判定字符串是否为契约已知表单种类(未知 kind 不渲染 —— 不给一张填不了的表单) */
-export const isBusinessFormKindValue = isKnownKind
+
 
 export const useBusinessFormStore = create<BusinessFormState>((set) => ({
   byMessage: {},

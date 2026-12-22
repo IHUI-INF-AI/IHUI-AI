@@ -171,9 +171,7 @@ let lastTraceId: string | null = null
  * 最近一次服务端回带的 trace id(排查用)。
  * 当前无界面消费者 —— 这是**如实登记的缺口**,不是"已接完":见交付报告的未做清单。
  */
-export function getLastTraceId(): string | null {
-  return lastTraceId
-}
+
 
 /** 读取当前 transport(测试/诊断用) */
 export function getTransport(): Transport {

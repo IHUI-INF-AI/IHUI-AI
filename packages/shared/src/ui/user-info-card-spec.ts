@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { rnType, rnSpacing } from '@ihui/design-tokens'
+import { rnType, rnSpacing } from '@ihui/design-tokens';
+
 
 /**
  * UserInfoCard 用户信息卡的结构与几何单一源(小程序端与 RN 端共用),形状照 back-chevron-spec。
@@ -70,7 +71,7 @@ export const USER_INFO_CARD_SMALL_FONT_PX = rnType.label.size
 /** 徽章左右内边距 8:取两端较大者(小程序 `px-1.5` = 6 vs RN 8)。
  *  小程序侧此前有**两枚**徽章各写各的档:等级徽章已引本常量,操盘手标识却写 `px-1`(= 4),
  *  同一角色两个数 ⇒ 现换成等值的 Tailwind 整档 `px-2`(= 8)。上下档两端本就同值 2(`py-0.5`)。 */
-export const USER_INFO_CARD_BADGE_PADDING_X_PX = rnSpacing.sm
+
 
 /** 徽章上下内边距 2:两端现值已同(`py-0.5` / `paddingVertical: 2`)。 */
 export const USER_INFO_CARD_BADGE_PADDING_Y_PX = rnSpacing['2xs']

@@ -45,8 +45,8 @@ export const TITLE = 'block text-display leading-[normal] font-bold text-foregro
 
 
 
-const AVATAR_IMG = 'w-[88rpx] h-[88rpx] rounded-2xl flex-shrink-0'
-export const AVATAR_BOX = `${AVATAR_IMG} bg-[var(--color-muted)] items-center justify-center`
+
+
 export const BADGE =
   'px-[12rpx] py-[2rpx] rounded-md text-badge leading-[normal] text-muted-foreground'
 export const badgeCls = (on: boolean): string =>

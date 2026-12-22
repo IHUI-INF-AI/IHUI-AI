@@ -1,5 +1,6 @@
 import { pgTable, uuid, varchar, text, integer, boolean, date, time, timestamp, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { hrDepartment, hrEmployee, hrAttendanceRecord } from './hr-ai-management.js';
+import { hrDepartment, hrEmployee } from './hr-ai-management.js';
+
 import { users } from './users.js';
 
 
@@ -170,7 +171,7 @@ export const hrPunchFix = pgTable(
 )
 
 // 回写目标考勤记录(供 service 显式引用,避免隐式依赖)
-export const HR_PUNCH_FIX_TARGET = hrAttendanceRecord
+
 export type HrAttendanceDaily = typeof hrAttendanceDaily.$inferSelect
 export type HrLeaveBalance = typeof hrLeaveBalance.$inferSelect
 export type HrPunchFix = typeof hrPunchFix.$inferSelect

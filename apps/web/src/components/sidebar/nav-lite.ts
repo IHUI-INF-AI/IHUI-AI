@@ -2,9 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { Bell, FolderOpen, ListChecks, Play, User } from 'lucide-react'
+import { Bell, FolderOpen, ListChecks, Play, User } from 'lucide-react';
 
-import type { NavItem } from './types'
+
+import type { NavItem } from './types';
+
 
 /**
  * 五项主导航(2026-11-28 立,入口收敛第二批)
@@ -18,7 +20,7 @@ import type { NavItem } from './types'
  * 历史:2026-11-26 曾拍板另一套五项(商店/广场/社区/动态/我的)并与小程序 tabBar 对齐;
  * 本套是 11-28 入口收敛清单里重新定的五项,旧页全部沉到 /all,不丢入口。
  */
-export const NAV_LITE_ENABLED = process.env.NEXT_PUBLIC_IHUI_NAV_LITE !== '0'
+
 
 /** 五项主导航。顺序即渲染顺序;labelKey 走 nav 命名空间(五语言词库已补齐)。 */
 export const NAV_LITE_PRIMARY: NavItem[] = [

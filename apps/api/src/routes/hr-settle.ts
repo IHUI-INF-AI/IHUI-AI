@@ -2,17 +2,27 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { FastifyPluginAsync } from 'fastify'
-import { z } from 'zod'
-import { and, between, eq } from 'drizzle-orm'
+import type { FastifyPluginAsync } from 'fastify';
 
-import { hrAttendanceMonthly, hrEmployee } from '@ihui/database'
-import { db } from '../db/index.js'
-import { buildDailyAttendance, buildMonthlyAttendance } from '../services/hr-attendance-settle.js'
-import { requirePermission } from '../plugins/require-permission.js'
-import { success, error } from '../utils/response.js'
-import { AppError } from '../errors/AppError.js'
-import { buildSchema } from '../utils/swagger.js'
+import { z } from 'zod';
+
+import { and, eq } from 'drizzle-orm';
+
+
+import { hrAttendanceMonthly, hrEmployee } from '@ihui/database';
+
+import { db } from '../db/index.js';
+
+import { buildDailyAttendance, buildMonthlyAttendance } from '../services/hr-attendance-settle.js';
+
+import { requirePermission } from '../plugins/require-permission.js';
+
+import { success, error } from '../utils/response.js';
+
+import { AppError } from '../errors/AppError.js';
+
+import { buildSchema } from '../utils/swagger.js';
+
 
 /**
  * 考勤结算路由(HR-5 第 4 期,2026-11-12 立)。
@@ -156,22 +166,5 @@ export const hrSettleRoutes: FastifyPluginAsync = async (server) => {
 }
 
 /** 保留导出:结算服务里读日结明细的辅助(供后续报表复用) */
-export async function listDailyDetail(params: {
-  periodMonth: string
-  employeeId?: string | undefined
-}): Promise<unknown[]> {
-  const [y, m] = params.periodMonth.split('-').map(Number) as [number, number]
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate()
-  const start = `${params.periodMonth}-01`
-  const end = `${params.periodMonth}-${String(lastDay).padStart(2, '0')}`
-  const { hrAttendanceDaily } = await import('@ihui/database')
-  const filters = [between(hrAttendanceDaily.date, start, end)]
-  if (params.employeeId) filters.push(eq(hrAttendanceDaily.employeeId, params.employeeId))
-  // hr_attendance_daily 无 deletedAt 列(日结是派生表,物理覆盖即可)
-  return db
-    .select()
-    .from(hrAttendanceDaily)
-    .where(and(...filters))
-    .limit(2000)
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
