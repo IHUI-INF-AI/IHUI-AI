@@ -35,11 +35,13 @@ import {
   type NewsFeedFormat,
 } from '@ihui/shared/news'
 import { absoluteDiscoveryUrl, absoluteFeedLinkUrl } from './news-subscriptions-links'
+import type { TFunction } from '../../types'
 import type { createNewsHubStyles } from './news-hub-styles'
 
 export type NewsHubStyles = ReturnType<typeof createNewsHubStyles>
 
 interface CopyContext {
+  t: TFunction
   colorScheme: 'light' | 'dark'
   styles: NewsHubStyles
   copiedKey: string
@@ -51,6 +53,7 @@ interface PanelContext extends CopyContext {
 }
 
 function CopyBlock({
+  t,
   value,
   label,
   copyKey,
@@ -65,11 +68,11 @@ function CopyBlock({
       <Text style={styles.code}>{value}</Text>
       <View style={styles.row}>
         <Button variant="secondary" size="mini" onPress={() => onCopy(value, copyKey)}>
-          {copiedKey === copyKey ? '已复制' : '复制'}
+          {copiedKey === copyKey ? t('newsAgentHub.copied') : t('newsAgentHub.copy')}
         </Button>
         {onOpenLink ? (
           <Button variant="ghost" size="mini" onPress={() => onOpenLink(value)}>
-            打开
+            {t('newsAgentHub.rnOpen')}
           </Button>
         ) : null}
       </View>
@@ -79,19 +82,20 @@ function CopyBlock({
 
 /** Agent Skill 面板：一条命令安装标准 SKILL.md。 */
 export function NewsAgentSkillPanel(ctx: PanelContext) {
+  const { t } = ctx
   const origin = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
   const skillUrl = newsAgentSkillEndpoint(origin)
   return (
     <View style={ctx.styles.card}>
-      <Text style={ctx.styles.sectionTitle}>标准 Agent Skill</Text>
+      <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.rnSkillTitle')}</Text>
       <Text style={ctx.styles.body}>
-        把 IHUI AI 资讯接入 Claude Code、Cursor、Codex 等支持 SKILL.md 的智能体，一条命令安装即可用。
+        {t('newsAgentHub.rnSkillDesc')}
       </Text>
-      <CopyBlock {...ctx} label="macOS / Linux 安装" value={newsAgentInstallCommandSh(origin)} copyKey="skill-sh" />
-      <CopyBlock {...ctx} label="Windows 安装" value={newsAgentInstallCommandPs(origin)} copyKey="skill-ps" />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnMacInstall')} value={newsAgentInstallCommandSh(origin)} copyKey="skill-sh" />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnWinInstall')} value={newsAgentInstallCommandPs(origin)} copyKey="skill-ps" />
       <CopyBlock
         {...ctx}
-        label="SKILL.md 地址"
+        label={t('newsAgentHub.rnSkillUrlLabel')}
         value={skillUrl}
         copyKey="skill-url"
         onOpenLink={ctx.onOpenLink}
@@ -102,13 +106,14 @@ export function NewsAgentSkillPanel(ctx: PanelContext) {
 
 /** MCP 服务面板：18 个只读工具与三种接入配置。 */
 export function NewsAgentMcpPanel(ctx: PanelContext) {
+  const { t } = ctx
   const origin = NEWS_AGENT_DEFAULT_ORIGIN
   const endpoint = newsAgentMcpUrl(origin)
   return (
     <View style={ctx.styles.card}>
-      <Text style={ctx.styles.sectionTitle}>MCP 服务</Text>
+      <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.rnMcpTitle')}</Text>
       <Text style={ctx.styles.body}>
-        Streamable HTTP 只读服务，共 {NEWS_AGENT_MCP_TOOLS.length} 个工具，支持任意 MCP 客户端直接接入。
+        {t('newsAgentHub.rnMcpDesc', { count: NEWS_AGENT_MCP_TOOLS.length })}
       </Text>
       <View style={ctx.styles.chipRow}>
         {NEWS_AGENT_MCP_TOOLS.map((tool) => (
@@ -117,38 +122,43 @@ export function NewsAgentMcpPanel(ctx: PanelContext) {
           </View>
         ))}
       </View>
-      <CopyBlock {...ctx} label="MCP 地址" value={endpoint} copyKey="mcp-url" onOpenLink={ctx.onOpenLink} />
-      <CopyBlock {...ctx} label="客户端配置片段" value={buildNewsAgentMcpConfig(origin)} copyKey="mcp-config" />
-      <CopyBlock {...ctx} label="Claude Code 接入命令" value={buildNewsAgentMcpCli(origin)} copyKey="mcp-cli" />
-      <CopyBlock {...ctx} label="tools/list 调用示例" value={buildNewsAgentMcpCurl(origin)} copyKey="mcp-curl" />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpUrlLabel')} value={endpoint} copyKey="mcp-url" onOpenLink={ctx.onOpenLink} />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpConfigLabel')} value={buildNewsAgentMcpConfig(origin)} copyKey="mcp-config" />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpCliLabel')} value={buildNewsAgentMcpCli(origin)} copyKey="mcp-cli" />
+      <CopyBlock {...ctx} label={t('newsAgentHub.rnMcpCurlLabel')} value={buildNewsAgentMcpCurl(origin)} copyKey="mcp-curl" />
     </View>
   )
 }
 
 /** 订阅流面板：Atom / RSS / JSON 与 OPML。 */
 export function NewsAgentRssPanel(ctx: PanelContext) {
+  const { t } = ctx
   const { data, isLoading, error } = useNewsFeeds()
   const [format, setFormat] = useState<NewsFeedFormat>('atom')
   const linkList = useMemo(() => (data ? buildNewsFeedLinkList(data, format) : ''), [data, format])
   if (isLoading && !data) {
     return (
       <View style={ctx.styles.stateCard}>
-        <Text style={ctx.styles.stateText}>正在加载订阅目录…</Text>
+        <Text style={ctx.styles.stateText}>{t('newsAgentHub.rnRssLoading')}</Text>
       </View>
     )
   }
   if (error || !data) {
     return (
       <View style={ctx.styles.stateCard}>
-        <Text style={ctx.styles.stateText}>{error || '订阅目录加载失败'}</Text>
+        <Text style={ctx.styles.stateText}>{error || t('newsAgentHub.rnRssError')}</Text>
       </View>
     )
   }
   return (
     <View style={ctx.styles.card}>
-      <Text style={ctx.styles.sectionTitle}>多流订阅</Text>
+      <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.rnRssTitle')}</Text>
       <Text style={ctx.styles.body}>
-        {data.streams.length} 个内容流、{data.channels.items.length} 个频道、{data.topics.items.length} 个主题流。
+        {t('newsAgentHub.rnRssCount', {
+          streams: data.streams.length,
+          channels: data.channels.items.length,
+          topics: data.topics.items.length,
+        })}
       </Text>
       <View style={ctx.styles.chipRow}>
         {NEWS_FEED_FORMAT_OPTIONS.map((item) => (
@@ -183,13 +193,13 @@ export function NewsAgentRssPanel(ctx: PanelContext) {
       })}
       <CopyBlock
         {...ctx}
-        label="全部订阅地址"
+        label={t('newsAgentHub.rnAllSubscriptions')}
         value={linkList}
         copyKey="rss-all"
       />
       <CopyBlock
         {...ctx}
-        label="OPML 一键导入"
+        label={t('newsAgentHub.rnOpmlImport')}
         value={newsFeedOpmlUrl(data, format)}
         copyKey="rss-opml"
         onOpenLink={ctx.onOpenLink}
@@ -200,22 +210,27 @@ export function NewsAgentRssPanel(ctx: PanelContext) {
 
 /** REST API 面板：接口清单、Markdown 短地址与发现入口。 */
 export function NewsAgentApiPanel(ctx: PanelContext) {
+  const { t } = ctx
   const origin = NEWS_AGENT_DEFAULT_ORIGIN
   return (
     <View style={ctx.styles.card}>
-      <Text style={ctx.styles.sectionTitle}>REST API</Text>
+      <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.tabApi')}</Text>
       <Text style={ctx.styles.body}>
-        全部匿名只读，返回 JSON 或 Markdown，适合脚本、机器人和其他智能体直接调用。
+        {t('newsAgentHub.rnApiDesc')}
       </Text>
-      {NEWS_AGENT_API_ROWS.map((row) => (
-        <View key={row.key} style={ctx.styles.codeBlock}>
-          <Text style={ctx.styles.code}>{row.path}</Text>
-          <Text style={ctx.styles.meta}>{row.label}</Text>
-        </View>
-      ))}
+      {NEWS_AGENT_API_ROWS.map((row) => {
+        const rowKey = `newsAgentHub.apiRow_${row.key}`
+        const rowLabel = t(rowKey)
+        return (
+          <View key={row.key} style={ctx.styles.codeBlock}>
+            <Text style={ctx.styles.code}>{row.path}</Text>
+            <Text style={ctx.styles.meta}>{rowLabel === rowKey ? row.label : rowLabel}</Text>
+          </View>
+        )
+      })}
       <CopyBlock
         {...ctx}
-        label="最新资讯调用示例"
+        label={t('newsAgentHub.rnLatestCurlLabel')}
         value={`curl -sS ${origin}/api/news/agent/latest?limit=5`}
         copyKey="api-curl"
       />
@@ -231,23 +246,37 @@ export function NewsAgentApiPanel(ctx: PanelContext) {
           </Button>
         ))}
       </View>
-      {NEWS_AGENT_RESOURCE_LINKS.map((link) => (
-        <View key={link.path} style={ctx.styles.codeBlock}>
-          <View style={ctx.styles.cardHead}>
-            <Text style={ctx.styles.sectionTitle}>{link.title}</Text>
-            <Button
-              variant="ghost"
-              size="mini"
-              onPress={() => ctx.onOpenLink(absoluteDiscoveryUrl(link.path, link.path))}
-            >
-              打开
-            </Button>
+      {NEWS_AGENT_RESOURCE_LINKS.map((link) => {
+        const suffix = RESOURCE_KEY_SUFFIX[link.path]
+        const title = suffix ? t(`newsAgentHub.res${suffix}`) : link.title
+        const desc = suffix ? t(`newsAgentHub.res${suffix}Desc`) : link.desc
+        return (
+          <View key={link.path} style={ctx.styles.codeBlock}>
+            <View style={ctx.styles.cardHead}>
+              <Text style={ctx.styles.sectionTitle}>{title}</Text>
+              <Button
+                variant="ghost"
+                size="mini"
+                onPress={() => ctx.onOpenLink(absoluteDiscoveryUrl(link.path, link.path))}
+              >
+                {t('newsAgentHub.rnOpen')}
+              </Button>
+            </View>
+            <Text style={ctx.styles.meta}>{desc} · {link.path}</Text>
           </View>
-          <Text style={ctx.styles.meta}>{link.desc} · {link.path}</Text>
-        </View>
-      ))}
+        )
+      })}
     </View>
   )
+}
+
+const RESOURCE_KEY_SUFFIX: Record<string, string> = {
+  '/api/news/agent/guide': 'Guide',
+  '/api/news/agent/openapi': 'OpenApi',
+  '/api/news/mcp': 'McpCard',
+  '/api/news/agent/skill': 'Skill',
+  '/news/subscriptions': 'Feeds',
+  '/news/latest.md': 'Markdown',
 }
 
 interface PlaygroundResult {
@@ -259,6 +288,7 @@ interface PlaygroundResult {
 
 /** 在线试跑区：直接匿名请求公开 Agent 接口并展示状态码、耗时和返回正文。 */
 export function NewsAgentPlayground(ctx: PanelContext) {
+  const { t } = ctx
   const [endpoint, setEndpoint] = useState<NewsAgentPlaygroundEndpoint>('latest')
   const [query, setQuery] = useState('OpenAI')
   const [loading, setLoading] = useState(false)
@@ -268,7 +298,7 @@ export function NewsAgentPlayground(ctx: PanelContext) {
   const run = async () => {
     const trimmed = query.trim()
     if (endpoint === 'search' && !trimmed) {
-      setError('搜索端点需要填写关键词')
+      setError(t('newsAgentHub.playground.searchEmpty'))
       return
     }
     const path = newsAgentPlaygroundPath(endpoint, trimmed)
@@ -288,7 +318,7 @@ export function NewsAgentPlayground(ctx: PanelContext) {
       setResult({ status: response.status, ms, bytes: body.length, body: body.slice(0, 4000) })
     } catch (err) {
       setResult(null)
-      setError(err instanceof Error ? err.message : '请求失败')
+      setError(err instanceof Error ? err.message : t('newsAgentHub.rnRequestFailed'))
     } finally {
       setLoading(false)
     }
@@ -296,14 +326,14 @@ export function NewsAgentPlayground(ctx: PanelContext) {
 
   return (
     <View style={ctx.styles.card}>
-      <Text style={ctx.styles.sectionTitle}>在线试跑</Text>
+      <Text style={ctx.styles.sectionTitle}>{t('newsAgentHub.playground.title')}</Text>
       <View style={ctx.styles.chipRow}>
         {NEWS_AGENT_PLAYGROUND_ENDPOINTS.map((item) => (
           <OptionChip
             key={item.id}
             selected={endpoint === item.id}
             variant="soft"
-            label={item.label}
+            label={t(`newsAgentHub.playground.${item.labelKey}`)}
             onPress={() => {
               setEndpoint(item.id)
               setError('')
@@ -317,14 +347,14 @@ export function NewsAgentPlayground(ctx: PanelContext) {
           style={ctx.styles.input}
           value={query}
           onChangeText={setQuery}
-          placeholder="输入搜索关键词"
+          placeholder={t('newsAgentHub.rnQueryPlaceholder')}
           placeholderTextColor={ctx.styles.meta.color}
           autoCapitalize="none"
         />
       ) : null}
       <View style={ctx.styles.row}>
         <Button onPress={() => void run()} disabled={loading}>
-          {loading ? '请求中…' : '发送请求'}
+          {loading ? t('newsAgentHub.rnRequesting') : t('newsAgentHub.rnSendRequest')}
         </Button>
         <Text style={ctx.styles.meta}>GET {newsAgentPlaygroundPath(endpoint, query.trim())}</Text>
       </View>
@@ -332,10 +362,14 @@ export function NewsAgentPlayground(ctx: PanelContext) {
       {result ? (
         <View style={ctx.styles.codeBlock}>
           <Text style={ctx.styles.meta}>
-            HTTP {result.status} · {result.ms}ms · {result.bytes} 字节
+            {t('newsAgentHub.rnResultMeta', {
+              status: result.status,
+              ms: result.ms,
+              bytes: result.bytes,
+            })}
           </Text>
           <Text style={ctx.styles.code}>{result.body}</Text>
-          <CopyBlock {...ctx} label="返回正文" value={result.body} copyKey="playground-body" />
+          <CopyBlock {...ctx} label={t('newsAgentHub.rnResponseBody')} value={result.body} copyKey="playground-body" />
         </View>
       ) : null}
     </View>
