@@ -16091,21 +16091,6 @@
     "subtitle": "APIをオンラインで呼び出してリクエストとレスポンスを検証",
     "title": "サンドボックステスト"
   },
-  "developerSubscriptionPage": {
-    "current": "現在",
-    "currentPlan": "現在のプラン",
-    "expireTime": "有効期限：",
-    "loading": "読み込み中...",
-    "month": "月",
-    "quotaUsage": "クォータ使用量",
-    "renew": "更新",
-    "renewSuccess": "更新が成功しました",
-    "subtitle": "現在のプラン、更新、アップグレードを管理",
-    "title": "サブスクリプション管理",
-    "upgrade": "アップグレード",
-    "upgradePlans": "アップグレード可能プラン",
-    "upgradeSuccess": "プランをアップグレードしました"
-  },
   "developerVersionsPage": {
     "deprecateTime": "廃止日時:",
     "empty": "バージョン情報はありません",
@@ -25429,8 +25414,6 @@
     "expired": "期限切れ",
     "healthy": "健全",
     "latest": "最新",
-    "models": "モデル",
-    "platforms": "プラットフォーム",
     "successRate": "成功率",
     "total": "合計",
     "totalFailed": "総失敗",
@@ -27982,9 +27965,7 @@
     "benefits": {
       "benefit6": "ご満足いただけない場合は全額返金"
     },
-    "seats": "18 席限定 · 意思決定者専用",
-    "earlyBird": "早割 ¥6000/年 · 3.3 割",
-    "multiEnd": "8 エンド全対応 · 広いカバレッジ"
+    "earlyBird": "早割 ¥6000/年 · 3.3 割"
   },
   "typewriter": {
     "ctaPrimary": "今すぐ相談",
@@ -28678,7 +28659,6 @@
   },
   "taskCenter": {
     "title": "タスクセンター",
-    "subtitle": "タスクを完了して報酬を獲得",
     "empty": "タスクはありません",
     "progress": "{current}/{target}",
     "claimed": "受取済み",
@@ -31127,29 +31107,6 @@
     "dismiss": "この候補を閉じる",
     "close": "候補を非表示",
     "restore": "候補を表示"
-  },
-  "taskMonitor": {
-    "displayMode": "表示モード",
-    "modeSections": "パーティション",
-    "modeTabs": "フラット",
-    "sections": {
-      "progress": "進捗とコンテキスト",
-      "activity": "実行アクティビティ",
-      "results": "結果とソース",
-      "auxiliary": "補助エントリ"
-    },
-    "group": {
-      "artifact": "成果物",
-      "browser": "ウェブ参照",
-      "source": "ソース"
-    },
-    "emptyGroup": {
-      "artifact": "成果物データはまだありません :)",
-      "browser": "ウェブ参照データはまだありません :)",
-      "source": "ソースデータはまだありません :)"
-    },
-    "empty": "有用なコンテンツはまだありません",
-    "emptyDescription": "タスク実行中に生成されたファイル、ウェブ、ソースがここに集約されます。タスクの進捗を把握するのに役立ちます。"
   },
   "multiAgentAction": {
     "header": {
@@ -33722,7 +33679,6 @@
   },
   "myResourcesPage": {
     "title": "マイリソース",
-    "subtitle": "アップロードしたリソース",
     "statusPending": "審査待ち",
     "statusPublished": "公開済み",
     "statusOffline": "非公開",
@@ -33730,7 +33686,6 @@
   },
   "myCommentsPage": {
     "title": "マイコメント",
-    "subtitle": "投稿したコメントとその対象",
     "targetLabel": "対象",
     "typeArticle": "記事",
     "typeNews": "ニュース",
@@ -33846,7 +33801,6 @@
   },
   "supportPage": {
     "title": "サポートセンター",
-    "subtitle": "チケット送信、進捗確認、サービス評価",
     "tabList": "マイチケット",
     "tabNew": "チケット送信",
     "fetchFailed": "チケットの読み込みに失敗しました。後でもう一度お試しください",
@@ -34204,7 +34158,6 @@
     "loadFailedNetwork": "ネットワークを確認して再試行してください"
   },
   "apiKeys": {
-    "subtitle": "ログインすると API キーを管理できます",
     "secretTitle": "API キーを作成しました",
     "createTitle": "API キーの作成に失敗しました",
     "delete": "API キーを削除しました",
@@ -35883,12 +35836,8 @@
   },
   "company": {
     "emptyTitle": "一致するページはありません",
-    "title": "私の会社",
     "allPages": "全ページ {count}",
-    "searchPlaceholder": "能力またはページを検索（例：採点 / 返金 / 請求書）",
-    "viewAria": "能力ライブラリの表示",
-    "byCapability": "能力別",
-    "allPagesTab": "全ページ"
+    "searchPlaceholder": "能力またはページを検索（例：採点 / 返金 / 請求書）"
   },
   "createdAgentsTransfer": {
     "exportAll": "エクスポート",

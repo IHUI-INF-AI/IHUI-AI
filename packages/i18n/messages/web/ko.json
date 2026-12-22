@@ -16091,21 +16091,6 @@
     "subtitle": "API를 온라인으로 호출하여 요청과 응답을 검증",
     "title": "샌드박스 테스트"
   },
-  "developerSubscriptionPage": {
-    "current": "현재",
-    "currentPlan": "현재 플랜",
-    "expireTime": "만료일:",
-    "loading": "로딩 중...",
-    "month": "월",
-    "quotaUsage": "할당량 사용",
-    "renew": "갱신",
-    "renewSuccess": "갱신 성공",
-    "subtitle": "현재 플랜, 갱신 및 업그레이드 관리",
-    "title": "구독 관리",
-    "upgrade": "업그레이드",
-    "upgradePlans": "업그레이드 가능 플랜",
-    "upgradeSuccess": "플랜이 업그레이드되었습니다"
-  },
   "developerVersionsPage": {
     "deprecateTime": "폐기 시간:",
     "empty": "버전 정보가 없습니다",
@@ -25429,8 +25414,6 @@
     "expired": "만료됨",
     "healthy": "정상",
     "latest": "최신",
-    "models": "모델",
-    "platforms": "플랫폼",
     "successRate": "성공률",
     "total": "총계",
     "totalFailed": "총 실패",
@@ -27982,9 +27965,7 @@
     "benefits": {
       "benefit6": "불만족 시 전액 환불"
     },
-    "seats": "18석 한정 · 의사결정자 전용",
-    "earlyBird": "얼리버드 ¥6000/년 · 3.3할",
-    "multiEnd": "8개 엔드 전 지원 · 넓은 범위"
+    "earlyBird": "얼리버드 ¥6000/년 · 3.3할"
   },
   "typewriter": {
     "ctaPrimary": "지금 문의",
@@ -28678,7 +28659,6 @@
   },
   "taskCenter": {
     "title": "작업 센터",
-    "subtitle": "작업을 완료하고 보상을 받으세요",
     "empty": "작업이 없습니다",
     "progress": "{current}/{target}",
     "claimed": "수령 완료",
@@ -31127,29 +31107,6 @@
     "dismiss": "이 제안 무시",
     "close": "제안 닫기",
     "restore": "제안 표시"
-  },
-  "taskMonitor": {
-    "displayMode": "표시 방식",
-    "modeSections": "섹션",
-    "modeTabs": "플랫",
-    "sections": {
-      "progress": "진행 상황 및 컨텍스트",
-      "activity": "실행 활동",
-      "results": "결과 및 소스",
-      "auxiliary": "보조 항목"
-    },
-    "group": {
-      "artifact": "산출물",
-      "browser": "웹 서칭",
-      "source": "출처"
-    },
-    "emptyGroup": {
-      "artifact": "산출물 데이터 없음 :)",
-      "browser": "웹 서칭 데이터 없음 :)",
-      "source": "출처 데이터 없음 :)"
-    },
-    "empty": "아직 의미 있는 콘텐츠 없음",
-    "emptyDescription": "작업 중 생성된 파일, 웹 페이지 및 출처가 여기에서 계속 집계되어 진행 상황을 추적하는 데 도움을 줍니다."
   },
   "multiAgentAction": {
     "header": {
@@ -33722,7 +33679,6 @@
   },
   "myResourcesPage": {
     "title": "내 리소스",
-    "subtitle": "내가 업로드한 리소스",
     "statusPending": "심사 대기",
     "statusPublished": "게시됨",
     "statusOffline": "내려됨",
@@ -33730,7 +33686,6 @@
   },
   "myCommentsPage": {
     "title": "내 댓글",
-    "subtitle": "내가 작성한 댓글과 대상",
     "targetLabel": "대상",
     "typeArticle": "기사",
     "typeNews": "뉴스",
@@ -33846,7 +33801,6 @@
   },
   "supportPage": {
     "title": "고객센터",
-    "subtitle": "티켓 제출, 진행 상황 확인, 서비스 평가",
     "tabList": "내 티켓",
     "tabNew": "티켓 제출",
     "fetchFailed": "티켓을 불러오지 못했습니다. 나중에 다시 시도해 주세요",
@@ -34204,7 +34158,6 @@
     "loadFailedNetwork": "네트워크를 확인한 후 다시 시도해 주세요"
   },
   "apiKeys": {
-    "subtitle": "로그인하면 API 키를 관리할 수 있습니다",
     "secretTitle": "API 키가 생성되었습니다",
     "createTitle": "API 키 생성에 실패했습니다",
     "delete": "API 키가 삭제되었습니다",
@@ -35883,12 +35836,8 @@
   },
   "company": {
     "emptyTitle": "일치하는 페이지가 없습니다",
-    "title": "내 회사",
     "allPages": "전체 페이지 {count}",
-    "searchPlaceholder": "역량 또는 페이지 검색, 예: 채점 / 환불 / 청구서",
-    "viewAria": "역량 라이브러리 보기",
-    "byCapability": "역량별",
-    "allPagesTab": "전체 페이지"
+    "searchPlaceholder": "역량 또는 페이지 검색, 예: 채점 / 환불 / 청구서"
   },
   "createdAgentsTransfer": {
     "exportAll": "내보내기",

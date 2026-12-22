@@ -250,9 +250,7 @@
     "a11yCloseModels": "Close model list",
     "a11yModelSearch": "Search models",
     "a11yModelSearchInput": "Model search field",
-    "a11yClearQuery": "Clear search",
     "a11yCloseMatList": "Close material list",
-    "a11yCloseMatDetail": "Close material details",
     "noAgentsHint": "No agents yet",
     "matDetailFallback": "Material details",
     "qrLongPressA11y": "Community QR code, hold to save",
@@ -307,7 +305,6 @@
     "phdBundledAv": "Integrated video + audio",
     "phdOtherType": "Other model types",
     "phdKbSearch": "General knowledge retrieval",
-    "retryText": "Retry",
     "pubTip": "Notice",
     "pubOk": "OK",
     "pubPermAlbumImage": "Photo access is needed to pick a cover",
@@ -322,8 +319,7 @@
     "closePreview": "Close preview",
     "recentUsed": "Recently used",
     "announcement": {
-      "close": "Dismiss announcement",
-      "welcomeMessage": "Welcome to IHUI AI — ask the assistant anytime"
+      "close": "Dismiss announcement"
     }
   },
   "plaza": {
@@ -343,7 +339,6 @@
       "navCategory": "Category",
       "identityLabel": "Identity",
       "trackPanelTitle": "Select a demand track",
-      "closeIdentity": "Close identity switch",
       "identityTitle": "Switch identity",
       "identitySub": "Pick the right identity to post or take on demands",
       "identityFindDemander": "Find a developer",
@@ -500,7 +495,6 @@
     "audioProgress": "Audio progress bar",
     "shareImage": "Share image",
     "noShareImage": "No image to share",
-    "shareFailRetry": "Share failed, please retry",
     "imgNotRendered": "Image not ready yet, please retry later",
     "closeShare": "Close share dialog",
     "savingDots": "Saving...",
@@ -585,14 +579,6 @@
     "myFavorites": "My favorites",
     "feedback": "Feedback",
     "userCard": {
-      "order": "My Orders",
-      "orderSubtitle": "View related orders",
-      "company": "My Company",
-      "companySubtitle": "View staff and performance",
-      "token": "My Tokens",
-      "tokenSubtitle": "Token usage details",
-      "wallet": "My Wallet",
-      "walletSubtitle": "View balance and top up",
       "loginRequired": "Please log in first"
     },
     "nickname": "No nickname yet",
@@ -1100,7 +1086,6 @@
     "theme_system": "System",
     "theme_ink": "Ink landscape",
     "languageChanged": "Language changed",
-    "themeChanged": "Theme changed",
     "checkUpdateTitle": "Check Update",
     "checkUpdateLatest": "You're on the latest version",
     "speedTestTitle": "Speed test",
@@ -1193,11 +1178,8 @@
     "selfMedia": "Self-Media",
     "context": "Context Engine",
     "pdfTools": "Doc to Markdown",
-    "webPortal": "All features",
-    "webPortalCenter": "Web Feature Portal",
     "knowledgeRag": "RAG Knowledge",
     "subagents": "Subagents",
-    "chatTools": "AI Chat / Tools",
     "cart": "Cart",
     "circleIndex": "Circles",
     "topicList": "Topics",
@@ -1220,12 +1202,7 @@
     "coupon": "My Coupons",
     "promotion": "Coupon Center",
     "sectionPoints": "Points",
-    "pointsMall": "Points Mall",
-    "pointsRecord": "Token Value Details",
-    "pointRule": "Points Rules",
-    "pointHistory": "Points History",
     "taskCenter": "Task Center",
-    "checkIn": "Daily Check-in",
     "ranking": "Ranking",
     "sectionPromote": "Promotion",
     "promote": "Promotion Center",
@@ -1407,7 +1384,6 @@
     "known": "OK",
     "cannotOpenLink": "Cannot open this link. Check whether the matching app is installed.",
     "cannotOpenSettings": "Unable to open Settings. Please turn the permission on manually.",
-    "shareFailed": "Sharing failed. Please try again.",
     "mcp": {
       "title": "MCP Projects"
     }
@@ -1431,7 +1407,6 @@
     "catWriting": "Writing",
     "catCoding": "Coding",
     "catOffice": "Office",
-    "vendorOther": "Other",
     "copyOkToast": "Link copied to clipboard",
     "catStudy": "Study",
     "loadFailed": "Load failed",
@@ -1441,32 +1416,12 @@
     }
   },
   "aiAssistantChat": {
-    "title": "AI Assistant",
-    "placeholder": "Enter your question",
-    "emptyNoAgent": "Please select an agent with a bound workflow first",
-    "send": "Send",
-    "streaming": "Generating...",
-    "callFailed": "Call failed, please retry",
-    "toolCalls": "Tool Calls",
-    "toolStatusRunning": "Running",
-    "toolStatusSuccess": "Success",
-    "toolStatusError": "Failed",
-    "toolArgs": "Arguments",
-    "toolResult": "Output",
-    "planSteps": "Plan",
-    "planStatusPending": "Pending",
-    "planStatusInProgress": "In Progress",
-    "planStatusCompleted": "Completed",
-    "terminalTasks": "Terminal Tasks",
-    "terminalIsolation": "Commands run in an isolated sandbox; network access is off by default",
-    "gatewayRetry": "Retry {attempt} of {max}, continuing in {seconds}s",
     "terminalStatusRunning": "Running",
     "terminalStatusCompleted": "Completed",
     "terminalStatusFailed": "Failed",
     "terminalExitCode": "Exit code",
     "terminalOutput": "Output",
-    "terminalTruncated": "…(truncated, {total} characters in total)",
-    "compactionToast": "Context auto-compacted ({before} → {after} tokens)"
+    "terminalTruncated": "…(truncated, {total} characters in total)"
   },
   "aigcCover": {
     "aiGen": {
@@ -1660,9 +1615,7 @@
     "perCall": "Per call",
     "priceUnit": "Price",
     "providerTotal": "{count} models from providers",
-    "selectProviderLabel": "Choose provider",
-    "title": "Model Plaza",
-    "workflowTab": "Workflows"
+    "title": "Model Plaza"
   },
   "tokenValue": {
     "balanceLabel": "Token balance",
@@ -1672,7 +1625,6 @@
     "loadFailed": "Failed to load",
     "packagesTitle": "Top-up packages",
     "popular": "Popular",
-    "rechargeLabel": "Recharge",
     "recordsTitle": "Records",
     "tab": {
       "cost": "Cost",
@@ -1682,9 +1634,6 @@
     "tokenUnit": "tokens",
     "totalCost": "Total cost",
     "range7d": "7 days",
-    "range1m": "1 month",
-    "range1y": "1 year",
-    "rangeAll": "All",
     "rangeToday": "Today",
     "range30d": "30 days",
     "rangeCustom": "Custom",
@@ -1733,7 +1682,6 @@
     "copyFailManual": "Copy failed. Visit {url}",
     "sentFriend": "Shared to WeChat friends",
     "sentMoments": "Shared to Moments",
-    "sheetCloseA11y": "Close share sheet",
     "toFriendA11y": "Share to WeChat",
     "toMomentsA11y": "Share to Moments",
     "copyLinkA11y": "Copy share link",
@@ -1752,7 +1700,6 @@
   },
   "vipScreen": {
     "plans": {
-      "continuous": "Continuous Monthly",
       "monthly": "Monthly"
     },
     "discount": "Limited Discount",
@@ -1767,8 +1714,6 @@
       "failed": "Payment failed or cancelled"
     },
     "banner": {
-      "trader": "Trader Exclusive Benefits",
-      "traderSubtitle": "High Rebate · Priority Customization · 1-on-1 Coaching",
       "level": "Membership Level Upgrade",
       "levelHint": "1¥ = 1 Growth Point",
       "privateAdvisory": "Private Advisory Service"
@@ -1976,8 +1921,6 @@
     "imageHint": "Image search is unavailable here; type your query instead"
   },
   "coupon": {
-    "subtitle": "Grab coupons and save more",
-    "retry": "Retry",
     "empty": "No coupons",
     "loadFailed": "Failed to load",
     "minSpend": "Min spend {amount}",
@@ -2039,7 +1982,6 @@
     "priceRange": "Price Range",
     "reset": "Reset",
     "apply": "Apply",
-    "retry": "Retry",
     "empty": "No courses match the filters",
     "instructor": "Instructor",
     "free": "Free",
@@ -2113,13 +2055,7 @@
     "colVersion": "Version",
     "colCreated": "Created",
     "colSession": "Session",
-    "colActions": "Actions",
-    "kindHtmlReport": "HTML report",
-    "kindSlides": "Slides",
-    "kindSheet": "Spreadsheet",
-    "kindDoc": "Document",
-    "kindVideoRef": "Video reference",
-    "kindUnknown": "Unknown type"
+    "colActions": "Actions"
   },
   "distribution": {
     "plan": {
@@ -2215,21 +2151,11 @@
       "totalScore": "Total Score",
       "totalScoreValue": "{n} points"
     },
-    "subtitle": "Test yourself and track your learning",
-    "retry": "Retry",
-    "end": "Ends",
-    "attempts": "Attempts",
-    "duration": "Duration",
-    "empty": "No exams",
     "ended": "Ended",
     "loadFailed": "Failed to load exam",
     "noAttemptsLeft": "No attempts left",
     "notStarted": "Not started",
-    "passScore": "Pass score",
     "title": "Exam",
-    "totalScore": "Total score",
-    "questionCountLabel": "Questions",
-    "startExam": "Start Exam",
     "wrongQuestions": {
       "colTime": "Added"
     }
@@ -2243,10 +2169,6 @@
   },
   "favorite": {
     "title": "My Favorites",
-    "tabAll": "All",
-    "tabCourse": "Courses",
-    "tabLive": "Live",
-    "tabArticle": "Articles",
     "empty": "No favorites yet",
     "loadFailed": "Failed to load favorites",
     "deleteTitle": "Remove favorite",
@@ -2538,9 +2460,7 @@
     "empty": "No rankings",
     "loadFailed": "Failed to load ranking",
     "title": "Ranking",
-    "attention": "Attention",
     "wanSuffix": "{v}k",
-    "anonShort": "Anon",
     "histFallback": "History chat",
     "historyBoard": "Past charts",
     "visitorName": "Chart visitor"
@@ -2586,8 +2506,6 @@
     "bindBtn": "Bind"
   },
   "register": {
-    "show": "Show password",
-    "hide": "Hide password",
     "phone": "Phone Number",
     "phonePlaceholder": "Enter your phone number",
     "code": "Verification code",
@@ -2659,9 +2577,6 @@
     "totalEvents": "Total events",
     "totalTokens": "Total tokens",
     "totalCost": "Total cost"
-  },
-  "agentStepRecorder": {
-    "title": "Step replay"
   },
   "modelsEval": {
     "title": "Model evaluation"
@@ -2736,16 +2651,13 @@
     "revokeFailed": "Failed to revoke",
     "delegate": "Delegate session",
     "delegatePickHint": "Pick a session to delegate to \"{name}\"",
-    "delegateLoading": "Loading sessions...",
     "delegateEmpty": "No sessions available",
     "delegateBusy": "Delegating...",
     "delegateFailed": "Delegation failed",
-    "delegateDoneTitle": "Delegated",
     "delegateDone": "The session has been queued on \"{name}\".",
     "untitledConversation": "Untitled session",
     "tasks": "Tasks",
     "tasksTitle": "Delegated tasks",
-    "tasksLoading": "Loading tasks...",
     "tasksEmpty": "No task records",
     "tasksFailed": "Failed to load tasks",
     "statusQueued": "Queued",
@@ -2860,7 +2772,6 @@
     "loadFailed": "Failed to load",
     "retry": "Retry",
     "webBindHint": "Tap \"Bind\" to verify on the system authorization page. The account will be linked automatically on success. To switch accounts, unbind the current one first.",
-    "openBrowserFailed": "Unable to open the browser",
     "bindTitle": "Account binding",
     "bindSuccess": "Linked successfully",
     "bindAlready": "This third-party account is already linked to your account",
@@ -2889,10 +2800,6 @@
     "creditsHeatmapTabHeatmap": "Heatmap",
     "creditsHeatmapTabSessions": "Sessions",
     "creditsHeatmapLegendLabel": "Legend",
-    "creditsHeatmapLegendZero": "None",
-    "creditsHeatmapLegendLow": "Low",
-    "creditsHeatmapLegendMid": "Medium",
-    "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
     "creditsHeatmapSessionsEmpty": "No session details",
     "authRequired": "Your sign-in could not be verified. Please log in again."
@@ -3023,8 +2930,7 @@
     "successTitle": "Checked in!",
     "successBody": "Earned {points} points · {days}-day streak",
     "gotIt": "Got it",
-    "failed": "Check-in failed. Please try again later.",
-    "already": "Already checked in today"
+    "failed": "Check-in failed. Please try again later."
   },
   "points": {
     "title": "Points center",
@@ -3057,7 +2963,6 @@
     "balance": "Balance",
     "loadMore": "Load more",
     "levelLabel": "Level",
-    "mallTitle": "Points Mall",
     "tasks": {
       "title": "Task Center"
     }
@@ -3423,7 +3328,6 @@
     "langJa": "Japanese",
     "transcribe": "Start transcription",
     "transcribing": "Transcribing...",
-    "retry": "Retry",
     "noFile": "Please choose an audio file first",
     "pickFailed": "Failed to pick a file",
     "clear": "Clear",
@@ -3688,17 +3592,7 @@
   },
   "memberBenefits": {
     "tnNormal": "Standard Member",
-    "tnVip": "VIP Member",
-    "tnSvip": "SVIP Member",
-    "colBenefit": "Benefit",
-    "colNormal": "Standard",
-    "colMember": "Member",
-    "colTrader": "Trader",
-    "promoTitle": "Enjoy benefits",
-    "openNow": "Activate now",
-    "expirePrefix": "Expires:",
-    "limitedTime": "from ¥{price}/",
-    "yuanUnit": "¥{price}"
+    "tnVip": "VIP Member"
   },
   "devEnter": {
     "tabDraft": "Draft",
@@ -3768,7 +3662,6 @@
   },
   "taskCenter": {
     "title": "Task Center",
-    "retry": "Retry",
     "empty": "No tasks available",
     "claimed": "Claimed",
     "claim": "Claim",
@@ -3851,7 +3744,6 @@
     "lvMonth": "Monthly member",
     "lvQuarter": "Quarterly member",
     "lvYear": "Annual member",
-    "lvPermanent": "Lifetime",
     "permanentOnce": "One-time purchase, lifetime access",
     "benefitsA11y": "Membership benefits",
     "traderA11y": "Trader benefits",
@@ -3873,42 +3765,7 @@
     "title": "Membership Benefits"
   },
   "vipTrader": {
-    "title": "VIP Trader",
-    "openTitle": "Upgrade",
-    "confirmPay": "Confirm payment",
-    "openTrader": "Open trader membership",
-    "subtitle": "Exclusive trader benefits",
-    "badge": "Trader Exclusive",
-    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
-    "entryTeam": "My Team",
-    "entryStats": "Earnings Stats",
-    "entryWithdraw": "Withdraw",
-    "benefits": "Exclusive Benefits",
-    "benefitCount": "{count} items",
-    "lifetime": "Lifetime access",
-    "openNow": "Activate Now",
-    "opened": "Activated",
-    "loadFailed": "Failed to load traders",
-    "productName": "VIP Trader",
-    "teamCount": "Team size",
-    "activeTrend": "Active {n}",
-    "totalCommission": "Total commission",
-    "rankTrend": "Rank #{n}",
-    "monthIncome": "Month income",
-    "withdrawnTrend": "Withdrawn {v}",
-    "pendingIncome": "Unsettled",
-    "frozenTrend": "Frozen {v}",
-    "myInviteCode": "My invite code",
-    "invitedTrend": "Invited {n}",
-    "distLevel": "Commission tier",
-    "rateTrend": "Rate {n}%",
-    "pointsIncluded": "{points} credits included",
-    "termHint": "Valid for {days} days",
-    "loginRequired": "Please sign in before purchasing",
-    "payNotConfigured": "WeChat Pay is not configured yet, please contact support",
-    "payFallbackAlipay": "WeChat Pay is unavailable. Switch to Alipay?",
-    "payAlipay": "Use Alipay",
-    "payConfirming": "Payment is being confirmed, check \"My Orders\" shortly"
+    "openTitle": "Upgrade"
   },
   "wallet": {
     "points": "Points",
@@ -4101,21 +3958,10 @@
     "twoFactorCancelled": "Two-factor authentication cancelled"
   },
   "bookmark": {
-    "empty": "No bookmarks",
-    "loadFailed": "Failed to load",
-    "loadMore": "Load more",
-    "loadingMore": "Loading...",
-    "remove": "Remove",
     "title": "My Bookmarks",
     "type": {
-      "article": "Article",
-      "course": "Course",
-      "note": "Note",
-      "other": "Other",
-      "post": "Post"
-    },
-    "heroSubtitle": "Everything you want to revisit later is saved here",
-    "heroCountLabel": "bookmarks"
+      "other": "Other"
+    }
   },
   "certificate": {
     "empty": "No certificates",
@@ -4176,8 +4022,7 @@
     "signFailed": "Check-in failed",
     "signSuccess": "Check-in successful",
     "title": "Daily Check-in",
-    "totalDays": "Total days",
-    "streak": "Day streak"
+    "totalDays": "Total days"
   },
   "circleChat": {
     "empty": "No messages",
@@ -4258,9 +4103,6 @@
     "viewList": "View exam list",
     "share": "Share result",
     "shareTitle": "My exam score: {n}"
-  },
-  "favorites": {
-    "remove": "Remove"
   },
   "feedback": {
     "contact": "Contact",
@@ -4470,20 +4312,6 @@
     "loadFailed": "Failed to load rules",
     "title": "Points Rules"
   },
-  "pointsMall": {
-    "balance": "Points balance",
-    "empty": "No products",
-    "insufficient": "Insufficient points",
-    "loadFailed": "Failed to load products",
-    "pointsUnit": "points",
-    "redeem": "Redeem",
-    "redeemFailed": "Redemption failed",
-    "redeemSuccess": "Redeemed successfully",
-    "retry": "Retry",
-    "stock": "Stock",
-    "subtitle": "Redeem gifts with points",
-    "title": "Points Mall"
-  },
   "postDetail": {
     "loadFailed": "Failed to load post"
   },
@@ -4496,7 +4324,6 @@
     "sectionThirdPartyBody": "We do not sell your personal information. We may share necessary information with trusted partners when required by law or to provide our services, but we ensure they adhere to equally strict data protection standards.",
     "subtitle": "We value your privacy",
     "title": "Privacy Policy",
-    "mustAgree": "You must accept the privacy policy to use this app",
     "disagreeA11y": "Disagree with privacy policy",
     "agreeA11y": "Agree with privacy policy"
   },
@@ -4750,9 +4577,6 @@
     "platformZhihu": "Zhihu",
     "platformJuejin": "Juejin",
     "platformShipinhao": "WeChat Channels",
-    "history": {
-      "tryAgain": "Retry"
-    },
     "accounts": {
       "cancelScan": "Cancel scan"
     },
@@ -5022,11 +4846,6 @@
     "loadFailed": "Failed to load page",
     "retry": "Retry"
   },
-  "webChat": {
-    "title": "AI Chat / Tools",
-    "loginRequired": "Sign in to use AI chat and all tools (MCP store, connectors, skill panel, etc.)",
-    "loginButton": "Sign in"
-  },
   "settingsActivity": {
     "title": "Account activity",
     "empty": "No security logs",
@@ -5034,17 +4853,6 @@
     "failed": "Failed",
     "ip": "IP",
     "device": "Device"
-  },
-  "securityAudit": {
-    "title": "Security Audit",
-    "empty": "No audit records",
-    "loadFailed": "Failed to load",
-    "type": {
-      "login": "Login",
-      "permission": "Permission",
-      "sensitive": "Sensitive",
-      "other": "Other"
-    }
   },
   "memberSettings": {
     "title": "Member Preferences",
@@ -5096,80 +4904,12 @@
       "draft": "Draft"
     }
   },
-  "eduDashboard": {
-    "title": "Edu Dashboard",
-    "studyHours": "Study hours",
-    "totalCourses": "Courses",
-    "completedCourses": "Completed",
-    "inProgressCourses": "In progress",
-    "avgProgress": "Avg progress",
-    "totalExams": "Exams",
-    "passedExams": "Passed",
-    "totalCerts": "Certificates",
-    "recentCourses": "Recent learning",
-    "noCourses": "No learning records",
-    "progress": "Progress",
-    "loadFailed": "Failed to load"
-  },
-  "eduNotesPage": {
-    "title": "Study Notes",
-    "searchPlaceholder": "Search notes...",
-    "empty": "No notes yet",
-    "generalNote": "General note",
-    "loginHint": "Please sign in to view your notes"
-  },
   "webViewPortal": {
-    "remoteConsole": "Remote Control",
-    "agentCreate": "Create Agent",
-    "learnHome": "Learning Center",
-    "publishAccountPool": "Publish Account Pool",
-    "publishAiDraft": "AI Draft",
-    "hrMyPerf": "My performance",
-    "hrMyTraining": "My training",
-    "hrMyExpense": "My expenses",
-    "news": "News",
-    "learnTopic": "Topic Lessons",
-    "kbSearch": "Knowledge Search",
-    "skillsMarketHome": "Skills Plaza",
-    "aiGeneration": "AI Generation",
-    "videoTasks": "Video Tasks",
-    "chatFavorites": "Favorite Chats",
-    "cardFavorites": "Card Favorites",
-    "chatSettings": "Chat Settings",
-    "searchHistory": "Search History",
-    "agentPlan": "Agent Plans",
     "agentPlanProgress": "Plan Progress",
-    "myAgents": "My Agents",
-    "subagentDetail": "Subagent Detail",
-    "subagentDispatch": "New Dispatch",
-    "agentSecurity": "Agent Security",
-    "modelRecord": "Model Filings",
-    "examSignUps": "Exam Registrations",
-    "buyConfirm": "Order Confirm",
-    "distributionWithdrawRecords": "Distribution Withdrawals",
     "pluginMarket": "Plugin Market",
-    "skillsMarket": "Skills Market",
-    "memoryManager": "Memory Manager",
-    "agentRules": "Agent Rules",
-    "publishMonitor": "Publish Monitor",
     "dramaStudio": "Drama Scripts",
-    "myResources": "My Resources",
-    "mySignUps": "My Enrollments",
-    "certificateDownload": "Certificate Download",
-    "marginWallet": "Margin Wallet",
-    "withdrawRecords": "Withdrawal Records",
-    "cloudRuns": "Cloud Agent Runs",
-    "mediaTasks": "Media Tasks",
     "voices": "Voice Assets",
-    "webTools": "Web Tools",
-    "letters": "Direct Messages",
-    "artifacts": "Artifacts",
-    "invitations": "Invitations",
-    "eduPoints": "Edu Points",
-    "knowledgeBase": "Knowledge Base",
-    "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
-    "masterChat": "AI Chief",
     "sections": {
       "master": "AI Chief",
       "eduAi": "AI Education",
@@ -5187,127 +4927,18 @@
       "openPlatform": "Open Platform",
       "company": "OPC Company"
     },
-    "eduAi": {
-      "policy": "Policy",
-      "certification": "Certification",
-      "courses": "Courses",
-      "aigcTools": "AIGC Tools",
-      "map": "Learning Map",
-      "marking": "AI Grading",
-      "outbound": "AI Outbound",
-      "tbox": "T-Box",
-      "videoCompose": "Video Compose",
-      "voice": "AI Voice"
-    },
-    "eduManagement": {
-      "schedule": "Scheduling",
-      "attendance": "Attendance",
-      "grades": "Grades",
-      "homework": "Homework",
-      "canteenProcurement": "Canteen Procurement"
-    },
-    "eduParent": "Parent Portal",
-    "eduSchedule": "Timetable",
-    "developer": {
-      "keys": "API Keys",
-      "apiDocs": "API Docs",
-      "webhooks": "Webhooks",
-      "logs": "Logs",
-      "billing": "Billing",
-      "relay": "Relay Gateway"
-    },
-    "selfMedia": {
-      "koubo": "Script Draft",
-      "wechat": "WeChat OA",
-      "automation": "Automation"
-    },
     "publish": {
-      "workspace": "Works Library",
-      "analytics": "Publish Analytics",
-      "calendar": "Publish Calendar"
+      "workspace": "Works Library"
     },
-    "knowledgeGraph": "Knowledge Graph",
-    "tools": {
-      "voiceStt": "Voice to Text",
-      "pdf": "PDF Tools"
-    },
-    "resources": "Resources",
     "stock": "Stock",
     "fundData": "Funds",
-    "models": {
-      "overview": "Overview",
-      "keys": "Keys",
-      "usage": "Usage",
-      "prompts": "Prompts",
-      "eval": "Evaluation"
-    },
-    "workspace": "Workspace",
-    "workspacePermissions": "Workspace Permissions",
-    "tags": "Tags",
-    "topics": "Topics",
-    "context": "Context",
-    "traders": "Traders",
-    "members": "Members",
-    "lecturers": "Lecturers",
-    "oauth": {
-      "authorized": "Authorizations"
-    },
-    "enterprise": "Enterprise",
-    "featureCenter": "Feature Center",
-    "admin": {
-      "home": "Admin Home",
-      "dashboardStat": "Dashboard",
-      "users": "Users",
-      "memberUsers": "Members",
-      "orders": "Orders",
-      "refund": "Refunds",
-      "wallet": "Wallet",
-      "withdrawal": "Withdrawals",
-      "articles": "Article Review",
-      "eduCourse": "Course Review",
-      "eduExam": "Exam Review",
-      "live": "Live",
-      "point": "Points",
-      "news": "News",
-      "agents": "Agents",
-      "feedbacks": "Feedbacks",
-      "ticket": "Tickets",
-      "configs": "System Config"
-    },
-    "analytics": {
-      "dashboard": "Dashboard",
-      "bi": "BI Dashboard",
-      "cost": "Cost Dashboard"
-    },
     "docs": {
-      "home": "Docs",
-      "quickstart": "Quick Start",
-      "gettingStarted": "Getting Started",
-      "faq": "FAQ",
-      "help": "Help Center"
-    },
-    "openPlatform": {
-      "mcpStore": "MCP Store",
-      "mcpProjects": "MCP Projects",
-      "connectors": "Connectors",
-      "registry": "Capability Registry",
-      "apiTest": "API Testing",
-      "capabilityMarket": "Capability Market"
+      "faq": "FAQ"
     },
     "workflows": {
-      "home": "Workflows",
-      "automations": "Automations",
-      "orchestration": "Orchestration",
       "schedule": "Scheduled Tasks"
     },
-    "knowledgeCards": "Knowledge Cards",
-    "knowledgePlanet": "Knowledge Planet",
-    "hrAttendance": "My attendance",
-    "hrLeave": "My leave",
-    "hrPayroll": "Payslips",
-    "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "company": "My Company"
+    "knowledgePlanet": "Knowledge Planet"
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",
@@ -5506,7 +5137,6 @@
     "analysisTitle": "Analyze with a scenario",
     "analysisClose": "Close",
     "analysisDesc": "Pick a scenario and fill in the variables; the instruction is sent as a message in this conversation — the imported transcript is its context.",
-    "analysisLoading": "Loading scenario library…",
     "analysisLoadFailed": "Could not load the scenario library: {error}",
     "analysisScenarioLabel": "① Choose a scenario",
     "analysisRecommended": "Recommended (by import source)",
@@ -5831,147 +5461,12 @@
     "phoneOk": "Phone verified",
     "codeWrong": "Wrong code. Retry."
   },
-  "patrol": {
-    "title": "Proactive Patrol",
-    "subtitle": "Scheduled checks for CI, dependencies, logs and dead links — notified when issues appear",
-    "create": "New patrol",
-    "refresh": "Refresh",
-    "loading": "Loading patrol tasks...",
-    "empty": "No patrol tasks yet",
-    "typeCi": "CI",
-    "typeDependency": "Dependencies",
-    "typeLog": "Error logs",
-    "typeDeadlink": "Dead links",
-    "typeWorkspace": "Workspace health",
-    "typeCustom": "Custom",
-    "statusActive": "Active",
-    "statusPaused": "Paused",
-    "resultOk": "Healthy",
-    "resultIssue": "Issue found",
-    "resultError": "Failed",
-    "nextRunAt": "Next run",
-    "freqHourly": "Hourly",
-    "freqDaily": "Daily at {time}",
-    "freqWeekly": "Weekly at {time}",
-    "actionPause": "Pause",
-    "actionResume": "Resume",
-    "runNowIssue": "Issue found — a diagnostic conversation was created",
-    "runNowFailed": "Patrol run failed",
-    "updateFailed": "Failed to update status",
-    "deleteDone": "Patrol task deleted",
-    "deleteFailed": "Failed to delete",
-    "loadFailed": "Failed to load patrol tasks",
-    "confirmDelete": "Delete patrol task \"{name}\"? Its run history will be removed too.",
-    "historyTitle": "Run history",
-    "historyEmpty": "No runs yet",
-    "formTitle": "New patrol task",
-    "formName": "Task name",
-    "formNamePlaceholder": "e.g. Daily dependency audit",
-    "formType": "Patrol type",
-    "formTarget": "Target",
-    "formTargetPlaceholder": "Repo path or URL (optional)",
-    "formRrule": "Schedule (RRULE)",
-    "formRrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0",
-    "formSubmit": "Create",
-    "formFailed": "Failed to create",
-    "nameRequired": "Please enter a task name",
-    "rruleRequired": "Please enter a schedule",
-    "toast": {
-      "runDone": "Patrol finished",
-      "resumed": "Resumed",
-      "paused": "Paused",
-      "deleteFailed": "Delete failed",
-      "loadFailed": "Failed to load",
-      "runFailed": "Run now failed",
-      "saveFailed": "Save failed",
-      "updateFailed": "Update failed"
-    },
-    "action": {
-      "delete": "Delete",
-      "runNow": "Run now",
-      "history": "History",
-      "edit": "Edit",
-      "openConversation": "View conversation",
-      "pause": "Pause",
-      "resume": "Resume"
-    },
-    "cancel": "Cancel",
-    "save": "Save",
-    "weekdayMo": "Monday",
-    "weekdayTu": "Tuesday",
-    "weekdayWe": "Wednesday",
-    "weekdayTh": "Thursday",
-    "weekdayFr": "Friday",
-    "weekdaySa": "Saturday",
-    "weekdaySu": "Sunday",
-    "deleteConfirm": {
-      "title": "Delete patrol task",
-      "content": "This will delete \"{name}\" and all its run history. This cannot be undone."
-    },
-    "form": {
-      "createTitle": "New patrol task",
-      "editTitle": "Edit patrol task",
-      "desc": "Runs on schedule and opens a conversation when issues are found",
-      "errName": "Please enter a task name",
-      "errRrule": "Please enter a schedule",
-      "errDays": "Pick at least one weekday for weekly patrols",
-      "frequency": "Frequency",
-      "freqHourly": "Hourly",
-      "freqDaily": "Every day",
-      "freqWeekly": "Every week",
-      "time": "Run time",
-      "weekdays": "Run days",
-      "name": "Task name",
-      "namePlaceholder": "e.g. main branch CI patrol",
-      "patrolType": "Patrol type",
-      "target": "Patrol target",
-      "targetPlaceholder": "Repository URL / site / directory (optional)",
-      "prompt": "Extra instructions",
-      "promptPlaceholder": "Leave empty to run the type's default checks (optional)",
-      "rrule": "Raw schedule",
-      "rrulePlaceholder": "FREQ=DAILY;BYHOUR=9;BYMINUTE=0"
-    },
-    "runs": {
-      "title": "Run history",
-      "loading": "Loading run history…",
-      "empty": "No runs yet"
-    }
-  },
-  "selfHealing": {
-    "title": "Self-healing engine",
-    "subtitle": "Describe the task and target path — tests run and patches are applied iteratively",
-    "taskLabel": "Task description",
-    "taskPlaceholder": "e.g. Fix the null pointer in the user service and pass unit tests",
-    "targetLabel": "Target path",
-    "targetPlaceholder": "e.g. apps/api/src/services/user.ts",
-    "run": "Start healing",
-    "running": "Healing...",
-    "durationHint": "Real tests run with several retries — this can take several minutes",
-    "needLogin": "Please sign in to use the self-healing engine",
-    "disabledHint": "The self-healing engine is disabled on the server. Contact an administrator.",
-    "loadFailed": "Self-healing run failed",
-    "attempts": "Attempts",
-    "status": "Final status",
-    "healed": "Healed",
-    "notHealed": "Not healed",
-    "lastRun": "Last run",
-    "history": "Attempt history",
-    "noHistory": "No attempts yet",
-    "passedCount": "{count} passed",
-    "failedCount": "{count} failed",
-    "allGreen": "All green",
-    "patchApplied": "Patch applied",
-    "noPatch": "No patch generated",
-    "suggestions": "Suggestions",
-    "empty": "Enter a task and target path, then start healing"
-  },
   "repoWiki": {
     "title": "Repo Wiki",
     "description": "Auto-generate architecture & module docs from your local repo",
     "repoNamePlaceholder": "Enter repository name",
     "needRepoName": "Please enter a repository name",
     "listTitle": "Documents",
-    "loadingDocs": "Loading…",
     "kindOverview": "Overview",
     "kindModule": "Module",
     "generatedAt": "Generated at {time}",
@@ -5980,9 +5475,7 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this document?",
     "backToList": "Back to list",
-    "loadingDetail": "Loading document…",
     "searchBtn": "Search",
-    "generateHint": "Generation needs a whole repository folder upload and is Web-only; here you can browse and delete generated docs",
     "loadFailed": "Failed to load documents",
     "emptyList": "No documents yet, generate them on the Web first"
   },
@@ -6161,9 +5654,6 @@
     "creating": "Creating…",
     "createFailed": "Failed to create",
     "files": "{count} files",
-    "members": "{count} members",
-    "private": "Private",
-    "shared": "Shared",
     "tabProjects": "Projects",
     "tabPermissions": "Permissions",
     "confirmDelete": "Delete this project?",
@@ -6327,8 +5817,7 @@
     "removedCount": "-{n}"
   },
   "commission": {
-    "myLabel": "My commission",
-    "label": "Commission"
+    "myLabel": "My commission"
   },
   "agentList": {
     "emptyText": "No agents yet"
@@ -6336,9 +5825,6 @@
   "myAgents": {
     "title": "My AI Apps",
     "staff": "My AI staff"
-  },
-  "fenlei": {
-    "closeOverlay": "Close category sheet"
   },
   "userPublic": {
     "title": "User Profile",
@@ -6378,9 +5864,6 @@
     "doneTitle": "All set",
     "doneDesc": "Provider created — your key is ready to use (no platform fee)."
   },
-  "pay": {
-    "alipayNotOpen": "Alipay is not available yet. Please use WeChat Pay."
-  },
   "popularCourses": {
     "tabHotIntro": "Popular intro",
     "tabHotPick": "Popular picks",
@@ -6392,8 +5875,7 @@
     "inputPrefix": "Enter {desc}"
   },
   "bottomPopup": {
-    "selectLevel": "Select {name}",
-    "payA11y": "Close payment sheet"
+    "selectLevel": "Select {name}"
   },
   "purchaseNotice": {
     "title": "Earn commission",
@@ -6442,7 +5924,6 @@
     "deleteConfirmDesc": "Delete this webhook?"
   },
   "tabBar": {
-    "plaza": "Plaza",
     "market": "AI Apps",
     "chat": "Community",
     "company": "Company",
@@ -6576,8 +6057,7 @@
   },
   "comment": {
     "send": "Post comment",
-    "empty": "No comments yet",
-    "close": "Close comments"
+    "empty": "No comments yet"
   },
   "businesscard": {
     "screenTitle": "Digital business card",
@@ -6682,7 +6162,6 @@
     "member": "Member",
     "trader": "Trader",
     "normal": "Standard user",
-    "closeA11y": "Close sign-in sheet",
     "oneLoginFail": "Carrier login failed. Enter phone manually.",
     "nickRequired": "Enter nickname",
     "nickTooLong": "Nickname too long (max 8)",
@@ -6745,8 +6224,6 @@
     "removeAttach": "Remove attachment",
     "stop": "Stop",
     "holdAsk": "Hold to speak",
-    "zoomOut": "Shrink input",
-    "zoomIn": "Expand input",
     "addFile": "Add image or file"
   },
   "bab": {
@@ -6754,10 +6231,7 @@
     "album": "Album",
     "localFile": "Local file",
     "wxFile": "WeChat files",
-    "pickModel": "Choose model",
-    "modelA11y": "Model: {name}",
     "modelConfig": "Model settings",
-    "voiceInput": "Voice input",
     "enlarge": "Enlarge"
   },
   "eduAttendance": {
@@ -6818,7 +6292,6 @@
     "ruleAbsentAfter": "Absent after",
     "ruleEnabled": "Rule enabled",
     "ruleDisabled": "Rule disabled",
-    "ruleMissing": "This class has no attendance rule yet. Tap Attendance rule to create and save one in the app, then the QR code can be issued.",
     "qrSecretReady": "Scan secret configured",
     "qrSecretMissing": "Scan secret missing, QR issuing will be rejected",
     "rotateQr": "Rotate scan secret",
@@ -6855,7 +6328,6 @@
     "linkCopied": "Invite link copied",
     "inviteTitle": "Join the IHUI AI community",
     "shared": "Shared",
-    "shareFail": "Share failed. Retry.",
     "qrNotReady": "QR not ready yet",
     "needAlbum": "No album permission, cannot save",
     "savedAlbum": "Saved to album",
@@ -7232,13 +6704,6 @@
     "fetchFailed": "Failed to load favorites",
     "loginRequired": "Sign in to view your favorited items"
   },
-  "aiWorldHistoryPage": {
-    "title": "Version History",
-    "subtitle": "All historical version records",
-    "empty": "No history yet",
-    "fetchFailed": "Failed to load history",
-    "loginRequired": "Sign in to view version history"
-  },
   "eduAiPage": {
     "aigcAlternatives": "Alternatives",
     "aigcApi": "API",
@@ -7251,9 +6716,7 @@
     "aigcProvider": "Provider",
     "aigcRating": "Rating",
     "aigcSearch": "Search tools...",
-    "aigcSubtitle": "Curated AI content generation tools for teaching and creation",
     "aigcTips": "Tips",
-    "aigcTitle": "AIGC Tools",
     "aigcTotal": "{n} tools total",
     "aigcUseCases": "Use cases",
     "certAssessmentMethod": "Assessment method",
@@ -7264,9 +6727,7 @@
     "certLevel": "Level",
     "certRequirements": "Requirements",
     "certSearch": "Search certification...",
-    "certSubtitle": "AI teacher training and certification programs",
     "certTargetTeachers": "Target teachers",
-    "certTitle": "AI Teacher Certification",
     "certTrainingContent": "Training content",
     "certTrainingHours": "Training hours",
     "certValidity": "Validity",
@@ -7293,14 +6754,12 @@
     "coursesSenior": "Senior",
     "coursesSkillRequirements": "Skills",
     "coursesStage": "Stage",
-    "coursesSubtitle": "K12 and university AI course systems across all stages",
     "coursesTabK12": "K12 AI Courses",
     "coursesTabUniversity": "University AI Courses",
     "coursesTargetMajor": "Target major",
     "coursesTeachingMethods": "Teaching methods",
     "coursesTeachingTeam": "Teaching team",
     "coursesTextbooks": "Textbooks",
-    "coursesTitle": "AI Courses",
     "coursesToolsResources": "Tools & resources",
     "coursesUniversity": "University",
     "loadFailed": "Load failed",
@@ -7316,10 +6775,8 @@
     "policyLevelLabel": "Level",
     "policySearch": "Search policy keyword...",
     "policySourceUrl": "Source link",
-    "policySubtitle": "National and local AI education policies, action plans and insights",
     "policySummary": "Summary",
     "policyTargetGroup": "Target group",
-    "policyTitle": "AI Education Policy Hub",
     "prev": "Prev",
     "title": "AI Education",
     "videoCreateBtn": "Start",
@@ -7560,9 +7017,6 @@
     "tabMerge": "Merge",
     "tabSplit": "Split",
     "tabWatermark": "Watermark",
-    "tabConvert": "Convert",
-    "convertDesc": "Convert between PDF and Word / Excel / images",
-    "convertPending": "Conversion is in development: the backend endpoint is ready, and this tab becomes usable once conversion ships.",
     "mergeDesc": "Merge multiple PDFs into a single file in list order",
     "mergeUploadLabel": "Tap to select multiple PDF files",
     "needTwo": "At least 2 files are required to merge",
@@ -7661,8 +7115,6 @@
     "coverPlaceholder": "Enter cover image URL",
     "categoryPlaceholder": "Select category",
     "remarkPlaceholder": "Enter remark (optional)",
-    "select": "Select",
-    "categoryPickerTitle": "Select Category",
     "saving": "Saving...",
     "loadFailed": "Failed to load agent details",
     "saveFailed": "Update failed",
@@ -7670,9 +7122,7 @@
     "statusPending": "Pending",
     "statusPublished": "Published",
     "statusRejected": "Rejected",
-    "statusOffline": "Offline",
-    "freeOn": "Free",
-    "freeOff": "Paid"
+    "statusOffline": "Offline"
   },
   "aiWorkspace": {
     "title": "Project Details",
@@ -7934,7 +7384,6 @@
     "generate": "Generate Code",
     "myCodes": "My Codes",
     "invitees": "Invitees",
-    "loading": "Loading...",
     "emptyCodes": "No codes yet, generate one above",
     "emptyInvitees": "No invitees yet",
     "user": "User",
@@ -7967,23 +7416,10 @@
     "back": "Back",
     "loginRequired": "Please log in first"
   },
-  "newsCategoryPage": {
-    "backToList": "Back to news",
-    "subtitle": "Stay up to date",
-    "notFound": "News not found",
-    "empty": "No news",
-    "pinned": "Pinned",
-    "publishedAt": "Published {date}",
-    "total": "{total} articles",
-    "prev": "Previous",
-    "next": "Next",
-    "loading": "Loading..."
-  },
   "searchHistoryPage": {
     "title": "Search History",
     "subtitle": "Your recent searches",
     "clearAll": "Clear All",
-    "loading": "Loading...",
     "empty": "No search history",
     "resultCount": "{count} result(s)",
     "back": "Back",
@@ -8097,9 +7533,6 @@
   "chatSettingsPage": {
     "model": "Model",
     "systemPrompt": "System prompt"
-  },
-  "eduExamListPage": {
-    "start": "Start Exam"
   },
   "edu": {
     "qa": {
@@ -8374,8 +7807,6 @@
     "and": "and",
     "privacyPolicyTitle": "Privacy Policy",
     "nicknameLengthHint": "2–20 characters",
-    "cumulativeIncome": "Total income (CNY):",
-    "withdrawableAmount": "Withdrawable:",
     "pleaseReadAndAgree": "Please read and agree to the following to continue",
     "encryptedInfoNotice": "Your information is transmitted encrypted and used only for account services",
     "shareTo": "Share to",
@@ -8392,7 +7823,6 @@
     "longPressQrToSave": "Long-press the QR code to save",
     "supportedFileTypes": "Supported file types:",
     "fileUploadHint": "Files upload automatically; common document and text formats are supported",
-    "expandInput": "Expand input",
     "shareQrInvite": "Share the QR code to invite friends",
     "withdrawableAmountYuan": "Withdrawable: ¥",
     "withdrawnAmountYuan": "Withdrawn: ¥",
@@ -8439,7 +7869,6 @@
     "submit": "Hand to hub",
     "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
     "sync": "Sync",
-    "loading": "Loading…",
     "noted": "Noted and archived",
     "deferred": "Parked; still in your list",
     "created": "Ticket created; workers dispatched: {count}",
@@ -8803,9 +8232,6 @@
   "agentCanvas": {
     "title": "Canvas Run"
   },
-  "ihuiCapabilities": {
-    "title": "IHUI Capabilities"
-  },
   "reaCapabilities": {
     "title": "REA Capabilities"
   },
@@ -8822,9 +8248,6 @@
   },
   "developerConsole": {
     "title": "Developer Console"
-  },
-  "ecosystem": {
-    "title": "Ecosystem"
   },
   "forge": {
     "title": "Forge"
@@ -8915,13 +8338,11 @@
     },
     "pickFile": "Choose file",
     "uploading": "Uploading…",
-    "uploaded": "Uploaded",
     "removeFile": "Remove",
     "fileHint": "Picked files upload right away; saving only submits the URL",
     "save": "Save",
     "saving": "Saving…",
     "cancel": "Cancel",
-    "loading": "Loading…",
     "loadFailed": "Failed to load",
     "uploadFailed": "Upload failed",
     "saveFailed": "Save failed",
@@ -9115,7 +8536,6 @@
   "knowledgeGraph": {
     "title": "Knowledge Graph"
   },
-  "memberExamSignUpPage": {},
   "apps": {
     "myApps": "My apps",
     "loadingApps": "Loading apps…",
@@ -9152,7 +8572,6 @@
     "unreadEmptyTitle": "No unread articles on this page",
     "unreadEmptyHint": "Go to another page, or turn off Unread only to see everything here.",
     "onlyUnread": "Unread only",
-    "onlySelected": "Selected only",
     "sortLatest": "Latest",
     "sortScore": "Top scored",
     "statsArticles": "Articles",
@@ -9163,7 +8582,6 @@
     "hotBoard": "Multi-source Hot Events",
     "sources": "{n} sources",
     "participants": "{n} participants",
-    "participantsCount": "{n} participants",
     "signals": "{n} signals",
     "readDetail": "Read analysis",
     "readOriginal": "Read original",
@@ -9172,7 +8590,6 @@
     "loadingReport": "Loading brief",
     "highlights": "Highlights",
     "flashes": "Flashes",
-    "topics": "Topics",
     "allTopics": "All topics",
     "readMoreDaily": "View AI briefs",
     "latestReport": "Latest",
@@ -9180,16 +8597,7 @@
     "copyReport": "Copy full text",
     "copiedReport": "Copied",
     "overview": "Overview",
-    "sourceUnavailable": "Source unavailable",
-    "noTitle": "Untitled",
     "updatedAt": "Updated {time}",
-    "scoreLabel": "AI {score}",
-    "dayBefore": "Previous day",
-    "reportKinds": {
-      "daily": "Daily",
-      "weekly": "Weekly",
-      "monthly": "Monthly"
-    },
     "answerTitle": "Intelligence Answer",
     "answerHint": "Auto-summarized from site news · sources included",
     "answerLoading": "Searching site news…",
@@ -9235,10 +8643,6 @@
       "subtitle": "Every tracked AI story · filter by status, topic and keyword, sort by reports or sources",
       "searchPlaceholder": "Search story titles, summaries or topics…",
       "searchAria": "Search stories",
-      "clearSearch": "Clear search",
-      "sortAria": "Sort stories",
-      "statusAria": "Filter by status",
-      "topicAria": "Filter by topic",
       "hotTopics": "Popular topics",
       "clearFilters": "Clear filters",
       "statusAll": "All",
@@ -9249,26 +8653,16 @@
       "sortReports": "Most reports",
       "sortSources": "Most sources",
       "archiveCount": "{count} stories in the archive",
-      "snapshotUpdated": " · Snapshot updated {time}",
       "updating": " · Updating…",
-      "hotLink": "See the 48-hour heat ranking →",
       "loadingAria": "Loading story archive",
       "retry": "Retry",
-      "emptyFilteredTitle": "No matching stories",
-      "emptyNoneTitle": "No archived stories yet",
-      "emptyFilteredDesc": "Try another keyword or switch back to All statuses.",
-      "emptyNoneDesc": "Check back after the next sync to browse the full archive.",
-      "pageInfo": "Page {page} / {pages} · {total} stories match the current filters",
       "first": "First",
       "prev": "Previous",
       "next": "Next",
       "last": "Last",
       "sourceCount": "{count} sources",
       "reportCount": "{count} reports",
-      "startedAt": "Started {time}",
-      "updatedAt": "Updated {time}",
       "coveredCount": "In our archive: {count}",
-      "viewTimelineAria": "Open story timeline: {title}",
       "statusUnknown": "Unknown",
       "sortLabel": "Sort",
       "filterHits": " · {count} matching",
@@ -9282,35 +8676,22 @@
     "compareNone": "No comparison data for the prior {days} days",
     "compareFlat": "Flat vs the prior {days} days",
     "compareDelta": "{delta}% vs the prior {days} days",
-    "rangeAria": "Time range",
     "rangeDays": "{days} days",
     "summaryWithScore": "{total} items in the last {days} days · {sources} sources · avg. score {score}",
     "summary": "{total} items in the last {days} days · {sources} sources",
-    "tooltipSelected": "{date}: {total} added, {selected} selected",
     "tooltip": "{date}: {total} added",
-    "footer": "Items added over the last {days} days",
-    "peakSuffix": ", peak {date} ({total} items)",
     "risingTopics": "Rising topics",
     "hotTopics": "Top topics",
-    "noTopics": "No topic data in the last {days} days",
-    "activeSources": "Active sources",
     "selectedCount": "{count} selected",
-    "sourceCount": "{count} items",
     "noSources": "No active sources",
     "loading": "Summarizing the last {days} days…",
     "filterTopicAria": "Filter by topic: {topic}",
     "activeSourcesList": "Active sources: {list}"
   },
   "newsFeedUi": {
-    "heroToday": "Today's briefing",
     "storyDevelopment": "{count} updates",
     "storyOtherCoverage": "Also covered by {count} more",
     "storyChronicle": "Story timeline",
-    "storyViewChronicle": "View story timeline",
-    "aiScoreTooltip": "AI curation score (0-100)",
-    "recommendReason": "Why recommended: ",
-    "sourceLabel": "Source: {name}",
-    "viewOriginal": "View original",
-    "dayCount": "{count} items"
+    "storyViewChronicle": "View story timeline"
   }
 }

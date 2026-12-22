@@ -75,16 +75,11 @@
     "analysisSubmit": "분석 시작"
   },
   "search": {
-    "tabs": {
-      "files": "파일"
-    },
     "placeholder": "강의·강사·콘텐츠 검색",
     "empty": "관련 콘텐츠를 찾을 수 없습니다"
   },
   "taskCenter": {
     "title": "미션 센터",
-    "subtitle": "미션을 완료하고 보상을 받으세요",
-    "retry": "재시도",
     "empty": "가능한 미션이 없습니다",
     "claimed": "수령 완료",
     "claim": "수령하기",
@@ -116,8 +111,7 @@
     "user": "사용자",
     "more": "더 보기",
     "discountAmount": "할인",
-    "loadFailed": "로드 실패",
-    "operationFailed": "작업에 실패했습니다"
+    "loadFailed": "로드 실패"
   },
   "login": {
     "loginSuccess": "로그인 성공",
@@ -338,24 +332,12 @@
   },
   "wallet": {
     "recharge": {
-      "amount": "충전 금액",
-      "customPlaceholder": "금액 입력",
-      "method": "충전 방법",
       "methodWechat": "WeChat Pay",
       "methodAlipay": "Alipay",
       "submit": "충전",
-      "submitting": "충전 중…",
-      "invalidAmount": "유효한 금액 입력",
-      "submitFailed": "충전 요청에 실패했습니다. 다시 시도해 주세요.",
       "success": {
         "shareFriend": "친구에게 공유"
-      },
-      "title": "충전",
-      "balance": "계정 잔액",
-      "rate": "충전 비율",
-      "introTitle": "충전 안내",
-      "introBody": "충전 금액은 즉시 반영되며 강좌, 서비스 구매 등에 사용할 수 있습니다.",
-      "guest": "게스트"
+      }
     },
     "withdrawal": {
       "amountLabel": "출금 금액",
@@ -376,7 +358,6 @@
     "text1": "지혜AI 사용자",
     "text2": "지혜AI",
     "text3": "AI 앱 · 지혜AI 커뮤니티",
-    "text5": "곧 출시, 기대해 주세요",
     "failed6": "가격 정보를 가져오지 못했습니다",
     "like7": "좋아요 완료",
     "text8": "페이지 미구성",
@@ -799,7 +780,6 @@
     "switchAgent": {
       "confirm": "전환 확인"
     },
-    "thinkingTip": "Tips:먼저 오른쪽 상단의 점 3개를 눌러 미니프로그램을 띄워놓고 잠시 후 돌아오세요~",
     "tishi": {
       "close": "닫기",
       "needInput": "더 정확한 도움을 위해 다음 정보를 입력해 주세요",
@@ -970,15 +950,7 @@
     "courseTitle": "추천 강의: {title}",
     "liveTitle": "추천 라이브: {title}",
     "index": {
-      "title": "AI 뉴스",
-      "enter": "뉴스 들어가기",
-      "hotRank": "인기 순위",
-      "tabLatest": "최신",
-      "tabHot": "인기",
-      "tabFollowing": "팔로잉",
-      "history": "대화 기록",
-      "selectCategory": "분류 선택",
-      "subtitle": "최첨단 기술 뉴스 모음"
+      "history": "대화 기록"
     },
     "creation": {
       "title": "AI 창작 공유",
@@ -994,12 +966,6 @@
       "modelDefault": "AI 모델"
     },
     "success": "공유 성공",
-    "text1": "페이지 미구성",
-    "text2": "유통 페이지 미구성",
-    "copy3": "링크가 복사되었습니다, 브라우저에서 열어 주세요",
-    "failed4": "복사 실패, 다시 시도해 주세요",
-    "text5": "대화 페이지 미구성",
-    "confirm6": "이 대화를 삭제하시겠습니까?",
     "title": "공유",
     "code": "공유 코드",
     "create": "공유 생성",
@@ -1069,18 +1035,6 @@
     "inputPlaceholder": "메시지 입력…",
     "filePickFailed": "파일 선택 실패",
     "imagePickFailed": "이미지 선택 실패"
-  },
-  "aiAssistantChat": {
-    "title": "AI 어시스턴트",
-    "defaultName": "AI 어시스턴트",
-    "empty": "사용 가능한 어시스턴트 없음",
-    "statusActive": "실행 중",
-    "statusDraft": "초안",
-    "statusInactive": "비활성화됨",
-    "statusUnknown": "알 수 없음",
-    "noUrl": "접근 주소 없음",
-    "loadFailed": "로딩 실패",
-    "openWorkflow": "워크플로우 열기"
   },
   "agentDialogue": {
     "sendFailed": "전송 실패, 재시도",
@@ -1193,10 +1147,6 @@
     "introLabel": "소개"
   },
   "exam": {
-    "attempts": "응시 횟수",
-    "duration": "시험 시간",
-    "passScore": "합격 점수",
-    "totalScore": "총점",
     "detail": {
       "loadFailed": "시험 로딩 실패",
       "questionCount": "문제 수",
@@ -1287,9 +1237,6 @@
       "error": "로딩 실패",
       "noMore": "더 이상 없음"
     },
-    "orderList": {
-      "commission": "수수료"
-    },
     "company": {
       "title": "내 회사"
     },
@@ -1342,8 +1289,7 @@
     "pending": "정산 대기",
     "withdrawMin": "¥{amount} 이상부터 출금 가능",
     "products": "유통 상품",
-    "sales": "{count}개 판매됨",
-    "navFailed": "페이지가 구성되지 않았습니다"
+    "sales": "{count}개 판매됨"
   },
   "about": {
     "ctaDesc": "가입 즉시 1,000 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -1519,7 +1465,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "개인정보처리방침",
       "title": "개인정보 처리방침"
     },
     "help": {
@@ -1756,7 +1701,6 @@
   },
   "news": {
     "search": "뉴스 검색",
-    "empty": "뉴스 없음",
     "cat": {
       "announce": "공지",
       "activity": "이벤트",
@@ -1814,7 +1758,6 @@
     },
     "index": {
       "title": "AI 수요 광장",
-      "untitled": "제목 없음",
       "anonymous": "익명",
       "tabOngoing": "진행 중",
       "tabDone": "완료",
@@ -1874,7 +1817,6 @@
   },
   "ranking": {
     "empty": "데이터 없음",
-    "unitCreation": "점",
     "listTitle": "AI 랭킹",
     "searchPlaceholder": "AI 도구 검색",
     "generalHelper": "일반 도우미",
@@ -1909,8 +1851,6 @@
     "defaultTitle": "참여하기"
   },
   "register": {
-    "show": "비밀번호 표시",
-    "hide": "비밀번호 숨기기",
     "resendIn": "{{countdown}}초 후 재전송",
     "enterPhone": "전화번호 입력",
     "codeSent": "코드 발송됨",
@@ -2320,20 +2260,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "회원 가입",
-    "openTrader": "트레이더 회원 가입",
-    "openNow": "원클릭 회원 가입",
-    "opened": "가입 완료",
-    "title": "VIP 트레이더",
-    "subtitle": "트레이더 전용 혜택을 누리세요",
-    "badge": "트레이더 전용",
-    "heroDesc": "¥{price} 연간 결제 시 {points} 포인트 증정, 대규모 분배 및 전용 커스텀 혜택 제공",
-    "entryTeam": "내 팀",
-    "entryStats": "수익 통계",
-    "entryWithdraw": "출금하기",
-    "benefits": "전용 혜택",
-    "benefitCount": "총 {count}개",
-    "lifetime": "평생 유효"
+    "openTitle": "회원 가입"
   },
   "vip": {
     "viewEnterprise": "엔터프라이즈 요금제 보기",
@@ -2344,7 +2271,6 @@
       "referral": "추천 보상"
     },
     "privileges": "회원 혜택",
-    "plans": "플랜",
     "subscribe": "지금 가입",
     "privilege": {
       "title": "회원 혜택",
@@ -2443,14 +2369,12 @@
     "retry": "재시도",
     "subtitle": "멤버십을 개통하고 더 많은 혜택을 누리세요",
     "currentLevel": "현재 등급",
-    "expireAt": "만료 시간",
     "levelsTitle": "멤버십 등급",
     "empty": "멤버십 등급 정보가 없습니다",
     "currentBadge": "현재 등급",
     "duration": "{days}일",
     "permanentOnce": "1회 구매로 영구 이용",
     "benefitsCount": "{count}개 전용 혜택",
-    "daysRemaining": "{count}일 남음",
     "purchase": "회원 가입",
     "title": "회원 센터"
   },
@@ -2582,9 +2506,7 @@
   "model": {
     "configTitle": "모델 설정",
     "temperature": "온도 (0-2)",
-    "maxToken": "최대 토큰",
     "systemPrompt": "시스템 프롬프트",
-    "streaming": "스트리밍 출력",
     "empty": "모델 없음",
     "topK": "후보 개수"
   },
@@ -2684,13 +2606,7 @@
     "hookFailureTitle": "Hook 실행 실패: {name}"
   },
   "tabBar": {
-    "community": "커뮤니티",
-    "agent": "AI agent",
-    "square": "광장",
-    "user": "내 정보",
-    "share": "공유",
     "market": "AI 앱",
-    "plaza": "플라자",
     "chat": "커뮤니티",
     "company": "회사",
     "feed": "뉴스",
@@ -3264,16 +3180,6 @@
   "VoiceInput": {
     "p1": "녹음을 시작하지 못했습니다"
   },
-  "securityAudit": {
-    "title": "보안 감사",
-    "empty": "감사 기록 없음",
-    "type": {
-      "login": "로그인",
-      "permission": "권한",
-      "sensitive": "민감",
-      "other": "기타"
-    }
-  },
   "memberSettings": {
     "title": "회원 설정",
     "notification": "알림 설정",
@@ -3320,73 +3226,13 @@
       "draft": "초안"
     }
   },
-  "eduDashboard": {
-    "title": "교육 대시보드",
-    "studyHours": "학습 시간",
-    "totalCourses": "과정 수",
-    "completedCourses": "완료",
-    "inProgressCourses": "진행 중",
-    "avgProgress": "평균 진도",
-    "totalExams": "시험 횟수",
-    "passedExams": "합격",
-    "totalCerts": "자격증",
-    "recentCourses": "최근 학습",
-    "noCourses": "학습 기록 없음",
-    "progress": "진도"
-  },
   "webViewPortal": {
-    "remoteConsole": "원격 제어",
-    "agentCreate": "에이전트 생성",
-    "learnHome": "학습 센터",
-    "publishAccountPool": "게시 계정 풀",
-    "publishAiDraft": "AI 초안",
-    "hrMyPerf": "내 성과",
-    "hrMyTraining": "내 교육",
-    "hrMyExpense": "내 경비 정산",
-    "news": "뉴스",
-    "learnTopic": "주제 강의",
-    "kbSearch": "지식 검색",
-    "skillsMarketHome": "스킬 광장",
-    "aiGeneration": "AI 생성",
-    "videoTasks": "동영상 작업",
-    "chatFavorites": "대화 즐겨찾기",
-    "cardFavorites": "명함 즐겨찾기",
-    "chatSettings": "대화 설정",
-    "searchHistory": "검색 기록",
-    "agentPlan": "에이전트 계획",
     "agentPlanProgress": "계획 진행",
-    "myAgents": "내 에이전트",
-    "subagentDetail": "서브에이전트 상세",
-    "subagentDispatch": "새 파견",
-    "agentSecurity": "에이전트 보안",
-    "modelRecord": "모델 비안",
-    "examSignUps": "시험 신청",
-    "buyConfirm": "구매 확인",
-    "distributionWithdrawRecords": "유통 출금 기록",
     "pluginMarket": "플러그인 마켓",
-    "skillsMarket": "스킬 마켓",
-    "memoryManager": "메모리 관리대",
-    "agentRules": "실행 규칙",
-    "publishMonitor": "발행 모니터링",
     "dramaStudio": "드라마 대본",
-    "myResources": "내 자료",
-    "mySignUps": "내 신청",
-    "certificateDownload": "수료증 다운로드",
-    "marginWallet": "예치금 지갑",
-    "withdrawRecords": "출금 기록",
-    "cloudRuns": "클라우드 에이전트 실행 기록",
-    "mediaTasks": "미디어 작업",
     "voices": "음성 리소스",
-    "webTools": "웹 도구",
-    "letters": "쪽지",
-    "artifacts": "산출물 센터",
-    "invitations": "초대 관리",
-    "eduPoints": "교육 포인트",
-    "knowledgeBase": "지식 베이스",
-    "settingsBilling": "청구 관리",
     "title": "웹 기능 포털",
     "hint": "아래는 웹 버전 기능 진입점입니다. 내장 브라우저에서 열립니다",
-    "masterChat": "AI 총괄",
     "sections": {
       "master": "AI 총괄",
       "eduAi": "교육 AI",
@@ -3404,127 +3250,18 @@
       "openPlatform": "오픈 플랫폼",
       "company": "OPC 회사"
     },
-    "eduAi": {
-      "policy": "정책 해설",
-      "certification": "인증 센터",
-      "courses": "강좌 센터",
-      "aigcTools": "AIGC 도구",
-      "map": "학습 지도",
-      "marking": "AI 채점",
-      "outbound": "스마트 아웃바운드",
-      "tbox": "T-Box",
-      "videoCompose": "영상 합성",
-      "voice": "AI 음성"
-    },
-    "eduManagement": {
-      "schedule": "시간표 관리",
-      "attendance": "출결 관리",
-      "grades": "성적 관리",
-      "homework": "숙제 관리",
-      "canteenProcurement": "식당 구매 장부"
-    },
-    "eduParent": "학부모 포털",
-    "eduSchedule": "시간표",
-    "developer": {
-      "keys": "API 키",
-      "apiDocs": "API 문서",
-      "webhooks": "Webhook",
-      "logs": "호출 로그",
-      "billing": "청구",
-      "relay": "Relay 게이트웨이"
-    },
-    "selfMedia": {
-      "koubo": "입담 대본",
-      "wechat": "공식 계정",
-      "automation": "자동화"
-    },
     "publish": {
-      "workspace": "작품 보관함",
-      "analytics": "발행 분석",
-      "calendar": "발행 캘린더"
+      "workspace": "작품 보관함"
     },
-    "knowledgeGraph": "지식 그래프",
-    "tools": {
-      "voiceStt": "음성→텍스트",
-      "pdf": "PDF 도구"
-    },
-    "resources": "자료실",
     "stock": "주식",
     "fundData": "펀드",
-    "models": {
-      "overview": "모델 개요",
-      "keys": "모델 키",
-      "usage": "사용량",
-      "prompts": "Prompt 관리",
-      "eval": "모델 평가"
-    },
-    "workspace": "워크스페이스",
-    "workspacePermissions": "워크스페이스 권한",
-    "tags": "태그",
-    "topics": "토픽",
-    "context": "컨텍스트 관리",
-    "traders": "트레이더",
-    "members": "회원",
-    "lecturers": "강사",
-    "oauth": {
-      "authorized": "인증 관리"
-    },
-    "enterprise": "엔터프라이즈",
-    "featureCenter": "기능 센터",
-    "admin": {
-      "home": "관리 콘솔 홈",
-      "dashboardStat": "대시보드",
-      "users": "사용자 관리",
-      "memberUsers": "회원 관리",
-      "orders": "주문 관리",
-      "refund": "환불 관리",
-      "wallet": "지갑 관리",
-      "withdrawal": "출금 관리",
-      "articles": "게시글 심사",
-      "eduCourse": "강좌 심사",
-      "eduExam": "시험 심사",
-      "live": "라이브 관리",
-      "point": "포인트 관리",
-      "news": "뉴스 관리",
-      "agents": "에이전트 관리",
-      "feedbacks": "피드백",
-      "ticket": "티켓 관리",
-      "configs": "시스템 설정"
-    },
-    "analytics": {
-      "dashboard": "대시보드",
-      "bi": "BI 대시보드",
-      "cost": "비용 대시보드"
-    },
     "docs": {
-      "home": "문서",
-      "quickstart": "빠른 시작",
-      "gettingStarted": "시작 가이드",
-      "faq": "자주 묻는 질문",
-      "help": "도움말 센터"
-    },
-    "openPlatform": {
-      "mcpStore": "MCP 스토어",
-      "mcpProjects": "MCP 프로젝트",
-      "connectors": "커넥터 생태계",
-      "registry": "기능 레지스트리",
-      "apiTest": "API 테스트",
-      "capabilityMarket": "기능 마켓"
+      "faq": "자주 묻는 질문"
     },
     "workflows": {
-      "home": "워크플로",
-      "automations": "자동화 작업",
-      "orchestration": "오케스트레이션",
       "schedule": "예약 작업"
     },
-    "knowledgeCards": "지식 카드",
-    "knowledgePlanet": "지식 플래닛",
-    "hrAttendance": "내 근태",
-    "hrLeave": "내 휴가",
-    "hrPayroll": "급여 명세서",
-    "settingsAppearance": "모양 및 타이포그래피",
-    "appsStudio": "AI 앱 스튜디오",
-    "company": "내 회사"
+    "knowledgePlanet": "지식 플래닛"
   },
   "accountPool": {
     "title": "내 계정 풀",
@@ -3895,15 +3632,9 @@
     "readOnlyHint": "과거 출금 계좌, 보기 전용"
   },
   "bookmark": {
-    "empty": "북마크가 없습니다",
-    "remove": "삭제",
     "title": "내 북마크",
     "type": {
-      "article": "게시글",
-      "course": "강좌",
-      "note": "노트",
-      "other": "기타",
-      "post": "게시물"
+      "other": "기타"
     }
   },
   "certApply": {
@@ -4017,7 +3748,6 @@
     "priceRange": "가격 범위",
     "reset": "초기화",
     "apply": "확인",
-    "retry": "재시도",
     "empty": "조건에 맞는 강좌가 없습니다",
     "instructor": "강사",
     "free": "무료",
@@ -4298,16 +4028,6 @@
     "empty": "포인트 규칙 없음",
     "title": "포인트 규칙"
   },
-  "pointsMall": {
-    "balance": "포인트 잔액",
-    "empty": "상품이 없습니다",
-    "pointsUnit": "포인트",
-    "redeem": "교환",
-    "retry": "재시도",
-    "stock": "재고",
-    "subtitle": "포인트로 상품 교환",
-    "title": "포인트 몰"
-  },
   "pointsRecord": {
     "title": "포인트 내역",
     "tabAll": "전체",
@@ -4319,8 +4039,6 @@
   },
   "points": {
     "title": "포인트 센터",
-    "subtitle": "포인트, 레벨, 출석을 확인하세요",
-    "current": "현재 포인트",
     "totalEarned": "누적 획득",
     "totalSpent": "누적 사용",
     "nextLevel": "{name}까지 {points} 포인트 남음",
@@ -4640,7 +4358,6 @@
   },
   "statusPage": {
     "title": "시스템 상태",
-    "autoRefreshHint": "60초마다 자동 새로고침",
     "overallOperational": "모든 시스템 정상 작동",
     "overallDegraded": "일부 서비스 성능 저하",
     "overallOutage": "일부 서비스 중단",
@@ -4697,10 +4414,6 @@
     "creditsHeatmapTabHeatmap": "히트맵",
     "creditsHeatmapTabSessions": "세션",
     "creditsHeatmapLegendLabel": "범례",
-    "creditsHeatmapLegendZero": "없음",
-    "creditsHeatmapLegendLow": "낮음",
-    "creditsHeatmapLegendMid": "중간",
-    "creditsHeatmapLegendHigh": "높음",
     "creditsHeatmapDay": "{date}: {count}회",
     "creditsHeatmapSessionsEmpty": "세션 상세 없음"
   },
@@ -4766,9 +4479,7 @@
     "aigcProvider": "제공업체",
     "aigcRating": "평점",
     "aigcSearch": "도구 검색...",
-    "aigcSubtitle": "엄선된 AI 생성 도구, 교육과 창작 지원",
     "aigcTips": "사용 팁",
-    "aigcTitle": "AIGC 도구 라이브러리",
     "aigcTotal": "총 {n}개 도구",
     "aigcUseCases": "사용 사례",
     "certAssessmentMethod": "평가 방식",
@@ -4779,9 +4490,7 @@
     "certLevel": "등급",
     "certRequirements": "인증 요건",
     "certSearch": "인증 프로그램 검색...",
-    "certSubtitle": "AI 교사 연수 및 인증 프로그램, 교사의 AI 교육 역량 향상 지원",
     "certTargetTeachers": "대상 교사",
-    "certTitle": "교사 AI 인증",
     "certTrainingContent": "연수 내용",
     "certTrainingHours": "연수 시간",
     "certValidity": "자격증 유효기간",
@@ -4808,14 +4517,12 @@
     "coursesSenior": "고등학교",
     "coursesSkillRequirements": "기술 요건",
     "coursesStage": "학년 단계",
-    "coursesSubtitle": "K12 및 대학 AI 커리큘럼, 전 학년 대상",
     "coursesTabK12": "K12 AI 과정",
     "coursesTabUniversity": "대학 AI 과정",
     "coursesTargetMajor": "대상 전공",
     "coursesTeachingMethods": "교수법",
     "coursesTeachingTeam": "교수진",
     "coursesTextbooks": "교재",
-    "coursesTitle": "AI 과정",
     "coursesToolsResources": "도구 및 리소스",
     "coursesUniversity": "개설 대학",
     "loadFailed": "로딩 실패",
@@ -4831,10 +4538,8 @@
     "policyLevelLabel": "레벨",
     "policySearch": "정책 키워드 검색...",
     "policySourceUrl": "출처 링크",
-    "policySubtitle": "국가 및 지방 AI 교육 정책, 실행 계획 및 해설 집약",
     "policySummary": "요약",
     "policyTargetGroup": "대상",
-    "policyTitle": "AI 교육 정책 라이브러리",
     "prev": "이전 페이지",
     "title": "AI 교육",
     "viewDetail": "자세히 보기",
@@ -4848,7 +4553,6 @@
     "videoPromptLabel": "프롬프트",
     "videoPromptPlaceholder": "영상 아이디어를 입력하세요 (예: LLM 작동 원리를 소개하는 30초 AI 과학 영상)",
     "videoRegenerate": "재생성",
-    "videoSubtitle": "프롬프트 하나로 대본·소재·합성·자막 전 과정 자동화",
     "videoTaskId": "작업 ID",
     "videoTitle": "AI 영상 편성"
   },
@@ -4911,7 +4615,6 @@
     "errGoalRequired": "목표는 필수입니다",
     "stepTitlePlaceholder": "단계 제목",
     "stepDescPlaceholder": "단계 설명 (선택)",
-    "subtitle": "목표 지향 계획(이 기기에 저장됨)",
     "create": "새 계획",
     "statCompleted": "완료",
     "statInProgress": "진행 중",
@@ -4927,7 +4630,6 @@
   },
   "myCommentsPage": {
     "title": "내 댓글",
-    "subtitle": "내가 작성한 댓글과 대상",
     "targetLabel": "대상"
   },
   "studentPage": {
@@ -4962,12 +4664,10 @@
     "progressLabel": "학습 진행률 {value}%"
   },
   "myResourcesPage": {
-    "title": "내 리소스",
-    "subtitle": "내가 업로드한 리소스"
+    "title": "내 리소스"
   },
   "offlineRecordsPage": {
     "title": "오프라인 학습 기록",
-    "subtitle": "오프라인 학습 시간과 자료 기록",
     "create": "기록 추가",
     "createTitle": "오프라인 학습 기록 새로 만들기",
     "editTitle": "오프라인 학습 기록 편집",
@@ -4984,7 +4684,6 @@
   },
   "supportPage": {
     "title": "고객센터",
-    "subtitle": "티켓 제출, 진행 상황 확인, 서비스 평가",
     "tabList": "내 티켓",
     "tabNew": "티켓 제출",
     "empty": "티켓이 없습니다",
@@ -5026,7 +4725,6 @@
     "refresh": "새로고침",
     "notFound": "태그를 찾을 수 없음",
     "backToList": "태그 목록으로 돌아가기",
-    "resourceCount": "{count}개 리소스",
     "resourcesTitle": "관련 리소스",
     "emptyResources": "관련 리소스 없음",
     "subtitle": "모든 태그 보기",
@@ -5168,7 +4866,6 @@
     "output": "출력",
     "error": "오류",
     "title": "워크플로",
-    "subtitle": "자동화 워크플로 관리",
     "create": "새로 만들기",
     "createTitle": "새 워크플로",
     "createDesc": "자동화 워크플로 생성",
@@ -5243,11 +4940,7 @@
     "coverPlaceholder": "표지 이미지 URL을 입력하세요",
     "categoryPlaceholder": "카테고리를 선택하세요",
     "remarkPlaceholder": "비고를 입력하세요 (선택)",
-    "select": "선택",
-    "categoryPickerTitle": "카테고리 선택",
-    "saving": "저장 중...",
-    "freeOn": "무료",
-    "freeOff": "유료"
+    "saving": "저장 중..."
   },
   "aiWorkspace": {
     "title": "프로젝트 상세",
@@ -5418,7 +5111,6 @@
     "generate": "생성동영상",
     "myCodes": "내 초대 코드",
     "invitees": "초대한 사용자",
-    "loading": "로딩 중...",
     "emptyCodes": "초대 코드가 없습니다. 우측 상단을 클릭하여 생성",
     "emptyInvitees": "초대한 사용자가 없습니다",
     "user": "사용자",
@@ -5429,7 +5121,6 @@
     "back": "뒤로"
   },
   "lettersPage": {
-    "loading": "로딩 중...",
     "empty": "대화 없음",
     "you": "나",
     "send": "보내기",
@@ -5440,23 +5131,10 @@
     "subtitle": "플랫폼 사용자와 1:1 비공개 대화",
     "searchPlaceholder": "연락처 검색..."
   },
-  "newsCategoryPage": {
-    "backToList": "목록으로 돌아가기",
-    "subtitle": "포괄적인의개발문서및API참조",
-    "notFound": "찾을 수 없음",
-    "empty": "콘텐츠가 없습니다",
-    "pinned": "고정됨",
-    "publishedAt": "{date}에 게시",
-    "total": "총 {total}편",
-    "prev": "이전",
-    "next": "다음",
-    "loading": "로딩 중..."
-  },
   "searchHistoryPage": {
     "title": "검색 기록",
     "subtitle": "포괄적인의개발문서및API참조",
     "clearAll": "기록 모두 지우기",
-    "loading": "불러오는 중...",
     "empty": "검색 기록 없음",
     "back": "뒤로"
   },
@@ -5794,11 +5472,7 @@
     "shareTitle": "시험 점수: {n}점"
   },
   "favorite": {
-    "tab_aigc": "AI 작품",
     "tab_all": "전체",
-    "tab_course": "강좌",
-    "tab_live": "라이브",
-    "tab_news": "뉴스",
     "tab_post": "게시글"
   },
   "help": {
@@ -5966,9 +5640,6 @@
   "chatSettingsPage": {
     "model": "모델"
   },
-  "eduExamListPage": {
-    "start": "시험 시작"
-  },
   "eduProgressPage": {
     "weeklyHours": "이번 주 학습 시간"
   },
@@ -6111,7 +5782,6 @@
     "revokeFailed": "해제 실패",
     "delegate": "세션 위임",
     "delegatePickHint": "\"{name}\"에 위임할 세션 선택",
-    "delegateLoading": "세션 불러오는 중...",
     "delegateEmpty": "위임할 세션이 없습니다",
     "delegateBusy": "위임 중...",
     "delegateFailed": "위임 실패",
@@ -6119,7 +5789,6 @@
     "untitledConversation": "제목 없는 세션",
     "tasks": "작업",
     "tasksTitle": "위임 작업",
-    "tasksLoading": "작업 불러오는 중...",
     "tasksEmpty": "작업 기록 없음",
     "tasksFailed": "작업 불러오기 실패",
     "statusQueued": "대기 중",
@@ -6243,7 +5912,6 @@
     "submit": "허브에 맡기기",
     "submitHint": "「기록」이라고 하면 기록만; 「보류」라고 하면 보류; 클라우드는 아직 연결되지 않았다고 안내합니다",
     "sync": "동기화",
-    "loading": "불러오는 중…",
     "emptyTitle": "아직 작업 항목이 없습니다.",
     "emptyBody": "위에 한마디 하면 여기에 하나 생깁니다.",
     "staleWarning": "새로 고침 실패. 이전 값을 보여 줍니다: {message}",
@@ -6335,9 +6003,7 @@
     "untitledNode": "노드 {n}"
   },
   "newsDesk": {
-    "eyebrow": "LIVE · 7×24 인텔리전스",
     "heading": "AI 인텔리전스 데스크",
-    "desc": "평점 선별, 멀티소스 핫 이벤트, 일간·주간·월간 브리핑을 한곳에서.",
     "viewFeed": "피드",
     "viewHot": "핫 이벤트",
     "viewDaily": "AI 브리핑",
@@ -6348,63 +6014,38 @@
     "favoritesEmpty": "저장한 기사가 없습니다",
     "favoritesEmptyHint": "뉴스 카드나 기사 페이지에서 \"저장\"을 누르면 여기에 표시됩니다.",
     "favoritesLoadFailed": "저장한 기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
-    "onlySelected": "선별만",
     "onlyUnread": "읽지 않음만",
     "unreadEmptyTitle": "이 페이지에는 읽지 않은 기사가 없습니다",
     "unreadEmptyHint": "다른 페이지로 이동하거나 읽지 않음 필터를 끄고 전체를 확인하세요.",
-    "scopeLabel": "피드 범위",
-    "scopeAll": "전체",
-    "sortLabel": "정렬",
     "sortLatest": "최신",
     "sortScore": "평점순",
-    "topics": "토픽",
     "allTopics": "전체 토픽",
-    "clearTopic": "토픽 지우기",
     "recommendReason": "추천 이유",
     "aiScore": "AI 평점",
     "readOriginal": "원문 보기",
     "readDetail": "해설 보기",
     "hotBoard": "멀티소스 핫 이벤트",
-    "hotBoardDesc": "같은 사건의 보도를 하나로 묶어 논의 강도순으로 정렬합니다.",
     "sources": "{n}개 매체",
     "participants": "{n}명 참여",
     "signals": "{n}개 신호",
-    "reportCopy": "브리핑 복사",
-    "reportCopied": "복사됨",
     "reportEmpty": "아직 브리핑이 없습니다. 자동으로 업데이트됩니다.",
     "loadingReport": "브리핑 불러오는 중",
     "highlights": "핵심 포인트",
     "flashes": "속보",
     "hotEmpty": "핫 이벤트가 없습니다",
-    "publicSource": "공개 소스",
-    "viewAllStories": "전체 순위 보기",
-    "viewDailyReport": "전체 브리핑 읽기",
     "statsArticles": "수집 기사",
     "statsSources": "매체",
     "statsSelected": "선별",
     "statsHot": "핫 이벤트",
     "statsMaxScore": "최고 AI 평점",
     "updatedAt": "업데이트 {time}",
-    "reportPeriod": "최신호 {period}",
-    "sourceHint": "로컬 스냅샷 우선 · 업스트림 장애에도 비지 않음",
-    "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음",
     "archive": "지난호",
     "copiedReport": "복사됨",
     "copyReport": "전체 복사",
-    "dayBefore": "전날",
     "latestReport": "최신호",
-    "noTitle": "제목 없음",
     "overview": "개요",
-    "participantsCount": "{n}명 참여",
     "readMoreDaily": "AI 브리핑 보기",
-    "reportKinds": {
-      "daily": "일간",
-      "monthly": "월간",
-      "weekly": "주간"
-    },
-    "scoreLabel": "AI {score}",
     "selected": "선별",
-    "sourceUnavailable": "소스 없음",
     "answerTitle": "인텔리전스 직답",
     "answerHint": "사이트 내 뉴스 자동 요약 · 원문 포함",
     "answerLoading": "사이트 내 뉴스를 검색 중…",
@@ -6426,10 +6067,6 @@
       "subtitle": "전체 AI 이벤트 아카이브 · 상태, 주제, 키워드로 검색하고 보도 수/소스 수로 정렬",
       "searchPlaceholder": "이벤트 제목, 요약 또는 주제 검색…",
       "searchAria": "이벤트 검색",
-      "clearSearch": "검색 지우기",
-      "sortAria": "이벤트 정렬",
-      "statusAria": "상태 필터",
-      "topicAria": "주제 필터",
       "hotTopics": "인기 주제",
       "clearFilters": "필터 지우기",
       "statusAll": "전체",
@@ -6440,26 +6077,16 @@
       "sortReports": "보도 많은 순",
       "sortSources": "소스 많은 순",
       "archiveCount": "아카이브 총 {count}개 이벤트",
-      "snapshotUpdated": " · 스냅샷 {time} 업데이트",
       "updating": " · 업데이트 중…",
-      "hotLink": "48시간 핫 랭킹 보기 →",
       "loadingAria": "이벤트 아카이브 불러오는 중",
       "retry": "다시 시도",
-      "emptyFilteredTitle": "일치하는 이벤트가 없습니다",
-      "emptyNoneTitle": "아카이브에 이벤트가 없습니다",
-      "emptyFilteredDesc": "다른 키워드로 검색하거나 전체 상태로 돌아가 보세요.",
-      "emptyNoneDesc": "다음 동기화 후 전체 이벤트를 볼 수 있습니다.",
-      "pageInfo": "{page} / {pages} 페이지 · 현재 필터 총 {total}개 이벤트",
       "first": "처음",
       "prev": "이전",
       "next": "다음",
       "last": "마지막",
       "sourceCount": "{count}개 소스",
       "reportCount": "{count}건 보도",
-      "startedAt": "{time} 시작",
-      "updatedAt": "{time} 업데이트",
       "coveredCount": "사이트 수록 {count}건",
-      "viewTimelineAria": "이벤트 타임라인 보기: {title}",
       "statusUnknown": "알 수 없음",
       "sortLabel": "정렬",
       "filterHits": " · 필터 일치 {count}",
@@ -6473,35 +6100,22 @@
     "compareNone": "이전 {days}일 비교 데이터가 없습니다",
     "compareFlat": "이전 {days}일과 동일",
     "compareDelta": "이전 {days}일 대비 {delta}%",
-    "rangeAria": "기간",
     "rangeDays": "{days}일",
     "summaryWithScore": "최근 {days}일 {total}건 · {sources}개 소스 · 평균 {score}",
     "summary": "최근 {days}일 {total}건 · {sources}개 소스",
-    "tooltipSelected": "{date}: {total}건 수집, {selected}건 선별",
     "tooltip": "{date}: {total}건 수집",
-    "footer": "최근 {days}일 수집 추이",
-    "peakSuffix": ", 최고 {date}({total}건)",
     "risingTopics": "상승 토픽",
     "hotTopics": "인기 토픽",
-    "noTopics": "최근 {days}일 토픽 데이터가 없습니다",
-    "activeSources": "활성 소스",
     "selectedCount": "선별 {count}건",
-    "sourceCount": "{count}건",
     "noSources": "활성 소스가 없습니다",
     "loading": "최근 {days}일 추세를 집계 중…",
     "filterTopicAria": "토픽으로 필터링: {topic}",
     "activeSourcesList": "활성 출처: {list}"
   },
   "newsFeedUi": {
-    "heroToday": "오늘의 브리핑",
     "storyDevelopment": "진전 {count}건",
     "storyOtherCoverage": "다른 {count}곳도 보도",
     "storyChronicle": "이슈 타임라인",
-    "storyViewChronicle": "이슈 타임라인 보기",
-    "aiScoreTooltip": "AI 추천 점수(0-100)",
-    "recommendReason": "추천 이유: ",
-    "sourceLabel": "출처: {name}",
-    "viewOriginal": "원문 보기",
-    "dayCount": "{count}건"
+    "storyViewChronicle": "이슈 타임라인 보기"
   }
 }

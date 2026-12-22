@@ -75,16 +75,11 @@
     "analysisSubmit": "分析を開始"
   },
   "search": {
-    "tabs": {
-      "files": "ファイル"
-    },
     "placeholder": "コース・講師・コンテンツを検索",
     "empty": "関連コンテンツが見つかりません"
   },
   "taskCenter": {
     "title": "ミッションセンター",
-    "subtitle": "タスクをこなして報酬をゲット",
-    "retry": "再試行",
     "empty": "受けられるタスクはありません",
     "claimed": "受取済み",
     "claim": "受け取る",
@@ -116,8 +111,7 @@
     "user": "ユーザー",
     "more": "もっと見る",
     "discountAmount": "割引",
-    "loadFailed": "読み込みに失敗しました",
-    "operationFailed": "操作に失敗しました"
+    "loadFailed": "読み込みに失敗しました"
   },
   "login": {
     "loginSuccess": "ログイン成功",
@@ -338,24 +332,12 @@
   },
   "wallet": {
     "recharge": {
-      "amount": "チャージ金額",
-      "customPlaceholder": "金額を入力",
-      "method": "チャージ方法",
       "methodWechat": "WeChat Pay",
       "methodAlipay": "Alipay",
       "submit": "チャージ",
-      "submitting": "チャージ中…",
-      "invalidAmount": "有効な金額を入力",
-      "submitFailed": "チャージの送信に失敗しました。もう一度お試しください。",
       "success": {
         "shareFriend": "友達にシェア"
-      },
-      "title": "チャージ",
-      "balance": "口座残高",
-      "rate": "チャージ比率",
-      "introTitle": "チャージについて",
-      "introBody": "チャージ金額は即時反映され、コースやサービスの購入にご利用いただけます。",
-      "guest": "ゲスト"
+      }
     },
     "withdrawal": {
       "amountLabel": "出金金額",
@@ -376,7 +358,6 @@
     "text1": "智匯AIユーザー",
     "text2": "智匯AI",
     "text3": "AIアプリ · 智匯AIコミュニティ",
-    "text5": "近日公開、お楽しみに",
     "failed6": "価格情報の取得に失敗しました",
     "like7": "いいね済み",
     "text8": "ページ未設定",
@@ -799,7 +780,6 @@
     "switchAgent": {
       "confirm": "切り替えを確認"
     },
-    "thinkingTip": "Tips:まず右上の3点をクリックしてミニプログラムを浮窓し、しばらくしてから戻ってください~",
     "tishi": {
       "close": "閉じる",
       "needInput": "より正確なサポートのため、以下の情報を入力してください",
@@ -970,15 +950,7 @@
     "courseTitle": "おすすめコース: {title}",
     "liveTitle": "おすすめライブ: {title}",
     "index": {
-      "title": "AIニュース",
-      "enter": "ニュースに入る",
-      "hotRank": "人気ランキング",
-      "tabLatest": "最新",
-      "tabHot": "人気",
-      "tabFollowing": "フォロー中",
-      "history": "履歴",
-      "selectCategory": "カテゴリを選択",
-      "subtitle": "最先端のテクノロジーニュースを集約"
+      "history": "履歴"
     },
     "creation": {
       "title": "AI作成共有",
@@ -994,12 +966,6 @@
       "modelDefault": "AIモデル"
     },
     "success": "共有成功",
-    "text1": "ページ未設定",
-    "text2": "販売ページ未設定",
-    "copy3": "リンクをコピーしました、ブラウザで開いてください",
-    "failed4": "コピー失敗、再試行してください",
-    "text5": "会話ページ未設定",
-    "confirm6": "この会話を削除しますか?",
     "title": "共有",
     "code": "共有コード",
     "create": "共有を作成",
@@ -1069,18 +1035,6 @@
     "inputPlaceholder": "メッセージを入力…",
     "filePickFailed": "ファイル選択に失敗しました",
     "imagePickFailed": "画像選択に失敗しました"
-  },
-  "aiAssistantChat": {
-    "title": "AIアシスタント",
-    "defaultName": "AIアシスタント",
-    "empty": "利用可能なアシスタントなし",
-    "statusActive": "実行中",
-    "statusDraft": "下書き",
-    "statusInactive": "停止中",
-    "statusUnknown": "不明",
-    "noUrl": "アクセスURLなし",
-    "loadFailed": "読み込み失敗",
-    "openWorkflow": "ワークフローを開く"
   },
   "agentDialogue": {
     "sendFailed": "送信に失敗しました、再試行してください",
@@ -1193,10 +1147,6 @@
     "introLabel": "紹介"
   },
   "exam": {
-    "attempts": "受験回数",
-    "duration": "所要時間",
-    "passScore": "合格点",
-    "totalScore": "総得点",
     "detail": {
       "loadFailed": "試験の読み込み失敗",
       "questionCount": "問題数",
@@ -1287,9 +1237,6 @@
       "error": "読み込み失敗",
       "noMore": "これ以上なし"
     },
-    "orderList": {
-      "commission": "コミッション"
-    },
     "company": {
       "title": "マイカンパニー"
     },
@@ -1342,8 +1289,7 @@
     "pending": "決済待ち",
     "withdrawMin": "¥{amount} 以上で出金できます",
     "products": "販売商品",
-    "sales": "{count} 件販売",
-    "navFailed": "ページが設定されていません"
+    "sales": "{count} 件販売"
   },
   "about": {
     "ctaDesc": "登録で 1,000 クレジットを獲得、全モデル無料体験、クレジットカート不要。",
@@ -1519,7 +1465,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "プライバシーポリシー",
       "title": "プライバシーポリシー"
     },
     "help": {
@@ -1756,7 +1701,6 @@
   },
   "news": {
     "search": "ニュース検索",
-    "empty": "ニュースなし",
     "cat": {
       "announce": "お知らせ",
       "activity": "イベント",
@@ -1814,7 +1758,6 @@
     },
     "index": {
       "title": "AIニーズ広場",
-      "untitled": "無題",
       "anonymous": "匿名",
       "tabOngoing": "進行中",
       "tabDone": "完了",
@@ -1874,7 +1817,6 @@
   },
   "ranking": {
     "empty": "データなし",
-    "unitCreation": "点",
     "listTitle": "AIランキング",
     "searchPlaceholder": "AIツールを検索",
     "generalHelper": "汎用アシスタント",
@@ -1909,8 +1851,6 @@
     "defaultTitle": "参加する"
   },
   "register": {
-    "show": "パスワードを表示",
-    "hide": "パスワードを非表示",
     "resendIn": "{{countdown}}秒後に再送信",
     "enterPhone": "電話番号を入力",
     "codeSent": "コード送信済み",
@@ -2320,20 +2260,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "会員登録",
-    "openTrader": "トレーダー会員を登録",
-    "openNow": "ワンタップで会員登録",
-    "opened": "会員登録完了",
-    "title": "VIP トレーダー",
-    "subtitle": "トレーダー専用権益をご利用いただけます",
-    "badge": "トレーダー専用",
-    "heroDesc": "¥{price} で年間プラン開始、{points} ポイント付与、大型分銷と専用カスタム特典付き",
-    "entryTeam": "マイチーム",
-    "entryStats": "収益統計",
-    "entryWithdraw": "出金する",
-    "benefits": "専用権益",
-    "benefitCount": "全 {count} 項目",
-    "lifetime": "永久有効"
+    "openTitle": "会員登録"
   },
   "vip": {
     "viewEnterprise": "エンタープライズ版プランを見る",
@@ -2344,7 +2271,6 @@
       "referral": "紹介報酬"
     },
     "privileges": "会員特典",
-    "plans": "プラン",
     "subscribe": "今すぐ契約",
     "privilege": {
       "title": "会員特典",
@@ -2443,14 +2369,12 @@
     "retry": "再試行",
     "subtitle": "会員を開通して、より多くの権益を",
     "currentLevel": "現在のレベル",
-    "expireAt": "有効期限",
     "levelsTitle": "会員レベル",
     "empty": "会員レベル情報はありません",
     "currentBadge": "現在のレベル",
     "duration": "{days} 日",
     "permanentOnce": "一度の購入で永久に有効",
     "benefitsCount": "{count} 個の専用権益",
-    "daysRemaining": "残り {count} 日",
     "purchase": "会員になる",
     "title": "会員センター"
   },
@@ -2582,9 +2506,7 @@
   "model": {
     "configTitle": "モデル設定",
     "temperature": "温度 (0-2)",
-    "maxToken": "最大トークン",
     "systemPrompt": "システムプロンプト",
-    "streaming": "ストリーミング出力",
     "empty": "モデルなし",
     "topK": "候補数"
   },
@@ -2684,13 +2606,7 @@
     "hookFailureTitle": "Hook の実行に失敗:{name}"
   },
   "tabBar": {
-    "community": "コミュニティ",
-    "agent": "AI agent",
-    "square": "スクエア",
-    "user": "マイページ",
-    "share": "シェア",
     "market": "AIアプリ",
-    "plaza": "プラザ",
     "chat": "コミュニティ",
     "company": "会社",
     "feed": "ニュース",
@@ -3264,16 +3180,6 @@
   "VoiceInput": {
     "p1": "録音を開始できませんでした"
   },
-  "securityAudit": {
-    "title": "セキュリティ監査",
-    "empty": "監査記録なし",
-    "type": {
-      "login": "ログイン",
-      "permission": "権限",
-      "sensitive": "機密",
-      "other": "その他"
-    }
-  },
   "memberSettings": {
     "title": "会員設定",
     "notification": "通知設定",
@@ -3320,73 +3226,13 @@
       "draft": "下書き"
     }
   },
-  "eduDashboard": {
-    "title": "教育ダッシュボード",
-    "studyHours": "学習時間",
-    "totalCourses": "コース数",
-    "completedCourses": "完了",
-    "inProgressCourses": "進行中",
-    "avgProgress": "平均進捗",
-    "totalExams": "受験回数",
-    "passedExams": "合格",
-    "totalCerts": "証明書",
-    "recentCourses": "最近の学習",
-    "noCourses": "学習記録なし",
-    "progress": "進捗"
-  },
   "webViewPortal": {
-    "remoteConsole": "リモートコントロール",
-    "agentCreate": "エージェント作成",
-    "learnHome": "学習センター",
-    "publishAccountPool": "公開アカウントプール",
-    "publishAiDraft": "AI ドラフト",
-    "hrMyPerf": "自分の評価",
-    "hrMyTraining": "自分の研修",
-    "hrMyExpense": "自分の経費精算",
-    "news": "ニュース",
-    "learnTopic": "テーマ講座",
-    "kbSearch": "ナレッジ検索",
-    "skillsMarketHome": "スキル広場",
-    "aiGeneration": "AI生成",
-    "videoTasks": "動画タスク",
-    "chatFavorites": "お気に入り対話",
-    "cardFavorites": "名刺お気に入り",
-    "chatSettings": "対話設定",
-    "searchHistory": "検索履歴",
-    "agentPlan": "エージェント計画",
     "agentPlanProgress": "計画進捗",
-    "myAgents": "マイエージェント",
-    "subagentDetail": "サブエージェント詳細",
-    "subagentDispatch": "新規ディスパッチ",
-    "agentSecurity": "エージェントセキュリティ",
-    "modelRecord": "モデル届出",
-    "examSignUps": "試験申込",
-    "buyConfirm": "購入確認",
-    "distributionWithdrawRecords": "代理販売の出金履歴",
     "pluginMarket": "プラグインマーケット",
-    "skillsMarket": "スキルマーケット",
-    "memoryManager": "メモリ管理台",
-    "agentRules": "実行ルール",
-    "publishMonitor": "公開モニタリング",
     "dramaStudio": "短編ドラマ脚本",
-    "myResources": "マイリソース",
-    "mySignUps": "受講登録",
-    "certificateDownload": "証明書ダウンロード",
-    "marginWallet": "保証金ウォレット",
-    "withdrawRecords": "出金履歴",
-    "cloudRuns": "クラウドエージェント実行記録",
-    "mediaTasks": "メディアタスク",
     "voices": "音声リソース",
-    "webTools": "ウェブツール",
-    "letters": "ダイレクトメッセージ",
-    "artifacts": "成果物センター",
-    "invitations": "招待管理",
-    "eduPoints": "教育ポイント",
-    "knowledgeBase": "ナレッジベース",
-    "settingsBilling": "請求管理",
     "title": "Web 機能ポータル",
     "hint": "以下は Web 版機能の入口です。内蔵ブラウザで開きます",
-    "masterChat": "AI チーフ",
     "sections": {
       "master": "AI チーフ",
       "eduAi": "教育 AI",
@@ -3404,127 +3250,18 @@
       "openPlatform": "オープンプラットフォーム",
       "company": "OPC 会社"
     },
-    "eduAi": {
-      "policy": "政策解説",
-      "certification": "認証センター",
-      "courses": "コースセンター",
-      "aigcTools": "AIGC ツール",
-      "map": "学習マップ",
-      "marking": "AI 採点",
-      "outbound": "智能外呼",
-      "tbox": "T-Box",
-      "videoCompose": "動画合成",
-      "voice": "AI 音声"
-    },
-    "eduManagement": {
-      "schedule": "授業管理",
-      "attendance": "出欠管理",
-      "grades": "成績管理",
-      "homework": "宿題管理",
-      "canteenProcurement": "食堂調達記帳"
-    },
-    "eduParent": "保護者端",
-    "eduSchedule": "時間割",
-    "developer": {
-      "keys": "API キー",
-      "apiDocs": "API ドキュメント",
-      "webhooks": "Webhook",
-      "logs": "呼び出しログ",
-      "billing": "請求",
-      "relay": "Relay ゲートウェイ"
-    },
-    "selfMedia": {
-      "koubo": "口播稿",
-      "wechat": "公式アカウント",
-      "automation": "自動化"
-    },
     "publish": {
-      "workspace": "作品ライブラリ",
-      "analytics": "公開分析",
-      "calendar": "公開カレンダー"
+      "workspace": "作品ライブラリ"
     },
-    "knowledgeGraph": "知識グラフ",
-    "tools": {
-      "voiceStt": "音声→テキスト",
-      "pdf": "PDF ツール"
-    },
-    "resources": "リソース",
     "stock": "株式",
     "fundData": "ファンド",
-    "models": {
-      "overview": "モデル概要",
-      "keys": "モデルキー",
-      "usage": "使用量",
-      "prompts": "Prompt 管理",
-      "eval": "モデル評価"
-    },
-    "workspace": "ワークスペース",
-    "workspacePermissions": "ワークスペース権限",
-    "tags": "タグ",
-    "topics": "トピック",
-    "context": "コンテキスト管理",
-    "traders": "トレーダー",
-    "members": "メンバー",
-    "lecturers": "講師",
-    "oauth": {
-      "authorized": "認可管理"
-    },
-    "enterprise": "エンタープライズ",
-    "featureCenter": "機能センター",
-    "admin": {
-      "home": "管理コンソール ホーム",
-      "dashboardStat": "ダッシュボード",
-      "users": "ユーザー管理",
-      "memberUsers": "会員管理",
-      "orders": "注文管理",
-      "refund": "返金管理",
-      "wallet": "ウォレット管理",
-      "withdrawal": "出金管理",
-      "articles": "記事審査",
-      "eduCourse": "コース審査",
-      "eduExam": "試験審査",
-      "live": "ライブ管理",
-      "point": "ポイント管理",
-      "news": "ニュース管理",
-      "agents": "エージェント管理",
-      "feedbacks": "フィードバック",
-      "ticket": "チケット管理",
-      "configs": "システム設定"
-    },
-    "analytics": {
-      "dashboard": "ダッシュボード",
-      "bi": "BI ダッシュボード",
-      "cost": "コストダッシュボード"
-    },
     "docs": {
-      "home": "ドキュメント",
-      "quickstart": "クイックスタート",
-      "gettingStarted": "はじめてのガイド",
-      "faq": "よくある質問",
-      "help": "ヘルプセンター"
-    },
-    "openPlatform": {
-      "mcpStore": "MCP ストア",
-      "mcpProjects": "MCP プロジェクト",
-      "connectors": "コネクタエコシステム",
-      "registry": "ケイパビリティレジストリ",
-      "apiTest": "API テスト",
-      "capabilityMarket": "ケイパビリティマーケット"
+      "faq": "よくある質問"
     },
     "workflows": {
-      "home": "ワークフロー",
-      "automations": "自動化タスク",
-      "orchestration": "オーケストレーション",
       "schedule": "スケジュールタスク"
     },
-    "knowledgeCards": "ナレッジカード",
-    "knowledgePlanet": "ナレッジプラネット",
-    "hrAttendance": "自分の勤怠",
-    "hrLeave": "自分の休暇",
-    "hrPayroll": "給与明細",
-    "settingsAppearance": "外観とタイポグラフィ",
-    "appsStudio": "AI アプリスタジオ",
-    "company": "私の会社"
+    "knowledgePlanet": "ナレッジプラネット"
   },
   "accountPool": {
     "title": "マイアカウントプール",
@@ -3895,15 +3632,9 @@
     "readOnlyHint": "過去の出金口座のため表示のみ"
   },
   "bookmark": {
-    "empty": "しおりがありません",
-    "remove": "削除",
     "title": "マイしおり",
     "type": {
-      "article": "記事",
-      "course": "コース",
-      "note": "ノート",
-      "other": "その他",
-      "post": "投稿"
+      "other": "その他"
     }
   },
   "certApply": {
@@ -4017,7 +3748,6 @@
     "priceRange": "価格帯",
     "reset": "リセット",
     "apply": "確定",
-    "retry": "再試行",
     "empty": "該当するコースがありません",
     "instructor": "講師",
     "free": "無料",
@@ -4298,16 +4028,6 @@
     "empty": "ポイントルールなし",
     "title": "ポイントルール"
   },
-  "pointsMall": {
-    "balance": "ポイント残高",
-    "empty": "商品がありません",
-    "pointsUnit": "ポイント",
-    "redeem": "交換",
-    "retry": "再試行",
-    "stock": "在庫",
-    "subtitle": "ポイントで景品と交換",
-    "title": "ポイントモール"
-  },
   "pointsRecord": {
     "title": "トークン明細",
     "tabAll": "すべて",
@@ -4319,8 +4039,6 @@
   },
   "points": {
     "title": "ポイントセンター",
-    "subtitle": "ポイント、レベル、チェックインを確認",
-    "current": "現在のポイント",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
     "nextLevel": "{name} まであと {points} ポイント",
@@ -4640,7 +4358,6 @@
   },
   "statusPage": {
     "title": "システムステータス",
-    "autoRefreshHint": "60秒ごとに自動更新",
     "overallOperational": "全システム正常稼働",
     "overallDegraded": "一部サービスが低下",
     "overallOutage": "一部サービスが停止",
@@ -4697,10 +4414,6 @@
     "creditsHeatmapTabHeatmap": "ヒートマップ",
     "creditsHeatmapTabSessions": "セッション",
     "creditsHeatmapLegendLabel": "凡例",
-    "creditsHeatmapLegendZero": "なし",
-    "creditsHeatmapLegendLow": "低",
-    "creditsHeatmapLegendMid": "中",
-    "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 回",
     "creditsHeatmapSessionsEmpty": "セッション明細なし"
   },
@@ -4766,9 +4479,7 @@
     "aigcProvider": "提供商",
     "aigcRating": "評価",
     "aigcSearch": "搜索工具...",
-    "aigcSubtitle": "注目の AI コンテンツ生成ツール,教育と創作をサポート",
     "aigcTips": "使用技巧",
-    "aigcTitle": "AIGC ツールライブラリ",
     "aigcTotal": "合計 {n} 個のツール",
     "aigcUseCases": "利用シーン",
     "certAssessmentMethod": "評価方式",
@@ -4779,9 +4490,7 @@
     "certLevel": "レベル",
     "certRequirements": "認定要件",
     "certSearch": "認定プログラムを検索...",
-    "certSubtitle": "AI 教師向け研修と認定プログラム,教師の AI 教育力をサポート",
     "certTargetTeachers": "教師向け",
-    "certTitle": "教師 AI 認定",
     "certTrainingContent": "研修内容",
     "certTrainingHours": "研修時間",
     "certValidity": "証明書の有効期限",
@@ -4808,14 +4517,12 @@
     "coursesSenior": "高中",
     "coursesSkillRequirements": "技能要求",
     "coursesStage": "学段",
-    "coursesSubtitle": "K12 から大学までの AI コース体系,全校種をカバー",
     "coursesTabK12": "K12 AI コース",
     "coursesTabUniversity": "大学 AI コース",
     "coursesTargetMajor": "対象専攻",
     "coursesTeachingMethods": "教学方法",
     "coursesTeachingTeam": "教員チーム",
     "coursesTextbooks": "教材",
-    "coursesTitle": "AI コース",
     "coursesToolsResources": "ツールとリソース",
     "coursesUniversity": "開講大学",
     "loadFailed": "読み込み失敗",
@@ -4831,10 +4538,8 @@
     "policyLevelLabel": "レベル",
     "policySearch": "政策のキーワードを検索...",
     "policySourceUrl": "出典リンク",
-    "policySubtitle": "国・地方の AI 教育政策とアクションプラン・解説を集約",
     "policySummary": "摘要",
     "policyTargetGroup": "適用対象",
-    "policyTitle": "AI 教育政策ライブラリ",
     "prev": "前のページ",
     "title": "AI 教育",
     "viewDetail": "詳細を表示",
@@ -4848,7 +4553,6 @@
     "videoPromptLabel": "プロンプト",
     "videoPromptPlaceholder": "動画アイデアを入力（例：LLM の仕組みを紹介する 30 秒の AI 科学解説動画）",
     "videoRegenerate": "再生成",
-    "videoSubtitle": "プロンプトから脚本・素材・合成・字幕を全自動生成",
     "videoTaskId": "タスク ID",
     "videoTitle": "AI 動画編成"
   },
@@ -4911,7 +4615,6 @@
     "errGoalRequired": "目標は必須です",
     "stepTitlePlaceholder": "ステップのタイトル",
     "stepDescPlaceholder": "ステップの説明(任意)",
-    "subtitle": "目標主導のプラン(この端末に保存)",
     "create": "新規プラン",
     "statCompleted": "完了",
     "statInProgress": "進行中",
@@ -4927,7 +4630,6 @@
   },
   "myCommentsPage": {
     "title": "マイコメント",
-    "subtitle": "投稿したコメントとその対象",
     "targetLabel": "対象"
   },
   "studentPage": {
@@ -4962,12 +4664,10 @@
     "progressLabel": "学習進捗 {value}%"
   },
   "myResourcesPage": {
-    "title": "マイリソース",
-    "subtitle": "アップロードしたリソース"
+    "title": "マイリソース"
   },
   "offlineRecordsPage": {
     "title": "オフライン学習記録",
-    "subtitle": "オフライン学習時間と資料の記録",
     "create": "記録を追加",
     "createTitle": "オフライン学習記録を作成",
     "editTitle": "オフライン学習記録を編集",
@@ -4984,7 +4684,6 @@
   },
   "supportPage": {
     "title": "サポートセンター",
-    "subtitle": "チケット送信、進捗確認、サービス評価",
     "tabList": "マイチケット",
     "tabNew": "チケット送信",
     "empty": "チケットがありません",
@@ -5026,7 +4725,6 @@
     "refresh": "更新",
     "notFound": "タグが見つかりません",
     "backToList": "タグ一覧に戻る",
-    "resourceCount": "{count} 件のリソース",
     "resourcesTitle": "関連リソース",
     "emptyResources": "関連リソースがありません",
     "subtitle": "すべてのタグを見る",
@@ -5168,7 +4866,6 @@
     "output": "出力",
     "error": "エラー",
     "title": "ワークフロー",
-    "subtitle": "自動化ワークフローを管理",
     "create": "新規",
     "createTitle": "新規ワークフロー",
     "createDesc": "自動化ワークフローを作成",
@@ -5243,11 +4940,7 @@
     "coverPlaceholder": "カバー画像URLを入力してください",
     "categoryPlaceholder": "カテゴリを選択してください",
     "remarkPlaceholder": "備考を入力してください（任意）",
-    "select": "選択",
-    "categoryPickerTitle": "カテゴリを選択",
-    "saving": "保存中...",
-    "freeOn": "無料",
-    "freeOff": "有料"
+    "saving": "保存中..."
   },
   "aiWorkspace": {
     "title": "プロジェクト詳細",
@@ -5418,7 +5111,6 @@
     "generate": "招待コード生成",
     "myCodes": "マイコード",
     "invitees": "みユーザー",
-    "loading": "読み込み中...",
     "emptyCodes": "コードがありません。をクリックして",
     "emptyInvitees": "みユーザーがいません",
     "user": "ユーザー",
@@ -5429,7 +5121,6 @@
     "back": "戻る"
   },
   "lettersPage": {
-    "loading": "読み込み中...",
     "empty": "会話なし",
     "you": "私",
     "send": "送信",
@@ -5440,23 +5131,10 @@
     "subtitle": "プラットフォームユーザーとの1対1のプライベートチャット",
     "searchPlaceholder": "連絡先を検索..."
   },
-  "newsCategoryPage": {
-    "backToList": "るリスト",
-    "subtitle": "のなドキュメントとAPIリファレンス",
-    "notFound": "つかりません",
-    "empty": "コンテンツはまだありません。おしみに",
-    "pinned": "ピンめ",
-    "publishedAt": "{date} に",
-    "total": "合計 {total} 篇",
-    "prev": "前のページ",
-    "next": "次のページ",
-    "loading": "読み込み中..."
-  },
   "searchHistoryPage": {
     "title": "検索履歴",
     "subtitle": "のなドキュメントとAPIリファレンス",
     "clearAll": "クリアて",
-    "loading": "読み込み中...",
     "empty": "検索履歴はありません",
     "back": "戻る"
   },
@@ -5794,11 +5472,7 @@
     "shareTitle": "試験結果：{n}点"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "すべて",
-    "tab_course": "コース",
-    "tab_live": "ライブ",
-    "tab_news": "ニュース",
     "tab_post": "投稿"
   },
   "help": {
@@ -5966,9 +5640,6 @@
   "chatSettingsPage": {
     "model": "モデル"
   },
-  "eduExamListPage": {
-    "start": "試験を開始"
-  },
   "eduProgressPage": {
     "weeklyHours": "今週の学習時間"
   },
@@ -6111,7 +5782,6 @@
     "revokeFailed": "解除に失敗しました",
     "delegate": "セッションを委任",
     "delegatePickHint": "「{name}」に委任するセッションを選択",
-    "delegateLoading": "セッションを読み込み中...",
     "delegateEmpty": "委任できるセッションがありません",
     "delegateBusy": "委任中...",
     "delegateFailed": "委任に失敗しました",
@@ -6119,7 +5789,6 @@
     "untitledConversation": "無題のセッション",
     "tasks": "タスク",
     "tasksTitle": "委任タスク",
-    "tasksLoading": "タスクを読み込み中...",
     "tasksEmpty": "タスク記録はありません",
     "tasksFailed": "タスクの読み込みに失敗しました",
     "statusQueued": "待機中",
@@ -6243,7 +5912,6 @@
     "submit": "ハブに渡す",
     "submitHint": "「メモして」なら記録だけ、「後で」なら保留、クラウドはまだ未接続だと返します",
     "sync": "同期",
-    "loading": "読み込み中…",
     "emptyTitle": "まだ作業項目はありません。",
     "emptyBody": "上でひとこと言うと、ここに一件現れます。",
     "staleWarning": "更新に失敗しました。前回の値を表示しています：{message}",
@@ -6335,9 +6003,7 @@
     "untitledNode": "ノード {n}"
   },
   "newsDesk": {
-    "eyebrow": "LIVE · 7×24 インテリジェンス",
     "heading": "AI インテリジェンスデスク",
-    "desc": "スコア付き厳選、マルチソースのホットイベント、日次・週次・月次レポートを一か所で。",
     "viewFeed": "フィード",
     "viewHot": "ホットイベント",
     "viewDaily": "AI レポート",
@@ -6348,63 +6014,38 @@
     "favoritesEmpty": "保存した記事はまだありません",
     "favoritesEmptyHint": "ニュースカードまたは記事ページで「保存」をタップすると、ここに表示されます。",
     "favoritesLoadFailed": "保存した記事を読み込めませんでした。しばらくしてから再度お試しください。",
-    "onlySelected": "厳選のみ",
     "onlyUnread": "未読のみ",
     "unreadEmptyTitle": "このページに未読記事はありません",
     "unreadEmptyHint": "別のページへ移動するか、「未読のみ」を解除してすべて表示してください。",
-    "scopeLabel": "表示範囲",
-    "scopeAll": "すべて",
-    "sortLabel": "並び順",
     "sortLatest": "最新",
     "sortScore": "スコア順",
-    "topics": "トピック",
     "allTopics": "すべてのトピック",
-    "clearTopic": "トピックを解除",
     "recommendReason": "おすすめ理由",
     "aiScore": "AI スコア",
     "readOriginal": "原文を読む",
     "readDetail": "解説を読む",
     "hotBoard": "マルチソース・ホットイベント",
-    "hotBoardDesc": "同じ出来事の報道を統合し、議論の勢いで並べています。",
     "sources": "{n} メディア",
     "participants": "{n} 人が参加",
     "signals": "{n} シグナル",
-    "reportCopy": "レポートをコピー",
-    "reportCopied": "コピーしました",
     "reportEmpty": "レポートはまだありません。自動で更新されます。",
     "loadingReport": "レポートを読み込み中",
     "highlights": "注目ポイント",
     "flashes": "速報",
     "hotEmpty": "ホットイベントはありません",
-    "publicSource": "公開ソース",
-    "viewAllStories": "全ランキングを見る",
-    "viewDailyReport": "レポート全文を読む",
     "statsArticles": "収録記事",
     "statsSources": "ソース",
     "statsSelected": "厳選",
     "statsHot": "ホットイベント",
     "statsMaxScore": "最高 AI スコア",
     "updatedAt": "更新 {time}",
-    "reportPeriod": "最新号 {period}",
-    "sourceHint": "ローカルスナップショット優先 · 上流障害でも空白になりません",
-    "scoreHint": "AI スコア 0–100 · 高いほど読む価値あり",
     "archive": "バックナンバー",
     "copiedReport": "コピーしました",
     "copyReport": "全文をコピー",
-    "dayBefore": "前日",
     "latestReport": "最新号",
-    "noTitle": "無題",
     "overview": "概要",
-    "participantsCount": "{n} 人が参加",
     "readMoreDaily": "AI レポートを見る",
-    "reportKinds": {
-      "daily": "日次",
-      "monthly": "月次",
-      "weekly": "週次"
-    },
-    "scoreLabel": "AI {score}",
     "selected": "厳選",
-    "sourceUnavailable": "ソースなし",
     "answerTitle": "インテリジェンス直答",
     "answerHint": "サイト内ニュースを自動要約 · 原文付き",
     "answerLoading": "サイト内ニュースを検索中…",
@@ -6426,10 +6067,6 @@
       "subtitle": "すべての AI イベントを状態・トピック・キーワードで検索。報道数・ソース数で並べ替え",
       "searchPlaceholder": "イベントのタイトル・要約・トピックを検索…",
       "searchAria": "イベントを検索",
-      "clearSearch": "検索をクリア",
-      "sortAria": "イベントを並べ替え",
-      "statusAria": "状態で絞り込み",
-      "topicAria": "トピックで絞り込み",
       "hotTopics": "人気トピック",
       "clearFilters": "絞り込みをクリア",
       "statusAll": "すべて",
@@ -6440,26 +6077,16 @@
       "sortReports": "報道数順",
       "sortSources": "ソース数順",
       "archiveCount": "アーカイブ全 {count} 件",
-      "snapshotUpdated": " · スナップショット更新 {time}",
       "updating": " · 更新中…",
-      "hotLink": "48 時間ホットランキングへ →",
       "loadingAria": "イベントアーカイブを読み込み中",
       "retry": "再試行",
-      "emptyFilteredTitle": "一致するイベントがありません",
-      "emptyNoneTitle": "アーカイブにイベントがありません",
-      "emptyFilteredDesc": "別のキーワードを試すか、すべての状態に戻してください。",
-      "emptyNoneDesc": "次回同期後に全イベントを閲覧できます。",
-      "pageInfo": "{page} / {pages} ページ · 現在の条件で {total} 件",
       "first": "最初へ",
       "prev": "前へ",
       "next": "次へ",
       "last": "最後へ",
       "sourceCount": "{count} ソース",
       "reportCount": "{count} 報道",
-      "startedAt": "{time} に開始",
-      "updatedAt": "{time} に更新",
       "coveredCount": "サイト内収録 {count} 件",
-      "viewTimelineAria": "イベント年表を開く：{title}",
       "statusUnknown": "不明",
       "sortLabel": "並び替え",
       "filterHits": " · フィルター一致 {count}",
@@ -6473,35 +6100,22 @@
     "compareNone": "過去 {days} 日間の比較データはありません",
     "compareFlat": "過去 {days} 日間と横ばい",
     "compareDelta": "過去 {days} 日間比 {delta}%",
-    "rangeAria": "期間",
     "rangeDays": "{days} 日",
     "summaryWithScore": "直近 {days} 日間 {total} 件 · {sources} ソース · 平均 {score}",
     "summary": "直近 {days} 日間 {total} 件 · {sources} ソース",
-    "tooltipSelected": "{date}：追加 {total} 件、厳選 {selected} 件",
     "tooltip": "{date}：追加 {total} 件",
-    "footer": "直近 {days} 日間の追加推移",
-    "peakSuffix": "、ピーク {date}（{total} 件）",
     "risingTopics": "上昇中のトピック",
     "hotTopics": "人気トピック",
-    "noTopics": "直近 {days} 日間のトピックデータはありません",
-    "activeSources": "アクティブソース",
     "selectedCount": "厳選 {count} 件",
-    "sourceCount": "{count} 件",
     "noSources": "アクティブソースはありません",
     "loading": "直近 {days} 日間の傾向を集計中…",
     "filterTopicAria": "トピックで絞り込み：{topic}",
     "activeSourcesList": "アクティブなメディア：{list}"
   },
   "newsFeedUi": {
-    "heroToday": "今日の要約",
     "storyDevelopment": "進展 {count} 件",
     "storyOtherCoverage": "他 {count} 媒体も報道",
     "storyChronicle": "事件の流れ",
-    "storyViewChronicle": "事件の流れを見る",
-    "aiScoreTooltip": "AI 注目スコア（0-100）",
-    "recommendReason": "おすすめ理由：",
-    "sourceLabel": "出典：{name}",
-    "viewOriginal": "原文を見る",
-    "dayCount": "{count} 件"
+    "storyViewChronicle": "事件の流れを見る"
   }
 }

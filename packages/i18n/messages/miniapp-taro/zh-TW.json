@@ -75,16 +75,11 @@
     "analysisSubmit": "發起分析"
   },
   "search": {
-    "tabs": {
-      "files": "檔案"
-    },
     "placeholder": "搜尋課程、講師、內容",
     "empty": "未找到相關內容"
   },
   "taskCenter": {
     "title": "任務中心",
-    "subtitle": "做任務,拿獎勵",
-    "retry": "重試",
     "empty": "暫無可做的任務",
     "claimed": "已領取",
     "claim": "領取",
@@ -116,8 +111,7 @@
     "user": "使用者",
     "more": "更多",
     "discountAmount": "優惠",
-    "loadFailed": "載入失敗",
-    "operationFailed": "操作失敗"
+    "loadFailed": "載入失敗"
   },
   "login": {
     "loginSuccess": "登入成功",
@@ -338,24 +332,12 @@
   },
   "wallet": {
     "recharge": {
-      "amount": "儲值金額",
-      "customPlaceholder": "請輸入金額",
-      "method": "儲值方式",
       "methodWechat": "微信支付",
       "methodAlipay": "支付寶",
       "submit": "儲值",
-      "submitting": "儲值中…",
-      "invalidAmount": "請輸入有效金額",
-      "submitFailed": "儲值提交失敗,請重試",
       "success": {
         "shareFriend": "分享給好友"
-      },
-      "title": "儲值",
-      "balance": "帳戶餘額",
-      "rate": "儲值比例",
-      "introTitle": "儲值說明",
-      "introBody": "儲值金額將立即到帳，可用於購買課程、服務等。",
-      "guest": "遊客"
+      }
     },
     "withdrawal": {
       "amountLabel": "提現金額",
@@ -376,7 +358,6 @@
     "text1": "智匯AI使用者",
     "text2": "智匯AI",
     "text3": "AI 應用 · 智匯AI社區",
-    "text5": "即將上線,敬請期待",
     "failed6": "獲取價格資訊失敗",
     "like7": "已按讚",
     "text8": "頁面未設定",
@@ -799,7 +780,6 @@
     "switchAgent": {
       "confirm": "確認切換"
     },
-    "thinkingTip": "Tips:您可以先點擊右上角三個點浮窗小程式,過一會兒再回來喲~",
     "tishi": {
       "close": "關閉",
       "needInput": "小方需要您輸入以下相關內容,以便於更精準的解決您的需求",
@@ -970,15 +950,7 @@
     "courseTitle": "推薦課程:{title}",
     "liveTitle": "推薦直播:{title}",
     "index": {
-      "title": "AI資訊",
-      "enter": "進入資訊",
-      "hotRank": "熱門排行",
-      "tabLatest": "最新",
-      "tabHot": "熱門",
-      "tabFollowing": "關注",
-      "history": "歷史對話",
-      "selectCategory": "選擇分類",
-      "subtitle": "匯聚前瞻科技資訊"
+      "history": "歷史對話"
     },
     "creation": {
       "title": "AI 創作分享",
@@ -994,12 +966,6 @@
       "modelDefault": "AI 模型"
     },
     "success": "分享成功",
-    "text1": "頁面未設定",
-    "text2": "分銷頁未設定",
-    "copy3": "連結已複製,請在瀏覽器開啟",
-    "failed4": "複製失敗,請重試",
-    "text5": "對話頁未設定",
-    "confirm6": "確定刪除此對話?",
     "title": "分享",
     "code": "分享碼",
     "create": "生成分享",
@@ -1069,18 +1035,6 @@
     "inputPlaceholder": "輸入訊息…",
     "filePickFailed": "檔案選擇失敗",
     "imagePickFailed": "圖片選擇失敗"
-  },
-  "aiAssistantChat": {
-    "title": "AI 助手",
-    "defaultName": "AI 助手",
-    "empty": "暫無可用助手",
-    "statusActive": "執行中",
-    "statusDraft": "草稿",
-    "statusInactive": "已停用",
-    "statusUnknown": "未知",
-    "noUrl": "暫無存取位址",
-    "loadFailed": "載入失敗",
-    "openWorkflow": "開啟工作流"
   },
   "agentDialogue": {
     "sendFailed": "傳送失敗,請重試",
@@ -1193,10 +1147,6 @@
     "introLabel": "簡介"
   },
   "exam": {
-    "attempts": "考試次數",
-    "duration": "考試時長",
-    "passScore": "及格分",
-    "totalScore": "總分",
     "detail": {
       "loadFailed": "考試載入失敗",
       "questionCount": "題目數量",
@@ -1287,9 +1237,6 @@
       "error": "載入失敗",
       "noMore": "沒有更多了"
     },
-    "orderList": {
-      "commission": "佣金"
-    },
     "company": {
       "title": "我的公司"
     },
@@ -1342,8 +1289,7 @@
     "pending": "待結算",
     "withdrawMin": "滿 ¥{amount} 方可提現",
     "products": "分銷商品",
-    "sales": "已售 {count} 件",
-    "navFailed": "頁面未設定"
+    "sales": "已售 {count} 件"
   },
   "about": {
     "ctaDesc": "注冊即得 1000 智匯值,全模型免費試用,無需信用卡。",
@@ -1519,7 +1465,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "隱私政策",
       "title": "隱私權政策"
     },
     "help": {
@@ -1756,7 +1701,6 @@
   },
   "news": {
     "search": "搜尋資訊",
-    "empty": "暫無資訊",
     "cat": {
       "announce": "公告",
       "activity": "活動",
@@ -1814,7 +1758,6 @@
     },
     "index": {
       "title": "AI需求廣場",
-      "untitled": "未命名",
       "anonymous": "匿名",
       "tabOngoing": "進行中",
       "tabDone": "已完成",
@@ -1874,7 +1817,6 @@
   },
   "ranking": {
     "empty": "暫無排名資料",
-    "unitCreation": "分",
     "listTitle": "AI榜單",
     "searchPlaceholder": "搜尋 AI 工具",
     "generalHelper": "通用助手",
@@ -1909,8 +1851,6 @@
     "defaultTitle": "加入我們"
   },
   "register": {
-    "show": "顯示密碼",
-    "hide": "隱藏密碼",
     "resendIn": "{{countdown}} 秒後重新發送",
     "enterPhone": "請輸入手機號碼",
     "codeSent": "驗證碼已發送",
@@ -2320,20 +2260,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "開通會員",
-    "openTrader": "開通操盤手會員",
-    "openNow": "一鍵開通會員",
-    "opened": "開通成功",
-    "title": "VIP 操盤手",
-    "subtitle": "尊享操盤手專屬權益",
-    "badge": "操盤手專屬",
-    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定製權益",
-    "entryTeam": "我的團隊",
-    "entryStats": "收益統計",
-    "entryWithdraw": "去提現",
-    "benefits": "專屬權益",
-    "benefitCount": "共 {count} 項",
-    "lifetime": "終身有效"
+    "openTitle": "開通會員"
   },
   "vip": {
     "viewEnterprise": "查看企業版方案",
@@ -2344,7 +2271,6 @@
       "referral": "推薦獎勵"
     },
     "privileges": "會員權益",
-    "plans": "方案選擇",
     "subscribe": "立即開通",
     "privilege": {
       "title": "會員權益",
@@ -2443,14 +2369,12 @@
     "retry": "重試",
     "subtitle": "開通會員,尊享更多權益",
     "currentLevel": "目前等級",
-    "expireAt": "到期時間",
     "levelsTitle": "會員等級",
     "empty": "暫無會員等級資訊",
     "currentBadge": "目前等級",
     "duration": "{days} 天",
     "permanentOnce": "一次購買，永久有效",
     "benefitsCount": "{count} 項專屬權益",
-    "daysRemaining": "剩餘 {count} 天",
     "purchase": "開通會員",
     "title": "會員中心"
   },
@@ -2582,9 +2506,7 @@
   "model": {
     "configTitle": "模型配置",
     "temperature": "溫度 (0-2)",
-    "maxToken": "最大 Token",
     "systemPrompt": "系統提示詞",
-    "streaming": "流式輸出",
     "empty": "暫無模型",
     "topK": "候選詞數量"
   },
@@ -2684,13 +2606,7 @@
     "hookFailureTitle": "Hook 執行失敗:{name}"
   },
   "tabBar": {
-    "community": "智匯社群",
-    "agent": "AI agent",
-    "square": "廣場",
-    "user": "我的",
-    "share": "分享星球",
     "market": "AI應用",
-    "plaza": "廣場",
     "chat": "社群",
     "company": "公司",
     "feed": "資訊",
@@ -3264,16 +3180,6 @@
   "VoiceInput": {
     "p1": "錄音啟動失敗"
   },
-  "securityAudit": {
-    "title": "安全審計",
-    "empty": "暫無審計記錄",
-    "type": {
-      "login": "登入",
-      "permission": "權限",
-      "sensitive": "敏感",
-      "other": "其他"
-    }
-  },
   "memberSettings": {
     "title": "會員偏好",
     "notification": "通知偏好",
@@ -3320,73 +3226,13 @@
       "draft": "草稿"
     }
   },
-  "eduDashboard": {
-    "title": "教育看板",
-    "studyHours": "學習時長",
-    "totalCourses": "課程總數",
-    "completedCourses": "已完成",
-    "inProgressCourses": "進行中",
-    "avgProgress": "平均進度",
-    "totalExams": "考試次數",
-    "passedExams": "通過",
-    "totalCerts": "證書數",
-    "recentCourses": "最近學習",
-    "noCourses": "暫無學習記錄",
-    "progress": "進度"
-  },
   "webViewPortal": {
-    "remoteConsole": "遠端控制",
-    "agentCreate": "建立智慧體",
-    "learnHome": "學習中心",
-    "publishAccountPool": "發布帳號池",
-    "publishAiDraft": "AI 出稿",
-    "hrMyPerf": "我的績效",
-    "hrMyTraining": "我的培訓",
-    "hrMyExpense": "我的報銷",
-    "news": "資訊",
-    "learnTopic": "課程專題",
-    "kbSearch": "知識庫檢索",
-    "skillsMarketHome": "技能廣場",
-    "aiGeneration": "AI 生成",
-    "videoTasks": "視頻任務",
-    "chatFavorites": "對話收藏",
-    "cardFavorites": "名片收藏",
-    "chatSettings": "對話參數",
-    "searchHistory": "搜索歷史",
-    "agentPlan": "智能體計劃",
     "agentPlanProgress": "計劃進度",
-    "myAgents": "我的智能體",
-    "subagentDetail": "子智能體詳情",
-    "subagentDispatch": "新建派單",
-    "agentSecurity": "智能體安全策略",
-    "modelRecord": "模型備案",
-    "examSignUps": "我的考試報名",
-    "buyConfirm": "課程購買確認",
-    "distributionWithdrawRecords": "分銷提現記錄",
     "pluginMarket": "插件市場",
-    "skillsMarket": "技能市場",
-    "memoryManager": "記憶管理臺",
-    "agentRules": "運行規則",
-    "publishMonitor": "發佈監測",
     "dramaStudio": "短劇劇本",
-    "myResources": "我的資源",
-    "mySignUps": "我的報名",
-    "certificateDownload": "證書下載",
-    "marginWallet": "保證金錢包",
-    "withdrawRecords": "提現記錄",
-    "cloudRuns": "雲託管執行記錄",
-    "mediaTasks": "媒體任務",
     "voices": "語音資源",
-    "webTools": "網頁工具",
-    "letters": "站內信",
-    "artifacts": "產物中心",
-    "invitations": "邀請管理",
-    "eduPoints": "教育積分",
-    "knowledgeBase": "知識庫",
-    "settingsBilling": "賬單管理",
     "title": "Web 功能入口",
     "hint": "以下為網頁版功能入口，將於內建瀏覽器開啟",
-    "masterChat": "AI 總管",
     "sections": {
       "master": "AI 總管",
       "eduAi": "教育 AI",
@@ -3404,127 +3250,18 @@
       "openPlatform": "開放平臺",
       "company": "OPC 公司"
     },
-    "eduAi": {
-      "policy": "政策解讀",
-      "certification": "認證中心",
-      "courses": "課程中心",
-      "aigcTools": "AIGC 工具",
-      "map": "學習地圖",
-      "marking": "AI 批改",
-      "outbound": "智能外呼",
-      "tbox": "T-Box",
-      "videoCompose": "影片合成",
-      "voice": "AI 語音"
-    },
-    "eduManagement": {
-      "schedule": "排課管理",
-      "attendance": "考勤管理",
-      "grades": "成績管理",
-      "homework": "作業管理",
-      "canteenProcurement": "食堂採購記帳"
-    },
-    "eduParent": "家長端",
-    "eduSchedule": "課表",
-    "developer": {
-      "keys": "API 金鑰",
-      "apiDocs": "API 文件",
-      "webhooks": "Webhook",
-      "logs": "呼叫日誌",
-      "billing": "帳單",
-      "relay": "Relay 閘道"
-    },
-    "selfMedia": {
-      "koubo": "口播稿",
-      "wechat": "公眾號",
-      "automation": "自動化"
-    },
     "publish": {
-      "workspace": "作品庫",
-      "analytics": "發布分析",
-      "calendar": "發布日曆"
+      "workspace": "作品庫"
     },
-    "knowledgeGraph": "知識圖譜",
-    "tools": {
-      "voiceStt": "語音轉文字",
-      "pdf": "PDF 工具"
-    },
-    "resources": "資源庫",
     "stock": "股票行情",
     "fundData": "基金行情",
-    "models": {
-      "overview": "模型總覽",
-      "keys": "模型金鑰",
-      "usage": "用量統計",
-      "prompts": "Prompt 管理",
-      "eval": "模型評測"
-    },
-    "workspace": "工作區",
-    "workspacePermissions": "工作區權限",
-    "tags": "標籤",
-    "topics": "話題",
-    "context": "上下文管理",
-    "traders": "交易員",
-    "members": "會員列表",
-    "lecturers": "講師",
-    "oauth": {
-      "authorized": "授權管理"
-    },
-    "enterprise": "企業服務",
-    "featureCenter": "能力中心",
-    "admin": {
-      "home": "管理後臺首頁",
-      "dashboardStat": "數據概覽",
-      "users": "使用者管理",
-      "memberUsers": "會員管理",
-      "orders": "訂單管理",
-      "refund": "退款管理",
-      "wallet": "錢包管理",
-      "withdrawal": "提現管理",
-      "articles": "文章審核",
-      "eduCourse": "課程審核",
-      "eduExam": "試卷審核",
-      "live": "直播管理",
-      "point": "積分管理",
-      "news": "資訊管理",
-      "agents": "智慧代理人管理",
-      "feedbacks": "使用者反饋",
-      "ticket": "工單管理",
-      "configs": "系統設定"
-    },
-    "analytics": {
-      "dashboard": "數據看板",
-      "bi": "BI 看板",
-      "cost": "成本看板"
-    },
     "docs": {
-      "home": "文件中心",
-      "quickstart": "快速上手",
-      "gettingStarted": "新手指南",
-      "faq": "常見問題",
-      "help": "幫助中心"
-    },
-    "openPlatform": {
-      "mcpStore": "MCP 市集",
-      "mcpProjects": "MCP 專案",
-      "connectors": "連接器生態",
-      "registry": "能力註冊表",
-      "apiTest": "API 偵錯",
-      "capabilityMarket": "能力市場"
+      "faq": "常見問題"
     },
     "workflows": {
-      "home": "工作流程",
-      "automations": "自動化任務",
-      "orchestration": "編排中心",
       "schedule": "定時任務"
     },
-    "knowledgeCards": "知識卡片",
-    "knowledgePlanet": "知識星球",
-    "hrAttendance": "我的考勤",
-    "hrLeave": "我的請假",
-    "hrPayroll": "薪資單",
-    "settingsAppearance": "外觀與排版",
-    "appsStudio": "AI 應用臺",
-    "company": "我的公司"
+    "knowledgePlanet": "知識星球"
   },
   "accountPool": {
     "title": "個人號池",
@@ -3895,15 +3632,9 @@
     "readOnlyHint": "歷史提現帳戶，僅展示"
   },
   "bookmark": {
-    "empty": "暫無收藏",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "課程",
-      "note": "筆記",
-      "other": "其他",
-      "post": "貼文"
+      "other": "其他"
     }
   },
   "certApply": {
@@ -4017,7 +3748,6 @@
     "priceRange": "價格區間",
     "reset": "重設",
     "apply": "確定",
-    "retry": "重試",
     "empty": "沒有符合條件的課程",
     "instructor": "講師",
     "free": "免費",
@@ -4298,16 +4028,6 @@
     "empty": "暫無智匯值規則",
     "title": "智匯值規則"
   },
-  "pointsMall": {
-    "balance": "目前智匯值",
-    "empty": "暫無商品",
-    "pointsUnit": "智匯值",
-    "redeem": "兌換",
-    "retry": "重試",
-    "stock": "庫存",
-    "subtitle": "用智匯值兌換好禮",
-    "title": "智匯值商城"
-  },
   "pointsRecord": {
     "title": "智匯值明細",
     "tabAll": "全部",
@@ -4319,8 +4039,6 @@
   },
   "points": {
     "title": "智匯值中心",
-    "subtitle": "查看智匯值、等級與簽到",
-    "current": "目前智匯值",
     "totalEarned": "累計獲得",
     "totalSpent": "累計消費",
     "nextLevel": "距離 {name} 尚需 {points} 智匯值",
@@ -4640,7 +4358,6 @@
   },
   "statusPage": {
     "title": "系統狀態",
-    "autoRefreshHint": "每 60 秒自動刷新",
     "overallOperational": "所有系統運行正常",
     "overallDegraded": "部分服務效能降級",
     "overallOutage": "部分服務中斷",
@@ -4697,10 +4414,6 @@
     "creditsHeatmapTabHeatmap": "熱力",
     "creditsHeatmapTabSessions": "會話",
     "creditsHeatmapLegendLabel": "圖例",
-    "creditsHeatmapLegendZero": "無消耗",
-    "creditsHeatmapLegendLow": "低",
-    "creditsHeatmapLegendMid": "中",
-    "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 次",
     "creditsHeatmapSessionsEmpty": "暫無會話明細"
   },
@@ -4766,9 +4479,7 @@
     "aigcProvider": "提供商",
     "aigcRating": "評分",
     "aigcSearch": "搜索工具...",
-    "aigcSubtitle": "精選 AI 生成內容工具,助力教學與創作",
     "aigcTips": "使用技巧",
-    "aigcTitle": "AIGC 工具庫",
     "aigcTotal": "共 {n} 個工具",
     "aigcUseCases": "使用場景",
     "certAssessmentMethod": "考核方式",
@@ -4779,9 +4490,7 @@
     "certLevel": "等級",
     "certRequirements": "認證要求",
     "certSearch": "搜索認證項目...",
-    "certSubtitle": "AI 師資培訓與認證項目,助力教師掌握 AI 教學能力",
     "certTargetTeachers": "面向教師",
-    "certTitle": "教師 AI 認證",
     "certTrainingContent": "培訓內容",
     "certTrainingHours": "培訓學時",
     "certValidity": "證書有效期",
@@ -4808,14 +4517,12 @@
     "coursesSenior": "高中",
     "coursesSkillRequirements": "技能要求",
     "coursesStage": "學段",
-    "coursesSubtitle": "K12 與高校 AI 課程體系,覆蓋全學段",
     "coursesTabK12": "K12 AI 課程",
     "coursesTabUniversity": "高校 AI 課程",
     "coursesTargetMajor": "面向專業",
     "coursesTeachingMethods": "教學方法",
     "coursesTeachingTeam": "教學團隊",
     "coursesTextbooks": "教材",
-    "coursesTitle": "AI 課程",
     "coursesToolsResources": "工具與資源",
     "coursesUniversity": "開設高校",
     "loadFailed": "加載失敗",
@@ -4831,10 +4538,8 @@
     "policyLevelLabel": "級別",
     "policySearch": "搜索政策關鍵詞...",
     "policySourceUrl": "來源鏈接",
-    "policySubtitle": "匯聚國家與地方 AI 教育政策、行動方案與解讀",
     "policySummary": "摘要",
     "policyTargetGroup": "適用對象",
-    "policyTitle": "AI 教育政策庫",
     "prev": "上一頁",
     "title": "AI 教育",
     "viewDetail": "查看詳情",
@@ -4848,7 +4553,6 @@
     "videoPromptLabel": "視頻創意",
     "videoPromptPlaceholder": "輸入視頻創意，例如：製作一條 30 秒的 AI 科普短視頻，介紹大模型如何工作",
     "videoRegenerate": "重新生成",
-    "videoSubtitle": "一句話生成腳本、素材、合成與字幕，全流程 AI 自動完成",
     "videoTaskId": "任務 ID",
     "videoTitle": "AI 視頻編排"
   },
@@ -4911,7 +4615,6 @@
     "errGoalRequired": "目標不能為空",
     "stepTitlePlaceholder": "步驟標題",
     "stepDescPlaceholder": "步驟描述(選填)",
-    "subtitle": "以目標驅動的計劃,資料儲存於本機",
     "create": "新建計劃",
     "statCompleted": "已完成",
     "statInProgress": "進行中",
@@ -4927,7 +4630,6 @@
   },
   "myCommentsPage": {
     "title": "我的評論",
-    "subtitle": "我發表的評論與目標對象",
     "targetLabel": "對象"
   },
   "studentPage": {
@@ -4962,12 +4664,10 @@
     "progressLabel": "學習進度 {value}%"
   },
   "myResourcesPage": {
-    "title": "我的資源",
-    "subtitle": "我上傳的資源"
+    "title": "我的資源"
   },
   "offlineRecordsPage": {
     "title": "線下學習記錄",
-    "subtitle": "線下學習時長與資料記錄",
     "create": "新增記錄",
     "createTitle": "新建線下學習記錄",
     "editTitle": "編輯線下學習記錄",
@@ -4984,7 +4684,6 @@
   },
   "supportPage": {
     "title": "客服中心",
-    "subtitle": "提交工單、查看進度與服務評價",
     "tabList": "我的工單",
     "tabNew": "提交工單",
     "empty": "尚無工單",
@@ -5026,7 +4725,6 @@
     "refresh": "刷新",
     "notFound": "標簽不存在",
     "backToList": "返回標簽中心",
-    "resourceCount": "{count} 個資源",
     "resourcesTitle": "相關資源",
     "emptyResources": "暫無相關資源",
     "subtitle": "瀏覽所有標簽",
@@ -5168,7 +4866,6 @@
     "output": "輸出",
     "error": "錯誤資訊",
     "title": "工作流",
-    "subtitle": "管理自動化工作流",
     "create": "新建",
     "createTitle": "新建工作流",
     "createDesc": "建立一個自動化工作流",
@@ -5243,11 +4940,7 @@
     "coverPlaceholder": "請輸入封面圖 URL",
     "categoryPlaceholder": "請選擇分類",
     "remarkPlaceholder": "請輸入備注(選填)",
-    "select": "選擇",
-    "categoryPickerTitle": "選擇分類",
-    "saving": "儲存中...",
-    "freeOn": "免費",
-    "freeOff": "收費"
+    "saving": "儲存中..."
   },
   "aiWorkspace": {
     "title": "專案詳情",
@@ -5418,7 +5111,6 @@
     "generate": "生成邀請碼",
     "myCodes": "我的邀請碼",
     "invitees": "已邀請用戶",
-    "loading": "加載中...",
     "emptyCodes": "暫無邀請碼，點擊右上角生成",
     "emptyInvitees": "暫無已邀請用戶",
     "user": "用戶",
@@ -5429,7 +5121,6 @@
     "back": "返回"
   },
   "lettersPage": {
-    "loading": "加載中...",
     "empty": "暫無會話",
     "you": "我",
     "send": "發送",
@@ -5440,23 +5131,10 @@
     "subtitle": "與平臺用戶一對一的私密溝通",
     "searchPlaceholder": "搜索聯系人..."
   },
-  "newsCategoryPage": {
-    "backToList": "返回資訊",
-    "subtitle": "瞭解最新動態",
-    "notFound": "資訊不存在",
-    "empty": "暫無資訊",
-    "pinned": "置頂",
-    "publishedAt": "發布於 {date}",
-    "total": "共 {total} 篇",
-    "prev": "上一頁",
-    "next": "下一頁",
-    "loading": "加載中..."
-  },
   "searchHistoryPage": {
     "title": "搜尋紀錄",
     "subtitle": "最近的搜索記錄",
     "clearAll": "清空",
-    "loading": "載入中...",
     "empty": "暫無搜尋紀錄",
     "back": "返回"
   },
@@ -5794,11 +5472,7 @@
     "shareTitle": "我的考試成績：{n} 分"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "全部",
-    "tab_course": "課程",
-    "tab_live": "直播",
-    "tab_news": "資訊",
     "tab_post": "帖子"
   },
   "help": {
@@ -5966,9 +5640,6 @@
   "chatSettingsPage": {
     "model": "模型"
   },
-  "eduExamListPage": {
-    "start": "開始考試"
-  },
   "eduProgressPage": {
     "weeklyHours": "本週學習時長"
   },
@@ -6111,7 +5782,6 @@
     "revokeFailed": "撤銷失敗",
     "delegate": "委派會話",
     "delegatePickHint": "選擇要委派到「{name}」的會話",
-    "delegateLoading": "正在載入會話...",
     "delegateEmpty": "暫無可委派的會話",
     "delegateBusy": "委派中...",
     "delegateFailed": "委派失敗",
@@ -6119,7 +5789,6 @@
     "untitledConversation": "未命名會話",
     "tasks": "任務",
     "tasksTitle": "委派任務",
-    "tasksLoading": "正在載入任務...",
     "tasksEmpty": "暫無任務記錄",
     "tasksFailed": "任務載入失敗",
     "statusQueued": "排隊中",
@@ -6243,7 +5912,6 @@
     "submit": "交給中樞",
     "submitHint": "說「記一下」只記一筆；說「先壓著」先壓著；提到雲機會提示還沒接上",
     "sync": "同步",
-    "loading": "載入中…",
     "emptyTitle": "還沒有工作項。",
     "emptyBody": "上面說一句，這裡就會長出一條。",
     "staleWarning": "重新整理失敗，顯示的是上一次的讀數：{message}",
@@ -6335,56 +6003,38 @@
     "untitledNode": "節點 {n}"
   },
   "newsDesk": {
-    "eyebrow": "LIVE · 7×24 情報雷達",
     "heading": "AI 情報臺",
-    "desc": "評分精選、多源熱點、日報週報月報，一站式追蹤 AI 行業脈搏。",
     "viewFeed": "資訊流",
     "viewHot": "熱點事件",
     "viewDaily": "AI 日報",
-    "onlySelected": "只看精選",
     "onlyUnread": "只看未讀",
     "unreadEmptyTitle": "本頁暫時沒有未讀文章",
     "unreadEmptyHint": "可以翻到下一頁繼續看，或關閉「只看未讀」查看本頁全部內容。",
-    "scopeLabel": "資訊範圍",
-    "scopeAll": "全部",
-    "sortLabel": "排序方式",
     "sortLatest": "最新",
     "sortScore": "評分優先",
-    "topics": "主題追蹤",
     "allTopics": "全部主題",
-    "clearTopic": "清除主題",
     "recommendReason": "推薦理由",
     "aiScore": "AI 評分",
     "readOriginal": "查看原文",
     "readDetail": "閱讀解讀",
     "hotBoard": "多源熱點事件榜",
-    "hotBoardDesc": "同一事件被多家媒體報導時合併為一件大事，按討論強度排序。",
     "sources": "{n} 家來源",
     "participants": "{n} 人參與",
     "signals": "{n} 條信號",
-    "reportCopy": "複製本期簡報",
-    "reportCopied": "已複製",
     "reportEmpty": "報告尚未生成，稍後自動更新。",
     "loadingReport": "報告載入中",
     "highlights": "本期看點",
     "flashes": "快訊",
     "hotEmpty": "暫無熱點事件",
-    "publicSource": "公開信源",
-    "viewAllStories": "查看完整熱點榜",
-    "viewDailyReport": "閱讀完整日報",
     "statsArticles": "已收錄",
     "statsSources": "信源",
     "statsSelected": "精選",
     "statsHot": "熱點事件",
     "statsMaxScore": "最高 AI 分",
     "updatedAt": "更新於 {time}",
-    "reportPeriod": "最新一期 {period}",
-    "sourceHint": "站內快照優先 · 上游抖動不空白",
-    "scoreHint": "AI 評分 0-100 · 越高越值得看",
     "archive": "往期歸檔",
     "copiedReport": "已複製",
     "copyReport": "複製全文",
-    "dayBefore": "前一天",
     "favoriteAdd": "收藏",
     "favoriteCancel": "取消收藏",
     "favoriteSaved": "已收藏",
@@ -6392,18 +6042,9 @@
     "favoritesEmptyHint": "在資訊卡右上角或詳情頁點擊「收藏」，就會出現在這裡，隨時回來繼續閱讀。",
     "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試",
     "latestReport": "最新一期",
-    "noTitle": "未命名",
     "overview": "總覽",
-    "participantsCount": "{n} 人參與",
     "readMoreDaily": "查看 AI 日報",
-    "reportKinds": {
-      "daily": "日報",
-      "monthly": "月報",
-      "weekly": "週報"
-    },
-    "scoreLabel": "AI {score}",
     "selected": "精選",
-    "sourceUnavailable": "暫無來源",
     "viewFavorites": "我的收藏",
     "answerTitle": "情報直答",
     "answerHint": "站內資訊自動彙整 · 附原文",
@@ -6426,10 +6067,6 @@
       "subtitle": "全量 AI 事件檔案 · 按狀態、主題與關鍵詞檢索，支援報導量 / 信源量排序",
       "searchPlaceholder": "搜尋事件標題、摘要或主題…",
       "searchAria": "搜尋事件",
-      "clearSearch": "清空搜尋",
-      "sortAria": "事件排序",
-      "statusAria": "事件狀態篩選",
-      "topicAria": "事件主題篩選",
       "hotTopics": "熱門主題",
       "clearFilters": "清空篩選",
       "statusAll": "全部",
@@ -6440,26 +6077,16 @@
       "sortReports": "報導最多",
       "sortSources": "信源最廣",
       "archiveCount": "全量檔案 {count} 個事件",
-      "snapshotUpdated": " · 快照更新於 {time}",
       "updating": " · 更新中…",
-      "hotLink": "看 48 小時熱點榜 →",
       "loadingAria": "事件庫載入中",
       "retry": "重試",
-      "emptyFilteredTitle": "沒有符合的事件",
-      "emptyNoneTitle": "事件庫暫無檔案",
-      "emptyFilteredDesc": "換個關鍵詞或切回全部狀態試試。",
-      "emptyNoneDesc": "等待下一輪同步後即可瀏覽全量事件。",
-      "pageInfo": "第 {page} / {pages} 頁 · 目前篩選共 {total} 個事件",
       "first": "首頁",
       "prev": "上一頁",
       "next": "下一頁",
       "last": "末頁",
       "sourceCount": "{count} 家信源",
       "reportCount": "{count} 篇報導",
-      "startedAt": "始於 {time}",
-      "updatedAt": "更新 {time}",
       "coveredCount": "站內已收錄 {count} 篇",
-      "viewTimelineAria": "查看事件脈絡：{title}",
       "statusUnknown": "未知",
       "sortLabel": "排序",
       "filterHits": " · 目前篩選命中 {count}",
@@ -6473,35 +6100,22 @@
     "compareNone": "前 {days} 日暫無對比資料",
     "compareFlat": "較前 {days} 日持平",
     "compareDelta": "較前 {days} 日 {delta}%",
-    "rangeAria": "時間範圍",
     "rangeDays": "{days} 天",
     "summaryWithScore": "近 {days} 日入庫 {total} 條 · {sources} 個信源 · 均分 {score}",
     "summary": "近 {days} 日入庫 {total} 條 · {sources} 個信源",
-    "tooltipSelected": "{date}：入庫 {total} 條，精選 {selected} 條",
     "tooltip": "{date}：入庫 {total} 條",
-    "footer": "近 {days} 日入庫趨勢",
-    "peakSuffix": "，峰值 {date}（{total} 條）",
     "risingTopics": "升溫主題",
     "hotTopics": "熱門主題",
-    "noTopics": "近 {days} 日暫無主題資料",
-    "activeSources": "活躍信源",
     "selectedCount": "精選 {count} 條",
-    "sourceCount": "{count} 條",
     "noSources": "暫無活躍信源",
     "loading": "正在彙整近 {days} 日趨勢…",
     "filterTopicAria": "篩選主題：{topic}",
     "activeSourcesList": "活躍信源：{list}"
   },
   "newsFeedUi": {
-    "heroToday": "今日速覽",
     "storyDevelopment": "{count} 條進展",
     "storyOtherCoverage": "另外 {count} 家也報道了",
     "storyChronicle": "事件脈絡",
-    "storyViewChronicle": "查看事件脈絡",
-    "aiScoreTooltip": "AI 精選評分（0-100）",
-    "recommendReason": "推薦理由：",
-    "sourceLabel": "來源：{name}",
-    "viewOriginal": "查看原文",
-    "dayCount": "{count} 則"
+    "storyViewChronicle": "查看事件脈絡"
   }
 }

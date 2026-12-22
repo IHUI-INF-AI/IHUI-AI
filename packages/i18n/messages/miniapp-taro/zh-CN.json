@@ -76,15 +76,10 @@
   },
   "search": {
     "placeholder": "搜索课程、讲师、内容",
-    "empty": "未找到相关内容",
-    "tabs": {
-      "files": "文件"
-    }
+    "empty": "未找到相关内容"
   },
   "taskCenter": {
     "title": "任务中心",
-    "subtitle": "做任务，拿奖励",
-    "retry": "重试",
     "empty": "暂无可做的任务",
     "claimed": "已领取",
     "claim": "领取",
@@ -116,8 +111,7 @@
     "user": "用户",
     "more": "更多",
     "discountAmount": "优惠",
-    "loadFailed": "加载失败",
-    "operationFailed": "操作失败"
+    "loadFailed": "加载失败"
   },
   "login": {
     "loginSuccess": "登录成功",
@@ -338,24 +332,12 @@
   },
   "wallet": {
     "recharge": {
-      "amount": "充值金额",
-      "customPlaceholder": "请输入金额",
-      "method": "充值方式",
       "methodWechat": "微信支付",
       "methodAlipay": "支付宝",
       "submit": "充值",
-      "submitting": "充值中…",
-      "invalidAmount": "请输入有效金额",
-      "submitFailed": "充值提交失败,请重试",
       "success": {
         "shareFriend": "分享给好友"
-      },
-      "title": "充值",
-      "balance": "账户余额",
-      "rate": "充值比例",
-      "introTitle": "充值说明",
-      "introBody": "充值金额将立即到账，可用于购买课程、服务等。",
-      "guest": "游客"
+      }
     },
     "withdrawal": {
       "amountLabel": "提现金额",
@@ -376,7 +358,6 @@
     "text1": "智汇AI用户",
     "text2": "智汇AI",
     "text3": "AI 应用 · 智汇AI社区",
-    "text5": "即将上线，敬请期待",
     "failed6": "获取价格信息失败",
     "like7": "已点赞",
     "text8": "页面未配置",
@@ -958,8 +939,7 @@
       "expand": "展开",
       "total": "已用 {used} / 上限 {limit} · {percent}",
       "windowUnknown": "窗口未知 · 已用 {used}"
-    },
-    "thinkingTip": "提示：您可以先点击右上角三个点浮窗小程序，过一会儿再回来哟~"
+    }
   },
   "share": {
     "appTitle": "智汇 AI - 让学习更高效",
@@ -967,15 +947,7 @@
     "courseTitle": "推荐课程:{title}",
     "liveTitle": "推荐直播:{title}",
     "index": {
-      "title": "AI资讯",
-      "enter": "进入资讯",
-      "hotRank": "热门排行",
-      "tabLatest": "最新",
-      "tabHot": "热门",
-      "tabFollowing": "关注",
-      "history": "历史对话",
-      "selectCategory": "选择分类",
-      "subtitle": "汇聚前沿科技资讯"
+      "history": "历史对话"
     },
     "creation": {
       "title": "AI 创作分享",
@@ -991,12 +963,6 @@
       "modelDefault": "AI 模型"
     },
     "success": "分享成功",
-    "text1": "页面未配置",
-    "text2": "分销页未配置",
-    "copy3": "链接已复制,请在浏览器打开",
-    "failed4": "复制失败,请重试",
-    "text5": "对话页未配置",
-    "confirm6": "确定删除此对话?",
     "title": "分享",
     "code": "分享码",
     "create": "生成分享",
@@ -1208,11 +1174,7 @@
       "rulesTitle": "考试规则",
       "totalScore": "总分",
       "totalScoreValue": "{n} 分"
-    },
-    "attempts": "考试次数",
-    "duration": "考试时长",
-    "passScore": "及格分",
-    "totalScore": "总分"
+    }
   },
   "favorites": {
     "manage": "管理",
@@ -1272,9 +1234,6 @@
       "error": "加载失败",
       "noMore": "没有更多了"
     },
-    "orderList": {
-      "commission": "佣金"
-    },
     "company": {
       "title": "我的公司"
     },
@@ -1327,8 +1286,7 @@
     "pending": "待结算",
     "withdrawMin": "满 ¥{amount} 方可提现",
     "products": "分销商品",
-    "sales": "已售 {count} 件",
-    "navFailed": "页面未配置"
+    "sales": "已售 {count} 件"
   },
   "about": {
     "ctaDesc": "注册即得 1000 智汇值，全模型免费试用，无需信用卡。",
@@ -1504,7 +1462,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "隐私政策",
       "title": "隐私政策"
     },
     "help": {
@@ -1741,7 +1698,6 @@
   },
   "news": {
     "search": "搜索资讯",
-    "empty": "暂无资讯",
     "cat": {
       "announce": "公告",
       "activity": "活动",
@@ -1799,7 +1755,6 @@
     },
     "index": {
       "title": "AI需求广场",
-      "untitled": "未命名",
       "anonymous": "匿名",
       "tabOngoing": "进行中",
       "tabDone": "已完成",
@@ -1859,7 +1814,6 @@
   },
   "ranking": {
     "empty": "暂无排名数据",
-    "unitCreation": "分",
     "listTitle": "AI榜单",
     "searchPlaceholder": "搜索 AI 工具",
     "generalHelper": "通用助手",
@@ -1913,9 +1867,7 @@
     "sendCodeFailed": "验证码发送失败，请重试",
     "registering": "注册中...",
     "confirmPassword": "确认密码",
-    "confirmPasswordPlaceholder": "请再次输入密码",
-    "hide": "隐藏密码",
-    "show": "显示密码"
+    "confirmPasswordPlaceholder": "请再次输入密码"
   },
   "message": {
     "tabs": {
@@ -2305,20 +2257,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "开通会员",
-    "badge": "操盘手专属",
-    "benefitCount": "共 {count} 项",
-    "benefits": "专属权益",
-    "entryStats": "收益统计",
-    "entryTeam": "我的团队",
-    "entryWithdraw": "去提现",
-    "heroDesc": "¥{price} 开通年付，赠送 {points} 智汇值，尊享大额分销与专属定制权益",
-    "lifetime": "终身有效",
-    "openNow": "立即开通",
-    "openTrader": "开通操盘手会员",
-    "opened": "已开通",
-    "subtitle": "尊享操盘手专属权益",
-    "title": "VIP 操盘手"
+    "openTitle": "开通会员"
   },
   "vip": {
     "viewEnterprise": "查看企业版方案",
@@ -2329,7 +2268,6 @@
       "referral": "推荐奖励"
     },
     "privileges": "会员权益",
-    "plans": "套餐选择",
     "subscribe": "立即开通",
     "privilege": {
       "title": "会员权益",
@@ -2428,14 +2366,12 @@
     "retry": "重试",
     "subtitle": "开通会员,尊享更多权益",
     "currentLevel": "当前等级",
-    "expireAt": "到期时间",
     "levelsTitle": "会员等级",
     "empty": "暂无会员等级信息",
     "currentBadge": "当前等级",
     "duration": "{days} 天",
     "permanentOnce": "一次购买，永久有效",
     "benefitsCount": "{count} 项专属权益",
-    "daysRemaining": "剩余 {count} 天",
     "purchase": "开通会员",
     "title": "会员中心"
   },
@@ -2569,9 +2505,7 @@
     "temperature": "温度 (0-2)",
     "systemPrompt": "系统提示词",
     "empty": "暂无模型",
-    "topK": "候选词数量",
-    "maxToken": "最大 Token",
-    "streaming": "流式输出"
+    "topK": "候选词数量"
   },
   "notification": {
     "settings": "通知设置"
@@ -2673,13 +2607,7 @@
     "chat": "社区",
     "company": "公司",
     "feed": "资讯",
-    "me": "我的",
-    "agent": "AI 智能体",
-    "community": "智汇社群",
-    "plaza": "广场",
-    "share": "分享星球",
-    "square": "广场",
-    "user": "我的"
+    "me": "我的"
   },
   "BottomActionBar": {
     "text1": "已默认自动切换深度思考",
@@ -3317,175 +3245,20 @@
       "company": "OPC 公司"
     },
     "docs": {
-      "faq": "常见问题",
-      "gettingStarted": "新手指南",
-      "help": "帮助中心",
-      "home": "文档中心",
-      "quickstart": "快速上手"
+      "faq": "常见问题"
     },
     "knowledgePlanet": "知识星球",
-    "admin": {
-      "agents": "智能体管理",
-      "articles": "文章审核",
-      "configs": "系统配置",
-      "dashboardStat": "数据概览",
-      "eduCourse": "课程审核",
-      "eduExam": "试卷审核",
-      "feedbacks": "用户反馈",
-      "home": "管理后台首页",
-      "live": "直播管理",
-      "memberUsers": "会员管理",
-      "news": "资讯管理",
-      "orders": "订单管理",
-      "point": "积分管理",
-      "refund": "退款管理",
-      "ticket": "工单管理",
-      "users": "用户管理",
-      "wallet": "钱包管理",
-      "withdrawal": "提现管理"
-    },
-    "agentCreate": "创建智能体",
-    "agentPlan": "智能体计划",
     "agentPlanProgress": "计划进度",
-    "agentRules": "运行规则",
-    "agentSecurity": "智能体安全策略",
-    "aiGeneration": "AI 生成",
-    "analytics": {
-      "bi": "BI 看板",
-      "cost": "成本看板",
-      "dashboard": "数据看板"
-    },
-    "appsStudio": "AI 应用台",
-    "artifacts": "产物中心",
-    "buyConfirm": "课程购买确认",
-    "cardFavorites": "名片收藏",
-    "certificateDownload": "证书下载",
-    "chatFavorites": "对话收藏",
-    "chatSettings": "对话参数",
-    "cloudRuns": "云托管运行记录",
-    "company": "我的公司",
-    "context": "上下文管理",
-    "developer": {
-      "apiDocs": "API 文档",
-      "billing": "账单",
-      "keys": "API 密钥",
-      "logs": "调用日志",
-      "relay": "Relay 网关",
-      "webhooks": "Webhook"
-    },
-    "distributionWithdrawRecords": "分销提现记录",
     "dramaStudio": "短剧剧本",
-    "eduAi": {
-      "aigcTools": "AIGC 工具",
-      "certification": "认证中心",
-      "courses": "课程中心",
-      "map": "学习地图",
-      "marking": "AI 批改",
-      "outbound": "智能外呼",
-      "policy": "政策解读",
-      "tbox": "T-Box",
-      "videoCompose": "视频合成",
-      "voice": "AI 语音"
-    },
-    "eduManagement": {
-      "attendance": "考勤管理",
-      "canteenProcurement": "食堂采购记账",
-      "grades": "成绩管理",
-      "homework": "作业管理",
-      "schedule": "排课管理"
-    },
-    "eduParent": "家长端",
-    "eduPoints": "教育积分",
-    "eduSchedule": "课表",
-    "enterprise": "企业服务",
-    "examSignUps": "我的考试报名",
-    "featureCenter": "能力中心",
     "fundData": "基金行情",
-    "hrAttendance": "我的考勤",
-    "hrLeave": "我的请假",
-    "hrMyExpense": "我的报销",
-    "hrMyPerf": "我的绩效",
-    "hrMyTraining": "我的培训",
-    "hrPayroll": "工资条",
-    "invitations": "邀请管理",
-    "kbSearch": "知识库检索",
-    "knowledgeBase": "知识库",
-    "knowledgeCards": "知识卡片",
-    "knowledgeGraph": "知识图谱",
-    "learnHome": "学习中心",
-    "learnTopic": "课程专题",
-    "lecturers": "讲师",
-    "letters": "站内信",
-    "marginWallet": "保证金钱包",
-    "masterChat": "AI 总管",
-    "mediaTasks": "媒体任务",
-    "members": "会员列表",
-    "memoryManager": "记忆管理台",
-    "modelRecord": "模型备案",
-    "models": {
-      "eval": "模型评测",
-      "keys": "模型密钥",
-      "overview": "模型总览",
-      "prompts": "Prompt 管理",
-      "usage": "用量统计"
-    },
-    "myAgents": "我的智能体",
-    "myResources": "我的资源",
-    "mySignUps": "我的报名",
-    "news": "资讯",
-    "oauth": {
-      "authorized": "授权管理"
-    },
-    "openPlatform": {
-      "apiTest": "API 调试",
-      "capabilityMarket": "能力市场",
-      "connectors": "连接器生态",
-      "mcpProjects": "MCP 项目",
-      "mcpStore": "MCP 市场",
-      "registry": "能力注册表"
-    },
     "publish": {
-      "analytics": "发布分析",
-      "calendar": "发布日历",
       "workspace": "作品库"
     },
-    "publishAccountPool": "发布账号池",
-    "publishAiDraft": "AI 出稿",
-    "publishMonitor": "发布监测",
-    "remoteConsole": "远程控制",
-    "resources": "资源库",
-    "searchHistory": "搜索历史",
-    "selfMedia": {
-      "automation": "自动化",
-      "koubo": "口播稿",
-      "wechat": "公众号"
-    },
-    "settingsAppearance": "外观与排版",
-    "settingsBilling": "账单管理",
-    "skillsMarket": "技能市场",
-    "skillsMarketHome": "技能广场",
     "stock": "股票行情",
-    "subagentDetail": "子智能体详情",
-    "subagentDispatch": "新建派单",
-    "tags": "标签",
-    "tools": {
-      "pdf": "PDF 工具",
-      "voiceStt": "语音转文字"
-    },
-    "topics": "话题",
-    "traders": "交易员",
-    "videoTasks": "视频任务",
     "voices": "语音资源",
-    "webTools": "网页工具",
-    "withdrawRecords": "提现记录",
     "workflows": {
-      "automations": "自动化任务",
-      "home": "工作流",
-      "orchestration": "编排中心",
       "schedule": "定时任务"
-    },
-    "workspace": "工作区",
-    "workspacePermissions": "工作区权限"
+    }
   },
   "accountPool": {
     "title": "个人号池",
@@ -3856,15 +3629,9 @@
     "readOnlyHint": "历史提现账户，仅展示"
   },
   "bookmark": {
-    "empty": "暂无收藏",
-    "remove": "移除",
     "title": "我的收藏",
     "type": {
-      "article": "文章",
-      "course": "课程",
-      "note": "笔记",
-      "other": "其他",
-      "post": "帖子"
+      "other": "其他"
     }
   },
   "certApply": {
@@ -3978,7 +3745,6 @@
     "priceRange": "价格区间",
     "reset": "重置",
     "apply": "确定",
-    "retry": "重试",
     "empty": "没有符合条件的课程",
     "instructor": "讲师",
     "free": "免费",
@@ -4273,8 +4039,6 @@
   },
   "points": {
     "title": "智汇值中心",
-    "subtitle": "查看智汇值、等级与签到",
-    "current": "当前智汇值",
     "totalEarned": "累计获得",
     "totalSpent": "累计消费",
     "nextLevel": "距离 {name} 还需 {points} 智汇值",
@@ -4594,7 +4358,6 @@
   },
   "statusPage": {
     "title": "系统状态",
-    "autoRefreshHint": "每 60 秒自动刷新",
     "overallOperational": "所有系统运行正常",
     "overallDegraded": "部分服务性能降级",
     "overallOutage": "部分服务中断",
@@ -4652,11 +4415,7 @@
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
     "creditsHeatmapDay": "{date}：{count} 次",
-    "creditsHeatmapSessionsEmpty": "暂无会话明细",
-    "creditsHeatmapLegendZero": "无消耗",
-    "creditsHeatmapLegendLow": "低",
-    "creditsHeatmapLegendMid": "中",
-    "creditsHeatmapLegendHigh": "高"
+    "creditsHeatmapSessionsEmpty": "暂无会话明细"
   },
   "vipLevel": {
     "benefits": "权益",
@@ -4720,9 +4479,7 @@
     "aigcProvider": "提供商",
     "aigcRating": "评分",
     "aigcSearch": "搜索工具...",
-    "aigcSubtitle": "精选 AI 生成内容工具，助力教学与创作",
     "aigcTips": "使用技巧",
-    "aigcTitle": "AIGC 工具库",
     "aigcTotal": "共 {n} 个工具",
     "aigcUseCases": "使用场景",
     "certAssessmentMethod": "考核方式",
@@ -4733,9 +4490,7 @@
     "certLevel": "等级",
     "certRequirements": "认证要求",
     "certSearch": "搜索认证项目...",
-    "certSubtitle": "AI 师资培训与认证项目，助力教师掌握 AI 教学能力",
     "certTargetTeachers": "面向教师",
-    "certTitle": "教师 AI 认证",
     "certTrainingContent": "培训内容",
     "certTrainingHours": "培训学时",
     "certValidity": "证书有效期",
@@ -4762,14 +4517,12 @@
     "coursesSenior": "高中",
     "coursesSkillRequirements": "技能要求",
     "coursesStage": "学段",
-    "coursesSubtitle": "K12 与高校 AI 课程体系，覆盖全学段",
     "coursesTabK12": "K12 AI 课程",
     "coursesTabUniversity": "高校 AI 课程",
     "coursesTargetMajor": "面向专业",
     "coursesTeachingMethods": "教学方法",
     "coursesTeachingTeam": "教学团队",
     "coursesTextbooks": "教材",
-    "coursesTitle": "AI 课程",
     "coursesToolsResources": "工具与资源",
     "coursesUniversity": "开设高校",
     "loadFailed": "加载失败",
@@ -4785,10 +4538,8 @@
     "policyLevelLabel": "级别",
     "policySearch": "搜索政策关键词...",
     "policySourceUrl": "来源链接",
-    "policySubtitle": "汇聚国家与地方 AI 教育政策、行动方案与解读",
     "policySummary": "摘要",
     "policyTargetGroup": "适用对象",
-    "policyTitle": "AI 教育政策库",
     "prev": "上一页",
     "title": "AI 教育",
     "viewDetail": "查看详情",
@@ -4802,7 +4553,6 @@
     "videoPromptLabel": "视频创意",
     "videoPromptPlaceholder": "输入视频创意，例如：制作一条 30 秒的 AI 科普短视频，介绍大模型如何工作",
     "videoRegenerate": "重新生成",
-    "videoSubtitle": "一句话生成脚本、素材、合成与字幕，全流程 AI 自动完成",
     "videoTaskId": "任务编号",
     "videoTitle": "AI 视频编排"
   },
@@ -4865,7 +4615,6 @@
     "errGoalRequired": "目标不能为空",
     "stepTitlePlaceholder": "步骤标题",
     "stepDescPlaceholder": "步骤描述(可选)",
-    "subtitle": "以目标驱动的计划，数据保存在本机",
     "create": "新建计划",
     "statCompleted": "已完成",
     "statInProgress": "进行中",
@@ -4881,7 +4630,6 @@
   },
   "myCommentsPage": {
     "title": "我的评论",
-    "subtitle": "我发表的评论与目标对象",
     "targetLabel": "对象"
   },
   "studentPage": {
@@ -4916,12 +4664,10 @@
     "progressLabel": "学习进度 {value}%"
   },
   "myResourcesPage": {
-    "title": "我的资源",
-    "subtitle": "我上传的资源"
+    "title": "我的资源"
   },
   "offlineRecordsPage": {
     "title": "线下学习记录",
-    "subtitle": "线下学习时长与资料记录",
     "create": "添加记录",
     "createTitle": "新建线下学习记录",
     "editTitle": "编辑线下学习记录",
@@ -4938,7 +4684,6 @@
   },
   "supportPage": {
     "title": "客服中心",
-    "subtitle": "提交工单、查看进度与服务评价",
     "tabList": "我的工单",
     "tabNew": "提交工单",
     "empty": "暂无工单",
@@ -4980,7 +4725,6 @@
     "refresh": "刷新",
     "notFound": "标签不存在",
     "backToList": "返回标签中心",
-    "resourceCount": "{count} 个资源",
     "resourcesTitle": "相关资源",
     "emptyResources": "暂无相关资源",
     "subtitle": "浏览所有标签",
@@ -5122,7 +4866,6 @@
     "output": "输出",
     "error": "错误信息",
     "title": "工作流",
-    "subtitle": "管理自动化工作流",
     "create": "新建",
     "createTitle": "新建工作流",
     "createDesc": "创建一个自动化工作流",
@@ -5197,11 +4940,7 @@
     "coverPlaceholder": "请输入封面图地址",
     "categoryPlaceholder": "请选择分类",
     "remarkPlaceholder": "请输入备注(选填)",
-    "saving": "保存中...",
-    "categoryPickerTitle": "选择分类",
-    "freeOff": "收费",
-    "freeOn": "免费",
-    "select": "选择"
+    "saving": "保存中..."
   },
   "aiWorkspace": {
     "title": "项目详情",
@@ -5379,11 +5118,9 @@
     "reward": "奖励",
     "copy": "复制",
     "copied": "已复制",
-    "back": "返回",
-    "loading": "加载中..."
+    "back": "返回"
   },
   "lettersPage": {
-    "loading": "加载中...",
     "empty": "暂无会话",
     "you": "我",
     "send": "发送",
@@ -5399,8 +5136,7 @@
     "subtitle": "最近的搜索记录",
     "clearAll": "清空",
     "empty": "暂无搜索历史",
-    "back": "返回",
-    "loading": "加载中..."
+    "back": "返回"
   },
   "signUpPage": {
     "title": "我的报名",
@@ -5736,11 +5472,7 @@
     "shareTitle": "我的考试成绩：{n} 分"
   },
   "favorite": {
-    "tab_aigc": "AI作品",
     "tab_all": "全部",
-    "tab_course": "课程",
-    "tab_live": "直播",
-    "tab_news": "资讯",
     "tab_post": "帖子"
   },
   "help": {
@@ -6085,9 +5817,7 @@
     "diffStatus_deleted": "删除",
     "noOnlineHint": "现在没有任何设备在线。任务派出去会排队等它上线；如果那台就是你自己的电脑，请在桌面端「设置 → 设备管理」点「一键启用」。",
     "offlineHint": "这台设备当前离线：派过去的任务会排队，它上线后自动执行。",
-    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。",
-    "delegateLoading": "正在加载会话...",
-    "tasksLoading": "正在加载任务..."
+    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。"
   },
   "uiText": {
     "nicknameLengthHint": "2-20 个字符"
@@ -6200,8 +5930,7 @@
     "channelIm": "即时消息",
     "channelCron": "定时",
     "channelGithub": "GitHub",
-    "channelApi": "接口",
-    "loading": "加载中…"
+    "channelApi": "接口"
   },
   "studyIndex": {
     "catDouyin": "抖音实战",
@@ -6285,7 +6014,6 @@
     "favoritesEmpty": "还没有收藏文章",
     "favoritesEmptyHint": "在资讯卡片右上角或详情页点击「收藏」，就会出现在这里，随时回来继续读。",
     "favoritesLoadFailed": "收藏列表加载失败，请稍后重试",
-    "onlySelected": "只看精选",
     "sortLatest": "最新",
     "sortScore": "评分优先",
     "statsArticles": "已收录",
@@ -6296,7 +6024,6 @@
     "hotBoard": "多源热点事件榜",
     "sources": "{n} 家来源",
     "participants": "{n} 人参与",
-    "participantsCount": "{n} 人参与",
     "signals": "{n} 条信号",
     "readDetail": "阅读解读",
     "readOriginal": "查看原文",
@@ -6305,7 +6032,6 @@
     "loadingReport": "报告加载中",
     "highlights": "本期看点",
     "flashes": "快讯",
-    "topics": "主题",
     "allTopics": "全部主题",
     "readMoreDaily": "查看 AI 日报",
     "latestReport": "最新一期",
@@ -6313,34 +6039,10 @@
     "copyReport": "复制全文",
     "copiedReport": "已复制",
     "overview": "总览",
-    "sourceUnavailable": "暂无来源",
-    "noTitle": "未命名",
     "updatedAt": "更新于 {time}",
-    "scoreLabel": "AI {score}",
-    "dayBefore": "前一天",
-    "reportKinds": {
-      "daily": "日报",
-      "weekly": "周报",
-      "monthly": "月报"
-    },
-    "clearTopic": "清除主题",
-    "desc": "评分精选、多源热点、日报周报月报，一站式追踪 AI 行业脉搏。",
-    "eyebrow": "LIVE · 7×24 情报雷达",
-    "hotBoardDesc": "同一事件被多家媒体报道时合并为一件大事，按讨论强度排序。",
     "onlyUnread": "只看未读",
-    "publicSource": "公开信源",
-    "reportCopied": "已复制",
-    "reportCopy": "复制本期简报",
-    "reportPeriod": "最新一期 {period}",
-    "scopeAll": "全部",
-    "scopeLabel": "资讯范围",
-    "scoreHint": "AI 评分 0-100 · 越高越值得看",
-    "sortLabel": "排序方式",
-    "sourceHint": "站内快照优先 · 上游抖动不空白",
     "unreadEmptyHint": "可以翻到下一页继续看，或关闭「只看未读」查看本页全部内容。",
     "unreadEmptyTitle": "本页暂时没有未读文章",
-    "viewAllStories": "查看完整热点榜",
-    "viewDailyReport": "阅读完整日报",
     "answerTitle": "情报直答",
     "answerHint": "站内资讯自动汇总 · 附原文",
     "answerLoading": "正在检索站内资讯…",
@@ -6356,69 +6058,8 @@
     "answerFootnote": "仅引用站内已发布标题与摘要，请点来源核对原文",
     "answerRefresh": "刷新直答"
   },
-  "aiAssistantChat": {
-    "defaultName": "AI 助手",
-    "empty": "暂无可用助手",
-    "loadFailed": "加载失败",
-    "noUrl": "暂无访问地址",
-    "openWorkflow": "打开工作流",
-    "statusActive": "运行中",
-    "statusDraft": "草稿",
-    "statusInactive": "已停用",
-    "statusUnknown": "未知",
-    "title": "AI 助手"
-  },
-  "eduDashboard": {
-    "avgProgress": "平均进度",
-    "completedCourses": "已完成",
-    "inProgressCourses": "进行中",
-    "noCourses": "暂无学习记录",
-    "passedExams": "通过",
-    "progress": "进度",
-    "recentCourses": "最近学习",
-    "studyHours": "学习时长",
-    "title": "教育看板",
-    "totalCerts": "证书数",
-    "totalCourses": "课程总数",
-    "totalExams": "考试次数"
-  },
-  "eduExamListPage": {
-    "start": "开始考试"
-  },
   "error": {
     "network": "网络错误，请稍后重试"
-  },
-  "newsCategoryPage": {
-    "backToList": "返回资讯",
-    "empty": "暂无资讯",
-    "loading": "加载中...",
-    "next": "下一页",
-    "notFound": "资讯不存在",
-    "pinned": "置顶",
-    "prev": "上一页",
-    "publishedAt": "发布于 {date}",
-    "subtitle": "了解最新动态",
-    "total": "共 {total} 篇"
-  },
-  "securityAudit": {
-    "empty": "暂无审计记录",
-    "title": "安全审计",
-    "type": {
-      "login": "登录",
-      "other": "其他",
-      "permission": "权限",
-      "sensitive": "敏感"
-    }
-  },
-  "pointsMall": {
-    "balance": "当前智汇值",
-    "empty": "暂无商品",
-    "pointsUnit": "智汇值",
-    "redeem": "兑换",
-    "retry": "重试",
-    "stock": "库存",
-    "subtitle": "用智汇值兑换好礼",
-    "title": "智汇值商城"
   },
   "aiNews": {
     "newsStories": {
@@ -6426,10 +6067,6 @@
       "subtitle": "全量 AI 事件档案 · 按状态、主题与关键词检索，支持报道量 / 信源量排序",
       "searchPlaceholder": "搜索事件标题、摘要或主题…",
       "searchAria": "搜索事件",
-      "clearSearch": "清空搜索",
-      "sortAria": "事件排序",
-      "statusAria": "事件状态筛选",
-      "topicAria": "事件主题筛选",
       "hotTopics": "热门主题",
       "clearFilters": "清空筛选",
       "statusAll": "全部",
@@ -6440,26 +6077,16 @@
       "sortReports": "报道最多",
       "sortSources": "信源最广",
       "archiveCount": "全量档案 {count} 个事件",
-      "snapshotUpdated": " · 快照更新于 {time}",
       "updating": " · 更新中…",
-      "hotLink": "看 48 小时热点榜 →",
       "loadingAria": "事件库加载中",
       "retry": "重试",
-      "emptyFilteredTitle": "没有匹配的事件",
-      "emptyNoneTitle": "事件库暂无档案",
-      "emptyFilteredDesc": "换个关键词或切回全部状态试试。",
-      "emptyNoneDesc": "等待下一轮同步后即可浏览全量事件。",
-      "pageInfo": "第 {page} / {pages} 页 · 当前筛选共 {total} 个事件",
       "first": "首页",
       "prev": "上一页",
       "next": "下一页",
       "last": "末页",
       "sourceCount": "{count} 家信源",
       "reportCount": "{count} 篇报道",
-      "startedAt": "始于 {time}",
-      "updatedAt": "更新 {time}",
       "coveredCount": "站内已收录 {count} 篇",
-      "viewTimelineAria": "查看事件脉络：{title}",
       "statusUnknown": "未知",
       "sortLabel": "排序",
       "filterHits": " · 当前筛选命中 {count}",
@@ -6473,35 +6100,22 @@
     "compareNone": "前 {days} 日暂无对比数据",
     "compareFlat": "较前 {days} 日持平",
     "compareDelta": "较前 {days} 日 {delta}%",
-    "rangeAria": "时间范围",
     "rangeDays": "{days} 天",
     "summaryWithScore": "近 {days} 日入库 {total} 条 · {sources} 个信源 · 均分 {score}",
     "summary": "近 {days} 日入库 {total} 条 · {sources} 个信源",
-    "tooltipSelected": "{date}：入库 {total} 条，精选 {selected} 条",
     "tooltip": "{date}：入库 {total} 条",
-    "footer": "近 {days} 日入库趋势",
-    "peakSuffix": "，峰值 {date}（{total} 条）",
     "risingTopics": "升温主题",
     "hotTopics": "热门主题",
-    "noTopics": "近 {days} 日暂无主题数据",
-    "activeSources": "活跃信源",
     "selectedCount": "精选 {count} 条",
-    "sourceCount": "{count} 条",
     "noSources": "暂无活跃信源",
     "loading": "正在汇总近 {days} 日趋势…",
     "filterTopicAria": "筛选主题：{topic}",
     "activeSourcesList": "活跃信源：{list}"
   },
   "newsFeedUi": {
-    "heroToday": "今日速览",
     "storyDevelopment": "{count} 条进展",
     "storyOtherCoverage": "另外 {count} 家也报道了",
     "storyChronicle": "事件脉络",
-    "storyViewChronicle": "查看事件脉络",
-    "aiScoreTooltip": "AI 精选评分（0-100）",
-    "recommendReason": "推荐理由：",
-    "sourceLabel": "来源：{name}",
-    "viewOriginal": "查看原文",
-    "dayCount": "{count} 条"
+    "storyViewChronicle": "查看事件脉络"
   }
 }

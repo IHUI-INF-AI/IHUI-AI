@@ -25605,8 +25605,6 @@
     "expired": "已過期",
     "healthy": "健康",
     "latest": "最新",
-    "models": "模型",
-    "platforms": "平臺",
     "successRate": "成功率",
     "total": "總計",
     "totalFailed": "總失敗",
@@ -28158,9 +28156,7 @@
     "benefits": {
       "benefit6": "不滿意全額退款"
     },
-    "seats": "限 18 席 · 決策者專屬",
-    "earlyBird": "早鳥價 ¥6000/年 · 3.3 折",
-    "multiEnd": "8 端全覆蓋 · 覆蓋範圍較廣"
+    "earlyBird": "早鳥價 ¥6000/年 · 3.3 折"
   },
   "typewriter": {
     "ctaPrimary": "立即諮詢",
@@ -28854,7 +28850,6 @@
   },
   "taskCenter": {
     "title": "任務中心",
-    "subtitle": "完成任務賺取獎勵",
     "empty": "暫無任務",
     "progress": "{current}/{target}",
     "claimed": "已領取",
@@ -31304,29 +31299,6 @@
     "close": "關閉建議列",
     "restore": "顯示建議"
   },
-  "taskMonitor": {
-    "group": {
-      "artifact": "產出",
-      "browser": "網頁查閱",
-      "source": "來源"
-    },
-    "emptyGroup": {
-      "artifact": "暫無產出資料 :)",
-      "browser": "暫無網頁查閱資料 :)",
-      "source": "暫無來源資料 :)"
-    },
-    "empty": "還沒有有價值的內容",
-    "emptyDescription": "整個任務中產生的檔案、網頁與來源會持續彙總在這裡,協助追蹤任務進展。",
-    "displayMode": "展示方式",
-    "modeSections": "分區",
-    "modeTabs": "平鋪",
-    "sections": {
-      "progress": "進度與上下文",
-      "activity": "執行活動",
-      "results": "結果與來源",
-      "auxiliary": "輔助入口"
-    }
-  },
   "multiAgentAction": {
     "header": {
       "count": "{count, plural, one {# 個智能體} other {# 個智能體}}"
@@ -33718,7 +33690,6 @@
   },
   "myResourcesPage": {
     "title": "我的資源",
-    "subtitle": "我上傳的資源",
     "statusPending": "待審核",
     "statusPublished": "已發布",
     "statusOffline": "已下架",
@@ -33726,7 +33697,6 @@
   },
   "myCommentsPage": {
     "title": "我的評論",
-    "subtitle": "我發表的評論與目標對象",
     "targetLabel": "對象",
     "typeArticle": "文章",
     "typeNews": "資訊",
@@ -33842,7 +33812,6 @@
   },
   "supportPage": {
     "title": "客服中心",
-    "subtitle": "提交工單、查看進度與服務評價",
     "tabList": "我的工單",
     "tabNew": "提交工單",
     "fetchFailed": "工單載入失敗,請稍後重試",
@@ -34200,7 +34169,6 @@
     "loadFailedNetwork": "請檢查網路後重試"
   },
   "apiKeys": {
-    "subtitle": "登入後即可管理你的 API 金鑰",
     "secretTitle": "金鑰已建立",
     "createTitle": "建立金鑰失敗",
     "delete": "金鑰已刪除",
@@ -35879,12 +35847,8 @@
   },
   "company": {
     "emptyTitle": "沒有符合的頁面",
-    "title": "我的公司",
     "allPages": "全部頁面 {count}",
-    "searchPlaceholder": "搜尋能力或頁面，例如：批改 / 退款 / 發票",
-    "viewAria": "能力庫視圖",
-    "byCapability": "按能力",
-    "allPagesTab": "全部頁面"
+    "searchPlaceholder": "搜尋能力或頁面，例如：批改 / 退款 / 發票"
   },
   "remote": {
     "agoJustNow": "剛剛連線過",
@@ -37883,21 +37847,6 @@
     "reportHistory": "歷史報告",
     "reportDisclaimer": "本報告由 AI 結合你的健康記錄自動整理，僅供健康科普與自我管理參考，不能替代醫生診斷。",
     "autoSavedReport": "已自動儲存並生成健康報告"
-  },
-  "developerSubscriptionPage": {
-    "current": "目前",
-    "currentPlan": "目前套餐",
-    "expireTime": "到期時間：",
-    "loading": "載入中...",
-    "month": "月",
-    "quotaUsage": "配額使用情況",
-    "renew": "續費",
-    "renewSuccess": "續費成功",
-    "subtitle": "管理目前套餐、續費與升級",
-    "title": "訂閱管理",
-    "upgrade": "升級",
-    "upgradePlans": "可升級套餐",
-    "upgradeSuccess": "套餐已升級"
   },
   "knowledgeList": {
     "searchPlaceholder": "搜尋知識庫內容…",

@@ -16057,21 +16057,6 @@
     "subtitle": "Call APIs online to verify requests and responses",
     "title": "Sandbox Testing"
   },
-  "developerSubscriptionPage": {
-    "current": "Current",
-    "currentPlan": "Current plan",
-    "expireTime": "Expires:",
-    "loading": "Loading...",
-    "month": "month",
-    "quotaUsage": "Quota usage",
-    "renew": "Renew",
-    "renewSuccess": "Renewal successful",
-    "subtitle": "Manage current plan, renewal, and upgrades",
-    "title": "Subscription",
-    "upgrade": "Upgrade",
-    "upgradePlans": "Available upgrades",
-    "upgradeSuccess": "Plan upgraded"
-  },
   "developerVersionsPage": {
     "deprecateTime": "Deprecation time:",
     "empty": "No version information",
@@ -25605,8 +25590,6 @@
     "expired": "Expired",
     "healthy": "Healthy",
     "latest": "Latest",
-    "models": "Models",
-    "platforms": "Platforms",
     "successRate": "Success Rate",
     "total": "Total",
     "totalFailed": "Total Failed",
@@ -28158,9 +28141,7 @@
     "benefits": {
       "benefit6": "Full refund if not satisfied"
     },
-    "seats": "18 seats only · Exclusively for decision makers",
-    "earlyBird": "Early-bird ¥6000/yr · 33% off",
-    "multiEnd": "8-end coverage · Wide coverage"
+    "earlyBird": "Early-bird ¥6000/yr · 33% off"
   },
   "typewriter": {
     "ctaPrimary": "Contact now",
@@ -28854,7 +28835,6 @@
   },
   "taskCenter": {
     "title": "Task Center",
-    "subtitle": "Complete tasks to earn rewards",
     "empty": "No tasks",
     "progress": "{current}/{target}",
     "claimed": "Claimed",
@@ -31304,29 +31284,6 @@
     "close": "Hide suggestions",
     "restore": "Show suggestions"
   },
-  "taskMonitor": {
-    "group": {
-      "artifact": "Artifacts",
-      "browser": "Web pages",
-      "source": "Sources"
-    },
-    "emptyGroup": {
-      "artifact": "No artifact data yet :)",
-      "browser": "No web page data yet :)",
-      "source": "No source data yet :)"
-    },
-    "empty": "Nothing valuable yet",
-    "emptyDescription": "Files, pages and sources produced across the whole task keep gathering here so you can track progress.",
-    "displayMode": "Display",
-    "modeSections": "Sections",
-    "modeTabs": "Tabs",
-    "sections": {
-      "progress": "Progress & context",
-      "activity": "Activity",
-      "results": "Results & sources",
-      "auxiliary": "Auxiliary"
-    }
-  },
   "multiAgentAction": {
     "header": {
       "count": "{count, plural, one {# agent} other {# agents}}"
@@ -33718,7 +33675,6 @@
   },
   "myResourcesPage": {
     "title": "My Resources",
-    "subtitle": "Resources you uploaded",
     "statusPending": "Pending Review",
     "statusPublished": "Published",
     "statusOffline": "Offline",
@@ -33726,7 +33682,6 @@
   },
   "myCommentsPage": {
     "title": "My Comments",
-    "subtitle": "Comments you posted and their targets",
     "targetLabel": "Target",
     "typeArticle": "Article",
     "typeNews": "News",
@@ -33842,7 +33797,6 @@
   },
   "supportPage": {
     "title": "Support Center",
-    "subtitle": "Submit tickets, track progress and rate service",
     "tabList": "My Tickets",
     "tabNew": "New Ticket",
     "fetchFailed": "Failed to load tickets, please retry later",
@@ -34200,7 +34154,6 @@
     "loadFailedNetwork": "Check your connection and try again."
   },
   "apiKeys": {
-    "subtitle": "Sign in to manage your API keys",
     "secretTitle": "API key created",
     "createTitle": "Failed to create API key",
     "delete": "API key deleted",
@@ -35879,12 +35832,8 @@
   },
   "company": {
     "emptyTitle": "No matching pages",
-    "title": "My Company",
     "allPages": "All pages {count}",
-    "searchPlaceholder": "Search capabilities or pages, e.g. grading / refunds / invoices",
-    "viewAria": "Capability library view",
-    "byCapability": "By capability",
-    "allPagesTab": "All pages"
+    "searchPlaceholder": "Search capabilities or pages, e.g. grading / refunds / invoices"
   },
   "createdAgentsTransfer": {
     "exportAll": "Export",

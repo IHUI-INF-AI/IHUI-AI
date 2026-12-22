@@ -75,16 +75,11 @@
     "analysisSubmit": "Start analysis"
   },
   "search": {
-    "tabs": {
-      "files": "Files"
-    },
     "placeholder": "Search courses, instructors, content",
     "empty": "No results found"
   },
   "taskCenter": {
     "title": "Task Center",
-    "subtitle": "Complete tasks, earn rewards",
-    "retry": "Retry",
     "empty": "No tasks available",
     "claimed": "Claimed",
     "claim": "Claim",
@@ -116,8 +111,7 @@
     "user": "User",
     "more": "More",
     "discountAmount": "Discount",
-    "loadFailed": "Failed to load",
-    "operationFailed": "Operation failed"
+    "loadFailed": "Failed to load"
   },
   "login": {
     "loginSuccess": "Login successful",
@@ -338,24 +332,12 @@
   },
   "wallet": {
     "recharge": {
-      "amount": "Amount",
-      "customPlaceholder": "Enter amount",
-      "method": "Payment method",
       "methodWechat": "WeChat Pay",
       "methodAlipay": "Alipay",
       "submit": "Recharge",
-      "submitting": "Recharging…",
-      "invalidAmount": "Please enter a valid amount",
-      "submitFailed": "Recharge submission failed. Please try again.",
       "success": {
         "shareFriend": "Share with a Friend"
-      },
-      "title": "Recharge",
-      "balance": "Account balance",
-      "rate": "Recharge rate",
-      "introTitle": "Recharge notes",
-      "introBody": "The amount is credited immediately and can be used for courses and services.",
-      "guest": "Guest"
+      }
     },
     "withdrawal": {
       "amountLabel": "Withdrawal amount",
@@ -376,7 +358,6 @@
     "text1": "IHUI AI User",
     "text2": "IHUI AI",
     "text3": "AI Apps · IHUI AI Community",
-    "text5": "Coming soon, stay tuned",
     "failed6": "Failed to get price info",
     "like7": "Liked",
     "text8": "Page not configured",
@@ -799,7 +780,6 @@
     "switchAgent": {
       "confirm": "Confirm Switch"
     },
-    "thinkingTip": "Tips: You can click the three dots in the top right to float the mini program, and come back later~",
     "tishi": {
       "close": "Close",
       "needInput": "Please provide the following information for more precise assistance",
@@ -970,15 +950,7 @@
     "courseTitle": "Recommended course: {title}",
     "liveTitle": "Recommended live: {title}",
     "index": {
-      "title": "AI News",
-      "enter": "Enter news",
-      "hotRank": "Hot rank",
-      "tabLatest": "Latest",
-      "tabHot": "Hot",
-      "tabFollowing": "Following",
-      "history": "History",
-      "selectCategory": "Select Category",
-      "subtitle": "Curating cutting-edge tech news"
+      "history": "History"
     },
     "creation": {
       "title": "AI Creation Share",
@@ -994,12 +966,6 @@
       "modelDefault": "AI Model"
     },
     "success": "Shared successfully",
-    "text1": "Page not configured",
-    "text2": "Distribution page not configured",
-    "copy3": "Link copied, please open in browser",
-    "failed4": "Copy failed, please retry",
-    "text5": "Chat page not configured",
-    "confirm6": "Delete this conversation?",
     "title": "Share",
     "code": "Share code",
     "create": "Create share",
@@ -1069,18 +1035,6 @@
     "inputPlaceholder": "Type a message…",
     "filePickFailed": "Failed to select file",
     "imagePickFailed": "Failed to select image"
-  },
-  "aiAssistantChat": {
-    "title": "AI Assistant",
-    "defaultName": "AI Assistant",
-    "empty": "No assistants available",
-    "statusActive": "Running",
-    "statusDraft": "Draft",
-    "statusInactive": "Disabled",
-    "statusUnknown": "Unknown",
-    "noUrl": "No access URL",
-    "loadFailed": "Load failed",
-    "openWorkflow": "Open workflow"
   },
   "agentDialogue": {
     "sendFailed": "Send failed, please retry",
@@ -1193,10 +1147,6 @@
     "introLabel": "Intro"
   },
   "exam": {
-    "attempts": "Attempts",
-    "duration": "Duration",
-    "passScore": "Pass score",
-    "totalScore": "Total score",
     "detail": {
       "loadFailed": "Exam load failed",
       "questionCount": "Questions",
@@ -1287,9 +1237,6 @@
       "error": "Load failed",
       "noMore": "No more"
     },
-    "orderList": {
-      "commission": "Commission"
-    },
     "company": {
       "title": "My company"
     },
@@ -1342,8 +1289,7 @@
     "pending": "Pending",
     "withdrawMin": "Minimum ¥{amount} to withdraw",
     "products": "Products",
-    "sales": "{count} sold",
-    "navFailed": "Page not configured"
+    "sales": "{count} sold"
   },
   "about": {
     "ctaDesc": "Sign up and get 1,000 credits, free trial of all models, no credit card required.",
@@ -1519,7 +1465,6 @@
       }
     },
     "privacy": {
-      "mainTitle": "Privacy Policy",
       "title": "Privacy Policy"
     },
     "help": {
@@ -1756,7 +1701,6 @@
   },
   "news": {
     "search": "Search news",
-    "empty": "No news",
     "cat": {
       "announce": "Announcements",
       "activity": "Activities",
@@ -1814,7 +1758,6 @@
     },
     "index": {
       "title": "AI Needs Plaza",
-      "untitled": "Untitled",
       "anonymous": "Anonymous",
       "tabOngoing": "Ongoing",
       "tabDone": "Done",
@@ -1874,7 +1817,6 @@
   },
   "ranking": {
     "empty": "No ranking data",
-    "unitCreation": "pts",
     "listTitle": "AI Leaderboard",
     "searchPlaceholder": "Search AI tools",
     "generalHelper": "General assistant",
@@ -1909,8 +1851,6 @@
     "defaultTitle": "Join us"
   },
   "register": {
-    "show": "Show password",
-    "hide": "Hide password",
     "resendIn": "Resend in {{countdown}}s",
     "enterPhone": "Please enter your phone number",
     "codeSent": "Code sent",
@@ -2320,20 +2260,7 @@
     }
   },
   "vipTrader": {
-    "openTitle": "Open membership",
-    "openTrader": "Open trader membership",
-    "openNow": "Activate Membership Now",
-    "opened": "Activated Successfully",
-    "title": "VIP Trader",
-    "subtitle": "Exclusive trader benefits",
-    "badge": "Trader Exclusive",
-    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
-    "entryTeam": "My Team",
-    "entryStats": "Earnings Stats",
-    "entryWithdraw": "Withdraw",
-    "benefits": "Exclusive Benefits",
-    "benefitCount": "{count} items",
-    "lifetime": "Lifetime access"
+    "openTitle": "Open membership"
   },
   "vip": {
     "viewEnterprise": "View Enterprise plan",
@@ -2344,7 +2271,6 @@
       "referral": "Referral rewards"
     },
     "privileges": "Member benefits",
-    "plans": "Plans",
     "subscribe": "Subscribe now",
     "privilege": {
       "title": "Member Benefits",
@@ -2443,14 +2369,12 @@
     "retry": "Retry",
     "subtitle": "Unlock membership and enjoy more benefits",
     "currentLevel": "Current Level",
-    "expireAt": "Expires",
     "levelsTitle": "Membership Levels",
     "empty": "No membership levels available",
     "currentBadge": "Current",
     "duration": "{days} days",
     "permanentOnce": "One-time purchase, lifetime access",
     "benefitsCount": "{count} exclusive benefits",
-    "daysRemaining": "{count} days remaining",
     "purchase": "Become VIP",
     "title": "VIP Center"
   },
@@ -2582,9 +2506,7 @@
   "model": {
     "configTitle": "Model Config",
     "temperature": "Temperature (0-2)",
-    "maxToken": "Max Token",
     "systemPrompt": "System Prompt",
-    "streaming": "Streaming Output",
     "empty": "No Models",
     "topK": "Top-K candidates"
   },
@@ -2684,13 +2606,7 @@
     "hookFailureTitle": "Hook execution failed: {name}"
   },
   "tabBar": {
-    "community": "Community",
-    "agent": "AI agent",
-    "square": "Square",
-    "user": "Me",
-    "share": "Share Planet",
     "market": "AI Apps",
-    "plaza": "Plaza",
     "chat": "Community",
     "company": "Company",
     "feed": "News",
@@ -3264,16 +3180,6 @@
   "VoiceInput": {
     "p1": "Failed to start recording"
   },
-  "securityAudit": {
-    "title": "Security Audit",
-    "empty": "No audit records",
-    "type": {
-      "login": "Login",
-      "permission": "Permission",
-      "sensitive": "Sensitive",
-      "other": "Other"
-    }
-  },
   "memberSettings": {
     "title": "Member Preferences",
     "notification": "Notifications",
@@ -3320,73 +3226,13 @@
       "draft": "Draft"
     }
   },
-  "eduDashboard": {
-    "title": "Edu Dashboard",
-    "studyHours": "Study hours",
-    "totalCourses": "Courses",
-    "completedCourses": "Completed",
-    "inProgressCourses": "In progress",
-    "avgProgress": "Avg progress",
-    "totalExams": "Exams",
-    "passedExams": "Passed",
-    "totalCerts": "Certificates",
-    "recentCourses": "Recent learning",
-    "noCourses": "No learning records",
-    "progress": "Progress"
-  },
   "webViewPortal": {
-    "remoteConsole": "Remote Control",
-    "agentCreate": "Create Agent",
-    "learnHome": "Learning Center",
-    "publishAccountPool": "Publish Account Pool",
-    "publishAiDraft": "AI Draft",
-    "hrMyPerf": "My performance",
-    "hrMyTraining": "My training",
-    "hrMyExpense": "My expenses",
-    "news": "News",
-    "learnTopic": "Topic Lessons",
-    "kbSearch": "Knowledge Search",
-    "skillsMarketHome": "Skills Plaza",
-    "aiGeneration": "AI Generation",
-    "videoTasks": "Video Tasks",
-    "chatFavorites": "Favorite Chats",
-    "cardFavorites": "Card Favorites",
-    "chatSettings": "Chat Settings",
-    "searchHistory": "Search History",
-    "agentPlan": "Agent Plans",
     "agentPlanProgress": "Plan Progress",
-    "myAgents": "My Agents",
-    "subagentDetail": "Subagent Detail",
-    "subagentDispatch": "New Dispatch",
-    "agentSecurity": "Agent Security",
-    "modelRecord": "Model Filings",
-    "examSignUps": "Exam Registrations",
-    "buyConfirm": "Order Confirm",
-    "distributionWithdrawRecords": "Distribution Withdrawals",
     "pluginMarket": "Plugin Market",
-    "skillsMarket": "Skills Market",
-    "memoryManager": "Memory Manager",
-    "agentRules": "Agent Rules",
-    "publishMonitor": "Publish Monitor",
     "dramaStudio": "Drama Scripts",
-    "myResources": "My Resources",
-    "mySignUps": "My Enrollments",
-    "certificateDownload": "Certificate Download",
-    "marginWallet": "Margin Wallet",
-    "withdrawRecords": "Withdrawal Records",
-    "cloudRuns": "Cloud Agent Runs",
-    "mediaTasks": "Media Tasks",
     "voices": "Voice Assets",
-    "webTools": "Web Tools",
-    "letters": "Direct Messages",
-    "artifacts": "Artifacts",
-    "invitations": "Invitations",
-    "eduPoints": "Edu Points",
-    "knowledgeBase": "Knowledge Base",
-    "settingsBilling": "Billing Management",
     "title": "Web Feature Portal",
     "hint": "Open web features in the built-in browser",
-    "masterChat": "AI Chief",
     "sections": {
       "master": "AI Chief",
       "eduAi": "AI Education",
@@ -3404,127 +3250,18 @@
       "openPlatform": "Open Platform",
       "company": "OPC Company"
     },
-    "eduAi": {
-      "policy": "Policy",
-      "certification": "Certification",
-      "courses": "Courses",
-      "aigcTools": "AIGC Tools",
-      "map": "Learning Map",
-      "marking": "AI Grading",
-      "outbound": "AI Outbound",
-      "tbox": "T-Box",
-      "videoCompose": "Video Compose",
-      "voice": "AI Voice"
-    },
-    "eduManagement": {
-      "schedule": "Scheduling",
-      "attendance": "Attendance",
-      "grades": "Grades",
-      "homework": "Homework",
-      "canteenProcurement": "Canteen Procurement"
-    },
-    "eduParent": "Parent Portal",
-    "eduSchedule": "Timetable",
-    "developer": {
-      "keys": "API Keys",
-      "apiDocs": "API Docs",
-      "webhooks": "Webhooks",
-      "logs": "Logs",
-      "billing": "Billing",
-      "relay": "Relay Gateway"
-    },
-    "selfMedia": {
-      "koubo": "Script Draft",
-      "wechat": "WeChat OA",
-      "automation": "Automation"
-    },
     "publish": {
-      "workspace": "Works Library",
-      "analytics": "Publish Analytics",
-      "calendar": "Publish Calendar"
+      "workspace": "Works Library"
     },
-    "knowledgeGraph": "Knowledge Graph",
-    "tools": {
-      "voiceStt": "Voice to Text",
-      "pdf": "PDF Tools"
-    },
-    "resources": "Resources",
     "stock": "Stock",
     "fundData": "Funds",
-    "models": {
-      "overview": "Overview",
-      "keys": "Keys",
-      "usage": "Usage",
-      "prompts": "Prompts",
-      "eval": "Evaluation"
-    },
-    "workspace": "Workspace",
-    "tags": "Tags",
-    "topics": "Topics",
-    "context": "Context",
-    "traders": "Traders",
-    "members": "Members",
-    "lecturers": "Lecturers",
-    "oauth": {
-      "authorized": "Authorizations"
-    },
-    "enterprise": "Enterprise",
-    "featureCenter": "Feature Center",
-    "workspacePermissions": "Workspace Permissions",
-    "admin": {
-      "home": "Admin Home",
-      "dashboardStat": "Dashboard",
-      "users": "Users",
-      "memberUsers": "Members",
-      "orders": "Orders",
-      "refund": "Refunds",
-      "wallet": "Wallet",
-      "withdrawal": "Withdrawals",
-      "articles": "Article Review",
-      "eduCourse": "Course Review",
-      "eduExam": "Exam Review",
-      "live": "Live",
-      "point": "Points",
-      "news": "News",
-      "agents": "Agents",
-      "feedbacks": "Feedbacks",
-      "ticket": "Tickets",
-      "configs": "System Config"
-    },
-    "analytics": {
-      "dashboard": "Dashboard",
-      "bi": "BI Dashboard",
-      "cost": "Cost Dashboard"
-    },
     "docs": {
-      "home": "Docs",
-      "quickstart": "Quick Start",
-      "gettingStarted": "Getting Started",
-      "faq": "FAQ",
-      "help": "Help Center"
-    },
-    "openPlatform": {
-      "mcpStore": "MCP Store",
-      "mcpProjects": "MCP Projects",
-      "connectors": "Connectors",
-      "registry": "Capability Registry",
-      "apiTest": "API Testing",
-      "capabilityMarket": "Capability Market"
+      "faq": "FAQ"
     },
     "workflows": {
-      "home": "Workflows",
-      "automations": "Automations",
-      "orchestration": "Orchestration",
       "schedule": "Scheduled Tasks"
     },
-    "knowledgeCards": "Knowledge Cards",
-    "knowledgePlanet": "Knowledge Planet",
-    "hrAttendance": "My attendance",
-    "hrLeave": "My leave",
-    "hrPayroll": "Payslips",
-    "settingsAppearance": "Appearance & typography",
-    "appsStudio": "AI app studio",
-    "company": "My Company"
+    "knowledgePlanet": "Knowledge Planet"
   },
   "accountPool": {
     "title": "My Account Pool",
@@ -3895,15 +3632,9 @@
     "readOnlyHint": "Historical payout account, view only"
   },
   "bookmark": {
-    "empty": "No bookmarks",
-    "remove": "Remove",
     "title": "My Bookmarks",
     "type": {
-      "article": "Article",
-      "course": "Course",
-      "note": "Note",
-      "other": "Other",
-      "post": "Post"
+      "other": "Other"
     }
   },
   "certApply": {
@@ -4017,7 +3748,6 @@
     "priceRange": "Price Range",
     "reset": "Reset",
     "apply": "Apply",
-    "retry": "Retry",
     "empty": "No courses match the filters",
     "instructor": "Instructor",
     "free": "Free",
@@ -4298,16 +4028,6 @@
     "empty": "No points rules",
     "title": "Points Rules"
   },
-  "pointsMall": {
-    "balance": "Points balance",
-    "empty": "No products",
-    "pointsUnit": "points",
-    "redeem": "Redeem",
-    "retry": "Retry",
-    "stock": "Stock",
-    "subtitle": "Redeem gifts with points",
-    "title": "Points Mall"
-  },
   "pointsRecord": {
     "title": "Token Value Details",
     "tabAll": "All",
@@ -4319,8 +4039,6 @@
   },
   "points": {
     "title": "Points center",
-    "subtitle": "Points, level and daily check-in",
-    "current": "Current points",
     "totalEarned": "Total earned",
     "totalSpent": "Total spent",
     "nextLevel": "{points} points to {name}",
@@ -4640,7 +4358,6 @@
   },
   "statusPage": {
     "title": "System Status",
-    "autoRefreshHint": "Auto-refresh every 60s",
     "overallOperational": "All systems operational",
     "overallDegraded": "Partial degradation",
     "overallOutage": "Partial outage",
@@ -4697,10 +4414,6 @@
     "creditsHeatmapTabHeatmap": "Heatmap",
     "creditsHeatmapTabSessions": "Sessions",
     "creditsHeatmapLegendLabel": "Legend",
-    "creditsHeatmapLegendZero": "None",
-    "creditsHeatmapLegendLow": "Low",
-    "creditsHeatmapLegendMid": "Medium",
-    "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
     "creditsHeatmapSessionsEmpty": "No session details"
   },
@@ -4766,9 +4479,7 @@
     "aigcProvider": "Provider",
     "aigcRating": "Rating",
     "aigcSearch": "Search tools...",
-    "aigcSubtitle": "Curated AI content generation tools for teaching and creation",
     "aigcTips": "Tips",
-    "aigcTitle": "AIGC Tools",
     "aigcTotal": "{n} tools total",
     "aigcUseCases": "Use cases",
     "certAssessmentMethod": "Assessment method",
@@ -4779,9 +4490,7 @@
     "certLevel": "Level",
     "certRequirements": "Requirements",
     "certSearch": "Search certification...",
-    "certSubtitle": "AI teacher training and certification programs",
     "certTargetTeachers": "Target teachers",
-    "certTitle": "AI Teacher Certification",
     "certTrainingContent": "Training content",
     "certTrainingHours": "Training hours",
     "certValidity": "Validity",
@@ -4808,14 +4517,12 @@
     "coursesSenior": "Senior",
     "coursesSkillRequirements": "Skills",
     "coursesStage": "Stage",
-    "coursesSubtitle": "K12 and university AI course systems across all stages",
     "coursesTabK12": "K12 AI Courses",
     "coursesTabUniversity": "University AI Courses",
     "coursesTargetMajor": "Target major",
     "coursesTeachingMethods": "Teaching methods",
     "coursesTeachingTeam": "Teaching team",
     "coursesTextbooks": "Textbooks",
-    "coursesTitle": "AI Courses",
     "coursesToolsResources": "Tools & resources",
     "coursesUniversity": "University",
     "loadFailed": "Load failed",
@@ -4831,10 +4538,8 @@
     "policyLevelLabel": "Level",
     "policySearch": "Search policy keyword...",
     "policySourceUrl": "Source link",
-    "policySubtitle": "National and local AI education policies, action plans and insights",
     "policySummary": "Summary",
     "policyTargetGroup": "Target group",
-    "policyTitle": "AI Education Policy Hub",
     "prev": "Prev",
     "title": "AI Education",
     "viewDetail": "View detail",
@@ -4848,7 +4553,6 @@
     "videoPromptLabel": "Prompt",
     "videoPromptPlaceholder": "Enter your video idea, e.g. a 30s AI science short video about how LLMs work",
     "videoRegenerate": "Regenerate",
-    "videoSubtitle": "Generate script, materials, video and subtitles from one prompt",
     "videoTaskId": "Task ID",
     "videoTitle": "AI Video Compose"
   },
@@ -4911,7 +4615,6 @@
     "errGoalRequired": "Goal is required",
     "stepTitlePlaceholder": "Step title",
     "stepDescPlaceholder": "Step description (optional)",
-    "subtitle": "Goal-driven plans, stored on this device",
     "create": "New plan",
     "statCompleted": "Done",
     "statInProgress": "In progress",
@@ -4927,7 +4630,6 @@
   },
   "myCommentsPage": {
     "title": "My Comments",
-    "subtitle": "Comments you posted and their targets",
     "targetLabel": "Target"
   },
   "studentPage": {
@@ -4962,12 +4664,10 @@
     "progressLabel": "Progress {value}%"
   },
   "myResourcesPage": {
-    "title": "My Resources",
-    "subtitle": "Resources you uploaded"
+    "title": "My Resources"
   },
   "offlineRecordsPage": {
     "title": "Offline Learning Records",
-    "subtitle": "Records of offline study hours and materials",
     "create": "Add Record",
     "createTitle": "New Offline Record",
     "editTitle": "Edit Offline Record",
@@ -4984,7 +4684,6 @@
   },
   "supportPage": {
     "title": "Support Center",
-    "subtitle": "Submit tickets, track progress and rate service",
     "tabList": "My Tickets",
     "tabNew": "New Ticket",
     "empty": "No tickets yet",
@@ -5026,7 +4725,6 @@
     "refresh": "Refresh",
     "notFound": "Tag not found",
     "backToList": "Back to tags",
-    "resourceCount": "{count} resources",
     "resourcesTitle": "Related resources",
     "emptyResources": "No related resources",
     "subtitle": "Browse all tags",
@@ -5168,7 +4866,6 @@
     "output": "Output",
     "error": "Error",
     "title": "Workflows",
-    "subtitle": "Manage automated workflows",
     "create": "New",
     "createTitle": "New Workflow",
     "createDesc": "Create an automated workflow",
@@ -5243,11 +4940,7 @@
     "coverPlaceholder": "Enter cover image URL",
     "categoryPlaceholder": "Select category",
     "remarkPlaceholder": "Enter remark (optional)",
-    "select": "Select",
-    "categoryPickerTitle": "Select Category",
-    "saving": "Saving...",
-    "freeOn": "Free",
-    "freeOff": "Paid"
+    "saving": "Saving..."
   },
   "aiWorkspace": {
     "title": "Project Details",
@@ -5418,7 +5111,6 @@
     "generate": "Generate Code",
     "myCodes": "My Codes",
     "invitees": "Invitees",
-    "loading": "Loading...",
     "emptyCodes": "No codes yet, generate one above",
     "emptyInvitees": "No invitees yet",
     "user": "User",
@@ -5429,7 +5121,6 @@
     "back": "Back"
   },
   "lettersPage": {
-    "loading": "Loading...",
     "empty": "No conversations",
     "you": "Me",
     "send": "Send",
@@ -5440,23 +5131,10 @@
     "subtitle": "One-on-one private chat with platform users",
     "searchPlaceholder": "Search contacts..."
   },
-  "newsCategoryPage": {
-    "backToList": "Back to news",
-    "subtitle": "Stay up to date",
-    "notFound": "News not found",
-    "empty": "No news",
-    "pinned": "Pinned",
-    "publishedAt": "Published {date}",
-    "total": "{total} articles",
-    "prev": "Previous",
-    "next": "Next",
-    "loading": "Loading..."
-  },
   "searchHistoryPage": {
     "title": "Search History",
     "subtitle": "Your recent searches",
     "clearAll": "Clear All",
-    "loading": "Loading...",
     "empty": "No search history",
     "back": "Back"
   },
@@ -5794,11 +5472,7 @@
     "shareTitle": "My exam score: {n}"
   },
   "favorite": {
-    "tab_aigc": "AI Works",
     "tab_all": "All",
-    "tab_course": "Courses",
-    "tab_live": "Live",
-    "tab_news": "News",
     "tab_post": "Posts"
   },
   "help": {
@@ -5966,9 +5640,6 @@
   "chatSettingsPage": {
     "model": "Model"
   },
-  "eduExamListPage": {
-    "start": "Start Exam"
-  },
   "eduProgressPage": {
     "weeklyHours": "Study hours this week"
   },
@@ -6111,7 +5782,6 @@
     "revokeFailed": "Failed to revoke",
     "delegate": "Delegate session",
     "delegatePickHint": "Pick a session to delegate to \"{name}\"",
-    "delegateLoading": "Loading sessions...",
     "delegateEmpty": "No sessions available",
     "delegateBusy": "Delegating...",
     "delegateFailed": "Delegation failed",
@@ -6119,7 +5789,6 @@
     "untitledConversation": "Untitled session",
     "tasks": "Tasks",
     "tasksTitle": "Delegated tasks",
-    "tasksLoading": "Loading tasks...",
     "tasksEmpty": "No task records",
     "tasksFailed": "Failed to load tasks",
     "statusQueued": "Queued",
@@ -6243,7 +5912,6 @@
     "submit": "Hand to hub",
     "submitHint": "Say “note” to record only; say “park” to park; cloud requests will be told it is not connected yet",
     "sync": "Sync",
-    "loading": "Loading…",
     "emptyTitle": "No work items yet.",
     "emptyBody": "Say something above and one will appear here.",
     "staleWarning": "Refresh failed; showing the previous reading: {message}",
@@ -6349,7 +6017,6 @@
     "favoritesEmpty": "No saved articles yet",
     "favoritesEmptyHint": "Use Save on a news card or article page to keep it here for later.",
     "favoritesLoadFailed": "Could not load saved articles. Please try again.",
-    "onlySelected": "Selected only",
     "sortLatest": "Latest",
     "sortScore": "Top scored",
     "statsArticles": "Articles",
@@ -6360,7 +6027,6 @@
     "hotBoard": "Multi-source Hot Events",
     "sources": "{n} sources",
     "participants": "{n} participants",
-    "participantsCount": "{n} participants",
     "signals": "{n} signals",
     "readDetail": "Read analysis",
     "readOriginal": "Read original",
@@ -6369,7 +6035,6 @@
     "loadingReport": "Loading brief",
     "highlights": "Highlights",
     "flashes": "Flashes",
-    "topics": "Topics",
     "allTopics": "All topics",
     "readMoreDaily": "View AI briefs",
     "latestReport": "Latest",
@@ -6377,34 +6042,10 @@
     "copyReport": "Copy full text",
     "copiedReport": "Copied",
     "overview": "Overview",
-    "sourceUnavailable": "Source unavailable",
-    "noTitle": "Untitled",
     "updatedAt": "Updated {time}",
-    "scoreLabel": "AI {score}",
-    "dayBefore": "Previous day",
-    "reportKinds": {
-      "daily": "Daily",
-      "weekly": "Weekly",
-      "monthly": "Monthly"
-    },
-    "clearTopic": "Clear topic",
-    "desc": "Scored picks, multi-source hot events, and daily/weekly/monthly briefs in one place.",
-    "eyebrow": "LIVE · 7×24 INTELLIGENCE",
-    "hotBoardDesc": "Reports on the same event are merged and ranked by discussion momentum.",
     "onlyUnread": "Unread only",
-    "publicSource": "Public source",
-    "reportCopied": "Copied",
-    "reportCopy": "Copy brief",
-    "reportPeriod": "Latest {period}",
-    "scopeAll": "All",
-    "scopeLabel": "Feed scope",
-    "scoreHint": "AI score 0–100 · higher means more worth reading",
-    "sortLabel": "Sort order",
-    "sourceHint": "Local snapshot first · resilient to upstream hiccups",
     "unreadEmptyHint": "Go to another page, or turn off Unread only to see everything here.",
     "unreadEmptyTitle": "No unread articles on this page",
-    "viewAllStories": "View full board",
-    "viewDailyReport": "Read full brief",
     "answerTitle": "Intelligence Answer",
     "answerHint": "Auto-summarized from site news · sources included",
     "answerLoading": "Searching site news…",
@@ -6426,10 +6067,6 @@
       "subtitle": "Every tracked AI story · filter by status, topic and keyword, sort by reports or sources",
       "searchPlaceholder": "Search story titles, summaries or topics…",
       "searchAria": "Search stories",
-      "clearSearch": "Clear search",
-      "sortAria": "Sort stories",
-      "statusAria": "Filter by status",
-      "topicAria": "Filter by topic",
       "hotTopics": "Popular topics",
       "clearFilters": "Clear filters",
       "statusAll": "All",
@@ -6440,26 +6077,16 @@
       "sortReports": "Most reports",
       "sortSources": "Most sources",
       "archiveCount": "{count} stories in the archive",
-      "snapshotUpdated": " · Snapshot updated {time}",
       "updating": " · Updating…",
-      "hotLink": "See the 48-hour heat ranking →",
       "loadingAria": "Loading story archive",
       "retry": "Retry",
-      "emptyFilteredTitle": "No matching stories",
-      "emptyNoneTitle": "No archived stories yet",
-      "emptyFilteredDesc": "Try another keyword or switch back to All statuses.",
-      "emptyNoneDesc": "Check back after the next sync to browse the full archive.",
-      "pageInfo": "Page {page} / {pages} · {total} stories match the current filters",
       "first": "First",
       "prev": "Previous",
       "next": "Next",
       "last": "Last",
       "sourceCount": "{count} sources",
       "reportCount": "{count} reports",
-      "startedAt": "Started {time}",
-      "updatedAt": "Updated {time}",
       "coveredCount": "In our archive: {count}",
-      "viewTimelineAria": "Open story timeline: {title}",
       "statusUnknown": "Unknown",
       "sortLabel": "Sort",
       "filterHits": " · {count} matching",
@@ -6473,35 +6100,22 @@
     "compareNone": "No comparison data for the prior {days} days",
     "compareFlat": "Flat vs the prior {days} days",
     "compareDelta": "{delta}% vs the prior {days} days",
-    "rangeAria": "Time range",
     "rangeDays": "{days} days",
     "summaryWithScore": "{total} items in the last {days} days · {sources} sources · avg. score {score}",
     "summary": "{total} items in the last {days} days · {sources} sources",
-    "tooltipSelected": "{date}: {total} added, {selected} selected",
     "tooltip": "{date}: {total} added",
-    "footer": "Items added over the last {days} days",
-    "peakSuffix": ", peak {date} ({total} items)",
     "risingTopics": "Rising topics",
     "hotTopics": "Top topics",
-    "noTopics": "No topic data in the last {days} days",
-    "activeSources": "Active sources",
     "selectedCount": "{count} selected",
-    "sourceCount": "{count} items",
     "noSources": "No active sources",
     "loading": "Summarizing the last {days} days…",
     "filterTopicAria": "Filter by topic: {topic}",
     "activeSourcesList": "Active sources: {list}"
   },
   "newsFeedUi": {
-    "heroToday": "Today's briefing",
     "storyDevelopment": "{count} updates",
     "storyOtherCoverage": "Also covered by {count} more",
     "storyChronicle": "Story timeline",
-    "storyViewChronicle": "View story timeline",
-    "aiScoreTooltip": "AI curation score (0-100)",
-    "recommendReason": "Why recommended: ",
-    "sourceLabel": "Source: {name}",
-    "viewOriginal": "View original",
-    "dayCount": "{count} items"
+    "storyViewChronicle": "View story timeline"
   }
 }
