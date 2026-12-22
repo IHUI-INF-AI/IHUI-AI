@@ -126,6 +126,7 @@ export default function AiWorldSharePage() {
             alt={world.title}
             fill
             unoptimized
+            priority
             className="object-cover"
           />
         </div>
