@@ -14576,7 +14576,8 @@
     "title": "CLI Config Import",
     "upload": "Upload File",
     "uploadHint": "Select local config file (.db / .json / .toml / .yaml / .env)",
-    "warning": "Warning"
+    "warning": "Warning",
+    "loginRequired": "Please sign in to import CLI configurations"
   },
   "conversationImport": {
     "commit": "Import Selected",
@@ -14662,7 +14663,8 @@
     "sourceChatgpt": "ChatGPT",
     "sourceClaudeAi": "Claude AI",
     "sourceChatgptHint": "Supports .json files",
-    "sourceClaudeAiHint": "Supports .json files"
+    "sourceClaudeAiHint": "Supports .json files",
+    "loginRequired": "Please sign in to import conversations"
   },
   "commandPalette": {
     "functionsGroup": "Jump to feature",
@@ -15350,6 +15352,29 @@
     "title": "Get in touch with us"
   },
   "contractManager": {
+    "actions": {
+      "cancel": "Cancel"
+    },
+    "cancelDialog": {
+      "cancelText": "Cancel",
+      "confirmText": "Confirm Cancel",
+      "content": "After cancellation, no automatic deduction will occur. Current VIP benefits remain until expiration. Confirm cancellation?",
+      "title": "Cancel Auto-Renewal"
+    },
+    "chargeStatus": {
+      "failed": "Failed",
+      "processing": "Processing",
+      "success": "Success"
+    },
+    "empty": "No auto-renewal contracts",
+    "fields": {
+      "chargeStatus": "Charge Status",
+      "lastCharge": "Last Charge",
+      "nextCharge": "Next Charge",
+      "signedAt": "Signed At"
+    },
+    "planName": "Monthly Subscription",
+    "title": "Contract Management",
     "status": {
       "active": "Active",
       "pending": "Pending",
@@ -16476,7 +16501,14 @@
     "withdrawSummary": "Withdraw records",
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
-    "withdrawnCommission": "Withdrawn commission"
+    "withdrawnCommission": "Withdrawn commission",
+    "monthNew": "New this month",
+    "loginRequired": "Please log in to view the distribution center",
+    "loadError": "Failed to load distribution data",
+    "ordersLoginRequired": "Please log in to view commission orders",
+    "ordersLoadFailed": "Failed to load commission orders, please try again",
+    "colProduct": "Product",
+    "colCommission": "Commission"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -16743,7 +16775,21 @@
     "title": "Approved command rules",
     "description": "Prefix and network-target allow rules created during approval; they expire automatically and can be revoked anytime.",
     "empty": "No approved rules yet",
-    "revokeConfirmTitle": "Revoke this rule?"
+    "prefixHeader": "Command prefix",
+    "createdAtHeader": "Created",
+    "expiresAtHeader": "Expires",
+    "neverExpires": "Never expires",
+    "revoke": "Revoke",
+    "revokeConfirmTitle": "Revoke this rule?",
+    "revokeConfirmContent": "After revocation, commands with the prefix \"{prefix}\" will require manual approval again.",
+    "revokeFailed": "Revoke failed, please retry",
+    "loadFailed": "Failed to load approved rules",
+    "refresh": "Refresh",
+    "scopeAlways": "Long-term",
+    "scopeSession": "This session",
+    "sectionCommands": "Command prefix",
+    "sectionNetwork": "Network targets",
+    "revokeConfirmContentNetwork": "After revoking, access to target \"{target}\" will require approval again."
   },
   "editor": {
     "toolApproval": {
@@ -17076,7 +17122,11 @@
       "sendSuccess": "Sent",
       "subtitle": "One-on-one private chat with platform users",
       "title": "Private Messages",
-      "you": "Me"
+      "you": "Me",
+      "loginRequired": "Please sign in to view private messages",
+      "sendFailed": "Failed to send the message",
+      "deleteSuccess": "Message deleted",
+      "deleteFailed": "Failed to delete the message. Please try again."
     },
     "live": {
       "allCategories": "All categories",
@@ -17168,28 +17218,13 @@
       "itemErrorType": "Error type: ",
       "verdictUnknown": "Pending",
       "photoEmpty": "Snap or upload homework photos for one-tap grading",
-      "tabGrade": "AI Grading",
-      "tabHistory": "Records",
-      "tabAnalysis": "Learning Analysis",
-      "tabReport": "Academic Report",
       "historyEmpty": "No grading records yet. Take a photo of homework to get started.",
       "noSubject": "Uncategorized",
+      "tabGrade": "AI Grading",
       "historyMeta": "{items} questions · {wrong} wrong · score rate {rate}%",
-      "historyDelete": "Delete",
       "correctAnswer": "Correct answer: ",
       "errorType": "Error type: ",
       "analysisEmpty": "Complete a few gradings to generate your learning analysis",
-      "analysisTotal": "Gradings",
-      "analysisAvgRate": "Avg score rate",
-      "analysisWrong": "Wrong questions",
-      "analysisMastery": "Mastery",
-      "trendDelta": "{delta} pts vs earlier",
-      "analysisSubjects": "Subject performance",
-      "analysisCount": "{count} times",
-      "historyWrongCount": "{count} wrong",
-      "analysisErrorTypes": "Error types",
-      "analysisWeakPoints": "Weak points & advice",
-      "analysisWrongItems": "Recent wrong questions",
       "reportEmpty": "Not enough data for a report yet",
       "reportPeriod": "Period: last {days} days",
       "reportSummary": "{count} gradings, avg score rate {rate}%, overall: {label}",
@@ -17197,7 +17232,22 @@
       "reportHighlights": "Highlights",
       "reportSubjects": "Subject performance",
       "reportErrorTypes": "Main error types",
-      "reportSuggestions": "Suggestions"
+      "reportSuggestions": "Suggestions",
+      "analysisTotal": "Gradings",
+      "analysisAvgRate": "Avg score rate",
+      "analysisWrong": "Wrong questions",
+      "analysisMastery": "Mastery",
+      "analysisSubjects": "Subject performance",
+      "analysisCount": "{count} times",
+      "analysisErrorTypes": "Error types",
+      "historyWrongCount": "{count} wrong",
+      "analysisWeakPoints": "Weak points & advice",
+      "analysisWrongItems": "Recent wrong questions",
+      "historyDelete": "Delete",
+      "trendDelta": "{delta} pts vs earlier",
+      "tabHistory": "Records",
+      "tabAnalysis": "Learning Analysis",
+      "tabReport": "Academic Report"
     },
     "metaLearner": {
       "agentErrors": "Agent Errors",
@@ -18209,7 +18259,13 @@
       "agent": "Agents",
       "other": "Other"
     },
-    "title": "Favorites"
+    "title": "Favorites",
+    "loginRequired": "Please sign in to view favorites",
+    "loadFailed": "Failed to load favorites",
+    "deleteConfirmTitle": "Remove from favorites",
+    "deleteConfirmDesc": "Remove “{title}” from favorites?",
+    "deleteSuccess": "Removed from favorites",
+    "deleteFailed": "Failed to remove favorite. Please try again."
   },
   "featureCenter": {
     "agents": {
@@ -18545,7 +18601,14 @@
       "followers": "No followers yet",
       "following": "Not following anyone yet",
       "unknown": "No Data"
-    }
+    },
+    "loginRequired": "Please sign in to view following and followers",
+    "loadFailed": "Failed to load following list",
+    "followSuccess": "Followed",
+    "unfollowSuccess": "Unfollowed",
+    "followFailed": "Failed to follow. Please try again.",
+    "unfollowFailed": "Failed to unfollow. Please try again.",
+    "unknownUser": "User"
   },
   "footer": {
     "aboutUs": "About Us",
@@ -19431,7 +19494,17 @@
     "gallery": "Gallery",
     "history": "History",
     "templates": "Templates",
-    "favorites": "Favorites"
+    "favorites": "Favorites",
+    "back": "Back",
+    "historyTitle": "Generation history",
+    "favoritesTitle": "Favorite images",
+    "historySubtitle": "Review your generated images",
+    "favoritesSubtitle": "Images you have favorited",
+    "historyEmpty": "No generation history yet",
+    "favoritesEmpty": "No favorites yet",
+    "loginRequiredHistory": "Please sign in to view generation history",
+    "loginRequiredFavorites": "Please sign in to view favorite images",
+    "loadFailed": "Failed to load records"
   },
   "inlineEdit": {
     "closeAriaLabel": "Close editor",
@@ -19500,7 +19573,18 @@
     "user": "User",
     "registeredAt": "Registered",
     "reward": "Reward",
-    "emptyInvitees": "No invitees yet"
+    "emptyInvitees": "No invitees yet",
+    "copyLink": "Copy invite link",
+    "loginRequired": "Please log in to view invitation rewards",
+    "loadError": "Failed to load invitation info",
+    "otherWays": "Looking for cash referral commissions?",
+    "vipReferral": "Referral center",
+    "distributionCenter": "Distribution center",
+    "status": {
+      "unused": "Available",
+      "used": "Used",
+      "expired": "Expired"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "Remove tag {tag}",
@@ -20291,7 +20375,8 @@
       "platformModels": "{count} models",
       "emptyPersonalTitle": "No personal API configuration under your account",
       "emptyPersonalDesc": "Shared platform channels are shown above. Add your own key below if needed. No platform fees."
-    }
+    },
+    "loginRequired": "Sign in to manage model providers and API keys"
   },
   "market": {
     "allCapabilities": "All Capabilities",
@@ -21865,7 +21950,27 @@
   },
   "memoryManager": {
     "title": "Memory Manager",
-    "empty": "No long-term memory yet. Use 'Extract from this session' or add manually."
+    "extract": "Extract from this session",
+    "add": "Add Memory",
+    "subtitle": "User preferences, project conventions, and lessons learned persisted across sessions, with type and importance filtering, manual add, delete, and boost importance.",
+    "type": "Type",
+    "importance": "Importance",
+    "all": "All",
+    "totalCount": "{count} records",
+    "contentPlaceholder": "Enter memory content, e.g. the user prefers a clean, minimal dark theme",
+    "cancel": "Cancel",
+    "save": "Save",
+    "needLogin": "Please log in to manage long-term memory (logged-in users only)",
+    "extractDone": "Extraction complete: imported {imported} (added {added} / merged {merged})",
+    "empty": "No long-term memory yet. Use 'Extract from this session' or add manually.",
+    "importanceValue": "Importance {value}",
+    "boostImportance": "Boost importance",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "extractFailed": "Extraction failed",
+    "addFailed": "Add failed",
+    "opFailed": "Operation failed",
+    "loadFailed": "Failed to load long-term memory"
   },
   "computerUse": {
     "title": "Computer Use Cockpit",
@@ -22828,6 +22933,12 @@
     "title": "My Notes",
     "titleField": "Title"
   },
+  "notifications": {
+    "daysAgo": "{day} days ago",
+    "hoursAgo": "{hr} hours ago",
+    "justNow": "Just now",
+    "minutesAgo": "{min} minutes ago"
+  },
   "oAuthCallbackPage": {
     "aiAssistAction": "Let AI take over",
     "aiAssistDescription": "The assistant picks up the exact error, channel and time, explains what happened, and gives you the next step.",
@@ -23048,7 +23159,11 @@
       "paid": "Paid",
       "pending": "Pending",
       "refunded": "Refunded",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "refunding": "Refunding",
+      "completed": "Completed",
+      "failed": "Failed",
+      "shipped": "Shipped"
     },
     "statusLabel": "Status",
     "subtitle": "View course and membership card orders",
@@ -24584,7 +24699,15 @@
     "loading": "Loading...",
     "empty": "No search history",
     "resultCount": "{count} result(s)",
-    "delete": "Delete"
+    "delete": "Delete",
+    "loginRequired": "Please sign in to view search history",
+    "loadFailed": "Failed to load search history",
+    "clearConfirmTitle": "Clear search history",
+    "clearConfirmDesc": "Clear all search history? This cannot be undone.",
+    "deleteSuccess": "Search history item deleted",
+    "deleteFailed": "Failed to delete. Please try again.",
+    "clearSuccess": "Search history cleared",
+    "clearFailed": "Failed to clear. Please try again."
   },
   "selfMedia": {
     "automationPage": {
@@ -24892,7 +25015,11 @@
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
         "strategy": "Strategy",
-        "loginPrompt": "Please log in first to view my gateway Combo chain"
+        "loginPrompt": "Please log in first to view my gateway Combo chain",
+        "unknownError": "Operation failed, please try again later",
+        "strategyPriority": "Priority",
+        "strategyCheapest": "Lowest cost",
+        "strategyFusion": "Fusion judge"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -25013,7 +25140,8 @@
         "compaction": "Token Compaction",
         "providers": "Provider Health"
       },
-      "title": "AI Gateway Dashboard"
+      "title": "AI Gateway Dashboard",
+      "loginRequired": "Sign in to manage gateway providers, combo chains, and context compaction"
     },
     "history": {
       "empty": "No login records",
@@ -25347,7 +25475,17 @@
     },
     "allSettings": "All settings",
     "icpRecordPublicSecurity": "Public Security Filing Number",
-    "icpRecordEntityTypeValue": "Enterprise"
+    "icpRecordEntityTypeValue": "Enterprise",
+    "connectedAccountsLoginRequired": "Please sign in to view linked accounts",
+    "connectedAccountsLoadFailed": "Failed to load linked accounts. Please try again.",
+    "accountDeletionLoginRequired": "Please sign in to manage account deletion",
+    "authorizationsLoginRequired": "Please sign in to view sign-in sessions",
+    "securityLogLoginRequired": "Please sign in to view the security log",
+    "loginSecurityLoginRequired": "Please sign in to manage sign-in security",
+    "dataExportLoginRequired": "Please sign in to export your personal data",
+    "billing": {
+      "loginRequired": "Sign in to view billing rules, usage, and invoices"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -25703,7 +25841,9 @@
     "miniappHandoffTitle": "Mini-app Handoff",
     "miniappHandoffHint": "Continue in mini-app",
     "desktopHandoffHint": "Login complete on desktop. You can close this page.",
-    "desktopHandoffTitle": "Authorization successful"
+    "desktopHandoffTitle": "Authorization successful",
+    "invitationCodeLabel": "Invitation code",
+    "invitationCodeAutoFilled": "Auto-filled from your invite link; both sides earn credit rewards after sign-up"
   },
   "statistics": {
     "actions": "Actions",
@@ -25834,7 +25974,11 @@
       "project": "Project",
       "tag": "Tag",
       "user": "User"
-    }
+    },
+    "loginRequired": "Please log in to view your subscriptions",
+    "loadFailed": "Failed to load subscriptions",
+    "cancelSuccess": "Unsubscribed",
+    "cancelFailed": "Failed to unsubscribe, please try again"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26278,7 +26422,8 @@
       "resetFilters": "Reset filters",
       "searchNoResults": "No matching notifications",
       "readTitle": "Read",
-      "searchPlaceholder": "Search notification titles or content"
+      "searchPlaceholder": "Search notification titles or content",
+      "loginRequired": "Please sign in to view notifications"
     },
     "profile": {
       "accountInfo": "Account Info",
@@ -26332,7 +26477,10 @@
       "sendOldCode": "Get Old Code",
       "userId": "User ID",
       "voiceRecord": "Voice Recording",
-      "title": "User Profile"
+      "title": "User Profile",
+      "loginRequired": "Please sign in to view your profile",
+      "profileLoadFailed": "Failed to load profile",
+      "usageLoadFailed": "Failed to load AI usage"
     },
     "public": {
       "follow": "Follow",
@@ -26649,7 +26797,11 @@
     "tier2": "Professional",
     "tier3": "Enterprise",
     "cycleMonthly": "Monthly",
-    "cycleYearly": "Yearly"
+    "cycleYearly": "Yearly",
+    "copyLink": "Copy referral link",
+    "referralLinkHint": "Share this link — the referral code is filled in automatically on the subscription page.",
+    "referralLoadError": "Failed to load referral info",
+    "commissionUnknown": "Unknown"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",
@@ -26804,7 +26956,10 @@
     "rechargeSuccessAlipayScan": "Please use Alipay to scan the QR code to complete the payment.",
     "rechargeSuccessWechatScan": "Please use WeChat to scan the QR code to complete the payment. This page will be automatically updated after the payment is completed.",
     "rechargeSuccessWaiting": "Waiting for payment confirmation...",
-    "rechargeSuccessOrderNo": "Order number: {orderNo}"
+    "rechargeSuccessOrderNo": "Order number: {orderNo}",
+    "fiatRechargeSuccessTitle": "Fiat account top-up successful",
+    "fiatRechargeSuccessDesc": "The top-up has been added to your fiat account balance. View it in Fiat Account, or manually exchange at ¥1 = 100 credits.",
+    "fiatViewAccount": "View Fiat Account"
   },
   "withdrawals": {
     "allStatus": "All Status",
@@ -27290,6 +27445,11 @@
     "done": "{n} done",
     "failed": "{n} failed",
     "title": "Subagent"
+  },
+  "chargeStatus": {
+    "success": "Success",
+    "failed": "Failed",
+    "processing": "Processing"
   },
   "commandArg": {
     "goalFixTs": {
@@ -27968,6 +28128,7 @@
     "instructor": "Instructor",
     "rating": "Rating",
     "free": "Free",
+    "enrolled": "Enrolled",
     "enroll": "Enroll",
     "pay": "Buy ¥{amount}",
     "lessons": "Lessons",
@@ -28150,7 +28311,8 @@
     "bindTitle": "Bind referrer",
     "bindBtn": "Bind",
     "bindSuccess": "Bound successfully",
-    "bindFailed": "Bind failed"
+    "bindFailed": "Bind failed",
+    "loginRequired": "Please log in to view your referrer"
   },
   "studyPlan": {
     "status": {
@@ -28198,6 +28360,12 @@
     "cancelled": "Cancelled",
     "preempted": "Preempted",
     "quota_exceeded": "Quota exceeded"
+  },
+  "cancelDialog": {
+    "title": "Cancel auto-renewal",
+    "content": "Renewal billing will stop after cancellation; your current VIP benefits last until expiry. Confirm cancellation?",
+    "confirmText": "Confirm",
+    "cancelText": "Cancel"
   },
   "skillLibrary": {
     "title": "Skill Library"
@@ -28753,6 +28921,7 @@
     "creator": "Creator",
     "uses": "Uses",
     "rating": "Rating",
+    "price": "Price",
     "free": "Free",
     "startChat": "Start chat"
   },
@@ -29056,7 +29225,12 @@
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",
-    "retry": "Retry"
+    "memberCount": "{count} members",
+    "latestNews": "Latest news",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load news",
+    "retry": "Retry",
+    "empty": "No news yet"
   },
   "businessLicense": {
     "title": "Company Info",
@@ -31427,7 +31601,32 @@
     "rotateSecretTitle": "Rotate Key Secret",
     "rotateSecretDesc": "Rotating the secret for \"{name}\" invalidates the old secret immediately, and apps using it must be updated. Continue?",
     "deleteKeyTitle": "Delete API Key",
-    "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
+    "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered.",
+    "pageTitle": "API key management",
+    "pageSubtitle": "Manage your developer API keys for third-party app access",
+    "loginRequired": "Please sign in to view API keys",
+    "createSuccess": "API key created",
+    "createFailed": "Failed to create the API key",
+    "deleteSuccess": "API key deleted",
+    "deleteFailed": "Failed to delete the API key",
+    "rotateSuccess": "API key rotated. Save the new key.",
+    "rotateFailed": "Failed to rotate the API key",
+    "secretTitleCreated": "API key created",
+    "secretTitleRotated": "New key generated",
+    "createDialogTitle": "Create API key",
+    "nameLabel": "Key name",
+    "namePlaceholder": "e.g. Production key",
+    "nameRequired": "Enter a key name",
+    "permissionsLabel": "Permissions",
+    "permissionsRequired": "Select at least one permission",
+    "rateLimitLabel": "Rate limit (requests per minute)",
+    "secretWarning": "This key is shown only once. Copy and save it now; it cannot be viewed again after closing. Keep it safe and never share it.",
+    "secretLabel": "Key value",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed. Select the text and copy it manually.",
+    "copySuccess": "Key copied to clipboard",
+    "savedClose": "I have saved it, close"
   },
   "knowledgeBase": {
     "backToList": "Back to list",
@@ -31471,6 +31670,12 @@
     "retry": "Retry",
     "openExternal": "Open in external browser",
     "idlePlaceholder": "Enter a URL or click a link in an AI message to open it"
+  },
+  "conversationDetailMode": {
+    "label": "Detail level",
+    "steps": "Steps",
+    "commands": "Commands",
+    "narrative": "Narrative"
   },
   "ambientSuggestions": {
     "title": "Suggested next steps",
@@ -33960,6 +34165,9 @@
     "loginTitle": "Sign in to post",
     "loginHint": "Sign in to your account before posting"
   },
+  "settingsHub": {
+    "title": "Settings"
+  },
   "memberSettings": {
     "title": "Preferences",
     "saving": "Saving…",
@@ -34141,7 +34349,36 @@
     "view": "View"
   },
   "modelsPricing": {
-    "retry": "Retry"
+    "title": "Model pricing",
+    "subtitle": "Chat models are priced by input/output tokens (CNY per million tokens); image generation is per image, video per call or per second, and per-call chat by context-length tiers. Grouped by vendor; keyword search supported.",
+    "searchPlaceholder": "Search model ID, e.g. gpt-4, claude-3, deepseek-chat",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "loadError": "Failed to load model pricing",
+    "noMatch": "No models matching “{keyword}”",
+    "empty": "No pricing data yet",
+    "resultsSummary": "{total} pricing rows · {shown} shown",
+    "searchSummary": "{total} matches for \"{keyword}\" · {shown} shown",
+    "loadMore": "Load more",
+    "shownOfTotal": "{shown} of {total} shown",
+    "modelCount": "{count} models",
+    "colModel": "Model ID",
+    "colInput": "Input",
+    "colOutput": "Output",
+    "colCurrency": "Currency",
+    "colRegion": "Region factor",
+    "modePerCall": "Per call",
+    "modePerImage": "Per image",
+    "modePerVideo": "Per video",
+    "perCallSuffix": "/ call",
+    "perImageSuffix": "/ image",
+    "videoSecond": "second",
+    "videoTime": "call",
+    "vendorOther": "Others",
+    "vendorQwen": "Alibaba Qwen",
+    "vendorDoubao": "ByteDance Doubao",
+    "vendorKimi": "Moonshot Kimi",
+    "vendorZhipu": "Zhipu"
   },
   "contextHub": {
     "overviewTitle": "Context",
@@ -38723,5 +38960,34 @@
     "likes": "{count} likes",
     "replies": "{count} comments",
     "anonymous": "Anonymous"
+  },
+  "taskMonitor": {
+    "sections": {
+      "progress": "Progress & context",
+      "activity": "Activity",
+      "results": "Results & sources",
+      "auxiliary": "Auxiliary"
+    }
+  },
+  "browseHistory": {
+    "title": "Browsing history",
+    "subtitle": "Content you viewed recently",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Please sign in to view browsing history",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load browsing history",
+    "empty": "No browsing history yet",
+    "clearAll": "Clear",
+    "clearConfirmTitle": "Clear browsing history",
+    "clearConfirmDesc": "Clear all browsing history? This cannot be undone.",
+    "clearSuccess": "Browsing history cleared",
+    "clearFailed": "Failed to clear. Please try again.",
+    "types": {
+      "project": "Project",
+      "file": "File",
+      "doc": "Document",
+      "post": "Post",
+      "other": "Content"
+    }
   }
 }

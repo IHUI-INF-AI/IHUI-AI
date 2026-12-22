@@ -14586,7 +14586,8 @@
     "title": "CLI 配置导入",
     "upload": "上传文件",
     "uploadHint": "选择本地配置文件(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告"
+    "warning": "警告",
+    "loginRequired": "请先登录后使用 CLI 配置导入"
   },
   "conversationImport": {
     "commit": "导入所选",
@@ -14672,7 +14673,8 @@
     "sourceChatgpt": "ChatGPT",
     "sourceClaudeAi": "Claude AI",
     "sourceChatgptHint": "支持 .json 文件",
-    "sourceClaudeAiHint": "支持 .json 文件"
+    "sourceClaudeAiHint": "支持 .json 文件",
+    "loginRequired": "请先登录后使用会话导入"
   },
   "commandPalette": {
     "functionsGroup": "功能直达",
@@ -15375,6 +15377,29 @@
     "title": "与我们取得联系"
   },
   "contractManager": {
+    "actions": {
+      "cancel": "解约"
+    },
+    "cancelDialog": {
+      "cancelText": "取消",
+      "confirmText": "确认解约",
+      "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
+      "title": "解约自动续费"
+    },
+    "chargeStatus": {
+      "failed": "失败",
+      "processing": "处理中",
+      "success": "成功"
+    },
+    "empty": "暂无自动续费签约",
+    "fields": {
+      "chargeStatus": "扣款状态",
+      "lastCharge": "上次扣款",
+      "nextCharge": "下次扣款",
+      "signedAt": "签约时间"
+    },
+    "planName": "连续包月订阅",
+    "title": "签约管理",
     "status": {
       "active": "生效中",
       "pending": "签约中",
@@ -16501,7 +16526,14 @@
     "withdrawSummary": "提现记录",
     "withdrawTitle": "提现",
     "withdrawnAmount": "已提现金额",
-    "withdrawnCommission": "已提现佣金"
+    "withdrawnCommission": "已提现佣金",
+    "monthNew": "本月新增",
+    "loginRequired": "请先登录后查看分销中心",
+    "loadError": "分销数据加载失败",
+    "ordersLoginRequired": "请先登录后查看佣金订单",
+    "ordersLoadFailed": "佣金订单加载失败，请重试",
+    "colProduct": "商品",
+    "colCommission": "佣金"
   },
   "distributionCompany": {
     "activeMembers": "活跃成员",
@@ -16768,7 +16800,21 @@
     "title": "命令放行规则",
     "description": "审批时生成的命令前缀与网络目标放行规则；到期自动过期，可随时撤销",
     "empty": "暂无放行规则",
-    "revokeConfirmTitle": "撤销放行规则？"
+    "prefixHeader": "命令前缀",
+    "createdAtHeader": "创建时间",
+    "expiresAtHeader": "过期时间",
+    "neverExpires": "永不过期",
+    "revoke": "撤销",
+    "revokeConfirmTitle": "撤销放行规则？",
+    "revokeConfirmContent": "撤销后，前缀「{prefix}」的命令将重新需要人工审批。",
+    "revokeFailed": "撤销失败，请重试",
+    "loadFailed": "加载放行规则失败",
+    "refresh": "刷新",
+    "scopeAlways": "长期生效",
+    "scopeSession": "本次会话",
+    "sectionCommands": "命令前缀",
+    "sectionNetwork": "网络目标",
+    "revokeConfirmContentNetwork": "撤销后，目标「{target}」的访问将重新需要人工审批。"
   },
   "editor": {
     "toolApproval": {
@@ -17101,7 +17147,11 @@
       "sendSuccess": "发送成功",
       "subtitle": "与平台用户一对一的私密沟通",
       "title": "私信",
-      "you": "我"
+      "you": "我",
+      "loginRequired": "请先登录后查看私信",
+      "sendFailed": "私信发送失败",
+      "deleteSuccess": "已删除私信",
+      "deleteFailed": "删除私信失败，请稍后重试"
     },
     "live": {
       "allCategories": "全部分类",
@@ -17193,28 +17243,13 @@
       "itemErrorType": "错因:",
       "verdictUnknown": "待判定",
       "photoEmpty": "拍照或上传作业图片，AI 一键批改",
-      "tabGrade": "拍照批改",
-      "tabHistory": "批改记录",
-      "tabAnalysis": "学情分析",
-      "tabReport": "学业报告",
       "historyEmpty": "还没有批改记录，先拍一份作业试试",
       "noSubject": "未分类",
+      "tabGrade": "拍照批改",
       "historyMeta": "{items} 题 · 错 {wrong} 道 · 得分率 {rate}%",
-      "historyDelete": "删除",
       "correctAnswer": "正确答案：",
       "errorType": "错因：",
       "analysisEmpty": "完成几次批改后，这里会生成你的学情分析",
-      "analysisTotal": "批改次数",
-      "analysisAvgRate": "平均得分率",
-      "analysisWrong": "错题数",
-      "analysisMastery": "掌握评价",
-      "trendDelta": "较前期 {delta} 个百分点",
-      "analysisSubjects": "学科表现",
-      "analysisCount": "{count} 次",
-      "historyWrongCount": "错 {count} 道",
-      "analysisErrorTypes": "错因分布",
-      "analysisWeakPoints": "薄弱点与建议",
-      "analysisWrongItems": "最近错题",
       "reportEmpty": "暂时没有可生成报告的数据",
       "reportPeriod": "统计周期：近 {days} 天",
       "reportSummary": "已完成 {count} 次批改，平均得分率 {rate}%，整体评价：{label}",
@@ -17222,7 +17257,22 @@
       "reportHighlights": "亮点",
       "reportSubjects": "各科表现",
       "reportErrorTypes": "主要失分原因",
-      "reportSuggestions": "改进建议"
+      "reportSuggestions": "改进建议",
+      "analysisTotal": "批改次数",
+      "analysisAvgRate": "平均得分率",
+      "analysisWrong": "错题数",
+      "analysisMastery": "掌握评价",
+      "analysisSubjects": "学科表现",
+      "analysisCount": "{count} 次",
+      "analysisErrorTypes": "错因分布",
+      "historyWrongCount": "错 {count} 道",
+      "analysisWeakPoints": "薄弱点与建议",
+      "analysisWrongItems": "最近错题",
+      "historyDelete": "删除",
+      "trendDelta": "较前期 {delta} 个百分点",
+      "tabHistory": "批改记录",
+      "tabAnalysis": "学情分析",
+      "tabReport": "学业报告"
     },
     "metaLearner": {
       "agentErrors": "Agent 错误",
@@ -18234,7 +18284,13 @@
       "agent": "智能体",
       "other": "其他"
     },
-    "title": "收藏夹"
+    "title": "收藏夹",
+    "loginRequired": "请先登录后查看收藏",
+    "loadFailed": "收藏内容加载失败",
+    "deleteConfirmTitle": "取消收藏",
+    "deleteConfirmDesc": "确定取消收藏「{title}」吗？",
+    "deleteSuccess": "已取消收藏",
+    "deleteFailed": "取消收藏失败，请稍后重试"
   },
   "featureCenter": {
     "agents": {
@@ -18570,7 +18626,14 @@
       "followers": "暂无关注者",
       "following": "暂未关注任何人",
       "unknown": "暂无数据"
-    }
+    },
+    "loginRequired": "请先登录后查看关注与粉丝",
+    "loadFailed": "关注列表加载失败",
+    "followSuccess": "已关注",
+    "unfollowSuccess": "已取消关注",
+    "followFailed": "关注失败，请稍后重试",
+    "unfollowFailed": "取消关注失败，请稍后重试",
+    "unknownUser": "用户"
   },
   "footer": {
     "aboutUs": "关于我们",
@@ -19456,7 +19519,17 @@
     "gallery": "作品集",
     "history": "历史记录",
     "templates": "模板",
-    "favorites": "收藏夹"
+    "favorites": "收藏夹",
+    "back": "返回",
+    "historyTitle": "生成历史",
+    "favoritesTitle": "收藏的图片",
+    "historySubtitle": "查看历史生成记录",
+    "favoritesSubtitle": "你收藏的生成图片",
+    "historyEmpty": "暂无生成记录",
+    "favoritesEmpty": "暂无收藏",
+    "loginRequiredHistory": "请先登录后查看生成历史",
+    "loginRequiredFavorites": "请先登录后查看收藏的图片",
+    "loadFailed": "记录加载失败"
   },
   "inlineEdit": {
     "closeAriaLabel": "关闭编辑",
@@ -19525,7 +19598,18 @@
     "user": "用户",
     "registeredAt": "注册时间",
     "reward": "奖励",
-    "emptyInvitees": "暂无已邀请用户"
+    "emptyInvitees": "暂无已邀请用户",
+    "copyLink": "复制邀请链接",
+    "loginRequired": "请先登录后查看邀请奖励",
+    "loadError": "邀请信息加载失败",
+    "otherWays": "想要现金推广佣金？",
+    "vipReferral": "推广中心",
+    "distributionCenter": "分销中心",
+    "status": {
+      "unused": "可使用",
+      "used": "已使用",
+      "expired": "已过期"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "移除标签 {tag}",
@@ -20316,7 +20400,8 @@
       "platformModels": "{count} 个模型",
       "emptyPersonalTitle": "你名下还没有个人 API 配置",
       "emptyPersonalDesc": "平台公共通道已在上方展示；下面可继续添加自己的密钥，平台不收手续费。"
-    }
+    },
+    "loginRequired": "登录后管理模型供应商与密钥"
   },
   "market": {
     "allCapabilities": "全部能力",
@@ -21890,7 +21975,27 @@
   },
   "memoryManager": {
     "title": "长期记忆管理",
-    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增"
+    "extract": "归纳本会话",
+    "add": "新增记忆",
+    "subtitle": "跨会话沉淀的用户偏好 / 项目约定 / 踩坑教训，支持 type 与重要度过滤、手动新增、删除与提升重要度。",
+    "type": "类型",
+    "importance": "重要度",
+    "all": "全部",
+    "totalCount": "共 {count} 条",
+    "contentPlaceholder": "输入记忆内容，例如:用户偏好清新简洁的暗色主题",
+    "cancel": "取消",
+    "save": "保存",
+    "needLogin": "请先登录后管理长期记忆(该功能仅对已登录用户开放)",
+    "extractDone": "归纳完成:导入 {imported} 条(新增 {added} / 合并 {merged})",
+    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增",
+    "importanceValue": "重要度 {value}",
+    "boostImportance": "提升重要度",
+    "delete": "删除",
+    "loading": "加载中…",
+    "extractFailed": "归纳失败",
+    "addFailed": "新增失败",
+    "opFailed": "操作失败",
+    "loadFailed": "加载长期记忆失败"
   },
   "computerUse": {
     "title": "浏览器控制驾驶舱",
@@ -22853,6 +22958,12 @@
     "title": "我的笔记",
     "titleField": "标题"
   },
+  "notifications": {
+    "daysAgo": "{day} 天前",
+    "hoursAgo": "{hr} 小时前",
+    "justNow": "刚刚",
+    "minutesAgo": "{min} 分钟前"
+  },
   "oAuthCallbackPage": {
     "aiAssistAction": "让 AI 接手",
     "aiAssistDescription": "助手会带着错误原文、渠道和时间进入对话，解释原因并给出下一步。",
@@ -23073,7 +23184,11 @@
       "paid": "已支付",
       "pending": "待支付",
       "refunded": "已退款",
-      "unknown": "未知"
+      "unknown": "未知",
+      "refunding": "退款中",
+      "completed": "已完成",
+      "failed": "支付失败",
+      "shipped": "已发货"
     },
     "statusLabel": "状态",
     "subtitle": "查看课程和会员卡订单",
@@ -24609,7 +24724,15 @@
     "loading": "加载中...",
     "empty": "暂无搜索历史",
     "resultCount": "共 {count} 条",
-    "delete": "删除"
+    "delete": "删除",
+    "loginRequired": "请先登录后查看搜索历史",
+    "loadFailed": "搜索历史加载失败",
+    "clearConfirmTitle": "清空搜索历史",
+    "clearConfirmDesc": "确定清空全部搜索历史吗？此操作无法撤销。",
+    "deleteSuccess": "已删除该条搜索记录",
+    "deleteFailed": "删除失败，请稍后重试",
+    "clearSuccess": "搜索历史已清空",
+    "clearFailed": "清空失败，请稍后重试"
   },
   "selfMedia": {
     "automationPage": {
@@ -24917,7 +25040,11 @@
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
         "strategy": "策略",
-        "loginPrompt": "请先登录后查看我的网关 Combo 链"
+        "loginPrompt": "请先登录后查看我的网关 Combo 链",
+        "unknownError": "操作失败，请稍后重试",
+        "strategyPriority": "优先级",
+        "strategyCheapest": "最低成本",
+        "strategyFusion": "融合裁决"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -25038,7 +25165,8 @@
         "compaction": "Token 压缩",
         "providers": "Provider 健康"
       },
-      "title": "AI 网关"
+      "title": "AI 网关",
+      "loginRequired": "登录后管理网关供应商、组合套餐与上下文压缩配置"
     },
     "history": {
       "empty": "暂无登录记录",
@@ -25372,7 +25500,17 @@
     },
     "allSettings": "全部设置",
     "icpRecordPublicSecurity": "公网安备号",
-    "icpRecordEntityTypeValue": "企业"
+    "icpRecordEntityTypeValue": "企业",
+    "connectedAccountsLoginRequired": "请先登录后查看账号绑定",
+    "connectedAccountsLoadFailed": "加载账号绑定失败，请稍后重试",
+    "accountDeletionLoginRequired": "请先登录后管理账号注销",
+    "authorizationsLoginRequired": "请先登录后查看登录会话",
+    "securityLogLoginRequired": "请先登录后查看安全日志",
+    "loginSecurityLoginRequired": "请先登录后管理登录安全",
+    "dataExportLoginRequired": "请先登录后导出个人数据",
+    "billing": {
+      "loginRequired": "登录后查看计费规则、用量与发票记录"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -25728,7 +25866,9 @@
     "redirectBlockedByGuard": "重定向被安全策略阻止",
     "miniappHandoffFailed": "小程序切换失败",
     "miniappHandoffTitle": "小程序切换",
-    "miniappHandoffHint": "在小程序中继续"
+    "miniappHandoffHint": "在小程序中继续",
+    "invitationCodeLabel": "邀请码",
+    "invitationCodeAutoFilled": "已从邀请链接自动填入，注册后双方获得智汇值奖励"
   },
   "statistics": {
     "actions": "操作",
@@ -25859,7 +25999,11 @@
       "project": "项目",
       "tag": "标签",
       "user": "用户"
-    }
+    },
+    "loginRequired": "请先登录后查看我的关注",
+    "loadFailed": "订阅列表加载失败",
+    "cancelSuccess": "已取消订阅",
+    "cancelFailed": "取消订阅失败，请重试"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26303,7 +26447,8 @@
       "resetFilters": "重置筛选",
       "searchNoResults": "没有找到匹配的通知",
       "readTitle": "已读动态",
-      "searchPlaceholder": "搜索通知标题或内容"
+      "searchPlaceholder": "搜索通知标题或内容",
+      "loginRequired": "请先登录后查看消息通知"
     },
     "profile": {
       "accountInfo": "账号信息",
@@ -26357,7 +26502,10 @@
       "sendOldCode": "获取旧验证码",
       "userId": "用户 ID",
       "voiceRecord": "语音录制",
-      "title": "用户资料"
+      "title": "用户资料",
+      "loginRequired": "请先登录后查看个人资料",
+      "profileLoadFailed": "个人资料加载失败",
+      "usageLoadFailed": "AI 用量加载失败"
     },
     "public": {
       "follow": "关注",
@@ -26674,7 +26822,11 @@
     "tier2": "专业版",
     "tier3": "企业版",
     "cycleMonthly": "月付",
-    "cycleYearly": "年付"
+    "cycleYearly": "年付",
+    "copyLink": "复制推广链接",
+    "referralLinkHint": "复制推广链接发给朋友，对方打开订阅页会自动填入推广码。",
+    "referralLoadError": "推广信息加载失败",
+    "commissionUnknown": "未知状态"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
@@ -26829,7 +26981,10 @@
     "rechargeSuccessAlipayScan": "请用支付宝扫描二维码完成支付",
     "rechargeSuccessWechatScan": "请用微信扫描二维码完成支付，支付完成后本页自动更新",
     "rechargeSuccessWaiting": "等待支付确认中…",
-    "rechargeSuccessOrderNo": "订单号：{orderNo}"
+    "rechargeSuccessOrderNo": "订单号：{orderNo}",
+    "fiatRechargeSuccessTitle": "真钱账户充值成功",
+    "fiatRechargeSuccessDesc": "充值金额已进入真钱账户本金，可前往「真钱账户」查看，或手动按 1 元 = 100 智汇值兑换。",
+    "fiatViewAccount": "查看真钱账户"
   },
   "withdrawals": {
     "allStatus": "全部状态",
@@ -27315,6 +27470,11 @@
     "done": "完成 {n}",
     "failed": "失败 {n}",
     "title": "子代理"
+  },
+  "chargeStatus": {
+    "success": "成功",
+    "failed": "失败",
+    "processing": "处理中"
   },
   "commandArg": {
     "goalFixTs": {
@@ -27993,6 +28153,7 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
+    "enrolled": "已报名",
     "enroll": "报名",
     "pay": "¥{amount} 购买",
     "lessons": "课时",
@@ -28175,7 +28336,8 @@
     "bindTitle": "绑定推荐人",
     "bindBtn": "绑定",
     "bindSuccess": "绑定成功",
-    "bindFailed": "绑定失败"
+    "bindFailed": "绑定失败",
+    "loginRequired": "请先登录后查看推荐人信息"
   },
   "studyPlan": {
     "status": {
@@ -28223,6 +28385,12 @@
     "cancelled": "已取消",
     "preempted": "已抢占",
     "quota_exceeded": "配额超限"
+  },
+  "cancelDialog": {
+    "title": "解约自动续费",
+    "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
+    "confirmText": "确认解约",
+    "cancelText": "取消"
   },
   "skillLibrary": {
     "title": "技能库"
@@ -28778,6 +28946,7 @@
     "creator": "创建者",
     "uses": "使用次数",
     "rating": "评分",
+    "price": "价格",
     "free": "免费",
     "startChat": "开始对话"
   },
@@ -29081,7 +29250,12 @@
   },
   "knowledgePlanet": {
     "title": "知识星球",
-    "retry": "重试"
+    "memberCount": "{count} 位成员",
+    "latestNews": "最新资讯",
+    "loading": "加载中...",
+    "loadFailed": "资讯加载失败",
+    "retry": "重试",
+    "empty": "暂无资讯"
   },
   "businessLicense": {
     "title": "企业信息",
@@ -31452,7 +31626,32 @@
     "rotateSecretTitle": "轮换密钥 Secret",
     "rotateSecretDesc": "轮换「{name}」的 secret 后，旧 secret 立即失效，使用旧 secret 的应用需更新。确认继续？",
     "deleteKeyTitle": "删除 API 密钥",
-    "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效，且无法恢复。"
+    "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效，且无法恢复。",
+    "pageTitle": "API 密钥管理",
+    "pageSubtitle": "管理您的开发者 API 密钥，供第三方应用接入",
+    "loginRequired": "请先登录后查看 API 密钥",
+    "createSuccess": "API 密钥创建成功",
+    "createFailed": "创建失败",
+    "deleteSuccess": "密钥已删除",
+    "deleteFailed": "删除失败",
+    "rotateSuccess": "密钥已轮换，请保存新的密钥",
+    "rotateFailed": "轮换失败",
+    "secretTitleCreated": "密钥已创建",
+    "secretTitleRotated": "新密钥已生成",
+    "createDialogTitle": "创建 API 密钥",
+    "nameLabel": "密钥名称",
+    "namePlaceholder": "例如：生产环境调用密钥",
+    "nameRequired": "请输入密钥名称",
+    "permissionsLabel": "权限范围",
+    "permissionsRequired": "请至少选择一个权限",
+    "rateLimitLabel": "速率限制（次/分钟）",
+    "secretWarning": "此密钥仅显示一次，请立即复制保存，关闭后无法再次查看。妥善保管，切勿泄露给他人。",
+    "secretLabel": "密钥内容",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败，请手动选择文本复制",
+    "copySuccess": "密钥已复制到剪贴板",
+    "savedClose": "我已保存，关闭"
   },
   "knowledgeBase": {
     "backToList": "返回列表",
@@ -31496,6 +31695,12 @@
     "retry": "重试",
     "openExternal": "在外部浏览器打开",
     "idlePlaceholder": "输入网址或点击 AI 消息中的链接以打开"
+  },
+  "conversationDetailMode": {
+    "label": "显示档位",
+    "steps": "步骤",
+    "commands": "命令",
+    "narrative": "叙述"
   },
   "ambientSuggestions": {
     "title": "下一步建议",
@@ -33975,6 +34180,9 @@
     "loginTitle": "登录后发帖",
     "loginHint": "发帖前需要先登录账号"
   },
+  "settingsHub": {
+    "title": "设置中心"
+  },
   "memberSettings": {
     "title": "偏好设置",
     "saving": "保存中…",
@@ -34156,7 +34364,36 @@
     "view": "查看"
   },
   "modelsPricing": {
-    "retry": "重新加载"
+    "title": "模型定价",
+    "subtitle": "对话模型按输入/输出 token 计价（元 / 百万 token）；生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组，支持关键词搜索。",
+    "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
+    "loading": "加载中...",
+    "retry": "重新加载",
+    "loadError": "加载模型定价失败",
+    "noMatch": "未找到匹配 “{keyword}” 的模型",
+    "empty": "暂无定价数据",
+    "resultsSummary": "共 {total} 条价目 · 已展示 {shown} 条",
+    "searchSummary": "匹配 “{keyword}” 共 {total} 条 · 已展示 {shown} 条",
+    "loadMore": "加载更多",
+    "shownOfTotal": "已展示 {shown} / 共 {total} 条",
+    "modelCount": "{count} 个模型",
+    "colModel": "模型 ID",
+    "colInput": "输入价",
+    "colOutput": "输出价",
+    "colCurrency": "货币",
+    "colRegion": "区域系数",
+    "modePerCall": "按次",
+    "modePerImage": "按张",
+    "modePerVideo": "按视频",
+    "perCallSuffix": "/ 次",
+    "perImageSuffix": "/ 张",
+    "videoSecond": "秒",
+    "videoTime": "次",
+    "vendorOther": "其他",
+    "vendorQwen": "阿里 Qwen",
+    "vendorDoubao": "字节豆包",
+    "vendorKimi": "月之暗面 Kimi",
+    "vendorZhipu": "智谱"
   },
   "contextHub": {
     "overviewTitle": "上下文",
@@ -38738,5 +38975,34 @@
     "likes": "{count} 赞",
     "replies": "{count} 评论",
     "anonymous": "匿名"
+  },
+  "taskMonitor": {
+    "sections": {
+      "progress": "进度与上下文",
+      "activity": "执行活动",
+      "results": "结果与来源",
+      "auxiliary": "辅助入口"
+    }
+  },
+  "browseHistory": {
+    "title": "浏览历史",
+    "subtitle": "最近浏览过的内容",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看浏览历史",
+    "loading": "加载中...",
+    "loadFailed": "浏览历史加载失败",
+    "empty": "暂无浏览记录",
+    "clearAll": "清空",
+    "clearConfirmTitle": "清空浏览历史",
+    "clearConfirmDesc": "确定清空全部浏览历史吗？此操作无法撤销。",
+    "clearSuccess": "浏览历史已清空",
+    "clearFailed": "清空失败，请稍后重试",
+    "types": {
+      "project": "项目",
+      "file": "文件",
+      "doc": "文档",
+      "post": "帖子",
+      "other": "内容"
+    }
   }
 }
