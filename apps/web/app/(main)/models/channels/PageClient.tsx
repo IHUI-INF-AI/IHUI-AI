@@ -6,6 +6,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -46,10 +47,15 @@ import {
   type RelayKeyPoolItem,
   type RelayKeyPoolHealthStatus,
 } from './channels-api'
-import ChannelFormDialog from './ChannelFormDialog'
-import { AiAssistButton } from '@/components/ai/ai-assist'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { createDateFormatter } from '@/lib/date-format'
+
+/** 新建/编辑渠道表单弹窗只在打开时加载，AI 辅助按钮只在空态出现。 */
+const ChannelFormDialog = dynamic(() => import('./ChannelFormDialog'), { loading: () => null })
+const AiAssistButton = dynamic(
+  () => import('@/components/ai/ai-assist').then((m) => m.AiAssistButton),
+  { loading: () => null },
+)
 
 const PAGE_SIZE = 10
 
@@ -334,13 +340,15 @@ export default function PageClient() {
         </CardContent>
       </Card>
 
-      <ChannelFormDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        mode={formMode}
-        item={editItem}
-        onSuccess={invalidate}
-      />
+      {formOpen ? (
+        <ChannelFormDialog
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          mode={formMode}
+          item={editItem}
+          onSuccess={invalidate}
+        />
+      ) : null}
 
       <Dialog open={deleteTarget !== null} onOpenChange={(v) => !v && setDeleteTarget(null)}>
         <DialogContent className="max-w-sm">

@@ -25,6 +25,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
 import type {
@@ -57,7 +58,11 @@ import { DesignLeftPanel } from './DesignLeftPanel'
 import { HtmlSourceEditor } from './HtmlSourceEditor'
 import { PreviewCanvas } from './PreviewCanvas'
 import { InspectorPanel } from './InspectorPanel'
-import { TemplateDialog } from './TemplateDialog'
+
+/** 模板选择弹窗只在点击模板时展示，按需分包。 */
+const TemplateDialog = dynamic(() => import('./TemplateDialog').then((m) => m.TemplateDialog), {
+  loading: () => null,
+})
 import { createDateFormatter } from '@/lib/date-format'
 
 interface DesignPageProps {
@@ -578,11 +583,13 @@ export default function DesignPage({ onComment }: DesignPageProps) {
         />
       </div>
 
-      <TemplateDialog
-        open={templateDialogOpen}
-        onClose={() => setTemplateDialogOpen(false)}
-        onApplyTemplate={onApplyTemplate}
-      />
+      {templateDialogOpen ? (
+        <TemplateDialog
+          open={templateDialogOpen}
+          onClose={() => setTemplateDialogOpen(false)}
+          onApplyTemplate={onApplyTemplate}
+        />
+      ) : null}
     </div>
   )
 }
