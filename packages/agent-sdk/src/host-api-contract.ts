@@ -11,6 +11,9 @@
  *   2. 方法/事件的请求与响应类型也必须是已声明类型 —— 悬空引用不靠调用方猜。
  */
 
+export * from './host-api-contract-types.js'
+
+import { HostApiContractError } from './host-api-contract-types.js'
 import { isRecord } from '@ihui/types'
 import type {
   HostApiContract,
@@ -146,12 +149,16 @@ function checkContract(input: unknown): HostApiIssue[] {
 }
 
 /** 全量校验;失败返回逐条 issue,不抛错。 */
-function validateHostApiContract(input: unknown): HostApiValidateResult {
+export function validateHostApiContract(input: unknown): HostApiValidateResult {
   const issues = checkContract(input)
   if (issues.length > 0) return { ok: false, issues }
   return { ok: true, contract: input as HostApiContract }
 }
 
 /** 校验失败即抛;成功返回原契约。 */
-
+export function assertHostApiContract(input: unknown): HostApiContract {
+  const result = validateHostApiContract(input)
+  if (!result.ok) throw new HostApiContractError(result.issues)
+  return result.contract
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

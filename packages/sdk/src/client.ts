@@ -18,22 +18,23 @@
  * ```
  */
 
-import { type AiModule } from './ai.js'
-import { type AgentsModule } from './agents.js'
-import { type AudioModule } from './audio.js'
-import { type ImagesModule } from './images.js'
-import { type VideosModule } from './videos.js'
-import { type ThreeDModule } from './threed.js'
-import { type GenerationModule } from './generation.js'
-import { type KnowledgeModule } from './knowledge.js'
-import { type ToolsModule } from './tools.js'
-import { type MemoryModule } from './memory.js'
-import { type MessagesModule } from './messages.js'
-import { type FilesModule } from './files.js'
-import { type UserModule } from './user.js'
+import { BaseClient, type SdkConfig } from './base.js'
+import { createAiModule, type AiModule } from './ai.js'
+import { createAgentsModule, type AgentsModule } from './agents.js'
+import { createAudioModule, type AudioModule } from './audio.js'
+import { createImagesModule, type ImagesModule } from './images.js'
+import { createVideosModule, type VideosModule } from './videos.js'
+import { createThreeDModule, type ThreeDModule } from './threed.js'
+import { createGenerationModule, type GenerationModule } from './generation.js'
+import { createKnowledgeModule, type KnowledgeModule } from './knowledge.js'
+import { createToolsModule, type ToolsModule } from './tools.js'
+import { createMemoryModule, type MemoryModule } from './memory.js'
+import { createMessagesModule, type MessagesModule } from './messages.js'
+import { createFilesModule, type FilesModule } from './files.js'
+import { createUserModule, type UserModule } from './user.js'
 
 /** IHUI SDK 客户端,聚合所有功能模块。 */
-interface IhuiClient {
+export interface IhuiClient {
   /** AI 核心:chat / embeddings / models / moa。 */
   ai: AiModule
   /** Agent:列表 / 调用 / 高级执行 / Pipeline / 并行。 */
@@ -68,5 +69,22 @@ interface IhuiClient {
  * @param config - SDK 配置(apiKey 必需,其余可选)
  * @returns IhuiClient 实例,包含 13 个功能模块
  */
-
+export function createClient(config: SdkConfig): IhuiClient {
+  const client = new BaseClient(config)
+  return {
+    ai: createAiModule(client),
+    agents: createAgentsModule(client),
+    audio: createAudioModule(client),
+    images: createImagesModule(client),
+    videos: createVideosModule(client),
+    threed: createThreeDModule(client),
+    generation: createGenerationModule(client),
+    knowledge: createKnowledgeModule(client),
+    tools: createToolsModule(client),
+    memory: createMemoryModule(client),
+    messages: createMessagesModule(client),
+    files: createFilesModule(client),
+    user: createUserModule(client),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

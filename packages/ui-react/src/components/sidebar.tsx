@@ -28,7 +28,7 @@ function SidebarScrollHideStyles() {
   )
 }
 
-interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
+export interface SidebarProps extends React.HTMLAttributes<HTMLElement> {
   collapsed?: boolean
   onToggle?: () => void
 }

@@ -19,12 +19,12 @@
  * 与重放语义,不假装自己是一份数据库。
  */
 
-const APPROVAL_QUEUE_KINDS = ['approval', 'backup', 'restore'] as const
+export const APPROVAL_QUEUE_KINDS = ['approval', 'backup', 'restore'] as const
 export type ApprovalQueueKind = (typeof APPROVAL_QUEUE_KINDS)[number]
 
-type ApprovalDecisionKind = 'allowed' | 'denied'
+export type ApprovalDecisionKind = 'allowed' | 'denied'
 
-interface ApprovalRequestInput {
+export interface ApprovalRequestInput {
   readonly kind: ApprovalQueueKind
   /** 请求归属会话:补发与审计都靠它回溯"这条是谁的"。必填,不接受空串。 */
   readonly sessionId: string
@@ -33,7 +33,7 @@ interface ApprovalRequestInput {
   readonly payload?: Readonly<Record<string, unknown>>
 }
 
-interface ApprovalEnvelope {
+export interface ApprovalEnvelope {
   /** 全局单调序号,从 1 起。重连补发按它升序。 */
   readonly seq: number
   readonly kind: ApprovalQueueKind
@@ -66,7 +66,7 @@ export class ApprovalChannelError extends Error {
   }
 }
 
-interface ApprovalChannelStats {
+export interface ApprovalChannelStats {
   readonly connected: boolean
   readonly total: number
   readonly pending: number

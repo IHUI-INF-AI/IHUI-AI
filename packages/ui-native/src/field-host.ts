@@ -15,10 +15,10 @@
  * 所以由 ui-native 侧测试直接断言同一个字符串(见 mobile-rn/tests/ui-field-registry.test.ts)。
  */
 
-type UiFieldKind = 'input' | 'button' | 'form'
+export type UiFieldKind = 'input' | 'button' | 'form'
 
 /** 与端内 RnFieldSpec 结构同形;全部读值走访问器,快照拿到的永远是"当下" */
-interface UiFieldSpec {
+export interface UiFieldSpec {
   kind: UiFieldKind
   label(): string
   group?(): string

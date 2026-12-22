@@ -12,6 +12,7 @@
  * - GET    /v1/messages/:id/status(消息状态)
  */
 
+import type { BaseClient } from './base.js'
 import type {
   V1PublishMessageRequest,
   V1PublishMessageResponse,
@@ -37,4 +38,21 @@ export interface MessagesModule {
   getStatus(messageId: string): Promise<V1MessageStatusResponse>
 }
 
+export function createMessagesModule(client: BaseClient): MessagesModule {
+  return {
+    publish: (req) => client.request<V1PublishMessageResponse>('POST', '/messages', req),
+    subscribe: (req) =>
+      client.request<V1SubscribeMessageResponse>('POST', '/messages/subscribe', req),
+    unsubscribe: (subscriptionId) =>
+      client.request<V1UnsubscribeResponse>(
+        'DELETE',
+        `/messages/subscribe/${encodeURIComponent(subscriptionId)}`,
+      ),
+    getStatus: (messageId) =>
+      client.request<V1MessageStatusResponse>(
+        'GET',
+        `/messages/${encodeURIComponent(messageId)}/status`,
+      ),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

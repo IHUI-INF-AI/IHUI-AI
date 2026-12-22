@@ -16,6 +16,7 @@
  * - POST /v1/audio/music(音乐生成)
  */
 
+import type { BaseClient } from './base.js'
 import type {
   V1AudioVoicesResponse,
   V1AudioSpeechRequest,
@@ -62,4 +63,19 @@ export interface AudioModule {
   music(req: V1MusicGenerationsRequest): Promise<V1MusicGenerationsResponse>
 }
 
+export function createAudioModule(client: BaseClient): AudioModule {
+  return {
+    listVoices: () => client.request<V1AudioVoicesResponse>('GET', '/audio/voices'),
+    speech: (req) => client.request<V1AudioSpeechResponse>('POST', '/audio/speech', req),
+    transcriptions: (req) =>
+      client.request<V1AudioTranscriptionsResponse>('POST', '/audio/transcriptions', req),
+    chat: (req) => client.request<V1AudioChatResponse>('POST', '/audio/chat', req),
+    listSpeakers: () => client.request<V1SpeakersListResponse>('GET', '/audio/speakers'),
+    registerSpeaker: (req) =>
+      client.request<V1RegisterSpeakerResponse>('POST', '/audio/speakers', req),
+    compareSpeakers: (req) =>
+      client.request<V1CompareSpeakersResponse>('POST', '/audio/speakers/compare', req),
+    music: (req) => client.request<V1MusicGenerationsResponse>('POST', '/audio/music', req),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

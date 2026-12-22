@@ -77,7 +77,7 @@ function defaultOsSandboxRoot(): string {
   )
 }
 
-interface NodePtcRuntimeOptions {
+export interface NodePtcRuntimeOptions {
   defaultTimeoutMs?: number
   maxTimeoutMs?: number
   /** 单绑定默认上限;0 表示关闭。 */

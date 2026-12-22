@@ -22,7 +22,7 @@ export interface ContentBlock {
 /** ACP 规范定义的回合终止原因（服务端只会返回这五种）。 */
 export type StopReason = 'end_turn' | 'max_tokens' | 'max_turn_requests' | 'refusal' | 'cancelled'
 
-type PermissionOptionKind = 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always'
+export type PermissionOptionKind = 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always'
 
 /** `session/request_permission` 中供用户选择的审批项。 */
 export interface PermissionOption {
@@ -48,7 +48,7 @@ export interface SessionUpdate {
   [key: string]: unknown
 }
 
-type JsonRpcId = number | string
+export type JsonRpcId = number | string
 
 export interface JsonRpcRequest {
   jsonrpc: '2.0'
@@ -57,40 +57,40 @@ export interface JsonRpcRequest {
   params?: unknown
 }
 
-interface JsonRpcNotification {
+export interface JsonRpcNotification {
   jsonrpc: '2.0'
   method: string
   params?: unknown
 }
 
-interface JsonRpcErrorObject {
+export interface JsonRpcErrorObject {
   code: number
   message: string
   data?: unknown
 }
 
-interface JsonRpcSuccessResponse {
+export interface JsonRpcSuccessResponse {
   jsonrpc: '2.0'
   id: JsonRpcId
   result?: unknown
 }
 
-interface JsonRpcErrorResponse {
+export interface JsonRpcErrorResponse {
   jsonrpc: '2.0'
   id: JsonRpcId
   error: JsonRpcErrorObject
 }
 
-type JsonRpcResponse = JsonRpcSuccessResponse | JsonRpcErrorResponse
+export type JsonRpcResponse = JsonRpcSuccessResponse | JsonRpcErrorResponse
 
 export type JsonRpcMessage = JsonRpcRequest | JsonRpcNotification | JsonRpcResponse
 
 /** L14(2026-11-26):错误码改为常量在真源声明,类型由它派生 —— 三端比对时读的是同一份运行时表。 */
-const AGENT_SDK_ERROR_CODES = ['PROTOCOL', 'RPC', 'SPAWN', 'AGENT_EXIT', 'ABORTED'] as const
+export const AGENT_SDK_ERROR_CODES = ['PROTOCOL', 'RPC', 'SPAWN', 'AGENT_EXIT', 'ABORTED'] as const
 
-type AgentSdkErrorCode = (typeof AGENT_SDK_ERROR_CODES)[number]
+export type AgentSdkErrorCode = (typeof AGENT_SDK_ERROR_CODES)[number]
 
-interface AgentSdkErrorOptions {
+export interface AgentSdkErrorOptions {
   cause?: unknown
   exitCode?: number | null
   stderr?: string
@@ -207,10 +207,10 @@ export class NdjsonDecoder {
   }
 }
 
-type JsonRpcRequestHandler = (params: unknown) => unknown | Promise<unknown>
-type JsonRpcNotificationHandler = (params: unknown) => void
+export type JsonRpcRequestHandler = (params: unknown) => unknown | Promise<unknown>
+export type JsonRpcNotificationHandler = (params: unknown) => void
 
-interface JsonRpcPeerOptions {
+export interface JsonRpcPeerOptions {
   /** 把一整行（含换行符）交给传输层；抛错视为发送失败。 */
   sendLine: (line: string) => void
   /** 通知处理器同步抛错时的观测点（不改变协议流）。 */

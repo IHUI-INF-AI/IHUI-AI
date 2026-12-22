@@ -16,6 +16,7 @@
  * - GET    /v1/memory/procedural(程序记忆)
  */
 
+import type { BaseClient } from './base.js'
 import type {
   V1SaveMemoryRequest,
   V1RecallMemoryResponse,
@@ -75,4 +76,16 @@ export interface MemoryModule {
   procedural(): Promise<V1ProceduralMemoryResponse>
 }
 
+export function createMemoryModule(client: BaseClient): MemoryModule {
+  return {
+    save: (req) => client.request<V1SaveMemoryResponse>('POST', '/memory', req),
+    recall: () => client.request<V1RecallMemoryResponse>('GET', '/memory'),
+    search: (req) => client.request<V1MemorySearchResponse>('POST', '/memory/search', req),
+    dream: (req) => client.request<V1MemoryDreamResponse>('POST', '/memory/dream', req),
+    forget: (req) => client.request<V1ForgetMemoryResponse>('DELETE', '/memory', req),
+    working: () => client.request<V1WorkingMemoryResponse>('GET', '/memory/working'),
+    episodic: () => client.request<V1EpisodicMemoryResponse>('GET', '/memory/episodic'),
+    procedural: () => client.request<V1ProceduralMemoryResponse>('GET', '/memory/procedural'),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

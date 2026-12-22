@@ -27,10 +27,10 @@ import {
 } from './protocol.js';
 
 /** 与服务端 `PERMISSION_TIMEOUT_MS` 对齐：编辑器不回审批时按取消降级。 */
-const DEFAULT_PERMISSION_TIMEOUT_MS = 60_000;
-const DEFAULT_ABORT_GRACE_MS = 2_000;
-const DEFAULT_KILL_GRACE_MS = 1_000;
-const DEFAULT_STDERR_LIMIT = 8_192;
+export const DEFAULT_PERMISSION_TIMEOUT_MS = 60_000;
+export const DEFAULT_ABORT_GRACE_MS = 2_000;
+export const DEFAULT_KILL_GRACE_MS = 1_000;
+export const DEFAULT_STDERR_LIMIT = 8_192;
 
 /**
  * 交给 `canUseTool` 的审批请求。
@@ -51,7 +51,7 @@ export type PermissionDecision =
   | { behavior: 'allow'; optionId?: string }
   | { behavior: 'deny'; optionId?: string; message?: string };
 
-type CanUseTool = (request: ToolPermissionRequest) => Promise<PermissionDecision>;
+export type CanUseTool = (request: ToolPermissionRequest) => Promise<PermissionDecision>;
 
 export interface QueryOptions {
   /** ACP 会话工作目录（必填，服务端要求绝对路径）。 */

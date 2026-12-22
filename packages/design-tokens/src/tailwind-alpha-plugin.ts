@@ -69,13 +69,13 @@
  */
 
 /** 档位名 → 通道三元组变量后缀。三元组的真实值只有 tokens.css 一份(由守门 R6 对账)。 */
-const ALPHA_CHANNEL_SUFFIX = '-rgb'
+export const ALPHA_CHANNEL_SUFFIX = '-rgb'
 
 /**
  * 前缀 → 声明构造。这里放的是**能力**(这类工具类长什么样),不是用量。
  * 新增一档不会自动扩面:必须先在这里有对应前缀。
  */
-const ALPHA_UTILITY_KINDS: Record<string, (decl: string) => Record<string, string>> = {
+export const ALPHA_UTILITY_KINDS: Record<string, (decl: string) => Record<string, string>> = {
   bg: (decl) => ({ 'background-color': decl }),
   text: (decl) => ({ color: decl }),
   border: (decl) => ({ 'border-color': decl }),
@@ -126,6 +126,9 @@ const ALPHA_USAGE = {
 } satisfies AlphaUsage
 
 /** 登记表里的档位集合(单一真相 = ALPHA_USAGE 的键,不留第二份清单)。 */
+export function alphaTiers(usage: AlphaUsage = ALPHA_USAGE) {
+  return Object.keys(usage)
+}
 
 /**
  * 按类名档名在 theme.colors 树上取值。
@@ -134,7 +137,7 @@ const ALPHA_USAGE = {
  * 嵌套档在 `theme('colors')` 的返回对象里**没有** `'primary-foreground'` 这个键,
  * 所以必须按连字符逐段下钻;首段能命中对象就递归剩余部分。命不中返回 undefined(不猜)。
  */
-function resolveThemeColor(colors: ThemeColors | undefined, name: string): unknown {
+export function resolveThemeColor(colors: ThemeColors | undefined, name: string): unknown {
   if (!colors || typeof colors !== 'object') return undefined
   if (Object.prototype.hasOwnProperty.call(colors, name)) return colors[name]
   const parts = String(name).split('-')
@@ -155,7 +158,7 @@ function resolveThemeColor(colors: ThemeColors | undefined, name: string): unkno
  * 值形态有两种:裸档 `'var(--color-foreground)'`,以及带 DEFAULT 子档的对象
  * —— DEFAULT 在类名语法里就是裸档名,所以两种都要认;认不出即返回 null(不猜)。
  */
-function cssVarFromTierColor(value: unknown): string | null {
+export function cssVarFromTierColor(value: unknown): string | null {
   const single = (v: unknown): string | null =>
     typeof v === 'string' ? (v.trim().match(/^var\(\s*(--[\w-]+)\s*\)$/) || [null, null])[1] : null
   const defaultTier =
@@ -190,7 +193,7 @@ function normalizeAlpha(modifier: string): number | null {
  * 规则与 Tailwind 自带 escapeClassName 一致 —— 非 `[A-Za-z0-9_-]` 一律前置反斜杠;
  * selector-parser 读回的 class value 仍是不带斜杠的原类名,所以候选匹配照常。
  */
-function escapeSelectorClass(className: string): string {
+export function escapeSelectorClass(className: string): string {
   return String(className).replace(/[^a-zA-Z0-9_-]/g, (ch) => '\\' + ch)
 }
 
@@ -205,7 +208,7 @@ function escapeSelectorClass(className: string): string {
  *   unresolvable = 登了档但 preset 里取不出单一 var 的(必须红,不能静默少产出);
  *   unknownKinds = 登了表里没有的前缀(同上)。
  */
-function buildAlphaUtilities(
+export function buildAlphaUtilities(
   usage: AlphaUsage,
   colors: ThemeColors,
   kinds: Record<string, (decl: string) => Record<string, string>> = ALPHA_UTILITY_KINDS,

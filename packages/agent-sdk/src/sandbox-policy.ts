@@ -28,7 +28,7 @@
  */
 
 /** 单条可执行项(命令 + 参数),执行器把待跑的东西归一成它再送判 */
-interface SandboxCommand {
+export interface SandboxCommand {
   /** 可执行程序(已解析或 PATH 名) */
   readonly program: string
   /** 参数数组 */
@@ -38,7 +38,7 @@ interface SandboxCommand {
 }
 
 /** 资源上限(全部有默认值,缺省即生效) */
-interface SandboxLimits {
+export interface SandboxLimits {
   /** 墙钟超时毫秒;超时即 kill */
   readonly timeoutMs: number
   /** stdout 保留尾部字节数 */
@@ -48,7 +48,7 @@ interface SandboxLimits {
 }
 
 /** 判定所需的上下文(宿主注入,不从进程全局偷读) */
-interface SandboxContext {
+export interface SandboxContext {
   /** 危险命令判据(生产注入 @ihui/shared detectDangerousCommands;null ⇒ fail-closed) */
   readonly detectDangerous: ((input: string) => { hasDangerous: boolean }) | null
   /** 环境脱敏开关(默认 true:密钥类变量不进子进程) */
@@ -56,14 +56,14 @@ interface SandboxContext {
 }
 
 /** 判定结论 */
-type SandboxDecision =
+export type SandboxDecision =
   | { readonly allowed: true; readonly limits: SandboxLimits; readonly env: Record<string, string> }
   | { readonly allowed: false; readonly reason: string; readonly code: SandboxDenyCode }
 
-type SandboxDenyCode = 'DANGEROUS_COMMAND' | 'MISSING_DANGEROUS_DETECTOR' | 'EMPTY_PROGRAM'
+export type SandboxDenyCode = 'DANGEROUS_COMMAND' | 'MISSING_DANGEROUS_DETECTOR' | 'EMPTY_PROGRAM'
 
 /** 审计记录(每次判定产出一条,可落日志;不含明文密钥) */
-interface SandboxAuditRecord {
+export interface SandboxAuditRecord {
   readonly program: string
   readonly decision: 'allow' | 'deny'
   readonly code?: SandboxDenyCode
@@ -73,7 +73,7 @@ interface SandboxAuditRecord {
 }
 
 /** 默认资源上限 —— 相对 DeepSeek harness(无上限)的核心差异,缺省即生效 */
-const DEFAULT_SANDBOX_LIMITS: SandboxLimits = {
+export const DEFAULT_SANDBOX_LIMITS: SandboxLimits = {
   timeoutMs: 120_000,
   stdoutLimit: 256 * 1024,
   stderrLimit: 64 * 1024,
@@ -99,13 +99,13 @@ const SECRET_ENV_FRAGMENTS = [
 ] as const
 
 /** 环境变量名是否疑似密钥(纯判定,给脱敏与审计共用) */
-function looksLikeSecretEnvKey(key: string): boolean {
+export function looksLikeSecretEnvKey(key: string): boolean {
   const k = key.toLowerCase()
   return SECRET_ENV_FRAGMENTS.some((frag) => k.includes(frag))
 }
 
 /** 对环境做脱敏:剥除疑似密钥变量,返回(脱敏后环境, 被剥的键名列表) */
-function sanitizeEnv(env: Readonly<Record<string, string>>): {
+export function sanitizeEnv(env: Readonly<Record<string, string>>): {
   env: Record<string, string>
   sanitizedKeys: string[]
 } {
@@ -139,5 +139,71 @@ function commandLineOf(cmd: SandboxCommand): string {
  * @param ctx   判定上下文(dangerous 判据必传,null 则 fail-closed)
  * @param limits 资源上限覆盖(缺省用 DEFAULT_SANDBOX_LIMITS)
  */
+export function evaluateSandboxCommand(
+  cmd: SandboxCommand,
+  env: Readonly<Record<string, string>>,
+  ctx: SandboxContext,
+  limits: Partial<SandboxLimits> = {},
+): { decision: SandboxDecision; audit: SandboxAuditRecord } {
+  const effective: SandboxLimits = {
+    timeoutMs: limits.timeoutMs ?? DEFAULT_SANDBOX_LIMITS.timeoutMs,
+    stdoutLimit: limits.stdoutLimit ?? DEFAULT_SANDBOX_LIMITS.stdoutLimit,
+    stderrLimit: limits.stderrLimit ?? DEFAULT_SANDBOX_LIMITS.stderrLimit,
+  }
 
+  const program = cmd.program?.trim() ?? ''
+  if (!program) {
+    return {
+      decision: { allowed: false, reason: '沙箱拒绝:待执行程序为空', code: 'EMPTY_PROGRAM' },
+      audit: { program, decision: 'deny', code: 'EMPTY_PROGRAM', reason: 'empty program' },
+    }
+  }
+
+  if (ctx.detectDangerous === null) {
+    return {
+      decision: {
+        allowed: false,
+        reason: '沙箱拒绝:未注入危险命令判据(fail-closed),不放行',
+        code: 'MISSING_DANGEROUS_DETECTOR',
+      },
+      audit: {
+        program,
+        decision: 'deny',
+        code: 'MISSING_DANGEROUS_DETECTOR',
+        reason: 'no dangerous detector injected',
+      },
+    }
+  }
+
+  const line = commandLineOf(cmd)
+  const detection = ctx.detectDangerous(line)
+  if (detection.hasDangerous) {
+    return {
+      decision: {
+        allowed: false,
+        reason: `沙箱拒绝:命令命中危险模式 → ${line}`,
+        code: 'DANGEROUS_COMMAND',
+      },
+      audit: {
+        program,
+        decision: 'deny',
+        code: 'DANGEROUS_COMMAND',
+        reason: 'dangerous command matched',
+      },
+    }
+  }
+
+  const doSanitize = ctx.sanitizeEnv !== false
+  const sanitized = doSanitize ? sanitizeEnv(env) : { env: { ...env }, sanitizedKeys: [] }
+
+  return {
+    decision: { allowed: true, limits: effective, env: sanitized.env },
+    audit: {
+      program,
+      decision: 'allow',
+      timeoutMs: effective.timeoutMs,
+      envKeysSanitized: sanitized.sanitizedKeys,
+    },
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

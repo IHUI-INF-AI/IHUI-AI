@@ -17,6 +17,7 @@
  * - POST /v1/files/complete(完成上传)
  */
 
+import type { BaseClient } from './base.js'
 import type {
   V1FileInfo,
   V1FileVersionsResponse,
@@ -65,4 +66,25 @@ export interface FilesModule {
   uploadComplete(req: V1UploadCompleteRequest): Promise<V1UploadCompleteResponse>
 }
 
+export function createFilesModule(client: BaseClient): FilesModule {
+  return {
+    list: () => client.request<V1FilesListResponse>('GET', '/files'),
+
+    upload: (file, filename) => {
+      const formData = new FormData()
+      formData.append('file', file, filename ?? (file instanceof File ? file.name : 'upload'))
+      return client.request<V1FileInfo>('POST', '/files', formData)
+    },
+
+    get: (id) => client.request<V1FileInfo>('GET', `/files/${encodeURIComponent(id)}`),
+    delete: (id) => client.request<void>('DELETE', `/files/${encodeURIComponent(id)}`),
+    getContent: (id) => client.requestStream('GET', `/files/${encodeURIComponent(id)}/content`),
+    getVersions: (id) =>
+      client.request<V1FileVersionsResponse>('GET', `/files/${encodeURIComponent(id)}/versions`),
+    uploadInit: (req) => client.request<V1UploadInitResponse>('POST', '/files/upload-init', req),
+    uploadChunk: (req) => client.request<void>('POST', '/files/upload-chunk', req),
+    uploadComplete: (req) =>
+      client.request<V1UploadCompleteResponse>('POST', '/files/complete', req),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

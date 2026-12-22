@@ -19,9 +19,9 @@ export type PtcJsonValue =
   | { [key: string]: PtcJsonValue }
 
 /** 宿主提供给程序的一个 async 可调用成员。参数与返回值必须是无损 JSON。 */
-type PtcBindingFunction = (args: unknown) => Promise<PtcJsonValue>
+export type PtcBindingFunction = (args: unknown) => Promise<PtcJsonValue>
 
-interface PtcBindingErrorClass {
+export interface PtcBindingErrorClass {
   /** 程序可见的错误构造器名,同时作为 `Error.name`。 */
   name: string
   /** 拒绝时写入成员名的自有属性。 */
@@ -48,7 +48,7 @@ export interface PtcSandboxPolicy {
   allowWorkerThreads?: boolean
 }
 
-type PtcProgramFormat = 'function-body' | 'repl' | 'script'
+export type PtcProgramFormat = 'function-body' | 'repl' | 'script'
 
 export interface PtcRunRequest {
   /**
@@ -117,7 +117,7 @@ export type PtcFailureKind =
   | 'protocol'
   | 'sandbox-unavailable'
 
-interface PtcRunFailure {
+export interface PtcRunFailure {
   kind: PtcFailureKind
   /** 可直接回喂模型的人类可读诊断。 */
   message: string
@@ -134,7 +134,7 @@ export interface PtcRunResult {
   error?: PtcRunFailure
 }
 
-type PtcProgramLanguage = 'javascript' | 'typescript'
+export type PtcProgramLanguage = 'javascript' | 'typescript'
 
 export interface PtcRuntime {
   readonly language: PtcProgramLanguage

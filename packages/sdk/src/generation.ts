@@ -11,6 +11,7 @@
  * - POST /v1/generation/cancel/:id
  */
 
+import type { BaseClient } from './base.js'
 import type {
   V1GenerationEnqueueRequest,
   V1GenerationEnqueueResponse,
@@ -32,4 +33,20 @@ export interface GenerationModule {
   cancel(jobId: string): Promise<V1GenerationCancelResponse>
 }
 
+export function createGenerationModule(client: BaseClient): GenerationModule {
+  return {
+    enqueue: (req) =>
+      client.request<V1GenerationEnqueueResponse>('POST', '/generation/enqueue', req),
+    getStatus: (jobId) =>
+      client.request<V1GenerationStatusResponse>(
+        'GET',
+        `/generation/status/${encodeURIComponent(jobId)}`,
+      ),
+    cancel: (jobId) =>
+      client.request<V1GenerationCancelResponse>(
+        'POST',
+        `/generation/cancel/${encodeURIComponent(jobId)}`,
+      ),
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
