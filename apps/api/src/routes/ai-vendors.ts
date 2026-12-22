@@ -19,6 +19,11 @@
  */
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { requireAuth } from './ai-vendors/_shared.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+  resolveVendorRoutePaidTarget,
+} from '../services/ai-paid-channel-policy.js'
 import { llmVendorRoutes, llmVendorV2Routes } from './ai-vendors/proxy-llm.js'
 import { mediaVendorRoutes } from './ai-vendors/proxy-media.js'
 import { toolsVendorRoutes } from './ai-vendors/proxy-tools.js'
@@ -35,6 +40,16 @@ export const aiVendorRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (request.headers.upgrade === 'websocket') return
     if (!(await requireAuth(request, reply))) return
+    // 统一付费通道硬闸：所有 /api/ai/* 厂商代理在出站前按「渠道 + 模型」校验管理员授权，
+    // 未授权（且没有本次请求的同意短票）一律 403，避免新增路由再次绕过。
+    const target = resolveVendorRoutePaidTarget(request)
+    if (!target) return
+    const allowed = await isPaidChannelRequestAllowed(request, target.providerCode, target.modelId)
+    if (!allowed) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse(target.providerCode, target.modelId))
+    }
   })
   await server.register(llmVendorRoutes)
   await server.register(mediaVendorRoutes)

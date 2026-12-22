@@ -33,6 +33,11 @@ import {
   ensureMediaPointsBalance,
   releaseMediaPointsHold,
 } from '../services/media-billing.js'
+import {
+  assertPaidChannelRequestAllowed,
+  PaidChannelNotAuthorizedError,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 const PREFIX = '/tencent/hunyuan3d'
 
@@ -198,6 +203,22 @@ export const tencentHunyuan3dRoutes: FastifyPluginAsync = async (server) => {
       // F-276:user_uuid 必须等于鉴权主体,防伪造任务归属(冒名提交/归属错乱)
       if (parsed.data.user_uuid !== request.userId) {
         return reply.status(403).send(error(403, 'user_uuid 与当前登录身份不一致'))
+      }
+      try {
+        await assertPaidChannelRequestAllowed(request, 'tencent', 'hunyuan3d')
+      } catch (e) {
+        if (e instanceof PaidChannelNotAuthorizedError) {
+          return reply
+            .status(403)
+            .send(
+              paidChannelDeniedResponse(
+                e.providerCode ?? 'tencent',
+                e.modelId ?? 'hunyuan3d',
+                e.message,
+              ),
+            )
+        }
+        throw e
       }
       const hasTencentConfig = Boolean(
         process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY,

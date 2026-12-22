@@ -14,6 +14,7 @@ import { eq } from 'drizzle-orm'
 import { systemConfigs } from '@ihui/database'
 import { db } from '../db/index.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
+import { verifyPaidChannelConsentToken } from './ai-paid-channel-consent-token.js'
 
 const AI_PAID_CHANNEL_POLICY_KEY = 'ai_paid_channel_policy'
 
@@ -33,10 +34,77 @@ interface PaidChannelPolicy {
 export class PaidChannelNotAuthorizedError extends Error {
   readonly code = 'PAID_CHANNEL_NOT_AUTHORIZED'
   readonly statusCode = 403
-  constructor(message: string) {
+  readonly providerCode?: string
+  readonly modelId?: string
+  constructor(message: string, providerCode?: string, modelId?: string) {
     super(message)
     this.name = 'PaidChannelNotAuthorizedError'
+    this.providerCode = providerCode
+    this.modelId = modelId
   }
+}
+
+/** 统一 403 响应体：调用端据此弹出授权确认并预选模型。 */
+export function paidChannelDeniedResponse(
+  providerCode: string,
+  modelId: string,
+  message?: string,
+): {
+  code: number
+  message: string
+  errorCode: string
+  providerCode: string
+  modelId: string
+} {
+  return {
+    code: 403,
+    message: message ?? `平台付费模型「${modelId}」尚未获得管理员授权，已拦截`,
+    errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+    providerCode,
+    modelId,
+  }
+}
+
+export interface PaidChannelCatalogEntry {
+  id: number
+  name: string
+  providerCode: string
+  models: Array<{ modelId: string; displayName: string | null }>
+}
+
+/** 平台直连（不走 ai_model_configs）但会产生真实付费的模型清单。 */
+export function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
+  const channels: PaidChannelCatalogEntry[] = []
+  if (process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY) {
+    channels.push({
+      id: -1,
+      name: '腾讯混元 3D（平台直连）',
+      providerCode: 'tencent',
+      models: [{ modelId: 'hunyuan3d', displayName: '混元 3D 模型生成' }],
+    })
+  }
+  return channels
+}
+
+/** 把平台直连付费模型并入渠道清单（同一渠道去重后补齐模型）。 */
+export function mergePlatformDirectPaidChannels(
+  channels: PaidChannelCatalogEntry[],
+): PaidChannelCatalogEntry[] {
+  for (const extra of platformDirectPaidChannels()) {
+    const existing = channels.find(
+      (channel) => channel.providerCode.toLowerCase() === extra.providerCode.toLowerCase(),
+    )
+    if (!existing) {
+      channels.push(extra)
+      continue
+    }
+    for (const model of extra.models) {
+      if (!existing.models.some((item) => item.modelId === model.modelId)) {
+        existing.models.push(model)
+      }
+    }
+  }
+  return channels
 }
 
 /** 明确零成本 / 本地 / 账号池类 provider：不触发付费授权门（与 ai-service 同表）。 */
@@ -255,5 +323,163 @@ export function isPaidChannelCandidateAllowed(
 ): boolean {
   if (isNonPaidProviderCode(providerCode, model)) return true
   return policy.allowPaidChannels && isModelInPaidAllowlist(policy, providerCode, model)
+}
+
+/** 请求级付费通道授权：管理员白名单 或 本次请求携带的单次同意短票二选一。 */
+export async function isPaidChannelRequestAllowed(
+  request: {
+    userId?: string
+    headers?: Record<string, string | string[] | undefined>
+  },
+  providerCode: string,
+  model: string,
+): Promise<boolean> {
+  if (isNonPaidProviderCode(providerCode, model)) return true
+  if (process.env.AGENT_EVAL_SHADOW === '1' || process.env.IHUI_AGENT_EVAL_SHADOW === '1') {
+    return false
+  }
+  const policy = await loadPaidChannelPolicy()
+  if (isPaidChannelCandidateAllowed(policy, providerCode, model)) return true
+  if (!request.userId) return false
+  const rawHeader = request.headers?.['x-ihui-paid-consent']
+  const token = Array.isArray(rawHeader) ? rawHeader[0] : rawHeader
+  if (!token) return false
+  return verifyPaidChannelConsentToken(token, request.userId, providerCode, model)
+}
+
+export async function assertPaidChannelRequestAllowed(
+  request: {
+    userId?: string
+    headers?: Record<string, string | string[] | undefined>
+  },
+  providerCode: string,
+  model: string,
+): Promise<void> {
+  if (await isPaidChannelRequestAllowed(request, providerCode, model)) return
+  throw new PaidChannelNotAuthorizedError(
+    `平台付费模型「${model}」尚未获得管理员授权，已拦截`,
+    providerCode,
+    model,
+  )
+}
+
+export interface PaidRouteRequestLike {
+  method?: string
+  url?: string
+  params?: unknown
+  body?: unknown
+}
+
+/**
+ * 从 `/api/ai/*` 厂商代理路由推导「渠道 + 模型」，供统一授权门使用。
+ * 读接口/任务查询/本地工具路由不在此列；无法确定模型的生成接口会回落到稳定的动作名，
+ * 仍按 fail-closed 拦截，由管理员在确认弹窗勾选后才能使用。
+ */
+export function resolveVendorRoutePaidTarget(
+  request: PaidRouteRequestLike,
+): { providerCode: string; modelId: string } | null {
+  const method = (request.method ?? 'GET').toUpperCase()
+  if (method !== 'POST' && method !== 'PUT' && method !== 'PATCH') return null
+  const pathOnly = (request.url ?? '').split('?')[0]
+  if (!pathOnly) return null
+  let rest = pathOnly
+  for (const prefix of ['/api/admin/ai', '/api/ai', '/api/chat']) {
+    if (rest === prefix || rest.startsWith(`${prefix}/`)) {
+      rest = rest.slice(prefix.length)
+      break
+    }
+  }
+  const segments = rest.split('/').filter(Boolean)
+  if (segments.length === 0) return null
+
+  const skipFirst = new Set([
+    'tasks',
+    'vendors',
+    'usage',
+    'watermark',
+    'aigc',
+    'health',
+    'models',
+    'history',
+  ])
+  if (skipFirst.has(segments[0] ?? '')) return null
+
+  let provider = segments[0] ?? ''
+  let actionSegments = segments.slice(1)
+  if (provider === 'v2') {
+    provider = segments[1] ?? ''
+    actionSegments = segments.slice(2)
+  } else if (provider === 'proxy') {
+    const params = (request.params ?? {}) as Record<string, unknown>
+    const body = (request.body ?? {}) as Record<string, unknown>
+    provider = String(params.vendor ?? body.vendor ?? '').trim()
+    actionSegments = segments.slice(2)
+  } else if (provider === 'multi') {
+    const params = (request.params ?? {}) as Record<string, unknown>
+    const vendor = String(params.vendor ?? '').trim()
+    if (!vendor) return null
+    provider = vendor
+  } else if (provider === 'qwen') {
+    provider = 'dashscope'
+  }
+  if (!provider) return null
+  if (provider === 'swiftapi') return null
+  if (provider === 'volcengine' && actionSegments[0] === 'ping') return null
+  if (actionSegments.some((part) => part === 'query')) return null
+
+  const body =
+    request.body && typeof request.body === 'object'
+      ? (request.body as Record<string, unknown>)
+      : {}
+  const rawModel =
+    body.model ?? body.model_name ?? body.modelId ?? body.model_id ?? body.engine ?? ''
+  const explicitModel = typeof rawModel === 'string' ? rawModel.trim() : ''
+  const action = actionSegments
+    .filter((part) => part && !part.startsWith(':'))
+    .join('/') || 'default'
+  if (explicitModel) return { providerCode: provider, modelId: explicitModel }
+
+  if (provider === 'tencent' && action.includes('hunyuan3d')) {
+    return { providerCode: 'tencent', modelId: 'hunyuan3d' }
+  }
+  const actionHead = actionSegments[0] ?? 'default'
+  if (provider === 'dashscope') {
+    const defaults: Record<string, string> = {
+      chat: 'qwen-plus',
+      image: 'wanx-v1',
+      'image-edit': 'wanx-image-edit',
+      tts: 'cosyvoice-v2',
+      asr: 'paraformer-v2',
+      video: 'wan2.5-t2v-plus',
+      embedding: 'text-embedding-v3',
+      multimodal: 'qwen-omni-turbo',
+      agent: 'qwen-max',
+    }
+    return { providerCode: provider, modelId: defaults[actionHead] ?? `dashscope-${action}` }
+  }
+  if (provider === 'doubao') {
+    const defaults: Record<string, string> = {
+      chat: 'doubao-seed-1-6',
+      image: 'doubao-seedream-3-0-t2i-250415',
+      'image-edit': 'doubao-image-edit-2.0',
+      video: 'doubao-seedance-1-0-pro',
+      tts: 'doubao-tts',
+      asr: 'doubao-asr',
+    }
+    return { providerCode: provider, modelId: defaults[actionHead] ?? `doubao-${action}` }
+  }
+  if (provider === 'kling') return { providerCode: provider, modelId: 'kling-v3' }
+  if (provider === 'suno') return { providerCode: provider, modelId: 'suno' }
+  if (provider === 'sora2') return { providerCode: provider, modelId: 'sora-2' }
+  if (provider === 'jimeng4') {
+    return {
+      providerCode: provider,
+      modelId: action.includes('image') ? 'jimeng-image' : 'jimeng-video',
+    }
+  }
+  return {
+    providerCode: provider,
+    modelId: `${provider}-${action.replace(/[^a-zA-Z0-9]+/g, '-') || 'default'}`,
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

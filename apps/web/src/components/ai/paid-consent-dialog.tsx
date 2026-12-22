@@ -41,6 +41,18 @@ interface CatalogData {
 }
 
 const KEY_SEP = '\u0000'
+const PAID_PROVIDER_LABELS: Record<string, string> = {
+  tencent: '腾讯混元（平台直连）',
+  dashscope: '通义千问 / 万相（平台直连）',
+  doubao: '豆包（平台直连）',
+  gemini: 'Gemini（平台直连）',
+  kling: '可灵（平台直连）',
+  suno: 'Suno（平台直连）',
+  sora2: 'Sora（平台直连）',
+  jimeng4: '即梦（平台直连）',
+  volcengine: '火山引擎（平台直连）',
+  swiftapi_image: '智汇AI 生图',
+}
 const entryKey = (providerCode: string, modelId: string) =>
   `${providerCode.toLowerCase()}${KEY_SEP}${modelId.toLowerCase()}`
 
@@ -126,10 +138,30 @@ export function PaidConsentDialog() {
     setSelected(next)
   }, [request, data])
 
-  const requestedEntry = React.useMemo(
+  const matchedEntry = React.useMemo(
     () => findRequestedEntry(data, request),
     [data, request],
   )
+
+  const requestedEntry = React.useMemo(() => {
+    if (matchedEntry) return matchedEntry
+    if (!data || !request?.modelId) return null
+    const providerCode =
+      (request.providerCode ?? '').trim().toLowerCase() || 'platform-paid'
+    const channelName =
+      PAID_PROVIDER_LABELS[providerCode] ??
+      (request.providerCode ? `平台付费模型（${request.providerCode}）` : '平台付费模型')
+    return {
+      key: entryKey(providerCode, request.modelId),
+      channel: {
+        id: -1,
+        name: channelName,
+        providerCode,
+        models: [{ modelId: request.modelId, displayName: null }],
+      },
+      modelId: request.modelId,
+    }
+  }, [data, matchedEntry, request])
 
   const toggleModel = React.useCallback((providerCode: string, modelId: string) => {
     const key = entryKey(providerCode, modelId)
@@ -144,7 +176,16 @@ export function PaidConsentDialog() {
   const saveMut = useMutation({
     mutationFn: async () => {
       const allowedModels: AllowEntry[] = []
-      for (const channel of data?.channels ?? []) {
+      const channelsForSave = [...(data?.channels ?? [])]
+      if (
+        requestedEntry &&
+        !channelsForSave.some(
+          (channel) => channel.id === requestedEntry.channel.id,
+        )
+      ) {
+        channelsForSave.push(requestedEntry.channel)
+      }
+      for (const channel of channelsForSave) {
         for (const model of channel.models) {
           if (selected.has(entryKey(channel.providerCode, model.modelId))) {
             allowedModels.push({ providerCode: channel.providerCode, modelId: model.modelId })
@@ -213,7 +254,7 @@ export function PaidConsentDialog() {
     .filter((channel) => channel.models.length > 0)
 
   const requestedSelected = Boolean(requestedEntry && selected.has(requestedEntry.key))
-  const requestedMissing = Boolean(data && !requestedEntry)
+  const requestedMissing = Boolean(data && request?.modelId && !matchedEntry)
   const willRetry = requestedSelected && Boolean(request.messageId || request.onRetry)
   const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
   const needsTotp = loadErrorText.includes('两步验证')
@@ -279,7 +320,7 @@ export function PaidConsentDialog() {
             <>
               {requestedMissing && (
                 <div className="rounded-md bg-amber-500/10 p-2.5 text-label text-amber-800 dark:text-amber-300">
-                  可选清单里没有找到本次请求的模型（可能渠道已停用或未启用）。你可以勾选允许使用的其他模型，保存后需要重新发送消息。
+                  可选清单里没有找到本次请求的模型，已按「本次请求的模型」生成可授权项；你也可以同时勾选其他允许使用的模型，保存后只会放行你勾选的模型。
                 </div>
               )}
 

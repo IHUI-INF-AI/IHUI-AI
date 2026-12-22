@@ -5,14 +5,44 @@
 import { fetchApi } from '@/lib/api'
 import { extractText, extractMediaUrls } from '@/lib/ai-media'
 import type { GenerationType } from '@/components/ai/types'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
+
+export interface PaidCallHint {
+  providerCode: string
+  modelId: string
+}
 
 export async function callApi(
   endpoint: string,
   body: Record<string, unknown>,
   mode: 'text' | 'media',
+  paid?: PaidCallHint,
 ): Promise<string> {
-  const res = await fetchApi<unknown>(endpoint, { method: 'POST', body: JSON.stringify(body) })
-  if (!res.success) throw new Error(res.error || 'Request failed')
+  const headers: Record<string, string> = {}
+  if (paid) {
+    const token = takePaidConsentToken(paid.modelId)
+    if (token) headers['x-ihui-paid-consent'] = token
+  }
+  const res = await fetchApi<unknown>(endpoint, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(body),
+  })
+  if (!res.success) {
+    if (
+      paid &&
+      res.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' &&
+      !headers['x-ihui-paid-consent']
+    ) {
+      openPaidConsentFromError(res.errorCode, paid, res.error, undefined, () =>
+        callApi(endpoint, body, mode, paid).then(() => undefined),
+      )
+    }
+    throw new Error(res.error || 'Request failed')
+  }
   if (!res.data) throw new Error('No data in response')
   if (mode === 'media') {
     const url = extractMediaUrls(res.data)[0]

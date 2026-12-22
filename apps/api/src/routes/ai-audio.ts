@@ -29,6 +29,11 @@ import {
   ensureMediaPointsBalance,
   releaseMediaPointsHold,
 } from '../services/media-billing.js'
+import {
+  assertPaidChannelRequestAllowed,
+  PaidChannelNotAuthorizedError,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 // ============================================================================
 // 通用工具
@@ -334,6 +339,22 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
       return
     }
     if (!requireDsKey(reply)) return
+    try {
+      await assertPaidChannelRequestAllowed(request, 'dashscope', 'cosyvoice-v2')
+    } catch (e) {
+      if (e instanceof PaidChannelNotAuthorizedError) {
+        return reply
+          .status(403)
+          .send(
+            paidChannelDeniedResponse(
+              e.providerCode ?? 'dashscope',
+              e.modelId ?? 'cosyvoice-v2',
+              e.message,
+            ),
+          )
+      }
+      throw e
+    }
     // 官方 CosyVoice-v2 按字符计费 2 元/万字符（汉字计 2 字符）：500 字上限成本约 20 分，
     // 对应 60 分/次定价仍保留 3 倍毛利；免费 edge-tts 通道不受此限制。
     if (body.text.length > 500) {
@@ -410,6 +431,23 @@ export const aiAudioRoutes: FastifyPluginAsync = async (server) => {
     }
     const body = parsed.data
     const model = (body.model ?? 'paraformer-v2').trim()
+    const paidProvider = model.toLowerCase() === 'gemini-transcribe-1' ? 'gemini' : 'dashscope'
+    try {
+      await assertPaidChannelRequestAllowed(request, paidProvider, model)
+    } catch (e) {
+      if (e instanceof PaidChannelNotAuthorizedError) {
+        return reply
+          .status(403)
+          .send(
+            paidChannelDeniedResponse(
+              e.providerCode ?? paidProvider,
+              e.modelId ?? model,
+              e.message,
+            ),
+          )
+      }
+      throw e
+    }
 
     // Gemini Transcribe（2026-12-18）：谷歌原生 generateContent + 账号池 key + 出站代理；
     // 免费额度 300 次/天，429/上游故障自动回落本机 faster-whisper（见 services/gemini-transcribe.ts）。

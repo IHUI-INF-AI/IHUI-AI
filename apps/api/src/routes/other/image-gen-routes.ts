@@ -22,7 +22,10 @@ import {
 } from '../../services/media-billing.js'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
-import { PaidChannelNotAuthorizedError } from '../../services/ai-paid-channel-policy.js'
+import {
+  PaidChannelNotAuthorizedError,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 
 /** Agnes 图像端点支持的尺寸档(1K/2K/3K/4K);其余形态(如 1024x1024)不透传,避免上游 400。 */
 const AGNES_SIZE_TIERS = new Set(['1K', '2K', '3K', '4K'])
@@ -203,7 +206,13 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
               }
               return reply
                 .status(403)
-                .send(error(403, e.message, 'PAID_CHANNEL_NOT_AUTHORIZED'))
+                .send(
+                  paidChannelDeniedResponse(
+                    e.providerCode ?? 'swiftapi_image',
+                    e.modelId ?? model,
+                    e.message,
+                  ),
+                )
             }
             const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
             return reply.status(502).send(error(502, msg.slice(0, 300)))

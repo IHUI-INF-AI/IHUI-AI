@@ -37,7 +37,10 @@ import { buildPrincipal } from '../plugins/principal.js'
 import { db } from '../db/index.js'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
-import { isNonPaidProviderCode } from '../services/ai-paid-channel-policy.js'
+import {
+  isNonPaidProviderCode,
+  mergePlatformDirectPaidChannels,
+} from '../services/ai-paid-channel-policy.js'
 import { mintPaidChannelConsentToken } from '../services/ai-paid-channel-consent-token.js'
 import { mapUpstreamOutbound, UPSTREAM_AUTH_FAILED_MESSAGE } from '../errors/upstream-status.js'
 import { ErrorCode } from '../errors/codes.js'
@@ -2023,6 +2026,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         }
         return { id: cfg.id, name: cfg.name, providerCode: cfg.providerCode, models }
       })
+      mergePlatformDirectPaidChannels(channels)
       return reply.send(success({ channels }))
     } catch (e) {
       request.log.error(e)

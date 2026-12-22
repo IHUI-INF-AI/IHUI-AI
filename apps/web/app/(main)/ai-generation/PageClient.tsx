@@ -16,6 +16,10 @@ import type { ResourceType } from './types'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { PageShell } from '@/components/common'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
 
 export default function AiGenerationPageClient() {
   const [type, setType] = React.useState<GenerationType>('auto')
@@ -39,20 +43,30 @@ export default function AiGenerationPageClient() {
             : undefined
 
   const onGenerateText = (prompt: string) =>
-    callApi('/api/ai/dashscope/chat', { prompt, model: 'qwen3-max' }, 'text')
+    callApi('/api/ai/dashscope/chat', { prompt, model: 'qwen3-max' }, 'text', {
+      providerCode: 'dashscope',
+      modelId: 'qwen3-max',
+    })
 
   const onGenerateImage = async (prompt: string, provider: ImageProvider, size: string) => {
     const url = await (provider === 'qwen'
-      ? callApi('/api/ai/dashscope/image', { prompt, model: 'wan2.6-t2i', size, n: 1 }, 'media')
+      ? callApi('/api/ai/dashscope/image', { prompt, model: 'wan2.6-t2i', size, n: 1 }, 'media', {
+          providerCode: 'dashscope',
+          modelId: 'wan2.6-t2i',
+        })
       : provider === 'doubao'
         ? callApi(
             '/api/ai/doubao/image',
             { prompt, model: 'doubao-seedream-3-0-t2i-250415', size },
             'media',
+            { providerCode: 'doubao', modelId: 'doubao-seedream-3-0-t2i-250415' },
           )
         : provider === 'agnes'
           ? callApi('/api/ai/agnes/image', { prompt, size }, 'media') // method: POST
-          : callApi('/api/ai/jimeng4/image', { prompt, width: 1024, height: 1024 }, 'media'))
+          : callApi('/api/ai/jimeng4/image', { prompt, width: 1024, height: 1024 }, 'media', {
+              providerCode: 'jimeng4',
+              modelId: 'jimeng-image',
+            }))
     setLastImage(url)
     return url
   }
@@ -61,11 +75,26 @@ export default function AiGenerationPageClient() {
   // 需轮询 GET /api/chat/kling/task/:taskId 至终态再取产物 URL。
   // resolution 不在后端 klingVideoSchema 在册字段,按 zod strip 语义不发送。
   const generateKlingVideo = async (prompt: string): Promise<string> => {
+    const consentToken = takePaidConsentToken('kling-v3')
+    const headers: Record<string, string> = {}
+    if (consentToken) headers['x-ihui-paid-consent'] = consentToken
     const submit = await fetchApi<{ task_id?: string }>('/api/chat/kling/video/generate', {
       method: 'POST',
+      headers,
       body: JSON.stringify({ prompt, duration: '5' }),
     })
-    if (!submit.success) throw new Error(submit.error || 'Request failed')
+    if (!submit.success) {
+      if (submit.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' && !consentToken) {
+        openPaidConsentFromError(
+          submit.errorCode,
+          { providerCode: 'kling', modelId: 'kling-v3' },
+          submit.error,
+          undefined,
+          () => generateKlingVideo(prompt).then(() => undefined),
+        )
+      }
+      throw new Error(submit.error || 'Request failed')
+    }
     const taskId = submit.data?.task_id
     if (!taskId) throw new Error('No task_id in response')
     for (let attempt = 0; attempt < 100; attempt++) {
@@ -86,26 +115,45 @@ export default function AiGenerationPageClient() {
   const onGenerateVideo = async (prompt: string, provider: VideoProvider) => {
     const url = await (provider === 'kling'
       ? generateKlingVideo(prompt)
-      : callApi('/api/ai/dashscope/video', { prompt, model: 'wan2.5-t2v-plus' }, 'media'))
+      : callApi('/api/ai/dashscope/video', { prompt, model: 'wan2.5-t2v-plus' }, 'media', {
+          providerCode: 'dashscope',
+          modelId: 'wan2.5-t2v-plus',
+        }))
     setLastVideo(url)
     return url
   }
 
   const onGenerateAudio = (prompt: string, voice: string) =>
-    callApi('/api/ai/audio/speech', { text: prompt, voice }, 'media')
+    callApi(
+      '/api/ai/audio/speech',
+      { text: prompt, voice },
+      'media',
+      { providerCode: 'dashscope', modelId: 'cosyvoice-v2' },
+    )
 
   const onGenerateMusic = (prompt: string, genre: string, duration: number) =>
-    callApi('/api/ai/suno/generate', { prompt: `${genre} ${prompt}`, duration }, 'media')
+    callApi(
+      '/api/ai/suno/generate',
+      { prompt: `${genre} ${prompt}`, duration },
+      'media',
+      { providerCode: 'suno', modelId: 'suno' },
+    )
 
   const onGenerateCode = (prompt: string, language: string) =>
     callApi(
       '/api/ai/dashscope/chat',
       { prompt: `Generate ${language} code: ${prompt}`, model: 'qwen3-max' },
       'text',
+      { providerCode: 'dashscope', modelId: 'qwen3-max' },
     )
 
   const onGenerate3D = (prompt: string, format: string) =>
-    callApi('/api/ai/tencent/hunyuan3d/submit', { Prompt: prompt, ResultFormat: format }, 'media')
+    callApi(
+      '/api/ai/tencent/hunyuan3d/submit',
+      { Prompt: prompt, ResultFormat: format },
+      'media',
+      { providerCode: 'tencent', modelId: 'hunyuan3d' },
+    )
 
   const setters: Partial<Record<GenerationType, (v: string) => void>> = {
     auto: setAutoMode,

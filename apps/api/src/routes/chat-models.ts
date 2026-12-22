@@ -26,6 +26,11 @@ import { SignJWT } from 'jose'
 import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+  resolveVendorRoutePaidTarget,
+} from '../services/ai-paid-channel-policy.js'
+import {
   chargeMediaPoints,
   ensureMediaPointsBalance,
   releaseMediaPointsHold,
@@ -576,6 +581,20 @@ export const chatModelRoutes: FastifyPluginAsync = async (server) => {
     const url = request.routeOptions?.url ?? ''
     if (url.startsWith('/kling/') || url.includes('/api/chat/kling/')) return
     await requireAdmin(request, reply)
+  })
+  // 付费模型统一授权门：这些直连端点也走平台 Key，必须命中管理员白名单或本次同意短票。
+  server.addHook('preHandler', async (request, reply) => {
+    const target = resolveVendorRoutePaidTarget(request)
+    if (!target) return
+    if (!request.userId) {
+      if (!(await checkAuth(request, reply))) return
+    }
+    const allowed = await isPaidChannelRequestAllowed(request, target.providerCode, target.modelId)
+    if (!allowed) {
+      return reply
+        .status(403)
+        .send(paidChannelDeniedResponse(target.providerCode, target.modelId))
+    }
   })
   const taskIdParam = z.object({ taskId: z.string() })
   const vendorParam = z.object({ vendor: z.string() })

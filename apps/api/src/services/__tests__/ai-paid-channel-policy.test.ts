@@ -9,7 +9,9 @@ import {
   isModelInPaidAllowlist,
   isNonPaidProviderCode,
   isPaidChannelCandidateAllowed,
+  paidChannelDeniedResponse,
   parsePaidChannelPolicy,
+  resolveVendorRoutePaidTarget,
 } from '../ai-paid-channel-policy.js'
 import {
   mintPaidChannelConsentToken,
@@ -67,6 +69,59 @@ describe('ai paid channel policy', () => {
     expect(isAutomationFreeModel('workbuddy/deepseek-v3')).toBe(true)
     expect(isAutomationFreeModel('glm-5.4')).toBe(false)
     expect(isAutomationFreeModel('swiftapi/glm-5.4')).toBe(false)
+  })
+
+  it('厂商代理生成路由能解析到渠道与模型，读接口与查询接口不误拦', () => {
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/ai/tencent/hunyuan3d/submit',
+        body: { Prompt: 'x' },
+      }),
+    ).toEqual({ providerCode: 'tencent', modelId: 'hunyuan3d' })
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/ai/dashscope/chat',
+        body: { model: 'qwen3-max' },
+      }),
+    ).toEqual({ providerCode: 'dashscope', modelId: 'qwen3-max' })
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/chat/kling/video/generate',
+        body: { prompt: 'x' },
+      }),
+    ).toEqual({ providerCode: 'kling', modelId: 'kling-v3' })
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/ai/tencent/hunyuan3d/query',
+        body: { JobId: 'j' },
+      }),
+    ).toBeNull()
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'GET',
+        url: '/api/ai/dashscope/models',
+      }),
+    ).toBeNull()
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/ai/swiftapi/image',
+        body: { model: 'gpt-image-2' },
+      }),
+    ).toBeNull()
+  })
+
+  it('付费拦截响应带结构化渠道与模型，供弹窗预选', () => {
+    expect(paidChannelDeniedResponse('tencent', 'hunyuan3d')).toMatchObject({
+      code: 403,
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      providerCode: 'tencent',
+      modelId: 'hunyuan3d',
+    })
   })
 })
 

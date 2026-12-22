@@ -359,6 +359,9 @@ async function proxyToSelfApi(
       url: path,
       headers: { authorization: request.headers.authorization ?? '' },
     }
+    const consentHeader = request.headers['x-ihui-paid-consent']
+    const consentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
+    if (consentToken) injectOpts.headers['x-ihui-paid-consent'] = consentToken
     if (method === 'POST' && body !== undefined) {
       injectOpts.payload = JSON.stringify(body)
       injectOpts.headers['content-type'] = 'application/json'

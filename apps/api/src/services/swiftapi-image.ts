@@ -80,6 +80,8 @@ export async function generateSwiftApiImage(input: SwiftApiImageInput): Promise<
   if (!allowed) {
     throw new PaidChannelNotAuthorizedError(
       `平台付费生图模型「${input.model}」尚未获得管理员授权，已拦截`,
+      'swiftapi_image',
+      input.model,
     )
   }
   const apiKey = decryptCredential(cfg.apiKeyEnc)

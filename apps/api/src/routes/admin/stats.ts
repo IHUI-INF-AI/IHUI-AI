@@ -62,6 +62,7 @@ import {
   isNonPaidProviderCode,
   isPaidChannelCandidateAllowed,
   loadPaidChannelPolicy,
+  mergePlatformDirectPaidChannels,
   savePaidChannelPolicy,
 } from '../../services/ai-paid-channel-policy.js'
 import { isUuidString } from '../../utils/uuid.js'
@@ -599,6 +600,7 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
           models,
         }
       })
+      mergePlatformDirectPaidChannels(channels)
       return reply.send(success({ policy, channels }))
     } catch (e) {
       request.log.error(e)

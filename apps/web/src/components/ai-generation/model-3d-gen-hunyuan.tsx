@@ -16,6 +16,10 @@ import { toast } from '@/components/common'
 import { Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
 import { AiGenerateButton, AiGenerationCard, AiPromptField } from './generation-ui'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
@@ -27,10 +31,27 @@ export function Model3dGenHunyuan() {
 
   const mutation = useMutation({
     mutationFn: async (payload: { Prompt: string; ImageUrl?: string; ResultFormat: string }) => {
+      const consentToken = takePaidConsentToken('hunyuan3d')
+      const headers: Record<string, string> = {}
+      if (consentToken) headers['x-ihui-paid-consent'] = consentToken
       const res = await fetchApi<{ JobId: string; taskId: string }>(
         '/api/ai/tencent/hunyuan3d/submit',
-        { method: 'POST', body: JSON.stringify(payload) },
+        { method: 'POST', headers, body: JSON.stringify(payload) },
       )
+      if (!res.success) {
+        if (res.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' && !consentToken) {
+          openPaidConsentFromError(
+            res.errorCode,
+            { providerCode: 'tencent', modelId: 'hunyuan3d' },
+            res.error,
+            undefined,
+            () => {
+              mutation.mutate(payload)
+            },
+          )
+        }
+        throw new Error(res.error || 'Request failed')
+      }
       return unwrapApiResult(res)
     },
     onSuccess: (data) => {

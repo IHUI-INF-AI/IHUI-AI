@@ -78,7 +78,10 @@ async function chargeMediaPoints(
   return chargeMediaPointsRaw(request, modelId, category, units, referenceId)
 }
 import { generateSwiftApiImage } from '../../services/swiftapi-image.js'
-import { PaidChannelNotAuthorizedError } from '../../services/ai-paid-channel-policy.js'
+import {
+  PaidChannelNotAuthorizedError,
+  paidChannelDeniedResponse,
+} from '../../services/ai-paid-channel-policy.js'
 import { bareMediaModelId } from '@ihui/shared'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
 
@@ -518,7 +521,13 @@ export const llmVendorRoutes: FastifyPluginAsync = async (server) => {
         if (e instanceof PaidChannelNotAuthorizedError) {
           return reply
             .status(403)
-            .send(error(403, e.message, 'PAID_CHANNEL_NOT_AUTHORIZED'))
+            .send(
+              paidChannelDeniedResponse(
+                e.providerCode ?? 'swiftapi_image',
+                e.modelId ?? 'gpt-image-2.5',
+                e.message,
+              ),
+            )
         }
         const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
         return reply.status(502).send(error(502, msg.slice(0, 300)))
