@@ -5353,6 +5353,7 @@ const PUBLIC_API_CACHE_PREFIXES = [
 // 的精确路径放开 private 档；其余 private/no-store 响应仍不缓存。
 const PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS = new Set([
   '/api/news/feed',
+  '/api/news/articles/pinned',
   '/api/models/market',
   '/api/carousels',
   '/api/agents/stats',
@@ -5369,12 +5370,34 @@ function isPublicApiCachePath(pathname) {
   return false
 }
 
+// 公开 API 同样剥离营销追踪参数，避免同一份数据的带参分享链独自占用缓存桶并冷回源。
+const API_CACHE_TRACKING_PARAMS = new Set(['fbclid', 'gclid', 'igshid', 'mc_cid', 'mc_eid'])
+function canonicalApiCacheUrl(url) {
+  if (!url.includes('?')) return url
+  try {
+    const parsed = new URL(url, 'http://edge.invalid')
+    let changed = false
+    for (const key of [...parsed.searchParams.keys()]) {
+      const lower = key.toLowerCase()
+      if (lower.startsWith('utm_') || API_CACHE_TRACKING_PARAMS.has(lower)) {
+        parsed.searchParams.delete(key)
+        changed = true
+      }
+    }
+    if (!changed) return url
+    return parsed.pathname + (parsed.search || '')
+  } catch {
+    return url
+  }
+}
+
 function publicApiCacheKey(req) {
   if (req.method !== 'GET' || req.headers.range) return null
   const url = String(req.url || '')
   const isApi = url.startsWith('/api/')
   if ((!isApi && !API_CACHE_EXTRA_JSON_RE.test(url)) || url.length > 1024) return null
-  const pathname = url.split('?')[0]
+  const cacheUrl = canonicalApiCacheUrl(url)
+  const pathname = cacheUrl.split('?')[0]
   if (isApi && !isPublicApiCachePath(pathname)) return null
   if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname) && req.headers.authorization) return null
   // 登录态 / 管理端 / 计费 / AI / 实时推送接口一律不碰
@@ -5382,7 +5405,7 @@ function publicApiCacheKey(req) {
   // 公开 JSON 接口不读 Accept-Language（实测 7 种语言头返回字节完全一致），
   // 语言头不进缓存键，避免每个浏览器语言写法各占一个缓存桶；Origin 因 CORS 回显必须保留。
   const origin = String(req.headers.origin || '')
-  return `${url}${API_CACHE_SEP}${origin}`
+  return `${cacheUrl}${API_CACHE_SEP}${origin}`
 }
 
 function apiCacheTtlOf(cacheControl, allowPrivate = false) {
@@ -5602,6 +5625,17 @@ const PUBLIC_API_PREWARM_URLS = [
   // AI 资讯默认真实列表查询与常见分页（?pageSize=20），冷回源实测 0.1~1.8 秒，后台预热掉。
   '/api/news/articles?page=1&pageSize=9',
   '/api/news/articles?pageSize=20',
+  // /news 首屏 hydration 立即并发拉分类、精选列表、置顶、情报聚合；不预热时 TTL 一过首访要等 100~240ms。
+  '/api/news/categories',
+  '/api/news/articles?page=1&pageSize=20&selected=1',
+  '/api/news/articles?page=1&pageSize=20&firstParty=1',
+  '/api/news/articles?page=1&pageSize=20&topic=model-release',
+  '/api/news/articles?page=1&pageSize=20&topic=product',
+  '/api/news/articles?page=1&pageSize=20&topic=paper',
+  '/api/news/articles?page=1&pageSize=20&topic=tutorial',
+  '/api/news/articles?page=1&pageSize=20&topic=opinion',
+  '/api/news/articles/pinned',
+  '/api/news/intelligence',
   '/github-stars.json',
   '/downloads.json',
   // withPublicEdgeCache 匿名只读接口：源站发 private 档，本机边缘按 Origin 键安全缓存 60s。
