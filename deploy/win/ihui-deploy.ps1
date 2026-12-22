@@ -2863,17 +2863,22 @@ function Test-RequiredKeyInlined {
       换票重连,通知通道整条不通,页面看起来却完全正常,构建/健康检查/门禁全都不红。
       "至少一个命中"管不住"某一个特定的键缺席",所以必需键要单独问一次。
     #>
-    param([string]$ArtifactDir, [string]$EnvFile, [string]$Key)
+    param([string]$ArtifactDir, [string]$EnvFile, [string]$Key, [string]$ExpectedValue = '')
     try {
-        if (-not (Test-Path -LiteralPath $EnvFile)) { return @('undetermined', "env 不在位:$EnvFile") }
         $val = ''
+        if ($ExpectedValue) {
+            # 2026-12-23:允许直接传期望值(来自单源真源),不再读 .env.production —— 那份文件正是 APK 404 的漂移源头。
+            $val = $ExpectedValue.Trim()
+        } else {
+        if (-not (Test-Path -LiteralPath $EnvFile)) { return @('undetermined', "env 不在位:$EnvFile") }
         foreach ($line in @(Get-Content -LiteralPath $EnvFile -Encoding UTF8 -ErrorAction Stop)) {
             if ($line -match ('^\s*' + [regex]::Escape($Key) + '\s*=\s*(.*)$')) {
                 $val = $Matches[1].Trim().Trim('"').Trim("'")
                 break
             }
         }
-        if (-not $val) { return @('absent', "$Key 在 $EnvFile 里没有非空值 ⇒ 这一维根本不会被烘进产物") }
+        }
+        if (-not $val) { return @('absent', "$Key 没有非空值 ⇒ 这一维根本不会被烘进产物") }
         $staticRoot = Join-Path $ArtifactDir 'static'
         $scanRoot = if (Test-Path -LiteralPath $staticRoot) { $staticRoot } else { $ArtifactDir }
         $js = @(Get-ChildItem -LiteralPath $scanRoot -Recurse -Filter *.js -File -ErrorAction Stop)
@@ -3641,6 +3646,30 @@ function Build-Web {
                     Log "[CLEAN-BUILD] WARN 必需键 NEXT_PUBLIC_WS_BASE_URL 内联未判定 —— $($wsProbe[1])(本轮照旧交换,但这一维今天没被看过)"
                 } else {
                     Log "[CLEAN-BUILD] 必需键内联核对:ok —— $($wsProbe[1])"
+                }
+                # 2026-12-23:官网 APK 下载地址必须来自唯一真源并真的被烘进产物(2026-12-22 404 复发防线)。
+                # 只认 scripts/data/mobile-download-leg.json 的 downloadUrl,不认 .env.production ——
+                # 后者曾长期残留已删实体的占位 /apk/ihui-ai-latest.apk,浏览器点下载必 404。
+                $__apkSrcUrl = ''
+                try {
+                    $__apkLegGateFile = Join-Path $Root 'scripts\data\mobile-download-leg.json'
+                    if (Test-Path -LiteralPath $__apkLegGateFile) {
+                        $__apkLegGate = Get-Content -LiteralPath $__apkLegGateFile -Raw | ConvertFrom-Json
+                        if ($__apkLegGate.downloadUrl) { $__apkSrcUrl = [string]$__apkLegGate.downloadUrl }
+                    }
+                } catch { Log "[CLEAN-BUILD] WARN APK 下载单源读取失败:$($_.Exception.Message)" }
+                if ($__apkSrcUrl) {
+                    $apkProbe = Test-RequiredKeyInlined -ArtifactDir "$bwd\.next-$DistDir" -EnvFile (Join-Path $bwd '.env.production') -Key 'NEXT_PUBLIC_DOWNLOAD_APK_URL' -ExpectedValue $__apkSrcUrl
+                    if ($apkProbe[0] -eq 'absent') {
+                        throw "产物未内联单源 APK 下载地址($($apkProbe[1]))⇒ 拒绝交换:官网下载按钮会指到旧地址或死链"
+                    }
+                    if ($apkProbe[0] -eq 'undetermined') {
+                        Log "[CLEAN-BUILD] WARN APK 下载地址内联未判定 —— $($apkProbe[1])(本轮照旧交换,但这一维今天没被看过)"
+                    } else {
+                        Log "[CLEAN-BUILD] APK 下载地址内联核对:ok —— $($apkProbe[1])"
+                    }
+                } else {
+                    Log "[CLEAN-BUILD] WARN 未读到 scripts/data/mobile-download-leg.json 的 downloadUrl,本轮跳过 APK 下载地址内联核对"
                 }
                 # 净面构建 ⇒ 产物必须搬回 $WebDir 才能走既有 `.rollback → 交换 → 重启` 链。
                 # 刻意用"清空目标再整目录复制"而不是就地构建:交换链、回滚点、`IHUI_BUILD_SHA`

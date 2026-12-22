@@ -38,12 +38,12 @@
  * CI:`.github/workflows/mobile-download-leg.yml` 用 workflow_dispatch + 每日定时跑,
  * 不进 PR 每次构建 —— 外部站点抖动不应阻塞每次 PR;证书校验留给持钥发布机(CI 无正式 keystore)。
  */
-import { createWriteStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs'
+import { createWriteStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { apkCert } from './mobile-release-artifact-check.mjs'
 import {
@@ -339,6 +339,85 @@ function selfTest() {
     ok: summarizeExit([{ state: 'ok' }, { state: 'skipped' }]) === EXIT.skipped,
     detail: 'skip=2',
   }))
+
+  // 2026-12-23 APK 404 根治的复发防线(每日 CI --self-test 必跑):
+  // 单源注入块 / 构建产物内联闸 / 观察器 lib 哈希 / 旧地址 302 兼容,任何一条被回退立刻判红。
+  const GUARD_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+  const readRepoText = (rel) => readFileSync(join(GUARD_ROOT, rel), 'utf8')
+  expect('guard:win-deploy-injects-apk-from-single-source', () => {
+    const s = readRepoText('deploy/win/ihui-deploy.ps1')
+    const ok =
+      s.includes('scripts\\data\\mobile-download-leg.json') &&
+      /\$env:NEXT_PUBLIC_DOWNLOAD_APK_URL\s*=\s*\[string\]\$__apkLeg\.downloadUrl/.test(s)
+    return {
+      ok,
+      detail: ok
+        ? 'deploy/win/ihui-deploy.ps1 从单源 mobile-download-leg.json 注入 APK 地址'
+        : '缺少单源注入块(旧 .env.production 漂移会再次把旧地址烘进产物)',
+    }
+  })
+  expect('guard:win-deploy-gates-apk-inlined-before-switch', () => {
+    const s = readRepoText('deploy/win/ihui-deploy.ps1')
+    const ok =
+      s.includes("-Key 'NEXT_PUBLIC_DOWNLOAD_APK_URL' -ExpectedValue") &&
+      s.includes('产物未内联单源 APK 下载地址')
+    return {
+      ok,
+      detail: ok
+        ? '构建后探针按单源值核对产物,缺席即 throw 拒绝交换'
+        : '缺少 APK 产物内联闸',
+    }
+  })
+  expect('guard:local-prod-builds-inject-apk-single-source', () => {
+    const files = ['deploy/local-prod/build-web-safely.ps1', 'deploy/local-prod/release-prod.ps1']
+    for (const f of files) {
+      const s = readRepoText(f)
+      if (
+        !s.includes('mobile-download-leg.json') ||
+        !s.includes('$env:NEXT_PUBLIC_DOWNLOAD_APK_URL = [string]')
+      ) {
+        return { ok: false, detail: f + ' 不再从单源注入 APK 地址' }
+      }
+    }
+    return { ok: true, detail: 'local-prod 两条构建入口仍从单源注入' }
+  })
+  expect('guard:edge-watch-hash-covers-lib', () => {
+    const s = readRepoText('deploy/win/edge-bundle-watch.mjs')
+    const at = s.indexOf('function edgeScriptHash()')
+    const fn = at >= 0 ? s.slice(at, at + 800) : ''
+    const ok =
+      s.includes("const EDGE_LIB_DIR = join(HERE, 'lib')") &&
+      s.includes('readdirSync(EDGE_LIB_DIR)') &&
+      fn.includes('EDGE_LIB_DIR')
+    return {
+      ok,
+      detail: ok
+        ? 'edgeScriptHash 已纳入 deploy/win/lib/*.mjs'
+        : 'edgeScriptHash 又只哈希入口文件(只改 lib 不会重启边缘)',
+    }
+  })
+  expect('guard:legacy-apk-path-compat-kept', () => {
+    const edgeLib = readRepoText('deploy/win/lib/apk-download-edge.mjs')
+    const cdn = readRepoText('deploy/cdn-server.js')
+    const ok =
+      edgeLib.includes('LEGACY_PUBLIC_APK_PATH') &&
+      edgeLib.includes('/apk/ihui-ai-latest.apk') &&
+      cdn.includes("url === '/apk/ihui-ai-latest.apk'")
+    return {
+      ok,
+      detail: ok
+        ? '旧 /apk/ihui-ai-latest.apk 仍由边缘与 cdn-server 302 接管'
+        : '旧地址 302 兼容被删',
+    }
+  })
+  expect('guard:web-config-no-hardcoded-legacy-apk-path', () => {
+    const cfg = readRepoText('apps/web/src/config/downloads.config.ts')
+    const ok = !cfg.includes('/apk/ihui-ai-latest.apk')
+    return {
+      ok,
+      detail: ok ? 'downloads.config.ts 不再硬编码旧 APK 路径' : 'downloads.config.ts 又写死旧路径',
+    }
+  })
 
   const failed = cases.filter((c) => !c.pass)
   for (const c of cases) {
