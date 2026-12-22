@@ -1,36 +1,15 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import cron, { type ScheduledTask } from 'node-cron';
+import { and, asc, eq } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database';
+import { logger } from '../utils/logger.js';
+import { decryptAccountCredentials } from '../services/relay-account-pool-service.js';
+import { fetchTraeUpstreamCatalog, mergeTraeCatalogEntries, type TraeUpstreamModelEntry } from '../services/upstream-adapters/trae-upstream-catalog.js';
+import { inferPointsMultiplier } from '../services/points-multiplier.js';
+import { isPointsMultiplierLocked } from './relay-models-sync.js';
+import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js';
 
-/**
- * Trae 上游目录自动同步(每 15 分钟)。
- *
- * 数据源(2026-12-20 改直连):直接调用 Trae IDE 云端接口 batch_get_detail_param,
- * 从号池启用账号采样(默认最多取 3 个成功账号合并),获取最新真实模型目录/倍率/
- * 错峰折扣/上下文/工具能力/多模态;不读取本机 state.vscdb 客户端缓存。
- *
- * 落库纪律:
- *   - 已有行:仅在数值变化时更新倍率/上下文/工具能力(不碰 enabled / is_relay_public / 定价)
- *   - 缺失行:只登记不启用(enabled=false,isRelayPublic=false),沿用全收费闸门
- * 上游取不到 ⇒ 明确返回 ok=false,绝不拿推断值或本机旧缓存覆盖 DB。
- */
-import { stopScheduledTask } from './scheduled-task-control.js'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import cron, { type ScheduledTask } from 'node-cron'
-import { and, asc, eq } from 'drizzle-orm'
-
-import { db } from '../db/index.js'
-import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
-import { logger } from '../utils/logger.js'
-import { decryptAccountCredentials } from '../services/relay-account-pool-service.js'
-import {
-  fetchTraeUpstreamCatalog,
-  mergeTraeCatalogEntries,
-  type TraeUpstreamModelEntry,
-} from '../services/upstream-adapters/trae-upstream-catalog.js'
-import { inferPointsMultiplier } from '../services/points-multiplier.js'
-import { isPointsMultiplierLocked } from './relay-models-sync.js'
-import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js'
 
 interface TraeUpstreamCatalogSyncStats {
   ok: boolean
@@ -308,9 +287,5 @@ export function startTraeUpstreamCatalogSyncScheduler(): void {
   logger.info(
     '[trae-upstream-catalog-sync] scheduler started (cron: "7-59/15 * * * *" Asia/Shanghai)',
   )
-}
-
-export function stopTraeUpstreamCatalogSyncScheduler(): void {
-  scheduledTask = stopScheduledTask(scheduledTask)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

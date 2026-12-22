@@ -1,23 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { execFile } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
-/**
- * 首页「最新动态」全自动数据源(2026-12-19 李总要求「要做到全自动」)。
- *
- * 不依赖任何人去后台手动发公告,直接读系统里已经存在的真实变化:
- * 1) 应用更新:app_versions 表里各端当前 latest 版本(近 30 天发布的手机端版本自动上条);
- * 2) 能力上新:代码主线里近 14 天的 feat 提交(剔除纯内部/样式/测试/部署类提交,
- *    去掉括号补充与开发向套话后,取最新的 N 条);
- * 3) 活动由既有 /api/activities 自动进出(进行中/14 天内开始自动上条,结束自动下条)。
- *
- * 本模块只做纯装配 + 一条只读 git 日志读取(带 60s 缓存、失败静默为空,绝不影响首页)。
- */
-
-import { execFile } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -396,10 +381,4 @@ export async function getRecentFeatureCommits(options?: {
   } finally {
     if (featureInflight?.promise === promise) featureInflight = null
   }
-}
-
-/** 测试用:清空 git 缓存 */
-export function resetHomeHighlightsCacheForTest(): void {
-  featureCache = null
-  featureInflight = null
 }

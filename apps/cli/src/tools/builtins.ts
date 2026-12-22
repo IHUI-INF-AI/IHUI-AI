@@ -1,16 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
 
-/**
- * 内置工具集 — 文件读取/搜索/命令执行工具。
- *
- * 复用 file-ops.ts 的本地实现(read/ls/grep/glob/bash),
- * 包装为 Tool 接口供 Agent 工具循环调用。
- * 灵感来源:参考行业 Agent 框架的 tools crate 设计(terminal/file edit/search)。
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -26,17 +15,8 @@ import { evaluateFileAccess, toAclPath, announceGuardUnjudged } from '../sandbox
 // 第六十一轮:图像生成入口(底层走既有 /v1/images/generations,这里只补模型看得见的那一层)
 import { image_generate } from './image-tools.js';
 import { markPostToolCallDeferred, runDeferredPostToolCall } from '../hooks/index.js';
-import { highlightCode } from '../highlight.js';
-import {
-  registerTask,
-  registerFailedTask,
-  getTask,
-  listTasks,
-  getTaskOutput,
-  waitForTask,
-  killTask,
-  formatSettledTaskNotification,
-} from './background-registry.js';
+import { highlightCode } from '../highlight.js';import { registerTask, registerFailedTask, getTask, listTasks, getTaskOutput, waitForTask, killTask, formatSettledTaskNotification } from './background-registry.js';
+
 import { projectTaskRoster, formatTaskRoster } from './task-roster-projection.js';
 import type { Tool, ToolContext, ToolResult } from './index.js';
 // 危险确认的「有没有渠道 / 人答没答真」判定只住 `resolveDangerousConfirmation` 一处
@@ -48,35 +28,13 @@ import { todo_read, todo_write } from './todo-write.js';
 import { ask_user_question } from './ask-user.js';
 import { gateCommandExecution, describeCommandBlock } from './command-safety.js';
 import { tryParseJson, isRecord } from '../util/json.js';
-import { withMissingFileSuggestion } from '../util/file-suggest.js';
-import {
-  FILE_UNCHANGED_STUB,
-  createReadFileStateKey,
-  getReadFileStateMap,
-  isCachedReadFresh,
-} from './read-file-state.js';
-import {
-  backfillFromCatCommand,
-  getBashReadStateHint,
-  markStalePreviouslyRead,
-} from './bash-read-file-state.js';
-import {
-  EMPTY_FILE_REMINDER,
-  READ_MAX_OUTPUT_TOKENS,
-  buildOffsetBeyondEofReminder,
-  buildReadOutputTooManyTokensMessage,
-  createTokenCapPartialView,
-  estimateReadTokens,
-} from './read-text-budget.js';
+import { withMissingFileSuggestion } from '../util/file-suggest.js';import { FILE_UNCHANGED_STUB, createReadFileStateKey, getReadFileStateMap, isCachedReadFresh } from './read-file-state.js';
+import { backfillFromCatCommand, getBashReadStateHint, markStalePreviouslyRead } from './bash-read-file-state.js';
+import { EMPTY_FILE_REMINDER, READ_MAX_OUTPUT_TOKENS, buildOffsetBeyondEofReminder, buildReadOutputTooManyTokensMessage, createTokenCapPartialView, estimateReadTokens } from './read-text-budget.js';
+
 import { MAX_LINE_SCAN_BYTES, readLineWindow } from './line-window-reader.js';
-import { resolveRipgrepBin, RG_PATH_ENV } from './ripgrep-bin.js';
-import {
-  terminal_open,
-  terminal_send,
-  terminal_read,
-  terminal_resize,
-  terminal_close,
-} from './terminal.js';
+import { resolveRipgrepBin, RG_PATH_ENV } from './ripgrep-bin.js';import { terminal_open, terminal_send, terminal_read, terminal_resize, terminal_close } from './terminal.js';
+
 
 const MAX_READ_LINES = 500;
 const MAX_GREP_RESULTS = 50;
@@ -126,148 +84,6 @@ export const MAX_READ_BYTES = 512 * 1024;
  * 在测试里再抄一个 1024 就成了第二处真相(窗口一改,测试安静地验一条不存在的边界)。
  */
 export const BINARY_SNIFF_BYTES = 1024;
-
-type BundledToolPlan =
-  | { disposition: 'use'; reason: 'bundled' | 'explicit-host'; source: 'bundled' | 'host'; path: string }
-  | {
-      disposition: 'unjudged';
-      reason:
-        | 'path-invalid'
-        | 'presence-unmeasured'
-        | 'host-not-substitute'
-        | 'host-absent'
-        | 'header-unmeasured'
-        | 'header-truncated'
-        | 'arch-unrecognized';
-      source: 'none';
-      path: '';
-    }
-  | { disposition: 'refused'; reason: 'foreign-arch' | 'not-pe'; source: 'none'; path: '' };
-
-const PE_MACHINE_BY_ARCH: Record<string, number> = {
-  x64: 0x8664,
-  arm64: 0xaa64,
-  ia32: 0x14c,
-};
-
-function peBytes(header: unknown): Uint8Array | null {
-  if (header instanceof Uint8Array) return header;
-  if (!Array.isArray(header) || header.some((item) => !Number.isInteger(item) || item < 0 || item > 255)) {
-    return null;
-  }
-  return Uint8Array.from(header);
-}
-
-function peU16(bytes: Uint8Array, offset: number): number | null {
-  if (offset < 0 || offset + 2 > bytes.length) return null;
-  return bytes[offset]! | (bytes[offset + 1]! << 8);
-}
-
-function peU32(bytes: Uint8Array, offset: number): number | null {
-  if (offset < 0 || offset + 4 > bytes.length) return null;
-  return (
-    bytes[offset]! |
-    (bytes[offset + 1]! << 8) |
-    (bytes[offset + 2]! << 16) |
-    (bytes[offset + 3]! << 24)
-  ) >>> 0;
-}
-
-type PeArchJudgment = {
-  disposition: 'match' | 'unjudged' | 'refused';
-  reason: 'match' | 'header-unmeasured' | 'header-truncated' | 'not-pe' | 'arch-unrecognized' | 'foreign-arch';
-};
-
-/** 只认 PE 头里的 Machine。宿主架构认不出，或头被截断，都不算匹配。 */
-function judgePeArch(input: { hostArch: unknown; header: unknown }): PeArchJudgment {
-  if (typeof input.hostArch !== 'string' || !(input.hostArch in PE_MACHINE_BY_ARCH)) {
-    return { disposition: 'unjudged', reason: 'arch-unrecognized' };
-  }
-  const bytes = peBytes(input.header);
-  if (bytes === null) return { disposition: 'unjudged', reason: 'header-unmeasured' };
-  if (bytes.length < 0x40) return { disposition: 'unjudged', reason: 'header-truncated' };
-  if (bytes[0] !== 0x4d || bytes[1] !== 0x5a) return { disposition: 'refused', reason: 'not-pe' };
-  const lfanew = peU32(bytes, 0x3c);
-  if (lfanew === null || lfanew > 1024 || peU16(bytes, lfanew + 4) === null) {
-    return { disposition: 'unjudged', reason: 'header-truncated' };
-  }
-  if (
-    bytes[lfanew] !== 0x50 ||
-    bytes[lfanew + 1] !== 0x45 ||
-    bytes[lfanew + 2] !== 0 ||
-    bytes[lfanew + 3] !== 0
-  ) {
-    return { disposition: 'refused', reason: 'not-pe' };
-  }
-  const machine = peU16(bytes, lfanew + 4);
-  if (machine !== PE_MACHINE_BY_ARCH[input.hostArch]) {
-    return { disposition: 'refused', reason: 'foreign-arch' };
-  }
-  return { disposition: 'match', reason: 'match' };
-}
-
-function bundledPathOk(value: string): boolean {
-  if (!value || value.includes('\0') || value.includes('\n') || value.includes('\r')) return false;
-  return !value.split(/[/\\]/).includes('..');
-}
-
-/**
- * 包内工具优先。没量到包内文件在不在,不用宿主 PATH 上的同名程序顶上。
- * 量到包内没有、且调用方显式允许时,才用宿主路径,并标明 source=host。
- */
-export function selectBundledTool(input: {
-  bundledPath: string | null;
-  bundledExists: boolean | null;
-  hostPath: string | null;
-  allowHost: boolean;
-  hostArch?: unknown;
-  peHeader?: unknown;
-}): BundledToolPlan {
-  const none = (
-    reason:
-      | 'path-invalid'
-      | 'presence-unmeasured'
-      | 'host-not-substitute'
-      | 'host-absent'
-      | 'header-unmeasured'
-      | 'header-truncated'
-      | 'arch-unrecognized',
-  ): BundledToolPlan => ({
-    disposition: 'unjudged',
-    reason,
-    source: 'none',
-    path: '',
-  });
-  const archAsked = input.hostArch !== undefined || input.peHeader !== undefined;
-  const archGate = (): BundledToolPlan | null => {
-    if (!archAsked) return null;
-    const arch = judgePeArch({ hostArch: input.hostArch, header: input.peHeader });
-    if (arch.disposition === 'match') return null;
-    if (arch.disposition === 'refused') {
-      const reason = arch.reason === 'foreign-arch' || arch.reason === 'not-pe' ? arch.reason : 'not-pe';
-      return { disposition: 'refused', reason, source: 'none', path: '' };
-    }
-    const unjudgedReason =
-      arch.reason === 'header-unmeasured' ||
-      arch.reason === 'header-truncated' ||
-      arch.reason === 'arch-unrecognized'
-        ? arch.reason
-        : 'header-unmeasured';
-    return none(unjudgedReason);
-  };
-  if (input.bundledExists === null) return none('presence-unmeasured');
-  if (input.bundledExists) {
-    if (input.bundledPath === null || !bundledPathOk(input.bundledPath)) return none('path-invalid');
-    const blocked = archGate();
-    if (blocked) return blocked;
-    return { disposition: 'use', reason: 'bundled', source: 'bundled', path: input.bundledPath };
-  }
-  if (!input.allowHost) return none('host-not-substitute');
-  if (input.hostPath === null || !bundledPathOk(input.hostPath)) return none('host-absent');
-  const blocked = archGate();
-  if (blocked) return blocked;
-  return { disposition: 'use', reason: 'explicit-host', source: 'host', path: input.hostPath };
-}
 
 // ==================== Ripgrep 集成 ====================
 //

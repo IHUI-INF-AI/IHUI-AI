@@ -1,27 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, desc, and } from 'drizzle-orm';
+import { db } from './index.js';
+import { referralBindings, referralCodes, referralCommissions, type ReferralBinding, type ReferralCommission } from '@ihui/database';
+import { COMMISSION_MIN_PAYOUT_CENTS, COMMISSION_SETTLE_DAYS, DISTRIBUTION_COMMISSION_BPS, computeCommissionCents, computeSettleableCents, isCommissionMature, normalizeReferralCode, resolveReferralAttribution, type MonetizationProductKind } from '@ihui/shared';
 
-import { eq, desc, and, inArray } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  referralBindings,
-  referralCodes,
-  referralCommissions,
-  type ReferralBinding,
-  type ReferralCommission,
-} from '@ihui/database'
-import {
-  COMMISSION_MIN_PAYOUT_CENTS,
-  COMMISSION_SETTLE_DAYS,
-  DISTRIBUTION_COMMISSION_BPS,
-  computeCommissionCents,
-  computeSettleableCents,
-  isCommissionMature,
-  normalizeReferralCode,
-  resolveReferralAttribution,
-  type MonetizationProductKind,
-} from '@ihui/shared'
 
 /** 建立一条佣金台账。order_id 唯一，重复写入按「已存在即忽略」处理，天然幂等。 */
 interface CreateReferralCommissionInput {
@@ -115,17 +96,6 @@ export async function summarizeReferralCommissions(
   return summary
 }
 
-/** 结算指定台账：pending → settled。返回实际结算条数。 */
-export async function settleReferralCommissions(ids: string[]): Promise<number> {
-  if (ids.length === 0) return 0
-  const rows = await db
-    .update(referralCommissions)
-    .set({ status: 'settled', settledAt: new Date() })
-    .where(and(inArray(referralCommissions.id, ids), eq(referralCommissions.status, 'pending')))
-    .returning()
-  return rows.length
-}
-
 /** 登记推广人的推广码（幂等）：同一人只留一枚码，重复调用不报错。 */
 export async function ensureReferralCode(code: string, referrerUserId: string): Promise<string> {
   await db
@@ -164,21 +134,6 @@ export async function bindReferralByCode(params: {
     buyerUserId: params.buyerUserId,
     code: referrer.code,
   })
-}
-
-/** 订单退款时按订单号冲销佣金：pending → reversed，已结算的不动（需人工追回）。 */
-export async function reverseReferralCommissionByOrderId(
-  orderId: string,
-  note?: string,
-): Promise<boolean> {
-  const rows = await db
-    .update(referralCommissions)
-    .set({ status: 'reversed', note: note ?? '订单退款冲销' })
-    .where(
-      and(eq(referralCommissions.orderId, orderId), eq(referralCommissions.status, 'pending')),
-    )
-    .returning()
-  return rows.length > 0
 }
 
 /** 可结算视图：逐笔标注是否已过等待期，并给出合计（不足门槛时合计为 0）。 */

@@ -1,35 +1,14 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { sleep as delay } from '@ihui/shared/utils/async';
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
+import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from '../policy.js';
+import { evaluateCommand, validatePolicy } from '../policy.js';
+import { applyPythonUtf8Env, decodeBufferWithFallback, resolveLegacyEncoding } from './output-encoding.js';
 
-/**
- * Windows 沙箱后端 — PowerShell 受限启动 + 环境变量过滤 + 超时/输出上限。
- *
- * 真实能力边界(如实声明,不做虚假宣传):
- *   - Start-Process -NoNewWindow:真实可用,子进程挂在前台控制台下,便于 IDE 观察输出
- *   - 受限令牌 / JOB 对象:Node 无原生 API,需要 Secondary Logon 或原生模块;
- *     本实现降级为"环境变量过滤 + 超时强杀(taskkill /T /F)+ 输出字节上限"
- *   - icacls ACL 收紧:修改系统 ACL 会影响当前用户自身进程(危险),本实现只做
- *     只读探测(workspaceRoot ACL 摘要),不实际改写 ACL
- *   - denyPaths 在策略层(evaluateCommand)强制拒绝,OS 层不做 ACL 改写
- */
-
-import { sleep as delay } from '@ihui/shared/utils/async'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import * as path from 'node:path'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-
-import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from '../policy.js'
-import { evaluateCommand, validatePolicy } from '../policy.js'
-// b75-4#4:Windows 子进程输出编码回退链(重定向文件里的字节不承诺 UTF-8,解码出口唯一化)
-import { applyPythonUtf8Env, decodeBufferWithFallback, resolveLegacyEncoding } from './output-encoding.js'
-
-const execFileAsync = promisify(execFile)
 
 /** 默认超时 60s */
 const DEFAULT_TIMEOUT_MS = 60_000
@@ -334,17 +313,4 @@ export function buildSanitizedEnv(
 /** 字符串 → UTF-16LE Base64(PowerShell -EncodedCommand 所需格式) */
 function toUtf16LeBase64(s: string): string {
   return Buffer.from(s, 'utf16le').toString('base64')
-}
-
-/** icacls 只读探测:返回 workspaceRoot 的 ACL 摘要(诊断用,不修改任何 ACL) */
-export async function probeIcacls(target: string): Promise<string | null> {
-  try {
-    const { stdout } = await execFileAsync('icacls.exe', [target], {
-      timeout: 5000,
-      windowsHide: true,
-    })
-    return stdout.trim()
-  } catch {
-    return null
-  }
 }

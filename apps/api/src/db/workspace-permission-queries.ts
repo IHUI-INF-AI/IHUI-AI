@@ -1,17 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { and, desc, eq } from 'drizzle-orm';
+import { db, dbRead } from './index.js';
+import { workspacePermissions, workspacePermissionRules, workspacePermissionAuditLogs, type WorkspacePermission, type WorkspacePermissionRule, type WorkspacePermissionAuditLog } from '@ihui/database';
 
-import { and, desc, eq, sql } from 'drizzle-orm'
-import { db, dbRead } from './index.js'
-import {
-  workspacePermissions,
-  workspacePermissionRules,
-  workspacePermissionAuditLogs,
-  type WorkspacePermission,
-  type WorkspacePermissionRule,
-  type WorkspacePermissionAuditLog,
-} from '@ihui/database'
 
 // =============================================================================
 // 工作区权限主配置
@@ -40,14 +30,6 @@ export async function listPermissionsByUser(userId: string): Promise<WorkspacePe
     .from(workspacePermissions)
     .where(eq(workspacePermissions.userId, userId))
     .orderBy(desc(workspacePermissions.updatedAt))
-}
-
-export async function countPermissionsByUser(userId: string): Promise<number> {
-  const rows = await dbRead
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(workspacePermissions)
-    .where(eq(workspacePermissions.userId, userId))
-  return Number(rows[0]?.count ?? 0)
 }
 
 export async function upsertPermission(data: {

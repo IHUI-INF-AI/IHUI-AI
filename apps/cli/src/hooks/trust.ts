@@ -1,71 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { readFileSync, existsSync, renameSync, statSync } from 'node:fs';
+import { join, resolve, isAbsolute } from 'node:path';
+import { homedir } from 'node:os';
+import { canonicalizeArgs } from '../stream-tool-ledger.js';
+import { captureWriteBaseline, commitAtomicWrite, WriteConflictError } from '../util/atomic-write.js';
 
-/**
- * Hook Trust — Hook 派发前的信任门控(security P0)。
- *
- * 简化策略(做减法):
- *   - 2 个核心 gate:
- *     1. **disabled-hooks file**(每行一个被禁 hook 名,# 注释)
- *        → ~/.ihui/disabled-hooks(用户手动禁用,类似 git-blame-ignore-revs)
- *     2. **folder-trust**(cwd 是否在 ~/.ihui/trusted-folders 列表里)
- *        → git clone 恶意仓库不会自动执行 hooks
- *   - 默认安全策略:不信任任何 <cwd>/.ihui/hooks.json 派生的 hook
- *   - 0 新依赖
- *
- * 安全模型:
- *   - hooks.json 本身可被任何人改写(folder 内),但 hook 派发前必须过 trust gate
- *   - 用户首次执行新 folder 的 hooks 时,IHUI 应打印 "trust this folder?" 提示
- *   - 批准后写入 ~/.ihui/trusted-folders,一行 = 目录 + **当时那份内容的摘要**
- *   - 取消信任:从该文件删除对应行(hooks list 也能看出"这条对应哪份内容 / 内容已变")
- *
- * 为什么摘要不可省(A20):只有目录凭据时,"这个目录被信任过"会一直为真 ——
- * 之后往它的 hooks.json 里塞任何新命令都不再问一次。信任必须绑"当时批准的那份内容",
- * 内容变了就要重新确认,而不是静默放行。
- *
- * API:
- *   - isHookDisabled(name):是否被手动禁用(单条规则)
- *   - isFolderTrusted(absPath):folder 是否在白名单(只看目录级"批过没有")
- *   - trustFolder(path, digests?) / untrustFolder:用户操作(批准 = 目录 + 当时那份内容)
- *   - 摘要口径本身在配置层(index.ts 的 digestOfHooksBundle / digestOfHookDeclaration),
- *     信任层只认不透明字符串 —— 两侧同一份实现的说明写在那儿。
- *   - readTrustedFolderRecord / listTrustedFolderRecords:读记录(含摘要)
- *   - checkFolderContentTrust(folder, bundleDigest, hookName, declDigest):内容判定
- *   - gateHook(spec, absCwd, trustFileText?, overridesText?, trustFilePath?):组合判断 — 派发前一次性调用
- *   - grantHumanHookOverride / hasHumanHookOverride / listHumanHookOverrides:人工放行层
- *     (被规则拒绝的钩子留一条带理由、留痕的可调用出口 —— 拒绝是判定,不是永久禁止,§30)
- *
- * 写盘纪律(2026-09-28):这份清单**就是**"批准后免批"的凭据本身 —— 写坏它等于钩子在无人批准下
- * 执行,清空它等于批准静默丢失。所以本文件的五个写点(disabled-hooks 追加/重写、trusted-folders
- * 重写×2、人工放行台账追加)一律只走 `../util/atomic-write.ts` 那一份出口(同目录 tmp + rename、
- * Windows EPERM 族重试、读后写 stale 校验、不跟随重解析点)。冲突时**每次重试都重取基线并重建内容**
- * (即"在别人那一份之上重算"),有界重试后仍冲突 ⇒ 拒绝覆盖 + 点名,绝不后写赢。
- * 旧形态有两格是实测过的敞口:① 裸 appendFileSync/writeFileSync 可留下半截清单(改名替换前不原子);
- * ② `readTrustFileText()` 把读盘失败**吞成 null**,于是 `saveTrustedFolderRecord` 会在一次 EBUSY 后
- * 把整张信任清单重写成一行的"全新文件" —— 批准丢失且无人报错。
- *
- * fail-closed(2026-09-28 复核):此前只有"逐行摘要读不出"会落 `unknown-format` 而拒绝,文件级损坏
- * 在目录级判定上仍算"批过"。现由 `readTrustFileSnapshot` 统一裁定:清单里有行读不出摘要 ⇒ 整份清单
- * **改名留证**(`.corrupt-<UTC 时刻>`,rename 不读不写 ⇒ 原字节逐字可复得)并清空记录集;读盘失败
- * (非 ENOENT)同样清空但**不改名**(没验证过内容的文件不配被移走)。两种状态都不放行任何钩子,
- * 且**不接受人工放行台账** —— 清单损坏时"批准过什么"已无从核对,按台账放行等价于把损坏文件当空文件
- * 照常放行,正是本条要禁的语义。"恢复成空清单"永远不是成功,只是留证后的一个事实。
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { readFileSync, existsSync, renameSync, statSync } from 'node:fs'
-import { join, resolve, isAbsolute } from 'node:path'
-import { homedir } from 'node:os'
-// 规范化器只认这一份实现(AGENTS「两处算同一 key 必须共用一份实现」):
-// apps/cli/src/stream-tool-ledger.ts 的 canonicalizeArgs(递归按 key 排序)。
-// 规格 A20 建议把它提到 packages/shared —— 实测该路径在本仓既不在磁盘也不在 git,
-// 且共享层不在本票受影响文件清单内,故复用现存唯一实现;外提是另一票的动作。
-// 摘要算法本身在配置层(index.ts),这里只用规范化器序列化"逐条摘要表"。
-import { canonicalizeArgs } from '../stream-tool-ledger.js'
-// 写盘只认这一份出口(同目录 tmp+rename / 读后写校验 / 不跟随重解析点)——不得在本文件里再写
-// 第二套 tmp+rename 重试(两处实现必漂移,而漂移的表现为"看起来都在原子写")。
-import { captureWriteBaseline, commitAtomicWrite, WriteConflictError } from '../util/atomic-write.js'
 
 /**
  * 旧格式信任记录(升级前落盘的裸目录行)的摘要占位值。
@@ -869,25 +808,6 @@ export function checkFolderContentTrust(
     }
   }
   return { state: 'trusted', allowed: true, remedy, detail: '' }
-}
-
-/** 目录级 + 内容级合并判定;`hookName` / `declarationDigest` 省略时只比束摘要 */
-export function isFolderContentTrusted(
-  folderPath: string,
-  bundleDigest: string,
-  hookName?: string,
-  declarationDigest?: string,
-  trustFileText?: string,
-  trustFilePath?: string,
-): boolean {
-  return checkFolderContentTrust(
-    folderPath,
-    bundleDigest,
-    hookName,
-    declarationDigest,
-    trustFileText,
-    trustFilePath,
-  ).allowed
 }
 
 // ==================== 派发 gate ====================

@@ -1,27 +1,11 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { getIhuiRoot } from '../../plugins/paths.js';
+import { SkillPackageError } from './errors.js';
+import { verifySkillPackage, type VerifySkillPackageOptions } from './verify.js';
 
-/**
- * 技能包 install / uninstall —— 原子落位与彻底卸载。
- *
- * **安装期不执行包内代码**的落盘侧证据:
- *   - 本文件只 import `node:fs` / `node:path` / `node:crypto` 与同目录纯函数;
- *   - 不 import `node:child_process`,不出现 spawn/exec/execFile/eval/new Function;
- *   - 落盘只有 `mkdirSync` / `writeFileSync` / `chmodSync` / `renameSync` / `rmSync`,
- *     且一律写常规文件、强制 0644(可执行位在 verify 阶段已被拒绝);
- *   - 落位顺序:先在同一安装根下的 `.staging-*` 写完,再三步换名提交;
- *     任一失败都清理 staging 并恢复旧目录 ⇒ 不会留下"半个技能"。
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import * as fs from 'node:fs'
-import * as os from 'node:os'
-import * as path from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { getIhuiRoot } from '../../plugins/paths.js'
-import { SkillPackageError } from './errors.js'
-import { verifySkillPackage, type VerifySkillPackageOptions } from './verify.js'
 
 interface SkillPackagePaths {
   /** 技能安装根;缺省 ~/.ihui/installed-skills */
@@ -247,11 +231,5 @@ export function uninstallSkillPackage(id: string, options: SkillPackagePaths = {
     })
   }
   return { ok: true, id, removed: true, removedFiles: files, residual }
-}
-
-/** 就绪性探针:安装根是否可写(CLI 在安装前给一句人话,不改变判定)。 */
-export function describeDefaultSkillInstallRoot(): string {
-  const root = getDefaultSkillInstallRoot()
-  return `技能安装根:${root}(家目录:${os.homedir()})`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

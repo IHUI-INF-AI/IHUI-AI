@@ -18,8 +18,6 @@ import type { ChildProcess } from 'node:child_process';
 import { killProcessTree } from '../util/kill-tree.js';
 import { createStreamDecoder, resolveLegacyEncoding } from './sandbox/platform/output-encoding.js';
 import * as crypto from 'node:crypto';
-// 第五十七轮：后台输出的增量读取（Monitor 语义）。只做游标+切行，不改本文件的写入路径。
-import { readTaskDelta, type DeltaCursor, type DeltaOptions, type TaskDelta } from './task-delta.js';
 // Worktree 并行隔离层:后台任务结束后自动清理其 worktree
 import { runHook } from '../hooks/index.js';
 import { cleanupWorktree } from './worktree.js';
@@ -27,16 +25,8 @@ import { cleanupWorktree } from './worktree.js';
 import { recordHeartbeat, recordTaskSettle, recordTaskStart, type LedgerRecordedTerminal } from './background-ledger.js';
 // 终态播报正文走语言包(AGENTS §30「后台进程的状态词汇是一等契约」+ 守门 70 的硬编码中文棘轮):
 // 新增一档 = 同枚补齐五语言,而不是给文件加豁免或调基线。
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';import { BACKGROUND_TERMINATION_VOCAB, backgroundTerminationRowOf, type BackgroundResumeStance, type BackgroundTerminationVocabRow } from '@ihui/types';
 
-// G-816003:终止词汇的**唯一真相源**在跨端契约包里(一张表 × 每消费面一列)。
-// 本文件不再自拼任何一份同值字符串清单 —— 播报/名册/事件帧都从同一行取词。
-import {
-  BACKGROUND_TERMINATION_VOCAB,
-  backgroundTerminationRowOf,
-  type BackgroundResumeStance,
-  type BackgroundTerminationVocabRow,
-} from '@ihui/types';
 // G-816001:分支代际计数器(G-632,零依赖模块)—— 条目代戳的章与唤醒入队面的比对判据
 // 都只出自这里,不在本文件重写第二份"当前分支代"。
 import { currentBranchGeneration, isBranchGenerationCurrent } from '../commands/branch-generation.js';
@@ -1939,34 +1929,4 @@ export const __test__ = {
    */
   terminalNoticeOf,
 };
-
-/**
- * 增量读取（第五十七轮，Monitor 语义）。
- *
- * 与 `getTaskOutput` 的分工：那个是"看一眼现在长什么样"（快照投影），这个是
- * "上次读完之后又多了什么"（游标推进）。两者并存，互不改写。
- *
- * 三条边界，写在这里免得被当成缺陷：
- *   · 尾窗（1MiB）会滑走，游标落在窗口之前的字符**真的读不到了**，返回 gap 而不是假装连续；
- *   · 半行不出，等下次补齐；
- *   · 任务不存在返回 null，不抛（与 `getTaskOutput` 同口径）。
- */
-export function getTaskDelta(id: string, cursor: DeltaCursor, options?: DeltaOptions): TaskDelta | null {
-  const task = tasks.get(id);
-  if (!task) return null;
-  return readTaskDelta(
-    {
-      id: task.id,
-      status: task.status,
-      totalStdoutChars: task.totalStdoutChars,
-      stdoutBuf: task.stdoutBuf,
-      totalStderrChars: task.totalStderrChars,
-      stderrBuf: task.stderrBuf,
-      exitedAt: task.exitedAt,
-      exitCode: task.exitCode,
-    },
-    cursor,
-    options,
-  );
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

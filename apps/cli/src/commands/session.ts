@@ -1,25 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code';
 
-/**
- * 会话管理 — 持久化对话历史到 ~/.ihui/sessions/
- *
- * P0-2 融合:参考行业 Agent 框架的 `x.ai/session/repair` + `x.ai/rewind/*` ACP 扩展方法。
- *   - `repairSessionHistoryReport`:支持 dry_run + 结构化响应(duplicates_removed / stripped_tool_result_ids / synthetic_results_inserted)
- *   - `rewindHistory`:支持 RewindMode(All/UserOnly/AssistantOnly)+ targetPromptIndex + force
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as os from 'node:os';
-import {
-  SESSION_FORMAT_CURRENT_VERSION,
-  SESSION_FORMAT_V0,
-  createSessionFormatRegistry,
-} from '@ihui/agent-sdk';
+import * as os from 'node:os';import { SESSION_FORMAT_CURRENT_VERSION, createSessionFormatRegistry } from '@ihui/agent-sdk';
+
 import { repairMessages, type RepairableMessage, type ChatMessage } from '@ihui/types';
 import { tryParseJson, isRecord } from '../util/json.js';
 import { writeFileAtomicSync } from '../util/atomic-write.js';
@@ -165,30 +150,6 @@ function persistMigratedSession(
     console.warn(
       `[session-format] ${target} 迁移写回失败(读结果仍可用): ${errorMessage(error)}`,
     );
-  }
-}
-
-/**
- * 回滚：把备份的原格式文件原子写回主文件。备份不存在/内容非法 ⇒ false，不猜。
- * 回滚本身不删除备份，允许再次前滚/回滚。
- */
-export function rollbackSession(id: string, fromVersion: number = SESSION_FORMAT_V0): boolean {
-  const backup = sessionBackupPath(id, fromVersion);
-  let raw: string;
-  try {
-    raw = fs.readFileSync(backup, 'utf-8');
-  } catch {
-    return false;
-  }
-  const parsed = tryParseJson(raw);
-  if (!isRecord(parsed)) return false;
-  const checked = SESSION_FORMATS.parse(parsed);
-  if (!checked.ok || checked.version !== fromVersion) return false;
-  try {
-    writeFileAtomicSync(sessionFilePath(id), raw, { mode: 0o600 });
-    return true;
-  } catch {
-    return false;
   }
 }
 

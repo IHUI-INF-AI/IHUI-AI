@@ -1,32 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
 
-/**
- * MCP Runtime — MCP 服务器连接与工具调用运行时。
- *
- * 灵感来源:参考行业 Agent 框架的 MCP crate 设计,实现完整的 MCP server 连接和工具调用。
- * 简化策略(做减法):
- *   - stdio transport:spawn 子进程,通过 stdin/stdout 通信(JSON-RPC 2.0 over stdio)
- *   - http transport:用 fetch POST 发送 JSON-RPC,响应即 POST 响应
- *   - sse transport:GET 建立 SSE 长连接,后续 POST 到 endpoint,响应通过 SSE 流推送
- *   - 工具枚举:调用 tools/list,将 MCP 工具转为 Tool 接口
- *   - 工具调用转发:Agent 调用时,转发到 MCP server 的 tools/call
- *   - resources:调用 resources/list / resources/read(预加载可选,不支持时静默)
- *   - prompts:调用 prompts/list / prompts/get(预加载可选,不支持时静默)
- *
- * JSON-RPC 2.0 消息格式:
- *   请求:{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}
- *   响应:{"jsonrpc":"2.0","id":1,"result":{"tools":[...]}}
- *
- * MCP over SSE 协议:
- *   1. GET <url> 拿 SSE 流(header Accept: text/event-stream)
- *   2. 服务器推送 endpoint 事件,告知后续 POST 的目标 URL
- *   3. RPC 请求 POST 到 endpoint,body 是 JSON-RPC 2.0
- *   4. 响应以 message 事件形式通过 SSE 流推送回来
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { buildFilteredEnv, DEFAULT_BLOCKED_ENV_VARS } from '../sandbox/index.js';
 // MCP 协议版本单一真源(packages/shared 镜像 ai-service tunables.py;
@@ -38,11 +11,8 @@ import { assertSafeFetchUrl, formatSsrfRejection, type SelfHostedTrust } from '@
 import { sanitizeEvidenceText } from '@ihui/shared/utils/redact';
 import { loadMcpConfig, listProjectMcpConfigSources, type McpServer, type McpStdioFraming } from '../commands/mcp-config.js';
 import { asRecord, isRecord } from '../util/json.js';
-import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';
-import {
-  openMcpOnToolHost,
-  shouldUseToolHostForMcp,
-} from '../sandbox/tool-host.js';
+import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';import { openMcpOnToolHost, shouldUseToolHostForMcp } from '../sandbox/tool-host.js';
+
 // G-690:进程树回收的**制造者**已经存在于 util/spawn-isolated.ts(机制 + export 都在那里,
 // 且它的注释就点名了"调用端配合条件:detached 只在 Unix 侧有意义")。
 // 这里只做**装车**:不另抄一份 taskkill/kill(-pid) 逻辑 —— 两处算同一件事必漂移。
@@ -56,17 +26,9 @@ import { readCliPackage } from '../util/pkg-version.js';
 import type { Tool, ToolResult, ToolContext, ToolParameter, ToolContentBlock } from './index.js';
 import { getCredential, isExpired, setCredential } from './mcp-credentials.js';
 import { startOAuthFlow, refreshAccessToken, startEnterpriseManagedOAuthFlow, startClientCredentialsOAuthFlow, type OAuthConfig } from './mcp-oauth.js';
-import { discoverAuthorizationServer, resolveClientRegistration } from './mcp-auth-discovery.js';
-import {
-  fetchMcpServerCard,
-  pickMcpServerCardRemote,
-  type McpServerCard,
-} from './mcp-server-card.js';
-import {
-  createMcpSkillTools,
-  parseMcpSkillsCapability,
-  type McpSkillsCapability,
-} from './mcp-skills.js';
+import { discoverAuthorizationServer, resolveClientRegistration } from './mcp-auth-discovery.js';import { fetchMcpServerCard, pickMcpServerCardRemote, type McpServerCard } from './mcp-server-card.js';
+import { createMcpSkillTools, parseMcpSkillsCapability, type McpSkillsCapability } from './mcp-skills.js';
+
 
 export interface McpToolDef {
   name: string;
@@ -123,16 +85,6 @@ export interface McpPrompt {
   name: string;
   description?: string;
   arguments?: Array<{ name: string; description?: string; required?: boolean }>;
-}
-
-interface McpPromptMessage {
-  role: 'user' | 'assistant';
-  content: { type: 'text'; text: string };
-}
-
-interface McpPromptResult {
-  description?: string;
-  messages: McpPromptMessage[];
 }
 
 /**
@@ -1952,19 +1904,6 @@ async function listMcpPrompts(conn: McpConnection): Promise<McpPrompt[]> {
   const prompts = parseMcpPromptsResponse(resp);
   conn.prompts = prompts;
   return prompts;
-}
-
-export async function getMcpPrompt(
-  conn: McpConnection,
-  name: string,
-  args?: Record<string, string>,
-): Promise<McpPromptResult> {
-  const resp = await sendRpc(conn, 'prompts/get', { name, arguments: args ?? {} });
-  const result = resp.result as McpPromptResult | undefined;
-  if (!result || !Array.isArray(result.messages)) {
-    return { messages: [] };
-  }
-  return result;
 }
 
 function disconnectMcpServer(conn: McpConnection): void {

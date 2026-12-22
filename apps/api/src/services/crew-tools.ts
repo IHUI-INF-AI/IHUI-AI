@@ -1,34 +1,16 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { decodeHtmlAmpersand, stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities';
+import { execFile } from 'node:child_process';
+import { mkdirSync, realpathSync } from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { logger } from './clawdbot/logger.js';
+import { callRealLlm } from './crew-llm-adapter.js';
+import { knowledgeRagService } from './knowledge-rag-service.js';
+import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js';
+import type { ToolHandler, ToolContext } from './clawdbot/tools.js';
+import { permissionDeniedMessage, requireEntryPermission } from './permission-entries.js';
 
-/**
- * Crew 工具集实现
- *
- * 为 Crew executor 角色提供真实可调用的工具。
- * 每个工具遵循 OpenAI function calling 格式定义 + 对应 handler。
- *
- * 工具清单:
- * 1. llm_generate      — 二次 LLM 调用(子任务)
- * 2. web_search        — DuckDuckGo HTML 搜索(无 key)
- * 3. browser_fetch     — 抓取网页内容(HTML→text)
- * 4. code_execute      — Node.js 代码执行(沙箱 vm)
- * 5. terminal_run      — Shell 命令执行(白名单)
- * 6. knowledge_search  — RAG 知识库检索
- */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { decodeHtmlAmpersand, stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
-import { execFile } from 'node:child_process'
-import { mkdirSync, realpathSync } from 'node:fs'
-import * as os from 'node:os'
-import * as path from 'node:path'
-import { logger } from './clawdbot/logger.js'
-import { callRealLlm } from './crew-llm-adapter.js'
-import { knowledgeRagService } from './knowledge-rag-service.js'
-import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
-import type { ToolDefinition, ToolHandler, ToolContext } from './clawdbot/tools.js'
-// L01 统一权限决策:内置工具入口准入(动作级判据仍在各 handler 内)
-import { permissionDeniedMessage, requireEntryPermission } from './permission-entries.js'
 
 // 2026-07-21 安全审计加固:移除 exec(shell),统一改用 execFile
 // 原 execAsync(cmd, { shell: 默认 = /bin/sh }) 即使白名单匹配后,shell 仍会解析
@@ -489,33 +471,6 @@ export async function executeCrewTool(
     return { success: false, error: errorMessage(e) }
   } finally {
     logger.info({ tool: name, elapsed: Date.now() - start }, '[CrewTools] 完成')
-  }
-}
-
-/** 向 ToolExecutor 注册所有 Crew 工具(用于 /api/crew/tools 端点展示) */
-export function registerCrewTools(
-  register: (def: ToolDefinition, handler: ToolHandler) => void,
-): void {
-  for (const t of CREW_TOOLS) {
-    const params: Record<string, { type: string; required?: boolean; description?: string }> = {}
-    const props = t.def.function.parameters.properties as Record<
-      string,
-      { type: string; description?: string }
-    >
-    const required = t.def.function.parameters.required ?? []
-    for (const [k, v] of Object.entries(props)) {
-      params[k] = { type: v.type, description: v.description, required: required.includes(k) }
-    }
-    register(
-      {
-        name: t.def.function.name,
-        description: t.def.function.description,
-        category: 'crew',
-        parameters: params,
-        enabled: true,
-      },
-      t.handler,
-    )
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

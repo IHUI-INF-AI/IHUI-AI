@@ -1,42 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, ne, and, or, isNull, desc, asc, ilike, sql, inArray } from 'drizzle-orm';
+import { db } from './index.js';
+import { asContainsTerm } from '../utils/like-escape.js';
+import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js';
+import { sysMenus, sysRoleMenu, sysLogininfor, sysNotices, sysJobs, sysJobLogs, sysDepts, sysPosts, sysConfigs, sysDictTypes, sysDictData, sysOperlog, adminRole, adminRoleDept, adminRoleMenu, adminUserRole, users, type SysMenu, type SysLogininfor, type SysNotice, type SysJob, type SysJobLog, type SysDept, type SysPost, type SysConfig, type SysDictType, type SysDictData, type SysOperlog } from '@ihui/database';
 
-import { eq, ne, and, or, isNull, desc, asc, ilike, sql, inArray } from 'drizzle-orm'
-import { db } from './index.js'
-import { asContainsTerm } from '../utils/like-escape.js'
-// DB-35:phone/email 列存密文;phonenumber 搜索降级为 lookup 精确匹配,列表投影读出后解密
-import { contactLookupForSearch, decryptPublicContact } from '../utils/user-contact.js'
-import {
-  sysMenus,
-  sysRoleMenu,
-  sysLogininfor,
-  sysNotices,
-  sysJobs,
-  sysJobLogs,
-  sysDepts,
-  sysPosts,
-  sysConfigs,
-  sysDictTypes,
-  sysDictData,
-  sysOperlog,
-  adminRole,
-  adminRoleDept,
-  adminRoleMenu,
-  adminUserRole,
-  users,
-  type SysMenu,
-  type SysLogininfor,
-  type SysNotice,
-  type SysJob,
-  type SysJobLog,
-  type SysDept,
-  type SysPost,
-  type SysConfig,
-  type SysDictType,
-  type SysDictData,
-  type SysOperlog,
-} from '@ihui/database'
 
 type AdminRole = typeof adminRole.$inferSelect
 
@@ -154,19 +121,6 @@ export async function updateMenu(id: string, data: UpdateMenuInput): Promise<Sys
   return rows[0]
 }
 
-export async function deleteMenu(id: string): Promise<SysMenu | undefined> {
-  const rows = await db.delete(sysMenus).where(eq(sysMenus.id, id)).returning()
-  return rows[0]
-}
-
-export async function deleteRoleMenuByMenu(menuId: string): Promise<void> {
-  await db.delete(sysRoleMenu).where(eq(sysRoleMenu.menuId, menuId))
-}
-
-export async function deleteRoleMenuByRole(roleId: number): Promise<void> {
-  await db.delete(sysRoleMenu).where(eq(sysRoleMenu.roleId, roleId))
-}
-
 export async function deleteMenuWithCascade(id: string): Promise<SysMenu | undefined> {
   return db.transaction(async (tx) => {
     // F-641:递归收集整棵子树再删。此前只删目标行,子节点因 parent_id 无外键残留,
@@ -237,34 +191,6 @@ export async function findLogininforList(
       .where(where),
   ])
   return { list, total: Number(totalRows[0]?.count ?? 0) }
-}
-
-export async function findLogininforById(id: number): Promise<SysLogininfor | undefined> {
-  const rows = await db.select().from(sysLogininfor).where(eq(sysLogininfor.infoId, id)).limit(1)
-  return rows[0]
-}
-
-interface CreateLogininforInput {
-  loginName?: string
-  ipaddr?: string
-  loginLocation?: string
-  browser?: string
-  os?: string
-  status?: string
-  msg?: string
-  loginTime?: Date
-}
-
-export async function createLogininfor(
-  data: CreateLogininforInput,
-): Promise<SysLogininfor | undefined> {
-  const rows = await db.insert(sysLogininfor).values(data).returning()
-  return rows[0]
-}
-
-export async function deleteLogininfor(id: number): Promise<SysLogininfor | undefined> {
-  const rows = await db.delete(sysLogininfor).where(eq(sysLogininfor.infoId, id)).returning()
-  return rows[0]
 }
 
 /** 清空全部登录日志。 */
@@ -492,25 +418,6 @@ export async function findJobLogList(
       .where(where),
   ])
   return { list, total: Number(totalRows[0]?.count ?? 0) }
-}
-
-export async function findJobLogById(id: number): Promise<SysJobLog | undefined> {
-  const rows = await db.select().from(sysJobLogs).where(eq(sysJobLogs.jobLogId, id)).limit(1)
-  return rows[0]
-}
-
-interface CreateJobLogInput {
-  jobName: string
-  jobGroup: string
-  invokeTarget: string
-  jobMessage?: string
-  status?: string
-  exceptionInfo?: string
-}
-
-export async function createJobLog(data: CreateJobLogInput): Promise<SysJobLog | undefined> {
-  const rows = await db.insert(sysJobLogs).values(data).returning()
-  return rows[0]
 }
 
 export async function deleteJobLog(id: number): Promise<SysJobLog | undefined> {
@@ -839,11 +746,6 @@ export async function updateDictType(
   return rows[0]
 }
 
-export async function deleteDictType(id: number): Promise<SysDictType | undefined> {
-  const rows = await db.delete(sysDictTypes).where(eq(sysDictTypes.dictId, id)).returning()
-  return rows[0]
-}
-
 export async function deleteDictTypesBatch(ids: number[]): Promise<number> {
   const rows = await db.delete(sysDictTypes).where(inArray(sysDictTypes.dictId, ids)).returning()
   return rows.length
@@ -938,11 +840,6 @@ export async function updateDictData(
     .set({ ...data, updatedAt: new Date() })
     .where(eq(sysDictData.dictCode, id))
     .returning()
-  return rows[0]
-}
-
-export async function deleteDictData(id: number): Promise<SysDictData | undefined> {
-  const rows = await db.delete(sysDictData).where(eq(sysDictData.dictCode, id)).returning()
   return rows[0]
 }
 

@@ -1,42 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, sql, ilike } from 'drizzle-orm';
+import { db } from './index.js';
+import { agentVariables, type AgentVariable } from '@ihui/database';
 
-import { eq, and, desc, asc, sql, ilike } from 'drizzle-orm'
-import { db } from './index.js'
-import { plazaItems, agentVariables, type PlazaItem, type AgentVariable } from '@ihui/database'
-
-// =============================================================================
-// PlazaItems - 需求广场智能体条目
-// =============================================================================
-
-export async function findPlazaItemList(opts?: {
-  status?: string
-  search?: string
-  page?: number
-  pageSize?: number
-}): Promise<{ list: PlazaItem[]; total: number; page: number; pageSize: number }> {
-  const page = opts?.page ?? 1
-  const pageSize = opts?.pageSize ?? 20
-  const conds = []
-  if (opts?.status) conds.push(eq(plazaItems.status, opts.status))
-  if (opts?.search) conds.push(ilike(plazaItems.title, `%${opts.search}%`))
-  const where = conds.length ? and(...conds) : undefined
-  const [list, totalRows] = await Promise.all([
-    db
-      .select()
-      .from(plazaItems)
-      .where(where)
-      .orderBy(asc(plazaItems.sort), desc(plazaItems.createdAt))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(plazaItems)
-      .where(where),
-  ])
-  return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
-}
 
 // =============================================================================
 // AgentVariables - Agent 变量

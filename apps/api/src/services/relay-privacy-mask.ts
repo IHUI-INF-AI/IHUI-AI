@@ -1,35 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { EMAIL_RE, SECRET_RULES } from '@ihui/shared/utils/redact';
+import { isLocalPrivacyModelConfigured, minePrivacyWithLocalModel, type PrivacyLocalEntity } from './relay-privacy-local-model.js';
+import { BUILTIN_PRIVACY_MODEL_WEIGHTS, isBuiltinPrivacyModelEnabled, minePrivacyWithBuiltinModel } from './relay-privacy-builtin-model.js';
 
-/**
- * 隐私脱敏占位符(2026-12-20 立,对标 Magpie 的 privacy masking)。
- *
- * 目标:开启后,出站到上游模型的 prompt 里凡是命中规则的敏感信息(私钥 / API Key /
- * 邮箱 / 身份证 / 银行卡 / 手机号)一律替换成 `{{KIND_n}}` 占位符;上游响应回来时
- * 再把占位符还原成原文。原始值只存在本次请求内存里,不落库、不写日志。
- *
- * 单一真相源(2026-12-20 收口):凭据族(私钥 / Bearer / sk- / AWS / GitHub / AIza /
- * JWT / 通用 k=v 赋值等)的正则**不再本文件自持**,一律从共享层唯一规则源
- * `@ihui/shared/utils/redact` 的 `SECRET_RULES` / `EMAIL_RE` 派生(与日志脱敏
- * `log-sanitizer.ts`、凭据文本脱敏 `utils/redact-credential-text.ts` 吃同一份);
- * 本文件只保留共享层没有的三档平台规则:身份证号 / 银行卡号 / 手机号。
- *
- * 开关:环境变量 `RELAY_PRIVACY_MASK` = `1|true|on|yes`(默认关)。
- * fail-closed:调用方在开启时若脱敏抛错必须拒绝请求,不得静默放行原文。
- */
-import { createHash } from 'node:crypto'
-import { EMAIL_RE, SECRET_RULES } from '@ihui/shared/utils/redact'
-import {
-  isLocalPrivacyModelConfigured,
-  minePrivacyWithLocalModel,
-  type PrivacyLocalEntity,
-} from './relay-privacy-local-model.js'
-import {
-  BUILTIN_PRIVACY_MODEL_WEIGHTS,
-  isBuiltinPrivacyModelEnabled,
-  minePrivacyWithBuiltinModel,
-} from './relay-privacy-builtin-model.js'
 
 type PrivacyMaskKind =
   | 'private_key'
@@ -638,13 +610,6 @@ export function privacyMaskSummary(session: PrivacyMaskSession | null | undefine
 export function privacyMaskMeta(session: PrivacyMaskSession | null | undefined): Record<string, unknown> {
   const s = privacyMaskSummary(session)
   return s ? { privacyMasked: s } : {}
-}
-
-/** 审计里只记摘要指纹,不回写原文(原文只活在本请求内存)。 */
-export function privacyMaskFingerprint(session: PrivacyMaskSession): string {
-  const h = createHash('sha256')
-  for (const p of session.placeholders().sort()) h.update(p).update('\n')
-  return h.digest('hex').slice(0, 16)
 }
 
 // =============================================================================

@@ -1,16 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { NEWS_TOPIC_SLUGS, findNewsTopic, newsTopicLabel } from './topics';
 
-/**
- * 资讯情报提醒（订阅规则）共享模型。
- *
- * 对标 AIHOT 的精选推送并补齐个人化能力：
- * - 规则 = 主题限定 + 关键词任一命中 + 精选/评分阈值；
- * - 投递 = 站内提醒（复用 notifications 幂等落库）+ 飞书/钉钉自定义机器人 Webhook；
- * - 所有校验、匹配、消息格式化与响应归一都在这里单源实现，Web / API / 后续 RN 共用。
- */
-import { NEWS_TOPIC_SLUGS, findNewsTopic, newsTopicLabel } from './topics'
 
 const NEWS_ALERT_RULES_MAX = 10
 export const NEWS_ALERT_NAME_MAX = 40
@@ -23,12 +12,6 @@ export const NEWS_ALERT_DELIVERY_TYPE = 'news_alert'
 export type NewsAlertChannel = 'in_app' | 'feishu' | 'dingtalk'
 
 export const NEWS_ALERT_CHANNELS: readonly NewsAlertChannel[] = ['in_app', 'feishu', 'dingtalk']
-
-const NEWS_ALERT_CHANNEL_LABELS: Record<NewsAlertChannel, string> = {
-  in_app: '站内提醒',
-  feishu: '飞书机器人',
-  dingtalk: '钉钉机器人',
-}
 
 export interface NewsAlertRuleInput {
   name: string
@@ -278,31 +261,6 @@ export function validateNewsAlertRuleInput(input: NewsAlertRuleInput): string | 
   return null
 }
 
-/** 从规范化后的规则生成新规则对象（服务端保存时调用）。 */
-export function buildNewsAlertRule(
-  input: NewsAlertRuleInput,
-  meta: {
-    id: string
-    now: string
-    createdAt?: string
-    lastRunAt?: string | null
-    lastMatchAt?: string | null
-  },
-): NewsAlertRule {
-  return {
-    ...normalizeNewsAlertRule(input),
-    id: meta.id,
-    createdAt: meta.createdAt ?? meta.now,
-    updatedAt: meta.now,
-    lastRunAt: meta.lastRunAt ?? null,
-    lastMatchAt: meta.lastMatchAt ?? null,
-  }
-}
-
-function normalizeNewsAlertRule(rule: NewsAlertRuleInput): NewsAlertRuleInput {
-  return normalizeNewsAlertInput(rule)
-}
-
 function articleText(article: NewsAlertArticle): string {
   return [
     article.title,
@@ -366,10 +324,6 @@ export function matchNewsAlertRule(
   if (rule.onlySelected) reasons.push('精选文章')
   if (minScore > 0 && score !== null) reasons.push(`AI 评分 ${score} ≥ ${minScore}`)
   return { matched: true, reasons }
-}
-
-export function describeNewsAlertChannels(channels: readonly NewsAlertChannel[]): string {
-  return channels.map((channel) => NEWS_ALERT_CHANNEL_LABELS[channel]).join(' + ') || '未选择渠道'
 }
 
 function buildNewsAlertSiteUrl(siteUrl: string, articleId: string): string {

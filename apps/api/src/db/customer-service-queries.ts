@@ -1,25 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { padNumber } from '@ihui/shared/utils/pad';
+import { randomUUID } from 'node:crypto';
+import { eq, and, desc, sql, asc } from 'drizzle-orm';
+import { db } from './index.js';
+import { customerServiceCategories, customerServiceTickets, customerServiceComments, customerServiceAgents, customerServiceSessions, customerServiceRatings, type CustomerServiceCategory, type CustomerServiceTicket, type CustomerServiceComment, type CustomerServiceAgent, type CustomerServiceSession, type CustomerServiceRating } from '@ihui/database';
 
-import { padNumber } from '@ihui/shared/utils/pad'
-import { randomUUID } from 'node:crypto'
-import { eq, and, desc, sql, asc } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  customerServiceCategories,
-  customerServiceTickets,
-  customerServiceComments,
-  customerServiceAgents,
-  customerServiceSessions,
-  customerServiceRatings,
-  type CustomerServiceCategory,
-  type CustomerServiceTicket,
-  type CustomerServiceComment,
-  type CustomerServiceAgent,
-  type CustomerServiceSession,
-  type CustomerServiceRating,
-} from '@ihui/database'
 
 // =============================================================================
 // 辅助：生成工单号 / 会话号
@@ -386,15 +370,6 @@ export async function findSessionBySessionId(
     .select()
     .from(customerServiceSessions)
     .where(eq(customerServiceSessions.sessionId, sessionId))
-    .limit(1)
-  return rows[0]
-}
-
-export async function findSessionById(id: string): Promise<CustomerServiceSession | undefined> {
-  const rows = await db
-    .select()
-    .from(customerServiceSessions)
-    .where(eq(customerServiceSessions.id, id))
     .limit(1)
   return rows[0]
 }

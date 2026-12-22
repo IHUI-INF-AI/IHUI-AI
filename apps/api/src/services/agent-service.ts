@@ -1,30 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, gt } from 'drizzle-orm';
+import { db, dbRead } from '../db/index.js';
+import { agentSettlements, users, zhsAgentBuy } from '@ihui/database';
+import { AppError } from '../errors/AppError.js';
+import { broadcastAgentRegistryChange } from './agent-registry-invalidation.js';
+import { findAgentById, findAgentsList, findCategoryByAgentId, createAgent as createAgentRow, updateAgent as updateAgentRow, deleteAgent as deleteAgentRow, disableLinkedDefinitions, createExamine, type AgentListQuery, type CreateAgentInput, type UpdateAgentInput } from '../db/agents-queries.js';
 
-/**
- * Agent 管理服务（业务层）。
- * 在 agents-queries 之上提供：详情聚合、发布状态机、审核提交、删除等业务编排。
- */
-
-import { eq, and, sql, gt } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { agents, agentSettlements, users, zhsAgentBuy } from '@ihui/database'
-import { AppError } from '../errors/AppError.js'
-import { broadcastAgentRegistryChange } from './agent-registry-invalidation.js'
-import {
-  findAgentById,
-  findAgentsList,
-  findCategoryByAgentId,
-  createAgent as createAgentRow,
-  updateAgent as updateAgentRow,
-  deleteAgent as deleteAgentRow,
-  disableLinkedDefinitions,
-  createExamine,
-  type AgentListQuery,
-  type CreateAgentInput,
-  type UpdateAgentInput,
-} from '../db/agents-queries.js'
 
 export interface AgentDetail {
   agent: Awaited<ReturnType<typeof findAgentById>>
@@ -142,15 +122,6 @@ export async function deleteAgent(agentId: string, userId?: string) {
     })
   }
   return deleteAgentRow(agentId, userId)
-}
-
-/** 按 userId 统计其 Agent 数量。 */
-export async function countAgentsByUser(userId: string): Promise<number> {
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(agents)
-    .where(eq(agents.userId, userId))
-  return rows[0]?.count ?? 0
 }
 
 // =============================================================================

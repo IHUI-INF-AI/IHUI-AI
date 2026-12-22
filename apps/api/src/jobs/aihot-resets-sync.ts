@@ -1,34 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { Agent, fetch as undiciFetch } from 'undici';
+import { eq } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { newsResetSnapshots } from '@ihui/database';
+import { NEWS_RESET_PROVIDERS, compareResetEventsDesc, normalizeNewsResetSnapshot, type NewsResetProviderId, type NewsResetSnapshot } from '@ihui/shared/news';
+import { aihotCooldownState, assertAihotNotCoolingDown, isAihotCoolingDown, noteAihotRateLimitStatus } from './aihot-rate-gate.js';
 
-/**
- * 额度重置快照同步（2026-12-21 立，对标 AIHOT 五家重置日历并超越）。
- *
- * 五个服务（codex / antigravity / claude / grok-bot / minimax）各一行快照落 news_reset_snapshots：
- * - 每轮先读 /<provider>-resets/recent（7 天窗口，体量小）；
- * - 快照超过 6 小时（或无快照）则读全量 /<provider>-resets 做底；
- * - 遇到 429/503/566/567 立即停手整轮，不再打剩余服务，保留上次成功快照并记录 last_error；
- * - 合并口径：事件按 id 去重、recent 覆盖 full；动态按 id 去重，最多留 200 条。
- */
-import { Agent, fetch as undiciFetch } from 'undici'
-import { eq } from 'drizzle-orm'
-import { db } from '../db/index.js'
-import { newsResetSnapshots } from '@ihui/database'
-import {
-  NEWS_RESET_PROVIDERS,
-  compareResetEventsDesc,
-  normalizeNewsResetSnapshot,
-  newsResetDayKey,
-  type NewsResetProviderId,
-  type NewsResetSnapshot,
-} from '@ihui/shared/news'
-import {
-  aihotCooldownState,
-  assertAihotNotCoolingDown,
-  isAihotCoolingDown,
-  noteAihotRateLimitStatus,
-} from './aihot-rate-gate.js'
 
 const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1').replace(/\/$/, '')
 const AIHOT_UA =
@@ -224,9 +200,4 @@ export async function syncAihotResets(
 /** 供路由判断快照是否过期（> 3 小时视为陈旧，仍展示但提示数据时间）。 */
 export function isNewsResetSnapshotStale(fetchedAt: Date | null, nowMs: number = Date.now()): boolean {
   return !fetchedAt || nowMs - fetchedAt.getTime() > 3 * 3600_000
-}
-
-/** 北京时间「今天」日键（测试/展示共用）。 */
-export function newsResetTodayKey(nowMs: number = Date.now()): string {
-  return newsResetDayKey(new Date(nowMs).toISOString()) ?? ''
 }

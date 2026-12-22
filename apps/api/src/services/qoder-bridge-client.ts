@@ -1,36 +1,13 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createOnceTimeoutSettler } from '../utils/once-timeout-settler.js';
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { spawn, type ChildProcess } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { redactCredentialText } from '../utils/redact-credential-text.js';
+import { registerLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js';
 
-/**
- * Qoder chat 桥进程管理（2026-10-23 立）。
- *
- * 背景：Qoder chat 的真实端点 `/algo/api/v2/service/pro/sse/agent_chat_generation`
- * 要求 **umid 设备签名**（resources/umid/runtime-info.exe + sgsdk.dll 生成，外部不可复刻）；
- * 官方 Agent SDK 的 worker 自己会签名，且鉴权走 `jobToken`（worker 侧
- * applyExternalToken(token,"host-job-token")）——即 IDE 把 device token 交给 worker 的官方通道，
- * **不需要 PAT、不需要浏览器授权**。故 chat 必须经由本机桥进程转发，
- * 不能让 API 进程直连上游。
- *
- * 形态（对齐项目内其它 start/stop 型常驻件，不新增 nssm 服务）：
- * - API 进程启动时后台唤起桥（Electron-as-Node 加载 asar 内 SDK），失败按指数退避重试；
- * - 桥只监听 127.0.0.1 随机端口，启动后 stdout 打一行 `QODER_BRIDGE_READY {json}`；
- * - 每次请求带随机 key（X-Qoder-Bridge-Key），防本机其它进程蹭用；
- * - 桥异常退出 → 端点作废，下一次 ensure 重新拉起。
- *
- * 安全：桥的工作目录固定为**空目录**（.runtime/qoder-bridge-cwd）。
- * 实测 worker 会自动读取 cwd 下的 AGENTS.md 等上下文喂给上游
- * （在仓库根跑会触发 AGENTS_MD_SIZE_THRESHOLD_REACHED 96KB），必须隔离。
- */
-import { createOnceTimeoutSettler } from '../utils/once-timeout-settler.js'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { spawn, type ChildProcess } from 'node:child_process'
-import crypto from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { redactCredentialText } from '../utils/redact-credential-text.js'
-import { registerLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** apps/api/src/services → repo root */
@@ -345,80 +322,6 @@ export async function ensureQoderBridge(): Promise<QoderBridgeEndpoint | null> {
   } finally {
     // stop 后可能已被重启流程替换，避免旧 Promise 清掉新的
     if (starting === task) starting = null
-  }
-}
-
-/**
- * 从桥读取上游模型清单(2026-11-24 立)。桥端 GET /v1/models 的客户端封装:
- * - 事实源是 SDK available_models_update 帧(上游唯一客户端同源声明),不是静态清单;
- * - 带代表号 token + exp,桥缓存过期时据此跑一次最小 query 刷新;
- * - 永不抛:取不到返回 null(调用方据此回落 CLI,「取不到 ≠ 没模型」)。
- */
-interface QoderBridgeModelEntry {
-  id: string
-  value?: string
-  displayName?: string
-  isNew?: boolean
-}
-
-export async function fetchQoderModelsFromBridge(
-  token: string,
-  expiresAt: number,
-  fetchImpl: typeof fetch = fetch,
-): Promise<
-  | { ok: true; models: QoderBridgeModelEntry[]; scope: string; fetchedAt: string }
-  | { ok: false; error: string }
-> {
-  const ep = getQoderBridgeEndpoint() ?? (await ensureQoderBridge())
-  if (!ep) return { ok: false, error: describeQoderBridgeFailure() }
-  if (!token) return { ok: false, error: 'missing device token for model catalog refresh' }
-  try {
-    const res = await fetchImpl(`${ep.baseUrl}/v1/models`, {
-      method: 'GET',
-      headers: {
-        'x-qoder-bridge-key': ep.key,
-        authorization: `Bearer ${token}`,
-        'x-qoder-token-exp': String(expiresAt),
-      },
-      signal: AbortSignal.timeout(180_000), // 缓存过期时桥要跑一次最小 query,给足预算
-    })
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      return {
-        ok: false,
-        error: `bridge /v1/models HTTP ${res.status}${text ? `: ${redactCredentialText(text).slice(0, 200)}` : ''}`,
-      }
-    }
-    const json = (await res.json()) as {
-      data?: Array<Record<string, unknown>>
-      scope?: string
-      fetched_at?: string
-    }
-    const models: QoderBridgeModelEntry[] = []
-    const seen = new Set<string>()
-    for (const m of Array.isArray(json.data) ? json.data : []) {
-      const id = typeof m.id === 'string' ? m.id.trim() : ''
-      if (!id || seen.has(id)) continue
-      seen.add(id)
-      models.push({
-        id,
-        ...(typeof m.value === 'string' ? { value: m.value } : {}),
-        ...(typeof m.displayName === 'string' ? { displayName: m.displayName } : {}),
-        ...(typeof m.isNew === 'boolean' ? { isNew: m.isNew } : {}),
-      })
-    }
-    if (models.length === 0) return { ok: false, error: 'bridge /v1/models returned empty list' }
-    return {
-      ok: true,
-      models,
-      scope: json.scope ?? 'qoder-sdk-available_models_update',
-      fetchedAt: json.fetched_at ?? '',
-    }
-  } catch (e) {
-    return {
-      ok: false,
-      error: redactCredentialText(errorMessage(e)),
-    }
   }
 }
 

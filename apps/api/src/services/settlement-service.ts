@@ -1,21 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { db } from '../db/index.js';
+import { agentSettlements, type AgentSettlement } from '@ihui/database';
 
-/**
- * 结算服务 —— 将智能体购买按月度切分为结算记录。
- *
- * 迁移自旧架构 app/utils/settlement_helper.py。
- * 新架构使用 Drizzle ORM 查询 agent_settlements 表。
- *
- * 核心能力：
- * - calculateMonthlyPeriods：将一个时间区间按自然月切分为多个结算周期
- * - createSettlementRecords：为指定 agent + 周期生成结算记录（写入 agent_settlements）
- */
-
-import { and, eq, gte, lte, sql } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { agentSettlements, agents, type AgentSettlement } from '@ihui/database'
 
 // =============================================================================
 // 类型定义
@@ -58,15 +43,6 @@ interface CreateSettlementRecordInput {
   commissionAmount?: number
   /** 结算状态，默认 unsettled */
   status?: string
-}
-
-/** 结算汇总。 */
-interface SettlementSummary {
-  orderNo: string
-  totalPeriods: number
-  settledPeriods: number
-  unsettledPeriods: number
-  settlementRate: number
 }
 
 // =============================================================================
@@ -271,84 +247,6 @@ export async function createSettlementRecordsForRange(
   }
 
   return created
-}
-
-// =============================================================================
-// 查询与汇总
-// =============================================================================
-
-/**
- * 查询指定 agent 在某时间范围内的结算记录。
- */
-export async function findSettlementsByAgentAndRange(
-  agentId: string,
-  from: Date,
-  to: Date,
-): Promise<AgentSettlement[]> {
-  return dbRead
-    .select()
-    .from(agentSettlements)
-    .where(
-      and(
-        eq(agentSettlements.agentId, agentId),
-        gte(agentSettlements.createdAt, from),
-        lte(agentSettlements.createdAt, to),
-      ),
-    )
-    .orderBy(agentSettlements.createdAt)
-}
-
-/**
- * 按订单号汇总结算进度。
- *
- * 迁移自 Python get_settlement_summary。
- */
-export async function getSettlementSummary(orderNo: string): Promise<SettlementSummary> {
-  const rows = await dbRead
-    .select({
-      total: sql<number>`count(*)::int`,
-      settled: sql<number>`count(*) filter (where ${agentSettlements.status} = 'settled')::int`,
-      unsettled: sql<number>`count(*) filter (where ${agentSettlements.status} = 'unsettled')::int`,
-    })
-    .from(agentSettlements)
-    .where(eq(agentSettlements.orderNo, orderNo))
-
-  const r = rows[0]
-  const total = r?.total ?? 0
-  const settled = r?.settled ?? 0
-  const unsettled = r?.unsettled ?? 0
-
-  return {
-    orderNo,
-    totalPeriods: total,
-    settledPeriods: settled,
-    unsettledPeriods: unsettled,
-    settlementRate: total > 0 ? Math.round((settled / total) * 10000) / 100 : 0,
-  }
-}
-
-/**
- * 检查订单是否已有结算记录（幂等判断）。
- */
-export async function hasSettlementForOrder(orderNo: string): Promise<boolean> {
-  const rows = await dbRead
-    .select({ id: agentSettlements.id })
-    .from(agentSettlements)
-    .where(eq(agentSettlements.orderNo, orderNo))
-    .limit(1)
-  return rows.length > 0
-}
-
-/**
- * 获取 agent 名称（用于结算记录的 agent_name 冗余字段）。
- */
-export async function getAgentName(agentId: string): Promise<string | null> {
-  const rows = await dbRead
-    .select({ name: agents.name })
-    .from(agents)
-    .where(eq(agents.agentId, agentId))
-    .limit(1)
-  return rows[0]?.name ?? null
 }
 
 // =============================================================================
