@@ -4295,6 +4295,75 @@ function prewarmHome() {
 const PREWARM_TOP_ROUTES = new Set(['/en', '/pricing', '/plugins', '/vip', '/about', '/models/pricing'])
 let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
+// 头条/热门标签等动态详情页无法写死在名单里：预热时从本机公开 API 取最新热门内容，
+// 让这些最可能被点击的详情页在边缘重启/缓存到期前就已有可命中壳，首访不再冷等 SSR。
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 4
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 2
+function fetchLocalJsonForPrewarm(pathname) {
+  return new Promise((resolve) => {
+    let settled = false
+    const done = (value) => { if (!settled) { settled = true; resolve(value) } }
+    try {
+      const req = http.request(
+        {
+          host: UPSTREAM_HOST,
+          port: UPSTREAM_PORT,
+          method: 'GET',
+          path: pathname,
+          headers: { host: HOST, accept: 'application/json', 'accept-encoding': 'identity', 'user-agent': 'ihui-edge-prewarm/1' },
+          timeout: 4000,
+        },
+        (res) => {
+          let text = ''
+          res.setEncoding('utf8')
+          res.on('data', (chunk) => { if (text.length < 262144) text += chunk })
+          res.on('end', () => {
+            if (res.statusCode !== 200) return done(null)
+            try { done(JSON.parse(text)) } catch { done(null) }
+          })
+          res.on('error', () => done(null))
+        },
+      )
+      req.on('timeout', () => { req.destroy(); done(null) })
+      req.on('error', () => done(null))
+      req.end()
+    } catch { done(null) }
+  })
+}
+async function discoverHotDynamicPrewarmRoutes() {
+  const [feed, tags] = await Promise.all([
+    fetchLocalJsonForPrewarm('/api/news/feed'),
+    fetchLocalJsonForPrewarm('/api/tags?limit=8'),
+  ])
+  const routes = []
+  const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
+  const pushRoute = (route) => {
+    if (!route || seen.has(route) || routes.length >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS) return
+    seen.add(route)
+    routes.push(route)
+  }
+  const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
+  let newsCount = 0
+  for (const item of items) {
+    if (newsCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS) break
+    const id = item && typeof item.id === 'string' ? item.id.trim() : ''
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
+    pushRoute(`/news/${encodeURIComponent(id)}`)
+    newsCount++
+  }
+  const tagList = tags && tags.data && Array.isArray(tags.data.tags) ? tags.data.tags : []
+  let tagCount = 0
+  for (const tag of tagList) {
+    if (tagCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS) break
+    const slug = tag && typeof tag.slug === 'string' ? tag.slug.trim() : ''
+    if (!slug || slug.length > 64 || /[\/?#|]/.test(slug)) continue
+    const route = `/tags/${encodeURIComponent(slug)}`
+    if (seen.has(route)) continue
+    pushRoute(route)
+    tagCount++
+  }
+  return routes
+}
 function prewarmPublicPages() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   if (publicPrewarmPromise) return publicPrewarmPromise
@@ -4315,6 +4384,15 @@ function prewarmPublicPages() {
     }
   }
   publicPrewarmPromise = (async () => {
+    try {
+      const hotRoutes = await discoverHotDynamicPrewarmRoutes()
+      for (const route of hotRoutes) {
+        for (const lang of ['zh', 'en']) {
+          const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
+          if (!keys.includes(key)) keys.push(key)
+        }
+      }
+    } catch {}
     let cursor = 0
     const worker = async () => {
       while (cursor < keys.length) {
