@@ -20,6 +20,7 @@ import {
   BUTTON_DISABLED_OPACITY as DISABLED_OPACITY,
   buttonForeground,
   Switch,
+  cardSurface,
 } from '@ihui/ui-native'
 /**
  * Agent 编辑共享屏 — 跨端唯一功能源(props 注入式，业务状态与取数全在宿主 wrapper)。
@@ -255,14 +256,13 @@ function createStyles(tk: AppThemeTokens) {
     rowTwo: { flexDirection: 'row', gap: rnSpacing.sm },
     rowCell: { flex: 1, minWidth: 140 },
     toggleRow: {
+      ...cardSurface(tk),
       marginTop: rnSpacing.md,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      borderRadius: rnRadius.md,
       paddingHorizontal: rnSpacing.md,
-      backgroundColor: tk.surface.card,
     },
     toggleLabel: {
       fontSize: rnType.title.size,

@@ -54,6 +54,7 @@ import {
   Button,
   Refreshable,
   Tappable,
+  cardSurface,
 } from '@ihui/ui-native'
 
 /** 赛道分类 */
@@ -515,13 +516,12 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // 模型预览行
     previewModelRow: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       paddingVertical: rnSpacing['sm-loose'],
       paddingHorizontal: rnSpacing.md,
       gap: rnSpacing.md,
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.panel,
       marginBottom: rnSpacing.sm,
     } as ViewStyle,
     previewModelIcon: {

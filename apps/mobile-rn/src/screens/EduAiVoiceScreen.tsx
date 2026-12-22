@@ -21,7 +21,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Button, Input } from '@ihui/ui-native'
+import { Button, Input, cardSurface } from '@ihui/ui-native'
 import { Phone, PhoneOff } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -193,7 +193,7 @@ export function EduAiVoiceScreen() {
           输入对方用户 ID，用原生 WebRTC 建立一对一语音通话。
         </Text>
 
-        <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
+        <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.label, { color: tk.text.secondary }]}>
             {t('eduAi.voice.calleeId')}
           </Text>
@@ -226,14 +226,7 @@ export function EduAiVoiceScreen() {
         </View>
 
         {active || status === 'ended' ? (
-          <View
-            style={[
-              styles.card,
-              {
-                backgroundColor: tk.surface.card,
-              },
-            ]}
-          >
+          <View style={[styles.card, cardSurface(tk)]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{statusText}</Text>
             <Text style={[styles.hint, { color: tk.text.secondary }]}>
               {active
@@ -277,7 +270,6 @@ const styles = StyleSheet.create({
   },
   subtitle: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   card: {
-    borderRadius: rnRadiusFor.panel,
     paddingVertical: rnSpacing.lg,
     gap: rnSpacing.sm,
   },
