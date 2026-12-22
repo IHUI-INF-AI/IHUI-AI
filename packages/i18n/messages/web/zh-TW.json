@@ -16922,7 +16922,10 @@
       "statusAria": "狀態篩選",
       "statusPending": "待回答",
       "subtitle": "提問與解答學習中的疑問",
-      "title": "問答中心"
+      "title": "問答中心",
+      "checkingAuth": "正在驗證登入狀態...",
+      "loginRequired": "請先登入後查看我的問答",
+      "loadFailed": "問答載入失敗"
     },
     "ai": "AI 教育"
   },
@@ -17492,7 +17495,9 @@
       "subtitle": "精選 AI 課程,在線購買學習",
       "tabAll": "全部課程",
       "tabOrders": "我的訂單",
-      "title": "課程商城"
+      "title": "課程商城",
+      "checkingAuth": "正在驗證登入狀態...",
+      "loginRequired": "請先登入後查看我的訂單"
     },
     "stock": {
       "analyse": "開始分析",
@@ -17748,7 +17753,10 @@
     },
     "subtitle": "追蹤你的學習成長軌跡",
     "title": "學習進度",
-    "weeklyHours": "本週學習時長"
+    "weeklyHours": "本週學習時長",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看學習進度",
+    "loadFailed": "學習進度載入失敗"
   },
   "eduSchedulePage": {
     "empty": "本週暫無課程",
@@ -17757,7 +17765,10 @@
     "subtitle": "本週課程安排一覽",
     "title": "課程表",
     "today": "今天",
-    "weekdays": []
+    "weekdays": [],
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看我的課表",
+    "loadFailed": "課表載入失敗"
   },
   "enterprise": {
     "architecture": {
@@ -18213,13 +18224,19 @@
       "statsUnresolved": "未掌握",
       "subtitle": "回顧錯題，鞏固薄弱知識點",
       "title": "錯題本",
-      "total": "共 {total} 條"
+      "total": "共 {total} 條",
+      "checkingAuth": "正在驗證登入狀態...",
+      "loginRequired": "請先登入後查看錯題本",
+      "loadFailed": "錯題載入失敗"
     },
     "retry": "重試",
     "questions": "題目數",
     "attempts": "作答次數",
     "start": "開始時間",
-    "end": "結束時間"
+    "end": "結束時間",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看考試試卷",
+    "loadFailed": "考試試卷載入失敗"
   },
   "faq": {
     "categoryDeploy": "部署與運維",

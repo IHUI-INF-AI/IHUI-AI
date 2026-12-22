@@ -16932,7 +16932,10 @@
       "statusAria": "状态筛选",
       "statusPending": "待回答",
       "subtitle": "提问与解答学习中的疑问",
-      "title": "问答中心"
+      "title": "问答中心",
+      "checkingAuth": "正在校验登录状态...",
+      "loginRequired": "请先登录后查看我的问答",
+      "loadFailed": "问答加载失败"
     },
     "ai": "AI 教育"
   },
@@ -17502,7 +17505,9 @@
       "subtitle": "精选 AI 课程，在线购买学习",
       "tabAll": "全部课程",
       "tabOrders": "我的订单",
-      "title": "课程商城"
+      "title": "课程商城",
+      "checkingAuth": "正在校验登录状态...",
+      "loginRequired": "请先登录后查看我的订单"
     },
     "stock": {
       "analyse": "开始分析",
@@ -17758,7 +17763,10 @@
     },
     "subtitle": "追踪你的学习成长轨迹",
     "title": "学习进度",
-    "weeklyHours": "本周学习时长"
+    "weeklyHours": "本周学习时长",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看学习进度",
+    "loadFailed": "学习进度加载失败"
   },
   "eduSchedulePage": {
     "empty": "本周暂无课程",
@@ -17767,7 +17775,10 @@
     "subtitle": "本周课程安排一览",
     "title": "课程表",
     "today": "今天",
-    "weekdays": []
+    "weekdays": [],
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看我的课表",
+    "loadFailed": "课表加载失败"
   },
   "enterprise": {
     "architecture": {
@@ -18223,13 +18234,19 @@
       "statsUnresolved": "未掌握",
       "subtitle": "回顾错题，巩固薄弱知识点",
       "title": "错题本",
-      "total": "共 {total} 条"
+      "total": "共 {total} 条",
+      "checkingAuth": "正在校验登录状态...",
+      "loginRequired": "请先登录后查看错题本",
+      "loadFailed": "错题加载失败"
     },
     "retry": "重试",
     "questions": "题目数",
     "attempts": "作答次数",
     "start": "开始时间",
-    "end": "结束时间"
+    "end": "结束时间",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看考试试卷",
+    "loadFailed": "考试试卷加载失败"
   },
   "faq": {
     "categoryDeploy": "部署与运维",

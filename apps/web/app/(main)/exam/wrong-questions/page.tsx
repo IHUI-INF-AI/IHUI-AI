@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { toast } from 'sonner'
 import {
   FileText,
   ListChecks,
@@ -44,7 +43,8 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { Badge } from '@/components/data/Badge'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import type { WrongQuestionListItem as WrongQuestion } from '@ihui/types'
@@ -67,11 +67,12 @@ const PAGE_SIZE = 10
 
 export default function WrongQuestionsPage() {
   const t = useTranslations('exam.wrongQuestions')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const [examId, setExamId] = React.useState('')
   const [filter, setFilter] = React.useState<'all' | 'unresolved' | 'resolved'>('all')
@@ -90,7 +91,7 @@ export default function WrongQuestionsPage() {
   })
   const stats = statsEnvelope?.stats
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['exam', 'wrong-questions', 'list', examId, filter, page],
     queryFn: async (): Promise<WrongQuestionListData> => {
       const r = await listWrongQuestions<WrongQuestionListData>({
@@ -136,11 +137,22 @@ export default function WrongQuestionsPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  // 2026-09-30 登录态门:未登录时保留页面外壳,只以登录引导替换数据区
+  if (!ready) {
+    return (
+      <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      </FeaturePageShell>
+    )
+  }
+
+  // 登录态门：未登录时保留页面外壳，只以登录引导替换数据区
   if (!allow) {
     return (
       <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
-        <AuthGatePrompt message="请先登录后查看错题本" />
+        <AuthGatePrompt message={t('loginRequired')} />
       </FeaturePageShell>
     )
   }
@@ -234,8 +246,14 @@ export default function WrongQuestionsPage() {
               </TableRow>
             ) : error ? (
               <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-destructive">
-                  {(error as Error).message}
+                <TableCell colSpan={5} className="py-6">
+                  <ErrorState
+                    message={t('loadFailed')}
+                    hint={(error as Error).message}
+                    onRetry={() => void refetch()}
+                    retryLabel={tc('retry')}
+                    dense
+                  />
                 </TableCell>
               </TableRow>
             ) : list.length === 0 ? (

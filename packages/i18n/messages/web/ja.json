@@ -16941,7 +16941,10 @@
       "statusAria": "ステータス絞り込み",
       "statusPending": "未回答",
       "subtitle": "学習の疑問を質問・回答",
-      "title": "Q&A センター"
+      "title": "Q&A センター",
+      "checkingAuth": "ログイン状態を確認中...",
+      "loginRequired": "ログインすると質疑応答を確認できます",
+      "loadFailed": "質疑応答の読み込みに失敗しました"
     },
     "ai": "AI 教育"
   },
@@ -17511,7 +17514,9 @@
       "tabAll": "すべての講座",
       "tabOrders": "マイ注文",
       "title": "講座ストア",
-      "payNow": "支払う"
+      "payNow": "支払う",
+      "checkingAuth": "ログイン状態を確認中...",
+      "loginRequired": "ログインすると注文を確認できます"
     },
     "stock": {
       "analyse": "分析開始",
@@ -17767,7 +17772,10 @@
     },
     "subtitle": "学習の成長軌跡を追跡",
     "title": "学習進捗",
-    "weeklyHours": "今週の学習時間"
+    "weeklyHours": "今週の学習時間",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると学習進捗を確認できます",
+    "loadFailed": "学習進捗の読み込みに失敗しました"
   },
   "eduSchedulePage": {
     "empty": "今週の授業はありません",
@@ -17776,7 +17784,10 @@
     "subtitle": "今週の授業スケジュール",
     "title": "時間割",
     "today": "今日",
-    "weekdays": []
+    "weekdays": [],
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると時間割を確認できます",
+    "loadFailed": "時間割の読み込みに失敗しました"
   },
   "enterprise": {
     "architecture": {
@@ -18231,14 +18242,20 @@
       "subtitle": "間違いを振り返り、弱点を強化する",
       "title": "間違いノート",
       "total": "全 {total} 件",
-      "aiExplain": "AI解説"
+      "aiExplain": "AI解説",
+      "checkingAuth": "ログイン状態を確認中...",
+      "loginRequired": "ログインすると間違いノートを確認できます",
+      "loadFailed": "間違い問題の読み込みに失敗しました"
     },
     "retry": "再挑戦",
     "questions": "問題数",
     "attempts": "受験回数",
     "start": "開始時間",
     "end": "終了時間",
-    "pageInfo": "{page} / {total} ページ"
+    "pageInfo": "{page} / {total} ページ",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると試験問題を確認できます",
+    "loadFailed": "試験問題の読み込みに失敗しました"
   },
   "faq": {
     "categoryDeploy": "展開 & 運用",

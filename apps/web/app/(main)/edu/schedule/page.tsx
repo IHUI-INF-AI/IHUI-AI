@@ -14,9 +14,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface ScheduleItem {
   id: string
@@ -32,9 +32,9 @@ interface ScheduleItem {
 export default function EduSchedulePage() {
   const t = useTranslations('eduSchedulePage')
   const tc = useTranslations('common')
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'schedule'],
     queryFn: () =>
       apiOrThrow<{ list: ScheduleItem[] }>('/api/edu/schedule').then((d) => d.list ?? []),
@@ -67,18 +67,24 @@ export default function EduSchedulePage() {
       icon={CalendarDays}
       domain="edu"
     >
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的课表" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.schedule.error' }}
-          variant="danger"
-          description={tc('loadFailed')}
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       ) : (data ?? []).length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
@@ -90,9 +96,7 @@ export default function EduSchedulePage() {
           {weekdays.map((day, idx) => (
             <Card
               key={day}
-              className={cn(
-                idx === todayIdx && 'border-line-selected ring-1 ring-line-selected',
-              )}
+              className={cn(idx === todayIdx && 'border-line-selected ring-1 ring-line-selected')}
             >
               <CardHeader className="p-3 pb-2">
                 <CardTitle className="flex items-center justify-between gap-2 text-body">

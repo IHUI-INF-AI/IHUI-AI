@@ -31,8 +31,9 @@ interface ProgressData {
 export default function EduProgressPage() {
   const locale = useLocale()
   const t = useTranslations('eduProgressPage')
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'progress'],
     queryFn: () => apiOrThrow<ProgressData>('/api/edu/progress'),
@@ -54,8 +55,13 @@ export default function EduProgressPage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={BarChart3} domain="edu">
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看学习进度" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -63,10 +69,10 @@ export default function EduProgressPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message="学习进度加载失败"
+          message={t('loadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       ) : !data ? null : (
         <>

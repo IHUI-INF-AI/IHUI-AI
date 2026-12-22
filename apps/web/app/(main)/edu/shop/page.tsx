@@ -16,13 +16,12 @@ import { fetchApi, apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
 import { ConfirmDialog } from '@/components/feedback'
-import { toast } from '@/components/common'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface Course {
   id: string
@@ -86,14 +85,15 @@ function formatTime(value: string | null | undefined): string {
 
 export default function EduShopPage() {
   const t = useTranslations('eduAi.shop')
+  const tc = useTranslations('common')
   const queryClient = useQueryClient()
 
   const [coursesPage, setCoursesPage] = React.useState(1)
   const [ordersPage, setOrdersPage] = React.useState(1)
   const [cancelId, setCancelId] = React.useState<string | null>(null)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求(课程列表为公开查询,不门)
-  const { allow } = useAuthGate()
+  // 登录态门：课程列表为公开查询不门；订单查询等确认登录态后再发，未登录显登录引导
+  const { ready, allow } = useAuthGate()
 
   const coursesQuery = useQuery({
     queryKey: ['edu-shop', 'courses', coursesPage],
@@ -191,10 +191,11 @@ export default function EduShopPage() {
               {t('loading')}
             </div>
           ) : coursesQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
-              variant="danger"
-              description={(coursesQuery.error as Error).message}
+            <ErrorState
+              message={t('loadFailed')}
+              hint={(coursesQuery.error as Error).message}
+              onRetry={() => void coursesQuery.refetch()}
+              retryLabel={tc('retry')}
             />
           ) : (courses?.list ?? []).length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
@@ -271,18 +272,24 @@ export default function EduShopPage() {
 
         {/* ===== 我的订单 ===== */}
         <TabsContent value="orders" className="space-y-4">
-          {!allow ? (
-            <AuthGatePrompt message="请先登录后查看我的订单" />
+          {!ready ? (
+            <div className="flex items-center justify-center py-8 text-muted-foreground">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {t('checkingAuth')}
+            </div>
+          ) : !allow ? (
+            <AuthGatePrompt message={t('loginRequired')} />
           ) : ordersQuery.isLoading ? (
             <div className="flex items-center justify-center py-8 text-muted-foreground">
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
           ) : ordersQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
-              variant="danger"
-              description={(ordersQuery.error as Error).message}
+            <ErrorState
+              message={t('loadFailed')}
+              hint={(ordersQuery.error as Error).message}
+              onRetry={() => void ordersQuery.refetch()}
+              retryLabel={tc('retry')}
             />
           ) : (orders?.list ?? []).length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">

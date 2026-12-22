@@ -27,6 +27,7 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -44,9 +45,10 @@ interface QAItem {
 export default function EduQAPage() {
   const locale = useLocale()
   const t = useTranslations('edu.qa')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [status, setStatus] = React.useState('all')
@@ -57,7 +59,7 @@ export default function EduQAPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'qa', debounced, status],
     queryFn: () => {
       const qs = new URLSearchParams()
@@ -87,8 +89,36 @@ export default function EduQAPage() {
     },
   })
 
-
   const items = data ?? []
+
+  if (!ready) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('subtitle')}
+        icon={HelpCircle}
+        domain="edu"
+      >
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      </FeaturePageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('subtitle')}
+        icon={HelpCircle}
+        domain="edu"
+      >
+        <AuthGatePrompt message={t('loginRequired')} />
+      </FeaturePageShell>
+    )
+  }
 
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
@@ -137,18 +167,17 @@ export default function EduQAPage() {
         </Select>
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的问答" />
-      ) : isLoading ? (
+      {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
