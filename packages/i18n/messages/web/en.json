@@ -18005,7 +18005,7 @@
     "q11Question": "Is my data secure?",
     "q12Answer": "Absolutely not. We neither train our own models nor use your data to train any third-party models. For data retention policies of OpenAI/Anthropic and other API providers, please refer to their official documentation (all default to no-training; in API mode, data is automatically deleted after 30 days).",
     "q12Question": "Will IHUI AI use my data to train your models?",
-    "q1Answer": "IHUI AI (Chinese: 智汇 AI) is an all-in-one full-stack AI operating system. It unifies Agent design, knowledge-base RAG, multi-model dispatch, cross-platform collaboration and team operations in a single platform, supporting six clients (Web, Desktop, Mini Program, Browser Extension, React Native, CLI) from one codebase, with Apache 2.0 open-source core and self-hosting support.",
+    "q1Answer": "IHUI AI (Chinese: Zhihui AI) is an all-in-one full-stack AI operating system. It unifies Agent design, knowledge-base RAG, multi-model dispatch, cross-platform collaboration and team operations in a single platform, supporting six clients (Web, Desktop, Mini Program, Browser Extension, React Native, CLI) from one codebase, with Apache 2.0 open-source core and self-hosting support.",
     "q1Question": "What is IHUI AI?",
     "q2Answer": "Dify focuses on LLM app development (web only); Agent is closed-source (no self-hosting); FastGPT focuses on knowledge-base Q&A. IHUI AI is an open-source platform that simultaneously covers Agent marketplace + knowledge base + six-client distribution + team collaboration + credit billing — one platform that replaces the Dify + Agent + FastGPT trio.",
     "q2Question": "How is IHUI AI different from Dify, Agent, and FastGPT?",
