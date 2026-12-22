@@ -2627,6 +2627,17 @@ function syncActiveWebBuild(force = false) {
   edgeManifestFileStamp = ''
   edgeManifestReloadPendingSince = 0
   reloadEdgeManifestsForBuild()
+  // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
+  try {
+    publicPrewarmPromise = null
+    lastPublicPrewarmAt = 0
+    i18nPrewarmPromise = null
+    heavyWarmPromise = null
+    lastHeavyWarmKickAt = 0
+    const kick = () => { warmAll().catch(() => {}) }
+    if (warmAllPromise) warmAllPromise.then(kick, kick)
+    else setImmediate(kick)
+  } catch {}
   // 切流后立即在后台预热新活跃色的 404 渲染路径，赶在首个真实未知路径请求之前把它从 2~3 秒冷态拉热。
   try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
