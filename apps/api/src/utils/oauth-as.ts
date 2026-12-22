@@ -16,10 +16,10 @@
  * 但 web 端 api-client 用 `if (data.code !== 0)` 判失败,故错误体**必须**同时带数字 `code`
  * (取 HTTP 状态码,恒 ≠ 0)。成功体保持 RFC 原生形状,不套 `{code:0}`。
  */
-import type { FastifyReply, FastifyRequest } from 'fastify'
-import type { OAuthErrorCode } from '@ihui/auth'
-import { config } from '../config/index.js'
-import { isPrivateOrReservedIp } from './ssrf-guard.js'
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { OAuthErrorCode } from '@ihui/auth';
+import { config } from '../config/index.js';
+import { isPrivateOrReservedIp } from './ssrf-guard.js';
 
 /** RFC 6749 §5.2 允许的错误体形状(附加字段见 oauthErrorReply)。 */
 interface OAuthErrorBody {
@@ -77,11 +77,6 @@ export function resolveIssuer(request?: FastifyRequest): string {
 }
 
 /** 发现文档响应头:公共缓存 1h + 禁止 MIME 嗅探。 */
-export function applyDiscoveryHeaders(reply: FastifyReply): FastifyReply {
-  reply.header('cache-control', 'public, max-age=3600')
-  reply.header('x-content-type-options', 'nosniff')
-  return reply
-}
 
 /** error_uri 允许的主机名集合(小写、无端口);配置留空时只允许 issuer 自身。 */
 function allowedErrorUriHosts(issuer: string): string[] {

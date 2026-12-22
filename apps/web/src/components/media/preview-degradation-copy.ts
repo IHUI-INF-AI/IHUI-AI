@@ -17,9 +17,7 @@
  * i18n 内部标识漏给终端用户)。键入库后这里自动切换到词表值,无需改调用点。
  */
 
-import { formatDateTimeFields } from '@/lib/format'
-
-export const PREVIEW_COPY_NAMESPACE = 'a11y' as const
+import { formatDateTimeFields } from '@/lib/format';
 
 export type PreviewCopyKey =
   | 'previewSnapshotBadge'

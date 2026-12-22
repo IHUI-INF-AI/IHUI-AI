@@ -5,157 +5,79 @@
 /**
  * API 接口定义 - 对接新架构后端 http://localhost:8801/api
  */
-import { normalizeVipMine, type VipMineRow } from './vip-mine'
-import { normalizeOrderDetail, type OrderDetailRow } from './order-normalize'
-import { normalizeDistributionOverview } from './distribution-normalize'
-import { BASE_URL } from '../utils/api-config'
-import { getMiniappVersion } from '../utils/app-version'
-import { t } from '../i18n'
-import { type UserInfo, type LoginResult, isLoggedIn } from '../utils/auth'
-import type { SSEEvent } from '../utils/sse-parse'
-import { formatDateByTemplate } from '@ihui/shared'
+import { normalizeVipMine, type VipMineRow } from './vip-mine';
+import { normalizeOrderDetail, type OrderDetailRow } from './order-normalize';
+import { normalizeDistributionOverview } from './distribution-normalize';
+import { BASE_URL } from '../utils/api-config';
+import { getMiniappVersion } from '../utils/app-version';
+import { t } from '../i18n';
+import { type UserInfo, type LoginResult, isLoggedIn } from '../utils/auth';
+import type { SSEEvent } from '../utils/sse-parse';
+import { formatDateByTemplate } from '@ihui/shared';
 // 差距①(2026-11-13 立):发送准入回执的类型与判据都住在共享层(send-admission.ts)。
 // 本文件只透传类型;解析腿在 lib/tool-approval-frame.ts 的 parseAdmissionLine,
 // 那里调用共享 readSendAdmissionReceipt —— 端内不复制四档值域判据。
-import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission'
+import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission';
 // 账号级 AI 回复风格(2026-12-05):与 Web / RN 同一份编译器(@ihui/shared/chat),
 // 同一份云端快照(/settings/appearance)。本文件负责拉取与写入缓存,发送时同步取。
-import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
+import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style';
 // 界面语言兜底(2026-12-05):"auto + 未勾跟随提问"时用当前界面语言补一条语言约束。
 // 语言值由调用方经 `MiniappStreamOptions.aiFallbackLocale` 传入 —— 本文件是纯函数模块,
 // 直接 import i18n 的 getCurrentLocale 会让既有 17 条 `vi.mock('@/i18n')` 测试整体炸掉。
-import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client'
+import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client';
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
 // 仅本端保留读超时常量传参。
-import { STREAM_READ_TIMEOUT_MS } from '@ihui/shared/constants'
+import { STREAM_READ_TIMEOUT_MS } from '@ihui/shared/constants';
 // VIP 权益摊平的唯一实现(2026-11-22 立:译名键表此前本文件自持一份 Set,
 // 与 RN 端内自拼两份口径 ⇒ 收敛到共享层,端内不再维护键表)
-import { toVipBenefitItems, type VipLevelRow } from '@ihui/shared/utils/vip-benefit-projection'
+import { toVipBenefitItems, type VipLevelRow } from '@ihui/shared/utils/vip-benefit-projection';
 // W5:chatStream 传输层经 src/lib/sse.ts 薄壳接入共享 runner(传输介质:
 // weapp enableChunked / H5 fetch,由 utils/taro-stream-transport.ts 注入 api-client)
-import { streamSSE } from '@/lib/sse'
-import { resolveAgentTools } from '@/lib/ui-control-tools'
-import type {
-  FetchModelsResult,
-  AgentPermission,
-  VipLevel,
-  SignContractResponse,
-  AlipayMiniappPayResponse,
-  ExamQuestion,
-  // 共享类型(从 api-client 下沉,直接 re-export)
-  Banner,
-  Teacher,
-  MemberInfo,
-  VipOrderResult,
-  StudyRecord,
-  ExamPaper,
-  ExamRecord,
-  ChatOptions,
-  ChatResult,
-  // W5:流式事件负载类型(复用 api-client 导出,禁止本端重复定义,保证字段与 web 端一致)
-  InjectionAppliedEvent,
-  RetryScheduledEvent,
-  CitationsEvent,
-  SteerEvent,
-  ToolCallEvent,
-  ToolSummaryEvent,
-  FallbackEvent,
-  ToolDelegateEvent,
-  SubagentSpawnEvent,
-  SubagentEndEvent,
-  SubagentProgressEvent,
-  // G-425:done 帧 finishReason 透传事件(载荷口径与 web 端 streamChat.onFinishReason 同一份契约)
-  FinishReasonEvent,
-  // 批次 3:预算档位帧(warning/critical/stopped)载荷类型复用 api-client
-  BudgetEvent,
-  // api-client 已有类型(用于本地映射,字段差异见各 mapped type 注释)
-  Course as ApiCourse,
-  Live as ApiLive,
-  Order as ApiOrder,
-} from '@ihui/api-client'
+import { streamSSE } from '@/lib/sse';
+import { resolveAgentTools } from '@/lib/ui-control-tools';
+import type { FetchModelsResult, AgentPermission, VipLevel, ExamQuestion, Banner, Teacher, MemberInfo, VipOrderResult, StudyRecord, ExamPaper, ExamRecord, ChatOptions, ChatResult, InjectionAppliedEvent, RetryScheduledEvent, CitationsEvent, SteerEvent, ToolCallEvent, ToolSummaryEvent, FallbackEvent, ToolDelegateEvent, SubagentSpawnEvent, SubagentEndEvent, SubagentProgressEvent, FinishReasonEvent, BudgetEvent, Course as ApiCourse, Live as ApiLive, Order as ApiOrder } from '@ihui/api-client';
 // D19:terminal_delta 载荷类型复用 @ihui/api-client(与共享 sse-parse 产出 evt.terminalDelta 同一份契约),
 // 禁止端内再声明第二份同名接口(§3 共享层优先)。
-import type { TerminalDeltaEvent } from '@ihui/api-client'
+import type { TerminalDeltaEvent } from '@ihui/api-client';
 // D113:tool-delta(工具流中 diff 预览)同一纪律 —— 载荷口径以 api-client 为唯一真值。
-import type { ToolDeltaEvent } from '@ihui/api-client'
+import type { ToolDeltaEvent } from '@ihui/api-client';
 // 模型列表统一接口:后端 GET /api/chat/models(平台目录 + 号池合并,行带 channel);端内不再直拼裸路径。
-import { fetchModels as fetchModelsShared } from '@ihui/api-client'
+import { fetchModels as fetchModelsShared } from '@ihui/api-client';
 // 2026-11-10 立:个人号池模型(「我的号池」)与平台模型合并下发,对话页与 pkg-ai 页零改动
 // 2026-12-03:合并已下沉到服务端统一目录 /chat/models,端内不再单独拉号池接口。
 // D151:terminal_interaction(命令在等键盘输入)同一纪律;本端**只渲染降级文案**,不接输入口。
-import type { TerminalInteractionEvent } from '@ihui/api-client'
+import type { TerminalInteractionEvent } from '@ihui/api-client';
 // D152(2026-09-29 立):goal_updated(会话目标的服务端主副本变了)同一纪律 —— 载荷类型复用
 // @ihui/api-client 的 GoalUpdateEvent,本端不得抄第二份字段(§3 共享层优先)。
-import type { GoalUpdateEvent } from '@ihui/api-client'
+import type { GoalUpdateEvent } from '@ihui/api-client';
 // D136(2026-10-01 立,承 V4 #94/D84):高危工具审批(tool-approval)载荷类型同纪律。
-import type { ToolApprovalEvent } from '@ihui/api-client'
+import type { ToolApprovalEvent } from '@ihui/api-client';
 // D136:tool-approval 帧的端内认领层(共享解析面不认领该帧族,见该文件头注)。
-import {
-  parseToolApprovalLine,
-  parseQuestionLine,
-  parseAdmissionLine,
-  parseHookFailureLine,
-} from '@/lib/tool-approval-frame'
-import {
-  parseBudgetStopData,
-  parseCompactBoundary,
-  parseCompactionBoundaryLine,
-  parseContextLedgerRow,
-  parseUsageContextLedgerLine,
-  type BudgetStopView,
-  type ContextLedgerEntry,
-} from '@/lib/chat-budget-ledger-frames'
+import { parseToolApprovalLine, parseQuestionLine, parseAdmissionLine, parseHookFailureLine } from '@/lib/tool-approval-frame';
+import { parseBudgetStopData, parseCompactBoundary, parseCompactionBoundaryLine, parseContextLedgerRow, parseUsageContextLedgerLine, type BudgetStopView, type ContextLedgerEntry } from '@/lib/chat-budget-ledger-frames';
 // D77(2026-10-17 落地小程序腿 / 2026-10-19 收编):form_request 帧的**认领层 + 投影**单源在共享层
 // (@ihui/shared/chat/form-request-frame)。端内**不再走 onRawLine 二次认领**:共享解析面
 // (@ihui/shared/utils/sse-parse)已于 2026-10-18 在 meta 泛化兜底之前认领该帧族,
 // 原先"共享面不认领 ⇒ 不走旁路该帧会被折成 meta、kind/fields/actions 全丢"的前提已不成立;
 // 留着旁路就是同一条帧两处认领 —— 共享面改了字段口径时端内这份会静默比它旧。
 // 投影层仍从该共享件取(与 web/RN 同一份判定),只是接线改由 dispatch 承接已认领的事件。
-import type { CompactBoundary, ContextLedger, FormRequestFramePayload } from '@ihui/shared'
+import type { CompactBoundary, ContextLedger, FormRequestFramePayload } from '@ihui/shared';
 // D155(2026-11-13):告警记录的收敛形状。类型取自共享判据层(唯一真相源),
 // 端内不重定义一份 —— 两份就会在加字段时静默漂开。
-import type { StreamAlertRecord } from '@ihui/shared'
-import type { ChatMessage as BaseChatMessage } from '@ihui/shared'
-import type {
-  PlanUpdateEvent,
-  TerminalStartEvent,
-  TerminalEndEvent,
-  // D130(2026-09-30 立):推理强度档位封闭集 —— 值域唯一源在 @ihui/types,端内不抄第二份
-  ReasoningEffort,
-} from '@ihui/types'
-import type { AICardsData } from '@/pkg-ai/ai/cards/types'
-import {
-  fetchApi,
-  signRecurringContract as _signRecurringContract,
-  listRecurringContracts as _listRecurringContracts,
-  getRecurringContract as _getRecurringContract,
-  cancelRecurringContract as _cancelRecurringContract,
-  getSubscriptionStatus as _getSubscriptionStatus,
-  loginBySms as _loginBySms,
-  loginByPhone as _loginByPhone,
-  loginByEmailCode as _loginByEmailCode,
-  sendEmailCode as _sendEmailCode,
-  sendSmsCode as _sendSmsCode,
-  confirmQrLogin as _confirmQrLogin,
-  getBalance as _getBalance,
-  createAlipayMiniappPayment as _createAlipayMiniappPayment,
-} from '@ihui/api-client'
+import type { StreamAlertRecord } from '@ihui/shared';
+import type { ChatMessage as BaseChatMessage } from '@ihui/shared';
+import type { PlanUpdateEvent, TerminalStartEvent, TerminalEndEvent, ReasoningEffort } from '@ihui/types';
+import type { AICardsData } from '@/pkg-ai/ai/cards/types';
+import { fetchApi, signRecurringContract as _signRecurringContract, listRecurringContracts as _listRecurringContracts, getRecurringContract as _getRecurringContract, cancelRecurringContract as _cancelRecurringContract, getSubscriptionStatus as _getSubscriptionStatus, loginBySms as _loginBySms, loginByPhone as _loginByPhone, loginByEmailCode as _loginByEmailCode, sendEmailCode as _sendEmailCode, sendSmsCode as _sendSmsCode, confirmQrLogin as _confirmQrLogin, getBalance as _getBalance, createAlipayMiniappPayment as _createAlipayMiniappPayment } from '@ihui/api-client';
 // D49① + D111:评价(rateChatMessage)/审批(sendToolApprovalResponse)共享端点 re-export(§3 共享层优先,
 // 端内经 @ihui/api-client,不另起传输层);与 web / mobile-rn / extension 三端共用同一把函数。
-import {
-  rateChatMessage as _rateChatMessage,
-  sendToolApprovalResponse as _sendToolApprovalResponse,
-} from '@ihui/api-client'
+import { rateChatMessage as _rateChatMessage, sendToolApprovalResponse as _sendToolApprovalResponse } from '@ihui/api-client';
 // 门 300 存量 A 类收口(2026-11-05):等级总览 / 帮助文章走共享端点,端内不再直拼路径。
-import {
-  getCurrentLevel,
-  listHelpArticles,
-  getHelpArticle as fetchHelpArticle,
-} from '@ihui/api-client'
+import { getCurrentLevel, listHelpArticles, getHelpArticle as fetchHelpArticle } from '@ihui/api-client';
 // HTTP 方法助手(get/post/put/patch/del)与 unwrapApi 统一来自 api-bridge,
 // 替代原 utils/request.ts,内部走 @ihui/api-client fetchApi + Taro transport。
-import { unwrapApi, get, post, put, patch, del } from '../utils/api-bridge'
+import { unwrapApi, get, post, put, patch, del } from '../utils/api-bridge';
 export type { UserInfo }
 // HTTP 方法 re-export:保持外部 `import { get, post, ... } from '@/api'` 引用不变
 export { get, post, put, patch, del }
@@ -185,9 +107,8 @@ export type {
   ExamRecord,
 } from '@ihui/api-client'
 // 向后兼容别名:SignContractResult → SignContractResponse(api-client canonical 名)
-export type SignContractResult = SignContractResponse
+
 // 向后兼容别名:AlipayMiniappPayResult → AlipayMiniappPayResponse(api-client canonical 名)
-export type AlipayMiniappPayResult = AlipayMiniappPayResponse
 
 /* ============ 认证相关(已迁移到 @ihui/api-client 共享端点) ============ */
 

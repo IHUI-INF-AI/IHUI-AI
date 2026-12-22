@@ -14,9 +14,9 @@
  * - importFromExcel：解析上传的 Excel 文件为数据列表
  */
 
-import { padNumber } from '@ihui/shared/utils/pad'
-import ExcelJS from 'exceljs'
-import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
+import { padNumber } from '@ihui/shared/utils/pad';
+import ExcelJS from 'exceljs';
+import { fileExtOf, mimeOfFile } from '@ihui/shared/utils';
 
 // =============================================================================
 // 类型定义
@@ -187,49 +187,6 @@ export async function exportToExcel(
  * @param filename 文件名（可选）
  * @returns 包含 xlsx 文件的 Buffer
  */
-export async function generateTemplate(columns: ColumnDef[], filename?: string): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook()
-  const ws = workbook.addWorksheet('导入模板')
-
-  // 表头行
-  columns.forEach((colDef, i) => {
-    const colIdx = i + 1
-    const cell = ws.getCell(1, colIdx)
-    cell.value = colDef.header
-    cell.font = HEADER_FONT
-    cell.fill = HEADER_FILL
-    cell.alignment = HEADER_ALIGN
-    cell.border = THIN_BORDER
-
-    const width = colDef.width ?? DEFAULT_COL_WIDTH
-    ws.getColumn(colIdx).width = width
-  })
-
-  // 示例提示行
-  columns.forEach((colDef, i) => {
-    const colIdx = i + 1
-    const hint = typeHint(colDef.type ?? 'str')
-    const cell = ws.getCell(2, colIdx)
-    cell.value = hint
-    cell.font = { color: { argb: 'FF999999' }, italic: true }
-    cell.alignment = DATA_ALIGN
-  })
-
-  ws.views = [{ state: 'frozen', ySplit: 1 }]
-
-  const buffer = await workbook.xlsx.writeBuffer()
-  const buf = Buffer.from(buffer)
-
-  if (filename) {
-    Object.defineProperty(buf, 'name', {
-      value: filename,
-      enumerable: false,
-      writable: false,
-    })
-  }
-
-  return buf
-}
 
 // =============================================================================
 // 导入
@@ -245,84 +202,8 @@ export async function generateTemplate(columns: ColumnDef[], filename?: string):
  * @param columns 列描述符
  * @returns 解析结果
  */
-export async function importFromExcel(
-  fileBytes: Buffer | ArrayBuffer,
-  columns: ColumnDef[],
-): Promise<ImportResult> {
-  const workbook = new ExcelJS.Workbook()
-  // exceljs 在 index.d.ts 中声明了 `declare interface Buffer extends ArrayBuffer {}`，
-  // 与 @types/node 的全局 Buffer 合并后导致 load() 参数类型不兼容。
-  // 这里将输入统一拷贝为 ArrayBuffer，并通过宽松的 load 签名调用。
-  const src = fileBytes instanceof ArrayBuffer ? fileBytes : fileBytes
-  const loadData = new Uint8Array(src)
-  const xlsxLoader = workbook.xlsx as unknown as {
-    load: (data: Uint8Array | ArrayBuffer) => Promise<ExcelJS.Workbook>
-  }
-  await xlsxLoader.load(loadData)
-
-  const ws = workbook.worksheets[0]
-  if (!ws) {
-    return { rows: [], matchedColumns: 0, totalRows: 0 }
-  }
-
-  // 构建 header → field 映射（不区分大小写）
-  const headerToField = new Map<string, ColumnDef>()
-  for (const colDef of columns) {
-    headerToField.set(colDef.header.trim().toLowerCase(), colDef)
-  }
-
-  const rows: Array<Record<string, unknown>> = []
-  let matchedColumns = 0
-  let totalRows = 0
-  let headers: (ColumnDef | null)[] = []
-
-  ws.eachRow((row, rowIdx) => {
-    // row.values 是一个稀疏数组，索引从 1 开始；转为普通数组并跳过索引 0
-    const values = (row.values ?? []) as ExcelJS.CellValue[]
-    const slice = values.slice(1)
-
-    if (rowIdx === 1) {
-      // 表头行：映射每个单元格到 field
-      headers = slice.map((cell) => {
-        const headerText = cellValueToString(cell)?.trim()?.toLowerCase() ?? ''
-        return headerToField.get(headerText) ?? null
-      })
-      matchedColumns = headers.filter((h) => h !== null).length
-      return
-    }
-
-    // 数据行
-    const rowDict: Record<string, unknown> = {}
-    for (let colI = 0; colI < slice.length; colI++) {
-      const colDef = headers[colI]
-      if (!colDef) continue
-      const cellValue = slice[colI]
-      if (cellValue === undefined || cellValue === null) continue
-      const colType = colDef.type ?? 'str'
-      rowDict[colDef.field] = coerceValue(cellValue, colType)
-    }
-    rows.push(rowDict)
-    totalRows++
-  })
-
-  return { rows, matchedColumns, totalRows }
-}
 
 /** 将 ExcelJS CellValue 转为字符串。 */
-function cellValueToString(value: ExcelJS.CellValue | undefined | null): string {
-  if (value === null || value === undefined) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
-  if (value instanceof Date) return value.toISOString()
-  if (typeof value === 'object') {
-    if ('result' in value) return String(value.result ?? '')
-    if ('text' in value) return String(value.text ?? '')
-    if ('richText' in value && Array.isArray(value.richText)) {
-      return value.richText.map((t: { text?: string }) => t.text ?? '').join('')
-    }
-  }
-  return String(value)
-}
 
 // =============================================================================
 // 内部辅助
@@ -337,43 +218,8 @@ function formatDate(d: Date): string {
 }
 
 /** 类型提示文字。 */
-function typeHint(colType: ColumnType): string {
-  switch (colType) {
-    case 'int':
-      return '整数'
-    case 'float':
-      return '小数'
-    case 'date':
-      return '日期 (YYYY-MM-DD HH:MM:SS)'
-    case 'str':
-    default:
-      return '文本'
-  }
-}
 
 /** 将单元格值强制转换为期望的 Python/JS 类型。 */
-function coerceValue(value: ExcelJS.CellValue, colType: ColumnType): unknown {
-  if (value === null || value === undefined) return null
-
-  try {
-    if (colType === 'int') {
-      return typeof value === 'number' ? Math.trunc(value) : parseInt(String(value), 10)
-    }
-    if (colType === 'float') {
-      return typeof value === 'number' ? value : parseFloat(String(value))
-    }
-    if (colType === 'date') {
-      if (value instanceof Date) return value
-      return new Date(String(value).trim())
-    }
-  } catch {
-    // 转换失败时回退为字符串
-  }
-
-  if (typeof value === 'string') return value.trim()
-  if (typeof value === 'number' || typeof value === 'boolean') return value
-  return String(value).trim()
-}
 
 /**
  * 根据文件扩展名猜测 Content-Type(唯一 MIME 源 shared file-mime;仅 3D 资产例外)。

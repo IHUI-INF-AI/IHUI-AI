@@ -37,9 +37,6 @@
 // （Node 22.3+ 官方 API，不产生模块图静态边）。新增本目录模块请照此办理。
 
 /** 路径分隔符:由推导出的绝对路径形态自证(盘符开头=Windows),不额外取 node:os。 */
-function separatorOf(p: string): string {
-  return /^[A-Za-z]:/.test(p) ? '\\' : '/'
-}
 
 /**
  * 由 import.meta.url 推导仓根（纯字符串运算，不碰任何内建模块）。
@@ -47,41 +44,8 @@ function separatorOf(p: string): string {
  * 本文件位于 `packages/shared/{src|dist}/utils/`：去掉文件名后再上溯 4 层即仓根
  * （utils→{src|dist}→shared→packages→仓根）。src 与 dist 同深度 ⇒ 同一套算法两处都对。
  */
-function repoRootFromMetaUrl(metaUrl: string): string {
-  const url = String(metaUrl ?? '')
-  if (!/^file:\/\//i.test(url)) {
-    throw new Error(`getRuntimeTempRoot 只支持 file:// URL 的运行时（收到：${url.slice(0, 40)}）`)
-  }
-  const decoded = decodeURIComponent(url.replace(/^file:\/\//i, ''))
-  const segs = decoded.split(/[\\/]+/).filter(Boolean)
-  if (segs.length <= 5) throw new Error(`仓根推导失败：import.meta.url 层级不足（${url}）`)
-  const rootSegs = segs.slice(0, segs.length - 5)
-  const drive = /^[A-Za-z]:$/.test(rootSegs[0] ?? '')
-  const sep = separatorOf(rootSegs[0] ?? '')
-  const head = drive ? `${rootSegs[0]}${sep}` : sep
-  let out = `${head}${rootSegs.slice(drive ? 1 : 0).join(sep)}`
-  while (out.length > head.length && out.endsWith(sep)) out = out.slice(0, -sep.length)
-  return out
-}
 
 /** 取 node:fs 的最小面（只在 ensure 调用瞬间取，见文件头注）。 */
-interface NodeFsLike {
-  mkdirSync: (target: string, options?: { recursive?: boolean }) => unknown
-}
-
-function loadNodeFs(): NodeFsLike {
-  const proc = (
-    globalThis as unknown as { process?: { getBuiltinModule?: (id: string) => unknown } }
-  ).process
-  const mod = proc?.getBuiltinModule?.('node:fs') as NodeFsLike | undefined
-  if (!mod || typeof mod.mkdirSync !== 'function') {
-    throw new Error(
-      'ensureRuntimeTempRoot 需要 Node 运行时（process.getBuiltinModule 取不到 node:fs）；' +
-        '浏览器/edge 侧不得建目录，改用 getRuntimeTempRoot()',
-    )
-  }
-  return mod
-}
 
 /**
  * 运行时合规临时根的绝对路径（纯计算，不建目录）。
@@ -94,29 +58,17 @@ function loadNodeFs(): NodeFsLike {
  * 仓根推导：用 import.meta.url 自身位置推导（禁 process.cwd()，共享工作区 cwd 不可靠，
  * AGENTS §15b 铁律）。
  */
-export function getRuntimeTempRoot(): string {
-  const repoRoot = repoRootFromMetaUrl(import.meta.url)
-  return `${repoRoot}${separatorOf(repoRoot)}${['.DevEnv', 'tmp'].join(separatorOf(repoRoot))}`
-}
 
 /**
  * 确保运行时临时根存在（recursive mkdir，幂等），返回绝对路径。
  * 失败抛错而非静默回落 —— 调用方不得因建目录失败而退回 os.tmpdir()。
  */
-export function ensureRuntimeTempRoot(): string {
-  const root = getRuntimeTempRoot()
-  loadNodeFs().mkdirSync(root, { recursive: true })
-  return root
-}
 
 /**
  * 在运行时临时根下拼出目标路径（纯计算，不建目录）。
  * 例：runtimeTempPath('ihui-mermaid-123.png') → `<root>/ihui-mermaid-123.png`
  */
-export function runtimeTempPath(...segments: string[]): string {
-  const root = getRuntimeTempRoot()
-  const sep = separatorOf(root)
-  const parts = segments.map((s) => String(s ?? '')).filter((s) => s.length > 0)
-  return parts.length ? `${root}${sep}${parts.join(sep)}` : root
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export {}

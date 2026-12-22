@@ -17,13 +17,13 @@
  * 注:tpmLimit 字段由 migration 20260801010060 添加,
  * schema 类型由主 agent 后续统一集成,此处用类型断言读取(与 api-key-auth.ts 同模式)。
  */
-import { eq, sql } from 'drizzle-orm'
-import IORedis, { type Redis } from 'ioredis'
-import { db, dbRead } from '../db/index.js'
-import { developerApiKeys } from '@ihui/database'
-import type { DeveloperApiKey } from '@ihui/database'
-import { logger } from '../utils/logger.js'
-import { config } from '../config/index.js'
+import { eq, sql } from 'drizzle-orm';
+import IORedis, { type Redis } from 'ioredis';
+import { db, dbRead } from '../db/index.js';
+import { developerApiKeys } from '@ihui/database';
+import type { DeveloperApiKey } from '@ihui/database';
+import { logger } from '../utils/logger.js';
+import { config } from '../config/index.js';
 
 // ============================================================================
 // 类型定义
@@ -37,18 +37,8 @@ interface TpmQuotaResult {
 }
 
 /** getMinuteUsage 返回值。 */
-interface MinuteUsage {
-  tokens: number
-  requests: number
-  resetAt: Date
-}
 
 /** getHourlyStats 单条统计。 */
-interface HourlyStatEntry {
-  minute: Date
-  tokens: number
-  requests: number
-}
 
 // ============================================================================
 // Redis 客户端(懒加载单例,与 api-key-auth.ts 同模式)
@@ -233,44 +223,6 @@ export async function recordTpmUsage(apiKeyId: string, tokens: number): Promise<
  * @param apiKeyId API Key ID
  * @returns { tokens, requests, resetAt }
  */
-export async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
-  const minute = getCurrentMinute()
-  const tokenKey = getTpmTokenKey(apiKeyId, minute)
-  const reqKey = getTpmReqKey(apiKeyId, minute)
-  const resetAt = getNextMinuteReset()
-
-  // 优先读 Redis
-  try {
-    const redis = getRedisClient()
-    const pipeline = redis.pipeline()
-    pipeline.get(tokenKey)
-    pipeline.get(reqKey)
-    const results = await pipeline.exec()
-    const tokensRaw = results?.[0]?.[1]
-    const reqRaw = results?.[1]?.[1]
-    return {
-      tokens: tokensRaw !== null && tokensRaw !== undefined ? Number(tokensRaw) : 0,
-      requests: reqRaw !== null && reqRaw !== undefined ? Number(reqRaw) : 0,
-      resetAt,
-    }
-  } catch {
-    logger.warn('TPM minute usage Redis miss, falling back to DB', { apiKeyId })
-  }
-
-  // 回源查 DB
-  const result = await dbRead.execute(sql`
-    SELECT request_count, total_tokens
-    FROM api_key_minute_usage
-    WHERE api_key_id = ${apiKeyId} AND usage_minute = date_trunc('minute', now())
-  `)
-  const rows = result as unknown as Array<{ request_count: number; total_tokens: number }>
-  const row = rows[0]
-  return {
-    tokens: row?.total_tokens ?? 0,
-    requests: row?.request_count ?? 0,
-    resetAt,
-  }
-}
 
 /**
  * 查询最近 60 分钟的 TPM 用量统计(用于前端图表)。
@@ -278,26 +230,5 @@ export async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
  * @param apiKeyId API Key ID
  * @returns 按时间升序排列的用量数组
  */
-export async function getHourlyStats(apiKeyId: string): Promise<HourlyStatEntry[]> {
-  const result = await dbRead.execute(sql`
-    SELECT
-      usage_minute AS minute,
-      total_tokens AS tokens,
-      request_count AS requests
-    FROM api_key_minute_usage
-    WHERE api_key_id = ${apiKeyId}
-      AND usage_minute >= date_trunc('minute', now()) - interval '60 minutes'
-    ORDER BY usage_minute ASC
-  `)
-  const rows = result as unknown as Array<{
-    minute: Date
-    tokens: number
-    requests: number
-  }>
-  return rows.map((r) => ({
-    minute: r.minute,
-    tokens: Number(r.tokens),
-    requests: Number(r.requests),
-  }))
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

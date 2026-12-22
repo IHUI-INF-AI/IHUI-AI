@@ -2,23 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, desc, asc, sql, inArray, arrayOverlaps } from 'drizzle-orm'
-import { randomBytes } from 'node:crypto'
-import { db } from './index.js'
-import { asContainsTerm } from '../utils/like-escape.js'
-import {
-  examCategories,
-  examPapers,
-  examQuestions,
-  examRecords,
-  users,
-  type ExamCategory,
-  type ExamPaper,
-  type ExamQuestion,
-  type ExamRecord,
-} from '@ihui/database'
+import { eq, and, desc, asc, sql, inArray, arrayOverlaps } from 'drizzle-orm';
+import { randomBytes } from 'node:crypto';
+import { db } from './index.js';
+import { asContainsTerm } from '../utils/like-escape.js';
+import { examCategories, examPapers, examQuestions, examRecords, users, type ExamCategory, type ExamPaper, type ExamQuestion, type ExamRecord } from '@ihui/database';
 // ihui_exam_score_sum/count:db 层不持有 fastify 实例,走模块级桥接函数打点
-import { adjustExamScore } from '../plugins/business-metrics.js'
+import { adjustExamScore } from '../plugins/business-metrics.js';
 
 // =============================================================================
 // Exam Categories
@@ -444,29 +434,6 @@ export async function findExamRecordById(id: string): Promise<ExamRecord | undef
 /**
  * 管理员查询全站答题记录(分页,支持搜索)。
  */
-export async function findAdminExamRecords(opts: {
-  page: number
-  pageSize: number
-  search?: string
-}): Promise<{ list: ExamRecord[]; total: number }> {
-  const where = opts.search
-    ? sql`${examRecords.userId} IN (SELECT id FROM users WHERE nickname ILIKE ${asContainsTerm(opts.search)} OR phone ILIKE ${asContainsTerm(opts.search)})`
-    : sql`TRUE`
-  const [list, totalRows] = await Promise.all([
-    db
-      .select()
-      .from(examRecords)
-      .where(where)
-      .orderBy(desc(examRecords.createdAt))
-      .limit(opts.pageSize)
-      .offset((opts.page - 1) * opts.pageSize),
-    db
-      .select({ count: sql<number>`COUNT(*)` })
-      .from(examRecords)
-      .where(where),
-  ])
-  return { list, total: Number(totalRows[0]?.count ?? 0) }
-}
 
 /**
  * 开始答题：创建一条 pending 记录。

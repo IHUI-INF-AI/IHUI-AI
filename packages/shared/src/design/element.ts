@@ -7,15 +7,6 @@
  * desktop 画布 + 元素选择器 + CSS 面板 + 评论到对话闭环。
  */
 
-export interface DesignElement {
-  id: string
-  type: string
-  style: Record<string, string>
-  props: Record<string, string>
-  text?: string
-  children?: DesignElement[]
-}
-
 export interface DesignPreview {
   id: string
   /**

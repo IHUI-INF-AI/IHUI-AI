@@ -15,7 +15,7 @@
  * 上述 2 张已迁移表与 D 盘字段一致（serial 主键 vs D 盘 bigint，语义等价），
  * 不在本文件重复定义以避免 TypeScript export 冲突。
  */
-import { pgTable, bigserial, bigint, varchar, timestamp, index } from 'drizzle-orm/pg-core'
+import { pgTable, bigserial, bigint, varchar, timestamp, index } from 'drizzle-orm/pg-core';
 
 // ---------------------------------------------------------------------------
 // 资源下载记录
@@ -72,6 +72,6 @@ export const searchContent = pgTable(
 export type TResourceDownload = typeof tResourceDownload.$inferSelect
 export type NewTResourceDownload = typeof tResourceDownload.$inferInsert
 // 重命名为 LegacySearchContent 以避免与 search-contents.ts 中 SearchContent 类型冲突
-export type LegacySearchContent = typeof searchContent.$inferSelect
+
 export type NewLegacySearchContent = typeof searchContent.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

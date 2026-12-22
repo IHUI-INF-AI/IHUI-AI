@@ -24,8 +24,8 @@
  *   io.use(createWsAuthMiddleware());
  *   // 通过后: socket.data.userId
  */
-import { SignJWT, jwtVerify } from 'jose'
-import { getJwtSecret, AUDIENCE } from './jwt'
+import { SignJWT, jwtVerify } from 'jose';
+import { getJwtSecret, AUDIENCE } from './jwt';
 
 const ISSUER = 'ihui-ai'
 const ALG = 'HS256'
@@ -150,18 +150,6 @@ export async function verifyWsToken(token: string): Promise<WsTokenPayload | nul
  * socket.io 兼容的最小 Socket 接口。
  * 避免引入 socket.io 类型依赖；运行时由 socket.io 注入实例。
  */
-interface SocketLike {
-  handshake: {
-    /** socket.io v4: 客户端通过 auth 字段传递凭证（推荐） */
-    auth?: Record<string, unknown>
-    /** 也可通过 query 传递（兜底，会写入 access log，不推荐） */
-    query?: Record<string, unknown>
-    /** 原始 headers（用于兼容 Authorization header） */
-    headers?: Record<string, string | undefined>
-  }
-  /** 中间件通过此字段回传 userId 给业务层 */
-  data?: Record<string, unknown>
-}
 
 /**
  * 从 socket 握手信息中提取 token。
@@ -170,27 +158,8 @@ interface SocketLike {
  *  2. socket.handshake.headers.authorization: Bearer <token>
  *  3. socket.handshake.query.token（兜底）
  */
-function extractToken(socket: SocketLike): string | null {
-  const { auth, headers, query } = socket.handshake
-  // 1) auth.token
-  if (auth?.token && typeof auth.token === 'string') {
-    return auth.token
-  }
-  // 2) Authorization header
-  const authHeader = headers?.authorization
-  if (authHeader && authHeader.toLowerCase().startsWith('bearer ')) {
-    return authHeader.slice(7).trim()
-  }
-  // 3) query.token
-  const q = query?.token
-  if (typeof q === 'string' && q.length > 0) {
-    return q
-  }
-  return null
-}
 
 /** 中间件 next 函数（与 socket.io 兼容） */
-type NextFunction = (err?: Error) => void
 
 /**
  * 创建 socket.io 鉴权中间件。
@@ -200,25 +169,5 @@ type NextFunction = (err?: Error) => void
  * 使用:
  *   io.use(createWsAuthMiddleware());
  */
-export function createWsAuthMiddleware(): (
-  socket: SocketLike,
-  next: NextFunction,
-) => Promise<void> {
-  return async (socket, next) => {
-    const token = extractToken(socket)
-    if (!token) {
-      return next(new Error('WS 鉴权失败: 缺少 token'))
-    }
-    const result = await verifyWsToken(token)
-    if (!result) {
-      return next(new Error('WS 鉴权失败: token 无效或已过期'))
-    }
-    if (!socket.data) socket.data = {}
-    socket.data.userId = result.userId
-    if (result.claims) {
-      socket.data.wsClaims = result.claims
-    }
-    next()
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

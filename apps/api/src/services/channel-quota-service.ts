@@ -28,24 +28,15 @@
  * 当月定义:UTC+8 当月 1 日 00:00 至当前(与 tiered-pricing-service.ts 一致)。
  * 当日定义:UTC+8 当日 00:00 至当前(usage_date 列存 UTC+8 date,由应用层计算写入)。
  */
-import { registerRedisShutdown } from '../utils/redis-shutdown.js'
-import { eq, and, gte, inArray, sql } from 'drizzle-orm'
-import {
-  pgTable,
-  uuid,
-  integer,
-  bigint,
-  timestamp,
-  date as drizzleDate,
-  index,
-  unique,
-} from 'drizzle-orm/pg-core'
-import IORedis, { type Redis } from 'ioredis'
+import { registerRedisShutdown } from '../utils/redis-shutdown.js';
+import { eq, and, gte, inArray, sql } from 'drizzle-orm';
+import { pgTable, uuid, integer, bigint, timestamp, date as drizzleDate, index, unique } from 'drizzle-orm/pg-core';
+import IORedis, { type Redis } from 'ioredis';
 
-import { db, dbRead } from '../db/index.js'
-import { aiRelayKeyPool } from '@ihui/database'
-import { config } from '../config/index.js'
-import { logger } from '../utils/logger.js'
+import { db, dbRead } from '../db/index.js';
+import { aiRelayKeyPool } from '@ihui/database';
+import { config } from '../config/index.js';
+import { logger } from '../utils/logger.js';
 
 // =============================================================================
 // 本地 schema:ai_relay_channel_daily_usage
@@ -130,12 +121,6 @@ interface MonthlyUsageResult {
 }
 
 /** recordUsage 单条输入(批量用)。 */
-interface RecordUsageInput {
-  keyPoolId: string
-  tokens: number
-  costCents: number
-  isError: boolean
-}
 
 // =============================================================================
 // 常量
@@ -476,44 +461,6 @@ export async function recordUsage(
  *
  * @param inputs 多条用量记录
  */
-export async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Promise<void> {
-  if (inputs.length === 0) return
-  const todayDateStr = getUtc8DateStr()
-  try {
-    await db.transaction(async (tx) => {
-      // P2 修复(2026-08-06):原事务内逐条 insert 循环 → 每输入一次往返查询。
-      // 改为单条批量 upsert(insert().values([...]) + onConflictDoUpdate 引用 excluded),
-      // 一次 SQL 提交完成全部累计,与 id-mapping-queries.ts bulkCreateMappings 同款模式。
-      await tx
-        .insert(aiRelayChannelDailyUsage)
-        .values(
-          inputs.map((input) => ({
-            keyPoolId: input.keyPoolId,
-            usageDate: todayDateStr,
-            callCount: 1,
-            totalTokens: input.tokens,
-            totalCostCents: input.costCents,
-            errorCount: input.isError ? 1 : 0,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [aiRelayChannelDailyUsage.keyPoolId, aiRelayChannelDailyUsage.usageDate],
-          set: {
-            callCount: sql`${aiRelayChannelDailyUsage.callCount} + excluded.call_count`,
-            totalTokens: sql`${aiRelayChannelDailyUsage.totalTokens} + excluded.total_tokens`,
-            totalCostCents: sql`${aiRelayChannelDailyUsage.totalCostCents} + excluded.total_cost_cents`,
-            errorCount: sql`${aiRelayChannelDailyUsage.errorCount} + excluded.error_count`,
-            updatedAt: new Date(),
-          },
-        })
-    })
-  } catch (err) {
-    logger.warn('[channel-quota] recordUsageBatch failed', {
-      count: inputs.length,
-      error: (err as Error).message,
-    })
-  }
-}
 
 // =============================================================================
 // 4b. getUsageSummaries — 批量用量聚合（DB-45）
