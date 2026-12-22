@@ -11,10 +11,13 @@
  *
  * 新架构基于纯 TypeScript + Web API，无 Vue 依赖。
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '@/lib/api'
-import { buildQs } from '@/lib/edu'
+
+import { fetchApi } from '@/lib/api';
+
+import { buildQs } from '@/lib/edu';
+
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -307,33 +310,11 @@ export async function fileToDataUrl(file: Blob): Promise<string> {
   })
 }
 
-export async function fileToText(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsText(file)
-  })
-}
 
-export async function fileToArrayBuffer(file: Blob): Promise<ArrayBuffer> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as ArrayBuffer)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsArrayBuffer(file)
-  })
-}
 
-export function dataUrlToBlob(dataUrl: string): Blob {
-  const [metaRaw, base64] = dataUrl.split(',')
-  const meta = metaRaw ?? ''
-  const mime = meta.match(/data:([^;]+)/)?.[1] ?? 'application/octet-stream'
-  const binary = atob(base64 ?? '')
-  const bytes = new Uint8Array(binary.length)
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
-  return new Blob([bytes], { type: mime })
-}
+
+
+
 
 /** 图片压缩 */
 export async function compressImage(file: File, maxWidth = 1920, quality = 0.85): Promise<Blob> {
@@ -374,37 +355,15 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  * 分享记录(对齐后端 POST /api/files/:id/share 的返回体,
  * apps/api/src/routes/files.ts::createShareSchemaDoc)。
  */
-interface ShareLink {
-  id: string
-  shareToken: string
-  permissions: 'view' | 'edit'
-  sharedWith: string | null
-  expiresAt: string | null
-  createdAt: string
-}
 
-export async function createShareLink(input: {
-  fileId: string
-  sharedWith?: string
-  permissions?: 'view' | 'edit'
-  expiresAt?: string
-}): Promise<ApiResult<{ share: ShareLink }>> {
-  const { fileId, ...body } = input
-  return fetchApi<{ share: ShareLink }>(`/api/files/${encodeURIComponent(fileId)}/share`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
-}
+
+
 
 // 2026-10-22 G-962 #114 摘除:GET /files/share/:id 从未注册(真形态是公开面
 // GET /api/files/shared/:token,见 files.ts:315),且全仓零消费方;恢复前先按
 // 后端 { share, file } 真返回体重建签名并补路由测试。
 
-export async function revokeShareLink(id: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return fetchApi<{ deleted: boolean }>(`/api/files/shares/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-}
+
 
 /* ------------------------------------------------------------------ */
 /* 文件版本（fileVersion）                                             */
@@ -434,67 +393,22 @@ export async function listVersions(
   )
 }
 
-export async function restoreVersion(
-  versionId: string,
-): Promise<ApiResult<{ version: FileVersion }>> {
-  return fetchApi<{ version: FileVersion }>(
-    `/api/file-versions/rollback/${encodeURIComponent(versionId)}`,
-    { method: 'POST' },
-  )
-}
 
-export async function uploadNewVersion(
-  fileId: string,
-  file: File,
-  changeLog?: string,
-): Promise<ApiResult<{ version: FileVersion }>> {
-  const formData = new FormData()
-  formData.append('file', file)
-  formData.append('fileId', fileId)
-  if (changeLog) formData.append('changeLog', changeLog)
-  return fetchApi<{ version: FileVersion }>('/api/file-versions/create', {
-    method: 'POST',
-    body: formData,
-  })
-}
+
+
 
 /* ------------------------------------------------------------------ */
 /* 文件夹上传（folderUpload）                                          */
 /* ------------------------------------------------------------------ */
 
-interface FolderUploadEntry {
-  file: File
-  relativePath: string
-}
+
 
 /** 从 input[type=file] webkitdirectory 读取所有文件并保留相对路径 */
-export function extractFolderEntries(files: FileList | File[]): FolderUploadEntry[] {
-  const result: FolderUploadEntry[] = []
-  for (const file of Array.from(files)) {
-    const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath
-    result.push({
-      file,
-      relativePath: rel || file.name,
-    })
-  }
-  return result.sort((a, b) => a.relativePath.localeCompare(b.relativePath))
-}
+
 
 /** 计算文件夹的总大小 */
-export function sumFolderSize(entries: FolderUploadEntry[]): number {
-  return entries.reduce((s, e) => s + e.file.size, 0)
-}
+
 
 /** 按目录层级分组 */
-export function groupByDirectory(entries: FolderUploadEntry[]): Map<string, FolderUploadEntry[]> {
-  const groups = new Map<string, FolderUploadEntry[]>()
-  for (const entry of entries) {
-    const slashIdx = entry.relativePath.lastIndexOf('/')
-    const dir = slashIdx >= 0 ? entry.relativePath.slice(0, slashIdx) : '/'
-    const list = groups.get(dir) ?? []
-    list.push(entry)
-    groups.set(dir, list)
-  }
-  return groups
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

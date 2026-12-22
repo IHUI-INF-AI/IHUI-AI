@@ -32,15 +32,10 @@ export type HookTriggerEvent =
   | 'error' // 错误事件
 
 /** Hook 事件分组(用于 UI badge 颜色映射) */
-type HookEventGroup = 'tool' | 'message' | 'session' | 'error'
+
 
 /** 把 HookTriggerEvent 映射到分组(供前端 badge 颜色用) */
-export function hookEventGroup(event: HookTriggerEvent): HookEventGroup {
-  if (event === 'tool.before' || event === 'tool.after') return 'tool'
-  if (event === 'message.send' || event === 'message.receive') return 'message'
-  if (event === 'session.start' || event === 'session.end') return 'session'
-  return 'error'
-}
+
 
 /** 全部合法 Hook 触发事件(用于 Zod enum + 前端下拉) */
 export const HOOK_TRIGGER_EVENTS: readonly HookTriggerEvent[] = [

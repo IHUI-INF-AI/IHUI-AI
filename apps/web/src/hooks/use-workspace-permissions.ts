@@ -4,34 +4,17 @@
 
 'use client'
 
-import { unwrapApiResult } from '@/lib/api-result'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  deleteWorkspacePermission,
-  getWorkspacePermission,
-  getWorkspacePermissionDefault,
-  listAllWorkspacePermissions,
-  setWorkspacePermission,
-  setWorkspacePermissionDefault,
-  type WorkspacePermission,
-  type WorkspacePermissionMode,
-} from '@ihui/api-client/endpoints/workspace'
-import { useAuthStore } from '@/stores/auth'
+import { unwrapApiResult } from '@/lib/api-result';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { deleteWorkspacePermission, getWorkspacePermissionDefault, listAllWorkspacePermissions, setWorkspacePermissionDefault, type WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace';
+
+import { useAuthStore } from '@/stores/auth';
+
 
 /** 查询单个工作区权限 */
-export function useWorkspacePermission(workspacePath: string | null) {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  return useQuery({
-    queryKey: ['workspace', 'permission', workspacePath],
-    queryFn: async () => {
-      if (!workspacePath) return null
-      const res = await getWorkspacePermission(workspacePath)
-      if (!res.success) throw new Error(res.error)
-      return res.data.permission
-    },
-    enabled: !!workspacePath && isAuthenticated,
-  })
-}
+
 
 /** P3 3-3 权限继承:用户全局默认权限模式(工作区未显式配置时的回退值;未设置 = null) */
 export function useWorkspacePermissionDefault(): WorkspacePermissionMode | null {
@@ -81,27 +64,7 @@ export function useAllWorkspacePermissions() {
 }
 
 /** 设置/更新权限模式 */
-export function useSetWorkspacePermission() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: async (input: {
-      workspacePath: string
-      name: string
-      techStack?: string
-      mode: WorkspacePermissionMode
-      initializeDefaults?: boolean
-    }) => {
-      const res = await setWorkspacePermission(input)
-      if (!res.success) throw new Error(res.error)
-      return res.data.permission
-    },
-    onSuccess: (perm: WorkspacePermission) => {
-      queryClient.invalidateQueries({ queryKey: ['workspace', 'permissions'] })
-      queryClient.invalidateQueries({ queryKey: ['workspace', 'permission', perm.workspacePath] })
-      queryClient.invalidateQueries({ queryKey: ['workspace', 'permission-rules'] })
-    },
-  })
-}
+
 
 /** 删除权限配置 */
 export function useDeleteWorkspacePermission() {

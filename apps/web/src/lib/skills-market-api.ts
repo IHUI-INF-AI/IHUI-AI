@@ -2,23 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow } from '@/lib/api'
-import type {
-  SkillMarketListResponse,
-  SkillInstallResponse,
-  SkillRating,
-  SkillMarketQuery,
-  SkillRateRequest,
-  SkillPublishRequest,
-  SkillMarketEntry,
-  SkillSubscriptionResponse,
-  SkillNotification,
-  SkillPurchaseResponse,
-  SkillEarningsResponse,
-  SkillPayoutManifestResponse,
-  SkillMyPurchasesResponse,
-  SkillRefundRequestCreateResponse,
-} from '@ihui/shared/skills/market'
+import { apiOrThrow } from '@/lib/api';
+
+import type { SkillMarketListResponse, SkillInstallResponse, SkillRating, SkillMarketQuery, SkillRateRequest, SkillPublishRequest, SkillMarketEntry, SkillSubscriptionResponse, SkillNotification, SkillPurchaseResponse, SkillEarningsResponse, SkillPayoutManifestResponse, SkillMyPurchasesResponse, SkillRefundRequestCreateResponse } from '@ihui/shared/skills/market';
+
 
 export const SKILL_MARKET_PAGE_SIZE = 20
 
@@ -38,16 +25,9 @@ export function installSkill(name: string): Promise<SkillInstallResponse> {
   })
 }
 
-interface InstalledSkillSummary {
-  name: string
-}
 
-export function fetchInstalledSkills(): Promise<{
-  skills: InstalledSkillSummary[]
-  total: number
-}> {
-  return apiOrThrow<{ skills: InstalledSkillSummary[]; total: number }>('/api/skills')
-}
+
+
 
 /** 购买并安装付费 skill；免费/已购/作者本人调用也不会重复扣款。 */
 export function purchaseSkill(name: string): Promise<SkillPurchaseResponse> {

@@ -18,14 +18,17 @@ export interface StudyRecord {
   time: string
 }
 
-export type StudyRecordList = StudyRecord[]
+
 
 // ── B 桶上提(2026-11-08):study×4 的 URL/方法/回包形状按 apps/api 的 success(...) 实参钉死 ──
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs } from '../utils.js';
+
 
 export interface StudyInfo {
   todayMinutes: number

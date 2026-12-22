@@ -2,20 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, desc, sql, asc } from 'drizzle-orm'
-import { randomBytes } from 'node:crypto'
-import { db } from './index.js'
-import {
-  invitationCodes,
-  activities,
-  activityParticipants,
-  coupons,
-  users,
-  type InvitationCode,
-  type Activity,
-  type ActivityParticipant,
-  type Coupon,
-} from '@ihui/database'
+import { eq, and, desc, sql, asc } from 'drizzle-orm';
+
+import { randomBytes } from 'node:crypto';
+
+import { db } from './index.js';
+
+import { invitationCodes, activities, activityParticipants, coupons, users, type InvitationCode, type Activity, type ActivityParticipant, type Coupon } from '@ihui/database';
+
 
 // =============================================================================
 // 字段选择
@@ -78,9 +72,9 @@ const couponFields = {
   createdAt: coupons.createdAt,
 }
 
-export type InvitationRow = typeof invitationFields
-export type ParticipantRow = typeof participantFields
-export type CouponRow = typeof couponFields
+
+
+
 
 export type InviteeRow = {
   invitationId: string

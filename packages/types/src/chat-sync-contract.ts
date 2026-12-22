@@ -38,8 +38,10 @@
  *    "WS 快照落地后,SSE 迟到的 delta 把内容回退到半截"。
  */
 
-import type { ToolCall } from './chat.js'
-import type { PlanStep, TerminalTask } from './ai.js'
+import type { ToolCall } from './chat.js';
+
+import type { PlanStep, TerminalTask } from './ai.js';
+
 
 /**
  * 协议版本。判据或事件形状做不兼容变更时递增后缀;接收端遇到不认识的版本按 gap 处理。
@@ -86,7 +88,7 @@ export const CHAT_SYNC_EVENT_NAMES = {
 } as const
 
 /** 三枚帧名的联合类型(与 `SSEEventName` 是两个域,不得合并;见上表注释)。 */
-export type ChatSyncEventName = (typeof CHAT_SYNC_EVENT_NAMES)[keyof typeof CHAT_SYNC_EVENT_NAMES]
+
 
 /**
  * 交付通道。内核刻意不读这个字段(见 applyChatSyncEvent):

@@ -4,32 +4,21 @@
 
 'use client'
 
-import { unwrapApiResult } from '@/lib/api-result'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import type { ApiResult } from '@ihui/types'
-import {
-  signRecurringContract,
-  listRecurringContracts,
-  cancelRecurringContract,
-  getSubscriptionStatus,
-  type WechatPayContract,
-  type SubscriptionStatus,
-  type SignContractResponse,
-} from '@ihui/api-client'
+import { unwrapApiResult } from '@/lib/api-result';
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import type { ApiResult } from '@ihui/types';
+
+import { listRecurringContracts, cancelRecurringContract, type WechatPayContract, type SubscriptionStatus, type SignContractResponse } from '@ihui/api-client';
+
 
 async function unwrap<T>(p: Promise<ApiResult<T>>): Promise<T> {
   const r = await p
   return unwrapApiResult(r)
 }
 
-export function useSubscriptionStatus(enabled = true) {
-  return useQuery({
-    queryKey: ['subscription', 'status'],
-    queryFn: () => unwrap(getSubscriptionStatus()),
-    enabled,
-    staleTime: 60 * 1000,
-  })
-}
+
 
 export function useRecurringContracts() {
   return useQuery({
@@ -43,19 +32,7 @@ export function useRecurringContracts() {
   })
 }
 
-export function useSignContract() {
-  const qc = useQueryClient()
-  return useMutation<
-    SignContractResponse,
-    Error,
-    { planId: string; productId?: string; openid?: string }
-  >({
-    mutationFn: (params) => unwrap(signRecurringContract(params)),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['subscription'] })
-    },
-  })
-}
+
 
 export function useCancelContract() {
   const qc = useQueryClient()

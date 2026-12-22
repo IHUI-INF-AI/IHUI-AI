@@ -3,15 +3,14 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { api, type Announcement } from '@/lib/content'
-import {
-  buildHomeTickerItems,
-  type TickerActivity,
-  type TickerHighlight,
-  type TickerItem,
-} from '@/lib/home-ticker'
+import * as React from 'react';
+
+import { useQuery } from '@tanstack/react-query';
+
+import { api, type Announcement } from '@/lib/content';
+
+import { buildHomeTickerItems, type TickerActivity, type TickerHighlight, type TickerItem } from '@/lib/home-ticker';
+
 
 /**
  * 公告/活动实时播报数据源(2026-12-19 修通接线 + 升级「最新动态」播报条)。
@@ -119,16 +118,10 @@ export function useHomeTickerItems(): TickerItem[] | null {
 }
 
 /** 最新一条面向用户的公告(工作台首页公告条用):过滤内部研发公告,无则返回 null */
-function useLatestAnnouncement(): { id: string; title: string } | null {
-  const { data } = useWebAnnouncements()
-  const first = data?.find(isPublicAnnouncement)
-  return first ? { id: first.id, title: first.title } : null
-}
+
 
 /** 最新一条公告标题(兼容旧出口);无则 null 走 i18n 兜底 */
-export function useLatestAnnouncementTitle(): string | null {
-  return useLatestAnnouncement()?.title ?? null
-}
+
 
 export type PlatformUpdateKind =
   'update' | 'feature' | 'app-update' | 'warning' | 'maintenance' | 'notice'

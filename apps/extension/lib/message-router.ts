@@ -13,8 +13,10 @@
  * 协议:chrome.runtime.sendMessage({ type, payload, requestId })
  *      background 返回 { ok, data?, error? }
  */
-import type { ApiResult, AgentActionRequest } from '@ihui/types'
-import { createChromePlatform } from '@ihui/browser-platform'
+import type { AgentActionRequest } from '@ihui/types';
+
+import { createChromePlatform } from '@ihui/browser-platform';
+
 
 const platform = createChromePlatform()
 
@@ -44,10 +46,7 @@ export type ExtResponse =
 
 // ===== Background → Content Script: forward agent DOM action =====
 
-export interface AgentDomForwardMessage {
-  type: 'agent.action.dom'
-  payload: AgentActionRequest
-}
+
 
 // ===== Payload types =====
 
@@ -108,5 +107,5 @@ export function sendMessage<T = unknown>(msg: ExtMessage, timeoutMs = 15000): Pr
  * 简化的 ApiResult 适配器 — content script 不直接用 fetchApi,
  * 通过 background 代理(避开 CORS / token 注入 / 统一鉴权刷新)。
  */
-export type ApiProxyResult<T> = ApiResult<T>
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

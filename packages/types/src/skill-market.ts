@@ -10,12 +10,9 @@
  */
 
 /** 单个 skill 的启用状态(启用/停用端点响应) */
-export interface SkillEnabledState {
-  name: string
-  enabled: boolean
-}
+
 
 /** 当前用户已启用 skill 名称列表(初始化页面 启停状态用) */
-export interface SkillEnabledList {
-  enabled: string[]
-}
+
+
+export {};

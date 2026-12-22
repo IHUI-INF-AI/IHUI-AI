@@ -22,7 +22,8 @@
  * 失败语义沿用原 web 封装:**抛错**(调用方直接 catch 后显示提示),不返回 result 对象。
  */
 
-import { fetchApi } from '../client.js'
+import { fetchApi } from '../client.js';
+
 
 /** 合法记忆类型(与后端 MEMORY_TYPES 逐字对齐) */
 export const LONGTERM_MEMORY_TYPES = [
@@ -33,7 +34,7 @@ export const LONGTERM_MEMORY_TYPES = [
   'goal',
 ] as const
 
-export type LongTermMemoryType = (typeof LONGTERM_MEMORY_TYPES)[number]
+
 
 /** 类型 → 中文标签(与后端 TYPE_LABELS 对齐) */
 export const LONGTERM_MEMORY_TYPE_LABELS: Record<string, string> = {
