@@ -32,7 +32,10 @@ import {
 
 import type { Conversation } from '@/components/chat/conversation-list'
 // 2026-11-23:会话 rail 也是纯文本渲染,历史脏标题在这里同样会露出来。
-import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
+import {
+  DEFAULT_CONVERSATION_TITLE,
+  plainTitleText,
+} from '@ihui/shared/utils/conversation-title-text'
 import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
 import {
   Button,
@@ -58,7 +61,7 @@ import { isRailRowSelected } from '@ihui/shared/ui/chat-workbench-shell-spec'
 import { PANE_CONVERSATION_DRAG_TYPE } from '@ihui/shared/chat/multi-pane'
 import { Tooltip } from '@/components/feedback'
 
-interface WorkbenchSessionRailProps {
+export interface WorkbenchSessionRailProps {
   items: readonly Conversation[]
   selectedId: string | null
   onSelect: (conversationId: string) => void

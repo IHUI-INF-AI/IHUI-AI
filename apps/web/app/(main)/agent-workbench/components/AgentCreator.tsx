@@ -30,14 +30,14 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { listLlmModels } from '@ihui/api-client'
+import { FALLBACK_MODELS } from '@ihui/shared/constants/fallback-models'
 import {
-  FALLBACK_MODELS,
   isArchivedModel,
   normalizeCategory,
   normalizeTier,
   type ModelTier,
   type ModelUsageCategory,
-} from '@ihui/shared'
+} from '@ihui/shared/constants/model-catalog'
 
 /**
  * 2026-08-29 立:Agent 创建器里的模型项。
