@@ -168,6 +168,8 @@ const FAMILIES: Family[] = [
       'app/(main)/edu/parent/bind/page.tsx',
       // 2026-12-22:学习类视图(考勤/成绩/学习计划)拆出为 parent-learning-views.tsx,补进扫描面。
       'app/(main)/edu/parent/parent-learning-views.tsx',
+      // 2026-12-23:绑定管理面板拆出为 bindings-management.tsx,补进扫描面。
+      'app/(main)/edu/parent/bindings-management.tsx',
       // 2026-12-18:WEEKDAY_KEYS / MEAL_TYPE_KEYS / STUDY_PLAN_STATUS_KEYS / ATTENDANCE_STATUS_KEYS
       // 四张「码→取词键」表住在这个文件里,parent-views 只拿表去 t(key)。不收它就会把
       // weekdayMon/mealBreakfast/planStatusActive/attendanceEarly 等 16 个真实在用的键
