@@ -1570,3 +1570,14 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-room.test.ts` 4 条：hub 限额/数据深度与字节/限速/断开清理；WebSocket 鉴权、加入、双连接 peer/emit/presence 与 sameTab、非法房间、断开 gone、未声明 room 拒绝；VM 运行时验证连接地址、大厅自动加入、命名房间 join、emit 发送与消息回调，以及 SSE 地址断言。
 - **验证读数**：隔离 Vitest 共 **35/35 通过**（7 个测试文件，新增房间 4 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 21 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：纯后端与页面运行时契约，无 Web/RN 管理页改动、无页面截图；房间只做单进程内存广播，不跨进程/跨机器同步，也不落盘；制品删除后的 4001 关闭仅保留运行时接收分支，服务端尚未在删除瞬间主动踢掉已有连接；presence 立即广播未做上游 33ms 合并节流；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 308 批（2026-12-23）：Artifacts 房间删除主动关闭与在线状态合并节流
+
+- **缺口与目标**：第 307 批留下两处边界：制品被删除时服务端不会主动通知房间连接，presence 变更每帧立即全员广播。本批补齐删除事件总线、WebSocket 4001 主动关闭与 33ms 合并节流。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-events.ts`：`ArtifactEvent` 增加 `deleted?: boolean`，新增 `emitArtifactDeleted(id)`，复用既有页面事件总线，不另建通知通道。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts.ts`：`deleteArtifact` 在删除目录后调用 `emitArtifactDeleted(ref.id)`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-room.ts`：`attachArtifactRoomSocket` 订阅本制品事件，收到删除后立即 `disconnect` 并以 `4001 artifact deleted` 关闭 WebSocket，连接关闭时退订；presence 改为每连接每房间最多约 33ms 广播一次，窗口内连续 patch 合并为最后状态，离开房间或断开时清理定时器。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-room.test.ts`：新增 2 条，验证删除制品时房间连接收到 4001 与原因、5 次连续 presence patch 只广播 1 次且值为最后一次。
+- **验证读数**：隔离 Vitest 共 **37/37 通过**（7 个测试文件，新增 2 条）；隔离 TypeScript 目标文件 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端与页面运行时边界，无 Web/RN 管理页改动、无页面截图；删除事件只在同一 API 进程内广播，其他进程或机器上的房间连接仍依赖运行时的 4001 分支；房间仍未跨进程同步；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。

@@ -8,6 +8,7 @@
  * 单条消息 ≤64KiB；emit 限速约每秒 40 条、突发 80 条；连接断开自动退出所有房间并广播 gone。
  */
 import { openRuntime } from './relay-magpie-artifacts-runtime-api.js'
+import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 
 export const ROOM_MAX_ROOMS = 16
 export const ROOM_MAX_PEERS = 200
@@ -41,6 +42,7 @@ export interface ArtifactRoomConnection {
   lastRefill: number
   rateTold: boolean
   send: ArtifactRoomSender['send']
+  presenceTimers: Map<string, ReturnType<typeof setTimeout>>
 }
 
 interface RoomEntry {
@@ -95,6 +97,7 @@ export class ArtifactRoomHub {
       lastRefill: Date.now(),
       rateTold: false,
       send,
+      presenceTimers: new Map(),
     }
     send({ t: 'hi', sid: conn.id })
     return conn
@@ -359,29 +362,47 @@ export class ArtifactRoomHub {
         return
       }
       map.set(roomName, merged)
-      const room = this.rooms.get(roomName)
-      for (const peer of room?.peers.values() ?? []) {
-        try {
-          peer.send({
-            t: 'peer',
-            room: roomName,
-            peer: {
-              ...this.peerOf(conn, peer, roomName),
-              presence: presenceClone(merged),
-            },
-          })
-        } catch {
-          // 单个连接发送异常不影响其他人
-        }
+      if (!conn.presenceTimers.has(roomName)) {
+        const timer = setTimeout(() => {
+          conn.presenceTimers.delete(roomName)
+          if (conn.rooms.has(roomName)) this.broadcastPresence(conn, roomName)
+        }, 33)
+        timer.unref?.()
+        conn.presenceTimers.set(roomName, timer)
       }
       return
     }
     this.sendError(conn, 'invalid_argument', `unknown room message type ${JSON.stringify(t)}`, ref)
   }
 
+  /** 在线状态最多约每 33ms 广播一次，取窗口内最后一次合并结果。 */
+  private broadcastPresence(conn: ArtifactRoomConnection, roomName: string): void {
+    const merged = presenceClone(this.presenceMap(conn).get(roomName) ?? {})
+    const room = this.rooms.get(roomName)
+    for (const peer of room?.peers.values() ?? []) {
+      try {
+        peer.send({
+          t: 'peer',
+          room: roomName,
+          peer: {
+            ...this.peerOf(conn, peer, roomName),
+            presence: presenceClone(merged),
+          },
+        })
+      } catch {
+        // 单个连接发送异常不影响其他人
+      }
+    }
+  }
+
   private leaveRoom(conn: ArtifactRoomConnection, roomName: string): void {
     if (!conn.rooms.has(roomName)) return
     conn.rooms.delete(roomName)
+    const pending = conn.presenceTimers.get(roomName)
+    if (pending) {
+      clearTimeout(pending)
+      conn.presenceTimers.delete(roomName)
+    }
     this.presenceMap(conn).delete(roomName)
     const room = this.rooms.get(roomName)
     if (room) {
@@ -393,6 +414,8 @@ export class ArtifactRoomHub {
   }
 
   disconnect(conn: ArtifactRoomConnection): void {
+    for (const timer of conn.presenceTimers.values()) clearTimeout(timer)
+    conn.presenceTimers.clear()
     for (const roomName of [...conn.rooms]) this.leaveRoom(conn, roomName)
     this.store.delete(conn.id)
   }
@@ -456,13 +479,31 @@ export async function attachArtifactRoomSocket(
     (payload) => socket.send(JSON.stringify(payload)),
     opened.capabilities.user ? 'owner' : null,
   )
+  let closed = false
+  let unsubscribe = () => {}
+  const cleanup = () => {
+    if (closed) return
+    closed = true
+    unsubscribe()
+    hub.disconnect(conn)
+  }
+  unsubscribe = subscribeArtifactEvents(opened.id, (event) => {
+    if (!event.deleted) return
+    hub.disconnect(conn)
+    try {
+      socket.close(4001, 'artifact deleted')
+    } catch {
+      // 连接已断开
+    }
+  })
   socket.on('message', (raw) => {
+    if (closed) return
     if (typeof raw === 'string') hub.handleRaw(conn, raw)
     else if (raw instanceof Buffer) hub.handleRaw(conn, raw)
     else if (raw && typeof raw === 'object' && 'toString' in raw) {
       hub.handleRaw(conn, String(raw))
     }
   })
-  socket.on('close', () => hub.disconnect(conn))
-  socket.on('error', () => hub.disconnect(conn))
+  socket.on('close', cleanup)
+  socket.on('error', cleanup)
 }
