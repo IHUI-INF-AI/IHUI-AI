@@ -1115,15 +1115,16 @@
     }
   },
   "coursePlanet": {
-    "title": "課程星球",
-    "course": "課程",
-    "empty": "暫無內容",
-    "loadFailed": "載入失敗",
-    "teacher": "講師",
+    "tabAll": "全部",
+    "tabFree": "免費",
+    "tabPaid": "付費",
     "free": "免費",
-    "studentsUnit": "人學習",
-    "loadingMore": "載入中…",
-    "featured": "精選推薦"
+    "title": "課程星球",
+    "retry": "重試",
+    "hot": "熱門課程",
+    "beginner": "新手推薦",
+    "selected": "精選課程",
+    "empty": "暫無課程"
   },
   "following": {
     "cancel": "取消關注",
@@ -7356,5 +7357,23 @@
     "categoriesTitle": "課程分類",
     "recommendedTitle": "推薦課程",
     "emptyRecommended": "暫無推薦"
+  },
+  "referralCenter": {
+    "title": "推廣中心",
+    "emptyData": "暫時取不到推廣資料，請稍後再試",
+    "myCode": "我的推廣碼",
+    "copy": "複製",
+    "ruleDesc": "把推廣碼發給朋友，對方下單時填寫即可建立推廣關係。訂閱抽成百分之十五、智匯值包百分之十、服務類百分之二十，只在對方的首筆付費訂單上結算。",
+    "pending": "待結算",
+    "settled": "已結算",
+    "reversed": "已沖銷",
+    "countUnit": "{count} 筆",
+    "commissionDetails": "佣金明細",
+    "emptyCommissions": "還沒有佣金記錄，先把推廣碼發出去",
+    "aiPrompt": "我的推廣中心還沒有佣金記錄，幫我看下怎麼把推廣碼發出去、第一筆分成怎麼結算",
+    "aiLabel": "問 AI",
+    "deal": "{amount} 成交",
+    "loadFailed": "取不到推廣資料，請稍後再試",
+    "networkError": "網路異常，請稍後再試"
   }
 }

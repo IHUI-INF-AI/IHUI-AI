@@ -2,8 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// i18n-content-exempt-file: 推广中心为新投放屏,文案随佣金规则一同定稿(中文单语),i18n 键待与 referrer 体系合并时统一抽取 until 2027-05-31
-
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -14,6 +12,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
+import type { TFunction } from '../../types'
 /** 佣金明细行：金额一律按分，展示时换算。 */
 export interface ReferralCommissionItem {
   id: string
@@ -41,6 +40,7 @@ export interface ReferralCenterData {
 }
 
 export interface ReferralCenterScreenProps {
+  t: TFunction
   data: ReferralCenterData | null
   loading: boolean
   error?: string
@@ -50,10 +50,15 @@ export interface ReferralCenterScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: '待结算',
-  settled: '已结算',
-  reversed: '已冲销',
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: 'referralCenter.pending',
+  settled: 'referralCenter.settled',
+  reversed: 'referralCenter.reversed',
+}
+
+function statusLabel(status: string, t: TFunction): string {
+  const key = STATUS_LABEL_KEYS[status]
+  return key ? t(key) : status
 }
 
 /** 分转元展示(符号与非法值兜底走共享出口)。 */
@@ -66,6 +71,7 @@ const yuan = formatPriceCny
  * 数据形状与 @ihui/api-client 的 ReferralOverview 一致，避免三端各定一套。
  */
 export function ReferralCenterScreen({
+  t,
   data,
   loading,
   error,
@@ -87,12 +93,17 @@ export function ReferralCenterScreen({
 
   if (!data) {
     return (
-      <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+      <PageShell
+        title={t('referralCenter.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <View style={styles.body}>
           {error ? (
             <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
           ) : (
-            <EmptyState title="暂时取不到推广数据，请稍后再试" colorScheme={colorScheme} dense />
+            <EmptyState title={t('referralCenter.emptyData')} colorScheme={colorScheme} dense />
           )}
         </View>
       </PageShell>
@@ -103,52 +114,55 @@ export function ReferralCenterScreen({
   const summary = data.summary
 
   return (
-    <PageShell title="推广中心" onBack={onBack} backLabel="返回" colorScheme={colorScheme}>
+    <PageShell
+      title={t('referralCenter.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.body}>
           <View style={styles.card}>
-            <Text style={styles.label}>我的推广码</Text>
+            <Text style={styles.label}>{t('referralCenter.myCode')}</Text>
             <View style={styles.codeRow}>
               <Text style={styles.code}>{data.code}</Text>
               {onCopyCode ? (
                 <Button variant="outline" onPress={onCopyCode}>
-                  <Text style={styles.copyText}>复制</Text>
+                  <Text style={styles.copyText}>{t('referralCenter.copy')}</Text>
                 </Button>
               ) : null}
             </View>
-            <Text style={styles.desc}>
-              把推广码发给朋友，对方下单时填写即可建立推广关系。订阅抽成百分之十五、智汇值包百分之十、服务类百分之二十，只在对方的首笔付费订单上结算。
-            </Text>
+            <Text style={styles.desc}>{t('referralCenter.ruleDesc')}</Text>
           </View>
 
           <View style={styles.statRow}>
             <View style={[styles.card, styles.statCard]}>
-              <Text style={styles.statLabel}>待结算</Text>
+              <Text style={styles.statLabel}>{t('referralCenter.pending')}</Text>
               <Text style={styles.statValue}>{yuan(summary.pendingCents)}</Text>
-              <Text style={styles.mutedSmall}>{summary.pendingCount} 笔</Text>
+              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.pendingCount })}</Text>
             </View>
             <View style={[styles.card, styles.statCard]}>
-              <Text style={styles.statLabel}>已结算</Text>
+              <Text style={styles.statLabel}>{t('referralCenter.settled')}</Text>
               <Text style={[styles.statValue, styles.statPositive]}>
                 {yuan(summary.settledCents)}
               </Text>
-              <Text style={styles.mutedSmall}>{summary.settledCount} 笔</Text>
+              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.settledCount })}</Text>
             </View>
             <View style={[styles.card, styles.statCard]}>
-              <Text style={styles.statLabel}>已冲销</Text>
+              <Text style={styles.statLabel}>{t('referralCenter.reversed')}</Text>
               <Text style={styles.muted}>{yuan(summary.reversedCents)}</Text>
-              <Text style={styles.mutedSmall}>{summary.reversedCount} 笔</Text>
+              <Text style={styles.mutedSmall}>{t('referralCenter.countUnit', { count: summary.reversedCount })}</Text>
             </View>
           </View>
 
           <View style={styles.card}>
-            <Text style={styles.label}>佣金明细</Text>
+            <Text style={styles.label}>{t('referralCenter.commissionDetails')}</Text>
             {rows.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Text style={styles.empty}>还没有佣金记录，先把推广码发出去</Text>
+                <Text style={styles.empty}>{t('referralCenter.emptyCommissions')}</Text>
                 <InlineAiAsk
-                  prompt="我的推广中心还没有佣金记录，帮我看下怎么把推广码发出去、第一笔分成怎么结算"
-                  label="问 AI"
+                  prompt={t('referralCenter.aiPrompt')}
+                  label={t('referralCenter.aiLabel')}
                   colorScheme={colorScheme}
                 />
               </View>
@@ -156,9 +170,11 @@ export function ReferralCenterScreen({
               rows.map((row) => (
                 <View key={row.id} style={styles.row}>
                   <View style={styles.rowLeft}>
-                    <Text style={styles.rowTitle}>{yuan(row.paidCents)} 成交</Text>
+                    <Text style={styles.rowTitle}>
+                      {t('referralCenter.deal', { amount: yuan(row.paidCents) })}
+                    </Text>
                     <Text style={styles.mutedSmall}>
-                      {row.createdAt.slice(0, 10)} · {STATUS_LABEL[row.status] ?? row.status}
+                      {row.createdAt.slice(0, 10)} · {statusLabel(row.status, t)}
                     </Text>
                   </View>
                   <Text style={styles.rowAmount}>+{yuan(row.commissionCents)}</Text>

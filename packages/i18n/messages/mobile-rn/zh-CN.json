@@ -2006,7 +2006,16 @@
     "submitting": "提交中..."
   },
   "coursePlanet": {
-    "title": "课程星球"
+    "tabAll": "全部",
+    "tabFree": "免费",
+    "tabPaid": "付费",
+    "free": "免费",
+    "title": "课程星球",
+    "retry": "重试",
+    "hot": "热门课程",
+    "beginner": "新手推荐",
+    "selected": "精选课程",
+    "empty": "暂无课程"
   },
   "courseResource": {
     "title": "课程资源",
@@ -9937,5 +9946,23 @@
     "categoriesTitle": "课程分类",
     "recommendedTitle": "推荐课程",
     "emptyRecommended": "暂无推荐"
+  },
+  "referralCenter": {
+    "title": "推广中心",
+    "emptyData": "暂时取不到推广数据，请稍后再试",
+    "myCode": "我的推广码",
+    "copy": "复制",
+    "ruleDesc": "把推广码发给朋友，对方下单时填写即可建立推广关系。订阅抽成百分之十五、智汇值包百分之十、服务类百分之二十，只在对方的首笔付费订单上结算。",
+    "pending": "待结算",
+    "settled": "已结算",
+    "reversed": "已冲销",
+    "countUnit": "{count} 笔",
+    "commissionDetails": "佣金明细",
+    "emptyCommissions": "还没有佣金记录，先把推广码发出去",
+    "aiPrompt": "我的推广中心还没有佣金记录，帮我看下怎么把推广码发出去、第一笔分成怎么结算",
+    "aiLabel": "问 AI",
+    "deal": "{amount} 成交",
+    "loadFailed": "取不到推广数据，请稍后再试",
+    "networkError": "网络异常，请稍后再试"
   }
 }

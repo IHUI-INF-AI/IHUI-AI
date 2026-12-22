@@ -2006,7 +2006,16 @@
     "submitting": "Submitting..."
   },
   "coursePlanet": {
-    "title": "Course Planet"
+    "tabAll": "All",
+    "tabFree": "Free",
+    "tabPaid": "Paid",
+    "free": "Free",
+    "title": "Course planet",
+    "retry": "Retry",
+    "hot": "Popular courses",
+    "beginner": "Beginner picks",
+    "selected": "Featured courses",
+    "empty": "No courses yet"
   },
   "courseResource": {
     "title": "Course Resources",
@@ -9937,5 +9946,23 @@
     "categoriesTitle": "Categories",
     "recommendedTitle": "Recommended courses",
     "emptyRecommended": "No recommendations yet"
+  },
+  "referralCenter": {
+    "title": "Referral center",
+    "emptyData": "Unable to load referral data. Please try again later.",
+    "myCode": "My referral code",
+    "copy": "Copy",
+    "ruleDesc": "Share your referral code with friends. When they enter it at checkout, a referral relationship is created. Commission is 15% for subscriptions, 10% for ZH top-up packs, and 20% for services, settled only on the friend's first paid order.",
+    "pending": "Pending settlement",
+    "settled": "Settled",
+    "reversed": "Reversed",
+    "countUnit": "{count} entries",
+    "commissionDetails": "Commission details",
+    "emptyCommissions": "No commission records yet — share your referral code first",
+    "aiPrompt": "My referral center has no commission records yet. Please explain how to share my referral code and how the first commission is settled.",
+    "aiLabel": "Ask AI",
+    "deal": "{amount} deal",
+    "loadFailed": "Unable to load referral data. Please try again later.",
+    "networkError": "Network error. Please try again later."
   }
 }
