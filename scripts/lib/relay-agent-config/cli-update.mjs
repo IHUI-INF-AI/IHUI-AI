@@ -112,11 +112,13 @@ export const CLI_AGENT_SPECS = Object.freeze({
       realLower.includes('/.grok/bin/') || realLower.includes('/.grok/downloads/')
         ? [bin, 'update']
         : null,
+    latest: (options) => fetchGrokLatest(options),
   },
   ante: {
     bin: 'ante',
     brew: ['ante'],
     self: ({ bin, realLower }) => (realLower.includes('/.ante/bin/') ? [bin, 'update'] : null),
+    latest: (options) => fetchAnteLatest(options),
   },
   atomcode: { bin: 'atomcode', npm: ['@atomgit.com/atomcode'], brew: ['atomcode'] },
   'open-code-review': { bin: 'ocr', npm: ['@alibaba-group/open-code-review'] },
@@ -558,6 +560,100 @@ export async function fetchNpmLatest(pkg, options = {}) {
   }
 }
 
+async function fetchTextLimited(url, options = {}, maxChars = 256) {
+  const fetchImpl = options.fetchImpl || globalThis.fetch
+  if (typeof fetchImpl !== 'function') return ''
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? LATEST_TIMEOUT_MS)
+  try {
+    const res = await fetchImpl(url, {
+      headers: { 'user-agent': 'ihui-relay-agent-cli' },
+      signal: controller.signal,
+    })
+    if (!res.ok) return ''
+    const text = await res.text()
+    if (text.length > maxChars) return ''
+    return text
+  } catch {
+    return ''
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+function readGrokChannel(options = {}) {
+  const env = options.env ?? process.env
+  const home = options.home ?? homedir()
+  const dir = env.GROK_HOME || join(home, '.grok')
+  try {
+    const text = readFileSync(join(dir, 'config.toml'), 'utf8')
+    let inCli = false
+    for (const line of text.split(/\r?\n/)) {
+      const section = /^\s*\[([^\]]+)\]\s*$/.exec(line)
+      if (section) {
+        inCli = section[1].trim() === 'cli'
+        continue
+      }
+      if (!inCli) continue
+      const channel = /^\s*channel\s*=\s*["']?([A-Za-z0-9_-]+)["']?/.exec(line)
+      if (channel) {
+        return channel[1] === 'alpha' || channel[1] === 'enterprise' ? channel[1] : 'stable'
+      }
+    }
+  } catch {
+    /* 没有配置按 stable 通道 */
+  }
+  return 'stable'
+}
+
+function readAnteChannel(options = {}) {
+  const env = options.env ?? process.env
+  const home = options.home ?? homedir()
+  const dir = env.ANTE_HOME || join(home, '.ante')
+  let channel = ''
+  try {
+    const data = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'))
+    channel = String(data?.channel || '').trim()
+  } catch {
+    channel = ''
+  }
+  if (channel === '' || channel === 'stable' || channel === 'latest') return 'stable'
+  // nightly 等通道版本是 build 标识而不是可比较的数字版本号，与 Magpie 同口径返回未知
+  return ''
+}
+
+/** Grok Build 自更新最新版：读取 [cli].channel 后查询公开通道版本指针（依次尝试 x.ai 与 GCS 镜像）。 */
+export async function fetchGrokLatest(options = {}) {
+  const channel = readGrokChannel(options)
+  const bases = options.grokReleaseBases || [
+    'https://x.ai/cli/',
+    'https://storage.googleapis.com/grok-build-public-artifacts/cli/',
+  ]
+  for (const rawBase of bases) {
+    const base = String(rawBase).endsWith('/') ? String(rawBase) : `${rawBase}/`
+    const text = await fetchTextLimited(`${base}${channel}`, options, 256)
+    const version = text.trim().replace(/^v/, '')
+    if (version && parseVersionCore(version)) return version
+  }
+  return ''
+}
+
+/** Ante 自更新最新版：读取 settings.json 的 channel 后查询公共 manifest.json 的 version。 */
+export async function fetchAnteLatest(options = {}) {
+  const channel = readAnteChannel(options)
+  if (!channel) return ''
+  const rawBase = String(options.anteReleaseBase || 'https://download.ante.run/channels/')
+  const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+  const text = await fetchTextLimited(`${base}${channel}/manifest.json`, options, 64 * 1024)
+  if (!text) return ''
+  try {
+    const data = JSON.parse(text)
+    return parseCliVersion(String(data?.version || ''))
+  } catch {
+    return ''
+  }
+}
+
 function fetchBrewLatest(pkg, cask, options = {}) {
   const found = resolveCliExecutable('brew', options)
   if (!found) return ''
@@ -587,6 +683,21 @@ async function latestForUpdater(updater, spec, version, options = {}) {
   let via = updater.via
   let pkg = updater.pkg
   if (via === 'self') {
+    if (spec.latest) {
+      const key = `self:${spec.bin}`
+      const ttl = Number(env.IHUI_AGENT_CLI_LATEST_TTL_MS) || LATEST_TTL_MS
+      const now = options.now ? options.now() : Date.now()
+      const cached = latestCache.get(key)
+      if (cached && now - cached.at < ttl) return cached.version
+      let versionOut = ''
+      try {
+        versionOut = String((await spec.latest(options)) || '')
+      } catch {
+        versionOut = ''
+      }
+      latestCache.set(key, { version: versionOut, at: now })
+      return versionOut
+    }
     if (!spec.npm || spec.npm.length === 0) return ''
     if (spec.target && version) {
       const major = Number(String(version).replace(/^v/, '').split('.')[0])
@@ -1042,6 +1153,7 @@ export async function updateAgentCli(agentId, options = {}) {
     }
     invalidateVersionCache(bin)
     latestCache.delete(latestCacheKey(updater))
+    if (spec.latest) latestCache.delete(`self:${spec.bin}`)
     if (spec.npm?.[0]) {
       for (const pkg of spec.npm) latestCache.delete(`npm:${pkg}`)
     }

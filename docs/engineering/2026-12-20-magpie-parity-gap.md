@@ -891,3 +891,13 @@
 - **Web 面板（`apps/web/app/(main)/admin/relay/insights/components/agent-cli-update-panel.tsx`，平台独占：Web 管理端）**：挂载到运营洞察页 `PluginPiPanel` 之后；展示每个已安装 Agent 的名称、安装来源、版本 → 最新版、可更新徽标、PATH 标记、路径、更新命令与最后一行运行输出/已运行秒数；支持单个更新、“全部更新（N）”、刷新列表；更新中 1.5 秒轮询 `cli/running`；管理员权限/来源未知/只读等情况明确只读；不声称 RN 端有此纯桌面运维后台。
 - **验证读数**：`node --test scripts/tests/relay-agent-config-cli-update.test.mjs` **15/15** 通过（版本解析、预发布比较、PATH/回落查找、自更新/npm/bun/pnpm/Homebrew 判定、npm registry 请求与容错、列表检测、真实流式 `.cmd` 执行、运行状态陈旧清理、注入式更新成功/版本未变报错/未安装/来源未知/管理员/并发保护、版本缓存）；隔离 TypeScript 检查 API 路由与 Web 改动文件 **0 错**；6 个改动/新增文件 Prettier 通过；真实 npm Registry 联网预演（脚手架包 2.1.37 → 最新 2.1.355）返回 `via:npm` 与更新命令；同目录假 `claude.cmd` + 假 `npm.cmd` 端到端实跑 `cli update claude --json` 成功完成流式更新并复核版本从 2.1.37 变为 2.1.355、运行记录清空。
 - **边界说明**：本批只检测本机已安装的受支持命令行程序（未安装不虚构条目）；静默模式不弹 UAC，需要管理员权限的 npm 全局目录只提示命令而不执行；grok/ante 等无公开 npm 最新版本源的自更新通道目前只识别来源与更新命令，不伪造可更新标记；`update-push` 真实发布包服务器线上实弹仍未做；Counting users 因零付费与隐私约束继续不接外部遥测。其余历史条目以最新批次为准。
+
+### 第 245 批（2026-12-22）：Grok Build / Ante 自更新最新版通道补齐
+
+- **缺口与目标**：第 244 批把 Grok Build 与 Ante 的自更新入口识别与命令补齐了，但因没有 npm 最新版本源，只显示当前版本、不显示“可更新”。本批按 Magpie `grokLatest` / `anteLatest` 的同口径接入两家公开通道，不引入付费或外部遥测。
+- **实现（`scripts/lib/relay-agent-config/cli-update.mjs`）**：
+  - `fetchGrokLatest`：读取 `~/.grok/config.toml`（或 `GROK_HOME`）的 `[cli].channel`，仅 `alpha` / `enterprise` 走对应通道，其余回落 `stable`；依次请求 `https://x.ai/cli/<channel>` 与 `https://storage.googleapis.com/grok-build-public-artifacts/cli/<channel>`（6 秒超时、响应体最多 256 字节、校验语义化版本、剥离 `v` 前缀），首个可用结果即最新版本。
+  - `fetchAnteLatest`：读取 `~/.ante/settings.json`（或 `ANTE_HOME`）的 `channel`，空 / `stable` / `latest` 统一查 stable，`nightly` 等 build 通道按参考语义返回未知；请求 `https://download.ante.run/channels/<channel>/manifest.json` 的 `version`。
+  - `CLI_AGENT_SPECS` 的 `grok-build` 与 `ante` 增加 `latest` 回调；`latestForUpdater` 的自更新分支优先调用规格 `latest` 并共用 15 分钟缓存；更新成功后的缓存清理同步删除 `self:<bin>` 键；测试支持注入 `grokReleaseBases` / `anteReleaseBase` 与 `fetchImpl`。
+- **验证读数**：`node --test scripts/tests/relay-agent-config-cli-update.test.mjs` **18/18** 通过（新增 Grok 通道文件读取/回退 GCS/非法版本、Ante latest→stable 与 nightly 未知、`checkAgentCli` 自更新最新版与可更新标记）；默认真实网络调用实测返回 `grok=1.0.116`、`ante=0.4.11`；两文件 Prettier 通过。
+- **边界说明**：Ante nightly 等非数字版本通道继续不伪造可更新判断；`update-push` 真实发布包服务器线上实弹与 Counting users（零付费不接外部遥测）仍未做，其余历史条目以最新批次为准。

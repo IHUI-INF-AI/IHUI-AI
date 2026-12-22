@@ -12,6 +12,8 @@ import {
   checkAgentCli,
   classifyCliInstall,
   clearCliCaches,
+  fetchAnteLatest,
+  fetchGrokLatest,
   fetchNpmLatest,
   getRunningCliUpdates,
   isNewerCliVersion,
@@ -433,6 +435,101 @@ test('runStreamingCommand 非零退出返回输出供报错', async () => {
   const res = await runStreamingCommand([process.execPath, script], { timeoutMs: 10000 })
   assert.equal(res.code, 2)
   assert.match(res.output, /404 not found/)
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('Grok Build 自更新通道读取 [cli].channel 并依次尝试公开版本指针', async () => {
+  const dir = tempDir()
+  writeFileSync(join(dir, 'config.toml'), '[other]\nchannel = "alpha"\n[cli]\nchannel = "alpha"\n')
+  const urls = []
+  const version = await fetchGrokLatest({
+    home: dir,
+    env: { GROK_HOME: dir },
+    fetchImpl: async (url) => {
+      urls.push(url)
+      if (url.startsWith('https://x.ai/')) throw new Error('blocked')
+      return { ok: true, text: async () => '1.0.116\n' }
+    },
+  })
+  assert.equal(version, '1.0.116')
+  assert.equal(urls[0], 'https://x.ai/cli/alpha')
+  assert.equal(urls[1], 'https://storage.googleapis.com/grok-build-public-artifacts/cli/alpha')
+  const stable = await fetchGrokLatest({
+    home: join(dir, 'empty'),
+    env: { GROK_HOME: join(dir, 'empty') },
+    fetchImpl: async (url) => ({
+      ok: true,
+      text: async () => (url.endsWith('/stable') ? 'v1.0.120' : ''),
+    }),
+  })
+  assert.equal(stable, '1.0.120')
+  const bad = await fetchGrokLatest({
+    home: dir,
+    env: { GROK_HOME: dir },
+    fetchImpl: async () => ({ ok: true, text: async () => 'not-a-version' }),
+  })
+  assert.equal(bad, '')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('Ante 自更新通道读取 channel 与 manifest.json 版本，nightly 保持未知', async () => {
+  const dir = tempDir()
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ channel: 'latest' }))
+  const seen = []
+  const version = await fetchAnteLatest({
+    home: dir,
+    env: { ANTE_HOME: dir },
+    anteReleaseBase: 'https://mirror.example/channels',
+    fetchImpl: async (url) => {
+      seen.push(url)
+      return { ok: true, text: async () => JSON.stringify({ version: 'v0.4.11' }) }
+    },
+  })
+  assert.equal(version, '0.4.11')
+  assert.equal(seen[0], 'https://mirror.example/channels/stable/manifest.json')
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify({ channel: 'nightly' }))
+  const nightly = await fetchAnteLatest({
+    home: dir,
+    env: { ANTE_HOME: dir },
+    fetchImpl: async () => {
+      throw new Error('should not fetch')
+    },
+  })
+  assert.equal(nightly, '')
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('checkAgentCli 为 Grok/Ante 自更新给出最新版本与可更新标记', async () => {
+  clearCliCaches()
+  const dir = tempDir()
+  const grok = join(dir, '.grok', 'bin', 'grok')
+  const grokInfo = await checkAgentCli('grok-build', {
+    platform: 'linux',
+    home: dir,
+    env: { GROK_HOME: dir },
+    binOverride: grok,
+    readVersion: () => '1.0.100',
+    fetchImpl: async () => ({ ok: true, text: async () => '1.0.116\n' }),
+  })
+  assert.equal(grokInfo.via, 'self')
+  assert.equal(grokInfo.latest, '1.0.116')
+  assert.equal(grokInfo.update, true)
+  assert.equal(grokInfo.command, 'grok update')
+
+  const ante = join(dir, '.ante', 'bin', 'ante')
+  const anteInfo = await checkAgentCli('ante', {
+    platform: 'linux',
+    home: dir,
+    env: { ANTE_HOME: dir },
+    binOverride: ante,
+    readVersion: () => '0.4.9',
+    fetchImpl: async () => ({ ok: true, text: async () => JSON.stringify({ version: 'v0.4.11' }) }),
+  })
+  assert.equal(anteInfo.via, 'self')
+  assert.equal(anteInfo.latest, '0.4.11')
+  assert.equal(anteInfo.update, true)
+  assert.equal(anteInfo.command, 'ante update')
   rmSync(dir, { recursive: true, force: true })
 })
 
