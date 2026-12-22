@@ -1644,7 +1644,10 @@ async def run_agent_messages(
         enable_post_run_learning=False,
         approval_enabled=False,
         permission_mode="default",
-        llm_retry_max=1,
+        # 上游 Trae 账号级回合锁会偶发 409/429，单轮内多退避几次，
+        # 避免一次瞬时供给抖动就把整题从零重放（重放会浪费已完成的检索与多轮上下文）。
+        llm_retry_max=max(1, int(os.environ.get("IHUI_EVAL_LLM_RETRY_MAX", "6"))),
+        llm_retry_backoff=max(0.1, float(os.environ.get("IHUI_EVAL_LLM_RETRY_BACKOFF", "2.0"))),
         tool_retry_max=0,
         # 2026-12-20:评测进程此前不带主体，工具账派发被 [b04] 以主体不是 UUID 拒绝。
         user_id=os.environ.get("FC_EVAL_USER_ID") or "00000000-0000-4000-8000-000000000001",
