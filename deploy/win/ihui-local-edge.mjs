@@ -673,7 +673,7 @@ function dynamicHtmlCacheKey(req) {
   if (!buildKey) return ''
   // R50：服务端组件不按 User-Agent 分支（已实测桌面/手机 UA 返回的归一化 HTML 完全一致），
   // 去掉 UA 维度后手机、平板与不同浏览器版本共享同一份页面壳，跨设备命中率显著提高。
-  return `${buildKey}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
+  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}`
 }
 
 function dynamicHtmlFlightOf(entry) {
@@ -778,7 +778,7 @@ function rscPrefetchCacheKey(req) {
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
   const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
-  return `${buildKey}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}`
+  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}`
 }
 
 function readRscPrefetchCache(key) {
@@ -2255,6 +2255,8 @@ function sendBadGateway(res, err) {
 const HOME_CACHE_PREFIX = '/__ihui_home__'
 const LOGIN_CACHE_PREFIX = '/__ihui_login__'
 const PUBLIC_PAGE_CACHE_PREFIX = '/__ihui_public__'
+// 预热只针对本机监听的主机名；缓存键第四段必须与入站请求 requestHost(req) 一致。
+const PREWARM_HOST_TAG = String(HOST || 'fast.aizhs.top').split(':')[0].toLowerCase()
 const I18N_CACHE_PREFIX = '/__ihui_i18n__'
 const PUBLIC_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_CACHE_MS || 600000)
 const PUBLIC_CACHE_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_STALE_MS || 1800000)
@@ -2373,7 +2375,7 @@ function parseCookieMap(cookieHeader) {
   return map
 }
 
-/** 语言 / 展示货币 / auto 币种所需的主语言，三段拼成缓存桶后缀。 */
+/** 语言 / 展示货币 / auto 币种所需的主语言 / 请求主机 四段拼成缓存桶后缀；不同 Host 的规范链接与预连接提示不同，不能混用。 */
 function htmlVariantSuffix(req) {
   const cookies = parseCookieMap(req.headers.cookie)
   const localeRaw = cookies.locale
@@ -2385,7 +2387,7 @@ function htmlVariantSuffix(req) {
     const first = String(req.headers['accept-language'] || '').split(',')[0].trim().toLowerCase()
     lang = first.startsWith('en') ? 'en' : 'zh'
   }
-  return `${locale}|${currency}|${lang}`
+  return `${locale}|${currency}|${lang}|${requestHost(req)}`
 }
 
 /**
@@ -2461,8 +2463,8 @@ function publicPageRouteOfKey(key) {
   if (!value.startsWith(PUBLIC_PAGE_CACHE_PREFIX)) return null
   const rest = value.slice(PUBLIC_PAGE_CACHE_PREFIX.length)
   const parts = rest.split('|')
-  if (parts.length < 4) return null
-  return { path: parts.slice(0, -3).join('|'), suffix: parts.slice(-3).join('|') }
+  if (parts.length < 5) return null
+  return { path: parts.slice(0, -4).join('|'), suffix: parts.slice(-4).join('|') }
 }
 
 function isPublicPageCacheKey(key) {
@@ -2583,12 +2585,12 @@ function deriveCurrencyTargetForBase(key) {
     if (!publicEntry) return null
     prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
   }
-  const [locale, currency, lang] = variantSuffixOfKey(key).split('|')
+  const [locale, currency, lang, hostTag] = variantSuffixOfKey(key).split('|')
   if (currency !== 'auto' || (lang !== 'zh' && lang !== 'en')) return null
   const target = lang === 'en' ? 'USD' : 'CNY'
   // 显式币种桶不按 Accept-Language 分语言（htmlVariantSuffix 固定落 zh），
-  // 所以 USD 显式桶的键是 locale|USD|zh，对应 auto+英文 的 base。
-  return { key: `${prefix}${locale}|${target}|zh`, target }
+  // 所以 USD 显式桶的键是 locale|USD|zh|host，对应 auto+英文 的 base。
+  return { key: `${prefix}${locale}|${target}|zh|${hostTag || HOST.toLowerCase()}`, target }
 }
 
 function deriveCurrencyHtml(raw, target) {
@@ -3444,7 +3446,7 @@ function prewarmLogin() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   const keys = [
     'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
-  ].map((variant) => `${LOGIN_CACHE_PREFIX}${variant}`)
+  ].map((variant) => `${LOGIN_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
   return prewarmKeyList(keys, '/login')
 }
 
@@ -3464,7 +3466,7 @@ function prewarmHome() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   const keys = [
     'zh-CN|auto|zh', 'zh-CN|auto|en', 'en|auto|en', 'ja|auto|zh', 'ko|auto|zh', 'zh-TW|auto|zh',
-  ].map((variant) => `${HOME_CACHE_PREFIX}${variant}`)
+  ].map((variant) => `${HOME_CACHE_PREFIX}${variant}|${PREWARM_HOST_TAG}`)
   return prewarmKeyList(keys, '/')
 }
 
@@ -3482,13 +3484,13 @@ function prewarmPublicPages() {
   const keys = []
   // R39：先按语言优先级铺满全部路由的中文/英文桶，再补顶栏多语言桶；
   // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
-  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh`)
-  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en`)
+  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
   for (const [route] of PUBLIC_PREWARM_ROUTES) {
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
       for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
-        for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}`)
+        for (const lang of ['zh', 'en']) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|${locale}|auto|${lang}|${PREWARM_HOST_TAG}`)
       }
     }
   }
