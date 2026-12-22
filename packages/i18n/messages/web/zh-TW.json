@@ -31942,7 +31942,12 @@
     "slipAckedOk": "已確認收到",
     "slipStatusAcked": "已簽收",
     "slipStatusPushed": "已推送",
-    "slipStatusGenerated": "已生成"
+    "slipStatusGenerated": "已生成",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看我的工資單",
+    "loadFailed": "工資單載入失敗",
+    "slipLoadFailed": "工資條發放記錄載入失敗",
+    "actionFailed": "操作失敗，請稍後重試"
   },
   "connectivity": {
     "hostLocalAvailable": "本機服務可用",
@@ -32888,7 +32893,15 @@
     "colCount": "條數",
     "colOtAmount": "加班費",
     "noPayrollHint": "暫無薪資單，請先計算工資",
-    "payrollPeriods": "工資期間"
+    "payrollPeriods": "工資期間",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequiredAttendance": "請先登入後查看我的考勤",
+    "loginRequiredLeave": "請先登入後查看我的請假",
+    "attendanceLoadFailed": "考勤資訊載入失敗",
+    "monthlyLoadFailed": "月度考勤載入失敗",
+    "leaveProfileLoadFailed": "員工檔案載入失敗",
+    "leaveLoadFailed": "請假記錄載入失敗",
+    "approvalLoadFailed": "審批進度載入失敗"
   },
   "financeAi": {
     "automationTitle": "自動化處理",
@@ -33807,7 +33820,16 @@
     "expStatusRejected": "已駁回",
     "expStatusPaid": "已付款",
     "expStatusVoided": "已作廢",
-    "uploading": "上傳中…"
+    "uploading": "上傳中…",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequiredTraining": "請先登入後查看我的培訓",
+    "loginRequiredExpense": "請先登入後查看我的報銷單",
+    "loginRequiredPerf": "請先登入後查看我的績效",
+    "trainingLoadFailed": "培訓記錄載入失敗",
+    "expenseLoadFailed": "報銷單載入失敗",
+    "rosterLoadFailed": "審批人載入失敗",
+    "perfLoadFailed": "績效評估載入失敗",
+    "actionFailed": "操作失敗，請稍後重試"
   },
   "ringtoneNames": {
     "dingdong": "叮咚",

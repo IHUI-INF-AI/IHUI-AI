@@ -12,13 +12,13 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { CalendarDays, ChevronDown, Loader2, Send } from 'lucide-react'
 
 import { Card, CardContent, Button, Textarea, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { bizTodayKey } from '@/lib/biz-day'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { HrSelfLinkPanel } from '@/components/hr/hr-self-link-panel'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -61,6 +61,7 @@ interface ApprovalInstanceRow {
 /** 单行审批进度:点开才查(避免列表 N+1),展开后显示第几级 / 链长 / 驳回理由。 */
 function LeaveApproval({ leaveId }: { leaveId: string }) {
   const t = useTranslations('hrAttendance')
+  const tc = useTranslations('common')
   const [open, setOpen] = React.useState(false)
   const q = useQuery({
     queryKey: ['hr', 'self', 'leave-approval', leaveId],
@@ -85,7 +86,13 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
       {open && q.isLoading ? (
         <span className="block text-label text-muted-foreground">{t('loading')}</span>
       ) : open && q.error ? (
-        <span className="block text-label text-destructive">{(q.error as Error).message}</span>
+        <ErrorState
+          dense
+          message={t('approvalLoadFailed')}
+          hint={(q.error as Error).message}
+          onRetry={() => void q.refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : open && !inst ? (
         <span className="block text-label text-muted-foreground">{t('approvalNone')}</span>
       ) : open && inst ? (
@@ -116,8 +123,9 @@ function daysBetween(start: string, end: string): number {
 
 export default function MyLeavePage() {
   const t = useTranslations('hrAttendance')
+  const tc = useTranslations('common')
   const tn = useTranslations('nav')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const qc = useQueryClient()
 
   const today = bizTodayKey()
@@ -180,15 +188,25 @@ export default function MyLeavePage() {
       icon={CalendarDays}
       domain="hr"
     >
-      {!allow ? (
-        <AuthGatePrompt message={t('myLeaveSubtitle')} />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequiredLeave')} />
       ) : meQuery.isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : meQuery.error ? (
-        <div className="form-error-box">{(meQuery.error as Error).message}</div>
+        <ErrorState
+          message={t('leaveProfileLoadFailed')}
+          hint={(meQuery.error as Error).message}
+          onRetry={() => void meQuery.refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : !employee ? (
         // 未绑定:只展示待确认关联(HR 邀请 + 本人同意)或"联系 HR"提示
         <HrSelfLinkPanel />
@@ -271,7 +289,13 @@ export default function MyLeavePage() {
                 {t('loading')}
               </div>
             ) : leavesQuery.error ? (
-              <div className="form-error-box">{(leavesQuery.error as Error).message}</div>
+              <ErrorState
+                dense
+                message={t('leaveLoadFailed')}
+                hint={(leavesQuery.error as Error).message}
+                onRetry={() => void leavesQuery.refetch()}
+                retryLabel={tc('retry')}
+              />
             ) : rows.length === 0 ? (
               <div className="flex items-center justify-center rounded-lg py-6 text-body text-muted-foreground">
                 {t('noData')}

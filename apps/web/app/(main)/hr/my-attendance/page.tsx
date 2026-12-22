@@ -11,14 +11,13 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { useLocale, useTranslations } from 'next-intl'
 import { CalendarCheck, Loader2, LogIn, LogOut } from 'lucide-react'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { bizTodayKey } from '@/lib/biz-day'
-import { AuthGatePrompt, Empty } from '@/components/common'
+import { AuthGatePrompt, Empty, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { HrSelfLinkPanel } from '@/components/hr/hr-self-link-panel'
@@ -67,11 +66,11 @@ const STATUS_KEY = {
 } as const
 
 /** 时间戳 → HH:mm;空值显示 --:--。 */
-function clock(ts: string | null): string {
+function clock(ts: string | null, locale = 'zh-CN'): string {
   if (!ts) return '--:--'
   const d = new Date(ts)
   if (Number.isNaN(d.getTime())) return '--:--'
-  return d.toLocaleTimeString('zh-CN', {
+  return d.toLocaleTimeString(locale, {
     timeZone: 'Asia/Shanghai',
     hour: '2-digit',
     minute: '2-digit',
@@ -83,7 +82,8 @@ export default function MyAttendancePage() {
   const t = useTranslations('hrAttendance')
   const tc = useTranslations('common')
   const tn = useTranslations('nav')
-  const { allow } = useAuthGate()
+  const locale = useLocale()
+  const { ready, allow } = useAuthGate()
   const qc = useQueryClient()
 
   const meQuery = useQuery({
@@ -153,8 +153,13 @@ export default function MyAttendancePage() {
       icon={CalendarCheck}
       domain="hr"
     >
-      {!allow ? (
-        <AuthGatePrompt message={t('mySubtitle')} />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequiredAttendance')} />
       ) : meQuery.isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -162,7 +167,8 @@ export default function MyAttendancePage() {
         </div>
       ) : meQuery.error ? (
         <ErrorState
-          message={(meQuery.error as Error).message || tc('loadFailed')}
+          message={t('attendanceLoadFailed')}
+          hint={(meQuery.error as Error).message}
           onRetry={() => void meQuery.refetch()}
           retryLabel={tc('retry')}
         />
@@ -186,8 +192,8 @@ export default function MyAttendancePage() {
                 </p>
                 <p className="text-label text-muted-foreground">
                   <span className="font-medium">{t('todayLabel')}</span> {bizTodayKey()} ·{' '}
-                  {t('colCheckIn')} {clock(today?.checkInTime ?? null)} · {t('colCheckOut')}{' '}
-                  {clock(today?.checkOutTime ?? null)}
+                  {t('colCheckIn')} {clock(today?.checkInTime ?? null, locale)} · {t('colCheckOut')}{' '}
+                  {clock(today?.checkOutTime ?? null, locale)}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -232,7 +238,8 @@ export default function MyAttendancePage() {
             ) : recordsQuery.error ? (
               <ErrorState
                 dense
-                message={(recordsQuery.error as Error).message || tc('loadFailed')}
+                message={t('attendanceLoadFailed')}
+                hint={(recordsQuery.error as Error).message}
                 onRetry={() => void recordsQuery.refetch()}
                 retryLabel={tc('retry')}
               />
@@ -253,8 +260,8 @@ export default function MyAttendancePage() {
                     {rows.map((r) => (
                       <tr key={r.id} className="even:bg-muted/30">
                         <td className="px-3 py-2">{r.date}</td>
-                        <td className="px-3 py-2">{clock(r.checkInTime)}</td>
-                        <td className="px-3 py-2">{clock(r.checkOutTime)}</td>
+                        <td className="px-3 py-2">{clock(r.checkInTime, locale)}</td>
+                        <td className="px-3 py-2">{clock(r.checkOutTime, locale)}</td>
                         <td className="px-3 py-2">
                           {t(STATUS_KEY[r.status as keyof typeof STATUS_KEY] ?? 'colStatus')}
                         </td>
@@ -275,6 +282,14 @@ export default function MyAttendancePage() {
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('loading')}
               </div>
+            ) : monthlyQuery.error ? (
+              <ErrorState
+                dense
+                message={t('monthlyLoadFailed')}
+                hint={(monthlyQuery.error as Error).message}
+                onRetry={() => void monthlyQuery.refetch()}
+                retryLabel={tc('retry')}
+              />
             ) : (monthlyQuery.data?.list ?? []).length === 0 ? (
               <div className="flex items-center justify-center rounded-lg py-6 text-body text-muted-foreground">
                 {t('myMonthlyEmpty')}

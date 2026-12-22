@@ -19,6 +19,7 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ClaimForm, type Roster } from './claim-form'
@@ -29,6 +30,7 @@ const EXP = '/api/hr-expense'
 
 export default function MyExpensePage() {
   const t = useTranslations('hrGap') as unknown as T
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const { ready, allow } = useAuthGate()
 
@@ -47,22 +49,35 @@ export default function MyExpensePage() {
 
   if (!ready) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        {t('loading')}
-      </div>
+      <FeaturePageShell title={t('myExpenseTitle')}>
+        <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      </FeaturePageShell>
     )
   }
-  if (!allow) return <AuthGatePrompt message="请先登录后查看我的报销单" />
+  if (!allow) {
+    return (
+      <FeaturePageShell title={t('myExpenseTitle')}>
+        <AuthGatePrompt message={t('loginRequiredExpense')} />
+      </FeaturePageShell>
+    )
+  }
 
   const rows = listQ.data?.list ?? []
 
   return (
     <FeaturePageShell title={t('myExpenseTitle')}>
       {rosterQ.isError ? (
-        <p className="font-[weight:inherit] mb-3 rounded-md bg-destructive/5 p-2 text-label text-destructive">
-          {(rosterQ.error as Error).message}
-        </p>
+        <ErrorState
+          dense
+          className="mb-3"
+          message={t('rosterLoadFailed')}
+          hint={(rosterQ.error as Error).message}
+          onRetry={() => void rosterQ.refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : null}
 
       <ClaimForm
@@ -77,7 +92,15 @@ export default function MyExpensePage() {
           {t('refresh')}
         </Button>
       </div>
-      {listQ.isLoading ? (
+      {listQ.error ? (
+        <ErrorState
+          dense
+          message={t('expenseLoadFailed')}
+          hint={(listQ.error as Error).message}
+          onRetry={() => void listQ.refetch()}
+          retryLabel={tc('retry')}
+        />
+      ) : listQ.isLoading ? (
         <div className="font-[weight:inherit] mt-2 flex items-center gap-2 text-label text-muted-foreground">
           <Loader2 className="h-3 w-3 animate-spin" />
           {t('loading')}

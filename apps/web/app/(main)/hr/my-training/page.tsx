@@ -30,6 +30,7 @@ type Enrollment = {
 
 export default function MyTrainingPage() {
   const t = useTranslations('hrGap')
+  const tc = useTranslations('common')
   const { ready, allow } = useAuthGate()
 
   const listQ = useQuery({
@@ -43,34 +44,32 @@ export default function MyTrainingPage() {
   const rows = listQ.data?.list ?? []
   const hours = listQ.data?.hours
 
-  if (!ready) {
+  if (!ready || listQ.isLoading) {
     return (
-      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        {t('loading')}
-      </div>
+      <FeaturePageShell title={t('myTrainingTitle')}>
+        <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {ready ? t('loading') : t('checkingAuth')}
+        </div>
+      </FeaturePageShell>
     )
   }
-  if (!allow) return <AuthGatePrompt message="请先登录后查看我的培训" />
+  if (!allow) {
+    return (
+      <FeaturePageShell title={t('myTrainingTitle')}>
+        <AuthGatePrompt message={t('loginRequiredTraining')} />
+      </FeaturePageShell>
+    )
+  }
   if (listQ.isError) {
     return (
       <FeaturePageShell title={t('myTrainingTitle')}>
         <ErrorState
-          message="培训记录加载失败"
+          message={t('trainingLoadFailed')}
           hint={(listQ.error as Error).message}
           onRetry={() => void listQ.refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
-      </FeaturePageShell>
-    )
-  }
-  if (listQ.isLoading) {
-    return (
-      <FeaturePageShell title={t('myTrainingTitle')}>
-        <div className="font-[weight:inherit] flex items-center gap-2 py-6 text-body text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
       </FeaturePageShell>
     )
   }
