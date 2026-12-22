@@ -82,18 +82,18 @@ const BASE_ROUTES = [
   '/login',
 ]
 
-// 2026-12-22：CSS 合并包不再只覆盖手写公开页清单；与 JS 合并包同口径复用其全部
-// 精确路由（排除 [id] 动态模板，边缘按实际路径精确匹配），登录后工作页同样只加载 1 个阻塞样式。
-function jsManifestExactRoutes() {
+// 2026-12-22：CSS 合并包与 JS 合并包同口径覆盖全部已建路由（含 [id]/[slug] 动态模板，
+// 边缘通过 JS 清单的 patternResolvers 把实际路径归一成模板键），登录后工作页与内容详情页同样只加载 1 个阻塞样式。
+function jsManifestRoutes() {
   try {
     const file = join(HERE, 'public-edge', 'js-bundles', 'manifest.json')
     const manifest = JSON.parse(readFileSync(file, 'utf8'))
-    return Object.keys(manifest.routes || {}).filter((route) => route.startsWith('/') && !route.includes('['))
+    return Object.keys(manifest.routes || {}).filter((route) => route.startsWith('/'))
   } catch {
     return []
   }
 }
-const ROUTES = [...new Set([...BASE_ROUTES, ...jsManifestExactRoutes()])]
+const ROUTES = [...new Set([...BASE_ROUTES, ...jsManifestRoutes()])]
 
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
