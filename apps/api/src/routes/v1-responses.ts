@@ -55,7 +55,7 @@ import { normalizeServedServiceTier, resolveFastModePlan } from '../services/rel
 // 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
 // 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
-import { forwardToChannel } from '../services/relay-upstream-forwarder.js'
+import { forwardToChannel, type RelayForwardAttempt } from '../services/relay-upstream-forwarder.js'
 import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 import {
   downgradeCustomTools,
@@ -63,7 +63,9 @@ import {
   type CustomToolCallOutput,
 } from '../services/apply-patch-bridge.js'
 
-function paidConsentHeaderOf(headers: Record<string, string | string[] | undefined>): string | undefined {
+function paidConsentHeaderOf(
+  headers: Record<string, string | string[] | undefined>,
+): string | undefined {
   const raw = headers['x-ihui-paid-consent']
   return Array.isArray(raw) ? raw[0] : raw
 }
@@ -574,6 +576,7 @@ async function streamResponses(
    * F-726③(2026-11-16):reasoning_content(思维链)累计,用于 response.completed 的 reasoning 输出项。
    * Responses API 把思维链作为独立 output item(type:'reasoning')下发。
    */
+  const relayForwardAttempts: RelayForwardAttempt[] = []
   let responseReasoning = '' /**
    * F-295(2026-11-15):上游收尾帧 `finishReason`(如 `length`)。response.completed 的
    * status 据此判 `incomplete`,不再一律 `completed`。
@@ -752,6 +755,7 @@ async function streamResponses(
           ...(opts.serviceTier !== undefined ? { serviceTier: opts.serviceTier } : {}),
           signal: controller.signal,
         })
+        if (fwd) relayForwardAttempts.push(...(fwd.attempts ?? []))
         if (fwd && fwd.ok) {
           upstreamHttpStatus = fwd.response.status
           relayServedModel = `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || opts.model}`
@@ -808,15 +812,14 @@ async function streamResponses(
 
       if (!resp.ok || !resp.body) {
         const errText = await resp.text().catch(() => '')
-        let paidDenied:
-          | { providerCode?: string; modelId?: string; message?: string }
-          | null = null
+        let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null = null
         if (resp.status === 403) {
           try {
             const parsed = JSON.parse(errText) as Record<string, unknown>
             if (parsed?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
               paidDenied = {
-                providerCode: typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
+                providerCode:
+                  typeof parsed.providerCode === 'string' ? parsed.providerCode : undefined,
                 modelId: typeof parsed.modelId === 'string' ? parsed.modelId : undefined,
                 message: typeof parsed.message === 'string' ? parsed.message : undefined,
               }
@@ -1227,6 +1230,7 @@ async function streamResponses(
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
+          ...(relayForwardAttempts.length > 0 ? { otel_attempts: relayForwardAttempts } : {}),
           ...privacyMaskMeta(opts.privacySession),
         },
         providerCode: opts.providerCode,
@@ -1512,6 +1516,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       // 非流式:2026-12-07 起先走渠道路由(与 /v1/chat/completions 同源),失败回落 ai-service
       let relayTierServed: string | null = null
       let relayServedModel: string | null = null
+      const routeForwardAttempts: RelayForwardAttempt[] = []
       try {
         type ChatLikePayload = {
           content?: string
@@ -1557,6 +1562,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 ? { serviceTier: fastModePlan.serviceTier }
                 : {}),
             })
+            if (fwd) routeForwardAttempts.push(...(fwd.attempts ?? []))
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
               relayServedModel = `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || model}`
@@ -1629,6 +1635,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                     ? { serviceTier: fastModePlan.serviceTier }
                     : {}),
                 })
+                if (fwdStream) routeForwardAttempts.push(...(fwdStream.attempts ?? []))
                 if (fwdStream && fwdStream.ok) {
                   finalUpstreamStatus = fwdStream.response.status
                   relayServedModel = `${fwdStream.channel.providerCode}/${fwdStream.channel.upstreamModel || model}`
@@ -1665,9 +1672,8 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
           if (!resp.ok) {
             const errText = await resp.text().catch(() => '')
-            let paidDenied:
-              | { providerCode?: string; modelId?: string; message?: string }
-              | null = null
+            let paidDenied: { providerCode?: string; modelId?: string; message?: string } | null =
+              null
             if (resp.status === 403) {
               try {
                 const parsed = JSON.parse(errText) as Record<string, unknown>
@@ -1704,6 +1710,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   protocol: 'responses',
                   ...magpieUsageMeta,
                   latencyTrusted: latency.latencyTrusted,
+                  ...(routeForwardAttempts.length > 0
+                    ? { otel_attempts: routeForwardAttempts }
+                    : {}),
                   ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
                 },
                 providerCode: paidDenied?.providerCode ?? modelToProviderCode(model),
@@ -1753,6 +1762,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 protocol: 'responses',
                 ...magpieUsageMeta,
                 latencyTrusted: latency.latencyTrusted,
+                ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
                 ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
               },
               providerCode: modelToProviderCode(model),
@@ -1877,6 +1887,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 ? { usage_unknown: true }
                 : {}),
               latencyTrusted: latency.latencyTrusted,
+              ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
             },
             providerCode: modelToProviderCode(model),
@@ -1910,6 +1921,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               protocol: 'responses',
               ...magpieUsageMeta,
               latencyTrusted: latency.latencyTrusted,
+              ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
             },
             providerCode: modelToProviderCode(model),

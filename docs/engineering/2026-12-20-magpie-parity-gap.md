@@ -1381,3 +1381,12 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：导出 `__test__.decompressZstdFrames` 供单测，新增两条用例覆盖多帧正常拼接、单帧超 32MB 丢弃、两帧合计超 32MB 丢弃、4097 帧丢弃；原有 dsh 会话解析用例继续通过。
 - **验证读数**：隔离 Vitest 单文件 **34/34 通过**（含新增 2 条）；隔离 TypeScript 改动服务 **0 诊断**（测试文件诊断 26 条均为既有基线行，非本批新增）；Prettier 通过。
 - **边界说明**：本批为纯后端会话读取安全边界，无 Web/RN 页面改动、无页面截图；超限的会话文件按不可读跳过，不截断解析残片；不变更 dsh 正常会话的解析语义与输出格式；仍沿用本机回环 + 完整权限网关 API Key 的 MCP 边界。
+
+### 第 294 批（2026-12-23）：`/v1/responses` 转发尝试透传 `otel_attempts`，补齐 `handed_on` 覆盖
+
+- **缺口与目标**：上游 Magpie 要求被厂商拒绝后转交下一候选的失败尝试保留独立 `handed_on` 行；本仓计费服务已支持按 `metadata.otel_attempts` 拆行，chat 主路径也已传入，但 `/v1/responses` 流式与非流式转发链没有把 `forwardToChannel` 返回的 `attempts` 写入 `recordCall`，导致 Codex 等 Responses 客户端的失败尝试不会留下 `handed_on` 账本行。
+- **实现**：
+  - `apps/api/src/routes/v1-responses.ts`：导入 `RelayForwardAttempt` 类型；流式 `streamResponses` 新增 `relayForwardAttempts` 并在唯一一次 `forwardToChannel` 返回后累计 `fwd.attempts`，收尾 `recordCall` 的 metadata 写入 `otel_attempts`；非流式路由新增 `routeForwardAttempts`，首腿非流式转发与失败后的流式兜底转发都按调用顺序累计尝试，四条记账分支（ai-service 错误、上游 `data.error`、成功、外层异常）全部带上同一个 `otel_attempts`；未产生转发尝试时不写该字段，保持旧行为。
+  - 新增 `apps/api/tests/relay-responses-handed-on.test.ts`：复用现有 Fastify + 鉴权/计费/参数覆盖 mock 形态，新增 3 条用例覆盖非流式成功、非流式首腿失败后流式兜底成功两腿合并、流式成功三种路径的 `metadata.otel_attempts` 完整顺序与内容。
+- **验证读数**：隔离 Vitest 单文件 **3/3 通过**；隔离 TypeScript 改动路由 **0 新增诊断**（路由 3 条为依赖模块未更新的既有基线，测试文件 0 诊断）；Prettier 通过。
+- **边界说明**：本批为纯后端 Responses 账本透传，无 Web/RN 页面改动、无页面截图；BYOK 模式不走渠道路由，不产生 `otel_attempts`；只记录转发器实际返回的尝试数组，不伪造未观测尝试，不改变候选切换与失败重试逻辑；`handed_on` 独立行仍由既有 `recordCall`/`selectHandedOnAttempts` 统一拆写，不新增第二套拆分逻辑。
