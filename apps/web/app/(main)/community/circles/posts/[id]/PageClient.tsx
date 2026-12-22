@@ -106,6 +106,7 @@ export default function CirclePostDetailPage() {
     onSuccess: () => {
       setComment('')
       setFormError(null)
+      setPage(1)
       toast.success(t('commentSuccess'))
       refreshAll()
     },
@@ -120,6 +121,7 @@ export default function CirclePostDetailPage() {
       ),
     onSuccess: () => {
       toast.success(ta('deleteSuccess'))
+      if (page > 1 && (commentsData?.list?.length ?? 0) <= 1) setPage(page - 1)
       refreshAll()
     },
     onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
@@ -142,6 +144,11 @@ export default function CirclePostDetailPage() {
   const post = postData?.post
   const comments = commentsData?.list ?? []
   const totalComments = commentsData?.total ?? post?.replyCount ?? 0
+
+  React.useEffect(() => {
+    if (typeof postData?.liked === 'boolean') setLiked(postData.liked)
+  }, [postData?.liked])
+
   const totalPages = totalPagesOf(totalComments, COMMENTS_PAGE_SIZE)
   const images = normalizeImages(post?.images)
   const isOwner = !!post?.userId && !!user?.id && post.userId === user.id

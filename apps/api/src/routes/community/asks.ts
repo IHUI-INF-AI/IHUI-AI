@@ -1048,17 +1048,19 @@ const asksRoutes: FastifyPluginAsync = async (server) => {
       .limit(1)
     if (existing) {
       await db.delete(circlePostLikes).where(eq(circlePostLikes.id, existing.id))
+      const changed = { likeCount: sql`GREATEST(${circlePosts.likeCount} - 1, 0)` }
       const [updated] = await db
         .update(circlePosts)
-        .set({ likeCount: Math.max(0, post.likeCount - 1), updatedAt: new Date() })
+        .set({ ...changed, updatedAt: new Date() })
         .where(eq(circlePosts.id, dynamicId))
         .returning()
       return reply.send(success({ liked: false, likeCount: updated?.likeCount ?? 0 }))
     }
     await db.insert(circlePostLikes).values({ postId: dynamicId, userId })
+    const changed = { likeCount: sql`${circlePosts.likeCount} + 1` }
     const [updated] = await db
       .update(circlePosts)
-      .set({ likeCount: post.likeCount + 1, updatedAt: new Date() })
+      .set({ ...changed, updatedAt: new Date() })
       .where(eq(circlePosts.id, dynamicId))
       .returning()
     return reply.send(success({ liked: true, likeCount: updated?.likeCount ?? post.likeCount + 1 }))
