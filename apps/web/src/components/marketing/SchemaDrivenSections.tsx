@@ -153,6 +153,7 @@ function createSingleComponentSection(
   labelKey: string,
   fallbackLabel: string,
 ): React.ComponentType<SectionProps> {
+  const LazyBody = Component as React.ComponentType<object>
   return function SingleComponentSection({ pageIndex }: SectionProps) {
     const t = useTranslations('marketing')
     return (
@@ -160,7 +161,7 @@ function createSingleComponentSection(
         <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-4 py-4 min-[768px]:px-8 min-[768px]:py-6">
           <div className="w-full">
             <React.Suspense fallback={null}>
-              <Component />
+              <LazyBody />
             </React.Suspense>
           </div>
         </div>
