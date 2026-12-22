@@ -44,24 +44,32 @@ export function NotificationItem({
         }
       }}
       className={cn(
-        'flex items-start gap-3 rounded-lg p-3 transition-colors',
+        'flex items-start gap-2.5 px-3 py-2 transition-colors',
         onClick && 'cursor-pointer hover:bg-muted/50',
         !read && 'bg-primary/5',
         className,
       )}
     >
       {Icon && (
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Icon className="h-4 w-4" />
+        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+          <Icon className="h-3.5 w-3.5" />
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className={cn('text-body font-medium', !read && 'text-primary')}>{title}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={cn('truncate text-body font-medium leading-5', !read && 'text-primary')}>
+            {title}
+          </span>
           {!read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
+          <span className="ml-auto shrink-0 whitespace-nowrap text-label tabular-nums text-muted-foreground">
+            {time}
+          </span>
         </div>
-        {content && <p className="mt-0.5 text-body text-muted-foreground">{content}</p>}
-        <span className="mt-0.5 text-label text-muted-foreground">{time}</span>
+        {content && (
+          <p className="mt-0.5 line-clamp-1 break-words text-label leading-5 text-muted-foreground">
+            {content}
+          </p>
+        )}
         {status && (
           <p
             className={cn(
@@ -73,7 +81,7 @@ export function NotificationItem({
           </p>
         )}
       </div>
-      {action && <div className="flex shrink-0 items-center self-stretch">{action}</div>}
+      {action && <div className="flex shrink-0 items-center self-center">{action}</div>}
     </div>
   )
 }
