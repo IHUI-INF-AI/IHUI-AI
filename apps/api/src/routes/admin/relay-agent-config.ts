@@ -8,56 +8,14 @@
  * Profiles、撤销接入全部复用），本文件不重复实现任何配置逻辑；Key 只出现在请求体/子进程参数，
  * 不回显到日志或响应（CLI 输出只给掩码）。
  */
-import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { success, error } from '../../utils/response.js'
 import { requireAdmin } from '../../plugins/require-permission.js'
-
-const execFileAsync = promisify(execFile)
-const HERE = dirname(fileURLToPath(import.meta.url))
-
-function resolveCliPath(): string {
-  const candidates = [
-    join(process.cwd(), 'scripts', 'relay-agent-config.mjs'),
-    resolve(HERE, '../../../../../scripts/relay-agent-config.mjs'),
-    resolve(HERE, '../../../../scripts/relay-agent-config.mjs'),
-    resolve(HERE, '../../../../../../scripts/relay-agent-config.mjs'),
-  ]
-  const found = candidates.find((p) => existsSync(p))
-  if (!found) throw new Error('找不到 scripts/relay-agent-config.mjs')
-  return found
-}
-
-async function runCli(args: string[], timeoutMs = 60000): Promise<string> {
-  const cli = resolveCliPath()
-  try {
-    const { stdout } = await execFileAsync(process.execPath, [cli, ...args], {
-      cwd: dirname(dirname(cli)),
-      env: process.env,
-      timeout: timeoutMs,
-      maxBuffer: 16 * 1024 * 1024,
-      windowsHide: true,
-    })
-    return stdout
-  } catch (e) {
-    const err = e as { stderr?: string; stdout?: string; message?: string }
-    const message = String(err.stderr || err.stdout || err.message || '执行失败').trim()
-    throw new Error(message.slice(0, 800))
-  }
-}
-
-function parseJsonOutput(raw: string): unknown {
-  try {
-    return JSON.parse(raw)
-  } catch {
-    throw new Error('CLI 输出不是合法 JSON')
-  }
-}
+import {
+  parseRelayAgentConfigJson,
+  runRelayAgentConfigCli,
+} from '../../services/relay-agent-config-cli.js'
 
 function isHttpUrl(raw: string): boolean {
   try {
@@ -133,11 +91,15 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 1. 全部 Agent 状态 + Profiles（一次拿全，页面首屏只打一个接口）
   server.get('/admin/relay/agent-config/status', async (_request, reply) => {
     try {
-      const status = parseJsonOutput(await runCli(['status', '--json'])) as {
+      const status = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['status', '--json']),
+      ) as {
         home?: string
         agents?: unknown[]
       }
-      const profileOut = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as {
+      const profileOut = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['profile', 'list', '--json']),
+      ) as {
         profiles?: unknown[]
       }
       return reply.send(
@@ -155,7 +117,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 2. Profiles 列表
   server.get('/admin/relay/agent-config/profiles', async (_request, reply) => {
     try {
-      const out = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as {
+      const out = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['profile', 'list', '--json']),
+      ) as {
         profiles?: unknown[]
       }
       return reply.send(success({ list: Array.isArray(out.profiles) ? out.profiles : [] }))
@@ -196,7 +160,7 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     if (d.dryRun) args.push('--dry-run')
     args.push('--json')
     try {
-      const out = parseJsonOutput(await runCli(args))
+      const out = parseRelayAgentConfigJson(await runRelayAgentConfigCli(args))
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
@@ -212,7 +176,7 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     if (b.data.dryRun) args.push('--dry-run')
     args.push('--json')
     try {
-      const out = parseJsonOutput(await runCli(args))
+      const out = parseRelayAgentConfigJson(await runRelayAgentConfigCli(args))
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
@@ -229,7 +193,7 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     if (b.data.dryRun) args.push('--dry-run')
     args.push('--json')
     try {
-      const out = parseJsonOutput(await runCli(args))
+      const out = parseRelayAgentConfigJson(await runRelayAgentConfigCli(args))
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
@@ -258,7 +222,7 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     if (d.fast === false) args.push('--no-fast')
     args.push('--json')
     try {
-      const out = parseJsonOutput(await runCli(args))
+      const out = parseRelayAgentConfigJson(await runRelayAgentConfigCli(args))
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
@@ -271,7 +235,7 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     if (!b.success)
       return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     try {
-      await runCli(['profile', 'delete', b.data.name])
+      await runRelayAgentConfigCli(['profile', 'delete', b.data.name])
       return reply.send(success({ name: b.data.name, deleted: true }))
     } catch (e) {
       return cliError(reply, e)
@@ -281,7 +245,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 8. Coding Agent CLI 版本检测（对标 Magpie Agents kept current）
   server.get('/admin/relay/agent-config/cli', async (_request, reply) => {
     try {
-      const out = parseJsonOutput(await runCli(['cli', 'list', '--json'], 120000)) as {
+      const out = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['cli', 'list', '--json'], 120000),
+      ) as {
         agents?: unknown[]
       }
       return reply.send(success({ list: Array.isArray(out.agents) ? out.agents : [] }))
@@ -293,7 +259,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 9. 正在运行的 CLI 更新（Web 轮询最后一行输出与耗时）
   server.get('/admin/relay/agent-config/cli/running', async (_request, reply) => {
     try {
-      const out = parseJsonOutput(await runCli(['cli', 'running', '--json'], 15000)) as {
+      const out = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['cli', 'running', '--json'], 15000),
+      ) as {
         runs?: Record<string, unknown>
       }
       return reply.send(success({ runs: out.runs && typeof out.runs === 'object' ? out.runs : {} }))
@@ -308,7 +276,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
     const id = String(params.id || '').trim()
     if (!AGENT_RE.test(id)) return reply.status(400).send(error(400, 'Agent id 不合法'))
     try {
-      const out = parseJsonOutput(await runCli(['cli', 'update', id, '--json'], 660000))
+      const out = parseRelayAgentConfigJson(
+        await runRelayAgentConfigCli(['cli', 'update', id, '--json'], 660000),
+      )
       return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
