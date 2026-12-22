@@ -206,14 +206,9 @@
   },
   "course": {
     "teacher": "Instructor",
-    "followed": "Following",
-    "objectives": "Learning Objectives",
-    "highlights": "Course Highlights",
-    "rated": "Rated {n} stars",
     "list": {
       "search": "Search"
     },
-    "ratingTitle": "Rate Course",
     "ratingLabels": [
       "",
       "Very Bad",
@@ -222,21 +217,9 @@
       "Good",
       "Excellent"
     ],
-    "ratingPlaceholder": "Please rate",
-    "ratingDescLabel": "Write your review",
-    "ratingInputPlaceholder": "How was the course? Share your thoughts...",
-    "ratingSubmit": "Submit Review",
     "intro": "Course Intro",
-    "audience": "Target Audience",
     "free": "Free",
     "paid": "Paid",
-    "lessonUnit": "Lessons",
-    "rating1": "Very Poor",
-    "rating2": "Poor",
-    "rating3": "Average",
-    "rating4": "Good",
-    "rating5": "Excellent",
-    "studentUnit": "Learners",
     "studentCount": "{count} learners",
     "empty": "No courses yet",
     "player": "The video will play once loaded",
@@ -1014,9 +997,6 @@
     "searchPlaceholder": "Search AI assistants",
     "q1": "Load AI team"
   },
-  "aiCircle": {
-    "anonymous": "Anonymous"
-  },
   "aiCareer": {
     "title": "AI Career",
     "guide": "Guide",
@@ -1175,8 +1155,7 @@
     "founder": "AI ZHIHUI Community | Advisory Board Founder | Mr. Li",
     "recommend": "Recommended for you",
     "inviteHint": "Scan the QR code below to join the ZHIHUI community for free - AI insights are shared regularly and a dedicated agent is on hand to help",
-    "scanHint": "Scan to join and talk about AI with 1000+ peers",
-    "introLabel": "Intro"
+    "scanHint": "Scan to join and talk about AI with 1000+ peers"
   },
   "exam": {
     "detail": {
@@ -1628,7 +1607,6 @@
   "circle": {
     "empty": "No content",
     "detail": {
-      "commentsTitle": "Comments",
       "copied": "Link copied"
     },
     "index": {
@@ -1641,7 +1619,6 @@
   "devEnter": {
     "modelEdit": {
       "model": "Model",
-      "saleTypeLimited": "Limited free",
       "chargePeriodMonthly": "Monthly",
       "chargePeriodQuarterly": "Quarterly",
       "chargePeriodYearly": "Yearly",
@@ -2127,15 +2104,6 @@
       "progress": "Progress",
       "lastTime": "Last studied"
     },
-    "noteTitle": "Study Notes",
-    "noteClose": "Close",
-    "notePlaceholder": "Record your study notes...",
-    "noteCountUnit": "chars",
-    "statsTitle": "Study Stats",
-    "weeklyStudy": "This Week",
-    "completedLessons": "Completed Lessons",
-    "totalDuration": "Total Duration",
-    "streakDays": "Streak Days",
     "record": "Learning records"
   },
   "subscriptions": {
@@ -2573,17 +2541,6 @@
     "duration": "Duration",
     "chapterCount": "{n} Chapters"
   },
-  "lesson": {
-    "complete": "Study Complete!",
-    "studyDuration": "Study Duration",
-    "points": "Points",
-    "next": "Next: {title}",
-    "share": "Share",
-    "articleType": "Article",
-    "continue": "Continue Learning",
-    "done": "Done",
-    "preview": "Preview"
-  },
   "streak": {
     "title": "Study Streak",
     "totalDays": "{n} days total",
@@ -2597,7 +2554,6 @@
   },
   "invite": {
     "title": "Invite Friends",
-    "saveImage": "Save Image",
     "inviteCode": "Invite Code",
     "totalInvited": "Total Invited",
     "totalReward": "Total Rewards",
@@ -2761,9 +2717,6 @@
     "mine1": "My Agents",
     "mine2": "My AI Employees"
   },
-  "CourseHeader": {
-    "text1": "Paid items"
-  },
   "communityRecentAgents": {
     "text1": "Recently used"
   },
@@ -2871,11 +2824,6 @@
     "d2": "Bright light interface, ideal for daytime use",
     "d3": "Dark interface, eye-friendly and power-saving, ideal at night"
   },
-  "AgentListPanel": {
-    "d1": "Free to use",
-    "d2": "/month",
-    "d3": "Purchased"
-  },
   "TitleSwitchScrollTitle": {
     "d1": "Track 1",
     "d2": "Sub-track 1-1",
@@ -2911,15 +2859,6 @@
     "namePlaceholder": "Enter circle name",
     "submit": "Create",
     "title": "Create Circle"
-  },
-  "LessonListItem": {
-    "text1": "VIP only",
-    "text2": "VIP only",
-    "y1": "people learned",
-    "z1": "people learned",
-    "z2": "people learned",
-    "p1": "VIP only",
-    "p2": "Paid items"
   },
   "UserInfoCard": {
     "login1": "One-tap login",
@@ -2982,14 +2921,10 @@
     "q5": "Sales",
     "q6": "Load agent"
   },
-  "StudyStats": {
-    "y1": "h, completed"
-  },
   "tail": {
     "6": "No data",
     "8": "Loading...",
     "15": "Default model",
-    "17": "Paid, ¥{m}",
     "21": "More free AI assistant uses",
     "22": "Free access to selected courses",
     "23": "Build a personal knowledge base"
@@ -3014,15 +2949,6 @@
   },
   "ErrorView": {
     "p1": "Please try again later"
-  },
-  "ModelTypeButtonGroup": {
-    "m1": "Skills",
-    "m2": "Voice",
-    "m3": "Assets"
-  },
-  "QrCodeShare": {
-    "p1": "Share poster",
-    "p2": "Scan to view"
   },
   "platformAuth": {
     "q1": "WeChat login code is empty",
@@ -3052,9 +2978,6 @@
     "q2": "Please use WeChat login in the WeChat mini program",
     "q3": "WeChat login code is empty",
     "q4": "WeChat user"
-  },
-  "VideoInfo": {
-    "p1": "Video details"
   },
   "VideoPlayer": {
     "p1": "Playback error"
@@ -4184,11 +4107,6 @@
     "title": "My QR Code",
     "scanTip": "Scan the QR code to learn and grow with me",
     "share": "Share",
-    "loading": "QR Code Loading",
-    "from": "From: {name}",
-    "generating": "QR Code Generating",
-    "savedAlbum": "Saved to Album",
-    "saveFailed": "Save Failed",
     "inviteCode": "Invite code",
     "copyCode": "Copy invite code"
   },

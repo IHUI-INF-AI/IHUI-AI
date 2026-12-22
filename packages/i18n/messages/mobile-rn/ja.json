@@ -6114,14 +6114,6 @@
     "feed": "ニュース",
     "me": "マイ"
   },
-  "agentShop": {
-    "use": "使用 {n}",
-    "collect": "收藏 {n}",
-    "like": "いいね {n}",
-    "likeA11y": "{name} にいいね",
-    "collectA11y": "{name} を收藏",
-    "catEmpty": "この分類にエージェントがありません"
-  },
   "career": {
     "fillField": "入力してください：{name}",
     "submitFail": "送信に失敗しました。後で再試行",

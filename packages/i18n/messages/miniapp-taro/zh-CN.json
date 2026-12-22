@@ -206,14 +206,9 @@
   },
   "course": {
     "teacher": "讲师",
-    "followed": "已关注",
-    "objectives": "学习目标",
-    "highlights": "课程亮点",
-    "rated": "已评分 {n} 星",
     "list": {
       "search": "搜索"
     },
-    "ratingTitle": "评价课程",
     "ratingLabels": [
       "",
       "很差",
@@ -222,21 +217,9 @@
       "不错",
       "很好"
     ],
-    "ratingPlaceholder": "请评分",
-    "ratingDescLabel": "写下你的评价",
-    "ratingInputPlaceholder": "课程怎么样?分享你的感受...",
-    "ratingSubmit": "提交评价",
     "intro": "课程介绍",
-    "audience": "适合人群",
     "free": "免费",
     "paid": "付费",
-    "lessonUnit": "节",
-    "rating1": "很差",
-    "rating2": "较差",
-    "rating3": "一般",
-    "rating4": "不错",
-    "rating5": "很好",
-    "studentUnit": "人学",
     "studentCount": "{count} 人学过",
     "empty": "暂无课程",
     "player": "视频加载后即可播放",
@@ -1011,9 +994,6 @@
     "searchPlaceholder": "搜索AI助手",
     "q1": "加载AI团队"
   },
-  "aiCircle": {
-    "anonymous": "匿名"
-  },
   "aiCareer": {
     "title": "AI 职涯",
     "guide": "指南",
@@ -1172,8 +1152,7 @@
     "founder": "AI智汇社 | 私董会创始人 | 李总",
     "recommend": "为您推荐",
     "inviteHint": "扫描下方二维码，可免费进入智汇社社群，群内定期免费分享AI信息并有专属客服为您服务",
-    "scanHint": "扫码加入，和 1000+ 同行一起交流 AI",
-    "introLabel": "简介"
+    "scanHint": "扫码加入，和 1000+ 同行一起交流 AI"
   },
   "exam": {
     "detail": {
@@ -1625,7 +1604,6 @@
   "circle": {
     "empty": "暂无内容",
     "detail": {
-      "commentsTitle": "评论",
       "copied": "链接已复制"
     },
     "index": {
@@ -1638,7 +1616,6 @@
   "devEnter": {
     "modelEdit": {
       "model": "模型",
-      "saleTypeLimited": "限时免费",
       "chargePeriodMonthly": "月",
       "chargePeriodQuarterly": "季",
       "chargePeriodYearly": "年",
@@ -2124,15 +2101,6 @@
       "progress": "进度",
       "lastTime": "上次学习"
     },
-    "noteTitle": "学习笔记",
-    "noteClose": "关闭",
-    "notePlaceholder": "记录你的学习心得...",
-    "noteCountUnit": "字",
-    "statsTitle": "学习数据",
-    "weeklyStudy": "本周学习",
-    "completedLessons": "完成课时",
-    "totalDuration": "累计时长",
-    "streakDays": "连续天数",
     "record": "学习记录"
   },
   "subscriptions": {
@@ -2570,17 +2538,6 @@
     "duration": "时长",
     "chapterCount": "共 {n} 节"
   },
-  "lesson": {
-    "complete": "学习完成!",
-    "studyDuration": "学习时长",
-    "points": "积分",
-    "next": "下一节: {title}",
-    "share": "分享",
-    "articleType": "文",
-    "continue": "继续学习",
-    "done": "完成",
-    "preview": "试看"
-  },
   "streak": {
     "title": "学习连签",
     "totalDays": "累计 {n} 天",
@@ -2594,7 +2551,6 @@
   },
   "invite": {
     "title": "邀请好友",
-    "saveImage": "保存图片",
     "inviteCode": "邀请码",
     "totalInvited": "累计邀请",
     "totalReward": "累计奖励",
@@ -2758,9 +2714,6 @@
     "mine1": "我的智能体",
     "mine2": "我的AI员工"
   },
-  "CourseHeader": {
-    "text1": "付费项目"
-  },
   "communityRecentAgents": {
     "text1": "最近使用"
   },
@@ -2868,11 +2821,6 @@
     "d2": "明亮的浅色界面,适合白天使用",
     "d3": "深色界面,护眼且省电,适合夜间使用"
   },
-  "AgentListPanel": {
-    "d1": "免费使用",
-    "d2": "月费",
-    "d3": "已购买"
-  },
   "TitleSwitchScrollTitle": {
     "d1": "赛道一",
     "d2": "子赛道 1-1",
@@ -2908,15 +2856,6 @@
     "namePlaceholder": "请输入圈子名称",
     "submit": "创建",
     "title": "创建圈子"
-  },
-  "LessonListItem": {
-    "text1": "VIP可看",
-    "text2": "VIP可看",
-    "y1": "人已学习",
-    "z1": "人已学习",
-    "z2": "人已学习",
-    "p1": "VIP可看",
-    "p2": "付费项目"
   },
   "UserInfoCard": {
     "login1": "一键登录",
@@ -2979,14 +2918,10 @@
     "q5": "销售部",
     "q6": "加载智能体"
   },
-  "StudyStats": {
-    "y1": "h,已完成"
-  },
   "tail": {
     "6": "暂无数据",
     "8": "加载中...",
     "15": "默认模型",
-    "17": "付费可看 ¥{m}",
     "21": "AI助手免费使用次数增加",
     "22": "部分课程免费学习",
     "23": "建立专属知识库"
@@ -3011,15 +2946,6 @@
   },
   "ErrorView": {
     "p1": "请稍后重试"
-  },
-  "ModelTypeButtonGroup": {
-    "m1": "技能",
-    "m2": "声音",
-    "m3": "素材"
-  },
-  "QrCodeShare": {
-    "p1": "分享海报",
-    "p2": "扫码即可查看"
   },
   "platformAuth": {
     "q1": "微信登录 code 为空",
@@ -3049,9 +2975,6 @@
     "q2": "请在微信小程序中使用微信登录",
     "q3": "微信登录 code 为空",
     "q4": "微信用户"
-  },
-  "VideoInfo": {
-    "p1": "视频详情"
   },
   "VideoPlayer": {
     "p1": "播放错误"
@@ -4184,11 +4107,6 @@
     "title": "我的二维码",
     "scanTip": "扫一扫上面的二维码，一起学习成长",
     "share": "分享邀请链接",
-    "loading": "二维码加载中",
-    "from": "来自:{name}",
-    "generating": "二维码生成中",
-    "savedAlbum": "已保存到相册",
-    "saveFailed": "保存失败",
     "inviteCode": "邀请码",
     "copyCode": "复制邀请码"
   },

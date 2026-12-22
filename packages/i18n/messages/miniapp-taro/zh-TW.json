@@ -206,14 +206,9 @@
   },
   "course": {
     "teacher": "講師",
-    "followed": "已關注",
-    "objectives": "學習目標",
-    "highlights": "課程亮點",
-    "rated": "已評分 {n} 星",
     "list": {
       "search": "搜尋"
     },
-    "ratingTitle": "評價課程",
     "ratingLabels": [
       "",
       "很差",
@@ -222,21 +217,9 @@
       "不錯",
       "很好"
     ],
-    "ratingPlaceholder": "請評分",
-    "ratingDescLabel": "寫下你的評價",
-    "ratingInputPlaceholder": "課程怎麼樣?分享你的感受...",
-    "ratingSubmit": "提交評價",
     "intro": "課程介紹",
-    "audience": "適合人群",
     "free": "免費",
     "paid": "付費",
-    "lessonUnit": "節",
-    "rating1": "很差",
-    "rating2": "較差",
-    "rating3": "一般",
-    "rating4": "不錯",
-    "rating5": "很好",
-    "studentUnit": "人學",
     "studentCount": "{count} 人學過",
     "empty": "暫無課程",
     "player": "影片載入後即可播放",
@@ -1014,9 +997,6 @@
     "searchPlaceholder": "搜尋AI助手",
     "q1": "載入AI團隊"
   },
-  "aiCircle": {
-    "anonymous": "匿名"
-  },
   "aiCareer": {
     "title": "AI 職涯",
     "guide": "指南",
@@ -1175,8 +1155,7 @@
     "founder": "AI智匯社 | 私董會創始人 | 李總",
     "recommend": "為您推薦",
     "inviteHint": "掃描下方二維碼,可免費進入智匯社社群,群內定期免費分享AI資訊並有專屬客服為您服務",
-    "scanHint": "掃碼加入,和 1000+ 同行一起交流 AI",
-    "introLabel": "簡介"
+    "scanHint": "掃碼加入,和 1000+ 同行一起交流 AI"
   },
   "exam": {
     "detail": {
@@ -1628,7 +1607,6 @@
   "circle": {
     "empty": "暫無內容",
     "detail": {
-      "commentsTitle": "評論",
       "copied": "連結已複製"
     },
     "index": {
@@ -1641,7 +1619,6 @@
   "devEnter": {
     "modelEdit": {
       "model": "模型",
-      "saleTypeLimited": "限時免費",
       "chargePeriodMonthly": "月",
       "chargePeriodQuarterly": "季",
       "chargePeriodYearly": "年",
@@ -2127,15 +2104,6 @@
       "progress": "進度",
       "lastTime": "上次學習"
     },
-    "noteTitle": "學習筆記",
-    "noteClose": "關閉",
-    "notePlaceholder": "記錄你的學習心得...",
-    "noteCountUnit": "字",
-    "statsTitle": "學習數據",
-    "weeklyStudy": "本週學習",
-    "completedLessons": "完成課時",
-    "totalDuration": "累計時長",
-    "streakDays": "連續天數",
     "record": "學習記錄"
   },
   "subscriptions": {
@@ -2573,17 +2541,6 @@
     "duration": "時長",
     "chapterCount": "共 {n} 節"
   },
-  "lesson": {
-    "complete": "學習完成!",
-    "studyDuration": "學習時長",
-    "points": "積分",
-    "next": "下一節: {title}",
-    "share": "分享",
-    "articleType": "文",
-    "continue": "繼續學習",
-    "done": "完成",
-    "preview": "試看"
-  },
   "streak": {
     "title": "學習連簽",
     "totalDays": "累計 {n} 天",
@@ -2597,7 +2554,6 @@
   },
   "invite": {
     "title": "邀請好友",
-    "saveImage": "保存圖片",
     "inviteCode": "邀請碼",
     "totalInvited": "累計邀請",
     "totalReward": "累計獎勵",
@@ -2761,9 +2717,6 @@
     "mine1": "我的智能體",
     "mine2": "我的AI員工"
   },
-  "CourseHeader": {
-    "text1": "付費項目"
-  },
   "communityRecentAgents": {
     "text1": "最近使用"
   },
@@ -2871,11 +2824,6 @@
     "d2": "明亮的淺色介面,適合白天使用",
     "d3": "深色介面,護眼且省電,適合夜間使用"
   },
-  "AgentListPanel": {
-    "d1": "免費使用",
-    "d2": "月費",
-    "d3": "已購買"
-  },
   "TitleSwitchScrollTitle": {
     "d1": "賽道一",
     "d2": "子賽道 1-1",
@@ -2911,15 +2859,6 @@
     "namePlaceholder": "請輸入圈子名稱",
     "submit": "建立",
     "title": "建立圈子"
-  },
-  "LessonListItem": {
-    "text1": "VIP可看",
-    "text2": "VIP可看",
-    "y1": "人已學習",
-    "z1": "人已學習",
-    "z2": "人已學習",
-    "p1": "VIP可看",
-    "p2": "付費項目"
   },
   "UserInfoCard": {
     "login1": "一鍵登入",
@@ -2982,14 +2921,10 @@
     "q5": "銷售部",
     "q6": "載入智能體"
   },
-  "StudyStats": {
-    "y1": "h,已完成"
-  },
   "tail": {
     "6": "暫無資料",
     "8": "載入中...",
     "15": "預設模型",
-    "17": "付費可看 ¥{m}",
     "21": "AI助手免費使用次數增加",
     "22": "部分課程免費學習",
     "23": "建立專屬知識庫"
@@ -3014,15 +2949,6 @@
   },
   "ErrorView": {
     "p1": "請稍後重試"
-  },
-  "ModelTypeButtonGroup": {
-    "m1": "技能",
-    "m2": "聲音",
-    "m3": "素材"
-  },
-  "QrCodeShare": {
-    "p1": "分享海報",
-    "p2": "掃碼即可查看"
   },
   "platformAuth": {
     "q1": "微信登入 code 為空",
@@ -3052,9 +2978,6 @@
     "q2": "請在微信小程式中使用微信登入",
     "q3": "微信登入 code 為空",
     "q4": "微信用戶"
-  },
-  "VideoInfo": {
-    "p1": "影片詳情"
   },
   "VideoPlayer": {
     "p1": "播放錯誤"
@@ -4184,11 +4107,6 @@
     "title": "我的二維碼",
     "scanTip": "掃描上方的二維碼,一起學習成長",
     "share": "分享",
-    "loading": "二維碼載入中",
-    "from": "來自:{name}",
-    "generating": "二維碼生成中",
-    "savedAlbum": "已保存到相冊",
-    "saveFailed": "保存失敗",
     "inviteCode": "邀請碼",
     "copyCode": "複製邀請碼"
   },
