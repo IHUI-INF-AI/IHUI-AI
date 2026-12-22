@@ -237,6 +237,21 @@ def test_runtime_consent_token_only_covers_selected_models_and_owner(monkeypatch
     assert not policy_mod.is_model_in_consent("swiftapi", "glm-5.4")
 
 
+def test_system_worker_context_accepts_valid_consent_without_placeholder_owner(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret")
+    monkeypatch.setattr(settings, "system_owner_uuid", "00000000-0000-0000-0000-000000000000")
+    token = _mint_consent("user-1", [{"providerCode": "openrouter", "modelId": "gpt-x"}])
+    assert policy_mod.verify_paid_consent_token(token, None) is None
+    assert policy_mod.verify_paid_consent_token(token, None, trust_unbound_subject=True) == [
+        {"provider_code": "openrouter", "model_id": "gpt-x"}
+    ]
+    with policy_mod.paid_consent_scope(token, None, trust_unbound_subject=True):
+        assert policy_mod.is_model_in_consent("openrouter", "gpt-x")
+        assert not policy_mod.is_model_in_consent("openrouter", "gpt-y")
+
+
 async def test_assert_paid_model_allowed_accepts_bound_single_turn_consent(monkeypatch):
     from app.core.config import settings
 

@@ -96,6 +96,20 @@ describe('ai paid channel policy', () => {
     expect(
       resolveVendorRoutePaidTarget({
         method: 'POST',
+        url: '/api/ai/leonardo/generate',
+        body: { prompt: 'x' },
+      }),
+    ).toEqual({ providerCode: 'leonardo', modelId: 'leonardo' })
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
+        url: '/api/ai/dashscope/tts',
+        body: { text: 'x' },
+      }),
+    ).toEqual({ providerCode: 'dashscope', modelId: 'cosyvoice-v1' })
+    expect(
+      resolveVendorRoutePaidTarget({
+        method: 'POST',
         url: '/api/ai/tencent/hunyuan3d/query',
         body: { JobId: 'j' },
       }),

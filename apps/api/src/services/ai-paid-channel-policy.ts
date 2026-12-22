@@ -495,31 +495,66 @@ export function resolveVendorRoutePaidTarget(
     return { providerCode: 'tencent', modelId: 'hunyuan3d' }
   }
   const actionHead = actionSegments[0] ?? 'default'
-  if (provider === 'dashscope') {
-    const defaults: Record<string, string> = {
+  // 与各厂商代理处理器的缺省模型保持一致，避免授权弹窗里出现「provider-action」
+  // 这类伪模型名，导致管理员以为授权了 A、实际调用却落到了默认模型 B。
+  const defaultModelsByProvider: Record<string, Record<string, string>> = {
+    dashscope: {
       chat: 'qwen-plus',
       image: 'wanx-v1',
       'image-edit': 'wanx-image-edit',
-      tts: 'cosyvoice-v2',
+      tts: 'cosyvoice-v1',
       asr: 'paraformer-v2',
       video: 'wan2.5-t2v-plus',
-      embedding: 'text-embedding-v3',
+      embedding: 'text-embedding-v4',
       multimodal: 'qwen-omni-turbo',
       agent: 'qwen-max',
-    }
-    return { providerCode: provider, modelId: defaults[actionHead] ?? `dashscope-${action}` }
-  }
-  if (provider === 'doubao') {
-    const defaults: Record<string, string> = {
+    },
+    doubao: {
       chat: 'doubao-seed-1-6',
       image: 'doubao-seedream-3-0-t2i-250415',
-      'image-edit': 'doubao-image-edit-2.0',
+      'image-edit': 'doubao-seededit-3-0-i2i',
       video: 'doubao-seedance-1-0-pro',
-      tts: 'doubao-tts',
-      asr: 'doubao-asr',
-    }
-    return { providerCode: provider, modelId: defaults[actionHead] ?? `doubao-${action}` }
+      tts: 'zh_female_cancan_mars_bigtts',
+      asr: 'bigmodel',
+      embedding: 'doubao-embedding',
+    },
+    anthropic: { chat: 'claude-sonnet-4-5' },
+    gemini: {
+      chat: 'gemini-2.0-flash',
+      embedding: 'text-embedding-004',
+      multimodal: 'gemini-2.0-flash',
+    },
+    openai: {
+      speech: 'gpt-4o-mini-tts',
+      transcriptions: 'whisper-1',
+      images: 'openai-image',
+    },
+    stability: { generate: 'core' },
+    flux: { generate: 'flux-pro-1.1' },
+    runway: { generate: 'gen4_turbo' },
+    luma: { generate: 'ray-2' },
+    minimax: { video: 'T2V-01', tts: 'speech-02-hd' },
+    elevenlabs: {
+      tts: 'eleven_multilingual_v2',
+      music: 'music_v1',
+      transcribe: 'scribe_v1',
+    },
+    ideogram: { generate: 'V_3' },
+    recraft: { generate: 'recraftv3' },
+    vidu: { generate: 'viduq1' },
+    pixverse: { generate: 'v4.5' },
+    'stability-audio': { generate: 'stable-audio-2.5' },
+    zhipu: { video: 'cogvideox-3' },
+    leonardo: { generate: 'leonardo' },
+    deepgram: { transcribe: 'nova-3', tts: 'aura-2-thalia-en' },
+    jina: { rerank: 'jina-reranker-v2-base-multilingual' },
+    mureka: { generate: 'mureka-6' },
+    hume: { tts: 'OCTAVE_V2' },
+    soniox: { transcribe: 'soniox' },
+    gladia: { transcribe: 'gladia' },
   }
+  const defaultModel = defaultModelsByProvider[provider]?.[actionHead]
+  if (defaultModel) return { providerCode: provider, modelId: defaultModel }
   if (provider === 'kling') return { providerCode: provider, modelId: 'kling-v3' }
   if (provider === 'suno') return { providerCode: provider, modelId: 'suno' }
   if (provider === 'sora2') return { providerCode: provider, modelId: 'sora-2' }

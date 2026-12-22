@@ -251,11 +251,18 @@ _PAID_CONSENT_CTX: ContextVar[list[dict[str, str]] | None] = ContextVar(
 def verify_paid_consent_token(
     token: str | None,
     owner_uuid: str | None,
+    *,
+    trust_unbound_subject: bool = False,
 ) -> list[dict[str, str]] | None:
-    """验证单次同意票；任何缺失/验签失败/主体不符都返回 None（fail-closed）。"""
+    """验证单次同意票；任何缺失/验签失败/主体不符都返回 None（fail-closed）。
+
+    ``trust_unbound_subject`` 仅供已鉴权的内部 system-worker 调用使用：apps/api
+    用系统票据代调 ai-service 时，真实操作人已由 Node 侧校验，这里仍需验签、
+    验类型/受众/有效期，但不再拿占位 system_owner_uuid 去比对短票主体。
+    """
     raw = (token or "").strip()
     owner = str(owner_uuid or "").strip()
-    if not raw or not owner:
+    if not raw or (not owner and not trust_unbound_subject):
         return None
     try:
         import jwt
@@ -275,7 +282,10 @@ def verify_paid_consent_token(
         return None
     if not isinstance(payload, dict) or payload.get("type") != _PAID_CONSENT_TYPE:
         return None
-    if str(payload.get("sub") or "").strip() != owner:
+    subject = str(payload.get("sub") or "").strip()
+    if not subject:
+        return None
+    if owner and subject != owner:
         return None
     raw_models = payload.get("allowedModels")
     if not isinstance(raw_models, list):
@@ -292,15 +302,33 @@ def verify_paid_consent_token(
     return allowed or None
 
 
-def bind_paid_consent(token: str | None, owner_uuid: str | None) -> None:
+def bind_paid_consent(
+    token: str | None,
+    owner_uuid: str | None,
+    *,
+    trust_unbound_subject: bool = False,
+) -> None:
     """把已验签的单次同意票绑定到当前异步上下文（流式生成器任务内使用）。"""
-    _PAID_CONSENT_CTX.set(verify_paid_consent_token(token, owner_uuid))
+    _PAID_CONSENT_CTX.set(
+        verify_paid_consent_token(
+            token, owner_uuid, trust_unbound_subject=trust_unbound_subject
+        )
+    )
 
 
 @contextmanager
-def paid_consent_scope(token: str | None, owner_uuid: str | None) -> Iterator[None]:
+def paid_consent_scope(
+    token: str | None,
+    owner_uuid: str | None,
+    *,
+    trust_unbound_subject: bool = False,
+) -> Iterator[None]:
     """在同步/非流式调用期间临时启用单次同意票，退出时恢复上下文。"""
-    reset = _PAID_CONSENT_CTX.set(verify_paid_consent_token(token, owner_uuid))
+    reset = _PAID_CONSENT_CTX.set(
+        verify_paid_consent_token(
+            token, owner_uuid, trust_unbound_subject=trust_unbound_subject
+        )
+    )
     try:
         yield
     finally:
@@ -330,11 +358,12 @@ class PaidConsentContextMiddleware:
         state = scope.get("state") or {}
         uid = state.get("user_id")
         if str(uid) == "system-worker":
-            from .config import settings
-
-            owner = getattr(settings, "system_owner_uuid", None)
-        else:
-            owner = str(uid) if uid else None
+            # 内部系统票据代调：真实操作人已在 API 网关校验过，这里只验短票
+            # 签名/受众/有效期与所选模型，不再用占位 system_owner_uuid 比对主体。
+            with paid_consent_scope(token, None, trust_unbound_subject=True):
+                await self.app(scope, receive, send)
+            return
+        owner = str(uid) if uid else None
         with paid_consent_scope(token, owner):
             await self.app(scope, receive, send)
 

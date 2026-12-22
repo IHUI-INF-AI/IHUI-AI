@@ -26,6 +26,7 @@ import {
   childTraceparent,
 } from './trace-context.js'
 import { getSystemAccessToken } from './system-access-token.js'
+import { currentPrincipalScope } from '../plugins/principal.js'
 
 export interface AiServiceFetchOptions extends Omit<RequestInit, 'headers'> {
   /** 额外 headers，会与 traceparent 头合并（traceparent / X-Trace-Id 优先级最高，不被覆盖）。 */
@@ -119,6 +120,15 @@ function buildTraceHeaders(request: FastifyRequest | null): {
   return { traceparent: root, traceId }
 }
 
+function buildPaidConsentHeader(
+  request: FastifyRequest | null,
+): string | undefined {
+  const raw = request
+    ? request.headers['x-ihui-paid-consent']
+    : currentPrincipalScope()?.request?.headers['x-ihui-paid-consent']
+  return Array.isArray(raw) ? raw[0] : raw
+}
+
 /**
  * 调用 ai-service 的 helper，自动注入 traceparent 头。
  *
@@ -186,8 +196,7 @@ export async function aiServiceFetch(
     }
     // 付费通道单次同意短票随用户请求透传到 ai-service；未授权时由 Python 侧
     // paid_channel_policy 统一拦截，避免中间层丢失短票导致已同意的调用仍被拒。
-    const paidConsent = request.headers['x-ihui-paid-consent']
-    const paidConsentValue = Array.isArray(paidConsent) ? paidConsent[0] : paidConsent
+    const paidConsentValue = buildPaidConsentHeader(request)
     if (paidConsentValue && !headers['x-ihui-paid-consent']) {
       headers['x-ihui-paid-consent'] = paidConsentValue
     }
@@ -233,6 +242,10 @@ export async function aiServiceSystemFetch(
 ): Promise<Response> {
   const headers = new Headers(init.headers ?? {})
   headers.set('Authorization', `Bearer ${await getSystemAccessToken()}`)
+  const paidConsentValue = buildPaidConsentHeader(null)
+  if (paidConsentValue && !headers.has('x-ihui-paid-consent')) {
+    headers.set('x-ihui-paid-consent', paidConsentValue)
+  }
   return fetchWithDeadline(path, { ...init, headers }, timeoutMs)
 }
 
@@ -253,6 +266,10 @@ export async function aiServiceUserFetch(
 ): Promise<Response> {
   const headers = new Headers(init.headers ?? {})
   headers.set('Authorization', `Bearer ${token}`)
+  const paidConsentValue = buildPaidConsentHeader(null)
+  if (paidConsentValue && !headers.has('x-ihui-paid-consent')) {
+    headers.set('x-ihui-paid-consent', paidConsentValue)
+  }
   return fetchWithDeadline(path, { ...init, headers }, timeoutMs)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
