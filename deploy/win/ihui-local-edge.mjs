@@ -106,6 +106,7 @@ const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
 const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 64
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
+const dynamicHtmlInflight = new Map()
 const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency']
 // 汇率快照 ihui-fx-snapshot 不参与缓存键：客户端每次拉汇率都会写入不同时间戳的新快照，
 // 各用户值都不同；若进键会让每个活跃浏览器各自占用一份缓存、几乎每次都 MISS 回源 SSR。
@@ -651,6 +652,9 @@ function dynamicHtmlCacheCookieKey(cookieHeader) {
     let value = part.slice(idx + 1).trim()
     // 币种 auto 与未设置同义（都跟随语言），归一后同一份页面壳可复用。
     if (name === 'ihui-display-currency' && value.toLowerCase() === 'auto') value = ''
+    // locale=zh-CN 与未设置 locale 都走默认语言，实测 /dashboard/workspace/settings/agent-canvas
+    // 逐字节一致；归一到同一桶后显式中文 Cookie 也能直接命中默认预热壳。
+    if (name === 'locale' && value === 'zh-CN') value = ''
     picked[name] = value
   }
   return DYNAMIC_HTML_CACHE_COOKIE_NAMES.map((name) => `${name}=${picked[name] || ''}`).join('&')
@@ -1053,7 +1057,7 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
 }
 
 function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
-  if (!cacheKey || dynamicHtmlRefreshing.has(cacheKey)) return
+  if (!cacheKey || dynamicHtmlRefreshing.has(cacheKey) || dynamicHtmlInflight.has(cacheKey)) return
   const now = Date.now()
   // 同一份陈旧页面刷新失败时不连续打源站：间隔 5 秒再允许下一次尝试。
   if (entry && entry.lastRefreshAt && now - entry.lastRefreshAt < DYNAMIC_HTML_REFRESH_RETRY_MS) return
@@ -1074,53 +1078,93 @@ function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
   }
 }
 
+function isInternalPrewarmRequest(req) {
+  if (req.headers['x-ihui-edge-prewarm'] !== '1') return false
+  const sock = req.socket
+  if (!sock || sock.localPort !== INTERNAL_HTTP_PORT) return false
+  const addr = String(sock.remoteAddress || '')
+  return addr === '127.0.0.1' || addr === '::ffff:127.0.0.1' || addr === '::1'
+}
+
 function serveDynamicBundleHtml(req, res, started, match) {
   const bundleKey = match.key
   const cacheKey = dynamicHtmlCacheKey(req)
+  const prewarmRefresh = isInternalPrewarmRequest(req)
   if (cacheKey) {
     const hit = readDynamicHtmlCache(cacheKey)
     if (hit) {
       const fresh = hit.expiresAt > Date.now()
-      const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
-      if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
-        const notModified = {
-          'cache-control': hit.headers['cache-control'] || 'private, no-cache',
-          etag: hit.etag,
-          'x-ihui-edge-cache': cacheState,
+      // 内部预热遇陈旧缓存时不回旧页，继续走一次回源刷新：真正串行等待新壳落缓存，
+      // 避免旧写法里每个内部请求瞬间拿到 STALE 而把十几个 SSR 刷新同时并发打向上游。
+      if (!(prewarmRefresh && !fresh)) {
+        const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
+        if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
+          const notModified = {
+            'cache-control': hit.headers['cache-control'] || 'private, no-cache',
+            etag: hit.etag,
+            'x-ihui-edge-cache': cacheState,
+          }
+          if (hit.headers.vary) notModified.vary = hit.headers.vary
+          res.writeHead(304, applyAltSvc(notModified))
+          res.end()
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} ${req.method} ${req.url} 304 ${Date.now() - started}ms ${cacheState}`)
+          }
+          if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+          return
         }
-        if (hit.headers.vary) notModified.vary = hit.headers.vary
-        res.writeHead(304, applyAltSvc(notModified))
-        res.end()
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} ${req.method} ${req.url} 304 ${Date.now() - started}ms ${cacheState}`)
-        }
+        const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': cacheState }
+        finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded, hit.etag)
         if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
         return
       }
-      const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': cacheState }
-      finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded, hit.etag)
-      if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
-      return
     }
   }
   // 冷回源才发 103 让浏览器并行预加载；HIT/STALE 时 HTML 已在内存，直接发最终响应可少一轮头开销。
   // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
-  sendBundleEarlyHints(req, res, bundleKey)
-  fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
-    if (res.headersSent || res.writableEnded || res.destroyed) return
+  if (!prewarmRefresh) sendBundleEarlyHints(req, res, bundleKey)
+  const sendResult = (targetReq, targetRes, targetStarted, result) => {
+    if (targetRes.headersSent || targetRes.writableEnded || targetRes.destroyed) return
     if (result.error) {
       if (result.tooLarge) {
-        res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
-        res.end('upstream html too large')
+        targetRes.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        targetRes.end('upstream html too large')
         return
       }
-      sendBadGateway(res, result.error)
+      sendBadGateway(targetRes, result.error)
       return
     }
     const stored = result.stored
-    if (stored) result.outHeaders.etag = stored.etag
-    finishDynamicHtml(req, res, started, result.status, result.outHeaders, result.body, result.compressible, result.rewrote, stored ? stored.encoded : null, stored ? stored.etag : null)
-  })
+    finishDynamicHtml(
+      targetReq,
+      targetRes,
+      targetStarted,
+      result.status,
+      result.outHeaders,
+      result.body,
+      result.compressible,
+      result.rewrote,
+      stored ? stored.encoded : null,
+      stored ? stored.etag : null,
+    )
+  }
+  // 同页同匿名单的并发冷回源合并为一次 SSR：多用户同时首次打开或切流预热期间不会一起打爆上游。
+  if (cacheKey) {
+    const inflight = dynamicHtmlInflight.get(cacheKey)
+    if (inflight) {
+      inflight.push({ req, res, started })
+      return
+    }
+    const waiters = []
+    dynamicHtmlInflight.set(cacheKey, waiters)
+    fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
+      if (dynamicHtmlInflight.get(cacheKey) === waiters) dynamicHtmlInflight.delete(cacheKey)
+      sendResult(req, res, started, result)
+      for (const waiter of waiters) sendResult(waiter.req, waiter.res, waiter.started, result)
+    })
+    return
+  }
+  fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => sendResult(req, res, started, result))
 }
 
 
@@ -3958,9 +4002,11 @@ function prewarmAppShells() {
   appShellPrewarmSignature = activeWebBuildSignature
   lastAppShellPrewarmAt = now
   const buckets = [
-    { cookie: '', lang: 'zh-CN,zh;q=0.9' },
-    { cookie: 'locale=zh-CN', lang: 'zh-CN,zh;q=0.9' },
-    { cookie: '', lang: 'en-US,en;q=0.9' },
+    { cookie: '', lang: 'zh-CN,zh;q=0.9' }, // 中文默认（auto→CNY）
+    { cookie: 'ihui-display-currency=CNY', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 CNY
+    { cookie: 'ihui-display-currency=USD', lang: 'zh-CN,zh;q=0.9' }, // 中文显式选过 USD
+    { cookie: 'locale=en', lang: 'en-US,en;q=0.9' }, // 英文界面默认（auto→USD）
+    { cookie: 'locale=en; ihui-display-currency=USD', lang: 'en-US,en;q=0.9' }, // 英文显式 USD
   ]
   const p = (async () => {
     for (const route of APP_SHELL_PREWARM_ROUTES) {
@@ -3972,6 +4018,7 @@ function prewarmAppShells() {
             'accept-language': bucket.lang,
             'accept-encoding': 'br',
             'user-agent': 'ihui-edge-prewarm/1',
+            'x-ihui-edge-prewarm': '1',
           }
           if (bucket.cookie) headers.cookie = bucket.cookie
           const req = http.request(
