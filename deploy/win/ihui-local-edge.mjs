@@ -243,6 +243,12 @@ function publicRouteFontFacesFor(route, html, localeHint) {
     // 未单独生成子集的中文公开页，英文界面复用首页英文字体子集，避免首屏落到 212KB 全量字体。
     const rootEn = publicFontManifest.routeFaces && publicFontManifest.routeFaces['/'] && publicFontManifest.routeFaces['/'].en
     if (rootEn && (/^en(?:-|$)/i.test(htmlLang) || /^en(?:-|$)/i.test(String(localeHint || '')))) return rootEn
+    // 其余无独立子集的中文应用壳/动态页复用已生成的应用壳通用子集（3 字重合计约 120KB，原先是 212KB PublicFull）；
+    // 繁体与日韩仍回退 PublicFull，避免拿简体子集冒充其他语言字形。
+    const appShell = publicFontManifest.routeFaces && publicFontManifest.routeFaces['/dashboard'] && publicFontManifest.routeFaces['/dashboard']['zh-CN']
+    const langHint = htmlLang || String(localeHint || '') || 'zh-CN'
+    const langBase = langHint.split('-')[0].toLowerCase()
+    if (appShell && langBase === 'zh' && !/^zh-(?:tw|hk|mo)$/i.test(langHint)) return appShell
     return null
   }
   const candidates = [htmlLang, localeHint, 'zh-CN'].filter(Boolean)
@@ -260,8 +266,9 @@ function publicRouteFontFacesFor(route, html, localeHint) {
 }
 
 // 公开页与登录后应用页统一启用字体子集：应用页原先首屏会下 3 个字重 core+rest 共约 1.1MB，
-// 命中单包清单的路由复用公开页已生成的 PublicFull 常用字子集（3 个字重合计约 212KB），
-// 子集外字符按字体栈回落系统字体；样式覆盖规则由主 CSS 末尾已追加的 publicFontManifest.style 提供。
+// 命中单包清单且没有独立路由子集的中文页复用应用壳通用子集（3 字重合计约 120KB，
+// 不再退到约 212KB 的 PublicFull），其余路由仍用 PublicFull；子集外字符按字体栈回落系统字体，
+// 样式覆盖规则由主 CSS 末尾已追加的 publicFontManifest.style 提供。
 function publicFontRouteAllowed(route) {
   if (!publicFontManifest) return false
   if (publicFontManifest.routeSet.has(route)) return true
