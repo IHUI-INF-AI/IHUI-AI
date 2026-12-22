@@ -52,7 +52,11 @@ pub(crate) fn is_etax_url(url: &str) -> bool {
 /// 关掉所有内置浏览器标签、把主窗收进托盘后仍持续保活；启动即常驻。
 const KEEPER_WEBVIEW_LABEL: &str = "ihui-tax-keeper";
 const KEEPER_HOST_LABEL: &str = "ihui-tax-keeper-host-panel";
-const DOCK_PROFILE_DIR: &str = "builtin-browser-profile/dock-profile";
+/// 保活 WebView 必须独占一个 profile 目录：WebView2 同一 user-data-folder 不允许
+/// 创建两套环境选项不同的 WebView2 环境（实测停靠浏览器 add_child 全部报
+/// `0x8007139F`，整块页面区全黑）。与停靠浏览器彻底分开，登录态通过
+/// `etax-session.json` 快照补种，互不抢目录锁。
+const KEEPER_PROFILE_DIR: &str = "builtin-browser-profile/tax-keeper-profile";
 
 static STARTED: AtomicBool = AtomicBool::new(false);
 /// 逐条删除已保存密码/自动填充时需要短暂释放 dock-profile 的 SQLite 独占锁：
@@ -309,6 +313,33 @@ pub(crate) fn resume_keeper_after_profile_write(app: &AppHandle) {
     ensure_keeper(app);
 }
 
+/// 把保活宿主窗钉死为“永远不可见、永不进 Alt-Tab/任务栏、永不抢焦点”的工具窗。
+///
+/// 必须在 `add_child` **之前**调用：Tauri 创建隐藏窗到 `host.hide()` 之间有一小段
+/// 可见窗口，会被用户看到闪出一个独立浏览器小窗；先把扩展样式与隐藏态落下去堵死。
+#[cfg(target_os = "windows")]
+fn harden_keeper_host(host: &tauri::Window) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, ShowWindow, GWL_EXSTYLE, SW_HIDE,
+        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    };
+    if let Ok(hwnd) = host.hwnd() {
+        let native = HWND(hwnd.0);
+        unsafe {
+            let ex = GetWindowLongPtrW(native, GWL_EXSTYLE);
+            let next = ex | ((WS_EX_NOACTIVATE.0 | WS_EX_TOOLWINDOW.0) as isize);
+            if next != ex {
+                SetWindowLongPtrW(native, GWL_EXSTYLE, next);
+            }
+            let _ = ShowWindow(native, SW_HIDE);
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn harden_keeper_host(_host: &tauri::Window) {}
+
 fn build_keeper(app: &AppHandle) -> Result<(), String> {
     if keeper_alive(app) {
         return Err("保活 WebView 标签仍被占用，等待下一轮重试".to_string());
@@ -318,7 +349,7 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
         .path()
         .app_local_data_dir()
         .map_err(|e| format!("取本机数据目录失败: {e}"))?
-        .join(DOCK_PROFILE_DIR);
+        .join(KEEPER_PROFILE_DIR);
     let _ = std::fs::create_dir_all(&profile_dir);
     // 宿主窗口全程隐藏：不进任务栏、不可见、不能被用户点到；不放进 dock state，
     // 因此永远不会出现在标签栏/标签计数里。
@@ -337,14 +368,14 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
             .build()
             .map_err(|e| format!("创建保活宿主窗口失败: {e}"))?
     };
+    harden_keeper_host(&host);
     let app_load = app.clone();
     let builder = WebviewBuilder::new(
         KEEPER_WEBVIEW_LABEL.to_string(),
         WebviewUrl::External(login.clone()),
     )
-    // 与停靠浏览器共用 dock-profile：扩展开关与命令行参数必须和停靠浏览器保持完全一致，
-    // 否则同一数据目录的 WebView2 环境选项冲突，停靠页全部创建失败(HRESULT 0x8007139F)。
-    .additional_browser_args(&crate::embedded_browser::browser_args_with_extensions())
+    // 独立 profile + 独立命令行参数：不占停靠浏览器的调试端口，不与停靠页抢目录锁。
+    .additional_browser_args(&crate::embedded_browser::browser_args_for_keepalive())
     .data_directory(profile_dir)
     .on_page_load(move |_wv, payload| {
         if !matches!(payload.event(), PageLoadEvent::Finished) {
@@ -365,8 +396,6 @@ fn build_keeper(app: &AppHandle) -> Result<(), String> {
             }
         });
     });
-    #[cfg(target_os = "windows")]
-    let builder = builder.browser_extensions_enabled(true);
     let wv = host
         .add_child(
             builder,
