@@ -10,15 +10,7 @@
  */
 import { StyleSheet } from 'react-native'
 import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  ICON_SIZES,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+  STROKE_WIDTH, FONT_WEIGHTS, ICON_SIZES, rnControlHeight, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -181,20 +173,7 @@ export function createScheduleStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.secondary,
     },
-    input: {
-      minHeight: rnControlHeight.mini,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.primary,
-    },
-    inputFocused: { borderColor: tk.line.focus },
-    inputMultiline: { minHeight: rnControlHeight.mini * 2, textAlignVertical: 'top' },
+inputMultiline: { minHeight: rnControlHeight.mini * 2, textAlignVertical: 'top' },
     formHint: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,

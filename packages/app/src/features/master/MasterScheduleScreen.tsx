@@ -16,12 +16,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { Plus, RefreshCw } from 'lucide-react-native'
 import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
-import { Button, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
+import { Button, Input, OptionChip, Refreshable, Tappable } from '@ihui/ui-native'
 import { ALWAYS_ON_INTERVAL_MINUTES } from '@ihui/shared/master'
 import { PageShell } from '../../components/PageShell'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -102,7 +101,6 @@ export function MasterScheduleScreen({
   const [composing, setComposing] = useState(false)
   const [editing, setEditing] = useState<MasterScheduleItem | null>(null)
   const [draft, setDraft] = useState<MasterScheduleDraft>(emptyScheduleDraft)
-  const [focusedField, setFocusedField] = useState('')
   const [busy, setBusy] = useState('')
   const [formError, setFormError] = useState('')
   const [formToastError, setFormToastError] = useState('')
@@ -296,11 +294,6 @@ export function MasterScheduleScreen({
     }, 4000)
   }
 
-  const inputStyle = (name: string) => [
-    styles.input,
-    focusedField === name ? styles.inputFocused : null,
-  ]
-  const placeholderColor = tk.text.secondary
   const busyAny = Boolean(busy || runningId || togglingId || deletingId)
 
   const formView = (
@@ -313,25 +306,21 @@ export function MasterScheduleScreen({
           ? t('master.schedule.form.alwaysGoal')
           : t('master.schedule.form.remindLabel')}
       </Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[inputStyle('text'), styles.inputMultiline]}
+      <Input
         value={draft.text}
         onChangeText={(value) => patchDraft({ text: value })}
-        onFocus={() => setFocusedField('text')}
-        onBlur={() => setFocusedField('')}
         placeholder={
           draft.kind === 'always'
             ? t('master.schedule.form.alwaysPlaceholder')
             : t('master.schedule.form.remindPlaceholder')
         }
-        placeholderTextColor={placeholderColor}
         multiline
         accessibilityLabel={
           draft.kind === 'always'
             ? t('master.schedule.form.alwaysGoal')
             : t('master.schedule.form.remindLabel')
         }
+        style={styles.inputMultiline}
       />
       <Text style={styles.fieldLabel}>{t('master.schedule.form.triggerLabel')}</Text>
       <View style={styles.filterRow}>
@@ -370,15 +359,10 @@ export function MasterScheduleScreen({
       {draft.kind === 'daily' ? (
         <>
           <Text style={styles.fieldLabel}>{t('master.schedule.form.dailyLabel')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={inputStyle('dailyAt')}
+          <Input
             value={draft.dailyAt}
             onChangeText={(value) => patchDraft({ dailyAt: value })}
-            onFocus={() => setFocusedField('dailyAt')}
-            onBlur={() => setFocusedField('')}
             placeholder="09:00"
-            placeholderTextColor={placeholderColor}
             accessibilityLabel={t('master.schedule.form.dailyA11y')}
           />
         </>
@@ -386,15 +370,10 @@ export function MasterScheduleScreen({
       {draft.kind === 'interval' ? (
         <>
           <Text style={styles.fieldLabel}>{t('master.schedule.form.intervalLabel')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={inputStyle('minutes')}
+          <Input
             value={draft.minutes}
             onChangeText={(value) => patchDraft({ minutes: value })}
-            onFocus={() => setFocusedField('minutes')}
-            onBlur={() => setFocusedField('')}
             placeholder="60"
-            placeholderTextColor={placeholderColor}
             keyboardType="number-pad"
             accessibilityLabel={t('master.schedule.form.intervalA11y')}
           />
@@ -403,15 +382,10 @@ export function MasterScheduleScreen({
       {draft.kind === 'once' ? (
         <>
           <Text style={styles.fieldLabel}>{t('master.schedule.form.onceLabel')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={inputStyle('at')}
+          <Input
             value={draft.at}
             onChangeText={(value) => patchDraft({ at: value })}
-            onFocus={() => setFocusedField('at')}
-            onBlur={() => setFocusedField('')}
             placeholder="2026-12-16 09:00"
-            placeholderTextColor={placeholderColor}
             accessibilityLabel={t('master.schedule.form.onceA11y')}
           />
         </>
@@ -421,19 +395,14 @@ export function MasterScheduleScreen({
           ? t('master.schedule.form.alwaysAssignLabel')
           : t('master.schedule.form.assignOptional')}
       </Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={inputStyle('agent')}
+      <Input
         value={draft.agent}
         onChangeText={(value) => patchDraft({ agent: value })}
-        onFocus={() => setFocusedField('agent')}
-        onBlur={() => setFocusedField('')}
         placeholder={
           draft.kind === 'always'
             ? t('master.schedule.form.alwaysAgentPlaceholder')
             : t('master.schedule.form.agentPlaceholder')
         }
-        placeholderTextColor={placeholderColor}
         editable={!draft.isWorkflow}
         accessibilityLabel={t('master.schedule.form.assignA11y')}
       />
