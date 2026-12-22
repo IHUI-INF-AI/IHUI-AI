@@ -183,6 +183,8 @@ export function SidebarUserRow({
   const mounted = useMounted()
   const showAuthed = mounted && isAuthenticated
   const [msgOpen, setMsgOpen] = React.useState(false)
+  /** 站内消息预览列表是否已拉取:只在用户第一次打开消息菜单时取一次,不拖首屏。 */
+  const notificationsLoadedRef = React.useRef(false)
   /** 2026-11-27 可视回归补:头像菜单必须受控关闭。
    *  Radix DropdownMenu 默认 modal=true，点二级菜单条目后若菜单还开着，
    *  它自己的遮罩会把刚打开的全文弹窗压成半透明且点不到。 */
@@ -228,23 +230,35 @@ export function SidebarUserRow({
   }, [msgOpen])
 
   // 2026-11-11:站内消息二级菜单要显示"真实内容",但 store 此前只接 WS 推送、
-  // 从不拉服务端列表 —— 角标有数字、菜单却恒为空。这里登录后拉一次首页列表做缓存,
-  // 角标仍以服务端 unread-count 为准(hydrateNotifications 不重算计数)。
+  // 从不拉服务端列表 —— 角标有数字、菜单却恒为空。首屏不预取(17KB 列表会拖慢所有页面),
+  // 延后到空闲 1.2s 或用户打开头像/消息菜单时再拉一次并缓存;角标仍以服务端 unread-count 为准(hydrateNotifications 不重算计数)。
   React.useEffect(() => {
-    if (!showAuthed) return
+    if (!showAuthed || notificationsLoadedRef.current) return
     let cancelled = false
-    getNotifications({ page: 1, pageSize: 20 })
-      .then((res) => {
-        if (cancelled || !res.success || !res.data?.list) return
-        hydrateNotifications(res.data.list)
-      })
-      .catch(() => {
-        // 静默失败:消息预览是增强项,拉取失败不影响侧栏其余功能
-      })
+    const fetchPreview = () => {
+      if (cancelled || notificationsLoadedRef.current) return
+      getNotifications({ page: 1, pageSize: 20 })
+        .then((res) => {
+          if (cancelled || !res.success || !res.data?.list) return
+          notificationsLoadedRef.current = true
+          hydrateNotifications(res.data.list)
+        })
+        .catch(() => {
+          // 静默失败:消息预览是增强项,拉取失败不影响侧栏其余功能
+        })
+    }
+    if (menuOpen || msgOpen) {
+      fetchPreview()
+      return () => {
+        cancelled = true
+      }
+    }
+    const timer = window.setTimeout(fetchPreview, 1200)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
     }
-  }, [showAuthed, hydrateNotifications])
+  }, [showAuthed, menuOpen, msgOpen, hydrateNotifications])
 
   // 点击待决策条目:有 threadId → 切会话(与 sidebar-chat-history handleSelect 同机制);
   // 无 threadId → 只开面板。随后开 AI 面板 + 关弹窗 + 收起移动端侧栏。

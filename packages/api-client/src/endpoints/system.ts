@@ -294,6 +294,10 @@ export async function updatePreferences(
   })
 }
 
+/** 同帧并发读取偏好(主题云同步 + 侧栏自定义栏)共享一次在途请求,避免首屏重复打两次。 */
+let preferencesInFlight: Promise<ApiResult<{ settings: Record<string, string | null> }>> | null =
+  null
+
 /**
  * 读取偏好设置(2026-10-20 侧边栏简洁模式通道)。
  *
@@ -302,10 +306,15 @@ export async function updatePreferences(
  * 这样往这张表里加任何新的扁平偏好都不用再动这一层。
  * 与 `updatePreferences` 成对。
  */
-export async function getPreferences(): Promise<
-  ApiResult<{ settings: Record<string, string | null> }>
-> {
-  return fetchApi<{ settings: Record<string, string | null> }>('/api/settings/preferences')
+export function getPreferences(): Promise<ApiResult<{ settings: Record<string, string | null> }>> {
+  if (preferencesInFlight) return preferencesInFlight
+  const request = fetchApi<{ settings: Record<string, string | null> }>('/api/settings/preferences')
+  preferencesInFlight = request
+  const clear = () => {
+    if (preferencesInFlight === request) preferencesInFlight = null
+  }
+  void request.then(clear, clear)
+  return request
 }
 
 /**
