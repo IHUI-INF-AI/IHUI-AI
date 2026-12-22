@@ -191,7 +191,7 @@ export function PlazaScreen({
             <Text style={[styles.cardCycle, scaleText(styles.cardCycle)]} allowFontScaling={false}>
               {t('plazaScreen.cycleTime', {
                 cycle: `${cycle}${
-                  CYCLE_UNIT_KEYS[cycleUnit ?? ''] ? t(CYCLE_UNIT_KEYS[cycleUnit ?? '']) : ''
+                  CYCLE_UNIT_KEYS[cycleUnit ?? ''] ? t(CYCLE_UNIT_KEYS[cycleUnit ?? ''] ?? '') : ''
                 }`,
               })}
             </Text>

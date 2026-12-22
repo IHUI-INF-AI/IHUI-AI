@@ -137,7 +137,7 @@ export function ConversationHistoryScreen({
         </Tappable>
       )
     },
-    [canPin, onLongPress, onOpen, onTogglePin, styles, t, tk, tt],
+    [canPin, onLongPress, onOpen, onTogglePin, styles, t, tk],
   )
 
   return (
