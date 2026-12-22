@@ -17050,7 +17050,11 @@
       "sendSuccess": "发送成功",
       "subtitle": "与平台用户一对一的私密沟通",
       "title": "私信",
-      "you": "我"
+      "you": "我",
+      "loginRequired": "请先登录后查看私信",
+      "sendFailed": "私信发送失败",
+      "deleteSuccess": "已删除私信",
+      "deleteFailed": "删除私信失败，请稍后重试"
     },
     "live": {
       "allCategories": "全部分类",
@@ -19418,7 +19422,17 @@
     "gallery": "作品集",
     "history": "历史记录",
     "templates": "模板",
-    "favorites": "收藏夹"
+    "favorites": "收藏夹",
+    "back": "返回",
+    "historyTitle": "生成历史",
+    "favoritesTitle": "收藏的图片",
+    "historySubtitle": "查看历史生成记录",
+    "favoritesSubtitle": "你收藏的生成图片",
+    "historyEmpty": "暂无生成记录",
+    "favoritesEmpty": "暂无收藏",
+    "loginRequiredHistory": "请先登录后查看生成历史",
+    "loginRequiredFavorites": "请先登录后查看收藏的图片",
+    "loadFailed": "记录加载失败"
   },
   "inlineEdit": {
     "closeAriaLabel": "关闭编辑",
@@ -38826,6 +38840,27 @@
       "activity": "执行活动",
       "results": "结果与来源",
       "auxiliary": "辅助入口"
+    }
+  },
+  "browseHistory": {
+    "title": "浏览历史",
+    "subtitle": "最近浏览过的内容",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看浏览历史",
+    "loading": "加载中...",
+    "loadFailed": "浏览历史加载失败",
+    "empty": "暂无浏览记录",
+    "clearAll": "清空",
+    "clearConfirmTitle": "清空浏览历史",
+    "clearConfirmDesc": "确定清空全部浏览历史吗？此操作无法撤销。",
+    "clearSuccess": "浏览历史已清空",
+    "clearFailed": "清空失败，请稍后重试",
+    "types": {
+      "project": "项目",
+      "file": "文件",
+      "doc": "文档",
+      "post": "帖子",
+      "other": "内容"
     }
   }
 }

@@ -4313,7 +4313,12 @@
       "live": "Live",
       "note": "Note",
       "post": "Post"
-    }
+    },
+    "clear": "Clear",
+    "delete": "Delete",
+    "clearConfirmTitle": "Clear browsing history",
+    "clearConfirmMessage": "Clear all browsing history? This cannot be undone.",
+    "clearFailed": "Failed to clear. Please try again."
   },
   "legalDoc": {
     "updatedAt": "Last updated"

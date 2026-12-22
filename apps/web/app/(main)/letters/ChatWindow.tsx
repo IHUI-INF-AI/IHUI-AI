@@ -8,7 +8,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Loader2, MessageSquare, Send } from 'lucide-react'
+import { ArrowLeft, Loader2, MessageSquare, Send } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -21,15 +21,18 @@ import { apiFailureToError } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty } from '@/components/common'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
+import { toast } from '@/components/common/Toaster'
 
 interface ChatWindowProps {
   /** 聊天对象 userId */
   memberId: string
   /** 聊天对象昵称 */
   memberName: string
+  /** 窄屏返回会话列表 */
+  onBack?: () => void
 }
 
-export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
+export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
   const t = useTranslations('eduAi.letters')
   const tc = useTranslations('common')
   const queryClient = useQueryClient()
@@ -90,7 +93,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'list', memberId] })
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
     } catch (e) {
-      setSendError(errorMessageOr(e, t('error')))
+      setSendError(errorMessageOr(e, t('sendFailed')))
     } finally {
       setSending(false)
     }
@@ -113,8 +116,9 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
       })
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
       setDeleteTarget(null)
+      toast.success(t('deleteSuccess'))
     } catch (e) {
-      setSendError(errorMessageOr(e, t('error')))
+      toast.error(errorMessageOr(e, t('deleteFailed')))
       setDeleteTarget(null)
     } finally {
       setDeletingId(null)
@@ -125,6 +129,16 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
     <div className="flex h-full flex-col">
       {/* 会话标题栏 */}
       <div className="flex items-center gap-2.5 bg-muted/40 px-4 py-3">
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={tc('back')}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        ) : null}
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-body font-medium text-muted-foreground">
           {(memberName || '?').slice(0, 1)}
         </div>
@@ -141,10 +155,10 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
         ) : isError ? (
           <div className="p-3">
             <ErrorState
-              message="私信记录加载失败"
+              message={t('error')}
               hint={(error as Error).message}
               onRetry={() => void refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
               dense
             />
           </div>
@@ -162,7 +176,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
                   aria-label={t('delete')}
                   disabled={isDeleting}
                   onClick={() => setDeleteTarget(msg)}
-                  className="shrink-0 rounded-md p-1.5 text-muted-foreground opacity-0 transition-opacity hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
+                  className="shrink-0 rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
                   loading={isDeleting}
                   iconClassName={'h-3.5 w-3.5'}
                 />
@@ -203,7 +217,7 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
 
       {/* 发送区 */}
       <div className="p-3">
-        {sendError && <ErrorState message="私信发送失败" hint={sendError} dense className="mb-2" />}
+        {sendError && <ErrorState message={t('sendFailed')} hint={sendError} dense className="mb-2" />}
         <div className="flex items-center gap-2">
           <Input
             value={draft}
@@ -246,4 +260,3 @@ export function ChatWindow({ memberId, memberName }: ChatWindowProps) {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

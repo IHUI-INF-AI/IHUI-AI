@@ -17025,7 +17025,11 @@
       "sendSuccess": "Sent",
       "subtitle": "One-on-one private chat with platform users",
       "title": "Private Messages",
-      "you": "Me"
+      "you": "Me",
+      "loginRequired": "Please sign in to view private messages",
+      "sendFailed": "Failed to send the message",
+      "deleteSuccess": "Message deleted",
+      "deleteFailed": "Failed to delete the message. Please try again."
     },
     "live": {
       "allCategories": "All categories",
@@ -19393,7 +19397,17 @@
     "gallery": "Gallery",
     "history": "History",
     "templates": "Templates",
-    "favorites": "Favorites"
+    "favorites": "Favorites",
+    "back": "Back",
+    "historyTitle": "Generation history",
+    "favoritesTitle": "Favorite images",
+    "historySubtitle": "Review your generated images",
+    "favoritesSubtitle": "Images you have favorited",
+    "historyEmpty": "No generation history yet",
+    "favoritesEmpty": "No favorites yet",
+    "loginRequiredHistory": "Please sign in to view generation history",
+    "loginRequiredFavorites": "Please sign in to view favorite images",
+    "loadFailed": "Failed to load records"
   },
   "inlineEdit": {
     "closeAriaLabel": "Close editor",
@@ -38811,6 +38825,27 @@
       "activity": "Activity",
       "results": "Results & sources",
       "auxiliary": "Auxiliary"
+    }
+  },
+  "browseHistory": {
+    "title": "Browsing history",
+    "subtitle": "Content you viewed recently",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Please sign in to view browsing history",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load browsing history",
+    "empty": "No browsing history yet",
+    "clearAll": "Clear",
+    "clearConfirmTitle": "Clear browsing history",
+    "clearConfirmDesc": "Clear all browsing history? This cannot be undone.",
+    "clearSuccess": "Browsing history cleared",
+    "clearFailed": "Failed to clear. Please try again.",
+    "types": {
+      "project": "Project",
+      "file": "File",
+      "doc": "Document",
+      "post": "Post",
+      "other": "Content"
     }
   }
 }

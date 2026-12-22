@@ -17040,7 +17040,11 @@
       "sendSuccess": "發送成功",
       "subtitle": "與平臺用戶一對一的私密溝通",
       "title": "私信",
-      "you": "我"
+      "you": "我",
+      "loginRequired": "請先登入後查看私信",
+      "sendFailed": "私信發送失敗",
+      "deleteSuccess": "已刪除私信",
+      "deleteFailed": "刪除私信失敗，請稍後重試"
     },
     "live": {
       "allCategories": "全部分類",
@@ -19408,7 +19412,17 @@
     "gallery": "作品集",
     "history": "歷史記錄",
     "templates": "範本",
-    "favorites": "收藏"
+    "favorites": "收藏",
+    "back": "返回",
+    "historyTitle": "生成歷史",
+    "favoritesTitle": "收藏的圖片",
+    "historySubtitle": "查看歷史生成紀錄",
+    "favoritesSubtitle": "你收藏的生成圖片",
+    "historyEmpty": "暫無生成紀錄",
+    "favoritesEmpty": "暫無收藏",
+    "loginRequiredHistory": "請先登入後查看生成歷史",
+    "loginRequiredFavorites": "請先登入後查看收藏的圖片",
+    "loadFailed": "紀錄載入失敗"
   },
   "inlineEdit": {
     "closeAriaLabel": "關閉編輯",
@@ -38826,6 +38840,27 @@
       "activity": "執行活動",
       "results": "結果與來源",
       "auxiliary": "輔助入口"
+    }
+  },
+  "browseHistory": {
+    "title": "瀏覽紀錄",
+    "subtitle": "最近瀏覽過的內容",
+    "checkingAuth": "正在確認登入狀態...",
+    "loginRequired": "請先登入後查看瀏覽紀錄",
+    "loading": "載入中...",
+    "loadFailed": "瀏覽紀錄載入失敗",
+    "empty": "暫無瀏覽紀錄",
+    "clearAll": "清空",
+    "clearConfirmTitle": "清空瀏覽紀錄",
+    "clearConfirmDesc": "確定清空全部瀏覽紀錄嗎？此操作無法復原。",
+    "clearSuccess": "瀏覽紀錄已清空",
+    "clearFailed": "清空失敗，請稍後重試",
+    "types": {
+      "project": "專案",
+      "file": "檔案",
+      "doc": "文件",
+      "post": "貼文",
+      "other": "內容"
     }
   }
 }

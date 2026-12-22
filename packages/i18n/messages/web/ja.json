@@ -17059,7 +17059,11 @@
       "sendSuccess": "送信しました",
       "subtitle": "プラットフォームユーザーとの1対1のプライベートチャット",
       "title": "プライベートメッセージ",
-      "you": "私"
+      "you": "私",
+      "loginRequired": "プライベートメッセージを表示するにはログインしてください",
+      "sendFailed": "メッセージの送信に失敗しました",
+      "deleteSuccess": "メッセージを削除しました",
+      "deleteFailed": "メッセージの削除に失敗しました。後でもう一度お試しください。"
     },
     "live": {
       "allCategories": "すべてのカテゴリ",
@@ -19427,7 +19431,17 @@
     "gallery": "ギャラリー",
     "history": "履歴",
     "templates": "テンプレート",
-    "favorites": "お気に入り"
+    "favorites": "お気に入り",
+    "back": "戻る",
+    "historyTitle": "生成履歴",
+    "favoritesTitle": "お気に入り画像",
+    "historySubtitle": "生成履歴を確認",
+    "favoritesSubtitle": "お気に入りの生成画像",
+    "historyEmpty": "生成履歴はありません",
+    "favoritesEmpty": "お気に入りはありません",
+    "loginRequiredHistory": "生成履歴を表示するにはログインしてください",
+    "loginRequiredFavorites": "お気に入りの画像を表示するにはログインしてください",
+    "loadFailed": "記録の読み込みに失敗しました"
   },
   "inlineEdit": {
     "closeAriaLabel": "エディタを閉じる",
@@ -38815,6 +38829,27 @@
       "activity": "実行アクティビティ",
       "results": "結果とソース",
       "auxiliary": "補助機能"
+    }
+  },
+  "browseHistory": {
+    "title": "閲覧履歴",
+    "subtitle": "最近閲覧したコンテンツ",
+    "checkingAuth": "ログイン状態を確認しています...",
+    "loginRequired": "閲覧履歴を表示するにはログインしてください",
+    "loading": "読み込み中...",
+    "loadFailed": "閲覧履歴の読み込みに失敗しました",
+    "empty": "閲覧履歴はありません",
+    "clearAll": "消去",
+    "clearConfirmTitle": "閲覧履歴を消去",
+    "clearConfirmDesc": "閲覧履歴をすべて消去しますか？この操作は取り消せません。",
+    "clearSuccess": "閲覧履歴を消去しました",
+    "clearFailed": "消去に失敗しました。後でもう一度お試しください。",
+    "types": {
+      "project": "プロジェクト",
+      "file": "ファイル",
+      "doc": "ドキュメント",
+      "post": "投稿",
+      "other": "コンテンツ"
     }
   }
 }

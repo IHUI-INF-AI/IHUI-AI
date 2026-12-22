@@ -3,36 +3,27 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 图生图生成历史 × 共享屏装配钉桩(2026-12-06)。
+ * 图片生成历史页（Web 原生）装配钉桩。
  *
- * 钉三件事:
- *  ① 渲染体交给 HistoryScreen(生成图缩略图不再自绘卡片);
- *  ② 生成图走 thumbnail、尺寸走 meta、类型标 image;
- *  ③ 返回键回 /image-gen。
+ * 钉四件事：
+ *  ① 登录态未就绪只显示加载，不误显登录引导、不发请求；
+ *  ② 确认未登录显示登录引导且不发请求；
+ *  ③ 列表展示提示词与安全日期，异常日期保留原文；
+ *  ④ 加载失败可重试。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render } from '@testing-library/react'
+import { render, cleanup, waitFor, act, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import ImageGenHistoryPage from '../page'
 
-interface CapturedProps {
-  items: Array<{
-    id: string
-    targetType: string
-    title: string | null
-    visitedAt: string
-    meta?: string
-    thumbnail?: string | null
-  }>
-  onBack: () => void
-  subtitle?: string
-  emptyTitle?: string
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  push: vi.fn(),
+  ready: true,
+  allow: true,
+  calls: 0,
+  fail: false,
+  empty: false,
   items: [
     {
       id: 'g1',
@@ -52,70 +43,104 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
   useLocale: () => 'zh-CN',
 }))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: vi.fn(), push: mocks.push }),
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
+    React.createElement('a', { href, ...rest }, children),
 }))
-
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
-vi.mock('@/stores/ai-panel', () => ({
-  useAiPanelStore: (sel: (s: { openPanel: () => void }) => unknown) =>
-    sel({ openPanel: vi.fn() }),
+vi.mock('next/image', () => ({
+  default: ({ alt, fill: _fill, ...rest }: { alt: string; fill?: boolean }) =>
+    React.createElement('img', { alt, 'data-testid': 'record-image', ...rest }),
 }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
+vi.mock('@/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: mocks.ready, allow: mocks.allow }),
+}))
 vi.mock('@/components/ai/ai-assist', () => ({
-  AiAlert: () => React.createElement('div', { 'data-testid': 'ai-alert' }),
+  AiAssistButton: () => null,
 }))
-
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  Empty: ({ title }: { title: string }) =>
+    React.createElement('div', { 'data-testid': 'empty' }, title),
+}))
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({ message, onRetry }: { message: string; onRetry?: () => void }) =>
+    React.createElement('button', { type: 'button', onClick: onRetry }, message),
+}))
 vi.mock('@ihui/api-client', () => ({
-  getImageHistory: () => Promise.resolve({ success: true, data: { list: mocks.items } }),
-}))
-
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: { list: mocks.items }, isLoading: false, error: null, refetch: vi.fn() }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  HistoryScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'history-screen' })
+  getImageHistory: () => {
+    mocks.calls += 1
+    if (mocks.fail) return Promise.resolve({ success: false, error: 'boom' })
+    return Promise.resolve({ success: true, data: { list: mocks.empty ? [] : mocks.items } })
   },
 }))
 
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 HistoryScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(ImageGenHistoryPage)),
+  )
 }
 
+afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
-  mocks.push.mockClear()
+  mocks.ready = true
+  mocks.allow = true
+  mocks.calls = 0
+  mocks.fail = false
+  mocks.empty = false
 })
 
-describe('图生图历史 × HistoryScreen 装配', () => {
-  it('渲染体交给共享屏', () => {
-    const { getByTestId } = render(React.createElement(ImageGenHistoryPage))
-    expect(getByTestId('history-screen')).toBeTruthy()
+describe('图片生成历史页（Web 原生）', () => {
+  it('登录态未就绪只显示加载，不误显登录引导、不发请求', async () => {
+    mocks.ready = false
+    mocks.allow = false
+    renderPage()
+    await waitFor(() => expect(screen.getByText('common.loading')).toBeTruthy())
+    expect(screen.queryByTestId('auth-gate')).toBeNull()
+    expect(mocks.calls).toBe(0)
   })
 
-  it('生成图进 thumbnail、尺寸进 meta、类型标 image', () => {
-    render(React.createElement(ImageGenHistoryPage))
-    const items = lastProps().items
-    expect(items[0]!.thumbnail).toBe('https://cdn.example.com/g1.png')
-    expect(items[0]!.meta).toBe('1024x1024')
-    expect(items[0]!.targetType).toBe('image')
-    expect(items[1]!.meta).toBeUndefined()
-    expect(items[1]!.visitedAt).toBe('-')
+  it('未登录显示登录引导且不发请求', async () => {
+    mocks.allow = false
+    renderPage()
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-gate').textContent).toContain(
+        'imageGenPage.loginRequiredHistory',
+      ),
+    )
+    expect(mocks.calls).toBe(0)
   })
 
-  it('返回键回 /image-gen', () => {
-    render(React.createElement(ImageGenHistoryPage))
-    lastProps().onBack()
-    expect(mocks.push).toHaveBeenCalledWith('/image-gen')
+  it('列表展示提示词与异常日期原文，返回键指向图片生成首页', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('赛博朋克猫')).toBeTruthy())
+    expect(screen.getByText('bad-date')).toBeTruthy()
+    expect(screen.getAllByTestId('record-image').length).toBe(2)
+    expect(screen.getByText('imageGenPage.back').closest('a')?.getAttribute('href')).toBe(
+      '/image-gen',
+    )
+  })
+
+  it('空列表展示空态', async () => {
+    mocks.empty = true
+    renderPage()
+    await waitFor(() =>
+      expect(screen.getByTestId('empty').textContent).toContain('imageGenPage.historyEmpty'),
+    )
+  })
+
+  it('加载失败可重试', async () => {
+    mocks.fail = true
+    renderPage()
+    await waitFor(() => expect(screen.getByText('imageGenPage.loadFailed')).toBeTruthy())
+    mocks.fail = false
+    await act(async () => {
+      screen.getByText('imageGenPage.loadFailed').click()
+    })
+    await waitFor(() => expect(screen.getByText('赛博朋克猫')).toBeTruthy())
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -2,11 +2,11 @@
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
   "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)",
   "generatedAt": "2026-12-09T06:26:25.577Z",
-  "total": 4365,
+  "total": 4362,
   "counts": {
     "files": 52,
-    "exports": 2236,
-    "types": 1688,
+    "exports": 2234,
+    "types": 1687,
     "duplicates": 279,
     "enumMembers": 0,
     "namespaceMembers": 0,
@@ -1105,9 +1105,6 @@
       ],
       "apps/web/app/(main)/admin/users/helpers.ts": [
         "fetchUsers"
-      ],
-      "apps/web/app/(main)/admin/zhs-user/helpers.ts": [
-        "EXPORT_COLUMNS"
       ],
       "apps/web/src/components/chat/conversation-list.tsx": [
         "default"
@@ -3441,9 +3438,6 @@
       ],
       "apps/web/src/lib/ai-news-api/comparison.ts": [
         "getComparisonTable"
-      ],
-      "apps/web/src/lib/ai-news-api/trends.ts": [
-        "fetchAiTrendChart"
       ],
       "apps/web/src/lib/ai-news-api/leaderboard.ts": [
         "FALLBACK_LEADERBOARD",
@@ -6419,10 +6413,6 @@
         "VisitPage",
         "VisitSource",
         "VisitTrendPoint"
-      ],
-      "apps/web/app/(main)/admin/zhs-user/types.ts": [
-        "ZhsUserForm",
-        "ZhsUserSearch"
       ],
       "apps/web/src/api/agent-plan-api.ts": [
         "PlanTask"

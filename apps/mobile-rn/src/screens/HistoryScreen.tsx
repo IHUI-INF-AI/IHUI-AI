@@ -5,9 +5,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { listBrowseHistory } from '@ihui/api-client'
+import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { HistoryScreen as SharedHistoryScreen } from '@ihui/rn-app'
 import type { HistoryItem } from '@ihui/rn-app'
+import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -21,6 +22,7 @@ export function HistoryScreen() {
   const [items, setItems] = useState<HistoryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [clearing, setClearing] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
@@ -52,6 +54,32 @@ export function HistoryScreen() {
     else if (item.targetType === 'live') navigation.navigate('LiveDetail', { id: item.targetId })
   }
 
+  const onClear = useCallback(() => {
+    if (clearing) return
+    appAlert(t('history.clearConfirmTitle'), t('history.clearConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('history.clear'),
+        style: 'destructive',
+        onPress: () => {
+          setClearing(true)
+          void (async () => {
+            try {
+              const res = await clearBrowseHistory()
+              if (!res.success) throw new Error()
+              setError('')
+              setItems([])
+            } catch {
+              setError(t('history.clearFailed'))
+            } finally {
+              setClearing(false)
+            }
+          })()
+        },
+      },
+    ])
+  }, [clearing, t])
+
   return (
     <SharedHistoryScreen
       t={t}
@@ -66,7 +94,8 @@ export function HistoryScreen() {
       onPressItem={onPressItem}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
+      onClear={items.length > 0 ? onClear : undefined}
+      clearing={clearing}
     />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

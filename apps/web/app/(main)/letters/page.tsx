@@ -18,14 +18,15 @@ import { cn } from '@/lib/utils'
 import { ChatWindow } from './ChatWindow'
 import { formatLetterTime } from './helpers'
 import type { LetterMember, LetterMembersData } from './types'
-import { AiAlert } from '@/components/ai/ai-assist'
-import { PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const PAGE_SIZE = 100
 
 export default function LettersPage() {
   const t = useTranslations('eduAi.letters')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  const { allow, ready } = useAuthGate()
 
   const [keyword, setKeyword] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -37,7 +38,7 @@ export default function LettersPage() {
     return () => clearTimeout(tm)
   }, [keyword])
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['private-letters', 'members', debounced],
     queryFn: async () => {
       const qs = new URLSearchParams({
@@ -74,95 +75,113 @@ export default function LettersPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <Card className="h-[70vh] overflow-hidden">
-        <div className="flex h-full">
-          {/* 左侧会话列表 */}
-          <div className="flex w-[280px] shrink-0 flex-col">
-            <div className="bg-muted/40 p-3">
-              <SearchInput
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder={t('searchPlaceholder')}
-                aria-label={t('searchPlaceholder')}
-              />
+      {!ready ? (
+        <Card className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('loading')}
+        </Card>
+      ) : !allow ? (
+        <Card>
+          <AuthGatePrompt message={t('loginRequired')} />
+        </Card>
+      ) : (
+        <Card className="h-[calc(100dvh-11rem)] min-h-[420px] overflow-hidden md:h-[70vh]">
+          <div className="flex h-full">
+            {/* 左侧会话列表（窄屏选中会话后隐藏，返回时恢复） */}
+            <div
+              className={cn(
+                'flex w-full flex-col md:w-[280px] md:shrink-0',
+                selected ? 'hidden md:flex' : 'flex',
+              )}
+            >
+              <div className="bg-muted/40 p-3">
+                <SearchInput
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder={t('searchPlaceholder')}
+                  aria-label={t('searchPlaceholder')}
+                />
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                {isLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t('loading')}
+                  </div>
+                ) : isError ? (
+                  <div className="p-3">
+                    <ErrorState
+                      message={t('error')}
+                      hint={(error as Error).message}
+                      onRetry={() => void refetch()}
+                      retryLabel={tc('retry')}
+                      dense
+                    />
+                  </div>
+                ) : members.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
+                    <MessageSquare className="h-8 w-8" />
+                    <p className="text-body">{t('empty')}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {members.map((m) => {
+                      const active = selectedId === m.counterpartId
+                      return (
+                        <TapTarget
+                          key={m.counterpartId}
+                          type="button"
+                          onClick={() => setSelectedId(m.counterpartId)}
+                          className={cn(
+                            'flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-accent/60',
+                            active && 'bg-accent',
+                          )}
+                        >
+                          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-body font-medium text-muted-foreground">
+                            {(m.counterpartName || '?').slice(0, 1)}
+                            {isUnread(m) && (
+                              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="truncate text-body font-medium">{m.counterpartName}</p>
+                              <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
+                                {formatLetterTime(m.letter.createdAt)}
+                              </span>
+                            </div>
+                            <p className="truncate text-label text-muted-foreground">
+                              {m.letter.content}
+                            </p>
+                          </div>
+                        </TapTarget>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
-              {isLoading ? (
-                <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </div>
-              ) : isError ? (
-                <div className="p-3">
-                  <AiAlert
-                    ctx={{ channel: 'list', errorCode: 'page.letters.error' }}
-                    variant="danger"
-                    description={(error as Error).message}
-                  />
-                </div>
-              ) : members.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground">
-                  <MessageSquare className="h-8 w-8" />
-                  <p className="text-body">{t('empty')}</p>
-                </div>
+            {/* 右侧聊天窗 */}
+            <div className={cn('min-w-0 flex-1', selected ? 'block' : 'hidden md:block')}>
+              {selected ? (
+                <ChatWindow
+                  key={selected.counterpartId}
+                  memberId={selected.counterpartId}
+                  memberName={selected.counterpartName}
+                  onBack={() => setSelectedId(null)}
+                />
               ) : (
-                <div className="space-y-1">
-                  {members.map((m) => {
-                    const active = selectedId === m.counterpartId
-                    return (
-                      <TapTarget
-                        key={m.counterpartId}
-                        type="button"
-                        onClick={() => setSelectedId(m.counterpartId)}
-                        className={cn(
-                          'flex w-full items-center gap-2.5 px-3 py-2.5 text-left transition-colors hover:bg-accent/60',
-                          active && 'bg-accent',
-                        )}
-                      >
-                        <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted text-body font-medium text-muted-foreground">
-                          {(m.counterpartName || '?').slice(0, 1)}
-                          {isUnread(m) && (
-                            <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-body font-medium">{m.counterpartName}</p>
-                            <span className="shrink-0 text-size-caption tabular-nums text-muted-foreground">
-                              {formatLetterTime(m.letter.createdAt)}
-                            </span>
-                          </div>
-                          <p className="truncate text-label text-muted-foreground">
-                            {m.letter.content}
-                          </p>
-                        </div>
-                      </TapTarget>
-                    )
-                  })}
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                  <MessageSquare className="h-10 w-10" />
+                  <p className="text-body">{t('noConversation')}</p>
                 </div>
               )}
             </div>
           </div>
-
-          {/* 右侧聊天窗 */}
-          <div className="min-w-0 flex-1">
-            {selected ? (
-              <ChatWindow
-                key={selected.counterpartId}
-                memberId={selected.counterpartId}
-                memberName={selected.counterpartName}
-              />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                <MessageSquare className="h-10 w-10" />
-                <p className="text-body">{t('noConversation')}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </Card>
+        </Card>
+      )}
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

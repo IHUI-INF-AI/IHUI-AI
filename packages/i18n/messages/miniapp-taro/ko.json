@@ -3797,7 +3797,12 @@
       "live": "라이브",
       "note": "노트",
       "post": "게시물"
-    }
+    },
+    "clear": "비우기",
+    "delete": "삭제",
+    "clearConfirmTitle": "열람 기록 비우기",
+    "clearConfirmMessage": "열람 기록을 모두 비우시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "clearFailed": "비우기에 실패했습니다. 다시 시도하세요."
   },
   "imageGenGallery": {
     "title": "공개 갤러리",
