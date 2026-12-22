@@ -23,17 +23,17 @@
 import type { ChatMessage } from './types.js'
 
 /** 中段被裁掉时插入的固定标记(幂等识别锚点,不得本地另写字面量) */
-const TOOL_OUTPUT_PRUNE_MARKER = '\n\n[... 工具结果中段已裁剪 ...]\n\n'
+export const TOOL_OUTPUT_PRUNE_MARKER = '\n\n[... 工具结果中段已裁剪 ...]\n\n'
 
 /** 默认预算:沿用同类产品的低摩擦档位(8K 触发,保留头 4K + 尾 1K) */
-const DEFAULT_TOOL_OUTPUT_BUDGET = {
+export const DEFAULT_TOOL_OUTPUT_BUDGET = {
   thresholdChars: 8192,
   headChars: 4096,
   tailChars: 1024,
 } as const
 
 /** 单条工具结果的裁剪预算(单位:Unicode 码点) */
-interface ToolOutputBudget {
+export interface ToolOutputBudget {
   /** 超过该码点数才裁剪 */
   thresholdChars: number
   /** 保留头部码点数 */
@@ -43,17 +43,17 @@ interface ToolOutputBudget {
 }
 
 /** 裁剪结果:未超预算时 `truncated === false` 且正文原样返回 */
-interface ToolOutputPruneResult {
+export interface ToolOutputPruneResult {
   text: string
   removedChars: number
   truncated: boolean
 }
 
 /** 留存窗口形态 */
-type RetentionKind = 'head' | 'tail' | 'headTail'
+export type RetentionKind = 'head' | 'tail' | 'headTail'
 
 /** 留存选项:`maxChars` 是**保留总量**上限,不是窗口起点 */
-interface RetentionOptions {
+export interface RetentionOptions {
   kind: RetentionKind
   maxChars: number
   /** 仅 `headTail` 使用:尾部保留量,缺省 0 */
@@ -61,7 +61,7 @@ interface RetentionOptions {
 }
 
 /** 留存结果:省略量是精确码点差,不是估算 */
-interface RetentionResult {
+export interface RetentionResult {
   text: string
   omittedChars: number
   truncated: boolean
@@ -69,7 +69,7 @@ interface RetentionResult {
 }
 
 /** 工具调用/结果配对折叠结果(下标与会话消息一一对应) */
-interface ToolPairingFold {
+export interface ToolPairingFold {
   /** 第 i 条消息**之前**的切点是否平衡(没有悬空调用) */
   balancedBefore: boolean[]
   /** 第 i 条消息**之后**的切点是否平衡 */
@@ -84,7 +84,7 @@ interface ToolPairingFold {
  * 不能用 `String.prototype.length`:那是 UTF-16 码元数,emoji/生僻字会被算成 2,
  * 而按码元切片会把一个字符劈成两个孤立代理项 —— 落进上下文就是乱码。
  */
-function countCodePoints(text: string): number {
+export function countCodePoints(text: string): number {
   return Array.from(text).length
 }
 
@@ -106,7 +106,7 @@ function assertNonNegativeInteger(name: string, value: number): void {
  * 三档必须满足 `head + marker + tail <= threshold`,否则"裁剪后反而更长",
  * 这类配置错误必须在调用前炸掉,而不是让模型收到一段比原文还长的占位。
  */
-function resolveToolOutputBudget(partial: Partial<ToolOutputBudget> = {}): ToolOutputBudget {
+export function resolveToolOutputBudget(partial: Partial<ToolOutputBudget> = {}): ToolOutputBudget {
   const thresholdChars = partial.thresholdChars ?? DEFAULT_TOOL_OUTPUT_BUDGET.thresholdChars
   const headChars = partial.headChars ?? DEFAULT_TOOL_OUTPUT_BUDGET.headChars
   const tailChars = partial.tailChars ?? DEFAULT_TOOL_OUTPUT_BUDGET.tailChars
@@ -128,6 +128,29 @@ function resolveToolOutputBudget(partial: Partial<ToolOutputBudget> = {}): ToolO
  * 只处理**文本**。图片、附件等富块不经过本函数 —— 它们要么有独立定价,
  * 要么由结果信封整条落盘,不能被文本裁剪误伤。
  */
+export function pruneToolResultText(
+  text: string,
+  budget: Partial<ToolOutputBudget> = {},
+): ToolOutputPruneResult {
+  const resolved = resolveToolOutputBudget(budget)
+  const points = Array.from(text)
+  const total = points.length
+  if (total <= resolved.thresholdChars) {
+    return { text, removedChars: 0, truncated: false }
+  }
+  const head = points.slice(0, resolved.headChars).join('')
+  const tail = resolved.tailChars === 0 ? '' : points.slice(total - resolved.tailChars).join('')
+  const output = `${head}${TOOL_OUTPUT_PRUNE_MARKER}${tail}`
+  const kept = resolved.headChars + resolved.tailChars
+  const removedChars = total - kept
+  if (countCodePoints(output) > resolved.thresholdChars) {
+    throw new Error('tool-output: 裁剪结果仍超预算(预算不变量被破坏)')
+  }
+  if (countCodePoints(output) >= total) {
+    throw new Error('tool-output: 裁剪结果没有变短(拒绝产出无效占位)')
+  }
+  return { text: output, removedChars, truncated: true }
+}
 
 /**
  * 留存窗口:流式工具(命令输出、搜索结果页、日志)在**产出端**就只留预算内的一段。
@@ -135,12 +158,49 @@ function resolveToolOutputBudget(partial: Partial<ToolOutputBudget> = {}): ToolO
  * 与 `pruneToolResultText` 的差别:那个是"已拿到全文,事后裁剪";
  * 这个是"不打算把全文交给模型,先留窗口",省略量同样精确可报。
  */
+export function retainText(text: string, options: RetentionOptions): RetentionResult {
+  assertPositiveInteger('maxChars', options.maxChars)
+  const points = Array.from(text)
+  const total = points.length
+  if (total <= options.maxChars) {
+    return { text, omittedChars: 0, truncated: false, kind: options.kind }
+  }
+  if (options.kind === 'head') {
+    const kept = points.slice(0, options.maxChars).join('')
+    return { text: kept, omittedChars: total - options.maxChars, truncated: true, kind: 'head' }
+  }
+  if (options.kind === 'tail') {
+    const kept = points.slice(total - options.maxChars).join('')
+    return { text: kept, omittedChars: total - options.maxChars, truncated: true, kind: 'tail' }
+  }
+  const tailChars = options.tailChars ?? 0
+  assertNonNegativeInteger('tailChars', tailChars)
+  if (tailChars > options.maxChars) {
+    throw new Error(`tool-output: tailChars (${tailChars}) 不得超过 maxChars (${options.maxChars})`)
+  }
+  const headChars = options.maxChars - tailChars
+  const head = headChars === 0 ? '' : points.slice(0, headChars).join('')
+  const tail = tailChars === 0 ? '' : points.slice(total - tailChars).join('')
+  const kept = headChars + tailChars
+  return {
+    text: `${head}${TOOL_OUTPUT_PRUNE_MARKER}${tail}`,
+    omittedChars: total - kept,
+    truncated: true,
+    kind: 'headTail',
+  }
+}
 
 /**
  * 统一省略说明:告诉模型"少了多少、去哪找",而不是只说"已截断"。
  *
  * `hint` 由调用方给(例如结果信封的文件路径),本函数不猜存储位置。
  */
+export function formatRetentionNotice(omittedChars: number, hint?: string): string {
+  assertNonNegativeInteger('omittedChars', omittedChars)
+  if (omittedChars === 0) return ''
+  const suffix = hint === undefined || hint === '' ? '' : `;${hint}`
+  return `\n\n[已省略 ${omittedChars} 个字符${suffix}]`
+}
 
 /**
  * 折叠工具调用/结果配对,给出每个切点是否"平衡"。
@@ -194,4 +254,9 @@ export function foldToolPairing(messages: readonly ChatMessage[]): ToolPairingFo
  * 返回 -1 表示从头到尾都不平衡 —— 调用方应放弃本轮压缩或先补齐结果,
  * 不得退化成"随便找个位置下刀"。
  */
-
+export function lastBalancedCut(fold: ToolPairingFold): number {
+  for (let index = fold.balancedAfter.length - 1; index >= 0; index -= 1) {
+    if (fold.balancedAfter[index] === true) return index + 1
+  }
+  return -1
+}

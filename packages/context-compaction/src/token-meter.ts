@@ -24,6 +24,7 @@ import {
   stableDigest,
   type ProviderUsageResolution,
   type ProviderUsageSample,
+  type TokenAnchor,
   type TokenMeterOptionsBase,
   type TokenPrice,
   type TokenPricer,
@@ -31,7 +32,7 @@ import {
 } from './token-usage.js'
 import type { ChatMessage } from './types.js'
 
-interface TokenMeterNode {
+export interface TokenMeterNode {
   nodeId: string
   seq: number
   tokens: number
@@ -39,7 +40,7 @@ interface TokenMeterNode {
   removed: boolean
 }
 
-interface TokenMeasurement {
+export interface TokenMeasurement {
   revision: string
   totalTokens: number
   surfaceTokens: number
@@ -50,7 +51,7 @@ interface TokenMeasurement {
   providerUsage: ProviderUsageResolution
 }
 
-interface TokenMeterOptions extends TokenMeterOptionsBase {
+export interface TokenMeterOptions extends TokenMeterOptionsBase {
   providerUsage?: ProviderUsageSample
   requestEnvelope?: TokenRequestEnvelope
 }
@@ -61,7 +62,7 @@ function assertTokenCount(name: string, value: number): void {
   }
 }
 
-function tokenRevision(nodes: readonly SurfaceNode[]): string {
+export function tokenRevision(nodes: readonly SurfaceNode[]): string {
   const body = nodes.map((node) => ({
     seq: node.seq,
     nodeId: node.nodeId,
@@ -122,7 +123,7 @@ function measurementOf(
   }
 }
 /** 纯回放:事件 → 测量。O(surface),确定性;同一序列必得同一 revision。 */
-function measureSessionTokens(
+export function measureSessionTokens(
   events: readonly SessionEvent[],
   options: TokenMeterOptions = {},
 ): TokenMeasurement {
@@ -140,6 +141,13 @@ export function measureMessageListTokens(
     message,
   }))
   return measureSessionTokens(events, options)
+}
+export function tokenAnchorOf(measurement: TokenMeasurement): TokenAnchor {
+  return {
+    revision: measurement.revision,
+    totalTokens: measurement.totalTokens,
+    heuristicTokens: measurement.heuristicTokens,
+  }
 }
 
 /**

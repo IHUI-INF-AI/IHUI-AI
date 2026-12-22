@@ -31,7 +31,7 @@ import { SUMMARY_MARKER } from './markers.js'
 import type { ChatMessage } from './types.js'
 
 /** 压缩布局:与 `compressContext` 的内部三块一一对应,不另造语义 */
-interface CompactionLayout {
+export interface CompactionLayout {
   readonly system: readonly ChatMessage[]
   readonly anchors: readonly ChatMessage[]
   readonly summary: ChatMessage
@@ -39,7 +39,7 @@ interface CompactionLayout {
 }
 
 /** 物化结果:事件序列是底稿,surface 是投影,messages 是模型可见面 */
-interface MaterializedCompaction {
+export interface MaterializedCompaction {
   readonly messages: ChatMessage[]
   readonly surface: SurfaceNode[]
   readonly events: SessionEvent[]
@@ -92,7 +92,7 @@ function isSummaryNode(node: SurfaceNode): boolean {
  * 前置:当前投影里必须**恰好一条**未移除的摘要。0 条 ⇒ 没压缩过,不该刷新;
  * 多条 ⇒ 摘要套摘要,先修上一步,不在这里猜"哪条是最新"。
  */
-function replaceCompactionSummary(
+export function replaceCompactionSummary(
   surface: readonly SurfaceNode[],
   summary: ChatMessage,
   opId: string,
@@ -108,7 +108,7 @@ function replaceCompactionSummary(
 }
 
 /** 二次压缩输入:当前消息里已有一条摘要,新摘要只替换它,其余压缩区按引用移除 */
-interface RecompactInput {
+export interface RecompactInput {
   readonly messages: readonly ChatMessage[]
   readonly summary: ChatMessage
   /** 要被压缩掉的旧消息(必须排除那条旧摘要:它由 replace 复用,不参与 remove) */

@@ -46,7 +46,7 @@ export function isTerminalTimelineKind(kind: CompactTimelineEntryKind): boolean 
 }
 
 /** 单个 timelineId 的对账结论(审计面:只记种类计数与时刻,不记消息内容)。 */
-interface CompactTimelineGroupReport {
+export interface CompactTimelineGroupReport {
   timelineId: string
   /**
    * 收敛结果:
@@ -67,7 +67,7 @@ export interface TimelineRecoveryReport {
   groups: CompactTimelineGroupReport[]
 }
 
-interface RecoverInterruptedCompactTimelinesResult {
+export interface RecoverInterruptedCompactTimelinesResult {
   /** 收敛后的完整账面:原记录原样在前 + 追加终态在后 */
   records: CompactTimelineRecord[]
   report: TimelineRecoveryReport

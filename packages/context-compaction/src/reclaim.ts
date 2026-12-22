@@ -63,7 +63,7 @@ export const RECLAIM_MIN_RESULT_TOKENS = 120
  * 仅 TS 侧:工具名来自 apps/cli 工具注册表,Python 端不存在这批名字,
  * 因此不参与跨端对账(新增/删除工具名不需要同步 ai-service)。
  */
-const RECLAIMABLE_TOOL_NAMES = [
+export const RECLAIMABLE_TOOL_NAMES = [
   'read_file',
   'list_dir',
   'glob',
@@ -133,7 +133,7 @@ export function hasMultimodalBlock(text: string): boolean {
 }
 
 /** 该文本是否已是回收占位(幂等保护:已回收的不重复改写,也不重复计收益) */
-function isReclaimedPlaceholder(text: string): boolean {
+export function isReclaimedPlaceholder(text: string): boolean {
   return typeof text === 'string' && text.includes(RECLAIM_PLACEHOLDER)
 }
 
@@ -218,9 +218,9 @@ export interface ReclaimOptions {
   reclaimableTools?: readonly string[]
 }
 
-type ReclaimTrigger = 'window-ratio' | 'idle' | null
+export type ReclaimTrigger = 'window-ratio' | 'idle' | null
 
-type ReclaimSkipReason = 'not-triggered' | 'nothing-reclaimable' | 'below-min-benefit'
+export type ReclaimSkipReason = 'not-triggered' | 'nothing-reclaimable' | 'below-min-benefit'
 
 export interface ReclaimResult {
   /** 未执行改写时 === 入参数组(同一引用),调用方可据此判定"零改写" */
