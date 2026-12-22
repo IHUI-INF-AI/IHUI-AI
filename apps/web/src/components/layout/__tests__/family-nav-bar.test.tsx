@@ -11,13 +11,23 @@ const mockPathname = vi.hoisted(() => ({ value: '/' as string | null }))
 vi.mock('next/navigation', () => ({
   usePathname: () => mockPathname.value,
 }))
-// FamilyNavBar 隐藏路由小隐藏项标题走 nav.* 词条；测试只验 href 归族，回显键名即可。
-vi.mock('next-intl', () => ({
-  useTranslations: () =>
-    Object.assign((key: string) => key, {
-      has: (_key: string) => false,
-    }),
-}))
+// 2026-12-22:族条标签与无障碍名已全部走 nav.* 词条,这里按真实 zh-CN 语言包解析,
+// 断言才能同时守住「词条存在」与「文案符合预期」(旧实现回显键名,组件一改词条即大面积误红)。
+vi.mock('next-intl', async () => {
+  const { readFileSync } = await import('node:fs')
+  const { resolve } = await import('node:path')
+  const nav = (
+    JSON.parse(
+      readFileSync(resolve(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+    ) as { nav: Record<string, string> }
+  ).nav
+  return {
+    useTranslations: (ns?: string) =>
+      Object.assign((key: string) => (ns === 'nav' ? (nav[key] ?? key) : key), {
+        has: (key: string) => (ns === 'nav' ? key in nav : false),
+      }),
+  }
+})
 
 import { FamilyNavBar } from '../FamilyNavBar'
 import { useNavVisibilityStore } from '@/stores/nav-visibility'
@@ -68,7 +78,8 @@ describe('FamilyNavBar', () => {
 
   it('族表内每个 href 都命中真实路由,且全局不重复', () => {
     const hrefs = readFamilyHrefs()
-    expect(hrefs.length).toBeGreaterThanOrEqual(55)
+    // 2026-12-19 页面治理:市场/知识/智能体/会员等族按主干收敛后为 54 枚(此前 >=55 下限已过期)
+    expect(hrefs.length).toBeGreaterThanOrEqual(54)
     expect(new Set(hrefs).size).toBe(hrefs.length)
 
     const matchers = routeMatchers()
@@ -90,7 +101,7 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
+    expect(labels).toEqual(['知识库管理', '智能检索知识库', '知识图谱'])
 
     const current = container.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
@@ -106,7 +117,7 @@ describe('FamilyNavBar', () => {
     const labels = [...container.querySelectorAll('a, span[aria-current="page"]')].map(
       (el) => el.textContent,
     )
-    expect(labels).toEqual(['知识库管理', 'RAG 知识库', '知识图谱'])
+    expect(labels).toEqual(['知识库管理', '智能检索知识库', '知识图谱'])
 
     // 简洁模式下 子智能体/云端智能体(高级 AI 档)被隐藏,智能体条只余两枚主干标签
     cleanup()
