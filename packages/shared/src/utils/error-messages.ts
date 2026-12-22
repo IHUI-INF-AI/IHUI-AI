@@ -291,8 +291,8 @@ export const GENERIC_FAILURE_TEXT_EN = 'Operation failed, please try again later
  * 与 `toUserFriendlyMessage(e) || fallback` 的区别:后者是死代码(前者恒非空),
  * 会把每屏专属文案抹成「操作失败,请稍后重试」。
  */
-export function toFriendlyOr(error: unknown, fallback: string, locale?: string): string {
-  return hasUsableSignal(error) ? toUserFriendlyMessage(error, locale) : fallback
+export function toFriendlyOr(error: unknown, fallback: string | undefined, locale?: string): string {
+  return hasUsableSignal(error) ? toUserFriendlyMessage(error, locale) : (fallback ?? '')
 }
 
 /**
