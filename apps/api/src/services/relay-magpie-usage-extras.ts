@@ -159,6 +159,12 @@ export function storedExtraRecordToUsageRow(
   const originalIds: Record<string, string> = {}
   const sourceRequestId = origin === 'reported' ? rid : text(obj.request_id ?? obj.requestId)
   if (sourceRequestId) originalIds.request_id = sourceRequestId
+  const sourceResponseId = text(obj.response_id ?? obj.responseId, 160)
+  if (sourceResponseId) originalIds.response_id = sourceResponseId
+  const clientResponseId = text(obj.client_response_id ?? obj.clientResponseId, 160)
+  if (clientResponseId) originalIds.client_response_id = clientResponseId
+  const messageId = text(obj.message_id ?? obj.messageId, 160)
+  if (messageId) originalIds.message_id = messageId
   if (conversationId) originalIds.session_id = conversationId
   if (nativeSessionId) originalIds.native_session_id = nativeSessionId
   const cacheWrite1h = num(obj.cache_write_1h ?? obj.cacheWrite1h)

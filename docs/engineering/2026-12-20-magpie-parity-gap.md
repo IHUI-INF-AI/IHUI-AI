@@ -607,3 +607,10 @@
 - **实现**：新增 `observability-langfuse-preset.tsx`（平台独占：Web 管理端），提供主机/公钥/私钥输入与「应用 Langfuse 预设」动作，调用 `POST /api/admin/relay/observability/langfuse-preset`，成功后写回查询缓存、同步表单状态、清空内存中的私钥并提示。`observability-panel.tsx` 在字段区上方挂载该控件，并将处理状态并入忙碌态。
 - **验证读数**：两个 Web 组件经 ESLint 0 错 0 告警；服务端预设保存逻辑与路由沿用第 208 批已通过测试。本批未做真实浏览器截图验收，页面验收仍待补。
 - **边界说明**：该控件仅 Web 管理端（跨端规则允许的纯运维后台，已标注「平台独占：Web 管理端」）；会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 214 批（2026-12-22）：用量账本 `deleted` 去重下发与原始 ID 提取
+
+- **参考范围**：Magpie 用量账本：Agent 会话文件读到的 `session` 行若网关已实际服务，账本移除该行并在 `deleted` 下发 `{id, seq}` 供客户端删除，避免重复计数；`cursor=start` 不返回删除指令。
+- **实现**：`relay-magpie-usage.ts` 新增导出 `dedupeServedSessionRows`：只按强请求级原始 ID（`request_id/response_id/client_response_id/message_id`）把 `origin=session` 行与 `origin=gateway` 行匹配，移除影子行并产出删除指令；明确不使用 `session_id/native_session_id`，防止误删同会话其它独立调用。网关行从 metadata 提取四类原始 ID；`getMagpieUsageRequestsForCaller` 在普通账本返回全部删除指令，游标 `start/now` 返回空，游标 `after` 仅返回游标时间之后且不晚于快照的删除指令。`relay-magpie-usage-extras.ts` 的会话/上报行补齐 `response_id/client_response_id/message_id` 原始 ID。
+- **验证读数**：`relay-magpie-usage.test.ts` 与 `relay-magpie-usage-extras.test.ts` 共 18 条通过；3 文件 ESLint 0 错 0 告警。
+- **边界说明**：删除指令由当前账本即时推导，尚未落独立 30 天保留期的 feed 文件，跨重启历史删除回放与 `cursor_reset` 的 feed 替换语义仍待补；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

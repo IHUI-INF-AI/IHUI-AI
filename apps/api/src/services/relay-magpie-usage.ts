@@ -257,6 +257,14 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const outTokens = num(log.completionTokens)
   const conversationId = (log.conversationId ?? metaText(meta, ['session_id', 'sessionId'])).trim()
   const originalIds: Record<string, string> = { request_id: log.id }
+  const metaResponseId = metaText(meta, ['response_id', 'responseId'])
+  if (metaResponseId) originalIds.response_id = metaResponseId
+  const metaClientResponseId = metaText(meta, ['client_response_id', 'clientResponseId'])
+  if (metaClientResponseId) originalIds.client_response_id = metaClientResponseId
+  const metaMessageId = metaText(meta, ['message_id', 'messageId'])
+  if (metaMessageId) originalIds.message_id = metaMessageId
+  const metaNativeSessionId = metaText(meta, ['native_session_id', 'nativeSessionId'])
+  if (metaNativeSessionId) originalIds.native_session_id = metaNativeSessionId
   if (conversationId) originalIds.session_id = conversationId
   const usageUnknown =
     meta.usage_unknown === true ||
@@ -679,6 +687,45 @@ async function loadCallerLogs(
   return rows.map((r) => mapCallLogToUsageRow(r as UsageLogLike))
 }
 
+/**
+ * 账本去重：Agent 会话文件里的 `session` 行若已被网关实际服务（网关行以另一个 id 在
+ * 账本中），从当前行里移除并产出 `{id, seq}` 删除指令，避免客户端重复记账。
+ * 只按强请求级原始 id（request/response/client_response/message）匹配，
+ * 不使用 session_id / native_session_id（会话级 id 会误删同会话其它独立调用）。
+ */
+export function dedupeServedSessionRows(rows: UsageRow[]): {
+  rows: UsageRow[]
+  deleted: { id: string; seq: number }[]
+  shadowRows: UsageRow[]
+} {
+  const strongKeys = ['request_id', 'response_id', 'client_response_id', 'message_id'] as const
+  const served = new Set<string>()
+  for (const row of rows) {
+    if (row.origin !== 'gateway') continue
+    for (const key of strongKeys) {
+      const value = row.original_ids[key]
+      if (value) served.add(`${key}:${value}`)
+    }
+  }
+  const kept: UsageRow[] = []
+  const shadowRows: UsageRow[] = []
+  for (const row of rows) {
+    const isShadow =
+      row.origin === 'session' &&
+      strongKeys.some((key) => {
+        const value = row.original_ids[key]
+        return !!value && served.has(`${key}:${value}`)
+      })
+    if (isShadow) shadowRows.push(row)
+    else kept.push(row)
+  }
+  return {
+    rows: kept,
+    shadowRows,
+    deleted: shadowRows.map((row) => ({ id: row.id, seq: row.seq })),
+  }
+}
+
 async function loadAllCallerUsageRows(
   caller: MagpieGatewayCaller,
   held: boolean,
@@ -754,7 +801,16 @@ export async function getMagpieUsageRequestsForCaller(
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
   const since = cursor ? null : usagePeriodSince(period, now)
-  const allRows = await loadAllCallerUsageRows(caller, held, since)
+  const loadedRows = await loadAllCallerUsageRows(caller, held, since)
+  const ledger = dedupeServedSessionRows(loadedRows)
+  const allRows = ledger.rows
+  const cursorDeleted = (() => {
+    if (!cursor || cursor.mode === 'start' || cursor.mode === 'now') return []
+    const key = { time: cursor.afterTime ?? '', id: cursor.afterId ?? '' }
+    return ledger.shadowRows
+      .filter((r) => compareUsageKey(r, key) > 0 && r.time <= cursor.snap)
+      .map((r) => ({ id: r.id, seq: r.seq }))
+  })()
   const scoped = cursor
     ? filterUsageRows(allRows, { ...filters, day: undefined })
     : filterUsageRows(allRows, filters)
@@ -786,7 +842,7 @@ export async function getMagpieUsageRequestsForCaller(
     const split = usageThroughAndDirect(scoped)
     return {
       rows: pageRows,
-      deleted: [],
+      deleted: cursorDeleted,
       next_cursor: encodeUsageCursor(nextPayload),
       has_more: hasMore,
       total: scoped.length,
@@ -804,7 +860,7 @@ export async function getMagpieUsageRequestsForCaller(
   const pageSummary = summarizeUsageRows(pageRows)
   return {
     rows: pageRows,
-    deleted: [],
+    deleted: ledger.deleted,
     total: scoped.length,
     by: pageSummary.by,
     through: split.through,

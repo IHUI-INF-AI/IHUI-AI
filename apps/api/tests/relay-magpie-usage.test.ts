@@ -7,6 +7,7 @@ import {
   USAGE_CURSOR_MAX_AGE_MS,
   buildUsageSummary,
   decodeUsageCursor,
+  dedupeServedSessionRows,
   deriveGatewayUsageMetadata,
   encodeUsageCursor,
   filterUsageRows,
@@ -18,6 +19,7 @@ import {
   usageRowId,
   usageSseFrame,
 } from '../src/services/relay-magpie-usage.js'
+import { storedExtraRecordToUsageRow } from '../src/services/relay-magpie-usage-extras.js'
 import {
   beginGatewayRequest,
   buildMagpieConcurrencySnapshot,
@@ -281,6 +283,46 @@ describe('Magpie 在途并发快照', () => {
     expect(snapshotMagpieConcurrency().requests).toBe(1)
     endGatewayRequest(b)
     expect(snapshotMagpieConcurrency().requests).toBe(0)
+  })
+
+  it('已被网关服务的会话行从账本移除并产出删除指令，不误删同会话其它调用', () => {
+    const gateway = mapCallLogToUsageRow(
+      log('gw-1', '2026-12-22T03:00:00.000Z', {
+        metadata: { agent: 'claude-code', message_id: 'msg-1', response_id: 'resp-1' },
+      }),
+    )
+    const servedSession =
+      storedExtraRecordToUsageRow(
+        { model: 'claude-sonnet', t: '2026-12-22T03:00:01.000Z', message_id: 'msg-1' },
+        'session',
+        'f1',
+      )!
+    const siblingSession =
+      storedExtraRecordToUsageRow(
+        {
+          model: 'claude-sonnet',
+          t: '2026-12-22T03:05:00.000Z',
+          message_id: 'msg-2',
+          native_session_id: 'native-1',
+        },
+        'session',
+        'f1',
+      )!
+    const gatewaySameNative = mapCallLogToUsageRow(
+      log('gw-2', '2026-12-22T03:04:00.000Z', {
+        metadata: { native_session_id: 'native-1', message_id: 'msg-3' },
+      }),
+    )
+    const { rows, deleted, shadowRows } = dedupeServedSessionRows([
+      gateway,
+      gatewaySameNative,
+      servedSession,
+      siblingSession,
+    ])
+    expect(rows.map((r) => r.id)).toEqual([gateway.id, gatewaySameNative.id, siblingSession.id])
+    expect(deleted).toEqual([{ id: servedSession.id, seq: servedSession.seq }])
+    expect(shadowRows.map((r) => r.id)).toEqual([servedSession.id])
+    expect(gateway.original_ids).toMatchObject({ response_id: 'resp-1', message_id: 'msg-1' })
   })
 
   it('纯构造按开始时间排序且 ms 不为负', () => {
