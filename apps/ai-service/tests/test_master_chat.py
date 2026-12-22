@@ -2766,6 +2766,54 @@ async def test_archive_starter_section_matches_past_sessions_by_keywords(
 
 
 @pytest.mark.asyncio
+async def test_archive_starter_section_dedupes_repeats_and_keeps_whole_lines(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """真实数据复查：同一句话跑多次会留下重复会话，去重后把名额让给别的记录；超预算整行取舍。"""
+    module._ARCHIVE_INDEX_CACHE.clear()
+    repeated = "请生成一份季度复盘演示文稿，" + "内容很长" * 20
+    sessions: dict[str, list[dict[str, Any]]] = {
+        "master-1700000003000": [
+            {"role": "user", "content": repeated, "timestamp": "2026-12-22T10:00:00"}
+        ],
+        "master-1700000002000": [
+            {"role": "user", "content": repeated, "timestamp": "2026-12-22T09:00:00"}
+        ],
+        "master-1700000001000": [
+            {
+                "role": "user",
+                "content": "季度复盘演示文稿第二版，换一个模板",
+                "timestamp": "2026-12-20T09:00:00",
+            }
+        ],
+    }
+
+    async def fake_list_sessions(user_id: str | None = None) -> list[str]:
+        return list(sessions.keys())
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return sessions.get(session_id, [])
+
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list_sessions)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    text = await module._archive_starter_section("user-1", "季度复盘演示文稿")
+    assert len(text) <= module._ARCHIVE_CONTEXT_MAX_CHARS
+    # 两条一模一样的会话只占一个名额，不同内容的「第二版」也能进来。
+    assert text.count("《请生成一份季度复盘演示文稿") == 1
+    assert "第二版" in text
+
+    # 预算不够放整条时：能截断成「…」的整行截断，放不下的整条不塞，长度绝不超过预算。
+    monkeypatch.setattr(module, "_ARCHIVE_CONTEXT_MAX_CHARS", 200)
+    text = await module._archive_starter_section("user-1", "季度复盘演示文稿")
+    assert len(text) <= 200
+    assert text.endswith("…")
+    assert text.count("\n- 《") == 1
+
+
+@pytest.mark.asyncio
 async def test_archive_starter_section_degrades_to_empty_on_errors(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

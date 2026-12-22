@@ -240,7 +240,7 @@ async def _archive_index(user_id: str) -> list[dict[str, str]]:
 
 
 async def _archive_starter_section(user_id: str | None, query: str = "") -> str:
-    """往期相关档案提示词块：只带命中关键词 ≥2 个的前 3 条会话（标题/日期/命中片段）。"""
+    """往期相关档案提示词块：命中关键词的前 3 条会话（标题/日期/命中片段；同题去重、整行预算）。"""
     if not user_id:
         return ""
     tokens = _archive_tokens(query)
@@ -266,17 +266,37 @@ async def _archive_starter_section(user_id: str | None, query: str = "") -> str:
         "下面是从该用户过去的总管会话里自动匹配到的相关记录，供接续参考（只读；要细节可查历史或向用户确认）。"
         "确实相关就直接接上之前说过的方案/结论，别让用户重讲一遍；拿不准是不是同一件事就一句话问清。",
     ]
-    for _score, _ts, item, hits in scored[:_ARCHIVE_MAX_HITS]:
-        stamp = str(item.get("updated_at") or "")[:10]
+    # 2026-12-22 真实数据复查补：同一句话跑过多次会留下多条几乎一样的会话，不去重就会把 3 条
+    # 名额全占满、真正不同的记录进不来；字数预算按整行取舍，塞不下整条就停，不把一行拦腰截断。
+    used = sum(len(line) + 1 for line in lines)
+    seen: set[tuple[str, str]] = set()
+    kept = 0
+    for _score, _ts, item, hits in scored:
+        if kept >= _ARCHIVE_MAX_HITS:
+            break
+        title = item.get("title", "")
         text = item.get("text", "")
+        dedupe_key = (title.strip(), text[:60])
+        if dedupe_key in seen:
+            continue
+        stamp = str(item.get("updated_at") or "")[:10]
         lowered = text.lower()
         positions = [lowered.find(token) for token in hits if lowered.find(token) >= 0]
         start = max(0, min(positions) - 18) if positions else 0
         snippet = text[start : start + _ARCHIVE_SNIPPET_CHARS].strip()
-        lines.append(
-            f"- 《{item['title']}》" + (f"（{stamp}）" if stamp else "") + f"：{snippet}"
-        )
-    return "\n".join(lines)[:_ARCHIVE_CONTEXT_MAX_CHARS]
+        line = f"- 《{title}》" + (f"（{stamp}）" if stamp else "") + f"：{snippet}"
+        room = _ARCHIVE_CONTEXT_MAX_CHARS - used - 1
+        if room <= 0:
+            break
+        if len(line) > room:
+            if room < 40:  # 连半条都放不下就不硬塞
+                break
+            line = line[: room - 1] + "…"
+        seen.add(dedupe_key)
+        lines.append(line)
+        used += len(line) + 1
+        kept += 1
+    return "\n".join(lines)
 
 
 def _now_section() -> str:
