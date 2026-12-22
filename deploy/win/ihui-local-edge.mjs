@@ -1392,15 +1392,27 @@ function pruneFlightI18nAssetCache() {
   }
 }
 
-function registerFlightI18nAsset(body) {
+function registerFlightI18nAsset(body, brQuality = FLIGHT_I18N_BROTLI_QUALITY) {
   const raw = Buffer.from(body, 'utf8')
   const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
   const name = `i18n-${hash}.js`
   if (!flightI18nAssetCache.has(name)) {
     const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
     flightI18nAssetCache.set(name, entry)
-    // 核心/增量词库只生成一份，注册后立即后台线程压缩，首个访客无需等待临场压缩。
-    ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+    // 先在后台线程压一份 q6 兜底（约 11ms），首个请求不用等；
+    // 高压缩的 q11（约 474ms，再省约 12KB）完成后静默替换，后续访客直接拿更小体积。
+    if (brQuality >= 10) {
+      const quick = compressBuffer(raw, 'br', FLIGHT_I18N_BROTLI_QUALITY)
+        .then((buf) => { if (!entry.br) entry.br = buf; return buf })
+        .catch(() => null)
+        .finally(() => { if (entry.brTask === quick) entry.brTask = null })
+      entry.brTask = quick
+      compressBuffer(raw, 'br', brQuality)
+        .then((buf) => { if (!entry.br || buf.length < entry.br.length) entry.br = buf })
+        .catch(() => {})
+    } else {
+      ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+    }
     pruneFlightI18nAssetCache()
   }
   return `${FLIGHT_I18N_PREFIX}${name}`
@@ -1410,7 +1422,7 @@ function ensureFlightI18nEncoding(entry, enc) {
   if (enc === 'br') {
     if (entry.br) return Promise.resolve(entry.br)
     if (!entry.brTask) {
-      entry.brTask = compressBuffer(entry.raw, 'br', FLIGHT_I18N_BROTLI_QUALITY).then((buf) => { entry.br = buf; entry.brTask = null; return buf }).catch((err) => { entry.brTask = null; throw err })
+      entry.brTask = compressBuffer(entry.raw, 'br', FLIGHT_I18N_BROTLI_QUALITY).then((buf) => { if (!entry.br) entry.br = buf; entry.brTask = null; return buf }).catch((err) => { entry.brTask = null; throw err })
     }
     return entry.brTask
   }
@@ -1442,6 +1454,7 @@ async function serveFlightI18nAsset(req, res, started) {
   if (enc) {
     try {
       body = await ensureFlightI18nEncoding(entry, enc)
+      if (!Buffer.isBuffer(body)) { enc = ''; body = entry.raw }
     } catch {
       enc = ''
       body = entry.raw
@@ -1564,7 +1577,7 @@ function flightI18nCoreOfLocale(locale) {
     const coreJson = JSON.stringify(core)
     const keySet = new Set(Object.keys(core))
     const body = `(function(){var F=self.__next_f=self.__next_f||[];var P=F.push;var parts=[];F.push=function(E){try{if(E&&E[0]===1&&typeof E[1]==='string'&&E[1].indexOf('"initialMessages":null')!==-1){E[1]=E[1].replace('"initialMessages":null','"initialMessages":{'+parts.join(',')+'}')}}catch(_){}return P.apply(this,arguments)};self.__IHUI_I18N_ADD__=function(s){if(s&&s!=='{}')parts.push(s.slice(1,-1))};self.__IHUI_I18N_ADD__(${JSON.stringify(coreJson)})})();\n`
-    const asset = registerFlightI18nAsset(body)
+    const asset = registerFlightI18nAsset(body, 11)
     const entry = { keySet, assetPath: asset }
     flightI18nCoreByLocale.set(locale, entry)
     return entry
