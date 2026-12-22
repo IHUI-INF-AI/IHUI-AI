@@ -74,9 +74,7 @@ describe('NoticeDetailDialog', () => {
 
   it('传了 onDelete 才渲染删除,点击只回调本条 id', () => {
     const onDelete = vi.fn()
-    render(
-      <NoticeDetailDialog detail={DETAIL} onClose={vi.fn()} onDelete={onDelete} />,
-    )
+    render(<NoticeDetailDialog detail={DETAIL} onClose={vi.fn()} onDelete={onDelete} />)
     fireEvent.click(screen.getByTestId('notice-detail-delete'))
     expect(onDelete).toHaveBeenCalledWith('ntf_1')
   })
@@ -84,6 +82,28 @@ describe('NoticeDetailDialog', () => {
   it('没有 onDelete 不制造删除入口(系统公告只读)', () => {
     render(<NoticeDetailDialog detail={DETAIL} onClose={vi.fn()} />)
     expect(screen.queryByTestId('notice-detail-delete')).toBeNull()
+  })
+
+  it('删除进行中禁用删除入口,失败回显留在弹层内', () => {
+    const onDelete = vi.fn()
+    const { rerender } = render(
+      <NoticeDetailDialog
+        detail={DETAIL}
+        onClose={vi.fn()}
+        onDelete={onDelete}
+        deletePending
+        deleteError="deleteFailed"
+      />,
+    )
+    const btn = screen.getByTestId('notice-detail-delete') as HTMLButtonElement
+    expect(btn.disabled).toBe(true)
+    fireEvent.click(btn)
+    expect(onDelete).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('deleteFailed')
+
+    rerender(<NoticeDetailDialog detail={DETAIL} onClose={vi.fn()} onDelete={onDelete} />)
+    expect((screen.getByTestId('notice-detail-delete') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('detail 为 null 时不渲染内容', () => {

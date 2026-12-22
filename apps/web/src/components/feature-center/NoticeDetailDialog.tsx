@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { ArrowUpRight, Copy, Check } from 'lucide-react'
+import { ArrowUpRight, Copy, Check, Loader2, Trash2 } from 'lucide-react'
 
 import type { NoticeDetailData } from '@ihui/types'
 import { noticeDetailCopyText } from '@ihui/shared/notifications'
@@ -14,8 +14,7 @@ import { Button } from '@ihui/ui-react'
 import { Modal } from '@/components/feedback'
 import { formatDate } from '@/lib/date-utils'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
-import { NOTICE_TYPE_META } from './notice-type-meta'
-import { RowDeleteButton } from '@/components/common/row-delete-button'
+import { NOTICE_TYPE_META } from './NotificationCenter'
 
 export interface NoticeDetailDialogProps {
   /** null = 关闭;非空 = 显示该条全文 */
@@ -25,6 +24,10 @@ export interface NoticeDetailDialogProps {
   onOpenSession?: (sessionId: string) => void
   /** 删除本条:不传则不渲染删除入口(系统公告等只读消息不提供删除) */
   onDelete?: (id: string) => void
+  /** 删除进行中:禁用删除入口并显示加载态,避免重复提交 */
+  deletePending?: boolean
+  /** 删除失败回显:留在详情弹层内,不关闭也不丢正文 */
+  deleteError?: string | null
 }
 
 /** 站内消息全文弹窗(2026-11-27 三端统一口径:单击消息 = 就地看全文)。
@@ -37,6 +40,8 @@ export function NoticeDetailDialog({
   onClose,
   onOpenSession,
   onDelete,
+  deletePending = false,
+  deleteError = null,
 }: NoticeDetailDialogProps) {
   const t = useTranslations('messageDetail')
   const tc = useTranslations('common')
@@ -95,13 +100,22 @@ export function NoticeDetailDialog({
                 {copied ? t('copied') : t('copy')}
               </Button>
               {onDelete && (
-                <RowDeleteButton
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => onDelete(detail.id)}
+                  disabled={deletePending}
+                  aria-busy={deletePending || undefined}
                   data-testid="notice-detail-delete"
-                  iconClassName="mr-1 h-3.5 w-3.5"
                 >
+                  {deletePending ? (
+                    <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Trash2 className="mr-1 h-3.5 w-3.5" />
+                  )}
                   {tc('delete')}
-                </RowDeleteButton>
+                </Button>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -120,6 +134,11 @@ export function NoticeDetailDialog({
               </Button>
             </div>
           </div>
+          {deleteError && (
+            <p role="alert" className="text-label text-destructive">
+              {deleteError}
+            </p>
+          )}
         </div>
       )}
     </Modal>

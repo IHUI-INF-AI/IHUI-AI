@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import {
   archiveNotification,
+  deleteNotification,
   getNotifications,
   markNotificationRead,
   restoreNotification,
@@ -94,7 +95,7 @@ function relativeTime(iso: string, t: ReturnType<typeof useTranslations>): strin
   return formatDateOnly(iso)
 }
 
-interface NotificationFeedProps {
+export interface NotificationFeedProps {
   tab: 'all' | NotificationTabType
   partition: NotificationPartition
   view: NotificationView
@@ -117,6 +118,7 @@ export function NotificationFeed({
 }: NotificationFeedProps) {
   const t = useTranslations('user.notifications')
   const tn = useTranslations('notifications')
+  const tm = useTranslations('messageDetail')
   const qc = useQueryClient()
   const [rowStates, setRowStates] = React.useState<Record<string, RowState>>({})
   const [detailNotice, setDetailNotice] = React.useState<NoticeDetailData | null>(null)
@@ -194,6 +196,18 @@ export function NotificationFeed({
     },
   })
 
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => unwrap(deleteNotification(id)),
+    onSuccess: (_r, id) => {
+      setDetailNotice(null)
+      setRowStates((s) => {
+        const { [id]: _drop, ...rest } = s
+        return rest
+      })
+      qc.invalidateQueries({ queryKey: ['notifications'] })
+    },
+  })
+
   // 翻页期间若有新通知插入,相邻页可能出现同一 id;合并时按 id 去重,避免同一行渲染两遍。
   // 只看未读再兜一层行级过滤:后端已按 unread=true 过滤,旧版服务若忽略该参数也绝不把已读冒充未读。
   const rows = React.useMemo(() => {
@@ -254,6 +268,7 @@ export function NotificationFeed({
 
   /** 点一行 = 看全文(与手机端通知屏同一口径):弹层里给完整正文与复制,同时把未读落成已读。 */
   const openDetail = (n: NotificationRow) => {
+    deleteMut.reset()
     setDetailNotice(
       buildNoticeDetail({
         id: n.id,
@@ -272,11 +287,18 @@ export function NotificationFeed({
   const detailDialog = detailNotice ? (
     <NoticeDetailDialog
       detail={detailNotice}
-      onClose={() => setDetailNotice(null)}
+      onClose={() => {
+        deleteMut.reset()
+        setDetailNotice(null)
+      }}
       onOpenSession={(sessionId) => {
+        deleteMut.reset()
         setDetailNotice(null)
         window.location.assign(`/chat?conversationId=${encodeURIComponent(sessionId)}`)
       }}
+      onDelete={(id) => deleteMut.mutate(id)}
+      deletePending={deleteMut.isPending}
+      deleteError={deleteMut.isError ? tm('deleteFailed') : null}
     />
   ) : null
   const footer =

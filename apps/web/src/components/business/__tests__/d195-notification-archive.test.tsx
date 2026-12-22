@@ -19,6 +19,7 @@ const h = vi.hoisted(() => ({
   archiveNotification: vi.fn(),
   restoreNotification: vi.fn(),
   markNotificationRead: vi.fn(),
+  deleteNotification: vi.fn(),
 }))
 
 vi.mock('next-intl', () => ({
@@ -30,11 +31,29 @@ vi.mock('@ihui/api-client', () => ({
   archiveNotification: h.archiveNotification,
   restoreNotification: h.restoreNotification,
   markNotificationRead: h.markNotificationRead,
+  deleteNotification: h.deleteNotification,
 }))
 
 vi.mock('@/components/feature-center/NoticeDetailDialog', () => ({
-  NoticeDetailDialog: ({ detail }: { detail: { title: string } | null }) =>
-    detail ? <div data-testid="notice-detail">{detail.title}</div> : null,
+  NoticeDetailDialog: ({
+    detail,
+    onDelete,
+    deleteError,
+  }: {
+    detail: { id: string; title: string } | null
+    onDelete?: (id: string) => void
+    deleteError?: string | null
+  }) =>
+    detail ? (
+      <div data-testid="notice-detail">
+        {detail.title}
+        {onDelete && (
+          <button data-testid="notice-delete" onClick={() => onDelete(detail.id)}>
+            {deleteError ? deleteError : ''}
+          </button>
+        )}
+      </div>
+    ) : null,
 }))
 
 import { NotificationFeed } from '../NotificationFeed'
@@ -236,6 +255,36 @@ describe('D195 通知归档流', () => {
     fireEvent.scroll(document)
     await waitFor(() => expect(h.getNotifications.mock.calls[1]?.[0]).toMatchObject({ page: 2 }))
     await waitFor(() => expect(screen.getByText('翻页页二-0')).toBeTruthy())
+  })
+
+  it('⑪ 详情弹层可删除:调到删除接口,成功后关闭弹层并刷新列表', async () => {
+    h.getNotifications.mockResolvedValue(page(ROWS))
+    h.markNotificationRead.mockResolvedValue({ success: true, data: {} })
+    h.deleteNotification.mockResolvedValue({ success: true, data: {} })
+    renderFeed('active')
+    await waitFor(() => expect(screen.getAllByText('hide').length).toBe(2))
+    fireEvent.click(screen.getByText('系统一'))
+    await waitFor(() => expect(screen.getByTestId('notice-detail')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('notice-delete'))
+    await waitFor(() => expect(h.deleteNotification).toHaveBeenCalledWith('n1'))
+    await waitFor(() => expect(screen.queryByTestId('notice-detail')).toBeNull())
+    await waitFor(() => expect(h.getNotifications.mock.calls.length).toBeGreaterThanOrEqual(2))
+  })
+
+  it('⑫ 删除失败:保留详情弹层并回显 deleteFailed,不假装已删除', async () => {
+    h.getNotifications.mockResolvedValue(page(ROWS))
+    h.markNotificationRead.mockResolvedValue({ success: true, data: {} })
+    h.deleteNotification.mockResolvedValue({ success: false, error: 'boom' })
+    renderFeed('active')
+    await waitFor(() => expect(screen.getAllByText('hide').length).toBe(2))
+    fireEvent.click(screen.getByText('系统一'))
+    await waitFor(() => expect(screen.getByTestId('notice-detail')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('notice-delete'))
+    await waitFor(() => expect(h.deleteNotification).toHaveBeenCalledWith('n1'))
+    await waitFor(() =>
+      expect(screen.getByTestId('notice-delete').textContent).toBe('deleteFailed'),
+    )
+    expect(screen.getByTestId('notice-detail')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
