@@ -104,6 +104,26 @@ describe('① 唯一出口的行为契约', () => {
       providerCode: 'dashscope',
       modelId: 'wanx-v1',
     })
+
+    const multi = deriveFailureFromBody(
+      JSON.stringify({
+        message: '平台付费模型「qwen-plus」尚未获得管理员授权，已拦截',
+        errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+        providerCode: 'dashscope',
+        modelId: 'qwen-plus',
+        requiredModels: [
+          { providerCode: 'dashscope', model_id: 'qwen-plus' },
+          { providerCode: 'dashscope', modelId: 'wanx-v1' },
+          { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+        ],
+      }),
+      403,
+    )
+    expect(multi.requiredModels).toEqual([
+      { providerCode: 'dashscope', modelId: 'qwen-plus' },
+      { providerCode: 'dashscope', modelId: 'wanx-v1' },
+      { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+    ])
   })
 
   // 2026-12-12(门 73):FastAPI 透传族的第三种写法是 `{detail:{code,message}}` —— 结论码住在

@@ -38,6 +38,20 @@ describe('ai-paid-consent-dialog store', () => {
     })
   })
 
+  it('多模型联合授权上下文原样进入弹窗请求', () => {
+    const requiredModels = [
+      { providerCode: 'dashscope', modelId: 'qwen-plus' },
+      { providerCode: 'dashscope', modelId: 'wanx-v1' },
+      { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+    ]
+    openPaidConsentFromError(
+      'PAID_CHANNEL_NOT_AUTHORIZED',
+      { providerCode: 'dashscope', modelId: 'qwen-plus', requiredModels },
+      '平台付费模型「qwen-plus」尚未获得管理员授权，已拦截',
+    )
+    expect(useAiPaidConsentDialogStore.getState().request?.requiredModels).toEqual(requiredModels)
+  })
+
   it('结构化字段缺失时从错误文案兜底识别模型名', () => {
     openPaidConsentFromError(
       'PAID_CHANNEL_NOT_AUTHORIZED',
