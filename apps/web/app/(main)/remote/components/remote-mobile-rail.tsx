@@ -112,7 +112,8 @@ export function MobileDockRail({
   }
 
   return (
-    <aside
+    <div
+      role="toolbar"
       aria-label={t('controlCenter')}
       className="pointer-events-auto absolute inset-y-0 right-0 z-[82] flex w-14 flex-col items-center justify-center gap-0.5 overflow-y-auto bg-[#080a0f]/95 px-1 py-1.5 shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
@@ -168,6 +169,6 @@ export function MobileDockRail({
       >
         <ChevronRight className="h-4 w-4" />
       </button>
-    </aside>
+    </div>
   )
 }
