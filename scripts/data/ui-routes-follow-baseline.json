@@ -1,11 +1,11 @@
 {
   "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
-  "reason": "2026-12-22 实测校准：基线后新增 RN 独有屏 CirclePostDetail、Hospital、PointsRecord、PointHistory、TokenValue 共 5 个（社区帖子详情与 AI 健康等 RN 独立屏，均在跨端登记/裁决台账内，非漏映射）；同步更新 entries 与 gaps 到 HEAD 读数",
+  "reason": "2026-12-22 路由产物按 HEAD 面重生成后复校：补齐社区帖详情屏 CirclePostDetail 等生成物缺口，RN 445→446、Web 741→743，差集 187→188（CirclePostDetail 为 RN 独有平台差，已登记跨端台账）",
   "face": "head",
-  "updatedAt": "2026-12-22T06:06:46.791Z",
+  "updatedAt": "2026-12-22T06:18:32.006Z",
   "entries": {
-    "webRoutes": 741,
-    "rnScreens": 445,
+    "webRoutes": 743,
+    "rnScreens": 446,
     "taroPages": 333,
     "extRoutes": 51,
     "routeMapEntries": 259,
@@ -14,7 +14,7 @@
     "webRnMapRows": 727
   },
   "gaps": {
-    "rnScreensWithoutRouteMap": 187,
+    "rnScreensWithoutRouteMap": 188,
     "routeMapNamesNotInRn": 1,
     "routeMapPathsNotInTaro": 0,
     "taroPagesWithoutRouteMap": 74,
