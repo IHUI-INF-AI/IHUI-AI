@@ -27,7 +27,9 @@ export interface HomeOverviewStats {
 }
 
 const HOME_OVERVIEW_QUERY_KEY = ['home-overview'] as const
-const REFETCH_INTERVAL_MS = 60 * 1000
+// 首页统计数字变化很慢：由 60 秒放宽到 5 分钟，切回窗口仍按 staleTime 自动刷新，
+// 长期驻留首页不再每分钟重复拉取概览。
+const REFETCH_INTERVAL_MS = 5 * 60 * 1000
 
 export function useHomeOverview(): HomeOverviewStats | null {
   const { data } = useQuery<HomeOverviewStats>({

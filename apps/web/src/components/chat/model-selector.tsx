@@ -268,9 +268,9 @@ export function ModelSelector({
   }, [authedWithToken])
 
   /** 重拉模型列表(手动刷新 / 打开菜单节流复用) */
-  const reloadModels = React.useCallback(async () => {
+  const reloadModels = React.useCallback(async (force = false) => {
     try {
-      const catalog = await fetchChatModelCatalog()
+      const catalog = await fetchChatModelCatalog(force)
       if (catalog.models.length === 0) return
       const next = buildOptionsFromApi(catalog.models)
       setOptions(next)
@@ -324,7 +324,7 @@ export function ModelSelector({
           if (!status || !status.running) break
         }
       }
-      await reloadModels()
+      await reloadModels(true)
       await reloadProvidersHealth()
     } catch {
       // 静默:失败时保留原列表

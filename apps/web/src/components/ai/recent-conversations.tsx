@@ -17,13 +17,21 @@
  * 点击只做一件事:把会话写进 chat store(打开面板由宿主负责,面板本身已经在场)。
  */
 import * as React from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Clock, MessageSquare } from 'lucide-react'
 import { DEFAULT_CONVERSATION_TITLE, plainTitleText } from '@ihui/shared'
-import { useWorkbenchConversations } from '@/components/chat/workbench/use-workbench-conversations'
+import { fetchApi } from '@/lib/api'
+import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
+import { useAuthStore } from '@/stores/auth'
+import type { Conversation } from '@/components/chat/conversation-list'
 import { formatRelativeTimeCompact } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
+
+interface RecentConversationsResponse {
+  conversations: Conversation[]
+}
 
 interface RecentConversationsProps {
   onSelect: (conversationId: string) => void
@@ -35,7 +43,24 @@ interface RecentConversationsProps {
 export function RecentConversations({ onSelect, limit = 3, className }: RecentConversationsProps) {
   const t = useTranslations('chat')
   const locale = useLocale()
-  const { data, isLoading } = useWorkbenchConversations()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const { ready } = useAuthBootstrap()
+  const pageSize = Math.min(20, Math.max(3, limit))
+  // 空态只展示 3 条最近会话：单独按 pageSize=3 取数，不再为了 3 条记录拉取整份
+  // pageSize=100（约 37KB）历史清单；queryKey 仍以 ['chat','conversations'] 为前缀，
+  // 会话增删改触发的 invalidateQueries({queryKey:['chat','conversations']}) 会一并失效。
+  const { data, isLoading } = useQuery<RecentConversationsResponse>({
+    queryKey: ['chat', 'conversations', 'recent', pageSize],
+    queryFn: async () => {
+      const res = await fetchApi<RecentConversationsResponse>(
+        `/api/chat/conversations?pageSize=${pageSize}`,
+      )
+      if (!res.success) throw new Error(res.error || 'loadFailed')
+      return res.data
+    },
+    enabled: ready && isAuthenticated && limit > 0,
+    staleTime: 60_000,
+  })
   const items = React.useMemo(
     () => (data?.conversations ?? []).slice(0, Math.max(0, limit)),
     [data, limit],

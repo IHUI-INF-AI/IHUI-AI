@@ -237,11 +237,17 @@ export function I18nProvider({
           return
         }
         // 2026-12-20:路由在映射里、本页切片本来就空(空 ns 路由) ⇒ 不必回落整本
-        if (data?.mapped) { settle(); return }
+        if (data?.mapped) {
+          settle()
+          return
+        }
         settle()
         return applyFull()
       })
-      .catch(() => { settle(); return applyFull() })
+      .catch(() => {
+        settle()
+        return applyFull()
+      })
       .catch((err: unknown) => {
         pathSlicePendingRef.current = false
         reportI18nError(err instanceof Error ? err : new Error(String(err)))
@@ -264,6 +270,7 @@ export function I18nProvider({
     let cancelled = false
     let idleId: number | null = null
     let timerId: ReturnType<typeof setTimeout> | null = null
+    let delayTimerId: ReturnType<typeof setTimeout> | null = null
     let started = false
     const deferred = deferredShellNamespaces as string[]
     const run = async () => {
@@ -303,21 +310,31 @@ export function I18nProvider({
     }
     const schedule = () => {
       if (cancelled) return
-      const w = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
-        cancelIdleCallback?: (id: number) => void
+      const scheduleIdle = () => {
+        if (cancelled) return
+        const w = window as Window & {
+          requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+          cancelIdleCallback?: (id: number) => void
+        }
+        if (typeof w.requestIdleCallback === 'function') {
+          idleId = w.requestIdleCallback(() => void run(), { timeout: 4000 })
+        } else {
+          timerId = setTimeout(() => void run(), 1500)
+        }
       }
-      if (typeof w.requestIdleCallback === 'function') {
-        idleId = w.requestIdleCallback(() => void run(), { timeout: 3000 })
-      } else {
-        timerId = setTimeout(() => void run(), 1500)
-      }
+      // 文档 load 后先让出 2.5 秒给首屏水合与用户首次交互，再借空闲时段补词；
+      // 首屏已由边缘下发完整壳词库时 run() 会直接命中已存在清单，不发任何请求。
+      delayTimerId = setTimeout(() => {
+        delayTimerId = null
+        scheduleIdle()
+      }, 2500)
     }
     if (document.readyState === 'complete') schedule()
     else window.addEventListener('load', schedule, { once: true })
     return () => {
       cancelled = true
       window.removeEventListener('load', schedule)
+      if (delayTimerId !== null) clearTimeout(delayTimerId)
       if (idleId !== null)
         (window as Window & { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(
           idleId,

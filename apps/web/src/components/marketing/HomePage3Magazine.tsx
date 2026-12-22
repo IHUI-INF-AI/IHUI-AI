@@ -360,6 +360,9 @@ export function HomePage3Magazine() {
     staleTime: 3 * 60 * 1000,
     refetchInterval: 3 * 60 * 1000,
     refetchOnWindowFocus: true,
+    // 默认展示「平台动态」，外部资讯状态与资讯池只有切到外部 Tab 才需要；
+    // 首屏不再白白下载 200KB+ 资讯列表与请求后台状态接口。
+    enabled: !isPlatform,
   })
 
   const {
@@ -395,6 +398,7 @@ export function HomePage3Magazine() {
     refetchOnWindowFocus: true,
     staleTime: 5 * 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
+    enabled: !isPlatform,
   })
 
   const formatRelTime = (diffMin: number) =>

@@ -49,9 +49,19 @@ interface FetchTemplatesResult {
 // API 方法
 // =============================================================================
 
+// 模型选择器、总管网关等可能在同一轮首屏同时读取配置；共享在途请求避免重复拉取。
+let pendingConfigs: Promise<FetchConfigsResult> | null = null
+
 /** 拉取当前用户的所有 LLM 配置(登录态下后端按 userId 过滤) */
 export function fetchConfigs(): Promise<FetchConfigsResult> {
-  return apiOrThrow<FetchConfigsResult>('/api/user/llm-configs', { fallbackError: '请求失败' })
+  if (!pendingConfigs) {
+    pendingConfigs = apiOrThrow<FetchConfigsResult>('/api/user/llm-configs', {
+      fallbackError: '请求失败',
+    }).finally(() => {
+      pendingConfigs = null
+    })
+  }
+  return pendingConfigs
 }
 
 /** 拉取所有平台模板(15+ 预置,无需登录) */

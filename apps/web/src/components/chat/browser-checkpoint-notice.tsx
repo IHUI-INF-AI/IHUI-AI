@@ -14,7 +14,28 @@ import { useAuthStore } from '@/stores/auth'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { Button } from '@ihui/ui-react'
 
-const POLL_MS = 5_000
+const ACTIVE_POLL_MS = 5_000
+const IDLE_POLL_MS = 20_000
+
+function sameRows(a: BrowserCheckpointAttention[], b: BrowserCheckpointAttention[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i]
+    const y = b[i]
+    if (
+      x.session_id !== y.session_id ||
+      x.url !== y.url ||
+      x.title !== y.title ||
+      x.goal !== y.goal ||
+      x.timed_out !== y.timed_out ||
+      x.checkpoint?.label !== y.checkpoint?.label
+    ) {
+      return false
+    }
+  }
+  return true
+}
 
 /**
  * 对话输入区上方的「浏览器检查点等待」提示条 —— 2026-11-26 立。
@@ -39,32 +60,57 @@ export function BrowserCheckpointNotice() {
     if (!token) return
     let cancelled = false
     let timer: number | undefined
+    let inFlight = false
+    let hasPending = false
 
-    const schedule = () => {
-      timer = window.setTimeout(() => void tick(), POLL_MS)
+    const clearTimer = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer)
+        timer = undefined
+      }
+    }
+    const schedule = (delay: number) => {
+      clearTimer()
+      // 页面隐藏时彻底停表；重新可见由 visibilitychange 立即补一拍。
+      if (cancelled || document.visibilityState === 'hidden') return
+      timer = window.setTimeout(() => void tick(), delay)
     }
 
     const tick = async () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-        schedule()
+      if (cancelled || inFlight) return
+      if (document.visibilityState === 'hidden') {
+        clearTimer()
         return
       }
+      inFlight = true
+      let next: BrowserCheckpointAttention[] = []
       try {
         const result = await listBrowserCheckpointAttention()
-        if (!cancelled) {
-          setRows(result.success && result.data ? (result.data.sessions ?? []) : [])
-        }
+        next = result.success && result.data ? (result.data.sessions ?? []) : []
       } catch {
         // 提示条不是主链路:网络/鉴权失败时不打扰聊天,也不保留过期提示。
-        if (!cancelled) setRows([])
+        next = []
       }
-      if (!cancelled) schedule()
+      inFlight = false
+      if (cancelled) return
+      hasPending = next.length > 0
+      // 空态占绝大多数，20 秒一拍足够；有待处理检查点时回到 5 秒跟手节奏。
+      // 内容未变化时复用旧数组，避免每拍都触发一次无意义重渲染。
+      setRows((prev) => (sameRows(prev, next) ? prev : next))
+      schedule(hasPending ? ACTIVE_POLL_MS : IDLE_POLL_MS)
     }
 
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') void tick()
+      else clearTimer()
+    }
+
+    document.addEventListener('visibilitychange', onVisibility)
     void tick()
     return () => {
       cancelled = true
-      if (timer) window.clearTimeout(timer)
+      clearTimer()
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [token])
 

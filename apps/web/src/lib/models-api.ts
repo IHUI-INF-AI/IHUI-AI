@@ -140,30 +140,56 @@ export function readCachedUnavailable(): SelectorUnavailable[] {
  * 与旧 `fetchSelectorModelsWithUnavailable` 的区别:不再并行拉 `/llm/models` 和
  * `/api/account-pool/models`,也不会因为号池接口失败而让整套清单跟着降级。
  */
-export async function fetchChatModelCatalog(): Promise<{
+interface ChatModelCatalog {
   models: SelectorModel[]
   unavailable: SelectorUnavailable[]
-}> {
-  try {
-    const res = await fetchApi<{
-      models: SelectorModel[]
-      unavailable?: SelectorUnavailable[]
-    }>('/api/chat/models', { method: 'GET' })
-    if (!res.success) {
+}
+
+// 首屏模型选择器、推理强度轴与消息价目查询会同时读取同一份统一目录；共享在途请求与
+// 30 秒短期结果，避免同一份 100KB+ 模型清单在首屏被重复拉取多次（手动刷新传 force 跳过缓存）。
+const CHAT_CATALOG_TTL_MS = 30_000
+let chatCatalogCache: { at: number; value: ChatModelCatalog } | null = null
+let chatCatalogInflight: Promise<ChatModelCatalog> | null = null
+
+export function invalidateChatModelCatalogCache(): void {
+  chatCatalogCache = null
+}
+
+export function fetchChatModelCatalog(force = false): Promise<ChatModelCatalog> {
+  const now = Date.now()
+  if (!force && chatCatalogCache && now - chatCatalogCache.at < CHAT_CATALOG_TTL_MS) {
+    return Promise.resolve(chatCatalogCache.value)
+  }
+  if (!force && chatCatalogInflight) return chatCatalogInflight
+  const request = (async (): Promise<ChatModelCatalog> => {
+    try {
+      const res = await fetchApi<{
+        models: SelectorModel[]
+        unavailable?: SelectorUnavailable[]
+      }>('/api/chat/models', { method: 'GET' })
+      if (!res.success) {
+        if (typeof window !== 'undefined') {
+          logger.warn('[models-api] fetchChatModelCatalog 失败', res.error)
+        }
+        return { models: [], unavailable: [] }
+      }
+      const unavailable = res.data?.unavailable ?? []
+      cacheUnavailable(unavailable)
+      const value = { models: res.data?.models ?? [], unavailable }
+      if (value.models.length > 0) chatCatalogCache = { at: Date.now(), value }
+      return value
+    } catch (err) {
       if (typeof window !== 'undefined') {
-        logger.warn('[models-api] fetchChatModelCatalog 失败', res.error)
+        logger.warn('[models-api] fetchChatModelCatalog 异常,返回空数组', err)
       }
       return { models: [], unavailable: [] }
     }
-    const unavailable = res.data?.unavailable ?? []
-    cacheUnavailable(unavailable)
-    return { models: res.data?.models ?? [], unavailable }
-  } catch (err) {
-    if (typeof window !== 'undefined') {
-      logger.warn('[models-api] fetchChatModelCatalog 异常,返回空数组', err)
-    }
-    return { models: [], unavailable: [] }
-  }
+  })()
+  chatCatalogInflight = request
+  void request.finally(() => {
+    if (chatCatalogInflight === request) chatCatalogInflight = null
+  })
+  return request
 }
 
 /** 模型级复测进度(手动刷新按钮轮询) */
@@ -547,7 +573,10 @@ export async function fetchProvidersHealthSummary(force = false): Promise<Provid
 
   try {
     // 主端点:/llm/providers/health(共享层 fetchProvidersHealth,返回 ProvidersHealthResult)
-    const result = await withTimeout(fetchProvidersHealthShared(), PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS)
+    const result = await withTimeout(
+      fetchProvidersHealthShared(),
+      PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS,
+    )
     const response = transformHealthResultToResponse(result)
     providersHealthSummaryCache = { data: response, ts: now }
     return response
@@ -560,7 +589,10 @@ export async function fetchProvidersHealthSummary(force = false): Promise<Provid
     }
     try {
       // 降级端点:/llm/providers/availability
-      const avail = await withTimeout(fetchProvidersAvailability(), PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS)
+      const avail = await withTimeout(
+        fetchProvidersAvailability(),
+        PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS,
+      )
       const response = transformAvailabilityToHealth(avail)
       providersHealthSummaryCache = { data: response, ts: now }
       return response

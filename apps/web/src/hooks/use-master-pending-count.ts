@@ -21,8 +21,10 @@ import * as React from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 
-const ACTIVE_MS = 2_500
-const IDLE_MS = 12_000
+// 2026-12-22 性能优化：待确认压着时 4 秒跟手，静止时降到 30 秒；审批落地后仍由
+// refreshMasterPendingCount() 立即刷新，不影响角标即时性。
+const ACTIVE_MS = 4_000
+const IDLE_MS = 30_000
 
 let snapshot: number | null = null
 const listeners = new Set<(value: number | null) => void>()
@@ -30,7 +32,7 @@ let timer: number | undefined
 let subscribers = 0
 let inFlight = false
 
-/** 节奏判据:压着待确认时跟手(2.5s),静止/取不到时省请求(12s)。 */
+/** 节奏判据:压着待确认时跟手(4s),静止/取不到时省请求(30s)。 */
 function cadenceFor(value: number | null): number {
   return value !== null && value > 0 ? ACTIVE_MS : IDLE_MS
 }

@@ -95,12 +95,12 @@ describe('useMasterPendingCount', () => {
   )
 
   it(
-    '节奏判据:压着待确认 2.5s 一拍,静止或取不到 12s 一拍',
+    '节奏判据:压着待确认 4s 一拍,静止或取不到 30s 一拍',
     async () => {
       const mod = await import('../use-master-pending-count')
-      expect(mod.__test__.cadenceFor(3)).toBe(2_500)
-      expect(mod.__test__.cadenceFor(0)).toBe(12_000)
-      expect(mod.__test__.cadenceFor(null)).toBe(12_000)
+      expect(mod.__test__.cadenceFor(3)).toBe(4_000)
+      expect(mod.__test__.cadenceFor(0)).toBe(30_000)
+      expect(mod.__test__.cadenceFor(null)).toBe(30_000)
     },
     CASE_TIMEOUT,
   )

@@ -3,14 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import * as React from 'react';
+import * as React from 'react'
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query'
 
-import { api, type Announcement } from '@/lib/content';
+import { api, type Announcement } from '@/lib/content'
 
-import { buildHomeTickerItems, type TickerActivity, type TickerHighlight, type TickerItem } from '@/lib/home-ticker';
-
+import {
+  buildHomeTickerItems,
+  type TickerActivity,
+  type TickerHighlight,
+  type TickerItem,
+} from '@/lib/home-ticker'
 
 /**
  * 公告/活动实时播报数据源(2026-12-19 修通接线 + 升级「最新动态」播报条)。
@@ -28,8 +32,9 @@ import { buildHomeTickerItems, type TickerActivity, type TickerHighlight, type T
  * 登录用户由后端自动附带 isRead 标记(本 hook 不使用,只取标题)。
  */
 
-/** 拉取间隔:播报条自动更新的节流(公开端点,成本可忽略);从 5 分钟收紧到 60 秒 */
-const REFETCH_INTERVAL_MS = 60 * 1000
+/** 拉取间隔:播报条自动更新的节流。2026-12-22 性能优化：60 秒一轮三条接口
+ * 在长期驻留首页上过于频繁，放宽到 3 分钟；切回窗口仍按 staleTime 立即对账。 */
+const REFETCH_INTERVAL_MS = 3 * 60 * 1000
 
 /** web 端公告查询(按端定向,2026-10-24) */
 const WEB_ANNOUNCEMENTS_URL = '/api/announcements?platform=web'
@@ -119,9 +124,7 @@ export function useHomeTickerItems(): TickerItem[] | null {
 
 /** 最新一条面向用户的公告(工作台首页公告条用):过滤内部研发公告,无则返回 null */
 
-
 /** 最新一条公告标题(兼容旧出口);无则 null 走 i18n 兜底 */
-
 
 export type PlatformUpdateKind =
   'update' | 'feature' | 'app-update' | 'warning' | 'maintenance' | 'notice'

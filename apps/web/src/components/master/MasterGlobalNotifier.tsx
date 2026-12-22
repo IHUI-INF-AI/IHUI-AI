@@ -76,7 +76,23 @@ export function MasterGlobalNotifier() {
         { credentials: 'include' },
       )
       if (!body.success || !Array.isArray(body.data?.items)) return
-      setRuns(body.data.items)
+      const items = body.data.items
+      setRuns((prev) => {
+        if (
+          prev &&
+          prev.length === items.length &&
+          prev.every(
+            (run, i) =>
+              run.id === items[i]?.id &&
+              run.status === items[i]?.status &&
+              run.endedAt === items[i]?.endedAt &&
+              run.goal === items[i]?.goal,
+          )
+        ) {
+          return prev
+        }
+        return items
+      })
     } catch {
       /* 断网保持上一轮 */
     }
@@ -87,7 +103,9 @@ export function MasterGlobalNotifier() {
       (run) => !run.parentRunId && (ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status),
     ),
   )
-  useSmartPoll(load, { active: hasActiveRun, activeMs: 3000, idleMs: 15000 })
+  // 空闲页面不再每 15 秒拉 37KB 运行账本：无活跃任务时降到 60 秒兜底，
+  // 有活跃任务时 4 秒跟手；真实终态通知仍由全局通知/可见时补拍保证及时。
+  useSmartPoll(load, { active: hasActiveRun, activeMs: 4000, idleMs: 60000 })
 
   // 任务终态播报:每拍只播最新一条,水位推进到它的 endedAt。
   React.useEffect(() => {

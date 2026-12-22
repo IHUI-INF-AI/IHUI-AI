@@ -9,8 +9,7 @@
  * 用途:模型价格 / 聊天成本等展示层按「即时汇率」在 USD / CNY / USDT 之间换算;
  * 扣费仍以 CNY 为基准,本接口不参与计费。
  */
-import { fetchApi } from '../client.js';
-
+import { fetchApi } from '../client.js'
 
 /** 实时汇率快照(1 外币 = cnyPer[币种] CNY;usdPer[币种] = 1 USD 可换多少该币种) */
 export interface LiveFxRates {
@@ -41,9 +40,7 @@ export interface LiveFxRates {
 
 /** 单对货币参考报价 */
 
-
 /** 金额换算结果 */
-
 
 /** 汇率币种元数据 */
 export interface FxCurrencyMeta {
@@ -55,14 +52,32 @@ export interface FxCurrencyMeta {
   stablecoin: boolean
 }
 
-// 首屏 CurrencyRuntime 与货币选择器可能同时挂载;共享在途请求,只发一条汇率查询。
+// 首屏 CurrencyRuntime、货币选择器与业务卡片可能先后挂载：共享在途请求并缓存成功结果
+// 5 分钟，避免同一轮首屏在第一个请求刚结束后又连续重发同一条 20KB+ 汇率查询。
+const LIVE_EXCHANGE_RATES_TTL_MS = 5 * 60_000
 let liveExchangeRatesInflight: Promise<LiveFxRates | null> | null = null
+let liveExchangeRatesCache: { at: number; value: LiveFxRates } | null = null
+
+export function __resetLiveExchangeRatesCacheForTest(): void {
+  liveExchangeRatesInflight = null
+  liveExchangeRatesCache = null
+}
 
 /** 拉取实时汇率快照;接口不可用时返回 null(调用方降级为 CNY 展示) */
 export function getLiveExchangeRates(): Promise<LiveFxRates | null> {
+  if (
+    liveExchangeRatesCache &&
+    Date.now() - liveExchangeRatesCache.at < LIVE_EXCHANGE_RATES_TTL_MS
+  ) {
+    return Promise.resolve(liveExchangeRatesCache.value)
+  }
   if (!liveExchangeRatesInflight) {
     liveExchangeRatesInflight = fetchApi<LiveFxRates>('/api/exchange-rates/live')
-      .then((res) => normalizeLiveFxRates(res.success ? res.data : null))
+      .then((res) => {
+        const value = normalizeLiveFxRates(res.success ? res.data : null)
+        if (value) liveExchangeRatesCache = { at: Date.now(), value }
+        return value
+      })
       .finally(() => {
         liveExchangeRatesInflight = null
       })
@@ -77,9 +92,7 @@ export function getLiveExchangeRates(): Promise<LiveFxRates | null> {
  * 调用方可回退到静态汇率表或直接展示原币金额。
  */
 
-
 /** 金额换算(参考汇率,非交易报价);失败返回 null */
-
 
 /** 拉取支持币种元数据(含中文名);失败返回空数组,不阻塞页面 */
 export async function listFxCurrencies(): Promise<FxCurrencyMeta[]> {
