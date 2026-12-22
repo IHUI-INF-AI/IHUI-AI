@@ -1183,3 +1183,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Devin CLI 文件存储 log.jsonl 与 sessions.db 数据库会话」用例，用真实 `node:sqlite` 构造 `sessions` / `message_nodes`，覆盖文件 log.jsonl 与 meta.json、数据库会话、重复 `message_id` 去重、非用户输入上下文过滤、批量工具参数规范化、同 id 文件/数据库按更新时间取数据库版本、旧文件版本检索不命中与跨 Agent 检索。
 - **验证读数**：隔离 Vitest 2 文件 **29/29 通过**（会话 MCP 18/18、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Devin 会话只读文件与 SQLite，不写原库；只读取 `user` / `assistant` 角色与 `tool_calls`，未对未观测角色做猜测；不解析令牌/费用统计；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 276 批（2026-12-22）：会话 MCP 支持 MiniMax Code 快照/消息历史与运行时数据库
+
+- **缺口与目标**：上游 Magpie 已读取 MiniMax Code（桌面端与 CLI 共用 `@mavis/local-runtime-v2`）的会话：数据目录为 `MINIMAX_DATA_DIR` / `MAVIS_DATA_DIR`，否则桌面端迁移设置 `parent/.minimax`，最后 `~/.minimax`；会话目录为 `v2/sessions/<yyyy>/<mm>/<dd>/<hh-mm-ss-ms>-session_<base64url id>/`，内含 `messages.jsonl` 与压缩前完整历史 `snapshots/g*.jsonl`；标题与工作目录取 `v2/sqlite/runtime-state.sqlite` 的 `local_runtime_sessions`。用户消息的 `canonicalTextRange` 以 UTF-16 码元定位真实输入，`compactionSummary` 与隐藏角色不是对话。会话 MCP 尚未读取 MiniMax Code 存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SUPPORTED_SESSION_AGENTS` 新增 `minimax-code`，别名 `minimax` / `minimax-code` / `minimax-cli` / `minimax-desktop` / `mavis` → `minimax-code`；新增 `defaultMiniMaxDataDir`（环境变量、桌面端 electron-store 迁移目录与 `~/.minimax`）与 `defaultMiniMaxSessionDirs`（`MAGPIE_MINIMAX_SESSIONS_DIR` 直接覆盖，否则 `<data>/v2/sessions`）；新增 `decodeMiniMaxSessionId`（解码 `session_<base64url>` 为原始 id，失败回退目录名）、`miniMaxPromptText`（按 UTF-16 `startOffset/endOffset` 截取用户真实输入，越界时剥离 `<system-reminder>`）、`buildMiniMaxTurns`（合并 `assistant` 的文本与 `toolCall` 块、`toolResult` 作为工具轮次，跳过 `compactionSummary` 与隐藏角色）、`readMiniMaxDbRows`（只读打开运行时库取标题/workspace_dir）与 `loadMiniMaxTranscripts`：递归查找会话目录、按文件名顺序先读旧压缩快照再读当前 `messages.jsonl`、按 `message_id` 去重、单会话总大小超限跳过、快照 mtime 纳入会话更新时间。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 MiniMax Code（桌面端与 CLI）（`minimax-code / minimax / minimax-cli`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 MiniMax Code 快照/消息历史、UTF-16 提示范围与运行时数据库标题」用例，用真实 `node:sqlite` 构造 `runtime-state.sqlite` 与隔离 `v2/sessions` 目录，覆盖 base64url id 解码、压缩快照首轮提问可检索、`canonicalTextRange` 剥离提醒与 emoji UTF-16 偏移、工具调用/工具结果轮次、重复 `message_id` 去重、`compactionSummary` 不展示、数据库标题/工作目录、无数据库行会话回退首条提问/无 cwd 与跨 Agent 检索。
+- **验证读数**：隔离 Vitest 2 文件 **30/30 通过**（会话 MCP 19/19、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；MiniMax 会话只读文件与 SQLite，不写原库；不解析用量/令牌统计；子代理与 fork 会话按独立会话列出，不折叠；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

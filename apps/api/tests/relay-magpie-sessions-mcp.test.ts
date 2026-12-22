@@ -122,6 +122,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_QODER_CN_SESSIONS_DIR',
     'MAGPIE_DROID_SESSIONS_DIR',
     'MAGPIE_DEVIN_SESSIONS_DIR',
+    'MAGPIE_MINIMAX_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -142,6 +143,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       qoderCn: path.join(root, 'qoder-cn-projects'),
       droid: path.join(root, 'droid-sessions'),
       devin: path.join(root, 'devin-cli'),
+      minimaxData: path.join(root, 'minimax-data'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -454,6 +456,173 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       metadata: { created_at: '2026-12-21T10:00:01.000Z' },
     })
     devinDb.close()
+    const minimaxRoot = roots.minimaxData!
+    const minimaxSessionsRoot = path.join(minimaxRoot, 'v2', 'sessions')
+    const minimaxId = 'mvs_3868aaa2dadc41d9b20b948cdc22fae4'
+    const minimaxSessionDir = path.join(
+      minimaxSessionsRoot,
+      '2026',
+      '12',
+      '11',
+      `09-42-25-902-session_${Buffer.from(minimaxId).toString('base64url')}`,
+    )
+    mkdirSync(path.join(minimaxSessionDir, 'snapshots'), { recursive: true })
+    const minimaxReminder = '<system-reminder>hidden rules</system-reminder>'
+    const minimaxFirstPrompt = `${minimaxReminder}Say hello in one word.`
+    writeFileSync(
+      path.join(minimaxSessionDir, 'snapshots', 'g000000000000--compaction.jsonl'),
+      jsonl(
+        {
+          message_id: 'mcode-m1',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: minimaxFirstPrompt }],
+            canonicalTextRange: {
+              startOffset: minimaxReminder.length,
+              endOffset: minimaxFirstPrompt.length,
+            },
+            timestamp: 1796982146193,
+          },
+        },
+        {
+          message_id: 'mcode-m2',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Hello' }],
+            model: 'minimax-m2',
+            timestamp: 1796982147000,
+          },
+        },
+      ),
+    )
+    const minimaxEmojiReminder = '<system-reminder>ignore</system-reminder>'
+    const minimaxEmojiPrompt = `${minimaxEmojiReminder}Emoji 😀 prompt`
+    writeFileSync(
+      path.join(minimaxSessionDir, 'messages.jsonl'),
+      jsonl(
+        {
+          message_id: 'mcode-summary',
+          message: {
+            role: 'compactionSummary',
+            summary: 'Compacted minimax summary',
+            timestamp: 1796982200000,
+          },
+        },
+        {
+          message_id: 'mcode-m1',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: minimaxFirstPrompt }],
+            timestamp: 1796982146193,
+          },
+        },
+        {
+          message_id: 'mcode-m3',
+          message: {
+            role: 'user',
+            content: '<system-reminder>noise</system-reminder>Second question',
+            timestamp: 1796982300000,
+          },
+        },
+        {
+          message_id: 'mcode-m4',
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: 'Running check' },
+              { type: 'toolCall', name: 'bash', arguments: { command: 'npm test' } },
+            ],
+            model: 'minimax-m2',
+            timestamp: 1796982301000,
+          },
+        },
+        {
+          message_id: 'mcode-m5',
+          message: {
+            role: 'toolResult',
+            content: [{ type: 'text', text: 'All tests passed' }],
+            timestamp: 1796982302000,
+          },
+        },
+        {
+          message_id: 'mcode-m6',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: minimaxEmojiPrompt }],
+            canonicalTextRange: {
+              startOffset: minimaxEmojiReminder.length,
+              endOffset: minimaxEmojiPrompt.length,
+            },
+            timestamp: 1796982400000,
+          },
+        },
+        {
+          message_id: 'mcode-m7',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Emoji answer' }],
+            timestamp: 1796982401000,
+          },
+        },
+        {
+          message_id: 'mcode-m2',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Hello' }],
+            timestamp: 1796982147000,
+          },
+        },
+      ),
+    )
+    const minimaxFallbackDir = path.join(
+      minimaxSessionsRoot,
+      '2026',
+      '12',
+      '11',
+      `10-00-00-000-session_${Buffer.from('mvs_fallback').toString('base64url')}`,
+    )
+    mkdirSync(minimaxFallbackDir, { recursive: true })
+    writeFileSync(
+      path.join(minimaxFallbackDir, 'messages.jsonl'),
+      jsonl(
+        {
+          message_id: 'mcode-f1',
+          message: {
+            role: 'user',
+            content: 'Fallback minimax title prompt',
+            timestamp: 1796983000000,
+          },
+        },
+        {
+          message_id: 'mcode-f2',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Fallback minimax answer' }],
+            timestamp: 1796983001000,
+          },
+        },
+      ),
+    )
+    const minimaxSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    mkdirSync(path.join(minimaxRoot, 'v2', 'sqlite'), { recursive: true })
+    const minimaxDb = new minimaxSqlite.DatabaseSync(
+      path.join(minimaxRoot, 'v2', 'sqlite', 'runtime-state.sqlite'),
+    )
+    minimaxDb.exec(
+      'CREATE TABLE local_runtime_sessions (session_id TEXT PRIMARY KEY, title TEXT, workspace_dir TEXT);',
+    )
+    minimaxDb
+      .prepare(
+        'INSERT INTO local_runtime_sessions (session_id, title, workspace_dir) VALUES (?, ?, ?)',
+      )
+      .run(minimaxId, 'MiniMax greeting', '/work/minimax')
+    minimaxDb.close()
     const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
     mkdirSync(qoderCnProject, { recursive: true })
     writeFileSync(
@@ -1638,6 +1807,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_QODER_CN_SESSIONS_DIR = roots.qoderCn
     process.env.MAGPIE_DROID_SESSIONS_DIR = roots.droid
     process.env.MAGPIE_DEVIN_SESSIONS_DIR = roots.devin
+    process.env.MAGPIE_MINIMAX_SESSIONS_DIR = path.join(roots.minimaxData!, 'v2', 'sessions')
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -2428,6 +2598,77 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(oldSearch.hits).toEqual([])
     const crossAgent = searchLocalSessions({ query: 'devin db answer', env: process.env })
     expect(crossAgent.hits.some((hit) => hit.session === 'devin:devin-db-1')).toBe(true)
+  })
+  it('支持 MiniMax Code 快照/消息历史、UTF-16 提示范围与运行时数据库标题', () => {
+    expect(normalizeSessionAgent('MiniMax Code')).toBe('minimax-code')
+    expect(normalizeSessionAgent('minimax-cli')).toBe('minimax-code')
+    const snapshotSearch = searchLocalSessions({
+      query: 'say hello in one word',
+      agent: 'minimax-code',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(snapshotSearch.hits.map((hit) => hit.session)).toEqual([
+      'minimax-code:mvs_3868aaa2dadc41d9b20b948cdc22fae4',
+    ])
+    expect(snapshotSearch.hits[0]!.role).toBe('user')
+    const toolSearch = searchLocalSessions({
+      query: 'all tests passed',
+      agent: 'minimax-code',
+      env: process.env,
+    })
+    expect(toolSearch.hits.map((hit) => hit.session)).toEqual([
+      'minimax-code:mvs_3868aaa2dadc41d9b20b948cdc22fae4',
+    ])
+    expect(toolSearch.hits[0]!.role).toBe('tool')
+    const summarySearch = searchLocalSessions({
+      query: 'compacted minimax summary',
+      agent: 'minimax-code',
+      env: process.env,
+    })
+    expect(summarySearch.hits).toEqual([])
+    const minimaxRead = readLocalSession({
+      session: 'minimax-code:mvs_3868aaa2dadc41d9b20b948cdc22fae4',
+      env: process.env,
+    })
+    expect(minimaxRead.title).toBe('MiniMax greeting')
+    expect(minimaxRead.cwd).toBe('/work/minimax')
+    expect(minimaxRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'assistant',
+      'tool',
+      'user',
+      'assistant',
+    ])
+    expect(minimaxRead.turns.map((turn) => turn.text)).toEqual([
+      'Say hello in one word.',
+      'Hello',
+      'Second question',
+      'Running check\n[tool bash] {"command":"npm test"}',
+      'All tests passed',
+      'Emoji 😀 prompt',
+      'Emoji answer',
+    ])
+    expect(minimaxRead.text).not.toContain('hidden rules')
+    expect(minimaxRead.text).not.toContain('ignore')
+    expect(minimaxRead.text).not.toContain('Compacted minimax summary')
+    expect(minimaxRead.text.match(/Say hello in one word\./g)).toHaveLength(1)
+    expect(minimaxRead.text.match(/\bHello\b/g)).toHaveLength(1)
+
+    const fallbackRead = readLocalSession({
+      session: 'minimax-code:mvs_fallback',
+      env: process.env,
+    })
+    expect(fallbackRead.title).toBe('Fallback minimax title prompt')
+    expect(fallbackRead.cwd).toBeUndefined()
+    expect(fallbackRead.turns.map((turn) => turn.text)).toEqual([
+      'Fallback minimax title prompt',
+      'Fallback minimax answer',
+    ])
+    const crossAgent = searchLocalSessions({ query: 'fallback minimax answer', env: process.env })
+    expect(crossAgent.hits.some((hit) => hit.session === 'minimax-code:mvs_fallback')).toBe(true)
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

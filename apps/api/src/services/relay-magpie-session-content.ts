@@ -44,6 +44,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'qoder-cn',
   'droid',
   'devin',
+  'minimax-code',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -206,6 +207,11 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   factorydroid: 'droid',
   devin: 'devin',
   devincli: 'devin',
+  minimax: 'minimax-code',
+  minimaxcode: 'minimax-code',
+  minimaxcli: 'minimax-code',
+  minimaxdesktop: 'minimax-code',
+  mavis: 'minimax-code',
 }
 
 function expandTildePath(raw: string): string {
@@ -269,6 +275,48 @@ function defaultDevinSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const fallback = join(platformBase, 'devin', 'cli')
   if (!out.includes(fallback)) out.push(fallback)
   return out
+}
+
+function defaultMiniMaxDataDir(env: NodeJS.ProcessEnv): string {
+  const explicit = String(env.MINIMAX_DATA_DIR ?? env.MAVIS_DATA_DIR ?? '').trim()
+  if (explicit) return expandTildePath(explicit)
+  const home = homedir()
+  let userDataBase = ''
+  if (process.platform === 'win32') {
+    userDataBase = expandTildePath(
+      String(env.APPDATA ?? '').trim() || join(home, 'AppData', 'Roaming'),
+    )
+  } else if (process.platform === 'darwin') {
+    userDataBase = join(home, 'Library', 'Application Support')
+  }
+  if (userDataBase) {
+    for (const [appName, fileName] of [
+      ['MiniMax', 'minimax-agent-cn-config.json'],
+      ['MiniMax Agent', 'minimax-agent-config.json'],
+    ] as const) {
+      try {
+        const raw = JSON.parse(
+          readFileSync(join(userDataBase, appName, fileName), 'utf8'),
+        ) as unknown
+        const parent = asText(asRecord(asRecord(raw).config).localRuntimeDataParentDir, 1000)
+        if (parent) return join(expandTildePath(parent), '.minimax')
+      } catch {
+        // 桌面端未安装或未迁移数据目录，继续默认位置
+      }
+    }
+  }
+  return join(home, '.minimax')
+}
+
+function defaultMiniMaxSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_MINIMAX_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  return [join(defaultMiniMaxDataDir(env), 'v2', 'sessions')]
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -413,7 +461,9 @@ function resolveRoots(
                       ? defaultDroidSessionDirs(env)
                       : agent === 'devin'
                         ? defaultDevinSessionDirs(env)
-                        : (defaults[agent as LocalSessionAdapter] ?? [])
+                        : agent === 'minimax-code'
+                          ? defaultMiniMaxSessionDirs(env)
+                          : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -977,6 +1027,254 @@ function loadDevinTranscripts(
   } finally {
     for (const opened of dbCache.values()) opened?.cleanup()
   }
+}
+
+function decodeMiniMaxSessionId(folderName: string): string {
+  const marker = 'session_'
+  const index = folderName.lastIndexOf(marker)
+  if (index >= 0) {
+    const encoded = folderName.slice(index + marker.length)
+    if (/^[A-Za-z0-9_-]+$/.test(encoded)) {
+      try {
+        const decoded = Buffer.from(encoded, 'base64url').toString('utf8')
+        if (decoded && /^[\x20-\x7e]+$/.test(decoded)) return decoded
+      } catch {
+        // 解码失败回退目录名
+      }
+    }
+  }
+  return folderName
+}
+
+function miniMaxPromptText(message: Record<string, unknown>): string {
+  const content = message.content
+  let text = ''
+  if (Array.isArray(content)) {
+    const parts: string[] = []
+    for (const item of content) {
+      if (typeof item === 'string') {
+        parts.push(item)
+        continue
+      }
+      const block = asRecord(item)
+      if (asText(block.type, 40).toLowerCase() !== 'text') continue
+      if (typeof block.text === 'string') parts.push(block.text)
+    }
+    text = parts.join('\n')
+  } else if (typeof content === 'string') {
+    text = content
+  } else {
+    return ''
+  }
+  // canonicalTextRange 以 UTF-16 码元计数（与 JavaScript 字符串下标一致），只显示用户真正输入的那一段。
+  const range = asRecord(message.canonicalTextRange)
+  const start = Number(range.startOffset)
+  const end = Number(range.endOffset)
+  if (
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    start >= 0 &&
+    start < end &&
+    end <= text.length
+  ) {
+    return text.slice(start, end).trim()
+  }
+  return text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, ' ').trim()
+}
+
+function buildMiniMaxTurns(rawMessages: unknown[]): SessionTurn[] {
+  const turns: SessionTurn[] = []
+  const seen = new Set<string>()
+  for (const raw of rawMessages) {
+    const line = asRecord(raw)
+    const msg = asRecord(line.message)
+    if (Object.keys(msg).length === 0) continue
+    const id = asText(line.message_id, 300)
+    if (id) {
+      if (seen.has(id)) continue
+      seen.add(id)
+    }
+    const role = asText(msg.role, 40).toLowerCase()
+    const time = isoTime(msg.timestamp)
+    if (role === 'user') {
+      const text = miniMaxPromptText(msg)
+      if (text) turns.push(turnWithTime('user', text, time))
+      continue
+    }
+    if (role === 'assistant') {
+      const text = flattenBlocks(msg.content)
+      if (text) turns.push(turnWithTime('assistant', text, time))
+      continue
+    }
+    if (role === 'toolresult' || role === 'tool_result' || role === 'tool') {
+      const text = flattenBlocks(msg.content)
+      if (text) turns.push(turnWithTime('tool', text, time))
+    }
+    // compactionSummary 与 runtime 隐藏自定义角色不作为对话轮次展示
+  }
+  return turns
+}
+
+function collectMiniMaxSessionDirs(root: string, depth = 0): string[] {
+  const out: string[] = []
+  if (depth > 6) return out
+  try {
+    if (statSync(join(root, 'messages.jsonl')).isFile()) return [root]
+  } catch {
+    // 当前目录不是会话目录，继续向下找
+  }
+  let entries: import('node:fs').Dirent[] = []
+  try {
+    entries = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue
+    if (entry.name === 'snapshots') continue
+    out.push(...collectMiniMaxSessionDirs(join(root, entry.name), depth + 1))
+  }
+  return out
+}
+
+function readMiniMaxDbRows(dbPath: string): Map<string, { title: string; cwd: string }> {
+  const rows = new Map<string, { title: string; cwd: string }>()
+  if (!existsSync(dbPath)) return rows
+  const opened = openCursorSqliteCopy(dbPath, 'ihui-minimax-', 'runtime-state.sqlite', true)
+  if (!opened) return rows
+  try {
+    for (const row of querySqliteRows(
+      opened.db,
+      `SELECT session_id, COALESCE(title, '') AS title, COALESCE(workspace_dir, '') AS cwd FROM local_runtime_sessions`,
+    )) {
+      const id = asText(row.session_id, 300)
+      if (!id) continue
+      rows.set(id, { title: asText(row.title, 500), cwd: asText(row.cwd, 500) })
+    }
+  } finally {
+    opened.cleanup()
+  }
+  return rows
+}
+
+/**
+ * 读取 MiniMax Code（桌面端与 CLI 共用 @mavis/local-runtime-v2）的会话：
+ * - 数据目录：MINIMAX_DATA_DIR / MAVIS_DATA_DIR，否则桌面端迁目录设置 parent/.minimax，最后 ~/.minimax；
+ * - 会话：v2/sessions/<yyyy>/<mm>/<dd>/<hh-mm-ss-ms>-session_<base64url id>/
+ *   {messages.jsonl,snapshots/g*.jsonl}；快照是压缩前的完整历史，先读旧快照再读当前历史，按 message_id 去重；
+ * - 标题与工作目录取 v2/sqlite/runtime-state.sqlite 的 local_runtime_sessions（缺失回退首条提问）。
+ */
+function loadMiniMaxTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const dirs =
+    rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultMiniMaxSessionDirs(env)
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const sources = new Map<
+    string,
+    {
+      id: string
+      dir: string
+      messagesPath: string
+      snapshots: string[]
+      mtimeMs: number
+      dbPath: string
+    }
+  >()
+  for (const root of dirs) {
+    const absRoot = resolve(expandTildePath(root))
+    const dataDir =
+      basename(absRoot).toLowerCase() === 'sessions' &&
+      basename(dirname(absRoot)).toLowerCase() === 'v2'
+        ? dirname(dirname(absRoot))
+        : ''
+    const dbPath = dataDir ? join(dataDir, 'v2', 'sqlite', 'runtime-state.sqlite') : ''
+    for (const sessionDir of collectMiniMaxSessionDirs(absRoot)) {
+      const messagesPath = join(sessionDir, 'messages.jsonl')
+      let mtimeMs = 0
+      try {
+        const st = statSync(messagesPath)
+        if (!st.isFile()) continue
+        mtimeMs = st.mtimeMs
+      } catch {
+        continue
+      }
+      const snapshots: string[] = []
+      try {
+        const snapDir = join(sessionDir, 'snapshots')
+        for (const entry of readdirSync(snapDir, { withFileTypes: true })) {
+          if (!entry.isFile()) continue
+          if (!/^g.*\.jsonl$/i.test(entry.name)) continue
+          const snapPath = join(snapDir, entry.name)
+          try {
+            const st = statSync(snapPath)
+            if (st.isFile()) {
+              snapshots.push(snapPath)
+              if (st.mtimeMs > mtimeMs) mtimeMs = st.mtimeMs
+            }
+          } catch {
+            // 跳过损坏快照
+          }
+        }
+      } catch {
+        // 没有快照目录
+      }
+      snapshots.sort((a, b) => basename(a).localeCompare(basename(b)))
+      const id = decodeMiniMaxSessionId(basename(sessionDir))
+      const existing = sources.get(id)
+      if (existing && existing.mtimeMs >= mtimeMs) continue
+      sources.set(id, { id, dir: sessionDir, messagesPath, snapshots, mtimeMs, dbPath })
+    }
+  }
+  const all = [...sources.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const selected = all.slice(0, limit)
+  const dbRowsCache = new Map<string, Map<string, { title: string; cwd: string }>>()
+  const transcripts: LocalTranscript[] = []
+  for (const source of selected) {
+    const rawMessages: unknown[] = []
+    let totalBytes = 0
+    let overLimit = false
+    for (const filePath of [...source.snapshots, source.messagesPath]) {
+      try {
+        const st = statSync(filePath)
+        if (!st.isFile()) continue
+        if (st.size > MAX_SESSION_FILE_BYTES) {
+          overLimit = true
+          break
+        }
+        totalBytes += st.size
+        if (totalBytes > MAX_SESSION_FILE_BYTES) {
+          overLimit = true
+          break
+        }
+        rawMessages.push(...parseJsonLines(readFileSync(filePath, 'utf8')))
+      } catch {
+        // 单个文件损坏时继续其余文件
+      }
+    }
+    if (overLimit) continue
+    let rows: Map<string, { title: string; cwd: string }> = new Map()
+    if (source.dbPath) {
+      let cached = dbRowsCache.get(source.dbPath)
+      if (!cached) {
+        cached = readMiniMaxDbRows(source.dbPath)
+        dbRowsCache.set(source.dbPath, cached)
+      }
+      rows = cached
+    }
+    const meta = rows.get(source.id)
+    transcripts.push(
+      finalizeTranscript('minimax-code', source.messagesPath, source.mtimeMs, {
+        id: source.id,
+        cwd: meta?.cwd ?? '',
+        title: meta?.title ?? '',
+        turns: buildMiniMaxTurns(rawMessages),
+      }),
+    )
+  }
+  return { transcripts, truncated: all.length > selected.length }
 }
 
 export function parseCodexTranscript(
@@ -1802,6 +2100,10 @@ export function parseTranscriptByAgent(
       return parseDroidTranscript(content, filePath, mtimeMs)
     case 'devin':
       throw new Error('Devin CLI sessions live in log.jsonl or SQLite; use the Devin loader')
+    case 'minimax-code':
+      throw new Error(
+        'MiniMax Code sessions live in snapshots and messages.jsonl; use the MiniMax loader',
+      )
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -3456,6 +3758,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'minimax-code') {
+      const loaded = loadMiniMaxTranscripts(env, options.roots?.['minimax-code'], maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     const files = listTranscriptFiles(currentAgent, roots[currentAgent], maxFiles)
     for (const file of files) {
       if (budget <= 0) {
@@ -3562,6 +3882,14 @@ export function findLocalTranscript(
     const loaded = loadDevinTranscripts(
       env,
       options.roots?.devin,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'minimax-code') {
+    const loaded = loadMiniMaxTranscripts(
+      env,
+      options.roots?.['minimax-code'],
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
