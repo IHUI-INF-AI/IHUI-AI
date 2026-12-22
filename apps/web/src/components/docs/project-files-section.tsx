@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Eye, FolderOpen, Loader2 } from 'lucide-react'
@@ -12,8 +13,14 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatDateOnly } from '@/lib/date-utils'
-import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
 import { formatFileSize } from '@ihui/shared/utils/format'
+
+/** 统一预览栈较重且只在点击「预览」后需要:按需异步加载,不随文档列表首屏下发。 */
+const FileViewerDialog = dynamic(
+  () => import('@/components/media/file-viewer-dialog').then((m) => m.FileViewerDialog),
+  { loading: () => null },
+)
 
 /**
  * 文档中心的「我的项目文件」板块(2026-11-26 立)。
@@ -149,7 +156,7 @@ export function ProjectFilesSection() {
           ))}
         </ul>
       </CardContent>
-      <FileViewerDialog target={target} onClose={() => setTarget(null)} />
+      {target ? <FileViewerDialog target={target} onClose={() => setTarget(null)} /> : null}
     </Card>
   )
 }

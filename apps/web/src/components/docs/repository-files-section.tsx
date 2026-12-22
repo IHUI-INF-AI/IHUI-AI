@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Eye, FileText, Loader2 } from 'lucide-react'
@@ -12,7 +13,13 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { formatDateOnly } from '@/lib/date-utils'
 import { fileExtOf } from '@ihui/shared/utils'
-import { FileViewerDialog, type FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
+
+/** 统一预览栈较重且只在点击「预览」后需要:按需异步加载,不随文档列表首屏下发。 */
+const FileViewerDialog = dynamic(
+  () => import('@/components/media/file-viewer-dialog').then((m) => m.FileViewerDialog),
+  { loading: () => null },
+)
 
 /**
  * 文档中心首页的「文档文件」板块(2026-11-26 立)。
@@ -110,7 +117,7 @@ export function RepositoryFilesSection() {
           })}
         </ul>
       </CardContent>
-      <FileViewerDialog target={target} onClose={() => setTarget(null)} />
+      {target ? <FileViewerDialog target={target} onClose={() => setTarget(null)} /> : null}
     </Card>
   )
 }

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -28,9 +29,7 @@ import { Card, CardContent, Button, TapTarget, SelectableChip } from '@ihui/ui-r
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { FeatureCenterHeader, FeatureCenterNav } from '@/components/feature-center'
-import { FileViewerDialog } from '@/components/media/file-viewer-dialog'
 import { documentFormatOf, type DocumentFormat } from '@/lib/file-preview-kind'
-import { DocumentAnnotationsPanel } from '@/components/docs/document-annotations-panel'
 import {
   fetchDocumentAnnotations,
   toPreviewAnnotationPin,
@@ -44,6 +43,17 @@ import { toast } from '@/components/common'
 import { formatDateOnly } from '@/lib/date-utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { CodeBlock, extractToc, slugifyHeading } from './markdown-preview'
+
+/** 统一预览栈与批注面板仅在打开预览/批注时挂载:异步分包,避免随文档列表首屏下发。 */
+const FileViewerDialog = dynamic(
+  () => import('@/components/media/file-viewer-dialog').then((m) => m.FileViewerDialog),
+  { loading: () => null },
+)
+const DocumentAnnotationsPanel = dynamic(
+  () =>
+    import('@/components/docs/document-annotations-panel').then((m) => m.DocumentAnnotationsPanel),
+  { loading: () => null },
+)
 
 interface DocItem {
   id: string
