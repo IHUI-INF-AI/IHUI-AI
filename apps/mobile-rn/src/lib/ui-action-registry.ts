@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 // 平台特有:依赖 react-navigation 容器 ref 与 RN 端 zustand themeStore,不适合共享
-import { maskParams } from '@ihui/shared/ui-control'
+import { failActionResult as fail, maskParams } from '@ihui/shared/ui-control'
 import type { AgentActionErrorCode, AppUiActionType, AppUiSnapshot } from '@ihui/types'
 
 import { themeStore } from '../context/ThemeContext'
@@ -40,12 +40,6 @@ export interface RnUiActionResult {
   error?: string
   errorCode?: AgentActionErrorCode
 }
-
-const fail = (errorCode: AgentActionErrorCode, error: string): RnUiActionResult => ({
-  ok: false,
-  errorCode,
-  error,
-})
 
 /* ────────────────────────── 桥接依赖注入 ────────────────────────── */
 

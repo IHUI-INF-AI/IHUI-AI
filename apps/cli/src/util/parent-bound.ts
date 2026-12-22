@@ -21,6 +21,7 @@ import { captureRootCreationIdentity, killProcessTreeVerified } from './spawn-is
 // 2026-11-23 立(B4-03):形态判据单源 —— 源码态缺加载器曾在这里静默降级(spawn .ts 必失败)。
 import { sleep } from '@ihui/shared/utils/async'
 import { clampNumber } from '@ihui/shared/utils/clamp'
+import { isFiniteNumber } from './finite-number.js'
 import { canImportTsx, planSelfRunner, stripTypesSupported } from './run-mode.js'
 
 export type WatchdogVerdict = 'wait' | 'kill' | 'exit' | 'unjudged'
@@ -283,9 +284,14 @@ function parseRunnerPayload(raw: string): RunnerPayload | null {
   }
   if (typeof parsed !== 'object' || parsed === null) return null
   const p = parsed as Record<string, unknown>
-  const numOk = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
-  if (p.v !== 1 || !numOk(p.parentPid) || !numOk(p.childPid) || !numOk(p.startedAtMs)) return null
-  if (!numOk(p.tickIntervalMs) || !numOk(p.maxLifetimeMs)) return null
+  if (
+    p.v !== 1 ||
+    !isFiniteNumber(p.parentPid) ||
+    !isFiniteNumber(p.childPid) ||
+    !isFiniteNumber(p.startedAtMs)
+  )
+    return null
+  if (!isFiniteNumber(p.tickIntervalMs) || !isFiniteNumber(p.maxLifetimeMs)) return null
   if (typeof p.identity !== 'string' && p.identity !== null) return null
   if (typeof p.label !== 'string') return null
   return p as unknown as RunnerPayload

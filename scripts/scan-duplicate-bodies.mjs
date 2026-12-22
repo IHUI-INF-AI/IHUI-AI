@@ -152,6 +152,59 @@ function matchBrace(src, open) {
   return matchPair(src, open)
 }
 
+/** 从表达式体起点扫描完整单行/跨行表达式,按顶层分号或换行收束,避免把 `new Promise(() => {` 之类前缀误当完整函数体。 */
+function findExpressionEnd(src, start) {
+  let depth = 0
+  for (let i = start; i < src.length; i += 1) {
+    const ch = src[i]
+    const next = src[i + 1]
+    if (ch === '/' && next === '/') {
+      i += 2
+      while (i < src.length && src[i] !== '\n') i += 1
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      i += 2
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i += 1
+      i += 1
+      continue
+    }
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      i += 1
+      while (i < src.length) {
+        if (src[i] === '\\') i += 1
+        else if (src[i] === quote) break
+        i += 1
+      }
+      continue
+    }
+    if (ch === '/' && looksLikeRegexStart(src, i)) {
+      let inClass = false
+      i += 1
+      while (i < src.length) {
+        const c = src[i]
+        if (c === '\\') i += 1
+        else if (c === '[') inClass = true
+        else if (c === ']') inClass = false
+        else if (c === '/' && !inClass) break
+        else if (c === '\n') {
+          i -= 1
+          break
+        }
+        i += 1
+      }
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') depth += 1
+    else if (ch === ')' || ch === ']' || ch === '}') {
+      if (depth > 0) depth -= 1
+    }
+    if (depth === 0 && (ch === '\n' || ch === ';')) return i - 1
+  }
+  return src.length - 1
+}
+
 /** 从参数右括号之后扫描箭头 `=>`,跳过 TS 返回类型注解里的嵌套括号与箭头类型。 */
 function findArrowOp(src, from) {
   let depth = 0
@@ -251,9 +304,8 @@ export function extractFunctions(src) {
       const close = matchBrace(src, after)
       if (close > 0) push(m[1], params, after, close)
     } else {
-      // 表达式体:到行尾为止(够用,且不会把整个文件拖进比较)
-      const eol = src.indexOf('\n', after)
-      push(m[1], params, after, eol > 0 ? eol - 1 : src.length - 1)
+      // 表达式体:按括号配平跨行收束,顶层换行/分号为止
+      push(m[1], params, after, findExpressionEnd(src, after))
     }
   }
   return out
