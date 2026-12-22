@@ -117,6 +117,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_CURSOR_SESSIONS_DIR',
     'MAGPIE_CURSOR_EDITOR_DB',
     'MAGPIE_CURSOR_PROJECTS_DIR',
+    'MAGPIE_GROK_DESKTOP_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -1036,6 +1037,119 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     writeFileSync(path.join(cursorBrokenDir, 'store.db'), 'not a cursor database')
     const cursorEditorDb = path.join(root, 'cursor-state.vscdb')
     const cursorProjectsRoot = path.join(root, 'cursor-projects')
+    const grokDesktopRoot = path.join(root, 'grok-home', 'agent-host-daemon', 'sessions')
+    const grokDesktopDir = path.join(grokDesktopRoot, 'grok-desktop-1')
+    mkdirSync(grokDesktopDir, { recursive: true })
+    writeFileSync(
+      path.join(grokDesktopDir, 'meta.json'),
+      JSON.stringify({
+        schemaVersion: 1,
+        sessionId: 'grok-desktop-1',
+        origin: 'host-native',
+        createdAtMs: 1796501000000,
+        updatedAtMs: 1796502000000,
+        title: 'Grok desktop native chat',
+        workspacePaths: ['/work/grok-desktop'],
+      }),
+    )
+    {
+      const desktopSqlite = createRequire(import.meta.url)('node:sqlite') as {
+        DatabaseSync: new (dbPath: string) => {
+          exec(sql: string): void
+          prepare(sql: string): { run(...params: unknown[]): unknown }
+          close(): void
+        }
+      }
+      const desktopDb = new desktopSqlite.DatabaseSync(path.join(grokDesktopDir, 'session.sqlite'))
+      desktopDb.exec('CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value BLOB);')
+      const putEntry = desktopDb.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)')
+      const addPrompt = (seq: string, entry: unknown): void => {
+        const blob = Buffer.from(JSON.stringify(entry), 'utf8')
+        const hash = createHash('sha256').update(blob).digest()
+        putEntry.run(`agentKv:blob:${hash.toString('hex')}`, blob)
+        putEntry.run(`agentHost:prompt:${seq}`, hash)
+      }
+      addPrompt('0001', {
+        role: 'user',
+        content:
+          '<timestamp>Sunday, Dec 6, 2026, 1:11 PM (UTC+11)</timestamp><user_query>Inspect grok desktop session</user_query>',
+      })
+      addPrompt('0002', {
+        role: 'assistant',
+        content: [
+          { type: 'text', text: 'Checking desktop store' },
+          {
+            type: 'tool-call',
+            toolName: 'read_file',
+            args: { path: 'desktop.ts' },
+          },
+          { type: 'reasoning', text: 'hidden desktop reasoning' },
+          { type: 'text', text: 'Desktop answer' },
+        ],
+      })
+      addPrompt('0003', {
+        role: 'tool',
+        content: [
+          {
+            type: 'tool-result',
+            toolName: 'read_file',
+            result: [{ type: 'text', text: 'desktop.ts:1 widget = 1' }],
+          },
+        ],
+      })
+      addPrompt('0004', {
+        role: 'user',
+        content: '<user_info>hidden desktop context</user_info>',
+      })
+      addPrompt('0005', { role: 'user', content: 'Plain desktop follow-up' })
+      desktopDb.close()
+    }
+    for (const [badId, badMeta] of [
+      [
+        'grok-desktop-wrong-schema',
+        {
+          schemaVersion: 2,
+          sessionId: 'grok-desktop-wrong-schema',
+          origin: 'host-native',
+        },
+      ],
+      [
+        'grok-desktop-imported',
+        {
+          schemaVersion: 1,
+          sessionId: 'grok-desktop-imported',
+          origin: 'cursor-import',
+        },
+      ],
+      [
+        'grok-desktop-mismatch',
+        {
+          schemaVersion: 1,
+          sessionId: 'someone-else',
+          origin: 'host-native',
+        },
+      ],
+    ] as Array<[string, Record<string, unknown>]>) {
+      const badDir = path.join(grokDesktopRoot, badId)
+      mkdirSync(badDir, { recursive: true })
+      writeFileSync(path.join(badDir, 'meta.json'), JSON.stringify(badMeta))
+      writeFileSync(path.join(badDir, 'session.sqlite'), 'x')
+    }
+    const staleLooseDir = path.join(cursorProjectsRoot, 'proj-a', 'agent-transcripts')
+    mkdirSync(staleLooseDir, { recursive: true })
+    writeFileSync(
+      path.join(staleLooseDir, 'grok-desktop-1.jsonl'),
+      jsonl(
+        {
+          role: 'user',
+          message: { content: '<user_query>Stale desktop cursor copy</user_query>' },
+        },
+        {
+          role: 'assistant',
+          message: { content: [{ type: 'text', text: 'Stale desktop answer' }] },
+        },
+      ),
+    )
     {
       const editorSqlite = createRequire(import.meta.url)('node:sqlite') as {
         DatabaseSync: new (dbPath: string) => {
@@ -1179,6 +1293,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_CURSOR_SESSIONS_DIR = roots.cursor
     process.env.MAGPIE_CURSOR_EDITOR_DB = cursorEditorDb
     process.env.MAGPIE_CURSOR_PROJECTS_DIR = cursorProjectsRoot
+    process.env.MAGPIE_GROK_DESKTOP_SESSIONS_DIR = grokDesktopRoot
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1507,8 +1622,9 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(crossAgent.hits.some((h) => h.session === 'cline:agent-2')).toBe(true)
   })
 
-  it('支持 Grok Build updates.jsonl 分片聚合、工具调用与子代理', () => {
-    expect(normalizeSessionAgent('grok-build')).toBe('grok')
+  it('支持 Grok Build CLI updates.jsonl 分片聚合、工具调用与子代理', () => {
+    expect(normalizeSessionAgent('grok-cli')).toBe('grok')
+    expect(normalizeSessionAgent('grok-build')).toBe('grok-build')
     const mainSearch = searchLocalSessions({
       query: 'grok widget',
       agent: 'grok',
@@ -1652,26 +1768,26 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     )
   })
   it('支持 Cursor CLI store.db SQLite 与 protobuf 会话', () => {
-    expect(normalizeSessionAgent('cursor-cli')).toBe('cursor')
-    expect(normalizeSessionAgent('Cursor')).toBe('cursor')
+    expect(normalizeSessionAgent('cursor-cli')).toBe('grok-build')
+    expect(normalizeSessionAgent('Cursor')).toBe('grok-build')
     const mainSearch = searchLocalSessions({
       query: '"investigate the cursor widget"',
-      agent: 'cursor',
+      agent: 'grok-build',
       env: process.env,
       now: Date.parse('2026-12-22T12:00:00.000Z'),
     })
-    expect(mainSearch.hits.map((h) => h.session)).toEqual(['cursor:cursor-chat-1'])
+    expect(mainSearch.hits.map((h) => h.session)).toEqual(['grok-build:cursor-chat-1'])
     expect(mainSearch.hits[0]!.role).toBe('user')
 
     const archivedSearch = searchLocalSessions({
       query: 'archived cursor prompt',
-      agent: 'cursor',
+      agent: 'grok-build',
       env: process.env,
       now: Date.parse('2026-12-22T12:00:00.000Z'),
     })
-    expect(archivedSearch.hits.some((h) => h.session === 'cursor:cursor-chat-1')).toBe(true)
+    expect(archivedSearch.hits.some((h) => h.session === 'grok-build:cursor-chat-1')).toBe(true)
 
-    const mainRead = readLocalSession({ session: 'cursor:cursor-chat-1', env: process.env })
+    const mainRead = readLocalSession({ session: 'grok-build:cursor-chat-1', env: process.env })
     expect(mainRead.title).toBe('Cursor widget session')
     expect(mainRead.cwd).toBe('/work/cursor-widget')
     expect(mainRead.turns.map((turn) => turn.role)).toEqual([
@@ -1699,13 +1815,13 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       query: 'investigate the cursor widget',
       env: process.env,
     })
-    expect(crossAgent.hits.some((h) => h.session === 'cursor:cursor-chat-1')).toBe(true)
-    expect(() => readLocalSession({ session: 'cursor:cursor-broken', env: process.env })).toThrow(
-      'no session',
-    )
+    expect(crossAgent.hits.some((h) => h.session === 'grok-build:cursor-chat-1')).toBe(true)
+    expect(() =>
+      readLocalSession({ session: 'grok-build:cursor-broken', env: process.env }),
+    ).toThrow('no session')
   })
   it('支持 Cursor IDE 编辑器 state.vscdb 与项目松散转录', () => {
-    const editorRead = readLocalSession({ session: 'cursor:editor-chat-1', env: process.env })
+    const editorRead = readLocalSession({ session: 'grok-build:editor-chat-1', env: process.env })
     expect(editorRead.title).toBe('Cursor editor chat')
     expect(editorRead.cwd).toBe('/work/cursor-editor')
     expect(editorRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
@@ -1715,42 +1831,96 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
 
     const editorSearch = searchLocalSessions({
       query: 'inspect editor bubble',
-      agent: 'cursor',
+      agent: 'grok-build',
       env: process.env,
     })
-    expect(editorSearch.hits.map((hit) => hit.session)).toEqual(['cursor:editor-chat-1'])
+    expect(editorSearch.hits.map((hit) => hit.session)).toEqual(['grok-build:editor-chat-1'])
     expect(editorSearch.hits[0]!.role).toBe('user')
 
-    const mergeRead = readLocalSession({ session: 'cursor:editor-chat-2', env: process.env })
+    const mergeRead = readLocalSession({ session: 'grok-build:editor-chat-2', env: process.env })
     expect(mergeRead.title).toBe('Cursor editor wins')
     expect(mergeRead.cwd).toBe('/work/cursor-merge')
     expect(mergeRead.text).toContain('Editor DB question')
     expect(mergeRead.text).toContain('Editor DB answer')
     expect(mergeRead.text).not.toContain('Stale loose')
 
-    const looseRead = readLocalSession({ session: 'cursor:loose-chat-1', env: process.env })
+    const looseRead = readLocalSession({ session: 'grok-build:loose-chat-1', env: process.env })
     expect(looseRead.title).toBe('Inspect loose transcript')
     expect(looseRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
     expect(looseRead.text).toContain('Loose assistant reply')
     expect(looseRead.text).not.toContain('loose hidden reasoning')
     expect(looseRead.text).not.toContain('loose context only')
 
-    const nestedRead = readLocalSession({ session: 'cursor:loose-chat-2', env: process.env })
+    const nestedRead = readLocalSession({ session: 'grok-build:loose-chat-2', env: process.env })
     expect(nestedRead.title).toBe('Nested loose question')
     expect(nestedRead.text).toContain('Nested loose answer')
 
     const looseSearch = searchLocalSessions({
       query: 'inspect loose transcript',
-      agent: 'cursor',
+      agent: 'grok-build',
       env: process.env,
     })
-    expect(looseSearch.hits.some((hit) => hit.session === 'cursor:loose-chat-1')).toBe(true)
-    expect(() => readLocalSession({ session: 'cursor:editor-empty', env: process.env })).toThrow(
-      'no session',
-    )
-    expect(() => readLocalSession({ session: 'cursor:loose-broken', env: process.env })).toThrow(
-      'no session',
-    )
+    expect(looseSearch.hits.some((hit) => hit.session === 'grok-build:loose-chat-1')).toBe(true)
+    expect(() =>
+      readLocalSession({ session: 'grok-build:editor-empty', env: process.env }),
+    ).toThrow('no session')
+    expect(() =>
+      readLocalSession({ session: 'grok-build:loose-broken', env: process.env }),
+    ).toThrow('no session')
+  })
+  it('支持 Grok Build Desktop agent-host-daemon 原生会话并优先于旧 Cursor 副本', () => {
+    expect(normalizeSessionAgent('grok-desktop')).toBe('grok-build')
+    expect(normalizeSessionAgent('grok-build')).toBe('grok-build')
+    expect(normalizeSessionAgent('cursor')).toBe('grok-build')
+    expect(normalizeSessionAgent('grok-cli')).toBe('grok')
+    const desktopSearch = searchLocalSessions({
+      query: 'inspect grok desktop session',
+      agent: 'grok-build',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(desktopSearch.hits.map((hit) => hit.session)).toEqual(['grok-build:grok-desktop-1'])
+    expect(desktopSearch.hits[0]!.role).toBe('user')
+
+    const read = readLocalSession({ session: 'grok-build:grok-desktop-1', env: process.env })
+    expect(read.title).toBe('Grok desktop native chat')
+    expect(read.cwd).toBe('/work/grok-desktop')
+    expect(read.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+      'tool',
+      'user',
+    ])
+    expect(read.turns.map((turn) => turn.text)).toEqual([
+      'Inspect grok desktop session',
+      'Checking desktop store',
+      '[tool read_file] {"path":"desktop.ts"}',
+      'Desktop answer',
+      '[tool result read_file] desktop.ts:1 widget = 1',
+      'Plain desktop follow-up',
+    ])
+    expect(read.turns[0]!.time).toBe('2026-12-06T02:11:00.000Z')
+    expect(read.turns[1]!.time).toBe('2026-12-06T02:11:00.000Z')
+    expect(read.text).toContain('Plain desktop follow-up')
+    expect(read.text).not.toContain('hidden desktop')
+    expect(read.text).not.toContain('Stale desktop')
+
+    const crossAgent = searchLocalSessions({
+      query: 'plain desktop follow-up',
+      env: process.env,
+    })
+    expect(crossAgent.hits.some((hit) => hit.session === 'grok-build:grok-desktop-1')).toBe(true)
+    for (const badId of [
+      'grok-desktop-wrong-schema',
+      'grok-desktop-imported',
+      'grok-desktop-mismatch',
+    ]) {
+      expect(() => readLocalSession({ session: `grok-build:${badId}`, env: process.env })).toThrow(
+        'no session',
+      )
+    }
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

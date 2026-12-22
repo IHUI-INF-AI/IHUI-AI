@@ -40,7 +40,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'grok',
   'kimi',
   'workbuddy',
-  'cursor',
+  'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -178,7 +178,14 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   opencode: 'opencode',
   cline: 'cline',
   grok: 'grok',
-  grokbuild: 'grok',
+  grokcli: 'grok',
+  grokbuild: 'grok-build',
+  grokdesktop: 'grok-build',
+  grokbuilddesktop: 'grok-build',
+  cursor: 'grok-build',
+  cursorcli: 'grok-build',
+  cursoragent: 'grok-build',
+  cursoride: 'grok-build',
   kimi: 'kimi',
   kimicode: 'kimi',
   kimicodes: 'kimi',
@@ -186,9 +193,6 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   workbuddyai: 'workbuddy',
   codebuddy: 'workbuddy',
   codebuddycode: 'workbuddy',
-  cursor: 'cursor',
-  cursorcli: 'cursor',
-  cursoragent: 'cursor',
 }
 
 function expandTildePath(raw: string): string {
@@ -333,7 +337,7 @@ function resolveRoots(
               ? defaultKimiSessionDirs(env)
               : agent === 'workbuddy'
                 ? defaultWorkBuddySessionDirs(env)
-                : agent === 'cursor'
+                : agent === 'grok-build'
                   ? defaultCursorSessionDirs(env)
                   : (defaults[agent as LocalSessionAdapter] ?? [])
   }
@@ -1360,8 +1364,8 @@ export function parseTranscriptByAgent(
       return parseKimiTranscript(content, filePath, mtimeMs)
     case 'workbuddy':
       return parseWorkBuddyTranscript(content, filePath, mtimeMs)
-    case 'cursor':
-      throw new Error('Cursor sessions live in store.db SQLite; use the Cursor loader')
+    case 'grok-build':
+      throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
 }
 
@@ -1982,6 +1986,19 @@ function defaultCursorProjectDirs(env: NodeJS.ProcessEnv): string[] {
   return [join(base, 'projects')]
 }
 
+function defaultGrokDesktopSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_GROK_DESKTOP_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const home = String(env.GROK_HOME ?? '').trim()
+  const base = home ? expandTildePath(home) : join(homedir(), '.grok')
+  return [join(base, 'agent-host-daemon', 'sessions')]
+}
+
 function sqliteUtf8(raw: unknown): string | null {
   if (typeof raw === 'string') return raw
   if (raw instanceof Uint8Array) return Buffer.from(raw).toString('utf8')
@@ -2101,7 +2118,7 @@ function parseCursorEditorTranscript(
   }
   const updatedRaw = meta.updated || meta.created
   const filePath = `${dbPath}#${meta.id}`
-  const transcript = finalizeTranscript('cursor', filePath, mtimeMs, {
+  const transcript = finalizeTranscript('grok-build', filePath, mtimeMs, {
     id: meta.id,
     cwd: meta.cwd,
     title: cursorTitleOf(meta.name),
@@ -2152,7 +2169,7 @@ function parseCursorLooseTranscript(
     }
   }
   if (turns.length === 0) return null
-  return finalizeTranscript('cursor', filePath, mtimeMs, { id, cwd: '', title: '', turns })
+  return finalizeTranscript('grok-build', filePath, mtimeMs, { id, cwd: '', title: '', turns })
 }
 
 function listCursorLooseTranscripts(
@@ -2327,7 +2344,7 @@ function parseCursorStoreTranscript(dbPath: string, mtimeMs: number): LocalTrans
     }
     const title = cursorTitleOf(metaFile.title) || cursorTitleOf(meta.name)
     const cwd = asText(metaFile.cwd, 500)
-    return finalizeTranscript('cursor', dbPath, mtimeMs, { id: folderId, cwd, title, turns })
+    return finalizeTranscript('grok-build', dbPath, mtimeMs, { id: folderId, cwd, title, turns })
   } catch {
     return null
   } finally {
@@ -2401,6 +2418,15 @@ function loadCursorTranscripts(
   const transcripts: LocalTranscript[] = []
   const seenIds = new Set<string>()
   let truncated = listed.truncated
+  const desktopListed = listGrokDesktopSessions(defaultGrokDesktopSessionDirs(env), maxFiles)
+  if (desktopListed.truncated) truncated = true
+  for (const session of desktopListed.files) {
+    const transcript = parseGrokDesktopTranscript(session.dir, session.id, session.mtimeMs)
+    if (transcript && transcript.turns.length > 0) {
+      transcripts.push(transcript)
+      seenIds.add(transcript.id)
+    }
+  }
   for (const file of listed.files) {
     const transcript = loadCursorTranscriptFile(file)
     if (transcript && transcript.turns.length > 0) {
@@ -2473,6 +2499,300 @@ function loadCursorTranscripts(
   transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
   return { transcripts, truncated }
 }
+
+const GROK_DESKTOP_CONTEXT_TAGS = new Set([
+  ...CURSOR_CONTEXT_TAGS.split('|'),
+  'timestamp',
+  'mcp_listing',
+  'uploaded_documents',
+  'image_files',
+  'external_file_contents',
+  'cursor_commands',
+  'available_subagent_types',
+  'conversation_summary',
+])
+
+function grokDesktopContextBody(rest: string, tag: string): { body: string; tail: string } | null {
+  let depth = 1
+  let cursor = 0
+  while (cursor < rest.length) {
+    const lt = rest.indexOf('<', cursor)
+    if (lt < 0) return null
+    const tail = rest.slice(lt)
+    const close = /^<\/([a-zA-Z0-9_-]+)\s*>/.exec(tail)
+    if (close && (close[1] ?? '').toLowerCase() === tag) {
+      depth -= 1
+      if (depth === 0) {
+        return {
+          body: rest.slice(0, lt),
+          tail: rest.slice(lt + close[0].length),
+        }
+      }
+      cursor = lt + close[0].length
+      continue
+    }
+    const open = /^<([a-zA-Z0-9_-]+)(?:\s[^>]*)?>/.exec(tail)
+    if (open && (open[1] ?? '').toLowerCase() === tag && !open[0].endsWith('/>')) {
+      depth += 1
+      cursor = lt + open[0].length
+      continue
+    }
+    cursor = lt + 1
+  }
+  return null
+}
+
+function grokDesktopStampToIso(raw: string): string {
+  const match =
+    /^[A-Za-z]+,\s+([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4}),\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)\s+\(UTC([+-])(\d{1,2})(?::(\d{2}))?\)$/i.exec(
+      raw.trim(),
+    )
+  if (!match) return ''
+  const month = [
+    'jan',
+    'feb',
+    'mar',
+    'apr',
+    'may',
+    'jun',
+    'jul',
+    'aug',
+    'sep',
+    'oct',
+    'nov',
+    'dec',
+  ].indexOf((match[1] ?? '').toLowerCase())
+  if (month < 0) return ''
+  let hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = Number(match[6] ?? '0')
+  const meridiem = (match[7] ?? '').toUpperCase()
+  if (meridiem === 'PM' && hour < 12) hour += 12
+  if (meridiem === 'AM' && hour === 12) hour = 0
+  if (hour > 23 || minute > 59 || second > 59) return ''
+  const sign = match[8] === '-' ? -1 : 1
+  const offsetHours = Number(match[9])
+  const offsetMinutes = Number(match[10] ?? '0')
+  if (offsetHours > 14 || offsetMinutes > 59) return ''
+  const utc =
+    Date.UTC(Number(match[3]), month, Number(match[2]), hour, minute, second) -
+    sign * (offsetHours * 60 + offsetMinutes) * 60_000
+  const date = new Date(utc)
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString()
+}
+
+function grokDesktopTypedPrompt(raw: string): { text: string; time: string } | null {
+  let rest = raw.trim()
+  let time = ''
+  let mcpListing = false
+  for (let guard = 0; guard < 96 && rest.startsWith('<'); guard += 1) {
+    const gt = rest.indexOf('>')
+    if (gt < 0) break
+    const openTag = rest.slice(1, gt).trim().split(/\s+/)[0] ?? ''
+    const tag = openTag.toLowerCase()
+    if (!tag) break
+    if (tag === 'user_query') {
+      const close = rest.toLowerCase().lastIndexOf('</user_query>')
+      if (close < 0) break
+      const text = rest.slice(gt + 1, close).trim()
+      const tail = rest.slice(close + '</user_query>'.length).trim()
+      let trailing = ''
+      if (tail) {
+        const trailingMatch = /^<timestamp>([\s\S]*?)<\/timestamp>\s*$/i.exec(tail)
+        if (trailingMatch) trailing = grokDesktopStampToIso(trailingMatch[1] ?? '')
+      }
+      if (mcpListing || !text) return null
+      return { text, time: trailing || time }
+    }
+    const block = grokDesktopContextBody(rest.slice(gt + 1), tag)
+    if (!block) break
+    if (tag === 'mcp_listing') mcpListing = true
+    if (tag === 'timestamp') {
+      const parsed = grokDesktopStampToIso(block.body.trim())
+      if (parsed) time = parsed
+    }
+    rest = block.tail.trim()
+  }
+  if (mcpListing || !rest) return null
+  if (rest.startsWith('<')) return null
+  if (
+    rest.startsWith('Your conversation was summarized due to context constraints.') ||
+    rest.startsWith('[Previous conversation summary]:')
+  ) {
+    return null
+  }
+  return { text: rest.trim(), time }
+}
+
+function grokDesktopEntryText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (!Array.isArray(value)) return ''
+  const parts: string[] = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      if (item.trim()) parts.push(item.trim())
+      continue
+    }
+    const rec = asRecord(item)
+    const type = asText(rec.type).toLowerCase()
+    if (type && type !== 'text' && type !== 'input_text' && type !== 'output_text') {
+      continue
+    }
+    const text = asText(rec.text ?? rec.content, MAX_TURN_CHARS)
+    if (text.trim()) parts.push(text.trim())
+  }
+  return parts.join('\n')
+}
+
+function grokDesktopMetaOf(sessionDir: string, id: string): Record<string, unknown> | null {
+  const meta = parseJsonRecord(readFileSafe(join(sessionDir, 'meta.json')))
+  if (!meta) return null
+  if (Number(meta.schemaVersion) !== 1) return null
+  if (asText(meta.origin).toLowerCase() !== 'host-native') return null
+  if (asText(meta.sessionId) !== id) return null
+  return meta
+}
+
+function parseGrokDesktopTranscript(
+  sessionDir: string,
+  id: string,
+  mtimeMs: number,
+): LocalTranscript | null {
+  const meta = grokDesktopMetaOf(sessionDir, id)
+  if (!meta) return null
+  const dbPath = join(sessionDir, 'session.sqlite')
+  if (!existsSync(dbPath)) return null
+  const opened = openCursorSqliteCopy(dbPath, 'ihui-grok-desktop-', 'session.sqlite', true)
+  if (!opened) return null
+  try {
+    const rows = querySqliteRows(
+      opened.db,
+      "SELECT b.value AS value FROM cursorDiskKV p LEFT JOIN cursorDiskKV b ON b.key = 'agentKv:blob:' || lower(hex(p.value)) WHERE p.key >= 'agentHost:prompt:' AND p.key < 'agentHost:prompt;' ORDER BY p.key",
+    )
+    const turns: SessionTurn[] = []
+    const metaUpdated = epochIso(meta.updatedAtMs) ?? epochIso(meta.createdAtMs) ?? isoTime(mtimeMs)
+    let currentTime = ''
+    for (const row of rows) {
+      const raw = sqliteUtf8(row.value)
+      if (!raw) continue
+      let entry: Record<string, unknown>
+      try {
+        entry = asRecord(JSON.parse(raw) as unknown)
+      } catch {
+        continue
+      }
+      const role = asText(entry.role).toLowerCase()
+      if (role === 'user') {
+        const prompt = grokDesktopTypedPrompt(grokDesktopEntryText(entry.content))
+        if (!prompt) continue
+        if (prompt.time) currentTime = prompt.time
+        turns.push(turnWithTime('user', prompt.text, prompt.time || undefined))
+        continue
+      }
+      if (role !== 'assistant' && role !== 'tool') continue
+      const at = currentTime || metaUpdated || undefined
+      const content = entry.content
+      const parts: Array<{ type: string; rec: Record<string, unknown> }> = []
+      if (typeof content === 'string') {
+        parts.push({ type: 'text', rec: { text: content } })
+      } else if (Array.isArray(content)) {
+        for (const item of content) {
+          if (typeof item === 'string') {
+            parts.push({ type: 'text', rec: { text: item } })
+          } else {
+            const rec = asRecord(item)
+            parts.push({ type: asText(rec.type).toLowerCase(), rec })
+          }
+        }
+      }
+      let textBuf: string[] = []
+      const flushText = (target: 'assistant' | 'tool'): void => {
+        const joined = textBuf.join('\n').trim()
+        textBuf = []
+        if (joined) turns.push(turnWithTime(target, joined, at))
+      }
+      for (const part of parts) {
+        if (part.type === 'text' || part.type === 'input_text' || part.type === 'output_text') {
+          const text = asText(part.rec.text ?? part.rec.content, MAX_TURN_CHARS)
+          if (text.trim()) textBuf.push(text.trim())
+          continue
+        }
+        if (part.type === 'thinking' || part.type === 'reasoning') continue
+        if (role === 'assistant' && part.type === 'tool-call') {
+          flushText('assistant')
+          const name = asText(part.rec.toolName ?? part.rec.name, 120) || 'tool'
+          const args = grokFormatArguments(part.rec.args ?? part.rec.input ?? part.rec.arguments)
+          turns.push(turnWithTime('tool', args ? `[tool ${name}] ${args}` : `[tool ${name}]`, at))
+          continue
+        }
+        if (role === 'tool' && part.type === 'tool-result') {
+          flushText('tool')
+          const name = asText(part.rec.toolName ?? part.rec.name, 120) || 'tool'
+          const output = workBuddyOutputText(part.rec.result ?? part.rec.output ?? part.rec.content)
+          if (output) turns.push(turnWithTime('tool', `[tool result ${name}] ${output}`, at))
+        }
+      }
+      flushText(role === 'assistant' ? 'assistant' : 'tool')
+    }
+    if (turns.length === 0) return null
+    const workspacePaths = Array.isArray(meta.workspacePaths) ? meta.workspacePaths : []
+    const cwd = asText(workspacePaths[0], 500)
+    const title = cursorTitleOf(meta.title)
+    const transcript = finalizeTranscript('grok-build', dbPath, mtimeMs, {
+      id,
+      cwd,
+      title,
+      turns,
+    })
+    if (transcript.turns.length === 0) return null
+    if (metaUpdated) transcript.updatedAt = metaUpdated
+    return transcript
+  } catch {
+    return null
+  } finally {
+    opened.cleanup()
+  }
+}
+
+interface GrokDesktopSessionFile {
+  dir: string
+  id: string
+  size: number
+  mtimeMs: number
+}
+
+function listGrokDesktopSessions(
+  roots: string[],
+  maxFiles: number,
+): { files: GrokDesktopSessionFile[]; truncated: boolean } {
+  const found: GrokDesktopSessionFile[] = []
+  for (const root of roots) {
+    if (!existsSync(root)) continue
+    let entries
+    try {
+      entries = readdirSync(root, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !cursorSafeId(entry.name)) continue
+      const dir = join(root, entry.name)
+      const dbPath = join(dir, 'session.sqlite')
+      try {
+        if (!existsSync(join(dir, 'meta.json')) || !existsSync(dbPath)) continue
+        const st = statSync(dbPath)
+        if (st.size > 0 && st.size <= MAX_SESSION_FILE_BYTES) {
+          found.push({ dir, id: entry.name, size: st.size, mtimeMs: st.mtimeMs })
+        }
+      } catch {
+        // 忽略不可读会话目录
+      }
+    }
+  }
+  found.sort((a, b) => b.mtimeMs - a.mtimeMs)
+  return { files: found.slice(0, maxFiles), truncated: found.length > maxFiles }
+}
+
 function readFileSafe(path: string): string {
   try {
     return readFileSync(path, 'utf8')
@@ -2677,8 +2997,8 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
-    if (currentAgent === 'cursor') {
-      const loaded = loadCursorTranscripts(env, options.roots?.cursor, maxFiles)
+    if (currentAgent === 'grok-build') {
+      const loaded = loadCursorTranscripts(env, options.roots?.['grok-build'], maxFiles)
       if (loaded.truncated) truncated = true
       for (const transcript of loaded.transcripts) {
         scanned += 1
@@ -2789,10 +3109,10 @@ export function findLocalTranscript(
     const loaded = loadOpenCodeTranscripts(env, options.roots?.opencode, MAX_OPENCODE_SESSIONS)
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
   }
-  if (agent === 'cursor') {
+  if (agent === 'grok-build') {
     const loaded = loadCursorTranscripts(
       env,
-      options.roots?.cursor,
+      options.roots?.['grok-build'],
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
