@@ -864,7 +864,8 @@ interface ProviderCostModelRow {
  * 在线采购成本(分):与 backfillCallCosts 同口径,但直接随调用落账,
  * 避免新调用只有收入没有成本、毛利看板覆盖率随时间衰减。
  *
- * - token 模式:prompt/1000 × 采购入价 + completion/1000 × 采购出价;
+ * - token 模式与 dynamic_cost 降级兜底:prompt/1000 × 采购入价 + completion/1000 × 采购出价;
+ *   dynamic_cost 只是销售侧没拿到上游报价时按基础价兜底,上游仍按 token 计费,不能拿兜底实收反推成本;
  * - dynamic_cost 且上游回了真实 USD:按 USD × 汇率 × 100 记实际采购成本;
  * - 其余模式(按张/按次/按视频/积分):实收 × 模型成本/零售价比率;
  * - 模型配置无成本列且无真实 USD 时返回空,保持“成本未知”,不伪造 0。
@@ -902,7 +903,7 @@ export function resolveProviderCost(args: {
   const costOut = nonNegativeNumber(args.modelRow?.costOutputPricePer1k)
   if (costIn === null && costOut === null) return {}
 
-  if (args.billingMode === 'token') {
+  if (args.billingMode === 'token' || args.billingMode === 'dynamic_cost') {
     // 采购成本与销售侧同口径拆分缓存读写:缓存命中按 0.1×入价、缓存写入按 1.25×入价,
     // 不再把缓存命中的全部 prompt 按原价计成本,避免毛利监控对缓存型调用虚报亏损。
     const promptTokens = Math.max(0, args.promptTokens)

@@ -339,6 +339,26 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
     })
     expect(res).toEqual({})
   })
+
+  it('动态成本降级兜底有配置成本列时按 token 采购价算,不按兜底实收反推', () => {
+    const res = resolveProviderCost({
+      modelRow: {
+        inputPricePer1k: 0.02484,
+        outputPricePer1k: 0.3672,
+        costInputPricePer1k: 0.00828,
+        costOutputPricePer1k: 0.1224,
+      },
+      billingMode: 'dynamic_cost',
+      promptTokens: 24,
+      completionTokens: 512,
+      totalCostCents: 1.2,
+      dynamicCostUsd: null,
+      isFreeModel: false,
+    })
+    expect(res.providerCostBasis).toBe('actual')
+    // 24/1000×0.00828 + 512/1000×0.1224 = 0.06286752,而不是 1.2×(0.1224/0.3672)=0.4
+    expect(res.providerCostCents).toBeCloseTo(0.062868, 6)
+  })
 })
 
 describe('relay-billing-service — BYOK 计费链路', () => {
