@@ -11959,7 +11959,7 @@
         "epoch": "Epoch Capabilities Index"
       },
       "sourceName": {
-        "opencompass": "OpenCompass"
+        "opencompass": "OpenCompass 司南"
       }
     }
   },
@@ -20145,7 +20145,20 @@
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "플랫폼 {count}개 모두 보기",
       "quickShowLess": "접기"
-    }
+    ,
+      "platformTitle": "플랫폼 공용 모델 채널",
+      "platformBadge": "관리자만 보기",
+      "platformSummary": "총 {total}개 채널 · {enabled}개 사용 중 · {keyed}개 키 저장됨",
+      "platformManage": "관리하기",
+      "platformShowAll": "전체 {count}개 보기",
+      "platformShowLess": "접기",
+      "platformEnabled": "사용 중",
+      "platformDisabled": "사용 중지",
+      "platformKeySaved": "키 저장됨",
+      "platformKeyNone": "키 미저장",
+      "platformModels": "모델 {count}개",
+      "emptyPersonalTitle": "이 계정에 아직 개인 API 설정이 없습니다",
+      "emptyPersonalDesc": "플랫폼 공용 채널은 위에 표시됩니다. 아래에서 개인 키를 추가할 수 있으며 플랫폼 수수료는 없습니다."}
   },
   "market": {
     "allCapabilities": "모든 기능",
@@ -35953,7 +35966,7 @@
     "home": {
       "hotWindow": "{hours}시간 화제도",
       "quickTitle": "바로가기",
-      "leaderboardHint": "권위 랭킹 9종 + 사이트 종합",
+      "leaderboardHint": "권위榜 9종 + 사이트 종합",
       "resetHint": "한도 리셋 주기·예측",
       "freeTokensHint": "매일 무료 한도·지원금",
       "agentHint": "Skill / MCP / API 연결",
