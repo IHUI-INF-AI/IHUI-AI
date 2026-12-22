@@ -8,7 +8,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
@@ -225,20 +224,15 @@ export function EduTboxScreen() {
             </Text>
             <View style={styles.actions}>
               {COMMANDS.map((command) => (
-                <Tappable
+                <Button
                   key={command.key}
-                  accessibilityRole="button"
+                  variant="secondary"
+                  size="mini"
                   disabled={sending === command.key}
                   onPress={() => void send(command.key)}
-                  style={[
-                    styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
-                  ]}
                 >
-                  <Text style={[styles.actionText, { color: tk.text.primary }]}>
-                    {t(`tboxScreen.${command.label}`)}
-                  </Text>
-                </Tappable>
+                  {t(`tboxScreen.${command.label}`)}
+                </Button>
               ))}
             </View>
             {detailLoading ? (
@@ -297,12 +291,6 @@ const styles = StyleSheet.create({
   status: { fontSize: rnType.caption.size },
   meta: { fontSize: rnType.caption.size },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
-  action: {
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  actionText: { fontSize: rnType.caption.size },
   commandRow: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
