@@ -56,6 +56,8 @@ import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
+import { ParentErrorState, ParentLoadingCard } from './parent-view-state'
 
 /* ─── Types ─── */
 import {
@@ -70,6 +72,7 @@ import {
   WEEKDAY_KEYS,
   MEAL_TYPE_KEYS,
   MEAL_TYPE_ORDER,
+  childDisplayName,
   codeLabel,
 } from './parent-shared'
 import { StudyPlansView, GradesView, AttendanceView } from './parent-learning-views'
@@ -80,34 +83,23 @@ export function ChildrenListView({
   items,
   isLoading,
   error,
+  onRetry,
   onSelectChild,
 }: {
   items: ChildInfo[]
   isLoading: boolean
   error: Error | null
+  onRetry: () => void
   onSelectChild: (id: string) => void
 }) {
   const t = useTranslations('eduParent')
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loading')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('childrenLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('childrenLoadFailed')} onRetry={onRetry} />
   }
 
   if (items.length === 0) {
@@ -124,26 +116,29 @@ export function ChildrenListView({
 
   return (
     <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-      {items.map((child) => (
-        <TapTarget
-          key={child.bindingId}
-          onClick={() => onSelectChild(child.studentId)}
-          className="group rounded-md border border-line-container bg-card p-3 text-left transition-colors hover:bg-accent"
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
-              {child.studentId.slice(0, 2).toUpperCase()}
+      {items.map((child) => {
+        const displayName = childDisplayName(child)
+        return (
+          <TapTarget
+            key={child.bindingId}
+            onClick={() => onSelectChild(child.studentId)}
+            className="group rounded-md border border-line-container bg-card p-3 text-left transition-colors hover:bg-accent"
+          >
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
+                {displayName.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="flex-1">
+                <p className="text-body font-medium">{displayName}</p>
+                <p className="text-label text-muted-foreground">
+                  {codeLabel(t, RELATIONSHIP_LABEL_KEYS, child.relationship)}
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
             </div>
-            <div className="flex-1">
-              <p className="text-body font-medium">{child.studentId}</p>
-              <p className="text-label text-muted-foreground">
-                {codeLabel(t, RELATIONSHIP_LABEL_KEYS, child.relationship)}
-              </p>
-            </div>
-            <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-          </div>
-        </TapTarget>
-      ))}
+          </TapTarget>
+        )
+      })}
     </div>
   )
 }
@@ -163,6 +158,7 @@ export function ChildDetailView({
 }) {
   const t = useTranslations('eduParent')
   const childId = child.studentId
+  const displayName = childDisplayName(child)
   const relationship = codeLabel(t, RELATIONSHIP_LABEL_KEYS, child.relationship)
 
   const SUB_TABS = [
@@ -189,10 +185,10 @@ export function ChildDetailView({
         </TapTarget>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-body font-bold text-primary">
-            {childId.slice(0, 2).toUpperCase()}
+            {displayName.slice(0, 2).toUpperCase()}
           </div>
           <div>
-            <p className="text-body font-medium">{childId}</p>
+            <p className="text-body font-medium">{displayName}</p>
             <p className="text-label text-muted-foreground">{relationship}</p>
           </div>
         </div>
@@ -242,7 +238,7 @@ export function ChildDetailView({
 function CoursesView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'courses'],
     queryFn: async () => {
       const r = await eduParentChildSchedule<{ list: CourseItem[] }>(childId)
@@ -258,24 +254,11 @@ function CoursesView({ childId }: { childId: string }) {
   }, {})
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingCourses')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingCourses')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('coursesLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('coursesLoadFailed')} onRetry={() => refetch()} />
   }
 
   if (courses.length === 0) {
@@ -341,7 +324,7 @@ function CoursesView({ childId }: { childId: string }) {
 function MealsView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'meals'],
     queryFn: async () => {
       const r = await eduParentChildMeals<{ list: MealItem[] }>(childId)
@@ -357,24 +340,11 @@ function MealsView({ childId }: { childId: string }) {
   }, {})
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingMeals')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingMeals')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('mealsLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('mealsLoadFailed')} onRetry={() => refetch()} />
   }
 
   if (meals.length === 0) {
@@ -430,7 +400,7 @@ function MealsView({ childId }: { childId: string }) {
 function BillsView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'bills'],
     queryFn: async () => {
       const r = await eduParentChildBills<{
@@ -461,23 +431,10 @@ function BillsView({ childId }: { childId: string }) {
   })
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingBills')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingBills')} />
   }
   if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          {t('billsLoadFailed')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentErrorState message={t('billsLoadFailed')} onRetry={() => refetch()} />
   }
   const bills = data?.bills ?? []
   if (bills.length === 0) {
@@ -559,7 +516,7 @@ export function BindingsManagement() {
 
   const [showDeleteId, setShowDeleteId] = React.useState<string | null>(null)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'bindings'],
     queryFn: async () => {
       const r = await eduParentBindingList<{ list: BindingRecord[] }>()
@@ -605,6 +562,12 @@ export function BindingsManagement() {
       setShowDeleteId(null)
     },
   })
+
+  const actionError = (confirmMutation.error ??
+    rejectMutation.error ??
+    deleteMutation.error) as Error | null
+  const actionPending =
+    confirmMutation.isPending || rejectMutation.isPending || deleteMutation.isPending
 
   return (
     <>
@@ -654,7 +617,7 @@ export function BindingsManagement() {
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
                 variant="danger"
-                description={(createMutation.error as Error).message}
+                description={(createMutation.error as Error).message || t('submitFailed')}
               />
             )}
             {createMutation.isSuccess && (
@@ -673,7 +636,12 @@ export function BindingsManagement() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {actionError && (
+            <ErrorState dense message={t('actionFailed')} hint={actionError.message} />
+          )}
+          {error ? (
+            <ParentErrorState message={t('bindingRecordsLoadFailed')} onRetry={() => refetch()} />
+          ) : isLoading ? (
             <div className="flex items-center justify-center py-4 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
             </div>
@@ -705,16 +673,22 @@ export function BindingsManagement() {
                       <>
                         <Tooltip content={t('actionConfirm')}>
                           <TapTarget
+                            type="button"
+                            aria-label={t('actionConfirm')}
+                            disabled={actionPending}
                             onClick={() => confirmMutation.mutate(b.id)}
-                            className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50"
+                            className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-4 w-4" />
                           </TapTarget>
                         </Tooltip>
                         <Tooltip content={t('actionReject')}>
                           <TapTarget
+                            type="button"
+                            aria-label={t('actionReject')}
+                            disabled={actionPending}
                             onClick={() => rejectMutation.mutate(b.id)}
-                            className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50"
+                            className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
                           >
                             <XCircle className="h-4 w-4" />
                           </TapTarget>
@@ -724,8 +698,11 @@ export function BindingsManagement() {
                     <Tooltip content={t('actionDelete')}>
                       <IconDeleteButton
                         as="tap"
+                        aria-label={t('actionDelete')}
+                        disabled={actionPending}
+                        loading={deleteMutation.isPending && showDeleteId === b.id}
                         onClick={() => setShowDeleteId(b.id)}
-                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
+                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
                         iconClassName={'h-4 w-4'}
                       />
                     </Tooltip>

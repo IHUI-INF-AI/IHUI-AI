@@ -13,7 +13,6 @@ import {
   CalendarDays,
   ClipboardList,
   Clock,
-  Loader2,
   LogOut,
   TrendingDown,
   TrendingUp,
@@ -29,7 +28,7 @@ import {
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ParentErrorState, ParentLoadingCard } from './parent-view-state'
 
 import {
   type StudyPlanItem,
@@ -45,7 +44,7 @@ import {
 export function StudyPlansView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'study-plans'],
     queryFn: async () => {
       const r = await eduParentChildStudyPlans<{ list: StudyPlanItem[] }>(childId)
@@ -57,24 +56,11 @@ export function StudyPlansView({ childId }: { childId: string }) {
   const plans = data?.list ?? []
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingStudyPlans')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingStudyPlans')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('studyPlansLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('studyPlansLoadFailed')} onRetry={() => refetch()} />
   }
 
   if (plans.length === 0) {
@@ -125,7 +111,7 @@ export function StudyPlansView({ childId }: { childId: string }) {
 export function GradesView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'grades'],
     queryFn: async () => {
       const r = await eduParentChildGrades<{ list: GradeItem[] }>(childId)
@@ -151,24 +137,11 @@ export function GradesView({ childId }: { childId: string }) {
   })
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingGrades')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingGrades')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('gradesLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('gradesLoadFailed')} onRetry={() => refetch()} />
   }
 
   if (grades.length === 0) {
@@ -271,7 +244,7 @@ export function GradesView({ childId }: { childId: string }) {
 export function AttendanceView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'children', childId, 'attendance'],
     queryFn: async () => {
       const r = await eduParentChildAttendance<{ list: AttendanceRecord[] }>(childId)
@@ -292,24 +265,11 @@ export function AttendanceView({ childId }: { childId: string }) {
   const attendanceRate = stats.total > 0 ? Math.round((stats.present / stats.total) * 100) : 0
 
   if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="empty-state-center">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loadingAttendance')}
-        </CardContent>
-      </Card>
-    )
+    return <ParentLoadingCard label={t('loadingAttendance')} />
   }
 
   if (error) {
-    return (
-      <AiAlert
-        ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
-        variant="danger"
-        description={t('attendanceLoadFailed')}
-      />
-    )
+    return <ParentErrorState message={t('attendanceLoadFailed')} onRetry={() => refetch()} />
   }
 
   if (records.length === 0) {
@@ -377,7 +337,7 @@ export function AttendanceView({ childId }: { childId: string }) {
                   {r.checkInTime && (
                     <div className="flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      {new Date(r.checkInTime).toLocaleTimeString('zh-CN', {
+                      {new Date(r.checkInTime).toLocaleTimeString(undefined, {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
@@ -386,7 +346,7 @@ export function AttendanceView({ childId }: { childId: string }) {
                   {r.checkOutTime && (
                     <div className="flex items-center gap-1">
                       <LogOut className="h-3 w-3" />
-                      {new Date(r.checkOutTime).toLocaleTimeString('zh-CN', {
+                      {new Date(r.checkOutTime).toLocaleTimeString(undefined, {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}

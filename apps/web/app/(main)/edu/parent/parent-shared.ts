@@ -15,6 +15,13 @@ export interface ChildInfo {
   } | null
 }
 
+/** 家长端展示孩子的可读名称，避免直接暴露一串学生 ID。 */
+export function childDisplayName(child: ChildInfo): string {
+  const nickname = child.student?.nickname?.trim()
+  const username = child.student?.username?.trim()
+  return nickname || username || child.studentId
+}
+
 export interface BindingRecord {
   id: string
   parentId: string

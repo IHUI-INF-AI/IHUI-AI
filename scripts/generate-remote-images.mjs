@@ -770,8 +770,8 @@ async function main() {
  * 空白画布审计 286B 组)。护栏同镜像通道:只替 ≤512B 假图,真图一律不动。
  */
 const MINIAPP_TAB_GLYPHS = {
-  agent: 'robot', ai: 'sparkles', course: 'graduation-cap', home: 'home',
-  live: 'video', share: 'share', user: 'user',
+  ai: 'sparkles', course: 'graduation-cap', home: 'home',
+  live: 'video', user: 'user',
 }
 async function fillMiniappAssets() {
   const base = join(ROOT, 'apps/miniapp-taro/src')

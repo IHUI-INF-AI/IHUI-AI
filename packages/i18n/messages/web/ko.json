@@ -30689,7 +30689,11 @@
     "totalFeeLabel": "납부 예정 합계",
     "paidLabel": "납부 완료 합계",
     "overdueLabel": "기간 초과",
-    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요"
+    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "bindingRecordsLoadFailed": "바인딩 기록을 불러오지 못했습니다",
+    "submitFailed": "바인딩 신청을 제출하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "eduSchedule": {
     "title": "시간표 관리",
