@@ -63,6 +63,27 @@ const standardResponses = {
   500: errorSchema,
 }
 
+/**
+ * AI 厂商代理路由的 403 响应需要保留付费授权拦截的结构化字段（errorCode/providerCode/modelId），
+ * 否则 fast-json-stringify 会按 errorSchema 裁掉它们，前端无法弹出确认弹窗并预选模型。
+ * 仅作用于 tags 含 'AI' 的 buildSchema 路由，不改其他业务的既有裁剪口径。
+ */
+const aiErrorSchema = {
+  type: 'object',
+  properties: {
+    code: { type: 'number', example: 403 },
+    message: { type: 'string' },
+    errorCode: { type: 'string' },
+    providerCode: { type: 'string' },
+    modelId: { type: 'string' },
+  },
+}
+
+const aiStandardResponses = {
+  ...standardResponses,
+  403: aiErrorSchema,
+}
+
 const publicResponses = {
   200: successSchema,
   400: errorSchema,
@@ -100,7 +121,13 @@ export function buildSchema(opts: BuildSchemaOptions): FastifySchema {
     summary: opts.summary,
     description: opts.description,
     tags: opts.tags,
-    response: opts.response ?? (opts.auth === false ? publicResponses : standardResponses),
+    response:
+      opts.response ??
+      (opts.auth === false
+        ? publicResponses
+        : opts.tags?.includes('AI')
+          ? aiStandardResponses
+          : standardResponses),
   }
   // zod 4 的 z.toJSONSchema() 不支持含 .transform()/.preprocess() 的 schema（JSON Schema 无 transform 语义）。
   // 含 transform 的 schema（如 booleanStringSchemaOptional）降级为通用 object schema，
