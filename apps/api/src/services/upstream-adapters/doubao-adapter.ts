@@ -532,10 +532,12 @@ async function listModelsDetailed(
 
 function doubaoChatQuery(ctx: AdapterAccountContext): string {
   return new URLSearchParams({
-    aid: DOUBAO_AID,
+    // 2026-12-23 实测:chat 面不要再带 aid(497858) —— 与 desktop 组合会把多条旧登录态打成
+    // 710022004 风控限流;只删 aid、保留 real_aid,配合 device_platform=desktop 即可稳定出流
+    // (只删 real_aid 或退回 web 仍失败)。samantha 判活接口仍走 doubaoWebQuery 的 web 参数。
     real_aid: DOUBAO_AID,
     device_id: resolveDoubaoDeviceId(ctx.row),
-    // 2026-12-23 实测:多数旧登录态(桌面端签发)用 device_platform=web 会被风控 710022004,
+    // 2026-12-23 实测:旧登录态用 device_platform=web 会被风控 710022004,
     // 改成 desktop 即恢复真实出流;新登录态在 desktop 下同样正常,故 chat 面统一走 desktop。
     device_platform: 'desktop',
     doubao_device_platform: 'web',

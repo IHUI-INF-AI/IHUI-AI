@@ -271,7 +271,8 @@ describe('doubao buildChatRequest(2026-11-10 实证:POST /chat/completion)', () 
     })
     expect(http.url.startsWith('https://www.doubao.com/chat/completion?')).toBe(true)
     const u = new URL(http.url)
-    expect(u.searchParams.get('aid')).toBe('497858')
+    // 2026-12-23 实测:chat 面省略 aid(保留 real_aid)才能让旧登录态避开 710022004 风控
+    expect(u.searchParams.get('aid')).toBeNull()
     expect(u.searchParams.get('real_aid')).toBe('497858')
     // 2026-12-23 实测:chat 面 device_platform=desktop 才能让旧登录态避开 710022004 风控
     expect(u.searchParams.get('device_platform')).toBe('desktop')
