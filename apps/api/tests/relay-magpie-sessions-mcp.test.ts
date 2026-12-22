@@ -131,6 +131,9 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_CINDY_DATA_DIRS',
     'MAGPIE_CATPAW_DB_PATH',
     'MAGPIE_CATPAW_DATA_DIR',
+    'MAGPIE_LIVEAGENT_SESSIONS_DIR',
+    'LIVEAGENT_HOME',
+    'K_BRAIN_HOME',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -169,6 +172,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       cindyAppData: path.join(root, 'cindy-appdata'),
       catpawData: path.join(root, 'catpaw-data'),
       catpawEnvDir: path.join(root, 'catpaw-env-data'),
+      liveagent: path.join(root, 'liveagent-data', 'sessions'),
+      liveagentHome: path.join(root, 'liveagent-home'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -1462,6 +1467,282 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     const catpawBadDb = createCatpawDb(path.join(root, 'catpaw-bad.sqlite'))
     catpawBadDb.exec('CREATE TABLE unrelated_catpaw (x TEXT);')
     catpawBadDb.close()
+    const liveagentMainDir = path.join(roots.liveagent!, 'proj-a', 'la-main')
+    const liveagentFlatDir = path.join(roots.liveagent!, 'la-flat')
+    const liveagentForkDir = path.join(roots.liveagent!, 'proj-a', 'la-fork')
+    const liveagentTaskDir = path.join(roots.liveagent!, 'proj-a', 'task-la-main-1')
+    const liveagentHiddenDir = path.join(roots.liveagent!, '.runs', 'la-hidden')
+    const liveagentBrokenDir = path.join(roots.liveagent!, 'proj-a', 'la-broken')
+    const liveagentEmptyDir = path.join(roots.liveagent!, 'la-empty')
+    for (const dir of [
+      liveagentMainDir,
+      liveagentFlatDir,
+      liveagentForkDir,
+      liveagentTaskDir,
+      liveagentHiddenDir,
+      liveagentBrokenDir,
+      liveagentEmptyDir,
+      path.join(roots.liveagent!, 'la bad'),
+    ]) {
+      mkdirSync(dir, { recursive: true })
+    }
+    const liveagentMeta = (extra: Record<string, unknown>) => ({
+      type: 'session_meta',
+      payload: {
+        id: 'la-main',
+        title: 'LiveAgent named title',
+        model: 'gpt-5',
+        provider: 'openai',
+        cwd: '/work/liveagent',
+        created_at: '2026-12-22T16:00:00.000Z',
+        updated_at: '2026-12-22T16:00:10.000Z',
+        ...extra,
+      },
+    })
+    writeFileSync(
+      path.join(liveagentMainDir, 'session.jsonl'),
+      jsonl(
+        liveagentMeta({}),
+        {
+          type: 'message',
+          payload: {
+            seq: 1,
+            message: {
+              role: 'user',
+              content: 'liveagent alpha prompt',
+              authored: true,
+              sent_at: '2026-12-22T16:00:01.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 2,
+            message: {
+              role: 'assistant',
+              content: [{ type: 'text', text: 'liveagent alpha answer' }],
+              reasoning: 'liveagent hidden reasoning',
+              tool_calls: [
+                {
+                  id: 'call-1',
+                  function: { name: 'read', arguments: '{"path":"liveagent.ts"}' },
+                },
+              ],
+              model: 'gpt-5',
+              sent_at: '2026-12-22T16:00:02.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 3,
+            message: {
+              role: 'tool',
+              content: 'liveagent tool ok',
+              tool_call_id: 'call-1',
+              sent_at: '2026-12-22T16:00:03.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 4,
+            message: {
+              role: 'user',
+              content: 'liveagent background notice',
+              authored: false,
+              origin: 'background',
+              sent_at: '2026-12-22T16:00:04.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 5,
+            message: {
+              role: 'user',
+              content: 'liveagent injected notice',
+              authored: false,
+              sent_at: '2026-12-22T16:00:04.500Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 6,
+            message: {
+              role: 'user',
+              content: 'liveagent background authored',
+              authored: true,
+              origin: 'background',
+              sent_at: '2026-12-22T16:00:04.700Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 7,
+            message: {
+              role: 'assistant',
+              content: 'liveagent final answer',
+              sent_at: '2026-12-22T16:00:05.000Z',
+            },
+          },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(liveagentFlatDir, 'session.jsonl'),
+      jsonl(
+        liveagentMeta({ id: 'la-flat', title: '', cwd: '/work/liveagent-flat' }),
+        {
+          type: 'message',
+          payload: {
+            seq: 1,
+            message: {
+              role: 'user',
+              content: 'liveagent flat prompt',
+              authored: true,
+              sent_at: '2026-12-22T16:01:00.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 2,
+            message: {
+              role: 'assistant',
+              content: 'liveagent flat answer',
+              sent_at: '2026-12-22T16:01:01.000Z',
+            },
+          },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(liveagentForkDir, 'session.jsonl'),
+      jsonl(
+        liveagentMeta({ id: 'la-fork', title: '', forked_from: 'la-main', fork_seq: 2 }),
+        {
+          type: 'message',
+          payload: {
+            seq: 1,
+            message: { role: 'user', content: 'liveagent fork copied prompt', authored: true },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 2,
+            message: { role: 'assistant', content: 'liveagent fork copied answer' },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 3,
+            message: { role: 'user', content: 'liveagent fork new prompt', authored: true },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 4,
+            message: { role: 'assistant', content: 'liveagent fork new answer' },
+          },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(liveagentTaskDir, 'session.jsonl'),
+      jsonl(
+        liveagentMeta({
+          id: 'task-la-main-1',
+          title: 'Subagent task',
+          task_id: 'task-1',
+          forked_from: 'la-main',
+        }),
+        {
+          type: 'message',
+          payload: {
+            seq: 1,
+            message: { role: 'user', content: 'liveagent subagent secret', authored: true },
+          },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(liveagentHiddenDir, 'session.jsonl'),
+      jsonl(liveagentMeta({ id: 'la-hidden' }), {
+        type: 'message',
+        payload: {
+          seq: 1,
+          message: { role: 'user', content: 'liveagent hidden secret', authored: true },
+        },
+      }),
+    )
+    writeFileSync(
+      path.join(liveagentBrokenDir, 'session.jsonl'),
+      `{bad-json\n${jsonl(liveagentMeta({ id: 'la-broken' }), {
+        type: 'message',
+        payload: {
+          seq: 1,
+          message: { role: 'user', content: 'liveagent broken first line', authored: true },
+        },
+      })}`,
+    )
+    writeFileSync(
+      path.join(roots.liveagent!, 'la bad', 'session.jsonl'),
+      jsonl(liveagentMeta({ id: 'la-bad-id' }), {
+        type: 'message',
+        payload: {
+          seq: 1,
+          message: { role: 'user', content: 'liveagent bad id secret', authored: true },
+        },
+      }),
+    )
+    writeFileSync(
+      path.join(liveagentEmptyDir, 'session.jsonl'),
+      jsonl(liveagentMeta({ id: 'la-empty' })),
+    )
+    const liveagentEnvDir = path.join(roots.liveagentHome!, 'sessions', 'la-env')
+    mkdirSync(liveagentEnvDir, { recursive: true })
+    writeFileSync(
+      path.join(liveagentEnvDir, 'session.jsonl'),
+      jsonl(
+        liveagentMeta({ id: 'la-env', title: 'LiveAgent env title', cwd: '/work/liveagent-env' }),
+        {
+          type: 'message',
+          payload: {
+            seq: 1,
+            message: {
+              role: 'user',
+              content: 'liveagent env prompt',
+              authored: true,
+              sent_at: '2026-12-22T16:02:00.000Z',
+            },
+          },
+        },
+        {
+          type: 'message',
+          payload: {
+            seq: 2,
+            message: {
+              role: 'assistant',
+              content: 'liveagent env answer',
+              sent_at: '2026-12-22T16:02:01.000Z',
+            },
+          },
+        },
+      ),
+    )
     writeFileSync(
       path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
       jsonl(
@@ -2827,6 +3108,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       path.join(root, 'cindy-data', 'CindyGlobal'),
     ].join(';')
     process.env.MAGPIE_CATPAW_DB_PATH = path.join(roots.catpawData!, 'globalCache.sqlite')
+    process.env.MAGPIE_LIVEAGENT_SESSIONS_DIR = roots.liveagent
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -3913,6 +4195,80 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       })
       expect(appDataSearch.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-app'])
     }
+  })
+  it('支持 LiveAgent / K-brain 的 session.jsonl 会话、两层目录、fork 正文、子代理排除与主目录发现', () => {
+    expect(normalizeSessionAgent('liveagent')).toBe('liveagent')
+    expect(normalizeSessionAgent('k-brain')).toBe('liveagent')
+    expect(normalizeSessionAgent('live-agent')).toBe('liveagent')
+    const found = searchLocalSessions({
+      query: 'liveagent alpha answer',
+      agent: 'liveagent',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['liveagent:la-main'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const skipped of [
+      'liveagent hidden reasoning',
+      'liveagent background notice',
+      'liveagent injected notice',
+      'liveagent background authored',
+      'liveagent subagent secret',
+      'liveagent hidden secret',
+      'liveagent broken first line',
+      'liveagent bad id secret',
+    ]) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'liveagent', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const main = readLocalSession({ session: 'liveagent:la-main', env: process.env })
+    expect(main.title).toBe('LiveAgent named title')
+    expect(main.cwd).toBe('/work/liveagent')
+    expect(main.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(main.turns.map((turn) => turn.text)).toEqual([
+      'liveagent alpha prompt',
+      'liveagent alpha answer',
+      '[tool read] {"path":"liveagent.ts"}',
+      '[tool result read] liveagent tool ok',
+      'liveagent final answer',
+    ])
+    const flat = readLocalSession({ session: 'liveagent:la-flat', env: process.env })
+    expect(flat.title).toBe('liveagent flat prompt')
+    expect(flat.cwd).toBe('/work/liveagent-flat')
+    expect(flat.turns.map((turn) => turn.text)).toEqual([
+      'liveagent flat prompt',
+      'liveagent flat answer',
+    ])
+    const fork = readLocalSession({ session: 'liveagent:la-fork', env: process.env })
+    expect(fork.title).toBe('liveagent fork copied prompt')
+    expect(fork.turns.map((turn) => turn.text)).toEqual([
+      'liveagent fork copied prompt',
+      'liveagent fork copied answer',
+      'liveagent fork new prompt',
+      'liveagent fork new answer',
+    ])
+    expect(() =>
+      readLocalSession({ session: 'liveagent:task-la-main-1', env: process.env }),
+    ).toThrow()
+    expect(() => readLocalSession({ session: 'liveagent:la-empty', env: process.env })).toThrow()
+    const homeSearch = searchLocalSessions({
+      query: 'liveagent env answer',
+      agent: 'liveagent',
+      env: { LIVEAGENT_HOME: roots.liveagentHome } as NodeJS.ProcessEnv,
+    })
+    expect(homeSearch.hits.map((hit) => hit.session)).toEqual(['liveagent:la-env'])
+    const homeRead = readLocalSession({
+      session: 'liveagent:la-env',
+      env: { LIVEAGENT_HOME: roots.liveagentHome } as NodeJS.ProcessEnv,
+    })
+    expect(homeRead.title).toBe('LiveAgent env title')
+    expect(homeRead.cwd).toBe('/work/liveagent-env')
   })
   it('支持 CatPaw globalCache.sqlite 的主对话解析、子代理统计边界、标题与工作目录规则及数据目录发现', () => {
     expect(normalizeSessionAgent('catpaw')).toBe('catpaw')

@@ -52,6 +52,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'alma',
   'cindy',
   'catpaw',
+  'liveagent',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -235,6 +236,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   catpaw: 'catpaw',
   catpawide: 'catpaw',
   catpawai: 'catpaw',
+  liveagent: 'liveagent',
+  kbrain: 'liveagent',
+  liveagentcli: 'liveagent',
 }
 
 function expandTildePath(raw: string): string {
@@ -406,6 +410,33 @@ function defaultAlmaDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultAlmaSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultAlmaDbPath(env)]
+}
+
+function defaultLiveAgentDir(env: NodeJS.ProcessEnv): string {
+  for (const key of ['LIVEAGENT_HOME', 'K_BRAIN_HOME']) {
+    const raw = String(env[key] ?? '').trim()
+    if (raw && isAbsolute(raw)) return resolve(raw)
+  }
+  const fallback = join(homedir(), '.liveagent')
+  try {
+    const doc = parseJsonRecord(readFileSync(join(fallback, 'data-dir.json'), 'utf8'))
+    const rawPath = asText(doc?.path)
+    if (rawPath && isAbsolute(rawPath) && resolve(rawPath) !== resolve(fallback)) {
+      return resolve(rawPath)
+    }
+  } catch {
+    // 未配置自定义目录时使用默认 ~/.liveagent
+  }
+  return fallback
+}
+
+function defaultLiveAgentSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const override = String(env.MAGPIE_LIVEAGENT_SESSIONS_DIR ?? '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (override.length > 0) return override.map((item) => resolve(expandTildePath(item)))
+  return [join(defaultLiveAgentDir(env), 'sessions')]
 }
 
 function defaultCatPawDbPath(env: NodeJS.ProcessEnv): string {
@@ -624,7 +655,9 @@ function resolveRoots(
                                     ? defaultCindySessionDirs(env)
                                     : agent === 'catpaw'
                                       ? defaultCatPawSessionDirs(env)
-                                      : (defaults[agent as LocalSessionAdapter] ?? [])
+                                      : agent === 'liveagent'
+                                        ? defaultLiveAgentSessionDirs(env)
+                                        : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1871,6 +1904,172 @@ function loadCindyTranscripts(
   return { transcripts, truncated: all.length > selected.length }
 }
 
+function liveagentText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (!Array.isArray(value)) return ''
+  const parts: string[] = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      if (item.trim()) parts.push(item)
+      continue
+    }
+    const part = asRecord(item)
+    if (asText(part.type).toLowerCase() === 'text') {
+      const text = asText(part.text)
+      if (text.trim()) parts.push(text)
+    }
+  }
+  return parts.join('\n')
+}
+
+function liveagentStamp(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return new Date(value).toISOString()
+  }
+  const raw = asText(value)
+  if (!raw) return undefined
+  const parsed = Date.parse(raw)
+  return Number.isFinite(parsed) ? new Date(parsed).toISOString() : undefined
+}
+
+function loadLiveAgentTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const roots =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride.map((root) => resolve(expandTildePath(root)))
+      : defaultLiveAgentSessionDirs(env)
+  const safeId = /^[0-9A-Za-z_-]+$/
+  const found = new Map<string, { path: string; id: string; mtimeMs: number }>()
+  const addCandidate = (sessionDir: string, id: string): void => {
+    if (!safeId.test(id)) return
+    const path = resolve(sessionDir, 'session.jsonl')
+    try {
+      const st = statSync(path)
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) return
+      const existing = found.get(path)
+      if (existing && existing.mtimeMs >= st.mtimeMs) return
+      found.set(path, { path, id, mtimeMs: st.mtimeMs })
+    } catch {
+      // 跳过不可读的会话文件
+    }
+  }
+  for (const root of roots) {
+    let firstLevel
+    try {
+      firstLevel = readdirSync(root, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of firstLevel) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+      const one = join(root, entry.name)
+      addCandidate(one, entry.name)
+      let secondLevel
+      try {
+        secondLevel = readdirSync(one, { withFileTypes: true })
+      } catch {
+        continue
+      }
+      for (const child of secondLevel) {
+        if (!child.isDirectory() || child.name.startsWith('.')) continue
+        addCandidate(join(one, child.name), child.name)
+      }
+    }
+  }
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const selected = all.slice(0, limit)
+  const transcripts: LocalTranscript[] = []
+  for (const file of selected) {
+    try {
+      const content = readFileSync(file.path, 'utf8')
+      const firstLine = content.split(/\r?\n/).find((line) => line.trim()) ?? ''
+      const firstRow = parseJsonRecord(firstLine)
+      if (!firstRow || asText(firstRow.type) !== 'session_meta') continue
+      const header = asRecord(firstRow.payload)
+      if (
+        file.id.startsWith('task-') &&
+        asText(header.task_id) &&
+        asText(header.forked_from) &&
+        asText(header.forked_from) !== file.id &&
+        safeId.test(asText(header.forked_from))
+      ) {
+        continue
+      }
+      const turns: SessionTurn[] = []
+      const toolNames = new Map<string, string>()
+      const stamps: string[] = []
+      for (const stamp of [liveagentStamp(header.created_at), liveagentStamp(header.updated_at)]) {
+        if (stamp) stamps.push(stamp)
+      }
+      for (const row of parseJsonLines(content)) {
+        if (asText(row.type) !== 'message') continue
+        const payload = asRecord(row.payload)
+        const msg = asRecord(payload.message)
+        const role = asText(msg.role).toLowerCase()
+        const time = liveagentStamp(msg.sent_at)
+        if (time) stamps.push(time)
+        if (role === 'user') {
+          if (msg.authored !== true || asText(msg.origin) === 'background') continue
+          const text = liveagentText(msg.content)
+          if (text.trim()) turns.push(turnWithTime('user', text, time))
+        } else if (role === 'assistant') {
+          const text = liveagentText(msg.content)
+          if (text.trim()) turns.push(turnWithTime('assistant', text, time))
+          const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls : []
+          for (const rawCall of calls) {
+            const call = asRecord(rawCall)
+            const fn = asRecord(call.function)
+            const name = asText(fn.name, 120)
+            if (!name) continue
+            const callId = asText(call.id, 300)
+            if (callId) toolNames.set(callId, name)
+            const rawArgs = fn.arguments
+            let args = ''
+            if (typeof rawArgs === 'string') args = rawArgs.trim()
+            else if (rawArgs !== undefined && rawArgs !== null) args = safeJson(rawArgs, 40_000)
+            turns.push(
+              turnWithTime('tool', args ? `[tool ${name}] ${args}` : `[tool ${name}]`, time),
+            )
+          }
+        } else if (role === 'tool') {
+          const callId = asText(msg.tool_call_id, 300)
+          const name = toolNames.get(callId) || asText(msg.name, 120) || 'tool'
+          const text = liveagentText(msg.content)
+          if (text.trim()) {
+            turns.push(turnWithTime('tool', `[tool result ${name}] ${text}`, time))
+          }
+        }
+      }
+      if (turns.length === 0) continue
+      const id = asText(header.id, 300) || file.id
+      const transcript = finalizeTranscript('liveagent', file.path, file.mtimeMs, {
+        id,
+        cwd: asText(header.cwd, 500),
+        title: asText(header.title, 500),
+        turns,
+      })
+      if (stamps.length > 0) {
+        const maxMs = Math.max(...stamps.map((s) => Date.parse(s)).filter(Number.isFinite))
+        if (Number.isFinite(maxMs)) transcript.updatedAt = new Date(maxMs).toISOString()
+      }
+      transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts.filter((t) => {
+    if (seen.has(t.id)) return false
+    seen.add(t.id)
+    return true
+  })
+  return { transcripts: unique, truncated: all.length > selected.length }
+}
+
 function catpawTitle(value: string): string {
   const trimmed = value.trim()
   if (
@@ -3107,6 +3306,8 @@ export function parseTranscriptByAgent(
       throw new Error('Cindy sessions live in Pi-format JSONL; use the Cindy loader')
     case 'catpaw':
       throw new Error('CatPaw sessions live in globalCache.sqlite; use the CatPaw loader')
+    case 'liveagent':
+      throw new Error('LiveAgent sessions live in session.jsonl; use the LiveAgent loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4797,6 +4998,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'liveagent') {
+      const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'catpaw') {
       const loaded = loadCatPawTranscripts(env, options.roots?.catpaw, maxFiles)
       if (loaded.truncated) truncated = true
@@ -5009,6 +5228,14 @@ export function findLocalTranscript(
     const loaded = loadAlmaTranscripts(
       env,
       options.roots?.alma,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'liveagent') {
+    const loaded = loadLiveAgentTranscripts(
+      env,
+      options.roots?.liveagent,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
