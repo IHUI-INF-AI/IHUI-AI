@@ -20,6 +20,8 @@
  *
  * 说明:check-i18n-placeholder-arity.mjs 现有存量已收进 baseline,只拦本次新增的模板拼接键;
  * 任何新写 `t(\`${...}\`)` 动态键都会被本预检直接阻断,避免运行时缺词/缺占位符参数裸键上线。
+ * 构建前静态预检通过后,部署切流后由 deploy/win/verify-deploy-facts.ps1 的 i18n_fallback 断言调用
+ * scripts/check-i18n-live-fallback.mjs 抓取全部路由真实页面,确认可见文本里没有「文案暂不可用」兜底。
  *
  * 用法:node scripts/check-i18n-production-preflight.mjs [--self-test]
  * 退出码:0 全绿 / 1 有必过项失败 / 2 未判定(缺目录/缺脚本/参数不识别)
