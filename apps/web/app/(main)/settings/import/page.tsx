@@ -6,6 +6,7 @@
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -31,7 +32,6 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { ConversationImportPanel } from './conversation-import-panel'
 import {
   commitImport,
   fetchHistory,
@@ -50,6 +50,12 @@ import type {
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+
+/** 会话导入面板仅在切到第二个标签后加载，首屏不再携带外部会话解析与导入链路。 */
+const ConversationImportPanel = dynamic(
+  () => import('./conversation-import-panel').then((m) => m.ConversationImportPanel),
+  { ssr: false, loading: () => <div className="min-h-48" aria-busy="true" /> },
+)
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
 
