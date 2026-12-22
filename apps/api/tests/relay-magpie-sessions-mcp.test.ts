@@ -115,6 +115,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_KIMI_SESSIONS_DIR',
     'MAGPIE_WORKBUDDY_SESSIONS_DIR',
     'MAGPIE_CURSOR_SESSIONS_DIR',
+    'MAGPIE_CURSOR_EDITOR_DB',
+    'MAGPIE_CURSOR_PROJECTS_DIR',
   ]
 
   beforeAll(async () => {
@@ -1032,6 +1034,136 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     const cursorBrokenDir = path.join(roots.cursor!, 'no-md5-folder', 'cursor-broken')
     mkdirSync(cursorBrokenDir, { recursive: true })
     writeFileSync(path.join(cursorBrokenDir, 'store.db'), 'not a cursor database')
+    const cursorEditorDb = path.join(root, 'cursor-state.vscdb')
+    const cursorProjectsRoot = path.join(root, 'cursor-projects')
+    {
+      const editorSqlite = createRequire(import.meta.url)('node:sqlite') as {
+        DatabaseSync: new (dbPath: string) => {
+          exec(sql: string): void
+          prepare(sql: string): { run(...params: unknown[]): unknown }
+          close(): void
+        }
+      }
+      const editorDbConn = new editorSqlite.DatabaseSync(cursorEditorDb)
+      editorDbConn.exec('CREATE TABLE cursorDiskKV (key TEXT PRIMARY KEY, value BLOB);')
+      const putKv = editorDbConn.prepare('INSERT INTO cursorDiskKV (key, value) VALUES (?, ?)')
+      putKv.run(
+        'composerData:editor-chat-1',
+        JSON.stringify({
+          composerId: 'editor-chat-1',
+          name: 'Cursor editor chat',
+          createdAt: 1793002000000,
+          lastUpdatedAt: 1793002005000,
+          fullConversationHeadersOnly: [
+            { bubbleId: 'b1' },
+            { bubbleId: 'b2' },
+            { bubbleId: 'b3' },
+            { bubbleId: 'missing-bubble' },
+          ],
+          workspaceIdentifier: { uri: { fsPath: '/work/cursor-editor' } },
+        }),
+      )
+      putKv.run(
+        'bubbleId:editor-chat-1:b1',
+        JSON.stringify({
+          type: 1,
+          text: '<user_info>editor hidden</user_info><user_query>Inspect editor bubble</user_query>',
+          createdAt: '2026-12-22T09:00:00.000Z',
+        }),
+      )
+      putKv.run(
+        'bubbleId:editor-chat-1:b2',
+        JSON.stringify({
+          type: 2,
+          text: 'Editor assistant reply',
+          createdAt: '2026-12-22T09:01:00.000Z',
+        }),
+      )
+      putKv.run(
+        'bubbleId:editor-chat-1:b3',
+        JSON.stringify({ type: 2, text: '   ', createdAt: '2026-12-22T09:02:00.000Z' }),
+      )
+      putKv.run(
+        'composerData:editor-chat-2',
+        JSON.stringify({
+          composerId: 'editor-chat-2',
+          name: 'Cursor editor wins',
+          createdAt: 1793002100000,
+          lastUpdatedAt: 1793002105000,
+          fullConversationHeadersOnly: [{ bubbleId: 'c1' }, { bubbleId: 'c2' }],
+          workspaceIdentifier: { uri: { fsPath: '/work/cursor-merge' } },
+        }),
+      )
+      putKv.run(
+        'bubbleId:editor-chat-2:c1',
+        JSON.stringify({
+          type: 1,
+          text: 'Editor DB question',
+          createdAt: '2026-12-22T09:10:00.000Z',
+        }),
+      )
+      putKv.run(
+        'bubbleId:editor-chat-2:c2',
+        JSON.stringify({
+          type: 2,
+          text: 'Editor DB answer',
+          createdAt: '2026-12-22T09:11:00.000Z',
+        }),
+      )
+      putKv.run(
+        'composerData:editor-empty',
+        JSON.stringify({
+          composerId: 'editor-empty',
+          name: 'Empty editor chat',
+          createdAt: 1793002200000,
+          lastUpdatedAt: 1793002205000,
+          fullConversationHeadersOnly: [],
+        }),
+      )
+      editorDbConn.close()
+
+      const looseDir1 = path.join(cursorProjectsRoot, 'proj-a', 'agent-transcripts')
+      mkdirSync(looseDir1, { recursive: true })
+      writeFileSync(
+        path.join(looseDir1, 'loose-chat-1.jsonl'),
+        jsonl(
+          {
+            role: 'user',
+            message: {
+              content: [
+                { type: 'text', text: '<user_query>Inspect loose transcript</user_query>' },
+                { type: 'reasoning', text: 'loose hidden reasoning' },
+              ],
+            },
+          },
+          {
+            role: 'assistant',
+            message: { content: [{ type: 'text', text: 'Loose assistant reply' }] },
+          },
+          {
+            role: 'user',
+            message: { content: '<system_reminder>loose context only</system_reminder>' },
+          },
+        ),
+      )
+      const looseDir2 = path.join(looseDir1, 'loose-chat-2')
+      mkdirSync(looseDir2, { recursive: true })
+      writeFileSync(
+        path.join(looseDir2, 'loose-chat-2.jsonl'),
+        jsonl(
+          { role: 'user', message: { content: 'Nested loose question' } },
+          { role: 'assistant', message: { content: 'Nested loose answer' } },
+        ),
+      )
+      writeFileSync(
+        path.join(looseDir1, 'editor-chat-2.jsonl'),
+        jsonl(
+          { role: 'user', message: { content: 'Stale loose question' } },
+          { role: 'assistant', message: { content: 'Stale loose answer' } },
+        ),
+      )
+      writeFileSync(path.join(looseDir1, 'loose-broken.jsonl'), '{not json')
+    }
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -1045,6 +1177,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_KIMI_SESSIONS_DIR = roots.kimi
     process.env.MAGPIE_WORKBUDDY_SESSIONS_DIR = roots.workbuddy + ';' + roots.workbuddyAi
     process.env.MAGPIE_CURSOR_SESSIONS_DIR = roots.cursor
+    process.env.MAGPIE_CURSOR_EDITOR_DB = cursorEditorDb
+    process.env.MAGPIE_CURSOR_PROJECTS_DIR = cursorProjectsRoot
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1567,6 +1701,54 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     })
     expect(crossAgent.hits.some((h) => h.session === 'cursor:cursor-chat-1')).toBe(true)
     expect(() => readLocalSession({ session: 'cursor:cursor-broken', env: process.env })).toThrow(
+      'no session',
+    )
+  })
+  it('支持 Cursor IDE 编辑器 state.vscdb 与项目松散转录', () => {
+    const editorRead = readLocalSession({ session: 'cursor:editor-chat-1', env: process.env })
+    expect(editorRead.title).toBe('Cursor editor chat')
+    expect(editorRead.cwd).toBe('/work/cursor-editor')
+    expect(editorRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
+    expect(editorRead.turns[0]!.text).toBe('Inspect editor bubble')
+    expect(editorRead.turns[1]!.text).toBe('Editor assistant reply')
+    expect(editorRead.text).not.toContain('editor hidden')
+
+    const editorSearch = searchLocalSessions({
+      query: 'inspect editor bubble',
+      agent: 'cursor',
+      env: process.env,
+    })
+    expect(editorSearch.hits.map((hit) => hit.session)).toEqual(['cursor:editor-chat-1'])
+    expect(editorSearch.hits[0]!.role).toBe('user')
+
+    const mergeRead = readLocalSession({ session: 'cursor:editor-chat-2', env: process.env })
+    expect(mergeRead.title).toBe('Cursor editor wins')
+    expect(mergeRead.cwd).toBe('/work/cursor-merge')
+    expect(mergeRead.text).toContain('Editor DB question')
+    expect(mergeRead.text).toContain('Editor DB answer')
+    expect(mergeRead.text).not.toContain('Stale loose')
+
+    const looseRead = readLocalSession({ session: 'cursor:loose-chat-1', env: process.env })
+    expect(looseRead.title).toBe('Inspect loose transcript')
+    expect(looseRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant'])
+    expect(looseRead.text).toContain('Loose assistant reply')
+    expect(looseRead.text).not.toContain('loose hidden reasoning')
+    expect(looseRead.text).not.toContain('loose context only')
+
+    const nestedRead = readLocalSession({ session: 'cursor:loose-chat-2', env: process.env })
+    expect(nestedRead.title).toBe('Nested loose question')
+    expect(nestedRead.text).toContain('Nested loose answer')
+
+    const looseSearch = searchLocalSessions({
+      query: 'inspect loose transcript',
+      agent: 'cursor',
+      env: process.env,
+    })
+    expect(looseSearch.hits.some((hit) => hit.session === 'cursor:loose-chat-1')).toBe(true)
+    expect(() => readLocalSession({ session: 'cursor:editor-empty', env: process.env })).toThrow(
+      'no session',
+    )
+    expect(() => readLocalSession({ session: 'cursor:loose-broken', env: process.env })).toThrow(
       'no session',
     )
   })

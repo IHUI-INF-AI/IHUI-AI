@@ -1868,16 +1868,38 @@ function cursorReadBlob(db: OpenCodeSqliteDatabase, id: Buffer | string): Buffer
   return null
 }
 
-function openCursorStoreCopy(dbPath: string): {
+function openCursorSqliteCopy(
+  dbPath: string,
+  prefix: string,
+  copyName: string,
+  directReadOnlyIfLive: boolean,
+): {
   db: OpenCodeSqliteDatabase
   cleanup: () => void
 } | null {
   const sqlite = loadOpenCodeSqlite()
   if (!sqlite) return null
+  if (directReadOnlyIfLive && existsSync(`${dbPath}-wal`) && existsSync(`${dbPath}-shm`)) {
+    try {
+      const db = new sqlite.DatabaseSync(dbPath, { readOnly: true })
+      return {
+        db,
+        cleanup: () => {
+          try {
+            db.close?.()
+          } catch {
+            // 忽略关闭失败
+          }
+        },
+      }
+    } catch {
+      // 直读失败时回退到临时副本
+    }
+  }
   let dir = ''
   try {
-    dir = mkdtempSync(join(tmpdir(), 'ihui-cursor-store-'))
-    const copy = join(dir, 'store.db')
+    dir = mkdtempSync(join(tmpdir(), prefix))
+    const copy = join(dir, copyName)
     copyFileSync(dbPath, copy)
     const wal = `${dbPath}-wal`
     if (existsSync(wal)) copyFileSync(wal, `${copy}-wal`)
@@ -1909,6 +1931,276 @@ function openCursorStoreCopy(dbPath: string): {
   }
 }
 
+function openCursorStoreCopy(dbPath: string): {
+  db: OpenCodeSqliteDatabase
+  cleanup: () => void
+} | null {
+  return openCursorSqliteCopy(dbPath, 'ihui-cursor-store-', 'store.db', false)
+}
+
+function defaultCursorEditorDbPath(env: NodeJS.ProcessEnv): string {
+  const override = String(env.MAGPIE_CURSOR_EDITOR_DB ?? '').trim()
+  if (override) return expandTildePath(override)
+  if (process.platform === 'win32') {
+    const appData = String(env.APPDATA ?? '').trim()
+    return join(
+      appData || join(homedir(), 'AppData', 'Roaming'),
+      'Cursor',
+      'User',
+      'globalStorage',
+      'state.vscdb',
+    )
+  }
+  if (process.platform === 'darwin') {
+    return join(
+      homedir(),
+      'Library',
+      'Application Support',
+      'Cursor',
+      'User',
+      'globalStorage',
+      'state.vscdb',
+    )
+  }
+  const xdg = String(env.XDG_CONFIG_HOME ?? '').trim()
+  return join(xdg || join(homedir(), '.config'), 'Cursor', 'User', 'globalStorage', 'state.vscdb')
+}
+
+function defaultCursorProjectDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((item) => item.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_CURSOR_PROJECTS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const base = env.CURSOR_CONFIG_DIR
+    ? expandTildePath(env.CURSOR_CONFIG_DIR)
+    : env.XDG_CONFIG_HOME
+      ? join(env.XDG_CONFIG_HOME, 'cursor')
+      : join(homedir(), '.cursor')
+  return [join(base, 'projects')]
+}
+
+function sqliteUtf8(raw: unknown): string | null {
+  if (typeof raw === 'string') return raw
+  if (raw instanceof Uint8Array) return Buffer.from(raw).toString('utf8')
+  return null
+}
+
+interface CursorEditorMeta {
+  id: string
+  name: string
+  created: number
+  updated: number
+  headers: string[]
+  cwd: string
+}
+
+function cursorSafeId(id: string): boolean {
+  return /^[A-Za-z0-9._-]+$/.test(id)
+}
+
+function parseCursorComposerMeta(raw: unknown): CursorEditorMeta | null {
+  const text = sqliteUtf8(raw)
+  if (!text) return null
+  let parsed: Record<string, unknown>
+  try {
+    parsed = asRecord(JSON.parse(text) as unknown)
+  } catch {
+    return null
+  }
+  const id = asText(parsed.composerId, 200)
+  if (!id || !cursorSafeId(id)) return null
+  const headersRaw = Array.isArray(parsed.fullConversationHeadersOnly)
+    ? parsed.fullConversationHeadersOnly
+    : []
+  const headers = headersRaw.map((item) => asText(asRecord(item).bubbleId, 200)).filter(Boolean)
+  const workspace = asRecord(parsed.workspaceIdentifier)
+  const uri = asRecord(workspace.uri)
+  return {
+    id,
+    name: asText(parsed.name, 500),
+    created: Number(parsed.createdAt) || 0,
+    updated: Number(parsed.lastUpdatedAt) || 0,
+    headers,
+    cwd: asText(uri.fsPath, 500),
+  }
+}
+
+function readCursorEditorMetas(db: OpenCodeSqliteDatabase): Map<string, CursorEditorMeta> {
+  const metas = new Map<string, CursorEditorMeta>()
+  const rows = querySqliteRows(
+    db,
+    "SELECT value FROM cursorDiskKV WHERE key >= 'composerData:' AND key < 'composerData;'",
+  )
+  for (const row of rows) {
+    const meta = parseCursorComposerMeta(row.value)
+    if (meta) metas.set(meta.id, meta)
+  }
+  return metas
+}
+
+function parseCursorEditorTranscript(
+  db: OpenCodeSqliteDatabase,
+  dbPath: string,
+  meta: CursorEditorMeta,
+  mtimeMs: number,
+): LocalTranscript | null {
+  if (meta.headers.length === 0) return null
+  const turns: SessionTurn[] = []
+  const prefix = `bubbleId:${meta.id}:`
+  const fallbackAt = epochIso(Math.max(meta.created, meta.updated)) ?? isoTime(mtimeMs)
+  for (let start = 0; start < meta.headers.length; start += 200) {
+    const chunk = meta.headers.slice(start, start + 200)
+    const keys: string[] = []
+    const seen = new Set<string>()
+    for (const header of chunk) {
+      if (!header || !cursorSafeId(header)) continue
+      const key = `${prefix}${header}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      keys.push(key)
+    }
+    if (keys.length === 0) continue
+    const placeholders = keys.map(() => '?').join(',')
+    let rows
+    try {
+      rows = db
+        .prepare(`SELECT key, value FROM cursorDiskKV WHERE key IN (${placeholders})`)
+        .all(...keys)
+    } catch {
+      continue
+    }
+    const values = new Map<string, unknown>()
+    for (const row of rows) {
+      const key = asText(row.key, 300)
+      if (key) values.set(key, row.value)
+    }
+    for (const header of chunk) {
+      const raw = values.get(`${prefix}${header}`)
+      const text = sqliteUtf8(raw)
+      if (!text) continue
+      let bubble: Record<string, unknown>
+      try {
+        bubble = asRecord(JSON.parse(text) as unknown)
+      } catch {
+        continue
+      }
+      const type = Number(bubble.type)
+      const bubbleText = asText(bubble.text, MAX_TURN_CHARS)
+      if (!bubbleText.trim()) continue
+      const at = epochIso(bubble.createdAt) ?? fallbackAt
+      if (type === 1) {
+        const typed = cursorTypedText(bubbleText)
+        if (typed) turns.push(turnWithTime('user', typed, at ?? undefined))
+      } else if (type === 2) {
+        turns.push(turnWithTime('assistant', bubbleText, at ?? undefined))
+      }
+    }
+  }
+  const updatedRaw = meta.updated || meta.created
+  const filePath = `${dbPath}#${meta.id}`
+  const transcript = finalizeTranscript('cursor', filePath, mtimeMs, {
+    id: meta.id,
+    cwd: meta.cwd,
+    title: cursorTitleOf(meta.name),
+    turns,
+  })
+  if (transcript.turns.length === 0) return null
+  if (updatedRaw > 0) {
+    const updatedIso = epochIso(updatedRaw)
+    if (updatedIso) transcript.updatedAt = updatedIso
+  }
+  return transcript
+}
+
+function parseCursorLooseTranscript(
+  filePath: string,
+  id: string,
+  mtimeMs: number,
+): LocalTranscript | null {
+  const content = readFileSafe(filePath)
+  if (!content) return null
+  const turns: SessionTurn[] = []
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    let row: Record<string, unknown>
+    try {
+      row = asRecord(JSON.parse(trimmed) as unknown)
+    } catch {
+      continue
+    }
+    const role = asText(row.role).toLowerCase()
+    if (role !== 'user' && role !== 'assistant') continue
+    const message = asRecord(row.message)
+    const parts = cursorMessageParts(message.content)
+    const text = parts
+      .filter((part) => {
+        const type = asText(part.type).toLowerCase()
+        return !type || type === 'text'
+      })
+      .map((part) => asText(part.text, MAX_TURN_CHARS))
+      .join('')
+    if (!text.trim()) continue
+    if (role === 'user') {
+      const typed = cursorTypedText(text)
+      if (typed) turns.push({ role: 'user', text: typed })
+    } else {
+      turns.push({ role: 'assistant', text })
+    }
+  }
+  if (turns.length === 0) return null
+  return finalizeTranscript('cursor', filePath, mtimeMs, { id, cwd: '', title: '', turns })
+}
+
+function listCursorLooseTranscripts(
+  roots: string[],
+  maxFiles: number,
+): { files: TranscriptFile[]; truncated: boolean } {
+  const found = new Map<string, TranscriptFile>()
+  const walk = (root: string, dir: string, depth: number): void => {
+    if (depth > 6 || !existsSync(dir)) return
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) {
+        walk(root, full, depth + 1)
+        continue
+      }
+      if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.jsonl')) continue
+      const segments = full.slice(root.length).split(/[\\/]/).filter(Boolean)
+      const marker = segments.lastIndexOf('agent-transcripts')
+      if (marker < 0) continue
+      const tail = segments.length - marker - 1
+      if (tail !== 1 && tail !== 2) continue
+      const id = entry.name.replace(/\.jsonl$/i, '')
+      if (!cursorSafeId(id)) continue
+      try {
+        const st = statSync(full)
+        if (st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) continue
+        const existing = found.get(id)
+        if (!existing || st.mtimeMs > existing.mtimeMs) {
+          found.set(id, { path: resolve(full), size: st.size, mtimeMs: st.mtimeMs })
+        }
+      } catch {
+        // 忽略不可读文件
+      }
+    }
+  }
+  for (const raw of roots) {
+    const root = resolve(raw)
+    walk(root, root, 0)
+  }
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  return { files: all.slice(0, maxFiles), truncated: all.length > maxFiles }
+}
 function cursorMetaValue(raw: unknown): Record<string, unknown> | null {
   if (typeof raw !== 'string') return null
   const trimmed = raw.trim()
@@ -2107,12 +2399,79 @@ function loadCursorTranscripts(
     rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultCursorSessionDirs(env)
   const listed = listCursorStores(roots, maxFiles)
   const transcripts: LocalTranscript[] = []
+  const seenIds = new Set<string>()
+  let truncated = listed.truncated
   for (const file of listed.files) {
     const transcript = loadCursorTranscriptFile(file)
-    if (transcript && transcript.turns.length > 0) transcripts.push(transcript)
+    if (transcript && transcript.turns.length > 0) {
+      transcripts.push(transcript)
+      seenIds.add(transcript.id)
+    }
   }
+
+  const editorDbPath = defaultCursorEditorDbPath(env)
+  let editorOpened: { db: OpenCodeSqliteDatabase; cleanup: () => void } | null = null
+  let editorMetas = new Map<string, CursorEditorMeta>()
+  let editorMtimeMs = 0
+  try {
+    if (existsSync(editorDbPath)) {
+      const st = statSync(editorDbPath)
+      if (st.size > 0) {
+        editorMtimeMs = st.mtimeMs
+        editorOpened = openCursorSqliteCopy(
+          editorDbPath,
+          'ihui-cursor-editor-',
+          'state.vscdb',
+          true,
+        )
+      }
+    }
+    if (editorOpened) {
+      try {
+        editorMetas = readCursorEditorMetas(editorOpened.db)
+      } catch {
+        editorMetas = new Map()
+      }
+    }
+
+    const loose = listCursorLooseTranscripts(defaultCursorProjectDirs(env), maxFiles)
+    if (loose.truncated) truncated = true
+    for (const file of loose.files) {
+      const id = basename(file.path).replace(/\.jsonl$/i, '')
+      if (!cursorSafeId(id) || seenIds.has(id)) continue
+      if (editorOpened && editorMetas.has(id)) continue
+      const transcript = parseCursorLooseTranscript(file.path, id, file.mtimeMs)
+      if (transcript && transcript.turns.length > 0) transcripts.push(transcript)
+      seenIds.add(id)
+    }
+
+    if (editorOpened) {
+      const ordered = [...editorMetas.values()]
+        .filter((meta) => meta.headers.length > 0)
+        .sort((a, b) => Math.max(b.updated, b.created) - Math.max(a.updated, a.created))
+      if (ordered.length > maxFiles) truncated = true
+      for (const meta of ordered.slice(0, maxFiles)) {
+        if (seenIds.has(meta.id)) continue
+        const transcript = parseCursorEditorTranscript(
+          editorOpened.db,
+          editorDbPath,
+          meta,
+          editorMtimeMs,
+        )
+        if (transcript && transcript.turns.length > 0) {
+          transcripts.push(transcript)
+          seenIds.add(meta.id)
+        }
+      }
+    }
+  } catch {
+    // 编辑器库读取失败不影响 CLI 会话与其他来源
+  } finally {
+    editorOpened?.cleanup()
+  }
+
   transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-  return { transcripts, truncated: listed.truncated }
+  return { transcripts, truncated }
 }
 function readFileSafe(path: string): string {
   try {
