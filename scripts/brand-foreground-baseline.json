@@ -110,7 +110,6 @@
     "apps/mobile-rn/src/screens/LoginScreen.tsx": 1,
     "packages/app/src/features/live-host/LiveHostScreen.tsx": 1,
     "packages/app/src/features/profile-edit/ProfileEditScreen.tsx": 4,
-    "apps/mobile-rn/src/components/PayButton.tsx": 1,
     "apps/mobile-rn/src/components/BottomActionBar.tsx": 2,
     "packages/app/src/features/skills-market/SkillMarketDetailScreen.tsx": 1,
     "packages/app/src/features/token-value/TokenValueScreen.tsx": 3,

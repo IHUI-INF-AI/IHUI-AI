@@ -248,7 +248,6 @@
         //   · 残留 1 件:FloatingActionButton —— 2026-11-04 曾按真死代码删过,现又回到树里,
         //     属回潮件;本条只免 files 维,不改变"该删"的判断(下次清理优先处理它)。
         // 到期复核 2027-01-31:接入导航/屏幕后删本条;FloatingActionButton 到期即删文件。
-        "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
       ],
       // @lobehub/icons 由 brand-icon.web.tsx 以深路径 default 导入(react-native-web 平台扩展 .web.tsx),
@@ -268,7 +267,7 @@
       //     退化成单端,属于静默失去一条判据面,与本轮「消除盲区」反向,故一并恢复并登记。
       // 到期复核:若将来 avatar/tooltip 的跨端一致性判据改为消费 spec 的运行时断言(而非读源码),
       // 这两个壳可以真正下线,届时删本条。
-      "ignore": ["src/components/Avatar.tsx", "src/components/Tooltip.tsx"],
+      "ignore": ["src/components/Tooltip.tsx"],
       // BEGIN:knip-taro-entries(由 scripts/gen-knip-taro-entries.mjs 生成,禁止手改)
       // rn-compat 构建别名:键集与 apps/miniapp-taro/config/index.ts 逐项相等
       // (自检 scripts/tests/knip-taro-alias-parity.test.mjs;alias 增减而此处不跟上即判红)。
@@ -824,8 +823,6 @@
         "src/components/ScrollJumpButton.tsx",
         "src/pages/distribution/company/company-constants.ts",
         "src/pkg-about/about/aboutSections.ts",
-        "src/components/Sheet.tsx",
-        "src/components/Tabs.tsx",
         // 2026-10-26(Knip 棘轮 files 超基线,归因席 s27-knip 逐条现读后登记,分两族):
         // 族① 14 枚页面 = Taro `app.config.ts` 的 pages/subPackages 按**字符串路径**装载,
         // knip 静态 import 面看不见(与上面 2026-10-20/10-25 两批同族)。逐条核过登记面:
@@ -853,8 +850,6 @@
         "src/pkg-user/edu-child/study-plans/index.tsx",
         "src/pkg-user/edu-child/records-page.tsx",
         "src/components/Button.tsx",
-        "src/components/Input.tsx",
-        "src/components/Switch.tsx",
         "src/constants/web-portal.ts",
         // 2026-11-20(Knip 棘轮 files 维归因,15 件):`src/platform/**` 是**上一代平台适配层**,
         // 已被 `src/rn-compat/**` 取代(rn-compat 里 native-asset/native-audio/native-secure/
@@ -874,13 +869,6 @@
         //   · 纯函数/工具 2 件:pkg-ai/ai/{conversation-import-analysis,question-card-core}
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
-        "src/components/CountdownTimer.tsx",
-        "src/components/DistributionStats.tsx",
-        "src/components/LevelBadge.tsx",
-        "src/components/LoadingSpinner.tsx",
-        "src/components/ProgressBar.tsx",
-        "src/components/TagInput.tsx",
-        "src/components/VipUpgradeToast.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
         "src/pkg-user/patrol/index.tsx",
@@ -891,7 +879,6 @@
         //   · tests/stubs/lucide-react-native.ts 由 vitest.config.ts:60 的 alias 直接装载
         //     (`react-native` 系图标统一指到这个零依赖桩),结构上不是 import 图成员。
         // 到期复核 2027-01-31:utils barrel 要么被真实接线、要么按 §7 三问删;stub 随 alias 保留。
-        "src/utils/index.ts",
         "tests/stubs/lucide-react-native.ts",
       ],
     },

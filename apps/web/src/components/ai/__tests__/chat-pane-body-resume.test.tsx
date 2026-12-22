@@ -50,9 +50,6 @@ vi.mock('@/components/chat/message-list/MessageList', () => ({
 vi.mock('@/components/chat/message-input', () => ({
   MessageInput: () => <div data-testid="message-input" />,
 }))
-vi.mock('@/components/chat/question-dialog', () => ({
-  QuestionDialog: () => null,
-}))
 
 // 续接的 status 查询恒报"已落库 + 权威全文" ⇒ 不消耗 LLM,直接回填(可区分"补回"与"重生成")
 const { fetchApiMock } = vi.hoisted(() => ({ fetchApiMock: vi.fn() }))

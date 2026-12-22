@@ -185,15 +185,6 @@ vi.mock('../src/config/index.js', () => ({
 }))
 
 import {
-  scoreCapability,
-  getAllStats,
-  getStats,
-  leaderboard,
-  listToOptimize,
-  updateMetrics,
-  avgScoreByCategory,
-} from '../src/services/ai/ai-capability-analytics.js'
-import {
   registerProviderEndpoint,
   pingProvider,
   pingAllProviders,
@@ -204,42 +195,6 @@ import {
   findByName,
 } from '../src/services/ai/ai-capability-discovery.js'
 import {
-  generateDoc,
-  getDoc,
-  listDocVersions,
-  generateAllDocs,
-  searchDocs,
-} from '../src/services/ai/ai-capability-documentation.js'
-import {
-  searchMarket,
-  getMarketHomepage,
-  publishToMarket,
-  unpublishFromMarket,
-  addFavorite,
-  removeFavorite,
-  listFavorites,
-  isFavorite,
-  getTopDownloaded,
-} from '../src/services/ai/ai-capability-marketplace.js'
-import {
-  createTemplate,
-  getTemplate,
-  listTemplates,
-  listPopular,
-  instantiateTemplate,
-  updateTemplate,
-  deleteTemplate,
-  seedBuiltinTemplates,
-} from '../src/services/ai/ai-capability-templates.js'
-import {
-  registerExecutor,
-  generateTestCases,
-  runTestCase,
-  runTests,
-  runBatchTests,
-  smokeTestAll,
-} from '../src/services/ai/ai-capability-testing.js'
-import {
   enqueue,
   getStatus,
   cancel,
@@ -249,35 +204,6 @@ import {
 } from '../src/services/ai/generation-queue-service.js'
 
 describe('AI 服务 smoke 测试', () => {
-  describe('ai-capability-analytics 能力分析', () => {
-    it('模块可加载且导出存在', () => {
-      expect(scoreCapability).toBeDefined()
-      expect(getAllStats).toBeDefined()
-      expect(getStats).toBeDefined()
-      expect(leaderboard).toBeDefined()
-      expect(listToOptimize).toBeDefined()
-      expect(updateMetrics).toBeDefined()
-      expect(avgScoreByCategory).toBeDefined()
-    })
-
-    it('scoreCapability 计算综合评分', () => {
-      const result = scoreCapability({ avgLatencyMs: 100, avgCostUsd: 0, qualityScore: 0.9 })
-      expect(result).toHaveProperty('latency')
-      expect(result).toHaveProperty('cost')
-      expect(result).toHaveProperty('quality')
-      expect(result).toHaveProperty('overall')
-      expect(result.overall).toBeGreaterThanOrEqual(0)
-      expect(result.overall).toBeLessThanOrEqual(100)
-      expect(result.overall).toBe(96)
-    })
-
-    it('scoreCapability 处理 null 值', () => {
-      const result = scoreCapability({ avgLatencyMs: null, avgCostUsd: null, qualityScore: null })
-      expect(result.overall).toBeGreaterThanOrEqual(0)
-      expect(result.overall).toBeLessThanOrEqual(100)
-    })
-  })
-
   describe('ai-capability-discovery 能力发现', () => {
     it('模块可加载且导出存在', () => {
       expect(registerProviderEndpoint).toBeDefined()
@@ -292,76 +218,6 @@ describe('AI 服务 smoke 测试', () => {
 
     it('registerProviderEndpoint 注册端点不抛错', () => {
       expect(() => registerProviderEndpoint('openai', 'https://api.openai.com')).not.toThrow()
-    })
-  })
-
-  describe('ai-capability-documentation 能力文档', () => {
-    it('模块可加载且导出存在', () => {
-      expect(generateDoc).toBeDefined()
-      expect(getDoc).toBeDefined()
-      expect(listDocVersions).toBeDefined()
-      expect(generateAllDocs).toBeDefined()
-      expect(searchDocs).toBeDefined()
-    })
-
-    it('listDocVersions 返回空数组', () => {
-      const result = listDocVersions('nonexistent')
-      expect(Array.isArray(result)).toBe(true)
-      expect(result).toEqual([])
-    })
-  })
-
-  describe('ai-capability-marketplace 能力市场', () => {
-    it('模块可加载且导出存在', () => {
-      expect(searchMarket).toBeDefined()
-      expect(getMarketHomepage).toBeDefined()
-      expect(publishToMarket).toBeDefined()
-      expect(unpublishFromMarket).toBeDefined()
-      expect(addFavorite).toBeDefined()
-      expect(removeFavorite).toBeDefined()
-      expect(listFavorites).toBeDefined()
-      expect(isFavorite).toBeDefined()
-      expect(getTopDownloaded).toBeDefined()
-    })
-
-    it('addFavorite 收藏不抛错', () => {
-      expect(() => addFavorite('user1', 'cap1')).not.toThrow()
-    })
-
-    it('isFavorite 返回 boolean', async () => {
-      expect(typeof (await isFavorite('user1', 'cap1'))).toBe('boolean')
-    })
-
-    it('isFavorite 未收藏返回 false', async () => {
-      expect(await isFavorite('user1', 'cap-not-favorited')).toBe(false)
-    })
-  })
-
-  describe('ai-capability-templates 能力模板', () => {
-    it('模块可加载且导出存在', () => {
-      expect(createTemplate).toBeDefined()
-      expect(getTemplate).toBeDefined()
-      expect(listTemplates).toBeDefined()
-      expect(listPopular).toBeDefined()
-      expect(instantiateTemplate).toBeDefined()
-      expect(updateTemplate).toBeDefined()
-      expect(deleteTemplate).toBeDefined()
-      expect(seedBuiltinTemplates).toBeDefined()
-    })
-  })
-
-  describe('ai-capability-testing 能力测试', () => {
-    it('模块可加载且导出存在', () => {
-      expect(registerExecutor).toBeDefined()
-      expect(generateTestCases).toBeDefined()
-      expect(runTestCase).toBeDefined()
-      expect(runTests).toBeDefined()
-      expect(runBatchTests).toBeDefined()
-      expect(smokeTestAll).toBeDefined()
-    })
-
-    it('registerExecutor 注册执行器不抛错', () => {
-      expect(() => registerExecutor('cap1', async () => 'ok')).not.toThrow()
     })
   })
 

@@ -31,6 +31,7 @@ import {
 import { downloadOfficialEvidence } from './official-evidence'
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
+import { MedicalAccountLogin } from './medical-account-login'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
@@ -59,7 +60,7 @@ const PORTALS: Record<
     key: 'medical',
     label: '吉林省医疗保障信息平台网上服务大厅（个人网厅）',
     url: 'https://wt.hs.ybj.jl.gov.cn:18443/hallEnter/#/personLogin',
-    hint: '用“国家医保服务平台”APP 扫码登录，办理“灵活就业人员暂停缴费”或“城乡居民停保登记”。',
+    hint: '用“国家医保服务平台”APP 扫码登录，或改用国家医保账号密码登录；办理“灵活就业人员暂停缴费”或“城乡居民停保登记”。',
   },
 }
 
@@ -836,6 +837,15 @@ export function PersonalOfficialPanel({
                         (loginPage ? '已打开登录页，尚未登录' : '已打开，登录状态待确认'))
                       : (state?.message ?? '正在检查登录状态…')}
                 </p>
+                {portal.key === 'medical' && !loggedIn ? (
+                  <MedicalAccountLogin
+                    onSuccess={async () => {
+                      await refreshSession()
+                      await load()
+                      await onOfficialSessionLoggedIn?.()
+                    }}
+                  />
+                ) : null}
               </div>
             )
           })}

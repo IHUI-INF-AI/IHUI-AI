@@ -31,10 +31,8 @@ vi.mock('../src/utils/elapsed-ms.js', async (importOriginal) => {
   }
 })
 
-const { HealthChecker } = await import('../src/services/clawdbot/health.js')
 const { ToolExecutor } = await import('../src/services/clawdbot/tools.js')
 const { ToolRunner } = await import('../src/services/clawdbot/tool-executor.js')
-const { AnalyticsService } = await import('../src/services/clawdbot/analytics.js')
 const { success } = await import('../src/utils/response.js')
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -46,16 +44,6 @@ beforeEach(() => {
 
 describe('格② clawdbot 生产者走 elapsed-ms 出口', () => {
   it('②等价回归:双钟同步推进时,duration 与旧 Date.now()-start 同值', async () => {
-    const health = new HealthChecker()
-    health.registerDependency('db', async () => {
-      clock.perf += 250
-      clock.wall += 250
-      return { status: 'healthy' as const }
-    })
-    const r = await health.checkDependency('db')
-    expect(r.latencyMs).toBe(250)
-    expect(r.latencyTrusted).toBe(true)
-
     const tools = new ToolExecutor()
     tools.register(
       {
@@ -87,56 +75,6 @@ describe('格② clawdbot 生产者走 elapsed-ms 出口', () => {
     const rr = await runner.execute('r1', {}, { userId: 'u', permissions: [] })
     expect(rr.durationMs).toBe(80)
     expect(rr.latencyTrusted).toBe(true)
-  })
-
-  it('①时钟回拨(wall 倒退)⇒ 样本 latencyTrusted:false,analytics 不计 avg/p95 且 excluded +1', async () => {
-    const health = new HealthChecker()
-    health.registerDependency('clock-skew', async () => {
-      clock.perf += 120
-      clock.wall -= 5_000 // NTP step / 休眠唤醒式回拨
-      return { status: 'healthy' as const }
-    })
-    const dirty = await health.checkDependency('clock-skew')
-    expect(dirty.latencyTrusted).toBe(false) // 变异对照:改回裸 Date.now()-x 时这里拿到 undefined ⇒ 红
-    expect(dirty.latencyMs).toBe(120) // 不可信时保留 perfMs 原始观测量,不冒充 0
-
-    const analytics = new AnalyticsService()
-    // 一条可信样本先入账
-    analytics.record({
-      botId: 'b1',
-      sessionId: 's1',
-      intent: 'demo',
-      success: true,
-      latencyMs: 100,
-      latencyTrusted: true,
-    })
-    // 脏样本按生产者透出形态喂入
-    analytics.record({
-      botId: 'b1',
-      sessionId: 's1',
-      intent: 'demo',
-      success: true,
-      latencyMs: dirty.latencyMs,
-      latencyTrusted: dirty.latencyTrusted,
-    })
-    const summary = analytics.getSummary()
-    expect(summary.totalCalls).toBe(2)
-    expect(summary.untrustedLatencyExcluded).toBe(1)
-    expect(summary.avgLatencyMs).toBe(100) // 120 未参与
-    expect(summary.p95LatencyMs).toBe(100)
-    // 记录保留不静默丢(格②分析层既有语义)
-    expect(analytics.query()[1]?.latencyTrusted).toBe(false)
-  })
-
-  it('①b时钟分歧(wall 超前 perf >2s)同样判不可信(catch 分支之外也生效)', async () => {
-    const health = new HealthChecker()
-    health.registerDependency('drift', async () => {
-      clock.perf += 300
-      clock.wall += 100_000
-      return { status: 'healthy' as const }
-    })
-    const r = await health.checkDependency('drift')
-    expect(r.latencyTrusted).toBe(false)
   })
 
   it('catch 分支同样带 trusted 标记(handler 抛错 + 回拨)', async () => {
@@ -199,7 +137,6 @@ describe('格② admin 探测延迟(展示面对 null 显式)', () => {
 
 describe('格② clawdbot 生产面无裸耗时差值(剩余登记面)', () => {
   const files = [
-    'health.ts',
     'tools.ts',
     'tool-executor.ts',
     'gateway.ts',

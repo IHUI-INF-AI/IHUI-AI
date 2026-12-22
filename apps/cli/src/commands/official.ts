@@ -9,17 +9,20 @@
  *   ihui official status [--json]
  *   ihui official keepalive [--json]
  *   ihui official login medical [--qr <png路径>] [--timeout <秒>] [--json]
+ *   ihui official login medical --mode account [--account <账号>] [--json]
  *   ihui official login hrss|tax [--timeout <秒>] [--json]
  *   ihui official poll <登录会话编号> [--timeout <秒>] [--json]
  *
- * 医保走官方二维码登录协议，扫码确认后自动入池并同步内置浏览器；
+ * 医保支持官方二维码登录与扫码不可用时的国家医保账号密码登录，确认后自动入池并同步内置浏览器；
  * 人社/税务只在内置浏览器打开官方登录页并等待登录后入池，不新开独立浏览器窗口。
  */
 import type { Command } from 'commander'
 import chalk from 'chalk'
+import { createHash } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import inquirer from 'inquirer'
 
 import {
   createApiRequest,
@@ -71,6 +74,8 @@ interface LoginOptions {
   qr?: string
   timeout?: string
   json?: boolean
+  mode?: string
+  account?: string
 }
 
 interface PollOptions {
@@ -232,6 +237,34 @@ async function waitChannelLoggedIn(
   return false
 }
 
+async function readMedicalAccountCredentials(
+  accountOption?: string,
+): Promise<{ acct: string; password: string }> {
+  let acct = (accountOption ?? '').trim()
+  if (!acct) {
+    const answer = await inquirer.prompt<{ acct: string }>([
+      {
+        type: 'input',
+        name: 'acct',
+        message: '请输入国家医保账号（手机号、证件号码或邮箱）：',
+        validate: (value: string) =>
+          value.trim().length >= 4 ? true : '请输入手机号、证件号码或邮箱',
+      },
+    ])
+    acct = answer.acct.trim()
+  }
+  const passwordAnswer = await inquirer.prompt<{ password: string }>([
+    {
+      type: 'password',
+      name: 'password',
+      mask: '*',
+      message: '请输入国家医保账号密码（输入不显示，不会保存）：',
+      validate: (value: string) => (value ? true : '密码不能为空'),
+    },
+  ])
+  return { acct, password: passwordAnswer.password }
+}
+
 export function registerOfficialCommand(program: Command): void {
   const official = program
     .command('official')
@@ -291,8 +324,12 @@ export function registerOfficialCommand(program: Command): void {
 
   official
     .command('login <channel>')
-    .description('登录官方网厅：medical=医保官方扫码登录；hrss/tax=内置浏览器打开登录页并等待入池')
-    .option('--qr <path>', '医保二维码图片保存路径')
+    .description(
+      '登录官方网厅：medical=医保（默认扫码，可用 --mode account 改用国家医保账号密码）；hrss/tax=内置浏览器打开登录页并等待入池',
+    )
+    .option('--mode <mode>', '医保登录方式：qr=扫码登录，account=国家医保账号密码登录', 'qr')
+    .option('--account <account>', '国家医保账号（手机号、证件号码或邮箱，仅 account 模式）')
+    .option('--qr <path>', '医保二维码图片保存路径（仅 qr 模式）')
     .option('--timeout <seconds>', '等待登录完成的最长秒数', '180')
     .option('--json', '以 JSON 格式输出')
     .action(async (channel: string, opts: LoginOptions) => {
@@ -302,6 +339,32 @@ export function registerOfficialCommand(program: Command): void {
         const json = wantsJson(program, opts.json)
         const normalized = channel.trim().toLowerCase()
         if (normalized === 'medical') {
+          const mode = (opts.mode ?? 'qr').trim().toLowerCase()
+          if (mode === 'account' || opts.account) {
+            const { acct, password } = await readMedicalAccountCredentials(opts.account)
+            const pwdHash = createHash('sha256').update(password).digest('hex')
+            const resp = await client.request('/unit/official/login/medical/account', {
+              method: 'POST',
+              body: { acct, pwdHash },
+            })
+            const result = extractData(resp) as MedicalQrPoll
+            if (json) {
+              printJson(result)
+            } else if (result.status === 'authorized') {
+              console.info(chalk.green(`✓ ${result.message || '医保账号登录成功'}`))
+              if (result.accountLabel) console.info(`  账号：${result.accountLabel}`)
+              console.info(
+                `  已写入会话号池：${result.saved ? '是' : '否'}；已同步内置浏览器：${result.syncedBrowser ? '是' : '否'}`,
+              )
+            } else {
+              console.error(chalk.red(`✗ ${result.message || '医保账号登录失败'}`))
+              process.exitCode = 1
+            }
+            return
+          }
+          if (mode !== 'qr') {
+            throw new Error(`不支持的医保登录方式：${opts.mode}（可选 qr / account）`)
+          }
           const resp = await client.request('/unit/official/login/medical/qr', { method: 'POST' })
           const start = extractData(resp) as MedicalQrStart
           if (!start?.loginId || !start.imageDataUrl) {

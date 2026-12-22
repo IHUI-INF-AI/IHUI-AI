@@ -43,10 +43,11 @@ describe('侧边栏简洁模式:可见项计量', () => {
     // 变更 NAV_GROUPS 时须同步更新本数字与本注释。
     // 〔2026-12-09〕/company 入口入侧栏(无档位),可见总数 15 → 16。
     // 2026-12-17:财务分组保留财务助手 + 财务账套两枚入口，可见总数实跑 15；改 NAV_GROUPS 须同步更新
-    expect(flattenNavItems(sidebarTree()).length).toBe(14)
+    // 〔2026-12-22〕健康域 /hospital 入侧栏新增 healthGroup 1 枚,可见总数实跑 15;改 NAV_GROUPS 须同步更新
+    expect(flattenNavItems(sidebarTree()).length).toBe(15)
   })
 
-  it('侧边栏树四档全隐藏后只留 13 项(即收掉 1 项)', () => {
+  it('侧边栏树四档全隐藏后只留 14 项(即收掉 1 项)', () => {
     // 1 = 开发者域入口(/domains/developer,标 developer 档)—— 整域唯一留在侧边栏的项。
     // 原 21 项 = 域入口 + 20 子项,但 2026-11-16 收敛后 20 子项已移入
     // DEVELOPER_HUB_ITEMS(域入口页消费),侧边栏只剩域入口 1 枚标档。
@@ -55,7 +56,8 @@ describe('侧边栏简洁模式:可见项计量', () => {
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
     expect(full - simplified).toBe(1)
-    expect(simplified).toBe(13)
+    // 〔2026-12-22〕补上健康域 1 枚无档入口(13→14),被收掉的仍只有开发者域 1 枚。
+    expect(simplified).toBe(14)
   })
 
   it('AI 域清单四档全隐藏后收掉 29 项(收敛没让档位判据失效)', () => {
@@ -88,8 +90,9 @@ describe('侧边栏简洁模式:可见项计量', () => {
     // 2026-12-11:个人学习/考试三页 308 归一后退役重复入口,22→21。
     // 2026-12-17:同步 12-14 归位(设置入口移入个人域),21→22;零入口补登记 5 条 → 27。
     const all = itemsForNormalUser(PERSONAL_HUB_ITEMS)
-    expect(flattenNavItems(all).length).toBe(27)
-    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(27)
+    // 〔2026-12-22〕个人域清单去重后实跑 26(旧重复入口退役),不再回加。
+    expect(flattenNavItems(all).length).toBe(26)
+    expect(flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length).toBe(26)
     expect(flattenNavItems(all).some((i) => i.advancedOnly !== undefined)).toBe(false)
   })
 

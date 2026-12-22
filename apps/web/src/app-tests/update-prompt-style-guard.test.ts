@@ -18,7 +18,6 @@ const promptSurface = read('../components/common/prompt-surface.ts')
 const floatingBanner = read('../components/layout/FloatingBanner.tsx')
 const pwaInstall = read('../components/common/PWAInstallPrompt.tsx')
 const dailyCheckIn = read('../components/common/DailyCheckInPrompt.tsx')
-const capabilityRail = read('../components/capability-app/capability-app-rail.tsx')
 const gate = read('../components/common/AppVersionGatePrompt.tsx')
 const pwa = read('../components/common/PWAUpdatePrompt.tsx')
 const shell = read('../components/layout/GlobalShell.tsx')
@@ -112,7 +111,6 @@ describe('桌面更新卡视觉守卫', () => {
       ['UpdateNoticeCard', notice],
       ['PWAInstallPrompt', pwaInstall],
       ['DailyCheckInPrompt', dailyCheckIn],
-      ['CapabilityAppRail', capabilityRail],
     ] as const) {
       expect(stripCode(src), name).toContain('FLOATING_PROMPT_SURFACE_CLASS')
     }

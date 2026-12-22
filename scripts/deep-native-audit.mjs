@@ -192,7 +192,6 @@ const ENTRIES = [
   {
     id: 'B3-03', title: '协作 CLI 身份三档 + 退出码契约',
     probes: [
-      { path: 'apps/cli/src/commands/collab/exit-codes.ts', pattern: 'EXIT|exit', label: '协作退出码契约' },
       { path: 'apps/cli/src/commands/collab/identity.ts', pattern: 'RuntimeOwner|nextOffset', label: '身份三档/部分结果' },
     ],
   },

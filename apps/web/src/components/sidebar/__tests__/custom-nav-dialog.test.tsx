@@ -198,17 +198,29 @@ describe('CustomNavDialog', () => {
 
   it('搜索拍平并保留分组桶头;无结果走 customNoResults', () => {
     const { container } = renderDialog()
-    const input = container.querySelector('input') as HTMLInputElement
+    // 2026-12-20 起 Web SearchInput 为「常驻搜索条 → 顶部搜索面板」契约:
+    // 先点开触发条,真实输入框在面板(portal 到 body)里,输入仍回写本面板的 query。
+    const trigger = container.querySelector('[data-search-trigger] button') as HTMLElement
+    fireEvent.click(trigger)
+    const input = document.querySelector('input[data-search-input]') as HTMLInputElement
+    expect(input).not.toBeNull()
+    // 候选行只数本面板内的行按钮(排除搜索面板的取消钮与本组件的搜索触发条,它们也在 DOM 里)
+    const panelRows = () =>
+      Array.from(container.querySelectorAll('button')).filter(
+        (b) =>
+          b.getAttribute('data-testid') !== 'nav-custom-done' &&
+          !b.closest('[data-search-trigger]'),
+      )
     fireEvent.change(input, { target: { value: 'modelslogs' } })
     // 命中子项:拍平展示(不再缩进),且仍带分组桶头
-    expect(document.querySelector('[data-testid="nav-custom-group-nav.aiGroupLabel"]')).toBeTruthy()
+    expect(container.querySelector('[data-testid="nav-custom-group-nav.aiGroupLabel"]')).toBeTruthy()
     expect(rowByLabel('nav.modelsLogs')).toBeTruthy()
-    expect(document.querySelectorAll('.pl-7').length).toBe(0)
-    expect(rows().length).toBe(1)
+    expect(container.querySelectorAll('.pl-7').length).toBe(0)
+    expect(panelRows().length).toBe(1)
 
     fireEvent.change(input, { target: { value: 'zzz-not-exist' } })
-    expect(rows().length).toBe(0)
-    expect(document.body.textContent).toContain('nav.customNoResults')
+    expect(panelRows().length).toBe(0)
+    expect(container.textContent).toContain('nav.customNoResults')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

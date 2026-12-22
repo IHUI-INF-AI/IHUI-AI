@@ -19,78 +19,10 @@ vi.mock('../src/i18n', () => {
   return { useI18n: () => ({ t, locale: 'zh-CN', setLocale: async () => {} }) }
 })
 
-import {
-  INTERJECTION_CAPABILITY_PATHS,
-  readInterjectionCapability,
-  resolveInterjectionCapability,
-} from '../src/utils/interjection-capability'
 import { QueueInteractionBar } from '../src/components/ai/QueueInteractionBar'
 
 const DENIED_INTERJECT = 'ai.pane.inputNotices.queue.denied.interject'
 const DEGRADED = 'ai.pane.queueOps.degraded.runtimeNoInterject'
-
-describe('插话能力读数(缺失 ⇒ false,零耦合回落)', () => {
-  it('① 完全没有声明(null/undefined/空对象/非对象)⇒ false', () => {
-    expect(readInterjectionCapability(undefined)).toBe(false)
-    expect(readInterjectionCapability(null)).toBe(false)
-    expect(readInterjectionCapability({})).toBe(false)
-    expect(readInterjectionCapability([])).toBe(false)
-    expect(readInterjectionCapability('true')).toBe(false)
-    expect(readInterjectionCapability(42)).toBe(false)
-  })
-
-  it('① 声明里有别的键、但没能力字段 ⇒ false(不臆造)', () => {
-    expect(readInterjectionCapability({ conversationId: 'c-1', model: 'gpt' })).toBe(false)
-    expect(readInterjectionCapability({ capabilities: {} })).toBe(false)
-    expect(readInterjectionCapability({ capabilities: { compaction: true } })).toBe(false)
-  })
-
-  it('① 能力字段是非布尔(字符串/数字/null)⇒ false(把"没判"写成"判过了"那一型要挡住)', () => {
-    expect(readInterjectionCapability({ capabilities: { interjection: 'true' } })).toBe(false)
-    expect(readInterjectionCapability({ capabilities: { interjection: 1 } })).toBe(false)
-    expect(readInterjectionCapability({ runtimeSupportsInterjection: null })).toBe(false)
-  })
-
-  it('① 多来源合成:全缺席 ⇒ false;显式 false 覆盖缺席 ⇒ false', () => {
-    expect(resolveInterjectionCapability([])).toBe(false)
-    expect(resolveInterjectionCapability([null, undefined, {}])).toBe(false)
-    expect(resolveInterjectionCapability([{ runtimeSupportsInterjection: false }, null])).toBe(
-      false,
-    )
-  })
-
-  it('② true 透传:任一候选路径命中布尔 true 即 true', () => {
-    for (const path of INTERJECTION_CAPABILITY_PATHS) {
-      const source: Record<string, unknown> = {}
-      const keys = path.split('.')
-      let cursor: Record<string, unknown> = source
-      keys.forEach((k, i) => {
-        cursor[k] = i === keys.length - 1 ? true : {}
-        cursor = cursor[k] as Record<string, unknown>
-      })
-      expect(readInterjectionCapability(source)).toBe(true)
-    }
-  })
-
-  it('② false 透传:声明显式给 false ⇒ false(不与"缺失"混淆,同为 false)', () => {
-    expect(readInterjectionCapability({ runtimeSupportsInterjection: false })).toBe(false)
-    expect(readInterjectionCapability({ capabilities: { interjection: false } })).toBe(false)
-    // 与"缺失"区分不了结果、也不需要区分:二者都按"不支持插话"处理
-    expect(readInterjectionCapability({ runtimeSupportsInterjection: false })).toBe(
-      readInterjectionCapability({}),
-    )
-  })
-
-  it('② 多来源合成:任一来源显式 true ⇒ true(一票放量)', () => {
-    expect(
-      resolveInterjectionCapability([
-        { capabilities: { interjection: false } },
-        { capabilities: { interjection: true } },
-      ]),
-    ).toBe(true)
-    expect(resolveInterjectionCapability([null, { runtimeSupportsInterjection: true }])).toBe(true)
-  })
-})
 
 describe('QueueInteractionBar 能力接线(宿主注入 → 判定面透传)', () => {
   const items = [{ id: 'sq-1', text: '补一条测试' }]

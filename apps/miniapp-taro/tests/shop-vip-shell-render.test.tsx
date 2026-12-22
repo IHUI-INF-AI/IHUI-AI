@@ -104,7 +104,6 @@ import {
   resolveVipBenefitPopup,
 } from '@ihui/rn-app/features/vip-benefit/view-model'
 import { resolveVipIndexFeatures } from '@ihui/rn-app/features/vip/view-model'
-import { buildVipIndexOverlay } from '../src/pkg-shop/vip/vip-index-props'
 
 const PRIVILEGE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/privilege.tsx'), 'utf8')
 const INDEX_SOURCE = readFileSync(resolve('src/pkg-shop/vip/index.tsx'), 'utf8')
@@ -170,55 +169,7 @@ describe('共享屏纯段', () => {
     expect(features[0]?.tag).toBe('VIP')
   })
 
-  it('overlay 合成:须知勾选态与支付确认/支付方式优先级', () => {
-    const handlers = {
-      onCloseBenefits: vi.fn(),
-      onUpgradeFromBenefits: vi.fn(),
-      onClosePayConfirm: vi.fn(),
-      onConfirmPay: vi.fn(),
-      onSelectPayMethod: vi.fn(),
-      onCloseIntroduce: vi.fn(),
-      onIntroduceSubscribe: vi.fn(),
-      onCloseConfirm: vi.fn(),
-      onConfirmNext: vi.fn(),
-      onCloseNotice: vi.fn(),
-      onToggleNoticeAgree: vi.fn(),
-      onNoticeContinue: vi.fn(),
-      onClosePayMethod: vi.fn(),
-      onPayMethodConfirm: vi.fn(),
-      onSuccessViewBenefits: vi.fn(),
-    }
-    const base = {
-      showBenefits: false,
-      showPayConfirm: false,
-      showIntroduce: false,
-      showConfirm: false,
-      showNotice: false,
-      showPayMethod: false,
-      showSuccess: false,
-      noticeAgreed: false,
-      payMethod: 'wechat' as const,
-      plan: { name: '月度会员', price: 30, period: '30天', originalPrice: 40 },
-      benefits: [],
-    }
-    const notice = buildVipIndexOverlay({ ...base, showNotice: true }, handlers, FALLBACK_TT)
-    expect(notice?.kind).toBe('notice')
-    expect(notice?.agree).toMatchObject({ label: '我已阅读并同意购买须知', checked: false })
-    expect(notice?.primaryLabel).toBe('继续支付')
 
-    const payConfirm = buildVipIndexOverlay(
-      { ...base, showPayConfirm: true },
-      handlers,
-      FALLBACK_TT,
-    )
-    expect(payConfirm?.kind).toBe('payConfirm')
-    expect(payConfirm?.plan).toEqual({ name: '月度会员VIP', price: 30, originalPrice: 40 })
-    expect(payConfirm?.methods?.map((m) => m.id)).toEqual(['wechat', 'alipay'])
-    expect(payConfirm?.primaryLabel).toBe('确认支付 ¥30')
-
-    const success = buildVipIndexOverlay({ ...base, showSuccess: true }, handlers, FALLBACK_TT)
-    expect(success?.kind).toBe('success')
-  })
 })
 
 describe('特权页壳', () => {

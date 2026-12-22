@@ -5,7 +5,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { extractPrimarySubtag, readSystemLocaleEnv } from '../src/utils/system-locale.js';
 import { getLocale } from '../src/i18n/index.js';
-import { languageForApi } from '../src/voice/language.js';
 
 const KEYS = ['LC_ALL', 'LC_MESSAGES', 'LANG', 'IHUI_LOCALE'] as const;
 const saved: Record<string, string | undefined> = {};
@@ -64,7 +63,6 @@ describe('界面语言与语音 auto 共用同一份链', () => {
     process.env.LANG = 'ja_JP.UTF-8';
     delete process.env.IHUI_LOCALE;
     expect(getLocale()).toBe('ja');
-    expect(languageForApi('auto')).toBe('ja');
   });
 
   it('IHUI_LOCALE 显式覆盖仍最高优先', () => {

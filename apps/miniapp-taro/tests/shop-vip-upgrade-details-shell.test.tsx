@@ -85,10 +85,8 @@ vi.mock('@/components/ThemeRoot', () => {
 
 import UpgradePage from '../src/pkg-shop/vip/upgrade'
 import { buildUpgradeLevels, buildUpgradeRights } from '../src/pkg-shop/vip/upgrade-props'
-import { mapCompareRows } from '../src/pkg-shop/vip/details-props'
 
 const UPGRADE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/upgrade.tsx'), 'utf8')
-const COMPARE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/compare-table.tsx'), 'utf8')
 
 describe('纯段', () => {
   it('档位:price 分→元(3990→39.9),benefits 字符串/对象同口径归一', () => {
@@ -122,19 +120,6 @@ describe('纯段', () => {
     ])
   })
 
-  it('对比表:feature 键翻译 + 三档取值,未登记键原样透出', () => {
-    const rows = mapCompareRows(
-      [
-        { feature: 'chats', basic: '10', premium: '100', enterprise: '300' },
-        { feature: 'unknown_key', basic: 'a', premium: 'b', enterprise: 'c' },
-      ] as never,
-      (k) => (k === 'chats' ? '每日对话次数' : k),
-    )
-    expect(rows).toEqual([
-      { label: '每日对话次数', values: ['10', '100', '300'] },
-      { label: 'unknown_key', values: ['a', 'b', 'c'] },
-    ])
-  })
 })
 
 describe('升级页壳', () => {
@@ -142,10 +127,7 @@ describe('升级页壳', () => {
 
   it('只从子路径导入共享屏/共享矩阵(禁桶入口)', () => {
     expect(UPGRADE_SOURCE).toContain("from '@ihui/rn-app/features/vip/VipScreen'")
-    expect(COMPARE_SOURCE).toContain("from '@ihui/rn-app/features/vip-compare/VipMatrix'")
     expect(UPGRADE_SOURCE).not.toMatch(/from '@ihui\/rn-app'/)
-    expect(COMPARE_SOURCE).not.toMatch(/from '@ihui\/rn-app'/)
-    expect(COMPARE_SOURCE).toContain('rows={rows}')
   })
 
   it('共享屏真被渲染且主题根在外层', () => {

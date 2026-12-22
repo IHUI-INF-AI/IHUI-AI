@@ -412,7 +412,6 @@ test('违规: 多行 <span ...> 跨多行 + title=... 单独一行 → 报告 [t
 // 绿臂:把这 7 处所在的 5 个真实文件原样扫一遍,必须 0 违规;
 // 红臂:旧写法(原生 title)样本逐个注入同样路径,必须恰好 7 违规。
 const BUG_0029_FILES = [
-  'apps/web/src/components/ide/host-git-section.tsx',
   'apps/web/src/components/media/artifact-turn-badge.tsx',
   'apps/web/src/components/quests/my-quests-board.tsx',
   'apps/web/src/components/sidebar/CustomNavSection.tsx',

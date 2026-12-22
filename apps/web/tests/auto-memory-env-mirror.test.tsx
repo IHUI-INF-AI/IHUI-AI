@@ -107,8 +107,7 @@ vi.mock('@ihui/rn-app/pilot', () => ({
     props.renderBanner ? props.renderBanner() : null,
 }))
 
-const { default: MemoryListPage } = await import('../app/(main)/memory/page')
-const { resolveAutoMemoryEnabled } = await import('../src/lib/auto-memory')
+const { default: MemoryListPage, resolveAutoMemoryEnabled } = await import('../app/(main)/memory/page')
 
 /** 按 URL 分派 mock:隐私页要两个端点(settings + runtime-flags) */
 function routeApi(settings: Record<string, string>, globalEnabled?: boolean) {

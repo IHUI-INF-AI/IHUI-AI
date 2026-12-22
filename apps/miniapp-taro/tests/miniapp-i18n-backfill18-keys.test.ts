@@ -49,10 +49,7 @@ type Locale = (typeof LOCALES)[number]
  *  2026-11-26:pages/index/index.tsx 已改为「主包入口 → pkg-mirror2/home」重定向壳,
  *  不再有任何 tt(key, 兜底) 取词;从射程移除,避免空锁。 */
 const PAGE_SOURCES = [
-  'apps/miniapp-taro/src/components/BottomActionBar.tsx',
-  'apps/miniapp-taro/src/components/LevelBadge.tsx',
   'apps/miniapp-taro/src/components/LoginPopUp.tsx',
-  'apps/miniapp-taro/src/components/TagInput.tsx',
   'apps/miniapp-taro/src/pkg-shop/pay/index.tsx',
 ] as const
 

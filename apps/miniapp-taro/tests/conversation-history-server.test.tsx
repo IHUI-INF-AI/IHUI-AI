@@ -106,7 +106,6 @@ import {
   readLocalHistory,
   type ConversationRow,
 } from '../src/pkg-ai/ai/history'
-import ConversationHistoryItem from '../src/components/ConversationHistoryItem'
 import type { ApiResult } from '@ihui/types'
 import type { ListConversationsResult } from '@ihui/api-client'
 
@@ -238,84 +237,7 @@ describe('② 行映射与置顶可用位', () => {
     expect(mapServerConversation(convRow({ id: 'c-10' })).pinned).toBe(false)
   })
 
-  it('ConversationHistoryItem:canPin=false 时不渲染任何置顶入口', () => {
-    const html = renderToStaticMarkup(
-      createElement(ConversationHistoryItem, {
-        id: 'hist_1',
-        title: '本机快照对话',
-        preview: '本机里的回答',
-        time: '09-03 00:00',
-        countLabel: '1 条消息',
-        iconSrc: 'message.png',
-        canPin: false,
-        pinned: false,
-        pinLabel: '置顶',
-        pinnedLabel: '已置顶',
-        onOpen: () => {},
-        onTogglePin: () => {},
-      }),
-    )
-    expect(html).not.toContain('置顶')
-    expect(html).toContain('本机快照对话')
-  })
 
-  it('ConversationHistoryItem:canPin=true 才出现置顶动作,已置顶时文案换成可解除态', () => {
-    const unpinned = renderToStaticMarkup(
-      createElement(ConversationHistoryItem, {
-        id: 'c-1',
-        title: '服务端会话',
-        time: '09-06 00:00',
-        countLabel: '7 条消息',
-        iconSrc: 'message.png',
-        canPin: true,
-        pinned: false,
-        pinLabel: '置顶',
-        pinnedLabel: '已置顶',
-        onOpen: () => {},
-        onTogglePin: () => {},
-      }),
-    )
-    expect(unpinned).toContain('置顶')
-    expect(unpinned).not.toContain('已置顶')
-
-    const pinnedHtml = renderToStaticMarkup(
-      createElement(ConversationHistoryItem, {
-        id: 'c-1',
-        title: '服务端会话',
-        time: '09-06 00:00',
-        countLabel: '7 条消息',
-        iconSrc: 'message.png',
-        canPin: true,
-        pinned: true,
-        pinLabel: '置顶',
-        pinnedLabel: '已置顶',
-        onOpen: () => {},
-        onTogglePin: () => {},
-      }),
-    )
-    expect(pinnedHtml).toContain('已置顶')
-  })
-
-  it('服务端行没有 preview ⇒ 摘要行整条不渲染(不得用占位文案冒充对话内容)', () => {
-    const html = renderToStaticMarkup(
-      createElement(ConversationHistoryItem, {
-        id: 'c-2',
-        title: '只有标题的服务端会话',
-        time: '09-06 00:00',
-        countLabel: '0 条消息',
-        iconSrc: 'message.png',
-        canPin: true,
-        pinned: false,
-        pinLabel: '置顶',
-        pinnedLabel: '已置顶',
-        onOpen: () => {},
-        onTogglePin: () => {},
-      }),
-    )
-    expect(html).toContain('只有标题的服务端会话')
-    expect(html.match(/只有标题的服务端会话/g)).toHaveLength(1)
-    expect(html).toContain('0 条消息')
-  })
 })
 
 describe('③ 排序只有一个出口 —— 置顶优先由共享 sortPinnedFirst 决定', () => {
@@ -346,10 +268,6 @@ describe('④ 源码级反向锁:共享层优先 / 不另起炉灶 / 不直连�
     resolve(__dirname, '../../../packages/app/src/features/chat/ConversationHistoryScreen.tsx'),
     'utf8',
   )
-  const componentSrc = readFileSync(
-    resolve(__dirname, '../src/components/ConversationHistoryItem.tsx'),
-    'utf8',
-  )
   // 2026-11-06 排序实现上移到 shared/chat/conversation-org;共享屏只 re-export 出口。
   const orgSrc = readFileSync(
     resolve(__dirname, '../../../packages/shared/src/chat/conversation-org.ts'),
@@ -369,7 +287,7 @@ describe('④ 源码级反向锁:共享层优先 / 不另起炉灶 / 不直连�
   })
 
   it('页面与行组件都不得绕过 api-client 直连后端(守门 73 的本地预锁)', () => {
-    for (const text of [src, sharedSrc, componentSrc]) {
+    for (const text of [src, sharedSrc]) {
       expect(text).not.toMatch(/Taro\.request\(/)
       expect(text).not.toMatch(/\bfetch\(/)
       expect(text).not.toMatch(/axios/)

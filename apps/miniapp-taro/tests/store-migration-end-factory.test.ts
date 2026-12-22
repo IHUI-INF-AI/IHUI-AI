@@ -79,23 +79,7 @@ describe('小程序 store 持久化装配点 ⇒ 端工厂单点', () => {
     callLog.length = 0
   })
 
-  it('M1 invite 模块加载:先取端工厂,再落盘,旧 key 迁到新 key 并被清', async () => {
-    await import('../src/stores/invite')
-
-    expect(callLog[0]).toBe('factory')
-    expect(taroStorage['ihui-invite-code']).toBe('{"code":"INV-legacy"}')
-    expect('ihui_invite_code' in taroStorage).toBe(false)
-  })
-
-  it('M2 vip 模块加载:同一端工厂,不另造同步包装', async () => {
-    await import('../src/stores/vip')
-
-    expect(callLog[0]).toBe('factory')
-    expect(taroStorage['ihui-vip-info']).toBe('{"level":3}')
-    expect('ihui_vip_info' in taroStorage).toBe(false)
-  })
-
-  it('M3 变异对照(夹具，不碰生产面):端内重抄形态迁移照样成功 ⇒ 承重的是"取工厂"那条断言', async () => {
+(夹具，不碰生产面):端内重抄形态迁移照样成功 ⇒ 承重的是"取工厂"那条断言', async () => {
     const { createSyncTransport } = await import('@ihui/shared/stores')
     taroStorage['probe_legacy'] = '{"p":1}'
     const before = callLog.length

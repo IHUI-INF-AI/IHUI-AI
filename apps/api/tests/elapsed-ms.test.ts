@@ -27,7 +27,6 @@ import {
   resetCircuit,
   stopRelayChannelRouterSweep,
 } from '../src/services/relay-channel-router.js'
-import { AnalyticsService } from '../src/services/clawdbot/analytics.js'
 
 function fakeClocks(perf0 = 1000, wall0 = 1_700_000_000_000) {
   const clock = { perf: perf0, wall: wall0 }
@@ -126,18 +125,5 @@ describe('格② elapsed-ms 交叉校验', () => {
     await resetCircuit(kp)
   })
 
-  it('④d analytics:不可信耗时不计 avg/p95,但记录保留、计数可见(不静默丢)', () => {
-    const svc = new AnalyticsService()
-    const base = { botId: 'b1', sessionId: 's1', intent: 'i1', success: true }
-    svc.record({ ...base, latencyMs: 50 })
-    svc.record({ ...base, latencyMs: 100 })
-    svc.record({ ...base, latencyMs: -9000 }) // 负值兜底判不可信(时钟回拨到达 analytics 的最后防线)
-    svc.record({ ...base, latencyMs: 99999, latencyTrusted: false }) // 生产者侧已判不可信
-    const sum = svc.getSummary()
-    expect(sum.totalCalls).toBe(4)
-    expect(sum.untrustedLatencyExcluded).toBe(2)
-    expect(sum.avgLatencyMs).toBe(75)
-    expect(sum.p95LatencyMs).toBe(100)
-  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

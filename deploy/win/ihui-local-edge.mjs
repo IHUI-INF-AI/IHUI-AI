@@ -2182,6 +2182,8 @@ function syncActiveWebBuild(force = false) {
   staticInflight.clear()
   staticCacheBytes = 0
   reloadEdgeManifestsForBuild()
+  // 切流后立即在后台预热新活跃色的 404 渲染路径，赶在首个真实未知路径请求之前把它从 2~3 秒冷态拉热。
+  try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
   }
@@ -4723,6 +4725,44 @@ let warmAllPromise = null
 let heavyWarmPromise = null
 let lastHeavyWarmKickAt = 0
 const HEAVY_WARM_MIN_INTERVAL_MS = 15000
+// 404 冷启动预热：Next 新进程首次渲染未知路径 404 需按需装载并编译整页模块（生产实测冷态约 2~3 秒，
+// 连续两次后降到约 50ms）；每次活跃构建切换后由边缘在后台提前打两发未知路径，用户永远不撞上冷 404。
+// 只预热当前活跃色、只走独立后台请求，不写 HTML 缓存，避免不同未知路径的内嵌 pathname 互相串页。
+let notFoundPrewarmSignature = ''
+let notFoundPrewarmPromise = null
+function prewarmNotFoundRoute() {
+  if (!activeWebBuildSignature || notFoundPrewarmSignature === activeWebBuildSignature) return Promise.resolve()
+  if (notFoundPrewarmPromise) return notFoundPrewarmPromise
+  const signature = activeWebBuildSignature
+  const candidates = webUpstreamCandidates()
+  if (!candidates.length) return Promise.resolve()
+  const port = candidates[0]
+  // 实测新活跃色前 3 发 404 仍可能逐发走冷路径（1.4s/2.1s/0.3s），第 4 发起稳定到约 50ms；
+  // 预热固定打 4 发，确保首个真实未知路径请求进来前渲染链路已完全拉热。
+  const paths = ['/__ihui_edge_prewarm_404_a__', '/__ihui_edge_prewarm_404_b__', '/__ihui_edge_prewarm_404_c__', '/__ihui_edge_prewarm_404_d__']
+  const one = (path) => new Promise((resolve) => {
+    const headers = prewarmHeaders(path)
+    headers['accept-encoding'] = 'identity'
+    const req = http.request({ host: UPSTREAM_HOST, port, method: 'GET', path, headers, timeout: 30000 }, (res) => {
+      res.resume()
+      res.on('end', resolve)
+      res.on('error', resolve)
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', resolve)
+    req.end()
+  })
+  notFoundPrewarmPromise = (async () => {
+    for (const path of paths) await one(path)
+    if (activeWebBuildSignature === signature) {
+      notFoundPrewarmSignature = signature
+      console.log(`${new Date().toISOString()} prewarm notfound done ${signature}`)
+    }
+  })().catch(() => {}).finally(() => {
+    if (notFoundPrewarmPromise) notFoundPrewarmPromise = null
+  })
+  return notFoundPrewarmPromise
+}
 function startHeavyWarmIfIdle() {
   if (heavyWarmPromise) return heavyWarmPromise
   const now = Date.now()
@@ -4747,7 +4787,7 @@ function warmAll() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   // R62：核心桶（首页/登录页）每一轮都独立刷新并优先占上游；冷启动时等核心桶落缓存后再启动公开页/静态长预热。
   // 长预热在后台跑完后才允许下一轮，但绝不阻塞下个 30s 周期对首页/登录页的刷新。
-  const core = Promise.all([prewarmLogin(), prewarmHome()]).catch(() => {})
+  const core = Promise.all([prewarmLogin(), prewarmHome(), prewarmNotFoundRoute()]).catch(() => {})
   warmAllPromise = core
   core.finally(() => { startHeavyWarmIfIdle() })
   return core

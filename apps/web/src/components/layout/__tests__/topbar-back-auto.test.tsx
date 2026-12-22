@@ -96,7 +96,8 @@ describe('TopBarBackAutoRegister', () => {
     expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/agents' })
     mockPathname.value = '/news/articles/9'
     rerender(<TopBarBackAutoRegister />)
-    expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/news/articles' })
+    // 2026-12-22 同步:资讯六频道已收口到 /news 统一信息流,二级页的返回落点回到一级父路由 /news
+    expect(useTopBarBackStore.getState().config).toEqual({ fallbackHref: '/news' })
     mockPathname.value = '/agents'
     rerender(<TopBarBackAutoRegister />)
     expect(useTopBarBackStore.getState().config).toBeNull()
