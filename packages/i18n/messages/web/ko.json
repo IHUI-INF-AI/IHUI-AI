@@ -16519,6 +16519,7 @@
     "teamScale": "팀 규모",
     "teamSize": "팀 규모",
     "teamTitle": "내 팀",
+    "teamLoadFailed": "팀 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
     "title": "유통 센터",
     "tokenBalance": "TokenBalance",
     "tokenFlows": "토큰 내역",

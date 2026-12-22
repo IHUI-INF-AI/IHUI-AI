@@ -16519,6 +16519,7 @@
     "teamScale": "チーム",
     "teamSize": "チーム",
     "teamTitle": "マイチーム",
+    "teamLoadFailed": "チームデータの読み込みに失敗しました。しばらくしてから再試行してください。",
     "title": "ディストリビューションセンター",
     "tokenBalance": "TokenBalance",
     "tokenFlows": "トークン",

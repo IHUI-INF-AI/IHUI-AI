@@ -16485,6 +16485,7 @@
     "teamScale": "Team scale",
     "teamSize": "Team size",
     "teamTitle": "My team",
+    "teamLoadFailed": "Failed to load team data, please try again later",
     "title": "Distribution Center",
     "tokenBalance": "Token balance",
     "tokenFlows": "Token flows",

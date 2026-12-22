@@ -16500,6 +16500,7 @@
     "teamScale": "團隊規模",
     "teamSize": "團隊規模",
     "teamTitle": "我的團隊",
+    "teamLoadFailed": "團隊資料載入失敗，請稍後重試",
     "title": "分銷中心",
     "tokenBalance": "代幣餘額",
     "tokenFlows": "代幣流水",
