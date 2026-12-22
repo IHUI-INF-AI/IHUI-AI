@@ -84,12 +84,12 @@ function AvatarDot({ src, name }: { src?: string | null; name: string }) {
         width={32}
         height={32}
         unoptimized
-        className="h-8 w-8 shrink-0 rounded-full object-cover"
+        className="h-8 w-8 shrink-0 rounded-lg object-cover"
       />
     )
   }
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-caption font-medium text-secondary-foreground">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-caption font-medium text-secondary-foreground">
       {name.slice(0, 1).toUpperCase()}
     </span>
   )
@@ -133,11 +133,11 @@ function CommunityBannerCard({
         <>
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-6 -top-7 h-24 w-24 rounded-full border border-line-inverse"
+            className="pointer-events-none absolute -right-6 -top-7 h-24 w-24 rounded-2xl border border-line-inverse"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute right-9 top-7 h-12 w-12 rounded-full border border-line-inverse"
+            className="pointer-events-none absolute right-9 top-7 h-12 w-12 rounded-2xl border border-line-inverse"
           />
           <Sparkle
             aria-hidden
@@ -314,7 +314,7 @@ export default function CommunityPageClient() {
             type="button"
             onClick={() => setKeyword((k) => k.trim())}
             aria-label={t('searchPlaceholder')}
-            className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity hover:opacity-90"
+            className="ui-control flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-foreground text-background transition-opacity hover:opacity-90"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -477,7 +477,7 @@ export default function CommunityPageClient() {
                     setActiveCategoryId((prev) => (prev === c.categoryId ? null : c.categoryId))
                   }
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-body transition-colors',
+                    'inline-flex items-center gap-1.5 rounded-md border px-3 py-1 text-body transition-colors',
                     active
                       ? 'border-line-selected bg-cta text-cta-foreground'
                       : 'border-line-container bg-card text-foreground hover:bg-secondary/60',
@@ -560,7 +560,7 @@ export default function CommunityPageClient() {
                 <Link
                   key={a.id}
                   href={`/agents/${a.id}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+                  className="inline-flex items-center gap-2 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
                 >
                   <Bot className="h-4 w-4 text-muted-foreground" />
                   {a.name}

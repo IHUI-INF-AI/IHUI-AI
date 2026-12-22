@@ -255,6 +255,104 @@ export const PUBLIC_PAGE_META = {
     },
     canonical: '/community',
   },
+  communityAsks: {
+    title: {
+      zh: 'AI 问答社区 — 技术问答与经验分享 | 智汇 AI',
+      'zh-TW': 'AI 問答社群 — 技術問答與經驗分享 | 智匯 AI',
+      en: 'Q&A Community — AI Questions & Experience Sharing | IHUI AI',
+      ja: 'Q&A コミュニティ — AI の質問と経験共有 | IHUI AI',
+      ko: 'Q&A 커뮤니티 — AI 질문과 경험 공유 | IHUI AI',
+    },
+    description: {
+      zh: '智汇 AI 问答社区：提问 AI 开发、Agent 编排、RAG 部署、MCP 集成等问题，获得社区专家解答。',
+      'zh-TW': '智匯 AI 問答社群：提問 AI 開發、Agent 編排、RAG 部署、MCP 整合等問題，獲得社群專家解答。',
+      en: 'Ask about AI development, agent orchestration, RAG deployment and MCP integration, and get answers from community experts.',
+      ja: 'AI 開発、エージェント編成、RAG 構築、MCP 連携などの質問にコミュニティの専門家が回答します。',
+      ko: 'AI 개발, 에이전트 오케스트레이션, RAG 배포, MCP 연동 등에 대해 질문하고 커뮤니티 전문가의 답변을 받아보세요.',
+    },
+    canonical: '/community/asks',
+  },
+  communityAskDetail: {
+    title: {
+      zh: '问答详情 — AI 问答社区 | 智汇 AI',
+      'zh-TW': '問答詳情 — AI 問答社群 | 智匯 AI',
+      en: 'Question Details — Q&A Community | IHUI AI',
+      ja: '質問詳細 — Q&A コミュニティ | IHUI AI',
+      ko: '질문 상세 — Q&A 커뮤니티 | IHUI AI',
+    },
+    description: {
+      zh: '查看社区问答详情、专家回答与经验讨论。',
+      'zh-TW': '查看社群問答詳情、專家回答與經驗討論。',
+      en: 'Read the full question, expert answers and practical discussion from the community.',
+      ja: 'コミュニティの質問、専門家の回答、実践的な議論をご覧ください。',
+      ko: '커뮤니티 질문과 전문가 답변, 실전 토론을 확인해 보세요.',
+    },
+  },
+  communityCircles: {
+    title: {
+      zh: '社区圈子 — AI 兴趣小组与主题社区 | 智汇 AI',
+      'zh-TW': '社群圈子 — AI 興趣小組與主題社群 | 智匯 AI',
+      en: 'Community Circles — AI Interest Groups & Topic Communities | IHUI AI',
+      ja: 'コミュニティサークル — AI 関心グループとトピックコミュニティ | IHUI AI',
+      ko: '커뮤니티 서클 — AI 관심 그룹과 주제 커뮤니티 | IHUI AI',
+    },
+    description: {
+      zh: '智汇 AI 社区圈子：加入或创建 AI 兴趣小组，交流 RAG、Agent、MCP、多模态等主题，分享帖子，互助成长。',
+      'zh-TW': '智匯 AI 社群圈子：加入或建立 AI 興趣小組，交流 RAG、Agent、MCP、多模態等主題，分享貼文，互助成長。',
+      en: 'Join or create AI interest groups to discuss RAG, agents, MCP and multimodal topics, share posts and grow together.',
+      ja: 'AI 関心グループに参加・作成して、RAG、エージェント、MCP、マルチモーダルなどのテーマで投稿を共有しましょう。',
+      ko: 'AI 관심 그룹에 가입하거나 만들어 RAG, 에이전트, MCP, 멀티모달 주제를 논의하고 게시물을 공유하세요.',
+    },
+    canonical: '/community/circles',
+  },
+  communityCircleDetail: {
+    title: {
+      zh: '圈子详情 — 社区圈子 | 智汇 AI',
+      'zh-TW': '圈子詳情 — 社群圈子 | 智匯 AI',
+      en: 'Circle Details — Community Circles | IHUI AI',
+      ja: 'サークル詳細 — コミュニティサークル | IHUI AI',
+      ko: '서클 상세 — 커뮤니티 서클 | IHUI AI',
+    },
+    description: {
+      zh: '查看圈子介绍、成员与最新帖子，加入讨论。',
+      'zh-TW': '查看圈子介紹、成員與最新貼文，加入討論。',
+      en: 'See the circle introduction, members and latest posts, and join the discussion.',
+      ja: 'サークルの紹介、メンバー、最新の投稿を確認して議論に参加しましょう。',
+      ko: '서클 소개, 멤버, 최신 게시물을 확인하고 토론에 참여하세요.',
+    },
+  },
+  communityPostDetail: {
+    title: {
+      zh: '帖子详情 — 社区圈子 | 智汇 AI',
+      'zh-TW': '貼文詳情 — 社群圈子 | 智匯 AI',
+      en: 'Post Details — Community Circles | IHUI AI',
+      ja: '投稿詳細 — コミュニティサークル | IHUI AI',
+      ko: '게시물 상세 — 커뮤니티 서클 | IHUI AI',
+    },
+    description: {
+      zh: '阅读圈子帖子全文、配图与评论，参与讨论。',
+      'zh-TW': '閱讀圈子貼文全文、配圖與留言，參與討論。',
+      en: 'Read the full post, images and comments, and join the discussion.',
+      ja: 'サークル投稿の全文、画像、コメントを読んで議論に参加しましょう。',
+      ko: '서클 게시물 전문과 이미지, 댓글을 읽고 토론에 참여하세요.',
+    },
+  },
+  communityPlazaDetail: {
+    title: {
+      zh: '需求详情 — AI 需求广场 | 智汇 AI',
+      'zh-TW': '需求詳情 — AI 需求廣場 | 智匯 AI',
+      en: 'Request Details — AI Request Plaza | IHUI AI',
+      ja: 'ニーズ詳細 — AI ニーズ広場 | IHUI AI',
+      ko: '요구사항 상세 — AI 요구 광장 | IHUI AI',
+    },
+    description: {
+      zh: '查看 AI 需求详情、预算、周期、发布人与联系方式。',
+      'zh-TW': '查看 AI 需求詳情、預算、週期、發布人與聯絡方式。',
+      en: 'View AI request details, budget, timeline, publisher and contact information.',
+      ja: 'AI ニーズの詳細、予算、期間、投稿者、連絡先をご覧ください。',
+      ko: 'AI 요구사항 상세, 예산, 기간, 게시자 및 연락처를 확인하세요.',
+    },
+  },
   mcpStore: {
     title: {
       zh: '工具扩展 — 按需安装内置工具，扩展对话能力 | IHUI AI',
