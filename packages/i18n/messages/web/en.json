@@ -30136,7 +30136,10 @@
     "paymentChannelUnavailable": "The payment channel has not been opened yet (merchant configuration is missing), please contact the administrator.",
     "countdownHoursMinutes": "{h} hours {m} minutes",
     "countdownMinutesSeconds": "{m} minutes {sec} seconds",
-    "countdownSeconds": "{sec} seconds"
+    "countdownSeconds": "{sec} seconds",
+    "checkingAuth": "Checking sign-in status...",
+    "subscribeFailed": "Failed to subscribe. Please try again later.",
+    "memberLoadFailed": "Failed to load membership info"
   },
   "channelStatus": {
     "title": "Channel status",
