@@ -37,6 +37,7 @@ export async function generateMetadata({
     desk?: string | string[]
     storyId?: string | string[]
     kind?: string | string[]
+    period?: string | string[]
     modelId?: string | string[]
     view?: string | string[]
   }>
@@ -230,6 +231,7 @@ export default async function AiNewsPage({
     desk?: string | string[]
     storyId?: string | string[]
     kind?: string | string[]
+    period?: string | string[]
     modelId?: string | string[]
     view?: string | string[]
   }>
