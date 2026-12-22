@@ -25,7 +25,6 @@ import {
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   AgentCard,
   AgentDetailCard,
@@ -34,6 +33,12 @@ import {
   type RawAgent,
 } from './components/AgentCard'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
+
+/** AI 辅助按钮只在空态出现：按需分包，避免把 AI 辅助弹窗整包带进工作台首屏。 */
+const AiAssistButton = dynamic(
+  () => import('@/components/ai/ai-assist').then((m) => m.AiAssistButton),
+  { loading: () => null },
+)
 
 /** 运行时标签面板与新建弹窗按需分包:管理工作台首屏不再下载整套运行时/日志组件。 */
 const AgentCreator = dynamic(

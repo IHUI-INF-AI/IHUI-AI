@@ -5,19 +5,41 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
+import dynamic from 'next/dynamic'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Brain, Package, Clock, Radio, Cpu, PenTool, Globe } from 'lucide-react'
 
-import {
-  MemoryPanel,
-  SkillsPanel,
-  AutomationPanel,
-  IntegrationsPanel,
-  ModelsPanel,
-  CanvasPanel,
-  BrowserPanel,
-} from '@/components/openclaw'
 import { PageShell } from '@/components/common'
+
+/** 七个标签页面板按需分包：首屏只加载当前选中的面板，切标签时才拉对应面板。 */
+const MemoryPanel = dynamic(
+  () => import('@/components/openclaw/memory-panel').then((m) => m.MemoryPanel),
+  { loading: () => null },
+)
+const SkillsPanel = dynamic(
+  () => import('@/components/openclaw/skills-panel').then((m) => m.SkillsPanel),
+  { loading: () => null },
+)
+const AutomationPanel = dynamic(
+  () => import('@/components/openclaw/automation-panel').then((m) => m.AutomationPanel),
+  { loading: () => null },
+)
+const IntegrationsPanel = dynamic(
+  () => import('@/components/openclaw/integrations-panel').then((m) => m.IntegrationsPanel),
+  { loading: () => null },
+)
+const ModelsPanel = dynamic(
+  () => import('@/components/openclaw/models-panel').then((m) => m.ModelsPanel),
+  { loading: () => null },
+)
+const CanvasPanel = dynamic(
+  () => import('@/components/openclaw/canvas-panel').then((m) => m.CanvasPanel),
+  { loading: () => null },
+)
+const BrowserPanel = dynamic(
+  () => import('@/components/openclaw/browser-panel').then((m) => m.BrowserPanel),
+  { loading: () => null },
+)
 
 export default function OpenClawPage() {
   const t = useTranslations('floatingChat.openclaw')
