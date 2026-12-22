@@ -1470,3 +1470,15 @@
   - 新增 `apps/api/tests/relay-magpie-mailbox-mcp.test.ts` 7 条：频道名校验、发帖/回复/列表/游标分页/重开、非法发帖与未知频道、wait 即时返回与超时、wait 进程内唤醒、四个 MCP 工具结构化输出与错误、服务卡片与请求头解析。
 - **验证读数**：隔离 Vitest 信箱 7 条 + 自有清单 5 条共 **12/12 通过**；隔离 TypeScript 信箱存储/MCP 服务/路由/自有清单/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端 MCP，无 Web/RN 页面改动、无页面截图；跨进程并发写入未引入独立文件锁（单进程内串行化 + 原子 rename），上游的 SSE `notifications/progress` 心跳未在本仓现有单响应分发器实现；频道消息保存在本机磁盘，不写生产库、不外发网络。
+
+### 第 300 批（2026-12-23）：跨 Agent 共享记忆 MCP /mcp/magpie/memory
+
+- **缺口与目标**：上游 Magpie `memory_mcp.go` + `internal/memory` 提供跨 Coding Agent 共享记忆（全局/项目/Agent 三种范围、七类记忆、搜索/保存/遗忘/上下文四工具）；本仓仅有用户长期偏好记录，没有面向本机各 Agent 的记忆 MCP。本批补齐存储、项目识别、搜索排序、MCP 工具、回环门禁与鉴权，并接入自有 MCP 清单。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-memory.ts`：单 JSON 文件（默认 Library 配置同级 `memory/memory.json`，`RELAY_MAGPIE_MEMORY_FILE` 可覆盖）临时文件 + rename 原子写（0600）、进程内串行；七类 kind（profile/preference/rule/reference/fact/procedure/episode）；scope 支持 `global`、`project:<key>`、`agent:<id>`，profile/preference/rule 无 scope 默认 global，其余默认 project（无项目则 global）；文本 ≤2000 字；标签去 #/小写/空格转 -/≤40 字去重；同 scope 同归一化文本且未归档时合并（补标签、非 pinned 非 user 来源更新 kind/why、保留最近 20 条来源、返回 `added=false`）；编辑与遗忘（归档保留，不再参与搜索）；搜索按 CJK 单字+双字与拉丁词分词，词频×IDF×命中比例、整句包含 +2、pinned ×1.2、非 global ×1.1，按分数与更新时间截断；无 query 按 pinned、kind 顺序、更新时间倒序；项目识别向上找 `.git`，解析 remote origin/首个 remote 为 `host/owner/repo`（兼容 https、scp-like、ssh），无 remote 用主仓目录 `dir:<path>`，支持 linked worktree 的 `.git` 文件 + commondir。
+  - 新增 `apps/api/src/services/relay-magpie-memory-mcp.ts`：四个工具同名（`memory_search` / `memory_save` / `memory_forget` / `memory_context`）；参数兼容标签数组或逗号字符串、数字字符串，错误以 `isError` 返回并带 `structuredContent`；呼叫方识别 `X-Magpie-Mcp-Client`（忽略 curl/node/python 等客户端，codex 前缀归一为 codex）、`X-Magpie-Cwd`、跨机桥头 `X-Magpie-Memory-Project-Key/Name/Root`，并记住 initialize 时 `clientInfo.name` 会话名；`memory_context` 返回 agent/project/搜索范围，codex 额外带旧 `agent:codex-mcp-client` 兼容；项目参数支持绝对/相对目录或已登记项目 key（含短名唯一匹配）；项目内保存非 profile/preference 记忆时如存在 `AGENTS.md`/`CLAUDE.md`/`GEMINI.md`/`.github/copilot-instructions.md`/`.cursorrules` 会在返回中提示项目说明文件。
+  - 新增 `apps/api/src/routes/magpie-memory-mcp.ts` 并在 `apps/api/src/routes/index.ts` 注册 `POST/GET /mcp/magpie/memory`：复用 `magpieLocalMcpGate`（仅回环、拒浏览器来源、防 Host 重绑定）、`requireApiKeyAuth`、`assertMagpieFullAccess`、权限入口 `mcp` 与 `recordCall` 记账，不另写协议分发或鉴权；initialize 记录的会话名用于后续 `mcp-session-id` 请求识别调用 Agent。
+  - `apps/api/src/services/relay-magpie-own-mcp.ts` 与测试同步把 `ihui-magpie-memory` 列入自有 MCP 清单（顺序：搜索、图像、记忆、会话、设置、信箱；路径 `/mcp/magpie/memory`，四工具）。
+  - 新增 `apps/api/tests/relay-magpie-memory-mcp.test.ts` 13 条：CJK/拉丁分词、标签清洗、remote 地址规范化、git remote/主仓/worktree/纯目录项目识别、默认路径、保存默认 scope/合并/编辑/归档/校验、中文搜索与过滤/pinned 排序、调用方头识别与会话名、服务卡片与工具 schema、context/save/search/forget 全链路（项目/Agent 作用域隔离、codex 兼容、AGENTS.md 提示）、项目参数 key/相对目录与错误边界、原子落盘文件内容。
+- **验证读数**：隔离 Vitest 记忆 13 条 + 自有清单 5 条共 **18/18 通过**；隔离 TypeScript 记忆存储/MCP 服务/路由/自有清单/测试 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端 MCP，无 Web/RN 页面改动、无页面截图；记忆不接向量语义模型（上游 Semantic 也是可选钩子，当前按词频与子串检索）；单进程内串行 + 原子 rename，未引入跨进程文件锁；`memory_context` 的调用方识别依赖请求头或 initialize 会话名，stdio 桥未在本批新增；数据只落本机磁盘，不写生产库、不外发网络。
