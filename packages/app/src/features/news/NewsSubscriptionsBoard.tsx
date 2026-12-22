@@ -17,6 +17,7 @@ import {
   type NewsFeedFormat,
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsSubscriptionsStyles } from './news-subscriptions-styles'
 import { absoluteFeedLinkUrl } from './news-subscriptions-links'
@@ -26,6 +27,7 @@ import {
 } from './NewsSubscriptionSections'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onCopy?: (text: string) => boolean | void
@@ -38,6 +40,7 @@ interface Props {
  * 覆盖 6 个内容流、9 个频道（普通/全文）、44 个主题流、OPML 与 Agent 发现入口。
  */
 export function NewsSubscriptionsBoard({
+  t,
   colorScheme = 'light',
   header,
   onCopy,
@@ -96,16 +99,20 @@ export function NewsSubscriptionsBoard({
     >
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>AI 订阅中心</Text>
+        <Text style={styles.title}>{t('aiNews.subscriptionDesk.title')}</Text>
         <Text style={styles.desc}>
-          把 IHUI AI 情报台接进任意阅读器：内容流、频道流与主题流均支持 Atom / RSS / JSON，全程匿名只读。
+          {t('aiNews.subscriptionDesk.subtitle')}
         </Text>
         {data ? (
           <>
             <Text style={styles.desc}>
-              当前含 {data.streams.length} 个内容流、{data.channels.items.length} 个频道（普通版 + 全文版共{' '}
-              {data.channels.items.length * 2} 条流）、{data.topics.items.length} 个主题流；OPML 全量包共{' '}
-              {data.opml.outlineCount} 条订阅。
+              {t('aiNews.subscriptionDesk.summary', {
+                streams: data.streams.length,
+                channels: data.channels.items.length,
+                channelStreams: data.channels.items.length * 2,
+                topics: data.topics.items.length,
+                opml: data.opml.outlineCount,
+              })}
             </Text>
             <View style={styles.formatRow} accessibilityRole="tablist">
               {NEWS_FEED_FORMAT_OPTIONS.map((option) => (
@@ -120,16 +127,20 @@ export function NewsSubscriptionsBoard({
             <View style={styles.actionRow}>
               <Button variant="secondary" size="mini" onPress={() => handleCopy(opmlUrl, 'opml')}>
                 <Text style={styles.secondaryActionText}>
-                  {copiedKey === 'opml' ? '已复制 OPML 地址' : '复制 OPML 地址'}
+                  {copiedKey === 'opml'
+                    ? t('aiNews.subscriptionDesk.copiedOpml')
+                    : t('aiNews.subscriptionDesk.copyOpml')}
                 </Text>
               </Button>
               <Button variant="tertiary" size="mini" onPress={() => handleCopy(allLinks, 'all')}>
                 <Text style={styles.actionText}>
-                  {copiedKey === 'all' ? '已复制全部地址' : '复制全部地址'}
+                  {copiedKey === 'all'
+                    ? t('aiNews.subscriptionDesk.copiedAll')
+                    : t('aiNews.subscriptionDesk.copyAll')}
                 </Text>
               </Button>
               <Button variant="tertiary" size="mini" onPress={() => openUrl(opmlUrl)}>
-                <Text style={styles.actionText}>打开 OPML</Text>
+                <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.openOpml')}</Text>
               </Button>
             </View>
           </>
@@ -137,21 +148,23 @@ export function NewsSubscriptionsBoard({
       </View>
 
       {isLoading && !data ? (
-        <Text style={styles.stateText}>正在加载订阅目录…</Text>
+        <Text style={styles.stateText}>{t('aiNews.subscriptionDesk.loading')}</Text>
       ) : error && !data ? (
         <View style={styles.card}>
           <Text style={styles.stateText}>{error}</Text>
           <View style={styles.actionRow}>
             <Button variant="tertiary" size="mini" onPress={refresh}>
-              <Text style={styles.actionText}>重试</Text>
+              <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.retry')}</Text>
             </Button>
           </View>
         </View>
       ) : data ? (
         <>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>内容流</Text>
-            <Text style={styles.sectionCount}>{data.streams.length} 条</Text>
+            <Text style={styles.sectionTitle}>{t('aiNews.subscriptionDesk.streamsTitle')}</Text>
+            <Text style={styles.sectionCount}>
+              {t('aiNews.subscriptionDesk.countShort', { count: data.streams.length })}
+            </Text>
           </View>
           {data.streams.map((stream) => {
             const url = absoluteFeedLinkUrl(newsFeedLinkFor(stream, format))
@@ -168,11 +181,13 @@ export function NewsSubscriptionsBoard({
                 <View style={styles.actionRow}>
                   <Button variant="secondary" size="mini" onPress={() => handleCopy(url, key)}>
                     <Text style={styles.secondaryActionText}>
-                      {copiedKey === key ? '已复制' : `复制${formatLabel}`}
+                      {copiedKey === key
+                        ? t('aiNews.subscriptionDesk.copiedShort')
+                        : t('aiNews.subscriptionDesk.copyFormat', { format: formatLabel })}
                     </Text>
                   </Button>
                   <Button variant="tertiary" size="mini" onPress={() => openUrl(url)}>
-                    <Text style={styles.actionText}>预览</Text>
+                    <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.preview')}</Text>
                   </Button>
                 </View>
               </View>
@@ -182,13 +197,16 @@ export function NewsSubscriptionsBoard({
           {data.channels.items.length > 0 ? (
             <>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>频道流</Text>
+                <Text style={styles.sectionTitle}>{t('aiNews.subscriptionDesk.channelsTitle')}</Text>
                 <Text style={styles.sectionCount}>
-                  {data.channels.items.length} 个频道 · {data.channels.items.length * 2} 条流
+                  {t('aiNews.subscriptionDesk.channelsCount', {
+                    channels: data.channels.items.length,
+                    streams: data.channels.items.length * 2,
+                  })}
                 </Text>
               </View>
               <Text style={styles.sectionDesc}>
-                与站内频道条同一份筛选口径，每个频道同时提供普通版与带正文、推荐理由的全文版。
+                {t('aiNews.subscriptionDesk.channelsDesc')}
               </Text>
               {data.channels.items.map((channel) => {
                 const url = absoluteFeedLinkUrl(newsFeedLinkFor(channel, format))
@@ -207,16 +225,20 @@ export function NewsSubscriptionsBoard({
                     <View style={styles.actionRow}>
                       <Button variant="secondary" size="mini" onPress={() => handleCopy(url, key)}>
                         <Text style={styles.secondaryActionText}>
-                          {copiedKey === key ? '已复制' : `复制${formatLabel}`}
+                          {copiedKey === key
+                        ? t('aiNews.subscriptionDesk.copiedShort')
+                        : t('aiNews.subscriptionDesk.copyFormat', { format: formatLabel })}
                         </Text>
                       </Button>
                       <Button variant="tertiary" size="mini" onPress={() => handleCopy(fullUrl, fullKey)}>
                         <Text style={styles.actionText}>
-                          {copiedKey === fullKey ? '已复制全文版' : '复制全文版'}
+                          {copiedKey === fullKey
+                            ? t('aiNews.subscriptionDesk.copiedFull')
+                            : t('aiNews.subscriptionDesk.copyFull')}
                         </Text>
                       </Button>
                       <Button variant="tertiary" size="mini" onPress={() => openUrl(fullUrl)}>
-                        <Text style={styles.actionText}>全文预览</Text>
+                        <Text style={styles.actionText}>{t('aiNews.subscriptionDesk.fullPreview')}</Text>
                       </Button>
                     </View>
                   </View>
@@ -226,6 +248,7 @@ export function NewsSubscriptionsBoard({
           ) : null}
 
           <NewsSubscriptionTopicGroups
+            t={t}
             groups={groups}
             topicTotal={data.topics.items.length}
             format={format}
@@ -235,6 +258,7 @@ export function NewsSubscriptionsBoard({
             onOpen={openUrl}
           />
           <NewsSubscriptionDiscoverCard
+            t={t}
             discovery={data.discovery}
             formatLabel={formatLabel}
             styles={styles}
