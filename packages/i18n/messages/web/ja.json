@@ -11308,7 +11308,7 @@
       "openapi": "OpenAPI 仕様",
       "openapiDesc": "機械可読な全 API 定義",
       "mcp": "MCP サーバー",
-      "mcpDesc": "匿名読み取り専用 · 16 ツール",
+      "mcpDesc": "匿名読み取り専用 · 20 ツール",
       "skill": "Agent Skill パッケージ",
       "skillDesc": "SKILL.md として保存できる完全な接続ガイド",
       "legacy": "旧単一 Atom フィード",

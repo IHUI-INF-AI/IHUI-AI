@@ -684,3 +684,10 @@
 - **实现**：`PipedStreamStats` 新增 `flowMs`，`pipeChannelStream` 记录每个可见正文增量的相对毫秒与 UTF-8 字节数，流收尾按累计字节跨过 10% 与 90% 的时间差乘 10/8 计算；`v1-public` 流式成功计费把 `flow_ms` 与 `reasoning_tokens` 写入 metadata；`mapCallLogToUsageRow` 从 metadata 读出 `reasoning`、`first_text_ms`、`flow_ms`、`effort`（缺省不输出）。
 - **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 2 条共 7 条、`relay-magpie-usage.test.ts` 8 条，两文件 15 条通过；5 文件 ESLint 0 错（转发器仅 3 条既有 console 告警）。
 - **边界说明**：`effort` 目前依赖 metadata 显式提供，路由实际生效档位尚未自动回填；非流式仍不产出 `flow_ms`/`first_text_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 225 批（2026-12-22）：网关用量行按候选尝试历史自动判定 retried
+
+- **参考范围**：Magpie `/v1/magpie/usage/requests` 的 `retried` 过滤与标记——网关发生过重试/多候选尝试的调用应自动标记为已重试。
+- **实现**：`mapCallLogToUsageRow` 解析 `retried` 时，除原有 metadata `retried/retry` 显式标记外，新增「`otel_attempts` / `otelAttempts` 数组长度 > 1」判据；单次尝试不标，多次尝试自动为真（覆盖信封层重试与账号池换号/候选 failover）。
+- **验证读数**：`relay-magpie-usage.test.ts` 新增 2 条断言并保持 8 条通过；2 文件 ESLint 0 错。
+- **边界说明**：`effort` 仍依赖 metadata 显式提供；非流式仍不产出 `flow_ms`/`first_text_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

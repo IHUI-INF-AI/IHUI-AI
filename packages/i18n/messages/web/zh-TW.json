@@ -11278,7 +11278,7 @@
       "openapi": "OpenAPI 規範",
       "openapiDesc": "機器可讀的全量介面定義",
       "mcp": "MCP 服務",
-      "mcpDesc": "匿名唯讀 · 16 個工具",
+      "mcpDesc": "匿名唯讀 · 20 個工具",
       "skill": "Agent Skill 安裝包",
       "skillDesc": "可保存為 SKILL.md 的完整接入說明",
       "legacy": "舊版單流 Atom",

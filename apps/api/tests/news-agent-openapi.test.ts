@@ -3,16 +3,19 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { buildNewsAgentOpenApi } from '../src/utils/news-agent-openapi.js'
 
 describe('news-agent-openapi', () => {
   const spec = buildNewsAgentOpenApi() as {
     openapi: string
-    info: { version: string }
+    info: { version: string; description: string }
     paths: Record<
       string,
       {
         get?: {
+          summary?: string
           parameters?: Array<{ name: string; in?: string }>
           responses?: Record<string, unknown>
         }
@@ -146,5 +149,21 @@ describe('news-agent-openapi', () => {
         expect.arrayContaining(['200', '304', '400', '404']),
       )
     }
+  })
+
+  it('文档口径与当前能力一致：20 个 MCP 工具、40 条路径，指南 3.6 列出 recent 与重置工具', () => {
+    expect(spec.info.description).toContain('当前 20 个工具')
+    expect(spec.info.description).toContain('OpenAPI 共 40 条路径')
+    expect(spec.info.description).not.toContain('16 个工具')
+    expect(spec.paths['/api/news/mcp']?.get?.summary).toContain('20 个工具')
+    const guideSource = readFileSync(
+      fileURLToPath(new URL('../src/routes/news.ts', import.meta.url)),
+      'utf8',
+    )
+    expect(guideSource).toContain('情报接口使用指南（3.6）')
+    expect(guideSource).toContain('20 个工具：news_latest')
+    expect(guideSource).toContain('news_resets、news_reset')
+    expect(guideSource).toContain('/api/news/agent/{provider}-resets/recent')
+    expect(guideSource).not.toContain('18 个工具')
   })
 })

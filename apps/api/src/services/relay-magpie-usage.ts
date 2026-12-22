@@ -287,6 +287,11 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const firstTextMs = metaNumber(meta, ['first_text_ms', 'firstTextMs'])
   const flowMs = metaNumber(meta, ['flow_ms', 'flowMs'])
   const servedEffort = metaText(meta, ['effort', 'served_effort', 'servedEffort'])
+  const otelAttempts = meta.otel_attempts ?? meta.otelAttempts
+  const retried =
+    meta.retried === true ||
+    meta.retry === true ||
+    (Array.isArray(otelAttempts) && otelAttempts.length > 1)
   const upstreamStatusRaw = metaNumber(meta, [
     'upstream_status',
     'upstreamStatus',
@@ -311,7 +316,7 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     callerKey: log.apiKeyId ?? 'none',
     purpose: metaText(meta, ['purpose']) || (log.callType ?? 'chat'),
     failed,
-    retried: meta.retried === true || meta.retry === true,
+    retried,
     via: metaText(meta, ['via']),
     computer: metaText(meta, ['computer', 'machine', 'host']),
     in: inTokens,
