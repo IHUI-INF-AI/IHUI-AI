@@ -19,7 +19,7 @@ import { isActiveTurnState, type TurnState } from './turn-status'
 
 /** 移交目标两态:创建新工作树 / 移入已有工作树 */
 export const MOVE_TO_WORKTREE_TARGETS = ['createNew', 'existing'] as const
-export type MoveToWorktreeTarget = (typeof MOVE_TO_WORKTREE_TARGETS)[number]
+type MoveToWorktreeTarget = (typeof MOVE_TO_WORKTREE_TARGETS)[number]
 
 /**
  * 能力前置检查三态(即分支可用性异步三态):
@@ -28,7 +28,7 @@ export type MoveToWorktreeTarget = (typeof MOVE_TO_WORKTREE_TARGETS)[number]
  *   error   加载失败(键 branchesError,附 branchesRetry 重试入口)
  */
 export const MOVE_TO_WORKTREE_PRECHECKS = ['loading', 'ready', 'error'] as const
-export type MoveToWorktreePrecheck = (typeof MOVE_TO_WORKTREE_PRECHECKS)[number]
+type MoveToWorktreePrecheck = (typeof MOVE_TO_WORKTREE_PRECHECKS)[number]
 
 /** 四条分支名校验错误键(校验顺序即数组顺序,见 validateWorktreeBranch) */
 const WORKTREE_BRANCH_ERRORS = [
@@ -37,7 +37,7 @@ const WORKTREE_BRANCH_ERRORS = [
   'defaultBranchError',
   'branchAlreadyExists',
 ] as const
-export type WorktreeBranchErrorKey = (typeof WORKTREE_BRANCH_ERRORS)[number]
+type WorktreeBranchErrorKey = (typeof WORKTREE_BRANCH_ERRORS)[number]
 
 /** 提交门的全部阻断键(运行中禁止态 + 前置检查 + 分支名校验) */
 const MOVE_TO_WORKTREE_BLOCK_KEYS = [

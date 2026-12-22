@@ -178,7 +178,7 @@ export interface InstallRecord {
  * POSIX 分隔路径(`a/b.json`,不含前导 `./`,不得越出安装根),`sha256` 为小写十六进制 64 位,
  * `bytes` 为字节数。路径形态与采集判据的唯一实现见 `collectInstallFileDigests`。
  */
-export interface InstallFileDigest {
+interface InstallFileDigest {
   /** 相对安装根的路径(POSIX 分隔,正斜杠) */
   path: string;
   /** 文件内容 sha256(小写十六进制) */

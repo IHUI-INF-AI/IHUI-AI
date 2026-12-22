@@ -123,7 +123,7 @@ export function ProcessingFailedAlert() {
   )
 }
 
-export interface ProcessResult {
+interface ProcessResult {
   url: string
   filename: string
 }

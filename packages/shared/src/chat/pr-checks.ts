@@ -118,7 +118,7 @@ export const PR_CHECK_ACTIONS = [
   'commentsAddress',
   'commentsRemove',
 ] as const
-export type PrCheckAction = (typeof PR_CHECK_ACTIONS)[number]
+type PrCheckAction = (typeof PR_CHECK_ACTIONS)[number]
 
 /** 动作 id → i18n 键名 */
 export function prCheckActionKey(action: PrCheckAction): string {

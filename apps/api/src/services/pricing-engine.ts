@@ -33,7 +33,7 @@ import {
 // 类型
 // =============================================================================
 
-export interface ResolvePriceInput {
+interface ResolvePriceInput {
   /** 计费模式(对齐 ai_pricing.billing_mode 四档) */
   mode: PricingRuleMode
   /** 模型标识(如 'gpt-4o'),与 pricing_rules.rule_key 匹配 */
@@ -45,7 +45,7 @@ export interface ResolvePriceInput {
 }
 
 /** 系数链明细项:kind 标注环节, factor 为该环节实际乘入的系数 */
-export interface PriceBreakdownItem {
+interface PriceBreakdownItem {
   kind: 'base' | 'tier' | 'time_of_day'
   label: string
   factor: number

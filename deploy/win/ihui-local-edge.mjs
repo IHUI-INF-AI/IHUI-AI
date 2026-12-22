@@ -5084,6 +5084,15 @@ function handle(req, res) {
     serveRscPrefetch(req, res, started, rscPrefetchKey)
     return
   }
+  // 已缓存过的匿名 404 直接在入口直出，绝不再向 Web 进程发起回源（否则命中仍要等上游渲染完 404 才进 proxyResponse）。
+  const notFoundKey = notFoundCacheKey(req)
+  if (notFoundKey) {
+    const notFoundHit = readNotFoundCache(notFoundKey)
+    if (notFoundHit) {
+      serveNotFoundCacheHit(req, res, notFoundHit, started)
+      return
+    }
+  }
   const dynamicRoute = dynamicBundleRoutePath(req) || staleAppBundleRoutePath(req)
   if (dynamicRoute) {
     serveDynamicBundleHtml(req, res, started, dynamicRoute)

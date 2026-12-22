@@ -5,7 +5,7 @@
 import type { VipFeatureItem } from '../../types'
 
 /** i18n 取词:key 缺失时用 fallback(与小程序 useTt 同签名) */
-export type VipIndexTt = (key: string, fallback: string) => string
+type VipIndexTt = (key: string, fallback: string) => string
 
 const FEATURE_SPEC: ReadonlyArray<{
   id: string

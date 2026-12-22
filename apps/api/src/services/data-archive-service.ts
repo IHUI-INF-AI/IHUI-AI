@@ -56,7 +56,7 @@ import {
 } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 
-export interface ArchiveResult {
+interface ArchiveResult {
   auditLogsArchived: number
   messagesArchived: number
   notificationsArchived: number

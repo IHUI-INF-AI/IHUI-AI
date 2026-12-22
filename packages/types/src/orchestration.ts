@@ -139,7 +139,7 @@ interface PlaybookAction {
 }
 
 /** 动作执行结果 */
-export interface ActionResult {
+interface ActionResult {
   pillar: string
   action: string
   success: boolean

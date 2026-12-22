@@ -39,7 +39,6 @@
     "apps/api/src/jobs/free-token-browser.mjs::chrome-exe",
     "apps/api/src/jobs/free-token-claim-executor.mjs::chrome-exe",
     "apps/api/src/jobs/free-token-claim-probe.mjs::playwright-launch",
-    "apps/api/src/jobs/free-token-claim-selftest.mjs::playwright-launch",
     "apps/cli/src/tools/browser.ts::chrome-exe",
     "apps/cli/src/tools/browser.ts::chromium-binary-path",
     "apps/desktop/scripts/sync-offline-shell.mjs::playwright-launch",

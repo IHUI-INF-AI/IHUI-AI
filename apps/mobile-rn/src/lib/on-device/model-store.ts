@@ -51,7 +51,7 @@ interface DownloadProgress {
   bytesTotal: number | null
 }
 
-export interface DownloadResult {
+interface DownloadResult {
   ok: boolean
   path: string
   error?: string

@@ -20,7 +20,7 @@ import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 
-export interface CountdownTimerProps {
+interface CountdownTimerProps {
   readonly totalSeconds: number
   readonly onExpire?: () => void
   readonly variant?: 'default' | 'warning' | 'danger'

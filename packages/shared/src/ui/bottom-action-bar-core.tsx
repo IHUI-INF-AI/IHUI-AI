@@ -137,7 +137,7 @@ export function BottomActionBarInlineRow<U extends string | number, S, E>({
 }
 
 /** 图标卡项:字形名逐条与 RN 端 `ICON_GROUP_ITEMS` / 语音钮同名字形(lucide 原名)。 */
-export interface BottomActionBarIconCardItem {
+interface BottomActionBarIconCardItem {
   key: string
   label: string
   glyph: string

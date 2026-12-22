@@ -59,7 +59,7 @@ export interface LongTermMemoryEntry {
 }
 
 /** GET /api/longterm-memory/entries 响应 data */
-export interface LongTermMemoryListResult {
+interface LongTermMemoryListResult {
   total: number
   page: number
   page_size: number

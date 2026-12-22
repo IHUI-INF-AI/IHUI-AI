@@ -324,7 +324,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // P1 audit 遗留:试卷管理(未归入分组,保留为扁平 item,路径已修正)
 ]
 
-export type AdminGroupKey =
+type AdminGroupKey =
   | 'operation'
   | 'moderation'
   | 'finance'

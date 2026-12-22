@@ -42,7 +42,7 @@ export const INPUT_SOURCES_NAMESPACE = 'ai.pane.inputSources' as const
  * 取值即 i18n 键片段;`ai.pane.inputSources.snapshot.state.<key>` 由 snapshotView 派发。
  */
 export const SNAPSHOT_STATES = ['disabled', 'enabled', 'failed'] as const
-export type SnapshotState = (typeof SNAPSHOT_STATES)[number]
+type SnapshotState = (typeof SNAPSHOT_STATES)[number]
 
 /** 语义色档(判定层只给语义,样式由渲染件决定;复用 turn-status 同族五档) */
 const SNAPSHOT_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
@@ -268,7 +268,7 @@ function assertNeverQueueCommand(id: never): never {
 
 /** Undo 恢复三态(恢复进行中 / 已恢复 / 恢复失败) */
 export const UNDO_RESTORE_PHASES = ['restoring', 'restored', 'failed'] as const
-export type UndoRestorePhase = (typeof UNDO_RESTORE_PHASES)[number]
+type UndoRestorePhase = (typeof UNDO_RESTORE_PHASES)[number]
 
 /**
  * 文案变体(判据原文同族两条,按队列语义择一):
@@ -276,7 +276,7 @@ export type UndoRestorePhase = (typeof UNDO_RESTORE_PHASES)[number]
  *   · queued —— 「已恢复排队的消息」
  */
 const UNDO_VARIANTS = ['queue', 'queued'] as const
-export type UndoVariant = (typeof UNDO_VARIANTS)[number]
+type UndoVariant = (typeof UNDO_VARIANTS)[number]
 
 interface UndoRestoreView {
   readonly phase: UndoRestorePhase

@@ -55,7 +55,7 @@ export async function findTemplateById(id: string): Promise<CertificateTemplate 
   return rows[0]
 }
 
-export interface CreateTemplateInput {
+interface CreateTemplateInput {
   name: string
   description?: string | null
   backgroundImage?: string | null

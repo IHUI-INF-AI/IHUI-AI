@@ -34,13 +34,13 @@ interface MedicalTokens {
   refreshToken: string
 }
 
-export interface MedicalQrStartView {
+interface MedicalQrStartView {
   loginId: string
   imageDataUrl: string
   expiresAt: string
 }
 
-export interface MedicalQrPollView {
+interface MedicalQrPollView {
   status: 'pending' | 'authorized' | 'expired' | 'failed'
   message?: string
   accountLabel?: string

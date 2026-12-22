@@ -92,7 +92,14 @@ async function resolveMediaPointsQuote(
   // 限时活动价与模型目录同源:活动期按同一折扣下调用户单位价(costUnitPrice 保持成本原价,
   // 用于成本账审计),日常无活动时原价不变。
   const promo = await getActivePointsPromotionForModel(modelId)
-  const perUnitPrice = applyPromotionToUnitPrice(pricing.perUnitPrice, promo?.discountMultiplier)
+  const perUnitPrice =
+    pricing.perUnitPrice === null
+      ? null
+      : applyPromotionToUnitPrice(
+          pricing.perUnitPrice,
+          promo?.discountMultiplier,
+          pricing.costUnitPrice,
+        )
   return quoteMediaPoints({
     category,
     units,

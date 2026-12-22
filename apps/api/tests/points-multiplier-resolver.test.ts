@@ -310,6 +310,43 @@ describe('points multiplier override', () => {
     expect(findPointsMultiplierGroupMembers(rows, rows[0]!).map((r) => r.id)).toEqual([1, 2])
   })
 
+  it('加号型号不得与无加号型号并组:Command R+ / Command A+ 不抬价 Command R / Command A', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'command-r-08-2024',
+        displayName: 'Cohere: Command R (08-2024)',
+        providerCode: 'openrouter',
+        pointsMultiplier: '1.30',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'command-r-plus-08-2024',
+        displayName: 'Cohere: Command R+ (08-2024)',
+        providerCode: 'openrouter',
+        pointsMultiplier: '21.60',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'command-a',
+        displayName: 'Cohere: Command A',
+        providerCode: 'openrouter',
+        pointsMultiplier: '1.00',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'command-a-plus',
+        displayName: 'Cohere: Command A+',
+        providerCode: 'openrouter',
+        pointsMultiplier: '3.24',
+        isRelayPublic: true,
+      },
+    ])
+    expect(lookupPointsMultiplierOverride(map, 'command-r-08-2024')).toBe(1.3)
+    expect(lookupPointsMultiplierOverride(map, 'command-r-plus-08-2024')).toBe(21.6)
+    expect(lookupPointsMultiplierOverride(map, 'command-a')).toBe(1)
+    expect(lookupPointsMultiplierOverride(map, 'command-a-plus')).toBe(3.24)
+  })
+
   it('同组有公开行时不让非公开遗留 1x 抬价；无公开行的直连模型保留自身倍率', () => {
     const map = buildPointsMultiplierOverrideMap([
       {

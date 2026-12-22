@@ -329,7 +329,7 @@ export function buildGitEnv(sourceEnv: NodeJS.ProcessEnv = process.env): Record<
   return { ...env, ...FORCED_GIT_ENV };
 }
 
-export interface GitSpawnOptions {
+interface GitSpawnOptions {
   readonly timeoutMs?: number;
   readonly maxBufferBytes?: number;
   /** 投影源 env(默认 process.env)。**永不是**"整份传给子进程" —— 见 buildGitEnv */

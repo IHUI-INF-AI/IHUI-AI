@@ -29,7 +29,7 @@ export const RESTART_ENV = {
 
 export const MAX_RESTART_ATTEMPTS = 2;
 
-export type RestartReason = 'update-applied' | 'manual' | 'config-change';
+type RestartReason = 'update-applied' | 'manual' | 'config-change';
 
 interface PendingRestart {
   readonly reason: RestartReason;
@@ -37,7 +37,7 @@ interface PendingRestart {
   readonly requestedAt: number;
 }
 
-export type RestartDecision =
+type RestartDecision =
   | { readonly action: 'none'; readonly reason: 'no-pending' }
   | { readonly action: 'wait'; readonly reason: 'active-tasks'; readonly activeTasks: number }
   | { readonly action: 'refused'; readonly reason: 'attempt-budget-exhausted' }

@@ -27,7 +27,7 @@ import { useAppTheme } from '@/lib/theme'
  * 关于 HSL 颜色:Taro View 端 HSL 字符串可直接生效(编译后通过内联 style 透传),
  * 不依赖 keyframes 注入,根治原 web 端 `ensureKeyframes()` 在小程序环境的 document 报错。
  */
-export interface ColorfulLoaderProps {
+interface ColorfulLoaderProps {
   /** 直径,rpx 数值(默认档来自共享源 colorful-loader-spec;端内那份同名死副本 components/ColorfulLoader.tsx 已于 2026-09-30 摘除 —— 本行原写"已于 2026-09-26 摘除"是句假陈述:那次并没有删,文件当时仍在 HEAD 且零 import,由 O92 票实测后摘除) */
   size?: number
   /** 单圈旋转时长(ms),默认取共享档(与 RN 端同名 prop 同义) */

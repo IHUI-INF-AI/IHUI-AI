@@ -99,7 +99,7 @@ export class FrameBarrierOverflowError extends Error {
   }
 }
 
-export interface FrameOwnershipBarrier<TFrame = unknown> {
+interface FrameOwnershipBarrier<TFrame = unknown> {
   /**
    * 收一帧:所有权已确立(activeByTopic 命中)⇒ 'pass'(调用方直接交付);
    * 未确立 ⇒ 有界暂存('staged');越界 ⇒ **整批清空 + 标记溢出**('overflow'),

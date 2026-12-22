@@ -45,7 +45,7 @@ export const CHANGE_REQUEST_LIMITS = {
 } as const
 
 /** CI 聚合态(与 `@ihui/shared/chat` 的 `CiChecksSummary` 同值;此处字面量镜像避免 types → shared 依赖) */
-export type ChangeRequestChecksSummary = 'failing' | 'pending' | 'successful' | 'none'
+type ChangeRequestChecksSummary = 'failing' | 'pending' | 'successful' | 'none'
 
 /** CI 单条六态(与 `@ihui/shared/chat` 的 `CiCheckState` 同值;同上,字面量镜像) */
 const CHANGE_REQUEST_CI_STATES = [

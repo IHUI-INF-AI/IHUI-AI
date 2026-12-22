@@ -55,7 +55,7 @@ interface AgentCombo {
   updatedAt: string
 }
 
-export interface AgentComboDraft {
+interface AgentComboDraft {
   id: string
   name: string
   description?: string

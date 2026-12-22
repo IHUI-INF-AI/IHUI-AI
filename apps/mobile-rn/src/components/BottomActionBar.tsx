@@ -111,7 +111,7 @@ export interface BottomActionBarProps {
 }
 
 /** 功能切换组单项(字形与小程序端 ToggleButtonItem 同构) */
-export interface ToggleButtonItem {
+interface ToggleButtonItem {
   key: string
   label: string
   active?: boolean

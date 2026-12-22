@@ -29,11 +29,11 @@ export type WritingBlockStatus = (typeof WRITING_BLOCK_STATUSES)[number]
 
 /** 三动作(取值即 i18n 键片段 `action.<key>`) */
 export const WRITING_BLOCK_ACTIONS = ['accept', 'acceptAll', 'revert'] as const
-export type WritingBlockAction = (typeof WRITING_BLOCK_ACTIONS)[number]
+type WritingBlockAction = (typeof WRITING_BLOCK_ACTIONS)[number]
 
 /** 动作三相位(取值即 i18n 键片段 `phase.<action>.<phase>`) */
 export const WRITING_BLOCK_PHASES = ['inProgress', 'completed', 'failed'] as const
-export type WritingBlockPhase = (typeof WRITING_BLOCK_PHASES)[number]
+type WritingBlockPhase = (typeof WRITING_BLOCK_PHASES)[number]
 
 /**
  * 「打开方式」可选应用。取值即键名片段 —— 文案形态取自台账原文:

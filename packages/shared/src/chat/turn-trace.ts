@@ -99,7 +99,7 @@ function toNumber(value: unknown): number {
  * `metadata.usage`(服务端落库回放)。字段名缺失时按 0 计 —— 宁可显示 0,
  * 也不要用字符数"估算"出一个看起来精确的假数。
  */
-export function readTurnUsage(meta: Record<string, unknown> | undefined): TurnTraceUsage {
+function readTurnUsage(meta: Record<string, unknown> | undefined): TurnTraceUsage {
   const raw = (meta?.['usage'] ?? meta?.['usageDetail']) as Record<string, unknown> | undefined
   if (!raw || typeof raw !== 'object')
     return { promptTokens: 0, completionTokens: 0, totalTokens: 0 }

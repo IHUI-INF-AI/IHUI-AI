@@ -130,13 +130,9 @@ describe('G-816030 api-client 侧帧归属屏障 = 判据源同形(判例表)', 
     expect(barrier.stagedCount()).toBe(0)
   })
 
-  it('单一真相源:实现只住在 api-client,shared 直接转出且四臂 API 完整保留', () => {
+  it('单一真相源:实现只住在 api-client 且四臂 API 完整保留', () => {
     const local = readFileSync(
       resolve(REPO, 'packages/api-client/src/frame-ownership-barrier.ts'),
-      'utf8',
-    )
-    const shared = readFileSync(
-      resolve(REPO, 'packages/shared/src/sse/frame-ownership-barrier.ts'),
       'utf8',
     )
     for (const marker of [
@@ -165,8 +161,6 @@ describe('G-816030 api-client 侧帧归属屏障 = 判据源同形(判例表)', 
      */
     const armsOf = (src: string) => /type FrameBarrierDeliveryKind = ([^\n]+)\n/.exec(src)?.[1]
     expect(armsOf(local)).toBe("'pass' | 'staged' | 'overflow' | 'stale'")
-    expect(shared).toContain("from '@ihui/api-client/frame-ownership-barrier'")
-    expect(shared).not.toContain('export function createFrameOwnershipBarrier')
     const pkg = JSON.parse(
       readFileSync(resolve(REPO, 'packages/api-client/package.json'), 'utf8'),
     ) as { exports?: Record<string, unknown> }
