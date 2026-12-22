@@ -100,7 +100,6 @@ import { useWorkPanelStore } from '@/stores/work-panel'
 // 自动获得出口(点了打开右侧 AI 面板并把上下文预填进输入框,不自动发送)。
 import { registerAiAskOpener } from '@ihui/shared/utils/ai-ask-bridge'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
-import { useMounted } from '@/hooks/use-mounted'
 import { useAutoAiPip } from '@/hooks/use-auto-ai-pip'
 import { useAuthStore } from '@/stores/auth'
 import { NavLoadingOverlay } from '@/components/common/NavLoadingOverlay'
@@ -280,30 +279,12 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   //   但 padding-left 压缩整个 work-area(包括 TagsView)→ 标签栏反复消失。
   // 新架构:AISidePanel 移入 flex 流,自然占据空间,work-area-portal-root 无 padding-left。
   //   --ai-panel-occupy 仍同步到 :root,供 WebWorkPanel 读取计算自身最大可用宽度。
-  const mounted = useMounted()
-  // R65:桌面更新胶囊只在 Tauri 壳内挂载;更新提示/PWA/埋点在首屏空闲后挂载。
-  // 浏览器主页因此少下载、少执行一批非首屏必要代码,首屏交互不被它们抢主线程。
+  // R65:桌面更新胶囊只在 Tauri 壳内挂载;更新提示/PWA/埋点下沉到 DeferredChrome 叶子组件,
+  // 首屏空闲后才挂载。此前用两个 state 在 GlobalShell 内触发,会让整个壳(含 AISidePanel、
+  // Sidebar、TagsView)在首屏水合后再整树重渲染两次,实测制造约 600ms 长任务。
   const [tauriHost, setTauriHost] = React.useState(false)
-  const [deferredChromeReady, setDeferredChromeReady] = React.useState(false)
   React.useEffect(() => {
-    let cancelled = false
     if (isTauri()) setTauriHost(true)
-    const enable = () => {
-      if (!cancelled) setDeferredChromeReady(true)
-    }
-    const idleWindow = window as IdleCallbackWindow
-    if (typeof idleWindow.requestIdleCallback === 'function') {
-      const id = idleWindow.requestIdleCallback(enable, { timeout: 2500 })
-      return () => {
-        cancelled = true
-        idleWindow.cancelIdleCallback?.(id)
-      }
-    }
-    const timer = window.setTimeout(enable, 1200)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
   }, [])
   // 性能修复(2026-07-25):拆分为单字段 selector,避免订阅 isResizing/activeWorkspace
   // 等高频变化字段触发整棵路由树重渲染(原 `{ open, width } = useAiPanelStore()` 等价于全订阅)。
@@ -439,7 +420,6 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
    *    本 effect 不再启动 startAutoRefresh,用户下次主动操作时触发登录弹窗
    */
   React.useEffect(() => {
-    if (!mounted) return
     // 场景:内存已有 token + refreshToken,直接恢复自动续期
     if (isAuthenticated && token && refreshToken) {
       try {
@@ -450,7 +430,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         startAutoRefresh()
       }
     }
-  }, [mounted, isAuthenticated, token, refreshToken])
+  }, [isAuthenticated, token, refreshToken])
 
   React.useEffect(() => {
     if (!mobileOpen) return
@@ -655,40 +635,9 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
-        {/* 更新/安装提示:统一**顶部居中挂住**(2026-11-13 收口,与 RN 端更新卡「顶部下滑挂住」对齐)。
-            此前 web 桌面态挂右下角(2026-09-05 立,意图"不影响主布局")、移动态挂顶栏下方通栏,
-            与 RN 两端不一致;现两端都走顶部横幅。用 inset-x-0 + items-center 居中,不用
-            -translate-x-1/2,以免祖先 transform 把 AppVersionGatePrompt 的强更全屏弹窗(fixed inset-0)推偏。 */}
-        {deferredChromeReady ? (
-          <>
-            <div
-              className="pointer-events-none fixed right-0 top-1.5 z-modal flex flex-col items-center gap-2 px-4"
-              style={FLOATING_BANNER_ANCHOR_STYLE}
-            >
-              {/*
-                app-version 闸门渲染端(2026-10-27 接线):普通更新渲染成与 PWA 提示同款的卡片,
-                强更渲染成整屏阻塞弹窗(fixed inset-0,不受本列宽度约束)。
-                决策来源 = GlobalHooksProvider 启动时拉的 /api/app-version/check-update。
-              */}
-              <div className="pointer-events-auto w-full max-w-md">
-                <AppVersionGatePrompt />
-              </div>
-              <div className="pointer-events-auto w-full max-w-md">
-                <PWAUpdatePrompt onUpdate={() => window.location.reload()} />
-              </div>
-            </div>
-
-            {/* 2026-12-13 机主要求：PWA 安装提示移到整个界面右下角，小尺寸并 30 秒自动关闭 */}
-            <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
-              <div className="pointer-events-auto w-full max-w-[320px]">
-                <PWAInstallPrompt />
-              </div>
-            </div>
-            {/* SW 更新侦测(PWAUpdatePrompt 的派发端):此前只有消费端没有生产者,
-                卡片结构上永远不出现。此处补上生产者,详见 PwaUpdateWatcher 头注。 */}
-            <PwaUpdateWatcher />
-          </>
-        ) : null}
+        {/* 更新/安装提示、埋点等非首屏 chrome 下沉为独立叶子组件，空闲后才挂载，
+            不再因为 ready 状态翻转把 GlobalShell 整棵树重渲染一遍。 */}
+        <DeferredChrome />
         {/*
         工作区人工审计确认弹窗(全局挂载,任意页面触发 FS 工具权限请求时弹出)。
         Dialog 内部通过 usePermissionRequest 订阅 workspace.permission.request WS 事件。
@@ -698,10 +647,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         {/* 桌面端应用更新常驻胶囊(平台独占:仅 Tauri 环境渲染,浏览器端不加载)。
           内部调用 useUpdateReady hook,启动静默检查 + 监听托盘菜单 desktop-check-update 事件。 */}
         {tauriHost ? <UpdatePrompt /> : null}
-        {/* 页面访问埋点(2026-08-10 立):首屏空闲后挂载,pathname 变化自动上报 visit_logs */}
-        {deferredChromeReady ? <VisitTracker /> : null}
-        {/* 全局行为埋点(2026-08-10 立):首屏空闲后挂载,自动采集点击/搜索/下载/表单提交 → analytics_events */}
-        {deferredChromeReady ? <AnalyticsCapture /> : null}
+        {/* 页面访问与全局行为埋点已移入 DeferredChrome,空闲后挂载。 */}
         {/*
         Agent 任务进度 popover(2026-07-27 v6):
         trigger + popover 已内嵌到 MessageInput 输入框附加栏(上方居中),
@@ -711,6 +657,63 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         <MobileVoiceFab />
       </>
     </TooltipProvider>
+  )
+}
+
+/**
+ * 首屏空闲后才挂载的非关键 chrome。状态只属于本叶子组件，
+ * 到点挂载时不会触发 GlobalShell 整树重渲染（2026-12-22 性能修复）。
+ */
+function DeferredChrome() {
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => {
+    let cancelled = false
+    const enable = () => {
+      if (!cancelled) setReady(true)
+    }
+    const idleWindow = window as IdleCallbackWindow
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(enable, { timeout: 2500 })
+      return () => {
+        cancelled = true
+        idleWindow.cancelIdleCallback?.(id)
+      }
+    }
+    const timer = window.setTimeout(enable, 1200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [])
+  if (!ready) return null
+  return (
+    <>
+      {/* 更新/安装提示:统一顶部居中挂住(与 RN 端更新卡对齐)。 */}
+      <div
+        className="pointer-events-none fixed right-0 top-1.5 z-modal flex flex-col items-center gap-2 px-4"
+        style={FLOATING_BANNER_ANCHOR_STYLE}
+      >
+        <div className="pointer-events-auto w-full max-w-md">
+          <AppVersionGatePrompt />
+        </div>
+        <div className="pointer-events-auto w-full max-w-md">
+          <PWAUpdatePrompt onUpdate={() => window.location.reload()} />
+        </div>
+      </div>
+
+      {/* PWA 安装提示:右下角,小尺寸并 30 秒自动关闭 */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
+        <div className="pointer-events-auto w-full max-w-[320px]">
+          <PWAInstallPrompt />
+        </div>
+      </div>
+      {/* SW 更新侦测(PWAUpdatePrompt 的派发端) */}
+      <PwaUpdateWatcher />
+      {/* 页面访问埋点:pathname 变化自动上报 visit_logs */}
+      <VisitTracker />
+      {/* 全局行为埋点:自动采集点击/搜索/下载/表单提交 → analytics_events */}
+      <AnalyticsCapture />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
