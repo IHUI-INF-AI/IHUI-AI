@@ -92,7 +92,7 @@ import { deleteCommitOf, membership } from './check-merge-deletion-resurrection.
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** 一次被审面最多查多少条"删除出处"——超出即未判定并点名余额(照守门 168 的取证上限规矩)。 */
-export const LOOKUP_CAP = Number(process.env.IHUI_VERBATIM_LOOKUP_CAP || 400)
+const LOOKUP_CAP = Number(process.env.IHUI_VERBATIM_LOOKUP_CAP || 400)
 
 /**
  * 「必须保持退役」清单在被审面上的路径(2026-10-31 立)。
@@ -105,14 +105,14 @@ export const LOOKUP_CAP = Number(process.env.IHUI_VERBATIM_LOOKUP_CAP || 400)
  * 形状尺**复用** `lib/deletion-intent.mjs` 的 `parseAllowlist` / `entryDefect`(与豁免台账同一份实现,
  * 字段恰为 path+reason+reviewBy),本器不另立第二把尺子(§0.6)。
  */
-export const RETIRED_FILE = 'scripts/data/retired-paths.json'
+const RETIRED_FILE = 'scripts/data/retired-paths.json'
 
 function git(args, root) {
   return gitRaw(args, root)
 }
 
 /** 被审 ref 的提交清单。取不到或为空 ⇒ null(绝不回落成"没有")。 */
-export function commitsIn(ref, window, root) {
+function commitsIn(ref, window, root) {
   try {
     return String(git(['rev-list', `--max-count=${window}`, ref], root))
       .split(/\r?\n/)
@@ -126,7 +126,7 @@ export function commitsIn(ref, window, root) {
  * 本枚相对其**唯一父**新增的路径。
  * 非单父(合并/根提交)⇒ skipped:合并归守门 168 的 DR1/DR2,根提交没有"被带回"可言。
  */
-export function addedPathsOf(sha, root) {
+function addedPathsOf(sha, root) {
   let line
   try {
     line = String(git(['rev-list', '--parents', '-n', '1', sha], root)).trim()
@@ -144,7 +144,7 @@ export function addedPathsOf(sha, root) {
 }
 
 /** blob(P@rev);取不到 ⇒ null。只用于"逐字"这一维的标注,不参与判红。 */
-export function blobOf(rev, path, root) {
+function blobOf(rev, path, root) {
   try {
     const out = String(git(['rev-parse', `${rev}:${path}`], root)).trim()
     return /^[0-9a-f]{40}$/.test(out) ? out : null
@@ -173,11 +173,11 @@ function lastCommitTouching(path, ref, root, filter) {
   }
 }
 
-export function lastDeleteCommitOf(path, ref, root) {
+function lastDeleteCommitOf(path, ref, root) {
   return lastCommitTouching(path, ref, root, 'D')
 }
 
-export function lastAddCommitOf(path, ref, root) {
+function lastAddCommitOf(path, ref, root) {
   return lastCommitTouching(path, ref, root, 'A')
 }
 
@@ -186,7 +186,7 @@ export function lastAddCommitOf(path, ref, root) {
  * { ref, window, unjudged?, reason?, commits, commitsSkippedNotSingleParent, addRows,
  *   candidates, looked, undetermined[], hits[], exempt[], allowEntries }
  */
-export function auditVerbatim({
+function auditVerbatim({
   ref = 'HEAD',
   window = 200,
   root = ROOT,
@@ -380,13 +380,13 @@ export function auditVerbatim({
 }
 
 /** 三态退出码:未判定优先于红(把"没看清"写成"没问题"是本仓最贵的错法)。 */
-export function exitCodeOf(res) {
+function exitCodeOf(res) {
   if (res.unjudged) return 2
   if (res.undetermined.length > 0) return 2
   return res.hits.length > 0 ? 1 : 0
 }
 
-export function formatReport(res) {
+function formatReport(res) {
   const L = []
   const who = (s) => (s ? String(s).slice(0, 11) : '经合并带回(无单父 A 枚)')
   L.push(
@@ -419,7 +419,7 @@ export function formatReport(res) {
  * 判据自检:正反例成对。只报"命中 0"而不证明"该命中的形态能命中"= 坏尺子(本仓多次记过)。
  * 夹具一律经 --root 进入、落点在 scratch-dir(§15b/§15c:工作树内禁止嵌套 git 仓)。
  */
-export async function runSelfTest({ scratchDir }) {
+async function runSelfTest({ scratchDir }) {
   const { execFileSync } = await import('node:child_process')
   const rows = []
   const ok = (name, cond, extra = '') => rows.push({ name, pass: Boolean(cond), extra })

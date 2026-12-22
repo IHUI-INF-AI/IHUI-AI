@@ -37,13 +37,13 @@ export type StudentReportFormat = 'pdf' | 'excel' | 'json'
 export type StudentQuickLinkKey =
   'myLessons' | 'myNotes' | 'myCertificates' | 'wrongBook' | 'offlineRecords' | 'myPapers'
 
-export interface StudentReportData {
+interface StudentReportData {
   lessons: { total: number; completed: number; inProgress: number; avgProgress: number }
   exams: { total: number; passed: number; avgScore: number }
   certificates: { total: number }
 }
 
-export interface StudentCenterScreenProps {
+interface StudentCenterScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -27,7 +27,7 @@ import { INK_MOTIF, SKIN_PRESETS, type SkinPresetId } from './skins.js'
  *   （强调一律用 brandAccent.deep;浅蓝档 light/DEFAULT 已于 2026-12-09 退役,值中性化;已删除 warning.deep）
  * - danger.bright:亮红色(ef4444,职位薪资等强调红)
  */
-export type RnSuccessTokens = {
+type RnSuccessTokens = {
   lightest: string
   lighter: string
   light: string
@@ -39,7 +39,7 @@ export type RnSuccessTokens = {
   onGreen: string
 }
 
-export type RnWarningTokens = {
+type RnWarningTokens = {
   light: string
   amberLight: string
   orangeLight: string
@@ -51,7 +51,7 @@ export type RnWarningTokens = {
   onAmber: string
 }
 
-export type RnDangerTokens = {
+type RnDangerTokens = {
   light: string
   DEFAULT: string
   bright: string

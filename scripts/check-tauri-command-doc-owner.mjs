@@ -46,7 +46,7 @@ function listFiles() {
   }
 }
 
-export function analyzeSource(relPath, source) {
+function analyzeSource(relPath, source) {
   const lines = source.split(/\r?\n/)
   const findings = []
   let total = 0
@@ -64,7 +64,7 @@ export function analyzeSource(relPath, source) {
   return { total, undocumented: findings }
 }
 
-export function loadBaseline() {
+function loadBaseline() {
   try {
     const raw = readWorktreeFile(ROOT, 'scripts/data/tauri-command-doc-baseline.json')
     const parsed = JSON.parse(raw)
@@ -74,7 +74,7 @@ export function loadBaseline() {
   }
 }
 
-export function main() {
+function main() {
   const files = listFiles()
   const baseline = loadBaseline()
   let total = 0

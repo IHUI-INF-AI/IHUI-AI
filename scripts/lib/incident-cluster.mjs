@@ -32,10 +32,10 @@ import { normalizeSignature } from '../auto-triage.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 /** 输入契约的唯一落点(生产方与消费方共用;改契约先改它)。 */
-export const CONTRACT_PATH = join(HERE, '..', 'data', 'incident-signal-contract.json')
+const CONTRACT_PATH = join(HERE, '..', 'data', 'incident-signal-contract.json')
 
 /** 契约/参数/输入形状坏 —— 调用方必须落「未判定」,不得当空集处理(§0.3)。 */
-export class IncidentShapeError extends Error {
+class IncidentShapeError extends Error {
   constructor(message) {
     super(message)
     this.name = 'IncidentShapeError'
@@ -121,7 +121,7 @@ export function normalizeRoute(route) {
  * 从消息里抽错误码:优先 `code=`/`status=`/`errno=` 形态,再退裸大写 token(≥5 字符、
  * 非协议词)。抽不到返回 null —— 调用方退消息归一,绝不拿"随便一个词"当身份。
  */
-export function errorCodeOf(message) {
+function errorCodeOf(message) {
   const s = String(message ?? '')
   const kv = s.match(/\b(?:code|status|errno)\s*[=:]\s*([A-Za-z][A-Za-z0-9_.-]{1,39})/i)
   if (kv) return kv[1].toUpperCase()
@@ -140,7 +140,7 @@ const TS_CODE_EXACT_RE = /^TS\d{4}$/
  * ACTION enums 卡死),action 本身就是"哪一类部署异常"的完整体裁,不再需要把自由文本里
  * 抽到的码挂进身份去二次分裂同一件事。
  */
-export const DEPLOY_SOURCE = 'deploy_outcome'
+const DEPLOY_SOURCE = 'deploy_outcome'
 
 /**
  * 收集消息里出现的全部 TS 诊断码(按出现序去重,最多 `max` 枚)。
@@ -159,7 +159,7 @@ export function tsCodesOf(message, max = 8) {
 }
 
 /** 错误码族:TS 诊断码无论编号多少都是同一个编译器门,其余码原样返回。 */
-export function errorCodeFamilyOf(code) {
+function errorCodeFamilyOf(code) {
   const c = String(code ?? '').trim().toUpperCase()
   if (!c) return ''
   return TS_CODE_EXACT_RE.test(c) ? TS_CODE_FAMILY : c
@@ -191,7 +191,7 @@ export function sameIncidentIdentity(a, b) {
 }
 
 /** 归一消息是否还剩实义文本(只剩 `:n :uuid` 这类占位符 ⇒ 无法指名承载面)。 */
-export function hasMeaningfulShape(shape) {
+function hasMeaningfulShape(shape) {
   return String(shape ?? '')
     .replace(PLACEHOLDER_RE, ' ')
     .replace(/[^a-z0-9\u4e00-\u9fff]/g, '')

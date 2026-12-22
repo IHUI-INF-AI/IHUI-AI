@@ -82,9 +82,9 @@ export const OA_SUBSCRIBE_STATUS_URL =
  * 服务端判据读的是账号对象里的 `wechatOpenId` / `mpOpenId` —— 由微信登录或
  * 「账号设置 → 绑定微信」写入。下面这条就是官方绑定链的全部参数。
  */
-export const ONEID_API_BASE = 'https://api.account.tencent.com'
-export const OA_FOLLOW_GUIDE_URL = 'https://www.workbuddy.cn/events/follow-guide/'
-export const OA_BIND_SCENES = Object.freeze({
+const ONEID_API_BASE = 'https://api.account.tencent.com'
+const OA_FOLLOW_GUIDE_URL = 'https://www.workbuddy.cn/events/follow-guide/'
+const OA_BIND_SCENES = Object.freeze({
   bind: 'BIND_WECHAT',
   rebind: 'REBIND_WECHAT',
   unbind: 'UNBIND_WECHAT',

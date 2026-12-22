@@ -72,7 +72,7 @@ const GEOMETRY_RE = new RegExp(
 )
 
 /** 解析 rnType 档表的「字号 → 行高」映射;解析不到任何一个档 ⇒ null(调用方判未判定) */
-export function parseTypeLineHeights(text) {
+function parseTypeLineHeights(text) {
   const map = new Map()
   if (!text) return null
   for (const m of text.matchAll(/(\w+):\s*\{\s*size:\s*(\d+),\s*lineHeight:\s*(\d+)/g)) {
@@ -82,7 +82,7 @@ export function parseTypeLineHeights(text) {
 }
 
 /** S1:一个文件里的行高违规行(paired 不符 / 无配对锚点);显式 rnType.* 不算 */
-export function lineHeightViolations(text, sizeMap) {
+function lineHeightViolations(text, sizeMap) {
   const rows = []
   if (!text || !(sizeMap instanceof Map)) return rows
   const lines = text.split('\n')
@@ -113,7 +113,7 @@ export function lineHeightViolations(text, sizeMap) {
 }
 
 /** S2:一个文件里的几何裸值处数(静态例外 borderWidth/letterSpacing 不在本 key 集,天然不计) */
-export function geometryRawCount(text) {
+function geometryRawCount(text) {
   if (!text) return 0
   let n = 0
   for (const _ of text.matchAll(GEOMETRY_RE)) n++
@@ -121,7 +121,7 @@ export function geometryRawCount(text) {
 }
 
 /** 静态例外处数(只报数,不进棘轮) */
-export function staticExemptionCounts(text) {
+function staticExemptionCounts(text) {
   const t = text || ''
   return {
     borderWidth1: (t.match(/\bborderWidth:\s*1\s*(?:,|\})/g) || []).length,
@@ -130,7 +130,7 @@ export function staticExemptionCounts(text) {
 }
 
 /** 棘轮:现读处数超过基线处数的文件;审批条必须带够长的理由/出处/到期日才免 */
-export function exceedRows(
+function exceedRows(
   byFile,
   baselineByFile,
   kind,
@@ -159,12 +159,12 @@ export function exceedRows(
 }
 
 /** 文本里可自动对档的裸数字处数;空文本 = 0 */
-export function literalDebtOf(text) {
+function literalDebtOf(text) {
   return text ? migrateText(text).hits : 0
 }
 
 /** 差值判定:索引比 HEAD 多出来的处数;>0 即本次回潮 */
-export function addedDebt(headHits, stagedHits) {
+function addedDebt(headHits, stagedHits) {
   return Math.max(0, stagedHits - headHits)
 }
 

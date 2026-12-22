@@ -21,7 +21,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { Button, DIALOG_HEIGHT_RATIOS, Sheet, Tappable } from '@ihui/ui-native'
 /** 详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { NoticeDetailSheetProps }
 
 export function NoticeDetailSheet({
   t,

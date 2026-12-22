@@ -61,7 +61,7 @@ const GENERATOR = 'node scripts/gen-i18n-compressed.mjs --staged'
  * 逐份推进(declare→add→verify)而不是"全部 declare 再全部 add":
  * 后者中途失败会在 manifest 留下指向不存在索引条目的悬空申报,isolated-git 复核时必红。
  */
-export function stageI18nOutputs({ files, root = ROOT, manifestFile } = {}) {
+function stageI18nOutputs({ files, root = ROOT, manifestFile } = {}) {
   const manifest =
     manifestFile === undefined ? process.env.IHUI_ISOLATED_INDEX_DERIVED_MANIFEST : manifestFile
   const added = []
@@ -167,4 +167,3 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { EXIT_CODE, GENERATOR }

@@ -15,7 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 
-export interface MasterPulseSource {
+interface MasterPulseSource {
   /** 返回运行账本的原始行（只读 status / createdAt） */
   loadRuns: () => Promise<Array<{ status?: string; createdAt?: string }>>
   /** 返回待确认条数（不是列表，避免为了一个数字拉整页） */

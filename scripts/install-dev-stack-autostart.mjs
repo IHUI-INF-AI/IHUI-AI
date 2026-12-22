@@ -71,7 +71,7 @@ const TASK_RESULT_RUNNING = 267009;
  * (`r.status !== 0` ⇒ 记 `non-s4u-repair-failed`)永远收不到成功,每 2 分钟重装一次。
  * 失效方向按 §0.3:读不到 `LOGON=… LAST=…` 形状 ⇒ 未判定(exit 2),既不冒绿也不冒红。
  */
-export function judgeRegisterOutcome(out) {
+function judgeRegisterOutcome(out) {
   const text = String(out ?? '');
   const m = /LOGON=(\S+)\s+LAST=(\d+)/.exec(text);
   if (!m) {

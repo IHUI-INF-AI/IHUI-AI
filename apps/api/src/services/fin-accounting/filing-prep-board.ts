@@ -58,7 +58,7 @@ interface FilingPrepItem {
   materials: string[]
 }
 
-export interface FilingPrepBoard {
+interface FilingPrepBoard {
   today: string
   horizon: string
   items: FilingPrepItem[]

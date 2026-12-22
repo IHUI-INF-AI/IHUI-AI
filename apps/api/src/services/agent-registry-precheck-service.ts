@@ -41,14 +41,14 @@ type PrecheckDomain =
   | 'audit'
   | 'external'
 
-export interface PrecheckFinding {
+interface PrecheckFinding {
   domain: PrecheckDomain
   count: number
   ids: string[]
   hint?: string
 }
 
-export interface PrecheckUnverified {
+interface PrecheckUnverified {
   domain: PrecheckDomain
   reason: string
 }
@@ -75,7 +75,6 @@ interface PrecheckTokenPayload {
   impactHash: string
   expiresAt: number
 }
-
 
 function rowsOf(raw: unknown): Record<string, unknown>[] {
   if (Array.isArray(raw)) return raw as Record<string, unknown>[]

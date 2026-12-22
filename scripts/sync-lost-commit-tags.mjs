@@ -583,7 +583,7 @@ function listRemoteReachableCommits() {
  *        ③ 远端没有同名 tag(远端存在即由远端背书,不由本地删)。
  * 只吃已取好的三份真值,便于单测直接喂夹具。
  */
-export function redundantBackupTags(localMap, reachableCommits, remoteTagNames) {
+function redundantBackupTags(localMap, reachableCommits, remoteTagNames) {
   const out = []
   for (const [name, sha] of localMap) {
     if (!name.startsWith('lost-commit/')) continue

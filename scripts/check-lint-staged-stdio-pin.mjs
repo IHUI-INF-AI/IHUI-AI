@@ -55,7 +55,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..');
 
 /** 生产判据脚本的仓内唯一落点(路径事实,不是判据;票面上写的 scripts/ 根下是旧称,现读在 lib/ 下)。 */
-export const PATCH_SCRIPT_REL = join('scripts', 'lib', 'patch-lint-staged-stdio.mjs');
+const PATCH_SCRIPT_REL = join('scripts', 'lib', 'patch-lint-staged-stdio.mjs');
 
 /**
  * 解析 `--check` 的针读数行。形状(生产脚本逐针打印):
@@ -65,7 +65,7 @@ export const PATCH_SCRIPT_REL = join('scripts', 'lib', 'patch-lint-staged-stdio.
 const PIN_LINE_RE = /^(\S+\.js)\s+(\S+): (ALREADY-PATCHED|NEEDS-PATCH)$/;
 
 /** 从 stdout 抽针读数(纯函数,不依赖 spawn,镜像测试可直接喂构造面)。 */
-export function parsePinLines(stdout) {
+function parsePinLines(stdout) {
   const pins = [];
   for (const line of String(stdout ?? '').split(/\r?\n/)) {
     const m = line.match(PIN_LINE_RE);
@@ -78,7 +78,7 @@ export function parsePinLines(stdout) {
  * 三档裁决(纯函数):输入 = 子进程 rc + stdout + stderr,输出 = { verdict, reason?, pins?, needs? }。
  * verdict ∈ 'green' | 'gap' | 'undetermined'。
  */
-export function interpretCheckRun({ code, stdout = '', stderr = '' }) {
+function interpretCheckRun({ code, stdout = '', stderr = '' }) {
   const out = String(stdout ?? '');
   const err = String(stderr ?? '');
   const missingHit = /MISSING /.test(out) || /MISSING /.test(err);
@@ -114,7 +114,7 @@ export function interpretCheckRun({ code, stdout = '', stderr = '' }) {
 }
 
 /** spawn 生产判据脚本的 --check 档并裁决(唯一取判据通道;§12g 显式 stdio,§5b windowsHide)。 */
-export function runPinCheck({ scriptPath } = {}) {
+function runPinCheck({ scriptPath } = {}) {
   const p = scriptPath ?? join(REPO_ROOT, PATCH_SCRIPT_REL);
   if (!existsSync(p)) {
     return { verdict: 'undetermined', reason: `读不到盯针判据脚本: ${p}(源脚本缺失/被挪走 ⇒ 本器无判据可借,未判定)`, scriptPath: p };
@@ -135,7 +135,7 @@ export function runPinCheck({ scriptPath } = {}) {
  * 这是构造"针未打"状态的**文件素材**;三针的判据仍在生产脚本里(本文件的任何函数都不判针)。
  * 生产脚本的 needle 与本素材脱节时,apply 档当场抛错 ⇒ 自检/gap 用例翻红点名,不会静默绿。
  */
-export function pristineExecGit() {
+function pristineExecGit() {
   return [
     "import { exec } from 'tinyexec'",
     '',
@@ -157,7 +157,7 @@ export function pristineExecGit() {
   ].join('\n');
 }
 
-export function pristineGetSpawnedTask() {
+function pristineGetSpawnedTask() {
   return [
     "import { exec } from 'tinyexec'",
     '',
@@ -172,14 +172,14 @@ export function pristineGetSpawnedTask() {
 }
 
 /** 夹具的 lint-staged 安装落点(必须与生产脚本自身的 LINT_DIR 同形;脱节 ⇒ 子进程 MISSING ⇒ 自检翻红点名)。 */
-export const FIXTURE_LINT_LIB_REL = join('node_modules', '.pnpm', 'lint-staged@17.3.0', 'node_modules', 'lint-staged', 'lib');
+const FIXTURE_LINT_LIB_REL = join('node_modules', '.pnpm', 'lint-staged@17.3.0', 'node_modules', 'lint-staged', 'lib');
 
 /**
  * 在 dir 里搭一个"伪仓"夹具:生产判据脚本**逐字节拷贝**到 <dir>/scripts/lib/(其 ROOT 由脚本
  * 自身位置推导 ⇒ 射程自动落到 <dir>/node_modules),并铺上未打针的两个源文件。
  * 返回 { scriptPath, libDir } 供 runPinCheck({ scriptPath }) 使用。
  */
-export function buildPinFixture(dir) {
+function buildPinFixture(dir) {
   const real = join(REPO_ROOT, PATCH_SCRIPT_REL);
   if (!existsSync(real)) throw new Error(`夹具构建失败:生产判据脚本不存在 ${real}`);
   const scriptPath = join(dir, PATCH_SCRIPT_REL);
@@ -193,7 +193,7 @@ export function buildPinFixture(dir) {
 }
 
 /** 夹具 apply 档:直接跑生产脚本(不带 --check)把三针打满。返回子进程 rc。 */
-export function applyFixturePins(scriptPath) {
+function applyFixturePins(scriptPath) {
   const r = spawnSync(process.execPath, [scriptPath], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -203,7 +203,7 @@ export function applyFixturePins(scriptPath) {
 }
 
 /** 退出码映射(三档;新增 verdict 取值必须显式落档,不许静默 0)。 */
-export function exitCodeOf(verdict) {
+function exitCodeOf(verdict) {
   if (verdict === 'green') return 0;
   if (verdict === 'gap') return 1;
   return 2;
@@ -301,7 +301,6 @@ async function main(argv) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun) {
   main(process.argv)

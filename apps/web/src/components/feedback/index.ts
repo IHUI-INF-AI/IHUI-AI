@@ -5,14 +5,7 @@
 export { Modal } from './Modal'
 export { Drawer } from './Drawer'
 export { ConfirmDialog } from './ConfirmDialog'
-export {
-  confirmAction,
-  confirmDeleteAction,
-  makeDeleteConfirmHandler,
-  confirmDialog,
-  ConfirmServiceHost,
-  type ConfirmServiceOptions,
-} from './confirm-service'
+export { confirmDeleteAction, makeDeleteConfirmHandler, confirmDialog } from './confirm-service'
 export { Tooltip, TooltipProvider } from './Tooltip'
 export { Dropdown, type DropdownItem } from './Dropdown'
 export { Alert } from './Alert'

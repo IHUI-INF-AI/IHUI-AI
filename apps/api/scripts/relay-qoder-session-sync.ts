@@ -93,7 +93,7 @@ interface QoderSyncPayload {
 }
 
 /** Cosy 档合并补丁(纯函数):只在有值且与旧档不同时产出整档,否则 null(不写)。 */
-export function buildCosyPatch(
+function buildCosyPatch(
   existing: Record<string, unknown> | null | undefined,
   incoming: {
     machineToken?: string | null
@@ -144,7 +144,7 @@ interface QoderSyncSummary {
   rows: RowOutcome[]
 }
 
-export async function runSync(payloadText: string, dryRun: boolean): Promise<QoderSyncSummary> {
+async function runSync(payloadText: string, dryRun: boolean): Promise<QoderSyncSummary> {
   let payload: QoderSyncPayload
   try {
     payload = JSON.parse(payloadText) as QoderSyncPayload
@@ -376,7 +376,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Qod
   return summary
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)

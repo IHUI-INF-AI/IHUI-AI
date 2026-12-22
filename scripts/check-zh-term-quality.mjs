@@ -38,7 +38,7 @@ function walk(node, path, out) {
 }
 
 /** 双条件判定:返回命中的错误译法,未命中返回空数组 */
-export function matchRule(keyPath, text, rule) {
+function matchRule(keyPath, text, rule) {
   const root = rule.keyRoot.toLowerCase()
   if (!keyPath.toLowerCase().includes(root)) return []
   const bad = rule.forbidden.filter((term) => text.includes(term))
@@ -71,7 +71,7 @@ function scanTexts(namespace, locale, texts, rules) {
 }
 
 /** 取父级族:数组元素去下标后即为族(m.list.[0]→m.list);普通键去末段;无点返回空串(单键不成族) */
-export function parentOf(keyPath) {
+function parentOf(keyPath) {
   const noIdx = keyPath.replace(/(?:\.\[\d+\])+$/, '')
   if (noIdx !== keyPath) return noIdx.includes('.') ? noIdx : ''
   const i = noIdx.lastIndexOf('.')
@@ -87,7 +87,7 @@ export function parentOf(keyPath) {
  * ② 单孤立错译不成组(其余同族全中性时 drift 静默,单条闸已覆盖);
  * ③ 必须同父级,跨父级同根不算(防 a.list.x + b.list.y 误伤)。
  */
-export function detectFamilyDrift(texts, rules) {
+function detectFamilyDrift(texts, rules) {
   const drifts = []
   for (const rule of rules) {
     const root = rule.keyRoot.toLowerCase()
@@ -134,7 +134,7 @@ export function detectFamilyDrift(texts, rules) {
   return drifts
 }
 
-export function scanFamilyDrifts(namespace, locale, texts, rules) {
+function scanFamilyDrifts(namespace, locale, texts, rules) {
   return detectFamilyDrift(texts, rules).map((d) => ({
     kind: 'family-drift',
     namespace,
@@ -148,7 +148,7 @@ export function scanFamilyDrifts(namespace, locale, texts, rules) {
   }))
 }
 
-export function runScan({ glossary, messagesDir = MESSAGES_DIR } = {}) {
+function runScan({ glossary, messagesDir = MESSAGES_DIR } = {}) {
   const violations = []
   let scannedFiles = 0
   let scannedKeys = 0

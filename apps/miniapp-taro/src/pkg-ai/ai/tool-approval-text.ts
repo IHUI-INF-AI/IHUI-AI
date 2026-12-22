@@ -24,7 +24,7 @@ import type { ToolApprovalScope } from '@ihui/types'
 export type TranslateWithFallback = (key: string, fallback: string) => string
 
 /** 审批决策两档(与 @ihui/types ToolApprovalDecision 同字面)。 */
-export type ApprovalDecision = 'approve' | 'reject'
+type ApprovalDecision = 'approve' | 'reject'
 
 /** 一条审批请求的渲染视图(载荷字段来自 src/lib/tool-approval-frame.ts 的认领层)。 */
 export interface ApprovalRequestView {

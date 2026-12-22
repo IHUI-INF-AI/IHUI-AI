@@ -26,7 +26,16 @@
  *   node scripts/win-git-lock-sweeper.mjs --dry-run
  *   node scripts/win-git-lock-sweeper.mjs --self-test
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, utimesSync, writeFileSync, lstatSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  utimesSync,
+  writeFileSync,
+  lstatSync,
+} from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -34,14 +43,24 @@ import { tmpdir } from 'node:os'
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const DEFAULT_MIN_AGE_SEC = 60
 
-export function parseArgs(argv = process.argv.slice(2)) {
-  const opts = { gitDir: '', minAge: DEFAULT_MIN_AGE_SEC, json: false, dryRun: false, selfTest: false }
+function parseArgs(argv = process.argv.slice(2)) {
+  const opts = {
+    gitDir: '',
+    minAge: DEFAULT_MIN_AGE_SEC,
+    json: false,
+    dryRun: false,
+    selfTest: false,
+  }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
-    if (a === '--git-dir') { opts.gitDir = argv[i + 1] ?? ''; i += 1 }
-    else if (a.startsWith('--git-dir=')) opts.gitDir = a.slice('--git-dir='.length)
-    else if (a === '--min-age') { opts.minAge = Number(argv[i + 1] ?? DEFAULT_MIN_AGE_SEC); i += 1 }
-    else if (a.startsWith('--min-age=')) opts.minAge = Number(a.slice('--min-age='.length))
+    if (a === '--git-dir') {
+      opts.gitDir = argv[i + 1] ?? ''
+      i += 1
+    } else if (a.startsWith('--git-dir=')) opts.gitDir = a.slice('--git-dir='.length)
+    else if (a === '--min-age') {
+      opts.minAge = Number(argv[i + 1] ?? DEFAULT_MIN_AGE_SEC)
+      i += 1
+    } else if (a.startsWith('--min-age=')) opts.minAge = Number(a.slice('--min-age='.length))
     else if (a === '--json') opts.json = true
     else if (a === '--dry-run') opts.dryRun = true
     else if (a === '--self-test') opts.selfTest = true
@@ -63,22 +82,29 @@ export function resolveGitDir(repoRoot = ROOT, explicit = '') {
 }
 
 /** 递归收集 *.lock(跳过 *.lock.stale-* 这类已清残留)。 */
-export function collectLocks(dir, acc = []) {
+function collectLocks(dir, acc = []) {
   if (!existsSync(dir)) return acc
   for (const name of readdirSync(dir)) {
     if (name.endsWith('.lock.stale-') || /\.lock\.stale-[0-9]/i.test(name)) continue
     const p = join(dir, name)
     let st
-    try { st = lstatSync(p) } catch { continue }
+    try {
+      st = lstatSync(p)
+    } catch {
+      continue
+    }
     if (st.isSymbolicLink()) continue
-    if (st.isDirectory()) { collectLocks(p, acc); continue }
+    if (st.isDirectory()) {
+      collectLocks(p, acc)
+      continue
+    }
     if (name.endsWith('.lock')) acc.push({ path: p, mtimeMs: st.mtimeMs, size: st.size })
   }
   return acc
 }
 
 /** 锁改名目标:refs/ 下的锁一律移出 refs 命名空间(否则改名本身会造出伪引用)。 */
-export function staleTarget(gitDir, lockPath, stamp) {
+function staleTarget(gitDir, lockPath, stamp) {
   const rel = relative(gitDir, lockPath)
   const inRefs = rel === 'refs' || rel.startsWith(`refs${sep}`)
   if (!inRefs) return `${lockPath}.stale-${stamp}`
@@ -88,22 +114,39 @@ export function staleTarget(gitDir, lockPath, stamp) {
 }
 
 /** 只清"够老"的锁:rename 成 *.lock.stale-<yyyyMMddHHmmssfff>。 */
-export function sweepLocks({ gitDir, minAgeSec = DEFAULT_MIN_AGE_SEC, dryRun = false, nowMs = Date.now() } = {}) {
+export function sweepLocks({
+  gitDir,
+  minAgeSec = DEFAULT_MIN_AGE_SEC,
+  dryRun = false,
+  nowMs = Date.now(),
+} = {}) {
   const result = { gitDir, scanned: 0, swept: [], skippedYoung: [], failed: [] }
   if (!gitDir) return result
   const locks = collectLocks(gitDir)
   result.scanned = locks.length
-  const stamp = new Date(nowMs).toISOString().replace(/[-:T.Z]/g, '').slice(0, 17)
+  const stamp = new Date(nowMs)
+    .toISOString()
+    .replace(/[-:T.Z]/g, '')
+    .slice(0, 17)
   for (const item of locks) {
     const ageSec = (nowMs - item.mtimeMs) / 1000
-    if (ageSec < minAgeSec) { result.skippedYoung.push(item.path); continue }
+    if (ageSec < minAgeSec) {
+      result.skippedYoung.push(item.path)
+      continue
+    }
     const target = staleTarget(gitDir, item.path, stamp)
-    if (dryRun) { result.swept.push({ path: item.path, wouldRename: target }); continue }
+    if (dryRun) {
+      result.swept.push({ path: item.path, wouldRename: target })
+      continue
+    }
     try {
       renameSync(item.path, target)
       result.swept.push({ path: item.path, to: target })
     } catch (err) {
-      result.failed.push({ path: item.path, error: `${err?.code ?? ''} ${err?.message ?? err}`.trim() })
+      result.failed.push({
+        path: item.path,
+        error: `${err?.code ?? ''} ${err?.message ?? err}`.trim(),
+      })
     }
   }
   return result
@@ -128,17 +171,36 @@ function selfTest() {
     writeFileSync(notLock, 'ok')
 
     const r = sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
-    push('老锁被 rename 清掉', existsSync(oldLock) === false && r.swept.length === 1, JSON.stringify(r.swept))
-    push('清后留下 .stale- 残留(不需要 delete)', existsSync(r.swept[0]?.to ?? ''), r.swept[0]?.to ?? '')
-    push('60 秒内的年轻锁被跳过', existsSync(youngLock) === true && r.skippedYoung.length === 1, youngLock)
-    push('非 lock 文件未被动', existsSync(notLock) === true && readFileSync(notLock, 'utf8') === 'ok')
+    push(
+      '老锁被 rename 清掉',
+      existsSync(oldLock) === false && r.swept.length === 1,
+      JSON.stringify(r.swept),
+    )
+    push(
+      '清后留下 .stale- 残留(不需要 delete)',
+      existsSync(r.swept[0]?.to ?? ''),
+      r.swept[0]?.to ?? '',
+    )
+    push(
+      '60 秒内的年轻锁被跳过',
+      existsSync(youngLock) === true && r.skippedYoung.length === 1,
+      youngLock,
+    )
+    push(
+      '非 lock 文件未被动',
+      existsSync(notLock) === true && readFileSync(notLock, 'utf8') === 'ok',
+    )
 
     // 4) dry-run 不真改名
     const dryLock = join(sandbox, 'HEAD.lock')
     writeFileSync(dryLock, '')
     utimesSync(dryLock, oldTime, oldTime)
     const d = sweepLocks({ gitDir: sandbox, minAgeSec: 60, dryRun: true })
-    push('dry-run 只报告不改名', existsSync(dryLock) === true && d.swept.some((s) => s.path === dryLock), JSON.stringify(d.swept.map((s) => s.path)))
+    push(
+      'dry-run 只报告不改名',
+      existsSync(dryLock) === true && d.swept.some((s) => s.path === dryLock),
+      JSON.stringify(d.swept.map((s) => s.path)),
+    )
 
     // 5) 幂等:先真清一遍(收掉 dry-run 留下的老 HEAD.lock),再扫不应再有可清项
     sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
@@ -151,13 +213,18 @@ function selfTest() {
     utimesSync(refLock, oldTime, oldTime)
     const r3 = sweepLocks({ gitDir: sandbox, minAgeSec: 60 })
     const moved = r3.swept.find((s) => s.path === refLock)
-    push('refs 锁移到 refs 命名空间之外', !!moved && !moved.to.startsWith(join(sandbox, 'refs') + sep) && existsSync(moved.to), moved?.to ?? '')
+    push(
+      'refs 锁移到 refs 命名空间之外',
+      !!moved && !moved.to.startsWith(join(sandbox, 'refs') + sep) && existsSync(moved.to),
+      moved?.to ?? '',
+    )
   } finally {
     // 沙箱在系统临时目录,允许失败;不 delete(本机 unlink 不可靠)
     void sandbox
   }
   const pass = checks.filter((c) => c.ok).length
-  for (const c of checks) console.log(`${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? `  ${c.detail}` : ''}`)
+  for (const c of checks)
+    console.log(`${c.ok ? '✅' : '❌'} ${c.name}${c.detail ? `  ${c.detail}` : ''}`)
   console.log(`\n${pass}/${checks.length} 通过`)
   return pass === checks.length
 }
@@ -175,7 +242,9 @@ function main() {
     console.log(JSON.stringify({ ...r, dryRun: opts.dryRun, minAgeSec: opts.minAge }, null, 2))
   } else {
     console.log(`git dir: ${gitDir}`)
-    console.log(`扫描 ${r.scanned} 个 *.lock;清掉 ${r.swept.length};跳过(年轻) ${r.skippedYoung.length};失败 ${r.failed.length}${opts.dryRun ? ' [dry-run]' : ''}`)
+    console.log(
+      `扫描 ${r.scanned} 个 *.lock;清掉 ${r.swept.length};跳过(年轻) ${r.skippedYoung.length};失败 ${r.failed.length}${opts.dryRun ? ' [dry-run]' : ''}`,
+    )
     for (const s of r.swept) console.log(`  swept ${s.path}`)
     for (const f of r.failed) console.log(`  FAILED ${f.path} :: ${f.error}`)
   }
@@ -185,5 +254,4 @@ function main() {
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) main()
 
-export { ROOT }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

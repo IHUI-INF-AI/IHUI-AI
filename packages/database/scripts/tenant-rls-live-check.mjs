@@ -78,9 +78,6 @@ import {
   firstLine,
   lastNonEmptyLine,
   parseProbeOutput,
-  NO1,
-  NO2,
-  U1,
 } from './tenant-rls-live-fixture.mjs'
 
 const PKG_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -90,9 +87,9 @@ const JOURNAL_PATH = join(DRIZZLE_DIR, 'meta', '_journal.json')
 const RLS_MIGRATION_TAG = '20260927100000_tenant_rls_policies_batch1'
 
 /** 生产端口(§5 铁律)。本脚本任何一次连接都不得落到这两个端口上。 */
-export const PRODUCTION_PORTS = Object.freeze([8810, 8811])
+const PRODUCTION_PORTS = Object.freeze([8810, 8811])
 /** 本机实测已有实例的端口;与既有实例共用端口 = 撞别人的数据。 */
-export const ALREADY_USED_PORTS = Object.freeze([5432])
+const ALREADY_USED_PORTS = Object.freeze([5432])
 const FORBIDDEN_PORTS = Object.freeze([...PRODUCTION_PORTS, ...ALREADY_USED_PORTS])
 /** 任务书指定的候选端口;都空闲时按顺序取第一个。 */
 const PREFERRED_PORTS = Object.freeze([54320, 8899])
@@ -111,10 +108,12 @@ const DEFAULT_TIMEOUT_MS = 180_000
  * (pgvector 只在部分版本目录里,而迁移链需要它 —— 实测 PG18 有、PG17 无)。
  * @returns {{dir:string, version:string|null}|null} 找不到 ⇒ null(调用方判"未判定",不记绿)
  */
-export function resolvePgBin(platform = process.platform, env = process.env) {
+function resolvePgBin(platform = process.platform, env = process.env) {
   const override = env.IHUI_RLS_LIVE_PG_BIN
   if (override) {
-    return existsSync(join(override, binaryName('initdb', platform))) ? { dir: override, version: null } : null
+    return existsSync(join(override, binaryName('initdb', platform)))
+      ? { dir: override, version: null }
+      : null
   }
   if (platform === 'win32') {
     const found = []
@@ -123,14 +122,20 @@ export function resolvePgBin(platform = process.platform, env = process.env) {
       for (const entry of readdirSync(root)) {
         if (!/^\d+$/.test(entry)) continue
         const bin = join(root, entry, 'bin')
-        if (existsSync(join(bin, binaryName('initdb', platform)))) found.push({ dir: bin, version: entry })
+        if (existsSync(join(bin, binaryName('initdb', platform))))
+          found.push({ dir: bin, version: entry })
       }
     }
     found.sort((a, b) => Number(b.version) - Number(a.version))
     return found[0] ?? null
   }
   // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-  const probe = spawnSync('initdb', ['--version'], { encoding: 'utf8', windowsHide: true, timeout: 15_000, stdio: ['ignore', 'pipe', 'pipe'] })
+  const probe = spawnSync('initdb', ['--version'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 15_000,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   if (probe.status !== 0) return null
   return { dir: '', version: /(\d+\.\d+)/.exec(probe.stdout || '')?.[1] ?? null }
 }
@@ -146,14 +151,17 @@ function binaryName(exe, platform = process.platform) {
  */
 export function assertPortChoice(port) {
   const n = Number(port)
-  if (!Number.isInteger(n) || n < 1024 || n > 65535) throw new Error(`端口 ${port} 不合法(必须 1024..65535)`)
-  if (PRODUCTION_PORTS.includes(n)) throw new Error(`端口 ${n} 是生产 PostgreSQL/Redis 端口(§5 测试隔离铁律),绝不允许使用`)
-  if (ALREADY_USED_PORTS.includes(n)) throw new Error(`端口 ${n} 是本机既有 PostgreSQL 实例端口(实测),不得共用 —— 换候选端口`)
+  if (!Number.isInteger(n) || n < 1024 || n > 65535)
+    throw new Error(`端口 ${port} 不合法(必须 1024..65535)`)
+  if (PRODUCTION_PORTS.includes(n))
+    throw new Error(`端口 ${n} 是生产 PostgreSQL/Redis 端口(§5 测试隔离铁律),绝不允许使用`)
+  if (ALREADY_USED_PORTS.includes(n))
+    throw new Error(`端口 ${n} 是本机既有 PostgreSQL 实例端口(实测),不得共用 —— 换候选端口`)
   return n
 }
 
 /** 一次 TCP 连接尝试:能连上 = 有东西在听(占用);连不上 = 空闲。 */
-export function probePortBusy(port, host = '127.0.0.1', timeoutMs = 400) {
+function probePortBusy(port, host = '127.0.0.1', timeoutMs = 400) {
   return new Promise((settled) => {
     const socket = net.connect({ host, port })
     let done = false
@@ -178,16 +186,23 @@ export function probePortBusy(port, host = '127.0.0.1', timeoutMs = 400) {
  */
 export function assertDataDirAllowed(candidate, repoRoot = REPO_ROOT) {
   const p = resolve(candidate)
-  const norm = (s) => String(s).replace(/[\\/]+$/g, '').toLowerCase()
+  const norm = (s) =>
+    String(s)
+      .replace(/[\\/]+$/g, '')
+      .toLowerCase()
   const lower = norm(p)
   const home = norm(process.env.USERPROFILE || process.env.HOME || '')
   // **仓库内落点必须先判,再判家目录禁令**:Linux CI 的检出本身就在 $HOME 之下
   // (/home/runner/work/IHUI-AI/IHUI-AI),先判 home 会把"仓库内 .ihui-agent/tmp/**"这个
   // 明令允许的落点判成违规 ⇒ 该脚本在 CI 上恒失败,而它在开发机(仓在 D:、家在 C:)永远测不出这一型。
   const projectTmp = norm(join(repoRoot, '.ihui-agent', 'tmp'))
-  const inProject = lower === projectTmp || lower.startsWith(`${projectTmp}/`) || lower.startsWith(`${projectTmp}\\`)
+  const inProject =
+    lower === projectTmp ||
+    lower.startsWith(`${projectTmp}/`) ||
+    lower.startsWith(`${projectTmp}\\`)
   if (/^[a-z]:[\\/]$/.test(`${lower}\\`)) throw new Error(`data dir ${p} 落在盘根 —— §15 禁止`)
-  if (/^[a-z]:[\\/](temp|tmp)([\\/]|$)/.test(`${lower}\\`)) throw new Error(`data dir ${p} 落在 <盘根>\\temp|tmp —— §15 明令禁止`)
+  if (/^[a-z]:[\\/](temp|tmp)([\\/]|$)/.test(`${lower}\\`))
+    throw new Error(`data dir ${p} 落在 <盘根>\\temp|tmp —— §15 明令禁止`)
   if (inProject) return p
   if (home && (lower === home || lower.startsWith(`${home}/`) || lower.startsWith(`${home}\\`))) {
     throw new Error(`data dir ${p} 落在用户家目录 —— §15/§26 禁止`)
@@ -197,9 +212,14 @@ export function assertDataDirAllowed(candidate, repoRoot = REPO_ROOT) {
   const drive = /^[a-zA-Z]:/.test(resolve(p)) ? driveOf(p) : ''
   const devEnvTemp = drive ? norm(`${drive}:\\DevEnv\\Temp`) : ''
   const inDevEnvTemp =
-    !!devEnvTemp && (lower === devEnvTemp || lower.startsWith(`${devEnvTemp}\\`) || lower.startsWith(`${devEnvTemp}/`))
+    !!devEnvTemp &&
+    (lower === devEnvTemp ||
+      lower.startsWith(`${devEnvTemp}\\`) ||
+      lower.startsWith(`${devEnvTemp}/`))
   if (!inDevEnvTemp) {
-    throw new Error(`data dir ${p} 不在允许的两个落点之内(仓库内 .ihui-agent/tmp/** 或 <盘>:\\DevEnv\\Temp\\**)—— §15b 不新增第五个落点`)
+    throw new Error(
+      `data dir ${p} 不在允许的两个落点之内(仓库内 .ihui-agent/tmp/** 或 <盘>:\\DevEnv\\Temp\\**)—— §15b 不新增第五个落点`,
+    )
   }
   return p
 }
@@ -234,15 +254,16 @@ export function roleAttrSql(role) {
  */
 export function psqlArgs({ port, user, database, inline, file, stopOnError = true }) {
   const n = Number(port)
-  if (FORBIDDEN_PORTS.includes(n)) throw new Error(`内部护栏:拒绝对端口 ${n} 发起连接(生产 / 既有实例端口)`)
-  if (String(user) === SUPER_ROLE && n === 5432) throw new Error('内部护栏:不得以 postgres 身份连既有实例')
+  if (FORBIDDEN_PORTS.includes(n))
+    throw new Error(`内部护栏:拒绝对端口 ${n} 发起连接(生产 / 既有实例端口)`)
+  if (String(user) === SUPER_ROLE && n === 5432)
+    throw new Error('内部护栏:不得以 postgres 身份连既有实例')
   const args = ['-h', '127.0.0.1', '-p', String(n), '-U', user, '-d', database, '-X', '-q', '-tA']
   if (stopOnError) args.push('-v', 'ON_ERROR_STOP=1')
   if (file) args.push('-f', file)
   if (inline) args.push('-c', inline)
   return args
 }
-
 
 /* =================================================================== *
  * 4) 执行
@@ -261,9 +282,14 @@ function shRun(exe, args, opt = {}) {
     // 本函数不消费 stdin ⇒ 按仓纪律一律 ['ignore','pipe','pipe'](stdout 仍 pipe,返回值不变)。
     ...(opt.quiet
       ? { stdio: 'ignore' }
-      : { encoding: 'utf8', maxBuffer: opt.maxBuffer ?? 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }),
+      : {
+          encoding: 'utf8',
+          maxBuffer: opt.maxBuffer ?? 64 * 1024 * 1024,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        }),
   })
-  if (r.error) return { status: 1, stdout: '', stderr: String(r.error.message ?? r.error), spawnFailed: true }
+  if (r.error)
+    return { status: 1, stdout: '', stderr: String(r.error.message ?? r.error), spawnFailed: true }
   return { status: r.status ?? 1, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() }
 }
 
@@ -305,14 +331,23 @@ function runSqlFile(exe, port, user, database, file, timeout) {
  */
 function startViaPgCtl({ pgCtlExe, dataDir, port, logFile }) {
   const opts = [
-    '-p', String(port),
-    '-c', 'listen_addresses=127.0.0.1', // 只绑回环:trust 认证的临时集群绝不外放
-    '-c', 'fsync=off',
-    '-c', 'full_page_writes=off',
-    '-c', 'synchronous_commit=off',
-    '-c', 'max_connections=40',
+    '-p',
+    String(port),
+    '-c',
+    'listen_addresses=127.0.0.1', // 只绑回环:trust 认证的临时集群绝不外放
+    '-c',
+    'fsync=off',
+    '-c',
+    'full_page_writes=off',
+    '-c',
+    'synchronous_commit=off',
+    '-c',
+    'max_connections=40',
   ].join(' ')
-  const r = shRun(pgCtlExe, ['-D', dataDir, '-l', logFile, '-o', opts, 'start'], { timeout: 120_000, quiet: true })
+  const r = shRun(pgCtlExe, ['-D', dataDir, '-l', logFile, '-o', opts, 'start'], {
+    timeout: 120_000,
+    quiet: true,
+  })
   let pid = null
   try {
     pid = Number(readFileSync(join(dataDir, 'postmaster.pid'), 'utf8').split(/\r?\n/)[0]) || null
@@ -333,14 +368,23 @@ function replayMigrations(psqlExe, port, targetIdx) {
       continue
     }
     const r = runSqlFile(psqlExe, port, SUPER_ROLE, DB_NAME, file, 300_000)
-    if (r.status !== 0) failures.push({ idx: entry.idx, tag: entry.tag, error: firstLine(r.stderr) || firstLine(r.stdout) || `psql rc=${r.status}` })
+    if (r.status !== 0)
+      failures.push({
+        idx: entry.idx,
+        tag: entry.tag,
+        error: firstLine(r.stderr) || firstLine(r.stdout) || `psql rc=${r.status}`,
+      })
   }
   return { applied: entries.length - failures.length, total: entries.length, failures }
 }
 
 function tableFacts(psql, tables) {
   const inlist = tables.map((t) => `'${t}'`).join(',')
-  const r = psql(SUPER_ROLE, DB_NAME, `SELECT string_agg(relname || ':rls=' || relrowsecurity || ':force=' || relforcerowsecurity || ':owner=' || owner, ' ') FROM (SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, pg_get_userbyid(c.relowner) AS owner FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN (${inlist})) s;`)
+  const r = psql(
+    SUPER_ROLE,
+    DB_NAME,
+    `SELECT string_agg(relname || ':rls=' || relrowsecurity || ':force=' || relforcerowsecurity || ':owner=' || owner, ' ') FROM (SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, pg_get_userbyid(c.relowner) AS owner FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace AND c.relname IN (${inlist})) s;`,
+  )
   return r.rawValue || '(读不到)'
 }
 
@@ -352,8 +396,13 @@ async function runLive(report, opts, pg) {
 
   if (opts.fresh || !existsSync(join(opts.dataDir, 'PG_VERSION'))) {
     rmSync(opts.dataDir, { recursive: true, force: true })
-    const r = shRun(initdbExe, ['-D', opts.dataDir, '-A', 'trust', '-U', SUPER_ROLE, '--encoding=UTF8', '--locale=C'], { timeout: 300_000 })
-    if (r.status !== 0) throw new Undetermined(`initdb 失败:${(r.stderr || r.stdout).slice(0, 300)}`)
+    const r = shRun(
+      initdbExe,
+      ['-D', opts.dataDir, '-A', 'trust', '-U', SUPER_ROLE, '--encoding=UTF8', '--locale=C'],
+      { timeout: 300_000 },
+    )
+    if (r.status !== 0)
+      throw new Undetermined(`initdb 失败:${(r.stderr || r.stdout).slice(0, 300)}`)
     report.environment.initdb = '本次新建(--fresh 或不存在)'
   } else {
     report.environment.initdb = '复用已存在的临时 data dir(仅当 --fresh 未给)'
@@ -390,15 +439,24 @@ async function runLive(report, opts, pg) {
 
   psql(SUPER_ROLE, 'postgres', `DROP DATABASE IF EXISTS ${DB_NAME}`)
   const createdb = psql(SUPER_ROLE, 'postgres', `CREATE DATABASE ${DB_NAME}`)
-  if (createdb.status !== 0) throw new Undetermined(`建一次性库失败:${(createdb.stderr || '').slice(0, 200)}`)
+  if (createdb.status !== 0)
+    throw new Undetermined(`建一次性库失败:${(createdb.stderr || '').slice(0, 200)}`)
 
   const replay = replayMigrations(psqlExe, port, opts.targetIdx)
-  report.replay = { targetIdx: opts.targetIdx, applied: replay.applied, total: replay.total, failureCount: replay.failures.length, failures: replay.failures.slice(0, 25) }
+  report.replay = {
+    targetIdx: opts.targetIdx,
+    applied: replay.applied,
+    total: replay.total,
+    failureCount: replay.failures.length,
+    failures: replay.failures.slice(0, 25),
+  }
 
   const tables = TENANT_RLS_TABLES.map((t) => t.table)
   report.environment['RLS 属性实测(迁移重放后)'] = tableFacts(psql, tables)
   if (replay.failures.some((f) => f.idx === opts.targetIdx)) {
-    throw new Undetermined(`本票要验的迁移 idx=${opts.targetIdx} 自己失败了:${firstLine(replay.failures.find((f) => f.idx === opts.targetIdx).error)}`)
+    throw new Undetermined(
+      `本票要验的迁移 idx=${opts.targetIdx} 自己失败了:${firstLine(replay.failures.find((f) => f.idx === opts.targetIdx).error)}`,
+    )
   }
 
   const setupSql = [
@@ -414,22 +472,43 @@ async function runLive(report, opts, pg) {
   ].join('\n')
   const setupFile = writeTempSql(resolve(opts.clusterDir), 'setup', setupSql)
   const setup = runSqlFile(psqlExe, port, SUPER_ROLE, DB_NAME, setupFile)
-  if (setup.status !== 0) throw new Undetermined(`角色/属主/授权初始化失败:${(setup.stderr || setup.stdout).slice(0, 300)}`)
+  if (setup.status !== 0)
+    throw new Undetermined(
+      `角色/属主/授权初始化失败:${(setup.stderr || setup.stdout).slice(0, 300)}`,
+    )
 
-  for (const role of [OWNER_ROLE, MEMBER_ROLE]) report.meta.roles[role] = psql(SUPER_ROLE, DB_NAME, roleAttrSql(role)).rawValue || '(读不到)'
+  for (const role of [OWNER_ROLE, MEMBER_ROLE])
+    report.meta.roles[role] = psql(SUPER_ROLE, DB_NAME, roleAttrSql(role)).rawValue || '(读不到)'
   report.environment['RLS 属性实测(改属主后)'] = tableFacts(psql, tables)
 
   const seedFile = writeTempSql(resolve(opts.clusterDir), 'seed', seedSql())
   const seed = runSqlFile(psqlExe, port, SUPER_ROLE, DB_NAME, seedFile)
-  report.seed = { ok: seed.status === 0, fact: seed.stdout || null, error: seed.status === 0 ? null : (seed.stderr || seed.stdout).slice(0, 400) }
-  if (seed.status !== 0) throw new Undetermined(`夹具播种失败(判据将对着空库打分):${(seed.stderr || seed.stdout).slice(0, 300)}`)
+  report.seed = {
+    ok: seed.status === 0,
+    fact: seed.stdout || null,
+    error: seed.status === 0 ? null : (seed.stderr || seed.stdout).slice(0, 400),
+  }
+  if (seed.status !== 0)
+    throw new Undetermined(
+      `夹具播种失败(判据将对着空库打分):${(seed.stderr || seed.stdout).slice(0, 300)}`,
+    )
 
   for (const spec of buildJudgementPlan()) {
     let restored = null
     if (spec.mutate === 'no-force') {
-      const off = psql(SUPER_ROLE, DB_NAME, `ALTER TABLE public.${spec.table} NO FORCE ROW LEVEL SECURITY;`)
+      const off = psql(
+        SUPER_ROLE,
+        DB_NAME,
+        `ALTER TABLE public.${spec.table} NO FORCE ROW LEVEL SECURITY;`,
+      )
       if (off.status !== 0) {
-        report.judgements.push({ table: spec.table, id: spec.id, role: spec.role, verdict: 'SKIP', detail: `变异操作本身失败:${(off.stderr || '').slice(0, 140)}` })
+        report.judgements.push({
+          table: spec.table,
+          id: spec.id,
+          role: spec.role,
+          verdict: 'SKIP',
+          detail: `变异操作本身失败:${(off.stderr || '').slice(0, 140)}`,
+        })
         continue
       }
     }
@@ -440,22 +519,41 @@ async function runLive(report, opts, pg) {
       obs = { transportFailure: true, detail: String(error?.message ?? error) }
     }
     const judged = judgeOne(spec, obs)
-    report.judgements.push({ table: spec.table, id: spec.id, role: spec.role, verdict: judged.verdict, detail: judged.detail, note: spec.note, informational: !!spec.informational })
+    report.judgements.push({
+      table: spec.table,
+      id: spec.id,
+      role: spec.role,
+      verdict: judged.verdict,
+      detail: judged.detail,
+      note: spec.note,
+      informational: !!spec.informational,
+    })
     if (spec.mutate === 'no-force') {
-      const back = psql(SUPER_ROLE, DB_NAME, `ALTER TABLE public.${spec.table} FORCE ROW LEVEL SECURITY;`)
-      restored = back.status === 0 ? 'FORCE 已装回' : `FORCE 装回失败:${(back.stderr || '').slice(0, 120)}`
+      const back = psql(
+        SUPER_ROLE,
+        DB_NAME,
+        `ALTER TABLE public.${spec.table} FORCE ROW LEVEL SECURITY;`,
+      )
+      restored =
+        back.status === 0 ? 'FORCE 已装回' : `FORCE 装回失败:${(back.stderr || '').slice(0, 120)}`
     }
     if (restored) report.judgements[report.judgements.length - 1].restored = restored
   }
   report.environment['变异后 FORCE 终态实测'] = tableFacts(psql, tables)
 
   // 收尾前先取一次"库里到底有没有夹具行"的独立读数(与 seed 那条自证互不替代)
-  report.environment['判据跑完后各表总行数'] = psql(SUPER_ROLE, DB_NAME, `SELECT string_agg(lbl, ' ') FROM (SELECT 'spaces=' || count(*)::text AS lbl FROM public.team_knowledge_spaces UNION ALL SELECT 'items=' || count(*)::text AS lbl FROM public.team_knowledge_items UNION ALL SELECT 'notes=' || count(*)::text AS lbl FROM public.notes UNION ALL SELECT 'docs=' || count(*)::text AS lbl FROM public.zhs_knowledge_doc UNION ALL SELECT 'memories=' || count(*)::text AS lbl FROM public.user_memories UNION ALL SELECT 'favorites=' || count(*)::text AS lbl FROM public.image_gen_favorites) s;`).rawValue
+  report.environment['判据跑完后各表总行数'] = psql(
+    SUPER_ROLE,
+    DB_NAME,
+    `SELECT string_agg(lbl, ' ') FROM (SELECT 'spaces=' || count(*)::text AS lbl FROM public.team_knowledge_spaces UNION ALL SELECT 'items=' || count(*)::text AS lbl FROM public.team_knowledge_items UNION ALL SELECT 'notes=' || count(*)::text AS lbl FROM public.notes UNION ALL SELECT 'docs=' || count(*)::text AS lbl FROM public.zhs_knowledge_doc UNION ALL SELECT 'memories=' || count(*)::text AS lbl FROM public.user_memories UNION ALL SELECT 'favorites=' || count(*)::text AS lbl FROM public.image_gen_favorites) s;`,
+  ).rawValue
 
   summarize(report)
   const undeterminedCount = report.judgements.filter((j) => j.verdict === 'SKIP').length
   if (report.judgements.length > 0 && report.judgements.every((j) => j.verdict === 'SKIP')) {
-    throw new Undetermined(`${report.judgements.length} 条判据全部 SKIP ⇒ 一条都没判动,不能记为通过`)
+    throw new Undetermined(
+      `${report.judgements.length} 条判据全部 SKIP ⇒ 一条都没判动,不能记为通过`,
+    )
   }
   report.verdict = report.summary.fail + report.summary.p0 > 0 ? 'fail' : 'pass'
   report.environment.skipCount = undeterminedCount
@@ -483,16 +581,22 @@ function summarize(report) {
 function print(report) {
   const out = []
   out.push('=== O13 第二格:租户 RLS 运行时对账 ===')
-  out.push(`PG 版本: ${report.meta.pgVersion ?? '(未取到)'}  |  端口: ${report.meta.port ?? '(未选定)'}  |  data dir: ${report.meta.dataDir ?? '(未选定)'}`)
-  for (const [k, v] of Object.entries(report.meta.roles || {})) out.push(`  角色属性实测 ${k}: ${v}`)
+  out.push(
+    `PG 版本: ${report.meta.pgVersion ?? '(未取到)'}  |  端口: ${report.meta.port ?? '(未选定)'}  |  data dir: ${report.meta.dataDir ?? '(未选定)'}`,
+  )
+  for (const [k, v] of Object.entries(report.meta.roles || {}))
+    out.push(`  角色属性实测 ${k}: ${v}`)
   out.push('')
   out.push('--- 环境 / 实测 ---')
   for (const [k, v] of Object.entries(report.environment || {})) out.push(`  ${k}: ${v}`)
   if (report.replay) {
-    out.push(`--- 迁移重放:到 idx=${report.replay.targetIdx},成功 ${report.replay.applied}/${report.replay.total},失败 ${report.replay.failureCount} ---`)
+    out.push(
+      `--- 迁移重放:到 idx=${report.replay.targetIdx},成功 ${report.replay.applied}/${report.replay.total},失败 ${report.replay.failureCount} ---`,
+    )
     for (const f of report.replay.failures || []) out.push(`    ✗ idx=${f.idx} ${f.tag}:${f.error}`)
   }
-  if (report.seed) out.push(`--- 夹具自证:${report.seed.ok ? report.seed.fact : `失败 ${report.seed.error}`} ---`)
+  if (report.seed)
+    out.push(`--- 夹具自证:${report.seed.ok ? report.seed.fact : `失败 ${report.seed.error}`} ---`)
   if (report.judgements.length) {
     out.push('')
     out.push('--- 逐表 × 逐判据 ---')
@@ -503,11 +607,15 @@ function print(report) {
         last = j.table
       }
       const flag = { PASS: '✓', FAIL: '✗', P0: '!!', SKIP: '-', INFO: 'i' }[j.verdict] || '?'
-      out.push(`      ${flag} [${j.role}] ${j.id} => ${j.verdict} —— ${j.detail || ''}${j.note ? ` (${j.note})` : ''}`)
+      out.push(
+        `      ${flag} [${j.role}] ${j.id} => ${j.verdict} —— ${j.detail || ''}${j.note ? ` (${j.note})` : ''}`,
+      )
     }
     const s = report.summary
     out.push('')
-    out.push(`--- 汇总:PASS ${s.pass} / FAIL ${s.fail} / P0 ${s.p0} / SKIP ${s.skip} / INFO ${s.info},共 ${report.judgements.length} 条 ---`)
+    out.push(
+      `--- 汇总:PASS ${s.pass} / FAIL ${s.fail} / P0 ${s.p0} / SKIP ${s.skip} / INFO ${s.info},共 ${report.judgements.length} 条 ---`,
+    )
   }
   if (report.cleanup?.length) {
     out.push('')
@@ -523,11 +631,19 @@ function print(report) {
 /** 零副作用:只回答"这台机器能不能跑本票的运行时判据",不 initdb、不起进程、不连库。 */
 async function checkMode(report) {
   const pg = resolvePgBin()
-  report.environment['PostgreSQL 二进制'] = pg ? `${pg.dir || 'PATH'}(版本 ${pg.version ?? '未知'})` : '未找到 ⇒ 本票的运行时判据在此环境**未判定**,不得记为通过'
+  report.environment['PostgreSQL 二进制'] = pg
+    ? `${pg.dir || 'PATH'}(版本 ${pg.version ?? '未知'})`
+    : '未找到 ⇒ 本票的运行时判据在此环境**未判定**,不得记为通过'
   for (const p of [...PREFERRED_PORTS, ...FORBIDDEN_PORTS]) {
     const busy = await probePortBusy(p)
-    const tag = PRODUCTION_PORTS.includes(p) ? '生产端口(禁止)' : ALREADY_USED_PORTS.includes(p) ? '既有实例端口(禁止)' : '候选端口'
-    report.environment[`端口 ${p} ${tag}`] = busy.busy ? `有监听(${busy.detail})` : `空闲(${busy.detail})`
+    const tag = PRODUCTION_PORTS.includes(p)
+      ? '生产端口(禁止)'
+      : ALREADY_USED_PORTS.includes(p)
+        ? '既有实例端口(禁止)'
+        : '候选端口'
+    report.environment[`端口 ${p} ${tag}`] = busy.busy
+      ? `有监听(${busy.detail})`
+      : `空闲(${busy.detail})`
   }
   const intended = join(REPO_ROOT, '.ihui-agent', 'tmp', 'o13-cluster', 'data')
   try {
@@ -536,10 +652,13 @@ async function checkMode(report) {
   } catch (error) {
     report.environment['data dir 落点'] = `拒绝:${error.message}`
   }
-  report.environment['纳管表清单'] = `${TENANT_RLS_TABLES.length} 张:${TENANT_RLS_TABLES.map((t) => t.table).join(', ')}`
+  report.environment['纳管表清单'] =
+    `${TENANT_RLS_TABLES.length} 张:${TENANT_RLS_TABLES.map((t) => t.table).join(', ')}`
   const journal = JSON.parse(readFileSync(JOURNAL_PATH, 'utf8'))
   const target = journal.entries.find((e) => e.tag === RLS_MIGRATION_TAG)
-  report.environment['目标迁移'] = target ? `${target.tag}(idx=${target.idx},journal 共 ${journal.entries.length} 条)` : '未登记 ⇒ 无法判'
+  report.environment['目标迁移'] = target
+    ? `${target.tag}(idx=${target.idx},journal 共 ${journal.entries.length} 条)`
+    : '未登记 ⇒ 无法判'
   report.verdict = pg ? 'available' : 'undetermined'
   report.exitCode = pg ? 0 : 2
   print(report)
@@ -549,20 +668,39 @@ async function checkMode(report) {
 async function main(argv) {
   const opts = parseArgs(argv)
   const report = {
-    meta: { startedAt: new Date().toISOString(), port: opts.port ?? null, pgVersion: null, dataDir: null, roles: {} },
-    environment: {}, replay: null, seed: null, judgements: [], cleanup: [], verdict: 'undetermined',
+    meta: {
+      startedAt: new Date().toISOString(),
+      port: opts.port ?? null,
+      pgVersion: null,
+      dataDir: null,
+      roles: {},
+    },
+    environment: {},
+    replay: null,
+    seed: null,
+    judgements: [],
+    cleanup: [],
+    verdict: 'undetermined',
     summary: { pass: 0, fail: 0, p0: 0, skip: 0, info: 0 },
   }
-  if (opts.selfTest) return selfTest({ repoRoot: REPO_ROOT, driveOf, liveScriptPath: fileURLToPath(import.meta.url) })
+  if (opts.selfTest)
+    return selfTest({
+      repoRoot: REPO_ROOT,
+      driveOf,
+      liveScriptPath: fileURLToPath(import.meta.url),
+    })
   if (opts.check) return checkMode(report)
   if (opts.help) {
-    console.log('用法: node tenant-rls-live-check.mjs [--check|--self-test|--json|--keep|--fresh|--port <n>|--data-dir <p>|--target-idx <n>];判据与退出码见文件头注释')
+    console.log(
+      '用法: node tenant-rls-live-check.mjs [--check|--self-test|--json|--keep|--fresh|--port <n>|--data-dir <p>|--target-idx <n>];判据与退出码见文件头注释',
+    )
     return 0
   }
 
   const pg = resolvePgBin()
   if (!pg) {
-    report.environment.pgBin = '未找到 PostgreSQL 二进制(试过 IHUI_RLS_LIVE_PG_BIN 与 C:\\Program Files\\PostgreSQL\\<ver>\\bin,以及 PATH 上的 initdb)'
+    report.environment.pgBin =
+      '未找到 PostgreSQL 二进制(试过 IHUI_RLS_LIVE_PG_BIN 与 C:\\Program Files\\PostgreSQL\\<ver>\\bin,以及 PATH 上的 initdb)'
     report.exitCode = 2
     print(report)
     return 2
@@ -574,7 +712,9 @@ async function main(argv) {
     for (const candidate of PREFERRED_PORTS) {
       assertPortChoice(candidate)
       const busy = await probePortBusy(candidate)
-      report.environment[`端口 ${candidate}`] = busy.busy ? `被占用(${busy.detail}),跳过` : `空闲(${busy.detail})⇒ 选用`
+      report.environment[`端口 ${candidate}`] = busy.busy
+        ? `被占用(${busy.detail}),跳过`
+        : `空闲(${busy.detail})⇒ 选用`
       if (!busy.busy) {
         opts.port = candidate
         break
@@ -582,7 +722,8 @@ async function main(argv) {
     }
   }
   if (!opts.port) {
-    report.environment.port = '候选端口全被占用,而生产端口 / 既有实例端口判死 ⇒ 开不出临时集群,不记绿'
+    report.environment.port =
+      '候选端口全被占用,而生产端口 / 既有实例端口判死 ⇒ 开不出临时集群,不记绿'
     report.exitCode = 2
     print(report)
     return 2
@@ -590,10 +731,14 @@ async function main(argv) {
   report.meta.port = opts.port
   for (const p of PRODUCTION_PORTS) {
     const busy = await probePortBusy(p)
-    report.environment[`生产端口 ${p}`] = busy.busy ? `有监听(${busy.detail})⇒ 本轮全程未连接它` : `无监听(${busy.detail})`
+    report.environment[`生产端口 ${p}`] = busy.busy
+      ? `有监听(${busy.detail})⇒ 本轮全程未连接它`
+      : `无监听(${busy.detail})`
   }
 
-  const dataDir = assertDataDirAllowed(opts.dataDir ?? join(REPO_ROOT, '.ihui-agent', 'tmp', 'o13-cluster', 'data'))
+  const dataDir = assertDataDirAllowed(
+    opts.dataDir ?? join(REPO_ROOT, '.ihui-agent', 'tmp', 'o13-cluster', 'data'),
+  )
   const clusterDir = dirname(dataDir)
   opts.dataDir = dataDir
   opts.clusterDir = clusterDir
@@ -619,24 +764,33 @@ async function main(argv) {
     if (!opts.keep) {
       const pgCtlExe = pg.dir ? join(pg.dir, binaryName('pg_ctl')) : 'pg_ctl'
       const stop = shRun(pgCtlExe, ['-D', dataDir, '-m', 'fast', 'stop'], { timeout: 90_000 })
-      report.cleanup.push(`pg_ctl stop -m fast ⇒ rc=${stop.status} ${firstLine(stop.stdout || stop.stderr)}`)
+      report.cleanup.push(
+        `pg_ctl stop -m fast ⇒ rc=${stop.status} ${firstLine(stop.stdout || stop.stderr)}`,
+      )
       if (stop.status !== 0) {
-        const force = shRun(pgCtlExe, ['-D', dataDir, '-m', 'immediate', 'stop'], { timeout: 90_000 })
-        report.cleanup.push(`回退 -m immediate ⇒ rc=${force.status} ${firstLine(force.stdout || force.stderr)}`)
+        const force = shRun(pgCtlExe, ['-D', dataDir, '-m', 'immediate', 'stop'], {
+          timeout: 90_000,
+        })
+        report.cleanup.push(
+          `回退 -m immediate ⇒ rc=${force.status} ${firstLine(force.stdout || force.stderr)}`,
+        )
       }
       rmSync(clusterDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 400 })
       report.cleanup.push(`删除临时目录 ${clusterDir} ⇒ existsSync=${existsSync(clusterDir)}`)
       const busy = await probePortBusy(opts.port, '127.0.0.1', 800)
-      report.cleanup.push(`端口 ${opts.port} 收尾实测 ⇒ ${busy.busy ? `仍在监听(${busy.detail})= 没收干净` : `已释放(${busy.detail})`}`)
+      report.cleanup.push(
+        `端口 ${opts.port} 收尾实测 ⇒ ${busy.busy ? `仍在监听(${busy.detail})= 没收干净` : `已释放(${busy.detail})`}`,
+      )
     } else {
-      report.cleanup.push(`--keep:集群未停,port=${opts.port},dataDir=${dataDir}(手工收尾:pg_ctl -D "${dataDir}" -m fast stop && 删该目录)`)
+      report.cleanup.push(
+        `--keep:集群未停,port=${opts.port},dataDir=${dataDir}(手工收尾:pg_ctl -D "${dataDir}" -m fast stop && 删该目录)`,
+      )
     }
   }
   report.exitCode = code
   print(report)
   return code
 }
-
 
 function parseArgs(argv) {
   const opts = { targetIdx: 293, probeTimeout: 60_000 }
@@ -662,7 +816,9 @@ if (isDirectRun) {
   main(process.argv.slice(2))
     .then((code) => process.exit(code))
     .catch((error) => {
-      console.error(`[tenant-rls-live-check] 执行失败:${error?.message ?? error}\n${error?.stack ?? ''}`)
+      console.error(
+        `[tenant-rls-live-check] 执行失败:${error?.message ?? error}\n${error?.stack ?? ''}`,
+      )
       process.exit(2)
     })
 }
@@ -670,10 +826,30 @@ if (isDirectRun) {
 /** §22c 双形态出口:镜像测试 import 判据本身,不触发 CLI 副作用。 */
 export const __test__ = {
   // 隔离判据(本文件)
-  PRODUCTION_PORTS, ALREADY_USED_PORTS, PREFERRED_PORTS, FORBIDDEN_PORTS, SUPER_ROLE,
-  resolvePgBin, assertPortChoice, probePortBusy, assertDataDirAllowed, buildRoleDdl, roleAttrSql, psqlArgs,
+  PRODUCTION_PORTS,
+  ALREADY_USED_PORTS,
+  PREFERRED_PORTS,
+  FORBIDDEN_PORTS,
+  SUPER_ROLE,
+  resolvePgBin,
+  assertPortChoice,
+  probePortBusy,
+  assertDataDirAllowed,
+  buildRoleDdl,
+  roleAttrSql,
+  psqlArgs,
   // 夹具与判据层(./tenant-rls-live-fixture.mjs —— 只有一份实现,禁止在测试里再抄)
-  OWNER_ROLE, MEMBER_ROLE, TABLE_ANCHORS, seedSql, expectedIds, allTenantIds, seedRowCount,
-  buildJudgementPlan, judgeOne, parseProbeOutput, lastNonEmptyLine, splitIds,
+  OWNER_ROLE,
+  MEMBER_ROLE,
+  TABLE_ANCHORS,
+  seedSql,
+  expectedIds,
+  allTenantIds,
+  seedRowCount,
+  buildJudgementPlan,
+  judgeOne,
+  parseProbeOutput,
+  lastNonEmptyLine,
+  splitIds,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

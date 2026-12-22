@@ -13,12 +13,12 @@
  * 解析器自己保留跨块的半帧尾巴,调用方不需要拼。
  */
 
-export interface SseEvent {
+interface SseEvent {
   name: string
   data: string
 }
 
-export type SseChunkConsumer = (chunk: string) => void
+type SseChunkConsumer = (chunk: string) => void
 
 /**
  * @param onEvent 每解析出一个完整帧调用一次。data 保持原始字符串(多行 data 用 \n 拼),

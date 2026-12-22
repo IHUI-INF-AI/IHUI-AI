@@ -67,7 +67,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
 
 /** 唯一台账(§1:项目唯一任务计划文档)。 */
-export const LEDGER_DOC = 'PROJECT_PLAN.md'
+const LEDGER_DOC = 'PROJECT_PLAN.md'
 /** 归档件目录 —— §1 归档机制的落点,受版本控制(AGENTS:归档锚点必须受版本控制)。 */
 export const ARCHIVE_DIR = '.ihui-agent/archive'
 /**
@@ -80,7 +80,7 @@ export const ARCHIVE_DIR = '.ihui-agent/archive'
  * 但"不算"不等于"没看见":名字长得像台账归档件却在子目录里的,一律进 `lookAlikeFiles` 并**报名**
  * (守门 128 那条"射程边界必须报名、不得只报数"同型)—— 归档器一旦改布局,这一行就是唯一的哨兵。
  */
-export const ARCHIVE_SHAPE = /^PROJECT_PLAN.*\.md$/
+const ARCHIVE_SHAPE = /^PROJECT_PLAN.*\.md$/
 
 /** 取号用的族(本仓台账的主号段;不在别处再抄一份 —— 判不出就是判不出)。 */
 export const PRIMARY_FAMILY = 'O'
@@ -96,19 +96,19 @@ export function baseNameOf(p) {
 }
 
 /** 是否落在归档目录的**第一层**(直接子文件)。 */
-export function isDirectArchiveChild(p) {
+function isDirectArchiveChild(p) {
   const n = normPath(p)
   if (!n.startsWith(`${ARCHIVE_DIR}/`)) return false
   return !n.slice(ARCHIVE_DIR.length + 1).includes('/')
 }
 
 /** 是不是台账归档件:目录第一层 + 形状匹配(纯函数;镜像测试直接喂真仓现读的路径清单)。 */
-export function isArchivePath(p) {
+function isArchivePath(p) {
   return isDirectArchiveChild(p) && ARCHIVE_SHAPE.test(baseNameOf(p))
 }
 
 /** 长得像台账归档件、却在子目录更深处 ⇒ 不进占用面,但必须**报名**。 */
-export function isLookAlikePath(p) {
+function isLookAlikePath(p) {
   const n = normPath(p)
   if (!n.startsWith(`${ARCHIVE_DIR}/`)) return false
   if (isDirectArchiveChild(n)) return false
@@ -129,13 +129,13 @@ export function parseZList(z) {
  * 判不出(输入不是字符串)⇒ `null` —— 调用方必须把它当"清单没读到",**不得**当"没有归档件"。
  * 返回**已按码点字典序排好**的数组(顺序确定性见文件头 ③)。
  */
-export function pickArchivePaths(z) {
+function pickArchivePaths(z) {
   const all = parseZList(z)
   return all === null ? null : all.filter(isArchivePath).sort()
 }
 
 /** 同一次解析的第二类落点(不参与取数,只参与报告)。 */
-export function pickLookAlikePaths(z) {
+function pickLookAlikePaths(z) {
   const all = parseZList(z)
   return all === null ? null : all.filter(isLookAlikePath).sort()
 }
@@ -150,7 +150,6 @@ export function joinFace(ledgerText, bodies) {
   for (const b of Array.isArray(bodies) ? bodies : []) if (typeof b === 'string') parts.push(b)
   return parts.join('\n')
 }
-
 
 /**
  * 唯一的派生层(两次 git 调用:清单 + 正文)。绝对路径 git、`windowsHide`、数字 `timeout` 都由
@@ -302,7 +301,7 @@ export function collectIdFace({
  * 该族在给定文本上的 max —— **只走 `usedIdsOfPrefix` 那一个出口**,自检与生产同一把尺子。
  * null = 该族一条都没有(判不出),不是 0。
  */
-export function familyMaxOn(text, family = PRIMARY_FAMILY) {
+function familyMaxOn(text, family = PRIMARY_FAMILY) {
   const used = usedIdsOfPrefix(text, family)
   return used === null ? null : used.max
 }
@@ -371,7 +370,7 @@ export function scanFamilyIdHits(text, family) {
  * (占用的裁决住在 `lib/plan-id-lease.mjs` 的 poolBlocked/leaseCursor;本层只把面按池口径
  * 收窄给报告与人工核对用)。null = 该族一条都没有(判不出),不是空池。
  */
-export function usedLowIds(text, family = PRIMARY_FAMILY, poolMax = LEASE_POOL_MAX) {
+function usedLowIds(text, family = PRIMARY_FAMILY, poolMax = LEASE_POOL_MAX) {
   const used = usedIdsOfPrefix(text, family)
   if (used === null) return null
   return used.ids
@@ -706,7 +705,7 @@ function selfTest() {
  * 就是把"我问的是另一个面"写成"我问的就是这个面"。
  * 返回 `{ source, notice }`,notice 为 null 表示完全按缺省走(调用方不打额外行)。
  */
-export function resolveSource(argv) {
+function resolveSource(argv) {
   const i = argv.indexOf('--source')
   if (i < 0) return { source: 'HEAD', notice: null }
   const raw = argv[i + 1]
@@ -827,7 +826,7 @@ export const RETIRE_LEDGER_REL = '.ihui-agent/state/plan-row-drop.jsonl'
 export const RETIRE_WINDOW_DAYS = 90
 
 /** 纯函数:从一批文本里按族提出号(只扫正文,不猜语法 —— 语法仍是 scanFamilyIds 那一份)。 */
-export function retiredNumbersFromTexts(texts, families) {
+function retiredNumbersFromTexts(texts, families) {
   const out = new Map()
   for (const f of families) out.set(f, new Set())
   for (const t of texts) {

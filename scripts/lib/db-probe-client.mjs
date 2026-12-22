@@ -20,7 +20,6 @@
  *  - 探针四态与门体同形:pass / hit / undetermined,绝不并桶。
  */
 import { spawnSync } from 'node:child_process'
-import { locatePsqlClient, psqlLocateMissText } from './psql-client-locate.mjs'
 
 const PSQL_TIMEOUT = 20_000
 
@@ -75,7 +74,10 @@ export function guardDbDsn(raw, env = process.env) {
   if (!m) return { ok: false, why: 'DSN 不是 postgres://user:pass@host:port/db 形态,不猜' }
   const [, , , host, port, db] = m
   if (!LOOPBACK_HOSTS.has(host.toLowerCase())) {
-    return { ok: false, why: `host=${host} 不在本机回环白名单(localhost/127.0.0.1/::1)——取证不得连生产库` }
+    return {
+      ok: false,
+      why: `host=${host} 不在本机回环白名单(localhost/127.0.0.1/::1)——取证不得连生产库`,
+    }
   }
   let effectivePort
   let portOrigin
@@ -118,13 +120,14 @@ export function guardDbDsn(raw, env = process.env) {
  *  - column:真库必须有这一列 —— 静态面的 pass/equality 判定全部押在它身上;
  *  - shape:收口后的读面谓词形状,EXPLAIN 验证判别列进了 SQL 谓词(而非拉全量内存判)。
  */
-export const DB_PROBES = [
+const DB_PROBES = [
   {
     id: 'A7',
     table: 'llm_call_logs',
     column: 'refunded',
     wantType: 'boolean',
-    shape: "SELECT 1 FROM llm_call_logs WHERE call_type IN ('image','video') AND status = 'success' AND refunded = false",
+    shape:
+      "SELECT 1 FROM llm_call_logs WHERE call_type IN ('image','video') AND status = 'success' AND refunded = false",
     why: '退款资格判别列(README A7/E):资格谓词走列,写侧 markTaskRefunded 同批盖列',
   },
   {
@@ -132,7 +135,7 @@ export const DB_PROBES = [
     table: 'audit_logs_chain',
     column: 'raw_retained',
     wantType: 'boolean',
-    shape: "SELECT 1 FROM audit_logs_chain WHERE raw_retained = false",
+    shape: 'SELECT 1 FROM audit_logs_chain WHERE raw_retained = false',
     why: '原文留存判别列(README A5/E):擦除器选行走列,默认 true 与旧谓词缺键即仍在同形',
   },
   {
@@ -140,7 +143,8 @@ export const DB_PROBES = [
     table: 'llm_call_logs',
     column: 'api_key_id',
     wantType: null,
-    shape: "SELECT 1 FROM llm_call_logs WHERE api_key_id IS NOT NULL AND metadata->>'byokMode' = 'true'",
+    shape:
+      "SELECT 1 FROM llm_call_logs WHERE api_key_id IS NOT NULL AND metadata->>'byokMode' = 'true'",
     why: 'A1/A2 读面收窄用的既有独立列(真收口 byok_mode 列待迁移,README E 段)',
   },
 ]
@@ -149,22 +153,32 @@ export const DB_PROBES = [
  * 探针分类(纯函数):psql 取回的事实 → 终态。四格同形,绝不把"取不到"折成"没有"。
  *  arg: { tableExists:boolean, columnRow:{data_type}|null, planText:string|null, wantType:string|null, column:string }
  */
-export function classifyDbProbe(arg) {
+function classifyDbProbe(arg) {
   const { tableExists, columnRow, planText, wantType, column } = arg
-  if (!tableExists) return { state: 'undetermined', why: '表在连接的库里不存在 ⇒ 探针无从对账(可能是连错库)' }
+  if (!tableExists)
+    return { state: 'undetermined', why: '表在连接的库里不存在 ⇒ 探针无从对账(可能是连错库)' }
   if (!columnRow) {
     return { state: 'hit', why: '判别列在真库缺失 ⇒ 静态面所有 pass/equality 判定失据(收口被回潮)' }
   }
   if (wantType && columnRow.data_type !== wantType) {
-    return { state: 'hit', why: `列在但类型漂移:库 ${columnRow.data_type} / 收口要求 ${wantType} ⇒ 谓词形状存疑` }
+    return {
+      state: 'hit',
+      why: `列在但类型漂移:库 ${columnRow.data_type} / 收口要求 ${wantType} ⇒ 谓词形状存疑`,
+    }
   }
   if (planText === null || planText === undefined) {
     return { state: 'undetermined', why: 'EXPLAIN 取不到 ⇒ 谓词是否进 SQL 无法判定,不猜' }
   }
   if (column && !planText.includes(column)) {
-    return { state: 'hit', why: `EXPLAIN 计划里没有判别列 ${column} ⇒ "判别进 WHERE 谓词"未在真库证实,不得记 pass` }
+    return {
+      state: 'hit',
+      why: `EXPLAIN 计划里没有判别列 ${column} ⇒ "判别进 WHERE 谓词"未在真库证实,不得记 pass`,
+    }
   }
-  return { state: 'pass', why: `列在(${columnRow.data_type}),EXPLAIN 计划含判别列 ⇒ 谓词进了 SQL 而非内存判` }
+  return {
+    state: 'pass',
+    why: `列在(${columnRow.data_type}),EXPLAIN 计划含判别列 ⇒ 谓词进了 SQL 而非内存判`,
+  }
 }
 
 /** 展示用脱敏:密码一律 ***,凭据不得进任何报告/stdout。 */
@@ -173,39 +187,38 @@ export function sanitizeDsn(raw) {
 }
 
 function psqlQuery(psql, dsn, sql) {
-  const r = spawnSync(psql, ['-At', '-q', '-X', '-v', 'ON_ERROR_STOP=1', '-d', dsn, '-c', `SET statement_timeout = '15s'; ${sql}`],
-    { encoding: 'utf8', windowsHide: true, timeout: PSQL_TIMEOUT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PGCONNECT_TIMEOUT: '8' } })
-  return { status: r.status, stdout: String(r.stdout || ''), stderr: String(r.stderr || ''), lost: r.error ? String(r.error.message || r.error) : '' }
+  const r = spawnSync(
+    psql,
+    [
+      '-At',
+      '-q',
+      '-X',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-d',
+      dsn,
+      '-c',
+      `SET statement_timeout = '15s'; ${sql}`,
+    ],
+    {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: PSQL_TIMEOUT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PGCONNECT_TIMEOUT: '8' },
+    },
+  )
+  return {
+    status: r.status,
+    stdout: String(r.stdout || ''),
+    stderr: String(r.stderr || ''),
+    lost: r.error ? String(r.error.message || r.error) : '',
+  }
 }
 
 /**
  * 真库探针执行(只读)。返回 { ok:true, results } 或 { ok:false, why }。
  * 连不上 / psql 取不到 ⇒ ok:false(门体把它读成"不可执行",rc 2,不记绿)。
  */
-export function runDbProbes(dsn, env = process.env) {
-  const located = locatePsqlClient(env)
-  if (!located.psql) return { ok: false, why: psqlLocateMissText(located.tried) }
-  const psql = located.psql
-  const results = []
-  for (const probe of DB_PROBES) {
-    const col = psqlQuery(psql, dsn, `SELECT data_type FROM information_schema.columns WHERE table_schema='public' AND table_name='${probe.table}' AND column_name='${probe.column}'`)
-    if (col.status !== 0) {
-      return { ok: false, why: `探针查询失败(${probe.table}.${probe.column}):${(col.stderr || col.lost || 'exit ' + col.status).trim().slice(0, 200)}` }
-    }
-    const typeOut = col.stdout.trim()
-    const tbl = psqlQuery(psql, dsn, `SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name='${probe.table}'`)
-    if (tbl.status !== 0) {
-      return { ok: false, why: `表存在性查询失败(${probe.table}):${(tbl.stderr || tbl.lost || 'exit ' + tbl.status).trim().slice(0, 200)}` }
-    }
-    const tableExists = tbl.stdout.trim() === '1'
-    let planText = null
-    if (tableExists && typeOut) {
-      const ex = psqlQuery(psql, dsn, `EXPLAIN ${probe.shape}`)
-      if (ex.status === 0) planText = ex.stdout
-    }
-    const verdict = classifyDbProbe({ tableExists, columnRow: typeOut ? { data_type: typeOut } : null, planText, wantType: probe.wantType, column: probe.column })
-    results.push({ id: probe.id, table: probe.table, column: probe.column, dbType: typeOut || null, state: verdict.state, why: verdict.why, note: probe.why })
-  }
-  return { ok: true, results }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

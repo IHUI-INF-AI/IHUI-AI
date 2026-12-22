@@ -139,7 +139,7 @@ import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+
 import { dirname, join, resolve, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolveGitBin } from './lib/gitdir.mjs'
@@ -154,7 +154,6 @@ import {
   catBatchSizes,
   gitRaw,
   readWorktreeFile,
-  selectFace,
   FACE_LABEL,
 } from './lib/face-reader.mjs'
 // 临时夹具唯一落点(§26 / 守门 118 实测过两个禁止理由:不得用 os.tmpdir(),不得落仓库树内)
@@ -230,7 +229,7 @@ const ledgerFromPath = (() => {
 export const faceFromArgv = faceFromArgvOf
 
 /** 人读的判定面措辞(层里的 FACE_LABEL 是"机制名",这里补一句"它为什么是这一面")。 */
-export const FACE_TXT = {
+const FACE_TXT = {
   head: 'HEAD blob(全量审计:干净检出与本机必须同答)',
   staged: '索引 blob(本次提交会带走的那一份)',
   worktree: '工作树(磁盘;逃生舱,提交链不走这一档)',
@@ -493,7 +492,6 @@ export function b12Outcome({ paths, error }) {
 
 /** drizzle 记进 `__drizzle_migrations.hash` 的就是这个式子(migrator.js:23,对**字符串全文**做 sha256)。 */
 
-
 /**
  * 纯函数:一份正文的**全部合法比对照形态** —— 刻意在这里算全,判据层按形态逐个试。
  * 为什么"剥水印"必须在**本门内部**做一遍而不是改磁盘:零宽水印把不可见载荷写进了 .sql 正文,
@@ -523,7 +521,7 @@ export function b11ComparableForms(text) {
 }
 
 /** B11 五档语义(三态绝不并桶:命中 / 判红 / 无从归因,再加"未判定"与"无账本行")。 */
-export const B11_STATES = [
+const B11_STATES = [
   'match',
   'match_stripped',
   'checksum_mismatch',
@@ -532,7 +530,7 @@ export const B11_STATES = [
 ]
 
 /** 人读措辞(唯一一份;CLI 段与 --json 段都从这里取,免得两处各写一遍再漂)。 */
-export const B11_STATE_TXT = {
+const B11_STATE_TXT = {
   match: '内容逐字未变(原样 sha256 与账本一致)',
   match_stripped: '剥水印结构后与账本一致(记账早于零宽注入,属正常形态)',
   checksum_mismatch: 'checksum_mismatch —— 账本 hash 有相邻版本作证而当前判定面与它不同',
@@ -548,7 +546,7 @@ export const B11_STATE_TXT = {
  *                     每项 {source, text}。判据拿它们为账本 hash 作证 —— 有作证份而当前面不同,
  *                     才是"已应用迁移被改过"的可证事实。
  */
-export function classifyB11Row({ tag, ledgerHash, faceText, attestations = [] }) {
+function classifyB11Row({ tag, ledgerHash, faceText, attestations = [] }) {
   const base = { tag, ledgerHash: ledgerHash ?? null }
   if (!ledgerHash) return { ...base, state: 'no_ledger_row', detail: '', basis: '' }
   if (typeof faceText !== 'string')
@@ -594,7 +592,7 @@ export function classifyB11Row({ tag, ledgerHash, faceText, attestations = [] })
 }
 
 /** 纯函数:把逐枚结论汇成各档计数(命中 / 判红 / 无从归因 / 无账本行)。 */
-export function summarizeB11(findings) {
+function summarizeB11(findings) {
   const counts = {}
   for (const s of B11_STATES) counts[s] = 0
   for (const f of findings || []) if (counts[f.state] !== undefined) counts[f.state] += 1
@@ -617,7 +615,7 @@ function ledgerSeq(rows) {
  *  ③ 事务外预检只用来**对照**,不是判据的输入(预检与锁内不同形是常态而非事故,那正说明
  *     只按预检判会判在一份已经不存在的账本上)。
  */
-export function b11LedgerAgreement({ preCheck, lockedFirst, lockedSecond }) {
+function b11LedgerAgreement({ preCheck, lockedFirst, lockedSecond }) {
   const l1 = ledgerSeq(lockedFirst)
   const l2 = ledgerSeq(lockedSecond)
   const pre = ledgerSeq(preCheck)
@@ -647,7 +645,7 @@ export function b11LedgerAgreement({ preCheck, lockedFirst, lockedSecond }) {
  * 每行形状 `<标记>|<created_at>|<hash>`(与 `-t -A -F '|'` 同形);标记不认识的行**忽略但计数**,
  * 计数由调用方报出(不得把"没解析出来"读成"账本就是这个数")。
  */
-export function splitLedgerReads(text, marks) {
+function splitLedgerReads(text, marks) {
   const buckets = Object.fromEntries((marks || []).map((m) => [m, []]))
   let skipped = 0
   for (const line of String(text ?? '').split(/\r?\n/)) {
@@ -683,7 +681,7 @@ export function splitLedgerReads(text, marks) {
  * 不得让一道只读守门把在跑的 deploy 卡住(§5b 那条"无界挂起"禁令同族)。
  * 结尾 ROLLBACK:本门一行都不写,加锁只是为了"判定期间账本不会被人推进"。
  */
-export function b11LockedReadSql(lockTimeoutMs) {
+function b11LockedReadSql(lockTimeoutMs) {
   const ms = Number.isFinite(lockTimeoutMs) && lockTimeoutMs > 0 ? Math.trunc(lockTimeoutMs) : 5000
   return [
     'BEGIN;',
@@ -719,7 +717,7 @@ export function psqlFailText(e, dsn) {
  * 不许让 ENOENT 替服务缺席背书)。镜像测试从这里进:env / opts 全部可注入,fixture 造假
  * bin 结构即可证明候选序与全落空清单,不必赌本机装没装 PG。
  */
-export function resolveB11Psql(env = process.env, opts = {}) {
+function resolveB11Psql(env = process.env, opts = {}) {
   const r = locatePsqlClient(env, opts)
   return {
     psql: r.psql,
@@ -734,7 +732,7 @@ export function resolveB11Psql(env = process.env, opts = {}) {
  * 镜像 M8 同一条锁);只有未判定/无从归因时,默认档 0(与本门既有 warn 语义同形),
  * `--strict` 才是 2(拒绝出具合格证)。
  */
-export function b11ExitOf({ counts, judged, strict, undeterminedReason }) {
+function b11ExitOf({ counts, judged, strict, undeterminedReason }) {
   const c = counts || {}
   const red = c.checksum_mismatch || 0
   const unver = c.unattributable || 0
@@ -770,7 +768,7 @@ export function b11ExitOf({ counts, judged, strict, undeterminedReason }) {
  * 两处各写一遍必然漂开,而漂开的表现不是报错,是"journal 按 HEAD 取、.sql 按索引取"这种
  * 自洽却错位的尺子(守门 101/118 各记过一次同型)。
  */
-export function faceBlobSpecFor(face, rel) {
+function faceBlobSpecFor(face, rel) {
   if (face === 'staged') return `:${rel}`
   if (face === 'head') return `HEAD:${rel}`
   return null
@@ -781,7 +779,7 @@ export function faceBlobSpecFor(face, rel) {
  * 形状不认 ⇒ 抛错由调用方折成未判定并点名 —— **不得**把"读不懂夹具"当成"账本没问题"。
  * 每行 `{createdAt, hash}`;也接受 `[createdAt, hash]` 紧凑形态(与本门自测夹具互抄成本最低)。
  */
-export function parseLedgerFixture(obj) {
+function parseLedgerFixture(obj) {
   const norm = (arr, name) => {
     if (!Array.isArray(arr)) throw new Error(`${name} 不是数组`)
     return arr.map((r, i) => {
@@ -805,7 +803,7 @@ export function parseLedgerFixture(obj) {
  * 也不得把判定面自己那一版当作证份(拿结论证结论)。
  * 磁盘那份由调用方走 `readWorktreeFile`,不在这张表里(它不是 git 规格)。
  */
-export function b11AttestSpecs(face, rel, parentOid) {
+function b11AttestSpecs(face, rel, parentOid) {
   const all = {
     index: faceBlobSpecFor('staged', rel),
     head: faceBlobSpecFor('head', rel),
@@ -833,7 +831,7 @@ function faceErrText(e) {
  * 取不到一律抛 `Undetermined`(调用方折成 exit 2),**不回落**到另一个面 ——
  * 回落就是把"没判"写成"判过了"(守门 93/124 各记过一次)。
  */
-export function readAuditFace(root, face) {
+function readAuditFace(root, face) {
   if (face === 'worktree') {
     // 逃生舱允许作用于"根本不在 git 里"的目录(镜像 T5 就是这么造的),所以这一档不碰 git。
     const journalText = readWorktreeFile(root, JOURNAL_REL)
@@ -890,7 +888,7 @@ export function readAuditFace(root, face) {
  *
  * 取不到探针 ⇒ 明写「未判定」,绝不静默省掉那一行(与守门 5e"失败必须响"同一条禁令)。
  */
-export function faceSelfProof(root, face, faceSqls) {
+function faceSelfProof(root, face, faceSqls) {
   const n = faceSqls.length
   const lines = [`B1 判定面=${FACE_TXT[face]}(${n} 个 .sql 在册)。`]
   if (face === 'worktree') {
@@ -1062,7 +1060,7 @@ export function runGateAt(dir, extra = [], extraEnv = {}) {
  * 覆盖票面点名的五条:① 索引干净而磁盘脏 ⇒ `--staged` 不判红且点名;② 索引真缺登记 ⇒ 判红;
  * ③ 同一份内容 HEAD 档与索引档结论可不同;④ 面旗同给 ⇒ exit 2;⑤ 面取不到 ⇒ exit 2 不记绿。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const results = []
   const ok = makeEmojiResultCollector(results)
   const eq = (name, got, want) =>

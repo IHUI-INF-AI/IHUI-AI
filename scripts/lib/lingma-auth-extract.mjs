@@ -34,17 +34,13 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { cstr, fingerprintOf } from './auth-entry-fields.mjs'
+import { fingerprintOf } from './auth-entry-fields.mjs'
 import { resolvePowerShell } from './pwsh-bin.mjs'
 
 // node:sqlite(22.x experimental)经 createRequire 取用;sqlite 是 CJS 名空间,ESM 无裸 require
 const require = createRequire(import.meta.url)
 
 /** 地域域名常量预留(国内 aliyun.com / 国际 alibabacloud.com;适配器消费,提取器零映射) */
-export const LINGMA_REGION_HOSTS = Object.freeze({
-  cn: 'dashscope.aliyuncs.com',
-  intl: 'dashscope-intl.aliyuncs.com',
-})
 
 /** VS Code 扩展 globalStorage 目录名候选(精确扩展 id 未实证,两个公开名都探) */
 const VSC_STORAGE_EXTS = ['alibaba.lingma', 'alibabacloud.lingma']
@@ -57,17 +53,22 @@ const CRED_REL = path.join('.lingma', 'credentials')
  * DPAPI CurrentUser 解密(base64 进 base64 出)。
  * 用 PowerShell 的 ProtectedData(pwsh 7 优先、系统自带 powershell.exe 兜底);失败 throw 带 code(不吞错)。
  */
-export function dpapiUnprotectBase64(b64, opts = {}) {
+function dpapiUnprotectBase64(b64, opts = {}) {
   const script =
     // PS7 的程序集名是 System.Security.Cryptography.ProtectedData;5.1 在 System.Security 里。
-    "try { Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop } " +
-    "catch { Add-Type -AssemblyName System.Security }; [Console]::OutputEncoding=[Text.Encoding]::UTF8; " +
-    "[Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Unprotect(" +
+    'try { Add-Type -AssemblyName System.Security.Cryptography.ProtectedData -ErrorAction Stop } ' +
+    'catch { Add-Type -AssemblyName System.Security }; [Console]::OutputEncoding=[Text.Encoding]::UTF8; ' +
+    '[Convert]::ToBase64String([System.Security.Cryptography.ProtectedData]::Unprotect(' +
     `[Convert]::FromBase64String('${b64}'), $null, 'CurrentUser'))`
   const r = spawnSync(
     opts.shellBin ?? resolvePowerShell(),
     ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script],
-    { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true },
+    {
+      encoding: 'utf8',
+      maxBuffer: 8 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    },
   )
   if (r.error || r.status !== 0) {
     const why = r.error?.message ?? `exit ${r.status}`
@@ -80,12 +81,13 @@ export function dpapiUnprotectBase64(b64, opts = {}) {
     )
   }
   const out = (r.stdout ?? '').trim()
-  if (!out) throw Object.assign(new Error('DPAPI 解密输出为空(未判定)'), { code: 'LINGMA_DPAPI_FAILED' })
+  if (!out)
+    throw Object.assign(new Error('DPAPI 解密输出为空(未判定)'), { code: 'LINGMA_DPAPI_FAILED' })
   return out
 }
 
 /** os_crypt.encrypted_key → AES-256 密钥 Buffer(剥 5B 'DPAPI' 前缀后 DPAPI 解)。 */
-export function readAesKeyFromLocalState(localStatePath, opts = {}) {
+function readAesKeyFromLocalState(localStatePath, opts = {}) {
   const ls = JSON.parse(fs.readFileSync(localStatePath, 'utf8'))
   const enc = ls?.os_crypt?.encrypted_key
   if (typeof enc !== 'string' || enc === '') {
@@ -103,8 +105,12 @@ export function readAesKeyFromLocalState(localStatePath, opts = {}) {
 }
 
 /** Electron safeStorage 密文(v10 + nonce12 + ct + tag16)→ 会话 JSON 对象。 */
-export function decryptSafeStorageBlob(blob, aesKey) {
-  if (!Buffer.isBuffer(blob) || blob.length < 3 + 12 + 16 || blob.subarray(0, 3).toString('ascii') !== 'v10') {
+function decryptSafeStorageBlob(blob, aesKey) {
+  if (
+    !Buffer.isBuffer(blob) ||
+    blob.length < 3 + 12 + 16 ||
+    blob.subarray(0, 3).toString('ascii') !== 'v10'
+  ) {
     throw Object.assign(new Error('会话密文非 v10 形(未判定)'), { code: 'LINGMA_BAD_BLOB' })
   }
   const nonce = blob.subarray(3, 15)
@@ -120,7 +126,7 @@ export function decryptSafeStorageBlob(blob, aesKey) {
  * 只读打开 state.vscdb 并抽 lingma 秘密行 → 解密后的会话 JSON 数组。
  * 无秘密行返回 [](调用方继续下一候选);库打不开 throw(未判定)。
  */
-export function readSecretRecordsFromVscdb(globalStorageDir, opts = {}) {
+function readSecretRecordsFromVscdb(globalStorageDir, opts = {}) {
   const vscdb = path.join(globalStorageDir, 'state.vscdb')
   if (!fs.existsSync(vscdb)) return []
   const { DatabaseSync } = require('node:sqlite')
@@ -139,7 +145,9 @@ export function readSecretRecordsFromVscdb(globalStorageDir, opts = {}) {
   try {
     // 扩展 id 精确串未实证 ⇒ 'secret://' + '%lingma%' 双 LIKE 宽探(LIKE 对 ASCII 不区分大小写)
     const rows = db
-      .prepare("SELECT key, value FROM ItemTable WHERE key LIKE 'secret://%' AND key LIKE '%lingma%'")
+      .prepare(
+        "SELECT key, value FROM ItemTable WHERE key LIKE 'secret://%' AND key LIKE '%lingma%'",
+      )
       .all()
     const blobs = []
     for (const row of rows) {
@@ -149,7 +157,8 @@ export function readSecretRecordsFromVscdb(globalStorageDir, opts = {}) {
       if (Buffer.isBuffer(v)) bytes = v
       else if (typeof v === 'string' && v.trim().startsWith('{')) {
         const parsed = JSON.parse(v)
-        if (parsed?.type === 'Buffer' && Array.isArray(parsed.data)) bytes = Buffer.from(parsed.data)
+        if (parsed?.type === 'Buffer' && Array.isArray(parsed.data))
+          bytes = Buffer.from(parsed.data)
       } else if (v && typeof v === 'object' && Array.isArray(v.data)) bytes = Buffer.from(v.data)
       if (bytes) blobs.push(bytes)
     }
@@ -183,7 +192,8 @@ function readCredentialsFile(credPath) {
   }
   try {
     const parsed = JSON.parse(text)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('非 JSON 对象')
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+      throw new Error('非 JSON 对象')
     return parsed
   } catch {
     throw Object.assign(new Error(`${credPath} 内容不是 JSON 对象(格式已变更?)`), {
@@ -193,7 +203,7 @@ function readCredentialsFile(credPath) {
 }
 
 /** 候选用户根:优先 USERPROFILE/HOME,兜底扫本机各用户 profile(IHUI_LINGMA_SCAN_USERS=0 可关)。 */
-export function candidateHomeDirs(env) {
+function candidateHomeDirs(env) {
   const e = env ?? process.env
   const homes = []
   if (e.USERPROFILE) homes.push(e.USERPROFILE)
@@ -213,7 +223,7 @@ export function candidateHomeDirs(env) {
 }
 
 /** 候选 APPDATA 根:优先 %APPDATA%,兜底扫本机各用户 profile(IHUI_LINGMA_SCAN_USERS=0 可关)。 */
-export function candidateAppDataDirs(env) {
+function candidateAppDataDirs(env) {
   const e = env ?? process.env
   const bases = []
   if (e.APPDATA) bases.push(e.APPDATA)
@@ -232,7 +242,7 @@ export function candidateAppDataDirs(env) {
 }
 
 /** 单记录摘要(零回显):只报键名/类型/串长 + token 族字段的 sha256 前 12 位指纹。 */
-export function summarizeRecord(rec) {
+function summarizeRecord(rec) {
   const TOKEN_KEY_RE = /token|key|secret|credential|authorization/i
   const keys = []
   const fields = []
@@ -250,7 +260,7 @@ export function summarizeRecord(rec) {
 }
 
 /** 可导入判据(零映射):非空 JSON 对象即通过;字段挑选全交服务端单一映射(§0.6)。 */
-export function pickImportableRecords(records) {
+function pickImportableRecords(records) {
   const valid = []
   let skipped = 0
   for (const r of Array.isArray(records) ? records : []) {
@@ -266,87 +276,3 @@ export function pickImportableRecords(records) {
  * 路线 2:VS Code globalStorage state.vscdb 秘密行(只读解密)。
  * @param {{homeDir?: string, appDataDir?: string, shellBin?: string}} [opts] 仅供测试注入
  */
-export async function extractLingmaAccounts(opts = {}) {
-  const homes = opts.homeDir ? [opts.homeDir] : candidateHomeDirs()
-  const appDatas = opts.appDataDir ? [opts.appDataDir] : candidateAppDataDirs()
-  const probed = []
-
-  // 路线 1:凭证文件
-  for (const home of homes) {
-    const credPath = path.join(home, CRED_REL)
-    probed.push(credPath)
-    if (!fs.existsSync(credPath)) continue
-    const rec = readCredentialsFile(credPath)
-    const { valid, skipped } = pickImportableRecords([rec])
-    if (valid.length === 0) {
-      throw Object.assign(new Error(`${credPath} 解析成功但为空对象(无任何字段) ⇒ 未判定`), {
-        code: 'LINGMA_NO_SESSION',
-      })
-    }
-    return {
-      providerCode: 'lingma',
-      accounts: valid,
-      meta: {
-        sourcePath: credPath,
-        route: 'credentials-file',
-        count: valid.length,
-        skipped,
-        sessions: valid.map(summarizeRecord),
-      },
-    }
-  }
-
-  // 路线 2:VS Code globalStorage 秘密行
-  const lastErrs = []
-  for (const appData of appDatas) {
-    for (const ext of VSC_STORAGE_EXTS) {
-      const gsDir = path.join(appData, VSCDB_REL, ext)
-      probed.push(gsDir)
-      if (!fs.existsSync(gsDir)) continue
-      try {
-        const records = readSecretRecordsFromVscdb(gsDir, { shellBin: opts.shellBin })
-        const { valid, skipped } = pickImportableRecords(records)
-        if (valid.length === 0) {
-          throw Object.assign(
-            new Error(`${gsDir}\\state.vscdb 里没有 lingma 秘密行(未登录或版本变更) ⇒ 未判定`),
-            { code: 'LINGMA_NO_SESSION' },
-          )
-        }
-        return {
-          providerCode: 'lingma',
-          accounts: valid,
-          meta: {
-            sourcePath: gsDir,
-            route: 'vscdb',
-            count: valid.length,
-            skipped,
-            sessions: valid.map(summarizeRecord),
-          },
-        }
-      } catch (e) {
-        lastErrs.push(e)
-      }
-    }
-  }
-  if (lastErrs.length > 0) throw lastErrs[lastErrs.length - 1]
-  throw Object.assign(
-    new Error(
-      `未找到灵码登录态(已探测:${probed.length > 0 ? probed.join(' ; ') : '(无候选用户目录)'});` +
-        '请先在本机登录通义灵码(VS Code/JetBrains 插件);' +
-        'JetBrains 版目录键名未取证,本版不解析 ⇒ 未判定',
-    ),
-    { code: 'LINGMA_NO_SESSION' },
-  )
-}
-
-export const __test__ = {
-  decryptSafeStorageBlob,
-  readAesKeyFromLocalState,
-  readSecretRecordsFromVscdb,
-  candidateHomeDirs,
-  candidateAppDataDirs,
-  summarizeRecord,
-  pickImportableRecords,
-  VSC_STORAGE_EXTS,
-  CRED_REL,
-}

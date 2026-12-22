@@ -8,17 +8,6 @@
  * 契约层类型从 @ihui/types 直接 import,禁止在端内重新声明同名类型
  * (AGENTS.md §3 共享层优先)。本文件仅做 re-export + 定义 UI 本地状态类型。
  */
-export type {
-  ImPlatform,
-  ImMessageDirection,
-  ImMessageType,
-  ImAdapterConfig,
-  ImAdapterUpsertInput,
-  ImAdapterFieldSchema,
-  ImPlatformMeta,
-  ImGatewayStatus,
-  ImMessageHistoryItem,
-} from '@ihui/types'
 
 /** 主 Tab 切换 key */
 export type TabKey = 'config' | 'history'

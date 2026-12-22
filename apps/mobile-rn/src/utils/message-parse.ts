@@ -17,7 +17,7 @@ import { safeMediaUrl } from '@ihui/shared/chat/user-message-parts'
  *   ④ `<video src="…" controls></video>` 整行 → video 段(web 发送侧拍平的视频附件同形)
  *   ⑤ 其余 → text 段
  */
-export type ContentSegment =
+type ContentSegment =
   | { type: 'text'; text: string }
   | { type: 'code'; language: string; code: string }
   | { type: 'image'; url: string }

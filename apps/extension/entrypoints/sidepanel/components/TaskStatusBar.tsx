@@ -61,7 +61,7 @@ const KIND_GLYPH: Record<
   idle: { icon: CircleDashed, cls: 'text-muted-foreground' },
 }
 
-export interface TaskStatusBarProps {
+interface TaskStatusBarProps {
   /** plan_updated 权威快照(取自最后一条带 planSteps 的 assistant 消息) */
   planSteps: readonly PlanStep[]
   /** 同一条消息的工具调用:文件变更由共享层 computeFileChanges 折叠,端内不数行 */

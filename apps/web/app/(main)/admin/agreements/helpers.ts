@@ -8,8 +8,6 @@ import type { Agreement, AgreementForm } from './types'
 
 export const AGREEMENT_TYPES = ['user-agreement', 'privacy-policy', 'terms-of-service'] as const
 
-export const th = 'px-4 py-2.5 font-medium'
-
 export { selectClass } from '@/lib/form-styles'
 
 export const EMPTY_FORM: AgreementForm = {

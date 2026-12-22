@@ -31,16 +31,15 @@ import { asStringTrimmed as cstr } from './script-utils.mjs'
 import os from 'node:os'
 import path from 'node:path'
 
-
 /** 服务身份家目录:systemprofile / ServiceProfiles\(LocalService/NetworkService/…) */
-export function isServiceProfileHome(home) {
+function isServiceProfileHome(home) {
   const h = cstr(home).replace(/\//g, '\\').toLowerCase()
   if (!h) return false
   return /\\systemprofile(\\|$)/.test(h) || /\\serviceprofiles(\\|$)/.test(h)
 }
 
 /** 家目录 → 用户名(末段);解析不出 ⇒ '' */
-export function usernameOfHome(home) {
+function usernameOfHome(home) {
   const h = cstr(home).replace(/[\\/]+$/, '')
   if (!h) return ''
   const base = path.basename(h)
@@ -53,7 +52,7 @@ export function usernameOfHome(home) {
  *  - XDG_DATA_HOME/CODEX_HOME 若指向别处则剔除(否则会把落点又带回系统账户);
  *  - 平台相关无关变量原样保留。
  */
-export function envForClientHome(home, base = process.env) {
+function envForClientHome(home, base = process.env) {
   const h = cstr(home)
   if (!h) return { ...base }
   const env = { ...base }
@@ -103,7 +102,7 @@ function qoderFreshness(roaming) {
 }
 
 /** 家目录的「客户端新鲜度」:各落点 mtime 最大值;一个都没有 ⇒ -1(排序时垫底) */
-export function homeFreshness(home) {
+function homeFreshness(home) {
   let max = -1
   for (const rel of FRESHNESS_PROBES) {
     try {
@@ -206,7 +205,7 @@ export function clientHomeEnvs(env = process.env, opts = {}) {
 }
 
 /** 是否以服务身份运行(用于决定是否必须换用户执行 DPAPI 平台) */
-export function isServiceIdentity(env = process.env) {
+function isServiceIdentity(env = process.env) {
   if (isServiceProfileHome(env.USERPROFILE)) return true
   if (isServiceProfileHome(env.HOME)) return true
   const user = cstr(env.USERNAME).toLowerCase()

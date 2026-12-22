@@ -64,7 +64,7 @@ type PoolRowT = typeof aiRelayAccountPool.$inferSelect
 type CredT = ReturnType<typeof poolSvc.decryptAccountCredentials>
 
 type ExposedKind = 'accessToken' | 'refreshToken'
-export type Decision =
+type Decision =
   | 'rotated-dead'
   | 'rotated-alive'
   | 'rotate-failed'
@@ -110,7 +110,7 @@ interface RotateSummary {
   rows: RotateRow[]
 }
 
-export interface PoolRow {
+interface PoolRow {
   uid: string | null
   name: string | null
   provider: string
@@ -129,7 +129,7 @@ function normalizeFp(raw: unknown): string | null {
   return /^[0-9a-f]{8,64}$/.test(s) ? s : null
 }
 
-export function normalizeKind(raw: unknown): ExposedKind | null {
+function normalizeKind(raw: unknown): ExposedKind | null {
   const s = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -249,7 +249,7 @@ async function listPool(provider?: string | null): Promise<PoolRow[]> {
   return out
 }
 
-export async function runRotate(entries: ExposedEntry[], dryRun: boolean): Promise<RotateSummary> {
+async function runRotate(entries: ExposedEntry[], dryRun: boolean): Promise<RotateSummary> {
   registerAllRelayAdapters()
   const summary: RotateSummary = {
     ok: true,
@@ -399,13 +399,13 @@ export async function runRotate(entries: ExposedEntry[], dryRun: boolean): Promi
   return summary
 }
 
-export function exitCodeOf(summary: RotateSummary): number {
+function exitCodeOf(summary: RotateSummary): number {
   if (summary.aliveSuspect > 0 || summary.failed > 0) return 1
   if (summary.unjudged > 0) return 2
   return 0
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const asText = argv.join(' ')
   if (/-h\b|--help/.test(asText)) {
     process.stdout.write(
@@ -473,15 +473,6 @@ export async function main(argv: string[]): Promise<number> {
     process.stderr.write(`❌ 执行器自身异常(未判定):${errName(e)}\n`)
     return 2
   }
-}
-
-export const __test__ = {
-  normalizeFp,
-  normalizeKind,
-  plainOf,
-  probeOldValue,
-  exitCodeOf,
-  runRotate,
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

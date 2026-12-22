@@ -115,7 +115,7 @@ export interface ModelListGroup {
 /** 选中模式 */
 type ModelListSelectionMode = 'single' | 'multiple'
 
-export interface ModelListProps {
+interface ModelListProps {
   groups?: ModelListGroup[]
   /** 扁平模型目录(与小程序端同名同义):未给 groups 时由本端归档为单组渲染 */
   models?: ModelListItem[]

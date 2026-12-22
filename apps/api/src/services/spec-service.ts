@@ -143,36 +143,6 @@ import type {
   SpecBranchDiffResult,
   SpecPipelineStatusResult,
 } from '@ihui/shared/spec-workspace'
-export type {
-  SpecHistoryEntry,
-  SpecHistoryResult,
-  SpecLoadResult,
-  SpecDiffResult,
-  SpecVariablesResult,
-  SpecApplyResult,
-  SpecApplyPreviewResult,
-  SpecApplyConfirmResult,
-  SpecWatchStartResult,
-  SpecWatchStopResult,
-  SpecWatchStatusResult,
-  SpecReviewResult,
-  SpecPendingReviewsResult,
-  SpecSplitTasksResult,
-  SpecEnhanceResult,
-  SpecPipelineStageName,
-  SpecPipelineStageStatus,
-  SpecPipelineStage,
-  SpecFullPipelineResult,
-  SpecPipelineRollbackResult,
-  SpecImpactAnalysisResult,
-  SpecBranch,
-  SpecBranchesResult,
-  SpecBranchMergeResult,
-  SpecBranchAbandonResult,
-  SpecGenerateFromRequirementResult,
-  SpecBranchDiffResult,
-  SpecPipelineStatusResult,
-} from '@ihui/shared/spec-workspace'
 
 // ---------------------------------------------------------------------------
 // 工具函数

@@ -72,7 +72,7 @@ const WEB_RN_MAP = 'scripts/data/web-rn-screen-map.jsonl'
  * 读仓库内文件(不存在返回 null,由调用方表态「未判定」而不是猜)。
  * face='head' 读 HEAD blob —— 基线必须记在 HEAD 面,避免把别人暂存/未提交的脏面记进账。
  */
-export function readRepoFile(rel, face = 'worktree') {
+function readRepoFile(rel, face = 'worktree') {
   if (face === 'head') {
     try {
       // HEAD 面读取收口到共享层 gitRaw(层内统一 windowsHide + 有界 timeout + stdio 接管 +
@@ -88,7 +88,7 @@ export function readRepoFile(rel, face = 'worktree') {
 }
 
 /** 该文件在指定面上是否存在(HEAD 面用 git cat-file,工作树面用 fs) */
-export function existsRepoFile(rel, face = 'worktree') {
+function existsRepoFile(rel, face = 'worktree') {
   if (face === 'head') {
     try {
       // 存在性探测同样收口到 gitRaw:存在 ⇒ 返回真,不存在/取不到 ⇒ false,
@@ -103,38 +103,38 @@ export function existsRepoFile(rel, face = 'worktree') {
 }
 
 /** @returns {string[]} web 端 UI_ROUTES 的 path 列表 */
-export function parseWebRoutes(text) {
+function parseWebRoutes(text) {
   return [...text.matchAll(/\{ path: '([^']+)', param: (?:true|false), group: '[^']*' \}/g)].map((m) => m[1])
 }
 
 /** @returns {string[]} RN 端 RN_UI_ROUTES 的 Screen name 列表(含多行条目,故只认 name: 字段) */
-export function parseRnScreens(text) {
+function parseRnScreens(text) {
   return [...text.matchAll(/\bname: '([^']+)'/g)].map((m) => m[1])
 }
 
 /** @returns {string[]} 小程序端 TARO_UI_ROUTES 的 path 列表(含 / 前缀) */
-export function parseTaroPages(text) {
+function parseTaroPages(text) {
   return [...text.matchAll(/\bpath: '([^']+)'/g)].map((m) => m[1])
 }
 
 /** @returns {string[]} 扩展端路由 path 列表 */
-export function parseExtRoutes(text) {
+function parseExtRoutes(text) {
   return [...text.matchAll(/^[ \t]*'([^']+)',?$/gm)].map((m) => m[1])
 }
 
 /** @returns {Array<{name:string, path:string}>} RN Screen → 小程序页面 */
-export function parseRouteMap(text) {
+function parseRouteMap(text) {
   return [...text.matchAll(/^  ([A-Za-z0-9_]+): '([^']+)',?$/gm)].map((m) => ({ name: m[1], path: m[2] }))
 }
 
 /** @returns {{entries:Array<{shared:string,rn:string,miniapp:string}>, comment?:string}} */
-export function parseRegistry(text) {
+function parseRegistry(text) {
   const data = JSON.parse(text)
   return { entries: Array.isArray(data.entries) ? data.entries : [], comment: data.comment }
 }
 
 /** @returns {Array<{web?:string, rn?:string, status?:string, note?:string}>} */
-export function parseWebRnMap(text) {
+function parseWebRnMap(text) {
   return text
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0)
@@ -224,7 +224,7 @@ export function computeFollow({ face = 'worktree' } = {}) {
 }
 
 /** 需要棘轮盯住的差集键:只能变少,不能变多 */
-export const RATCHET_KEYS = [
+const RATCHET_KEYS = [
     'rnScreensWithoutRouteMap',
     'routeMapNamesNotInRn',
     'routeMapPathsNotInTaro',

@@ -38,7 +38,7 @@ const TOUCH = new Set([
 const readTag = (src, start) => readJsxTag(src, start)?.tag ?? null /**
  * @param {{ dir?: string }} [opts]
  */
-export function checkComponentA11y(opts = {}) {
+function checkComponentA11y(opts = {}) {
   const dir = opts.dir ?? DEFAULT_DIR
   let names
   try {

@@ -223,7 +223,7 @@ export function resetShadowAllowedTools(): void {
  * 都在那儿),且它已被 §26 的 junction 改道到数据盘。**刻意不放 .ihui-agent/tmp/**:那一个是
  * "任务完成后清理"的临时件落点,而这份账要活过一周 —— 写进会被扫的地方等于账根本没记。
  */
-export function ledgerFilePath(env: Record<string, string | undefined> = process.env): string {
+function ledgerFilePath(env: Record<string, string | undefined> = process.env): string {
   const override = env[SHADOW_LEDGER_ENV];
   if (override !== undefined && override.trim() !== '' && !isDisableValue(override)) {
     return path.resolve(override.trim());
@@ -711,12 +711,6 @@ export function formatShadowReport(a: ShadowAggregate): string {
   out.push('              pair before enforcement; widening a surface or staying record-only are both valid exits.');
   return out.join('\n');
 }
-
-export const USAGE = `usage: ihui skills shadow-report [--ledger <jsonl>] [--json] [--self-test]
-  reads the allowed-tools shadow ledger (record-only, never enforced)
-  default file: ~/.ihui/${SHADOW_LEDGER_FILE_NAME}
-  exit codes: 0 verdict produced: clean run, or conflicts listed for per-skill review
-              2 UNDETERMINED: ledger unavailable OR insufficient evidence (never read as "clean")`;
 
 /** 相对路径一律锚在**用户状态根或显式路径**,不得锚 cwd(pnpm --filter 会把 cwd 设成包目录)。 */
 export function resolveShadowLedgerPath(explicit: string | undefined, env: Record<string, string | undefined> = process.env): string {

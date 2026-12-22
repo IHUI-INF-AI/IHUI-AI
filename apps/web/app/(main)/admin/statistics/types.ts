@@ -13,28 +13,6 @@ export interface OverviewStatistics {
   articleTotal: number
 }
 
-export interface LearnStatistics {
-  lessonTotal: number
-  lessonPublished: number
-  signupTotal: number
-  viewSum: number
-}
-
-export interface ExamStatistics {
-  examTotal: number
-  examPublished: number
-  recordTotal: number
-  passTotal: number
-  passRate: number
-}
-
-export interface ContentStatistics {
-  memberTotal: number
-  postTotal: number
-  announcementTotal: number
-  articleTotal: number
-}
-
 export interface Snapshot {
   id: string
   type: string

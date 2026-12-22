@@ -30,7 +30,7 @@
  */
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { readWorktreeFile, gitRaw, selectFace, Undetermined } from './lib/face-reader.mjs'
+import { readWorktreeFile, gitRaw, Undetermined } from './lib/face-reader.mjs'
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 const GRADLE = 'apps/mobile-rn/android/app/build.gradle'
@@ -39,7 +39,7 @@ const START = '// 2026-12-12 立:release 产物「API 基址是回环」终局�
 const END = '// Apply static values from `gradle.properties`'
 const MARKER = 'verifyReleaseBundleApiBase'
 
-export function extractGradleBlock(text) {
+function extractGradleBlock(text) {
   const i = text.indexOf(START)
   if (i < 0) return null
   const from = text.lastIndexOf('// ====', i)
@@ -49,11 +49,11 @@ export function extractGradleBlock(text) {
 }
 
 /** 把一行按生成脚本的规则转义,用于在 plugin 源码里做字面比对。 */
-export function escapeLine(line) {
+function escapeLine(line) {
   return line.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 }
 
-export function extractPluginMeta(text) {
+function extractPluginMeta(text) {
   if (!text.includes('const BLOCK = [')) return null
   if (!text.includes(MARKER)) return null
   const m = text.match(/const BLOCK = \[\n([\s\S]*?)\n\]\.join\('\\n'\)/)
@@ -62,7 +62,7 @@ export function extractPluginMeta(text) {
   return { count: items.length }
 }
 
-export function judge({ gradle, plugin }) {
+function judge({ gradle, plugin }) {
   const reasons = []
   const block = gradle == null ? null : extractGradleBlock(gradle)
   if (gradle == null) reasons.push(`取不到 ${GRADLE}`)
@@ -130,7 +130,7 @@ function main(argv) {
   return 1
 }
 
-export function __test__() {
+function __test__() {
   const block = [
     '// ============================================================================',
     `${START} —— 判产物,不判输入`,

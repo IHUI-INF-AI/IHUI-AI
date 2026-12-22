@@ -78,13 +78,13 @@ const SELF_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(dirname(SELF_DIR))
 
 /** 白名单目录前缀(票面口径,刻意窄):只认这五个前缀下的反引号路径。 */
-export const REF_PREFIXES = ['docs/', 'scripts/', 'apps/', 'packages/', 'config/']
+const REF_PREFIXES = ['docs/', 'scripts/', 'apps/', 'packages/', 'config/']
 
 /**
  * 取材面(谁的正文被审):PROJECT_PLAN.md + AGENTS.md + 任意层 README*.md + docs/ 递归全部 .md。
  * 只定射程,不定判据 —— 判据在 normalizeToken / judgeRefs。
  */
-export const MATERIAL_RE = /^(PROJECT_PLAN\.md|AGENTS\.md|docs\/[^]+\.md)$|(^|\/)README[^/]*\.md$/
+const MATERIAL_RE = /^(PROJECT_PLAN\.md|AGENTS\.md|docs\/[^]+\.md)$|(^|\/)README[^/]*\.md$/
 
 /**
  * 从一篇活文档正文提取点名路径(纯函数,自检与镜像测试都钉这一份):
@@ -102,7 +102,7 @@ export const MATERIAL_RE = /^(PROJECT_PLAN\.md|AGENTS\.md|docs\/[^]+\.md)$|(^|\/
  *     它们不是"某一个文件在不在"的问题,升成存在性判据只会制造假红。
  * 返回 {key, form} 或 null;form=dir 的判据走目录前缀,不走精确路径。
  */
-export function normalizeToken(raw) {
+function normalizeToken(raw) {
   let p = String(raw).trim()
   if (!REF_PREFIXES.some((pre) => p.startsWith(pre))) return null
   if (/[\s\\{}*?]/.test(p)) return null // braces / glob / 反引号内带空白 —— 不是单一路径点名
@@ -149,7 +149,7 @@ export function extractRefs(text, doc) {
  * 一条点名在"路径清单面"的在位性(纯函数):file 走精确命中,dir 走"任一路径以其为前缀"。
  * @param {Set<string>} set 全量路径清单(ls-tree / ls-files,均带 core.quotepath=false)
  */
-export function presentIn(set, key, form) {
+function presentIn(set, key, form) {
   if (form === 'file') return set.has(key)
   if (set.has(key)) return true // 目录自身被文件清单命中(名字恰好是文件)也算在位
   const pre = key + '/'
@@ -163,7 +163,7 @@ export function presentIn(set, key, form) {
  *  face='staged' ⇒ 两面:红 = HEAD 在位 ∧ 索引缺(本次提交正把点名文件弄丢);
  *  HEAD 缺 ⇒ warning(报数不算红)。取不到工作区答案(workCheck 抛)⇒ 计入 undetermined。
  */
-export function judgeRefs({ refs, headSet, indexSet, workCheck, face, checkedAnchor }) {
+function judgeRefs({ refs, headSet, indexSet, workCheck, face, checkedAnchor }) {
   const res = {
     green: 0,
     red: [],
@@ -367,7 +367,7 @@ function collectCheckedLines({ root, face, docs }) {
  * (2026-10-12 实测:真仓 audit 面 ckStock 0 / ckFresh 11 / red 11,而正文与锚点同为 HEAD)。
  * 锚点与 judgeRefs 共用这一份,不得各写一遍(§22c)。
  */
-export function checkedMissingPairs(refs, headSet) {
+function checkedMissingPairs(refs, headSet) {
   const out = []
   for (const [key, rec] of refs) {
     const checked = [...(rec.checkedDocs || [])]
@@ -385,7 +385,7 @@ export function checkedMissingPairs(refs, headSet) {
  * 抽成导出函数而不是内联:镜像测试必须问同一把尺子,不得在测试里重抄一遍锚点判据(§22c)。
  * @returns {{anchor:Set<string>|null, err:string|null}} anchor 为 null ⇒ 锚点取不到,调用方一律算存量
  */
-export function buildCheckedAnchor({ root, headSet }) {
+function buildCheckedAnchor({ root, headSet }) {
   try {
     const hDocs = materialDocs({ root, face: 'head' })
     const hTokens = collectTokens({ root, face: 'head', docs: hDocs })
@@ -403,7 +403,7 @@ export function buildCheckedAnchor({ root, headSet }) {
 /**
  * 主判定。`face` 只改"从哪面取正文 + 工作区是否参与",三判据本身一字不分档。
  */
-export function run({ root = REPO_ROOT, face = 'audit' } = {}) {
+function run({ root = REPO_ROOT, face = 'audit' } = {}) {
   const res = {
     face,
     docs: 0,
@@ -573,7 +573,7 @@ function report(res, { json, strict }) {
  * 覆盖:正例三面齐在 / 事故格反例(索引删 HEAD 在 ⇒ 红)/ 笔误 warning 档 /
  * 反引号外提及不算引用 / braces 丢弃 / 行号锚剥离 / 目录式点名 / staged 档不看工作区。
  */
-export function selfTest() {
+function selfTest() {
   // 登记侧走全仓唯一共用出口 scripts/lib/selftest-registrant.mjs(thunk 族,消费循环求值)。
   // 旧本地写法 `rows.push({ name, ok: !!cond })` 布尔强制(函数恒真)—— 已由共用出口结构封死。
   // 逐条即时打印 ✓/✗ 的既有观感由这层薄壳保留(结论值在调用侧即已算出,thunk 语义不受影响)。

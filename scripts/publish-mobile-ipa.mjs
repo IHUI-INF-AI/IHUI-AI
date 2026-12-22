@@ -61,24 +61,24 @@ import {
 } from './publish-mobile-apk.mjs'
 import { resolveKeyDir } from './lib/key-dir.mjs'
 
-export const LATEST_IPA_KEY = 'ihui-ai-latest.ipa'
-export const IPA_EXT = '.ipa'
-export const IPA_ASSET_NAME = 'ihui-ai-latest.ipa'
-export const VERSION_ASSET_NAME = 'ios-version.json'
-export const DEFAULT_TAG = 'ios-nightly'
-export const DEFAULT_REPO = 'IHUI-INF-AI/IHUI-AI'
+const LATEST_IPA_KEY = 'ihui-ai-latest.ipa'
+const IPA_EXT = '.ipa'
+const IPA_ASSET_NAME = 'ihui-ai-latest.ipa'
+const VERSION_ASSET_NAME = 'ios-version.json'
+const DEFAULT_TAG = 'ios-nightly'
+const DEFAULT_REPO = 'IHUI-INF-AI/IHUI-AI'
 /**
  * 本地 CONNECT 代理口(2026-11-10 立;先 CONNECT 现测再用,绝不凭空注入):
  * 与 scripts/release-mobile-rn.mjs 的 probeLocalProxy 同一动机(那条腿实测被掐时借道 Clash)。
  * 口清单以 scripts/check-port-registry.mjs 现值为准(7897=Clash 出站代理)。
  */
-export const EGRESS_PROXY_PORTS = [7897, 7890]
+const EGRESS_PROXY_PORTS = [7897, 7890]
 /** 本地源站探针(线上 cdn-server 只听 127.0.0.1:80;见头注"自证走本地源站") */
-export const LOCAL_ORIGIN = 'http://127.0.0.1:80'
-export const LOCAL_PROBE_HOST = 'www.aizhs.top'
+const LOCAL_ORIGIN = 'http://127.0.0.1:80'
+const LOCAL_PROBE_HOST = 'www.aizhs.top'
 
 /** 指针落点(与 APK 同一序列,只是 latestKey/ext 不同) */
-export function ipaSiteLegPlan(opts = {}) {
+function ipaSiteLegPlan(opts = {}) {
   return siteLegPlan(opts)
 }
 
@@ -86,7 +86,7 @@ export function ipaSiteLegPlan(opts = {}) {
  * 纯判据:release 文档里取安装包资产 + 版本自证资产。
  * 三态分开:文档不可用 / 有文档但没包 / 有包但没版本自证 ⇒ 各自原因码,不并桶。
  */
-export function pickIpaReleaseAssets(doc) {
+function pickIpaReleaseAssets(doc) {
   if (doc === null || typeof doc !== 'object')
     return { state: 'undetermined', reason: 'release-doc-unreachable' }
   if (typeof doc.tag_name !== 'string')
@@ -118,7 +118,7 @@ export function pickIpaReleaseAssets(doc) {
  * 纯判据:`ios-version.json` → 可登记的版本号与构建号(接受已解析对象或原文两种形态)。
  * 要求 version 形如 X.Y.Z、buildNumber 为纯数字 —— 拿不到就 undetermined(不猜、不四舍五入)。
  */
-export function judgeIpaVersionDoc(input) {
+function judgeIpaVersionDoc(input) {
   let doc = null
   if (input !== null && typeof input === 'object') {
     doc = input
@@ -146,7 +146,7 @@ export function judgeIpaVersionDoc(input) {
 }
 
 /** GitHub API 头:env 有 token 用 env;否则问单源凭据目录(值绝不进日志/正文) */
-export function githubToken(
+function githubToken(
   env = process.env,
   readText = (p) => readFileSync(p, 'utf-8'),
   keyDir = resolveKeyDir,
@@ -168,7 +168,7 @@ export function githubToken(
  * 对单个候选口做一次 CONNECT 现测(与 release-mobile-rn.probeLocalProxy 同形,只是口清单固定)。
  * resolve 成功口号或 null —— 不区分"没人听"与"听了但不转发"。
  */
-export function localProxyConnectProbe(port, targetHost = 'github.com:443', timeoutMs = 1500) {
+function localProxyConnectProbe(port, targetHost = 'github.com:443', timeoutMs = 1500) {
   return new Promise((resolve) => {
     const req = httpRequest({
       host: '127.0.0.1',
@@ -199,7 +199,7 @@ export function localProxyConnectProbe(port, targetHost = 'github.com:443', time
  * 只动 HTTPS(不注入 HTTP_PROXY):本地源站自证走 http://127.0.0.1,node24 的 env-proxy 会把
  * localhost 也塞进代理,那会把自证搞成第二条断腿。
  */
-export async function applyEgressProxyEnv(
+async function applyEgressProxyEnv(
   env = process.env,
   ports = EGRESS_PROXY_PORTS,
   probe = localProxyConnectProbe,
@@ -234,7 +234,7 @@ async function fetchBuffer(url, headers, fetchImpl) {
 }
 
 /** 下载即校验:落盘大小必须等于 release API 报的 size,否则删掉不发布(账实不符不许留在腿上) */
-export async function downloadIpaTo({ url, size, destDir, token, fetchImpl = fetch }) {
+async function downloadIpaTo({ url, size, destDir, token, fetchImpl = fetch }) {
   if (!existsSync(destDir)) mkdirSync(destDir, { recursive: true })
   const dest = join(destDir, IPA_ASSET_NAME)
   const headers = {}
@@ -250,14 +250,14 @@ export async function downloadIpaTo({ url, size, destDir, token, fetchImpl = fet
 }
 
 /** 本地源站探针用的 fetch(带 Host 头,与公网请求头一致;失败原样抛给调用方) */
-export function makeLocalProbeFetch(baseFetch = fetch) {
+function makeLocalProbeFetch(baseFetch = fetch) {
   return async (url, init = {}) => {
     const headers = { ...(init.headers || {}), Host: LOCAL_PROBE_HOST }
     return baseFetch(url, { ...init, headers })
   }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = {
     mode: null,
     ipa: null,
@@ -498,7 +498,7 @@ async function fetchJsonOutcome(url, headers, fetchImpl) {
 }
 
 /** 三态 outcome → 未判定原因码(与 pickIpaReleaseAssets/judgeIpaVersionDoc 的原因族同风格) */
-export function outcomeUndeterminedReason(o, base) {
+function outcomeUndeterminedReason(o, base) {
   if (o.kind === 'http') return o.status === 404 ? `${base}-not-found` : `${base}-http-${o.status}`
   if (o.kind === 'parse') return `${base}-not-json`
   return `${base}-net:${o.cause || 'ERR'}${o.addr ? '@' + o.addr : ''}`

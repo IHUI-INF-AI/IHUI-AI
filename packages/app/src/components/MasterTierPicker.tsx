@@ -25,7 +25,7 @@ import {
 } from '@ihui/shared'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
 
-export interface MasterTierPickerProps {
+interface MasterTierPickerProps {
   value: MasterModelTier | null
   saving?: boolean
   disabled?: boolean

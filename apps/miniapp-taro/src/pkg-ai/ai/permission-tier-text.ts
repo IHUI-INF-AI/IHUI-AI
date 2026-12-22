@@ -70,7 +70,7 @@ export function resolvePermissionTierText(
 // ---------------------------------------------------------------------------
 
 /** 审批三键(允许一次 / 始终允许 / 拒绝)的 wire 值与取词键。 */
-export interface ApprovalAction {
+interface ApprovalAction {
   id: 'allowOnce' | 'alwaysAllow' | 'reject'
   decision: 'approve' | 'reject'
   /** 仅 approve 有值;reject 恒 undefined(拒绝不落任何授权) */

@@ -24,9 +24,9 @@ import { RESURRECT_MIN_LINE_LEN } from './stale-content-analysis.mjs'
 /** 删除理由台账(第二条例出口;第一条 = 提交信息里的 `intentional-delete:` 段)。 */
 export const INTENTIONAL_DELETIONS_FILE = 'scripts/data/intentional-deletions.jsonl'
 /** 台账理由最小字数(不读成句就不算理由;不与 deletion-intent 的 REASON_MIN 共用:语义不同)。 */
-export const LEDGER_REASON_MIN = 10
+const LEDGER_REASON_MIN = 10
 /** 理由里认指纹的最小十六进制位数(8 位 = 32 bit,足以在本文件的行集合里唯一定位)。 */
-export const FINGERPRINT_MIN_HEX = 8
+const FINGERPRINT_MIN_HEX = 8
 
 /** 行 → sha256(理由里可引的稳定身份;台账/提交信息只贴摘要,不贴正文)。 */
 export function lineFingerprint(line) {
@@ -140,16 +140,4 @@ export function readDeletionLedger(repoRoot) {
   return parseDeletionLedger(readTextFileIfExists(join(repoRoot, INTENTIONAL_DELETIONS_FILE)))
 }
 
-export const __test__ = {
-  INTENTIONAL_DELETIONS_FILE,
-  LEDGER_REASON_MIN,
-  FINGERPRINT_MIN_HEX,
-  lineFingerprint,
-  deletionReasonHint,
-  parseDeletionLedger,
-  messageReasonSection,
-  deletionLineReason,
-  readDeletionLedger,
-  readTextFileIfExists,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

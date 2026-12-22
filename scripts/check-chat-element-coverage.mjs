@@ -74,7 +74,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { catBatch, gitRaw, selectFace, FACE_LABEL, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, FACE_LABEL, Undetermined } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DATA_FILE = join(ROOT, 'scripts', 'data', 'chat-flow-elements.json')
@@ -130,13 +130,13 @@ const WORKTREE_DIRTY = nameSet(['diff', '--name-only'])
  *   仅工作树脏        → 'head'(别人没提交的缓冲区不算本仓状态)
  *   干净              → 'disk'(与 index/HEAD 等价,免开进程)
  */
-export function pickSource({ staged, worktreeDirty }) {
+function pickSource({ staged, worktreeDirty }) {
   if (staged) return 'index'
   if (worktreeDirty) return 'head'
   return 'disk'
 }
 
-export function contentAt(rel, repoRoot = ROOT) {
+function contentAt(rel, repoRoot = ROOT) {
   const norm = rel.replaceAll('\\', '/')
   const abs = join(repoRoot, norm)
   const readDisk = () => (existsSync(abs) ? readFileSync(abs, 'utf8') : '')
@@ -171,12 +171,12 @@ const ARCHIVE_GIT_TIMEOUT = 60_000
  * 与 `pickSource`(锚点判据的既有取向:已暂存取索引 / 仅工作树脏取 HEAD / 干净取磁盘,
  * 三者对干净文件逐字等价)分开,是因为**归档面从来没有"磁盘档"**:磁盘面从来不是归档凭据。
  */
-export function archiveFaceFor(face) {
+function archiveFaceFor(face) {
   return face === 'staged' ? 'staged' : 'head'
 }
 
 /** 某一面里真实存在的归档副本路径(已入库的那些年)。`staged` 读索引,`head` 读 HEAD 树。 */
-export function listArchiveFilesOnFace(face, root = ROOT) {
+function listArchiveFilesOnFace(face, root = ROOT) {
   const f = archiveFaceFor(face)
   const args =
     f === 'staged'
@@ -247,7 +247,7 @@ export function ledgerCorpus(text, source = LEDGER_REL) {
  *   - `missing` = 面上有名字而 blob 取不到(unmerged / 对象损坏)⇒ 必须点名计数,
  *     不得静默当"没有那份"(把"没判"写成"判过了"是本仓最高频失效型)。
  */
-export function readArchiveCorpus(face, root = ROOT) {
+function readArchiveCorpus(face, root = ROOT) {
   const usedFace = archiveFaceFor(face)
   try {
     const files = listArchiveFilesOnFace(usedFace, root)
@@ -323,7 +323,7 @@ export function readArchiveCorpus(face, root = ROOT) {
 }
 
 /** 一路文本里 D 族任务行贡献的 G-ID 集合(判据与 parsePlanned 同一份 pattern,不另抄)。 */
-export function gapIdsOfText(text, planSource) {
+function gapIdsOfText(text, planSource) {
   const set = new Set()
   for (const p of parsePlanned(
     String(text ?? ''),
@@ -341,7 +341,7 @@ export function gapIdsOfText(text, planSource) {
  * 并单独报"只存在于归档件"的那一部分 = **搬走而未撤销**的证据(本票的全部理由)。
  * @returns {{gapIds:Set<string>, fromPlan:number, archivedOnly:string[]}}
  */
-export function mergeGapIds({ planText, archives = [], planSource }) {
+function mergeGapIds({ planText, archives = [], planSource }) {
   const fromPlan = gapIdsOfText(planText, planSource)
   const gapIds = new Set(fromPlan)
   const archivedOnly = new Set()
@@ -385,7 +385,7 @@ function regexLiteralEnd(text, from) {
  * `trusted:false` 只出现在**收尾仍处于块注释或三引号串**(文件形态可疑,继续剥会造成大面积假红),
  * 调用方必须回退原文 —— 回退=与改前等强,绝不比改前更宽。
  */
-export function stripCodeComments(input, ext = '') {
+function stripCodeComments(input, ext = '') {
   const text = typeof input === 'string' ? input : ''
   const isJs = JS_LIKE.has(ext)
   const isPy = PY_LIKE.has(ext)
@@ -501,7 +501,7 @@ export function stripCodeComments(input, ext = '') {
 const extOf = (file) => (String(file).split('.').pop() || '').toLowerCase()
 
 /** 从 PROJECT_PLAN.md 解析第四轮任务行 → planned 元素与其 G-ID */
-export function parsePlanned(planText, taskLinePattern, gapIdPattern) {
+function parsePlanned(planText, taskLinePattern, gapIdPattern) {
   const planned = []
   const lineRe = new RegExp(taskLinePattern, 'mu')
   const gapRe = new RegExp(gapIdPattern, 'gu')
@@ -519,7 +519,7 @@ export function parsePlanned(planText, taskLinePattern, gapIdPattern) {
   return planned
 }
 
-export function checkAnchors(implemented, repoRoot = ROOT, opts = {}) {
+function checkAnchors(implemented, repoRoot = ROOT, opts = {}) {
   const baselineEntries = Array.isArray(opts.commentOnlyBaseline) ? opts.commentOnlyBaseline : []
   const keyOf = (v) => `${v.id} :: ${v.file} :: ${v.mustMatch}`
   const known = new Set(baselineEntries.map(keyOf))
@@ -585,7 +585,7 @@ export function checkAnchors(implemented, repoRoot = ROOT, opts = {}) {
  * 恒红是本仓记过最多次的反面教训(逼人以 --no-verify → 连带废掉全部守门),故新增一律放行,
  * 只有低于登记额度才判红;确属撤销须在同 PR 里调额度并说明理由。
  */
-export function checkAnchorPersistence(implemented, persistence) {
+function checkAnchorPersistence(implemented, persistence) {
   const list = Array.isArray(implemented) ? implemented : []
   const perElement =
     persistence &&
@@ -637,7 +637,7 @@ export function checkAnchorPersistence(implemented, persistence) {
   return { violations, danglingBaseline }
 }
 
-export function checkEvents(implemented, contractPyText, contractTsText) {
+function checkEvents(implemented, contractPyText, contractTsText) {
   const violations = []
   for (const el of implemented) {
     for (const ev of el.events ?? []) {
@@ -677,7 +677,7 @@ export function checkEvents(implemented, contractPyText, contractTsText) {
  * 额度数同源不新造:`gapFloor = entryCountBaseline − elementCountBaseline`,当次实测
  * `implemented.length === 40`、`103 − 40 = 63` 与之相符。
  */
-export function checkBaseline(entryCount, baseline, corpusNote = '', parts = {}) {
+function checkBaseline(entryCount, baseline, corpusNote = '', parts = {}) {
   const mode = parts.mode === 'retirement-ledger' ? 'retirement-ledger' : 'face'
   const els = Array.isArray(parts.implemented) ? parts.implemented.length : null
   const gapCount = Number.isFinite(Number(parts.gapCount)) ? Number(parts.gapCount) : null
@@ -727,7 +727,7 @@ export function checkBaseline(entryCount, baseline, corpusNote = '', parts = {})
   return out
 }
 
-export function runChecks({
+function runChecks({
   data,
   planText,
   contractPy,

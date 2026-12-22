@@ -2,7 +2,6 @@ import { eq, and, sql, isNull, inArray } from 'drizzle-orm';
 import { db } from './index.js';
 import { skills, type Skill } from '@ihui/database';
 
-
 interface CreateSkillInput {
   name: string
   description?: string | null
@@ -13,26 +12,6 @@ interface CreateSkillInput {
   authorId?: string | null
   isPublished?: boolean
   status?: number
-}
-
-export async function createSkill(data: CreateSkillInput): Promise<Skill> {
-  const rows = await db
-    .insert(skills)
-    .values({
-      name: data.name,
-      description: data.description,
-      icon: data.icon,
-      categoryId: data.categoryId,
-      difficulty: data.difficulty,
-      content: data.content,
-      authorId: data.authorId,
-      isPublished: data.isPublished,
-      status: data.status,
-    })
-    .returning()
-  const row = rows[0]
-  if (!row) throw new Error('创建技能失败')
-  return row
 }
 
 interface UpdateSkillInput {

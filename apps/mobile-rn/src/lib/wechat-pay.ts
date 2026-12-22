@@ -87,7 +87,7 @@ interface VipWechatPaymentResult {
 }
 
 /** 注册微信开放平台移动应用(应用启动时调用一次,lazy 自动注册) */
-export async function registerWeChat(): Promise<void> {
+async function registerWeChat(): Promise<void> {
   // 小程序宿主不需要开放平台 registerApp：支付走 wx.requestPayment，登录走宿主的 wx.login。
   if (isMiniProgramHost()) return
   if (registered) return

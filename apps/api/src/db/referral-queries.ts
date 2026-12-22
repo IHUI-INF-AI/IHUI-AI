@@ -3,7 +3,6 @@ import { db } from './index.js';
 import { referralBindings, referralCodes, referralCommissions, type ReferralBinding, type ReferralCommission } from '@ihui/database';
 import { COMMISSION_MIN_PAYOUT_CENTS, COMMISSION_SETTLE_DAYS, DISTRIBUTION_COMMISSION_BPS, computeCommissionCents, computeSettleableCents, isCommissionMature, normalizeReferralCode, resolveReferralAttribution, type MonetizationProductKind } from '@ihui/shared';
 
-
 /** 建立一条佣金台账。order_id 唯一，重复写入按「已存在即忽略」处理，天然幂等。 */
 interface CreateReferralCommissionInput {
   referrerUserId: string
@@ -53,7 +52,7 @@ export async function listReferralCommissions(
     .limit(Math.min(Math.max(limit, 1), 200))
 }
 
-export interface CommissionSummary {
+interface CommissionSummary {
   pendingCents: number
   settledCents: number
   reversedCents: number

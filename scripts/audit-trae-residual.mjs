@@ -131,7 +131,7 @@ function collectFromJson(text, origin) {
 
 // 体积护栏必须**可见**:跳过 ≠ 扫过(§0.3「没判」绝不写成「判过」)。
 // 12MB 是本器登记的读入上限,不是"这些文件里没有旧身份值"的证据 ⇒ 每跳过一枚都要点名并计入覆盖面。
-export const MAX_SCAN_BYTES = 12 * 1024 * 1024
+const MAX_SCAN_BYTES = 12 * 1024 * 1024
 const skippedOversized = []
 const noteOversized = (p, size) => {
   skippedOversized.push({ p, mb: Number((size / 1048576).toFixed(1)) })

@@ -65,7 +65,7 @@ export function toDateLabel(value?: string | null): string {
 }
 
 /** 预览行:id 即 /parse 响应数组下标,提交时按它取回原始会话 */
-export interface ImportPreviewRow {
+interface ImportPreviewRow {
   id: number
   title: string
   messageCount: number

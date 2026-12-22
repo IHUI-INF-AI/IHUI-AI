@@ -46,7 +46,7 @@ const STT_TIMEOUT_MS = 180_000
 /** STT 端点（ai-service 内以 /api 前缀挂载，path 相对 ai-service 根）。 */
 const STT_PATH = '/api/voice/stt'
 
-export interface TranscribeResult {
+interface TranscribeResult {
   messageId: string
   text: string
   model: string
@@ -108,7 +108,6 @@ const RUNNING_BATCHES = new Set<string>()
  * btrim 条件兜底，占位词走 inArray；两层口径不能分叉（单条能转、批量漏捞）。
  * 判定本体在 voice-placeholder.ts：分析与导出也共用同一份列表。
  */
-export { VOICE_PLACEHOLDERS, isVoicePlaceholder }
 
 /** 「这条音频的内容还是待转写形态」：批量捞取与写回抢占用同一个条件，口径不许分叉。 */
 function pendingContentFilter() {

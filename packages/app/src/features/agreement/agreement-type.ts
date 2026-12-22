@@ -2,10 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { htmlToBlocks, type AgreementBlock } from '@ihui/shared/utils/agreement-html'
+import { htmlToBlocks } from '@ihui/shared/utils/agreement-html'
 import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 
-export { htmlToBlocks, type AgreementBlock }
+export { htmlToBlocks }
 
 /**
  * agreement/[type] 类型归一化 + 协议正文 HTML → 段落纯文本。
@@ -13,7 +13,7 @@ export { htmlToBlocks, type AgreementBlock }
  */
 
 /** 路由原始 type → 后端 AGREEMENT_TYPES 口径(web TYPE_MAP 逐键拷贝)。 */
-export const AGREEMENT_TYPE_MAP: Record<string, string> = {
+const AGREEMENT_TYPE_MAP: Record<string, string> = {
   user: 'user-agreement',
   'user-protocol': 'user-agreement',
   'user-agreement': 'user-agreement',

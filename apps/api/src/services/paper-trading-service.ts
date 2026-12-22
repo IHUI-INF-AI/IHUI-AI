@@ -7,38 +7,6 @@ import { getUsdCnyRate, type PaperUsdCnyRate } from './paper-trading-fx.js';
 import { PAPER_BASE_PRICE_CENTS, PAPER_FEE_BPS, PAPER_INITIAL_CAPITAL_CENTS, PAPER_MAX_QTY_SATS, PAPER_MIN_HISTORY, PAPER_POSITION_RATIO, PAPER_PRICE_SOURCE, PAPER_TIMEFRAME_MS, buildFallbackPaperCandles, decidePaperTrade, nextSimulatedPriceCents, paperEquityCents, replayPaperStrategy, type PaperCandle, type PaperPriceSource, type PaperReplayOrder, type PaperReplayResult, type PaperReplayRun, type PaperSignal } from './paper-trading-strategy.js';
 import { buildPaperAnalytics, buildRunsAsFallbackCandles, type PaperAnalytics } from './paper-trading-analytics.js';
 
-export {
-  PAPER_BASE_PRICE_CENTS,
-  PAPER_FEE_BPS,
-  PAPER_INITIAL_CAPITAL_CENTS,
-  PAPER_MAX_QTY_SATS,
-  PAPER_MIN_HISTORY,
-  PAPER_POSITION_RATIO,
-  PAPER_PRICE_SOURCE,
-  PAPER_TIMEFRAME_MS,
-  buildFallbackPaperCandles,
-  decidePaperTrade,
-  nextSimulatedPriceCents,
-  paperEquityCents,
-  replayPaperStrategy,
-} from './paper-trading-strategy.js'
-export type {
-  PaperAnalytics,
-  PaperBenchmarkResult,
-  PaperDecisionAccuracy,
-  PaperDecisionRecord,
-  PaperEquityPoint,
-  PaperPerformanceMetrics,
-} from './paper-trading-analytics.js'
-export type {
-  PaperDecision,
-  PaperPriceSource,
-  PaperReplayResult,
-  PaperSignal,
-} from './paper-trading-strategy.js'
-export type { PaperMarketSnapshot } from './paper-trading-market.js'
-export type { PaperUsdCnyRate } from './paper-trading-fx.js'
-
 interface PaperSchedulerSnapshot {
   startedAt: string | null
   lastTickAt: string | null

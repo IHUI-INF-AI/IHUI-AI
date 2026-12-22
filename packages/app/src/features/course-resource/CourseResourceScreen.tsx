@@ -8,7 +8,7 @@ import { PageShell } from '../../components/PageShell'
 import { CourseFileListBody } from '../course-files/CourseFileListBody'
 
 /** 课程资源共享屏 — props 注入式跨端组件 */
-export type { CourseResourceItem, CourseResourceScreenProps }
+export type { CourseResourceItem }
 
 /**
  * 课程资源共享屏 — 页头由 PageShell 声明,正文委托 CourseFileListBody

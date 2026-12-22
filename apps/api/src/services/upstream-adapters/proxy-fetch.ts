@@ -8,7 +8,7 @@ import { ProxyAgent, fetch as undiciFetch } from 'undici'
 const proxyAgentCache = new Map<string, ProxyAgent>()
 
 /** 账号级代理 fetch：必须用 npm undici 自身的 fetch，内置 fetch 不认 npm undici 的 Dispatcher。 */
-export function makeProxiedFetch(proxyUrl: string): typeof fetch {
+function makeProxiedFetch(proxyUrl: string): typeof fetch {
   let agent = proxyAgentCache.get(proxyUrl)
   if (!agent) {
     agent = new ProxyAgent(proxyUrl)

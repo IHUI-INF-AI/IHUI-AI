@@ -59,22 +59,22 @@ const PACKAGE_NAME = 'zh.ai.sq'
  * **三种都会进入审核**(官方明写所有提交均进审核)⇒ result=0 只代表"已递交",不等于已上架。
  * 默认 1(本仓是已上线应用的常规发版;首包仍需后台完成认领后走 0)。
  */
-export const SYNCHRO_TYPES = Object.freeze({
+const SYNCHRO_TYPES = Object.freeze({
   0: { label: '新增应用', note: '首包形态;包名须先由开发者站在册/认领' },
   1: { label: '更新应用包', note: '常规发版默认' },
   2: { label: '内容更新', note: '仅改素材/文案,不动包' },
 })
-export const DEFAULT_SYNCHRO_TYPE = 1
+const DEFAULT_SYNCHRO_TYPE = 1
 
 /** 凭据件字段别名(实测形态:网盘里各家都是「键：值」行式文本,冒号可能全角)。 */
-export const FIELD_ALIASES = Object.freeze({
+const FIELD_ALIASES = Object.freeze({
   email: [/小米\s*账号|用户\s*名|user_?name|email/i],
   privateKey: [/接\s*口私\s*钥|私\s*钥|private_?key|pem/i],
   publicKey: [/公\s*钥|public_?key/i],
 })
 
 /** 纯函数:行式凭据件 → 结构化。任何一枚取不到都返回 null,不猜空串。 */
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
@@ -102,7 +102,7 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
 }
 
 /** 把私钥文本还原成 PEM(官方导出常见 base64 单行;带 BEGIN 则原样用)。取不到 ⇒ 交调用方判未判定。 */
-export function toPem(v) {
+function toPem(v) {
   const s = String(v ?? '').trim()
   if (!s) return null
   if (/-----BEGIN/.test(s)) return s
@@ -113,7 +113,7 @@ export function toPem(v) {
 }
 
 /** SIG = hex(RSA-SHA1 over RequestData 原文)。算法维官方正文未公开 ⇒ 调用失败要回落"未判定"。 */
-export function signRequestData({ requestData, privateKey, algorithm = 'RSA-SHA1' } = {}) {
+function signRequestData({ requestData, privateKey, algorithm = 'RSA-SHA1' } = {}) {
   const pem = toPem(privateKey)
   if (!pem) return { status: STATUS.UNJUDGED, detail: '私钥形态既不是 PEM 也不是可解 base64 ⇒ 不猜签算' }
   try {
@@ -126,7 +126,7 @@ export function signRequestData({ requestData, privateKey, algorithm = 'RSA-SHA1
 }
 
 /** 申报单(纯函数):文件名/字节/md5 一次算全,upload 与 verify 共用同一份。 */
-export function buildRequestData({ creds, plan, listing, versionName, versionCode, synchroType = DEFAULT_SYNCHRO_TYPE, onlineTime = null }) {
+function buildRequestData({ creds, plan, listing, versionName, versionCode, synchroType = DEFAULT_SYNCHRO_TYPE, onlineTime = null }) {
   const appInfo = {
     packageName: listing?.packageName ?? PACKAGE_NAME,
     appName: listing?.appName ?? null,
@@ -147,7 +147,7 @@ export function buildRequestData({ creds, plan, listing, versionName, versionCod
 }
 
 /** 小米 result 判读:result=0 成;-7 官方明写"包名被他人占用需认领";其余按未判定/缺件分档。 */
-export function classifyXiaomi(httpStatus, bodyText) {
+function classifyXiaomi(httpStatus, bodyText) {
   const m = /<result>\s*(-?\d+)\s*<\/result>/.exec(String(bodyText ?? ''))
   let result = m ? Number(m[1]) : null
   let des = /<des>\s*([\s\S]*?)\s*<\/des>/.exec(String(bodyText ?? ''))?.[1] ?? null
@@ -167,20 +167,20 @@ export function classifyXiaomi(httpStatus, bodyText) {
 }
 
 /** multipart 请求体(官方 curl 用 --form;两个字段 RequestData / SIG)。 */
-export function buildMultipart({ requestData, sig, boundary = '----ihuiStoreXiaomi' } = {}) {
+function buildMultipart({ requestData, sig, boundary = '----ihuiStoreXiaomi' } = {}) {
   const rd = typeof requestData === 'string' ? requestData : JSON.stringify(requestData)
   const body = `--${boundary}\r\nContent-Disposition: form-data; name="RequestData"\r\n\r\n${rd}\r\n--${boundary}\r\nContent-Disposition: form-data; name="SIG"\r\n\r\n${sig}\r\n--${boundary}--\r\n`
   return { body, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` }, requestDataForVerify: rd }
 }
 
-export function queryCall({ creds, packageName = PACKAGE_NAME }) {
+function queryCall({ creds, packageName = PACKAGE_NAME }) {
   const ch = channelOf('xiaomi')
   if (ch.status !== STATUS.FOUND) return { url: null, detail: ch.detail }
   return { url: ch.channel.probe().url, detail: ch.channel.detail, form: { RequestData: JSON.stringify({ packageName, userName: creds?.email ?? '' }) } }
 }
 
 /** 只跑**已在册**的查询端点做回读;签算未证 ⇒ 该段判未判定而非猜。 */
-export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
+async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
   const q = queryCall({ creds, packageName })
   if (!q.url) return { phase: 'status', status: STATUS.UNJUDGED, verdict: 'endpoint-unverified', detail: q.detail }
   const sig = signRequestData({ requestData: q.form.RequestData, privateKey: creds.privateKey })
@@ -194,7 +194,7 @@ export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACK
   }
 }
 
-export async function phaseUpload({ fetchImpl = fetch, creds: _creds, requestData, sig, timeoutMs = 180000 }) {
+async function phaseUpload({ fetchImpl = fetch, creds: _creds, requestData, sig, timeoutMs = 180000 }) {
   if (sig?.status !== STATUS.FOUND) return { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'sign-unverified', detail: sig?.detail ?? '签算未成立' }
   const mp = buildMultipart({ requestData, sig: sig.value })
   try {
@@ -206,7 +206,7 @@ export async function phaseUpload({ fetchImpl = fetch, creds: _creds, requestDat
 }
 
 /** 申报 ⇄ 回读对齐才算绿;任何一格取不到 ⇒ 未判定(不记绿)。 */
-export function mergeVerify({ requestData, pushed, readback }) {
+function mergeVerify({ requestData, pushed, readback }) {
   const gaps = []
   if (!requestData?.appInfo?.versionName) gaps.push('申报 versionName')
   if (!pushed || pushed.verdict !== 'result-0') gaps.push('上传回执(result=0)')
@@ -215,7 +215,7 @@ export function mergeVerify({ requestData, pushed, readback }) {
   return { phase: 'verify', status: STATUS.FOUND, verdict: 'declared-version-pushed-and-queryable', detail: `申报 ${requestData.appInfo.versionName}/${requestData.appInfo.versionCode} result=0(已递交);回读 ${readback.detail};synchroType=${requestData.synchroType}(${SYNCHRO_TYPES[requestData.synchroType]?.label ?? '?'})⇒ 三种均进审核,不等于已上架` }
 }
 
-export const HELP = `小米应用商店提交器(dev/push 已核实在册;默认 synchroType=1 更新包)
+const HELP = `小米应用商店提交器(dev/push 已核实在册;默认 synchroType=1 更新包)
 用法:
   node scripts/submit-store-xiaomi.mjs [--phase status|upload|verify|all] [--file <apk>] [--package <包名>]
        [--version-name <名>] [--version-code <码>] [--synchro-type 0|1|2] [--online-time <时刻>] [--execute] [--json]
@@ -234,7 +234,7 @@ export const HELP = `小米应用商店提交器(dev/push 已核实在册;默认
   --help, -h       显示本帮助
 退出码:0 全绿 / 1 缺件点名 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { phase: 'status', file: null, execute: false, json: false, selfTest: false, help: false, versionName: null, versionCode: null, packageName: PACKAGE_NAME, synchroType: Number(process.env.XIAOMI_SYNCHRO_TYPE ?? DEFAULT_SYNCHRO_TYPE), onlineTime: process.env.XIAOMI_ONLINE_TIME ?? null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

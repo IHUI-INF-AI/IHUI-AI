@@ -77,7 +77,7 @@
 //
 // @ts-check
 
-import { faceFromArgvOf, faceFromArgvOrUndetermined, faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
+import { faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -85,7 +85,6 @@ import {
   gitRaw,
   listFaceFiles,
   readWorktreeFile,
-  selectFace,
   Undetermined,
 } from './lib/face-reader.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -95,17 +94,16 @@ import { maskFaces } from './lib/radius-roles.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
 import { parseAnchorsBaseline as parseBaseline } from './lib/json-baseline.mjs'
 import { makeCountByKey } from './lib/script-utils.mjs'
-export { parseBaseline }
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 /** 共享档唯一源:合规来源②的常量值只从这一份文件、按被审面解析(门内零抄表)。 */
 const BUTTON_VARIANTS_REL = 'packages/design-tokens/src/button-variants.ts'
 const BASELINE_REL = 'scripts/button-border-color-baseline.json'
 /** 本门违规族名(台账键 = `文件|族`):JSX 类串面 + RN StyleSheet 对象面(2026-11-11 遗留票收编)。 */
-export const FAMILY = 'border-color-implicit'
-export const FAMILY_RN = 'border-color-missing-rn'
+const FAMILY = 'border-color-implicit'
+const FAMILY_RN = 'border-color-missing-rn'
 /** RN 端目录面:StyleSheet 对象级配对判据的射程(.ts/.tsx 全收,plan-styles.ts 这类纯样式表也在此列)。 */
-export const RN_DIR_RE = /^(?:packages\/(?:app|ui-native|rn-app)\/|apps\/mobile-rn\/)/
+const RN_DIR_RE = /^(?:packages\/(?:app|ui-native|rn-app)\/|apps\/mobile-rn\/)/
 const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(磁盘)' }
 
 /**
@@ -120,7 +118,7 @@ const SPEC_RE = /\.(test|spec)\.[cm]?[jt]sx?$/
 const GEN_RE = /(\.gen\.|\.generated\.|(^|\/)generated\/)/
 
 /** 报名式排除(每条带 why,"我没扫到"与"我声明不扫"必须分得开)。 */
-export const OUT_OF_SCOPE = [
+const OUT_OF_SCOPE = [
   {
     re: /^packages\/design-tokens\//,
     why: '共享档定义源(button-variants.ts 等)自身:本门按被审面解析其值,不判定义文件里的字面量',
@@ -154,7 +152,7 @@ const BUTTON_STEMS = new Set(['button', 'btn', 'control'])
  * `border-[2px]`(任意值宽度)与 `border-[var(--x)]`/`border-[#hex]`(任意值颜色)按括号内
  * 是否纯长度分流。`border-none` 是 style 维,既不算宽也不算色。
  */
-export function classifyBorderToken(tok) {
+function classifyBorderToken(tok) {
   const s = String(tok || '')
   if (!s.includes('border')) return null
   const ci = s.lastIndexOf(':')
@@ -180,7 +178,7 @@ export function classifyBorderToken(tok) {
 }
 
 /** 名字的头词元(kebab/camel 双拆,取首段小写):`buttonPrimary`→button、`btn-sm`→btn、`bg-card`→bg。 */
-export function headToken(name) {
+function headToken(name) {
   const first = String(name || '').split(/[-_.]/)[0] || ''
   const m = /^[A-Z]?[a-z0-9]+/.exec(first)
   return (m ? m[0] : first).toLowerCase()
@@ -193,7 +191,7 @@ export function headToken(name) {
  * 已知欠账(报名不猜):嵌套 JSX 之后还挂着的自有属性会被截掉(实测形态里 className 总在首位,
  * 且截断只会**少判**不会多判,方向与本仓"假阳比漏报贵"一致)。
  */
-export function ownAttrText(lines, el) {
+function ownAttrText(lines, el) {
   const slice = lines.slice(el.line - 1, el.attrEndLine).join('\n')
   let start = slice.indexOf('<' + el.name)
   start = start >= 0 ? start + 1 + el.name.length : 0
@@ -204,7 +202,7 @@ export function ownAttrText(lines, el) {
 /** className/class 属性抽取:字面 token、共享常量引用、解不开动态标识符三样各归各。 */
 const HELPER_NAMES = new Set(['cn', 'clsx', 'twMerge', 'twJoin', 'cva', 'tv', 'styles', 'default'])
 
-export function extractClassInfo(attrText, sharedMap) {
+function extractClassInfo(attrText, sharedMap) {
   const tokens = []
   const refs = []
   let dynamic = false
@@ -265,7 +263,7 @@ export function extractClassInfo(attrText, sharedMap) {
  * 类名证据用**本元素自己的** token(不用 scanJsx 的 el.classes —— 它按整段属性区正则收集,
  * 会被嵌套元素污染);样式键维的污染风险同向(只会少判不会多判的除外,已报名)。
  */
-export function buttonEvidence(el, tokens) {
+function buttonEvidence(el, tokens) {
   if (el.base === 'button') return 'tag:button'
   if (/^Button/.test(el.base)) return 'tag:Button*'
   for (const k of el.keys) if (BUTTON_STEMS.has(headToken(k))) return 'key:' + k
@@ -279,7 +277,7 @@ export function buttonEvidence(el, tokens) {
  *  NAME.k→值、NAME→各含 border 档值的拼接(spread 引用形态)。
  * 只保留**值里含 border 词元**的档(无描边的档与本色门无关)。注释行跳过。
  */
-export function sharedBorderConstsOf(src) {
+function sharedBorderConstsOf(src) {
   const map = new Map()
   const lines = String(src || '').split('\n')
   const hasBorder = (v) =>
@@ -327,7 +325,7 @@ export function sharedBorderConstsOf(src) {
  * 单文件 → 四格结果(纯函数,夹具与真仓 blob 都能喂,自检因此可端到端)。
  * violations 项:{file, line, family, form, detail};undetermined/outOfScope 同形状带 reason。
  */
-export function auditFileText(rel, src, sharedMap) {
+function auditFileText(rel, src, sharedMap) {
   const out = {
     violations: [],
     undetermined: [],
@@ -413,7 +411,7 @@ export function auditFileText(rel, src, sharedMap) {
 const RN_BW_RE = /\bborder(?:Top|Bottom|Left|Right|Start|End)?Width\s*:/g
 const RN_BC_RE = /\bborder(?:Top|Bottom|Left|Right|Start|End)?Color\s*:/
 
-export function auditRnStyleText(rel, src) {
+function auditRnStyleText(rel, src) {
   const out = { violations: [], undetermined: [], compliant: 0 }
   const { kept } = maskFaces(src)
   const lineAt = (idx) => kept.slice(0, idx).split('\n').length
@@ -504,11 +502,11 @@ export function auditRnStyleText(rel, src) {
 
 /* ─────────────────────────── 棘轮(与门 150 同型) ─────────────────────────── */
 
-export function anchorKey(v) {
+function anchorKey(v) {
   return `${v.file}|${v.family}`
 }
 
-export const countByKey = makeCountByKey(anchorKey)
+const countByKey = makeCountByKey(anchorKey)
 
 /** 棘轮:本次计数 > 该键锚点 才算红;台账缺键 ⇒ 视作 0(新增即拦)。 */
 /**
@@ -516,7 +514,7 @@ export const countByKey = makeCountByKey(anchorKey)
  * 否则"在同一文件里把已收敛的写法加回来"会被冻结台账的旧值放行。
  */
 /** 台账只允许下降或持平;第一次入锚(空台账)除外;新键带账拒绝(否则判红可被同一条命令洗成豁免)。 */
-export function emitBaseline(violations, baseline) {
+function emitBaseline(violations, baseline) {
   const anchors = { ...(baseline?.anchors || {}) }
   const counts = countByKey(violations)
   for (const [k, n] of Object.entries(counts)) anchors[k] = n
@@ -531,7 +529,7 @@ export function emitBaseline(violations, baseline) {
   }
 }
 
-export function isInScope(rel) {
+function isInScope(rel) {
   const rnFace = RN_DIR_RE.test(rel) && RN_TS_EXT.test(rel)
   if (!UI_EXT.test(rel) && !rnFace) return false
   if (TEST_RE.test(rel) || SPEC_RE.test(rel) || GEN_RE.test(rel)) return false
@@ -541,8 +539,6 @@ export function isInScope(rel) {
   // 最后一条 OUT_OF_SCOPE 是"维"报名(RN StyleSheet),不是路径排除;按 re 逐条走时跳过它
   return !OUT_OF_SCOPE.slice(0, -1).some((o) => o.re.test(rel))
 }
-
-export { faceFromArgv }
 
 /** 台账读工作树磁盘(门 299 同例):它是门的判据输入,不是被判面内容。 */
 function readLedger(repoRoot) {
@@ -604,7 +600,7 @@ function emptyAcc() {
  * 全量/暂存档:清单与内容**同面同轮**(listFaceFiles + catBatch);共享常量同面取;
  * 台账读磁盘(见 readLedger 注释)。`--files` 指定的路径一个都不在射程 ⇒ Undetermined(不冒绿)。
  */
-export function runAudit(repoRoot, face, { only } = {}) {
+function runAudit(repoRoot, face, { only } = {}) {
   const listed = listFaceFiles(repoRoot, face)
   let files = listed.filter(isInScope)
   const skippedSpecs = []
@@ -693,7 +689,7 @@ export function runAudit(repoRoot, face, { only } = {}) {
 }
 
 /** 工作树档:只供人工排查,大声喊,不作为结论。 */
-export function runAuditWorktree(repoRoot, only) {
+function runAuditWorktree(repoRoot, only) {
   let files = listFaceFiles(repoRoot, 'head').filter(isInScope)
   if (only && only.length) {
     const want = new Set(only.map((p) => p.replaceAll('\\', '/').replace(/^\.?\//, '')))
@@ -726,7 +722,7 @@ export function runAuditWorktree(repoRoot, only) {
   }
 }
 
-export function lineOf(v) {
+function lineOf(v) {
   return `  ${v.file}:${v.line} [${v.family}] ${v.detail}`
 }
 
@@ -874,7 +870,7 @@ const FIXTURE_SHARED = new Map([
 /** 夹具共用一行:`<button className="…">` ⇒ 判一行。 */
 const A = (src, shared = FIXTURE_SHARED) => auditFileText('x/T.tsx', src, shared)
 
-export async function selfTest(repoRoot = ROOT) {
+async function selfTest(repoRoot = ROOT) {
   const { t, report } = makeRegistrar()
 
   t('① 裸 border 按钮判红', () => {

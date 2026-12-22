@@ -153,7 +153,7 @@ export const ATTENDANCE_STATUS_STYLES: Record<string, string> = {
 
 /* ─── i18n Helper ─── */
 
-export type Translator = (key: string) => string
+type Translator = (key: string) => string
 
 /** 码 → 取词键 → 本地化文案;未知码回退原码(与后端比对的全是英文码,不参与中文匹配) */
 export function codeLabel(t: Translator, keys: Record<string, string>, code: string): string {

@@ -11,14 +11,7 @@ import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
+import { gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -182,7 +175,7 @@ function collectAliases(codeLines) {
  * 都是"把文本当判据"。要求分支上下文会让"先算一个 severity 再按它分流"这种两步式整型隐身
  * (本仓实际写法就是两步式),而误伤面由"必须是文本来源的表达式 + 参数必须是字面量"两道窄口径兜住。
  */
-export function classifyLine(line, aliases) {
+function classifyLine(line, aliases) {
   const re = aliases && aliases.size ? buildSubjectRegex(aliases) : BASE_REGEXES
   if (re.status.test(line)) return 'status-as-text'
   if (re.literal.test(line)) return 'literal-in-text-op'
@@ -196,7 +189,7 @@ export function classifyLine(line, aliases) {
  * 只数不判红(它可能只是正常的多行调用,猜不得),但必须打印 —— 否则"单行判据"这个已知盲区
  * 会被读成"仓库里没有这种形态"。
  */
-export function countMultilineCandidates(codeLines, aliases) {
+function countMultilineCandidates(codeLines, aliases) {
   let n = 0
   for (let i = 0; i < codeLines.length - 1; i++) {
     const line = codeLines[i] ?? ''
@@ -216,7 +209,7 @@ export function countMultilineCandidates(codeLines, aliases) {
  *  - undetermined:算子与字面量分在两行 —— 单行判据的已知盲区,**如实计数,不当"没有"**
  *  - unreadable:输入不是字符串(取材失败),由调用方换算成 exit 2
  */
-export function findTextMatching(text) {
+function findTextMatching(text) {
   const hits = []
   const exempted = []
   if (typeof text !== 'string')
@@ -266,7 +259,7 @@ function inScope(p) {
  *    `failure-classification.ts`,由工具主模块递出去,好让 handler 共享同一个构造函数)。
  * 只认①会让门对"出口被搬进另一个文件"这一正当重构判红 —— 而门一红,唯一出路就是跳钩子(§12e)。
  */
-export function exportsSymbol(text, name) {
+function exportsSymbol(text, name) {
   return (
     new RegExp(`export\\s+(?:const|function|class|async\\s+function)\\s+${name}\\b`).test(text) ||
     new RegExp(`export\\s*\\{[^}]*\\b${name}\\b[^}]*\\}`).test(text)
@@ -280,7 +273,7 @@ export function exportsSymbol(text, name) {
  * 返回三态字符串而不是布尔:`unreadable` 与 `stripped` 的处置动作完全不同(前者先查自落格,
  * 后者是把别人拆了),把它们并成一格就等于把"没判"写成"判过了"。
  */
-export function detectOutlet(text, requiredExports) {
+function detectOutlet(text, requiredExports) {
   if (typeof text !== 'string') return 'unreadable'
   const list = requiredExports ?? OUTLET_REQUIRED_EXPORTS
   const missing = list.filter((name) => !exportsSymbol(text, name))
@@ -295,7 +288,7 @@ export function detectOutlet(text, requiredExports) {
  * 该枚提交上全部守门作废(§12e);② 出口已经入库却没人接线 ⇒ 判据存在而零调度器,即"造好没装车"。
  * 注册面问不到 ⇒ 判"未判定"并返回 false,绝不冒充通过。
  */
-export function wiringConsistent(outletStatus, runnerText, selfPath = SELF) {
+function wiringConsistent(outletStatus, runnerText, selfPath = SELF) {
   if (typeof runnerText !== 'string') return false
   const wired = runnerText.includes(selfPath)
   return outletStatus === 'ok' ? wired : !wired
@@ -323,7 +316,6 @@ function detectOutletsOnFace(face) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-
 /**
  * 全量档的预筛:在**被审面**上用 git grep 取候选(不是工作树!),再逐 blob 复核。
  * 候选为空时不由本函数决定后果 —— 调用方把它换算成"枚举到 0 个候选 ⇒ 判死",绝不记绿。
@@ -346,7 +338,7 @@ function prescreenCandidates() {
   ]
 }
 
-export function analyze(face, opts = {}) {
+function analyze(face, opts = {}) {
   const wantAll = opts.all === true
   let enumeration = 'prescreen'
   let candidates
@@ -506,7 +498,9 @@ const FIXTURES = {
 
 function runSelfTest() {
   let okAll = true
-  const ok = makeSimpleCheckLogger(() => { okAll = false })
+  const ok = makeSimpleCheckLogger(() => {
+    okAll = false
+  })
   const n = (k) => findTextMatching(FIXTURES[k]).hits.length
   ok(`T1 命中:一跳别名 + includes('429')(本票立项那条原文的形状)`, n('statusText') === 1)
   ok('T1 命中:措辞当判据(rate limit / 限流)', n('wording') === 1)

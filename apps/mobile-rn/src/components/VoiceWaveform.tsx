@@ -6,8 +6,4 @@
  * RN 端薄壳（2026-12-18）：波形实现已收成跨端唯一共享组件
  * `@ihui/rn-app/components/VoiceWaveform`，本文件只做转发，禁止再复制一份。
  */
-export {
-  VoiceWaveform,
-  type VoiceWaveformLevel,
-  type VoiceWaveformProps,
-} from '@ihui/rn-app/components/VoiceWaveform'
+export { VoiceWaveform, type VoiceWaveformLevel } from '@ihui/rn-app/components/VoiceWaveform'

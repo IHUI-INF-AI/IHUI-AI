@@ -55,7 +55,7 @@ function TextAreaControl({ field, value, disabled, onChange }: ControlProps) {
   )
 }
 
-export function FieldControl({ field, value, disabled, onChange }: ControlProps) {
+function FieldControl({ field, value, disabled, onChange }: ControlProps) {
   switch (field.kind) {
     case 'boolean':
       return (

@@ -144,7 +144,7 @@ export function batchReadTexts(face, rels) {
  * 只认 `./` 且不越目录:`../` 一律不取 —— 父目录/兄弟页不是本页的载体,取了会把别人的键
  * 算成本页已还原(那是"多放",失效方向与 §0.10 相反)。扩展名按 TS 工程惯例补候选。
  */
-export function localModuleRels(pageRel, pageText) {
+function localModuleRels(pageRel, pageText) {
   const rel = String(pageRel || '').replace(/\\/g, '/')
   const slash = rel.lastIndexOf('/')
   if (slash < 0) return []
@@ -166,7 +166,7 @@ export function localModuleRels(pageRel, pageText) {
  * 小程序的页面标题只能写在 config 的 navigationBarTitleText 里(没有 t() 可用),
  * 所以标题类文案的载体面必须含它 —— 实测 12 个缺口键正是这样被原生导航栏承担。
  */
-export function localConfigRel(pageRel) {
+function localConfigRel(pageRel) {
   const rel = String(pageRel || '').replace(/\\/g, '/')
   const slash = rel.lastIndexOf('/')
   if (slash < 0) return null
@@ -175,13 +175,13 @@ export function localConfigRel(pageRel) {
 }
 
 /** 从页面配置正文取原生导航栏标题;取不到返回 null(判不出就不减免)。 */
-export function configTitleOf(text) {
+function configTitleOf(text) {
   const m = String(text || '').match(/navigationBarTitleText\s*:\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/)
   return m ? m[2] : null
 }
 
 /** 词包 JSON → 扁平 key→译文。嵌套命名空间按点拼回,与 t('a.b') 的键形态一致。 */
-export function flattenPack(obj, prefix = '', out = {}) {
+function flattenPack(obj, prefix = '', out = {}) {
   for (const [k, v] of Object.entries(obj || {})) {
     const key = prefix ? `${prefix}.${k}` : k
     if (v && typeof v === 'object' && !Array.isArray(v)) flattenPack(v, key, out)
@@ -196,7 +196,7 @@ export function flattenPack(obj, prefix = '', out = {}) {
  * 只按 zh-CN 判:这是"这句文案在不在"的存在性证据,不是译文质量判据(五语对齐另有门 133/19)。
  * 值取不到(词包缺该键)一律不算 —— 判不出就不减免(§0.3)。
  */
-export function aliasSameKeys(sharedKeys, pageKeys, valueOfSharedKey, mpValues, extraValues = []) {
+function aliasSameKeys(sharedKeys, pageKeys, valueOfSharedKey, mpValues, extraValues = []) {
   if (!mpValues) return []
   const pageValues = new Set()
   for (const u of pageKeys || []) {
@@ -217,7 +217,7 @@ export function aliasSameKeys(sharedKeys, pageKeys, valueOfSharedKey, mpValues, 
  * 通道 ②:键表数组里声明的键。命中 0 是合法的(人工改写后的页没有这些块),
  * 所以**不做「取不到即未判定」**——它不是必选输入,是并集的一条腿。
  */
-export function extractDeclaredKeys(text) {
+function extractDeclaredKeys(text) {
   const out = []
   if (!text) return out
   for (const m of String(text).matchAll(KEY_BLOCK_RE)) {
@@ -227,16 +227,16 @@ export function extractDeclaredKeys(text) {
 }
 
 /** 首段落入通用命名空间的键不算业务键(理由见头注「分母只算业务键」)。 */
-export function isBusinessKey(key) {
+function isBusinessKey(key) {
   return !GENERIC_NS.has(String(key || '').split('.')[0])
 }
 
-export function businessKeys(keys) {
+function businessKeys(keys) {
   return (keys || []).filter(isBusinessKey)
 }
 
 /** 一个页面(共享屏或镜像页)消费的键集 = 两通道并集去重。 */
-export function consumedKeys(text) {
+function consumedKeys(text) {
   const set = new Set()
   for (const k of extractUsedKeys(text)) set.add(k)
   for (const k of extractDeclaredKeys(text)) set.add(k)
@@ -255,7 +255,7 @@ export function consumedKeys(text) {
  * 动态拼键(`t(\`x.${id}\`)`)的命名空间在这一维里量不到 ⇒ 逐条排除并另计,不混进缺陷数。
  * `available` 取不到 ⇒ 返回 null 由调用方记未判定,绝不折成"无缺口"(§0.3)。
  */
-export function packNamespaceGap({ usedKeys, available }) {
+function packNamespaceGap({ usedKeys, available }) {
   if (!available || !(available instanceof Set) || available.size === 0) return null
   const absent = new Set()
   for (const k of usedKeys || []) {
@@ -292,7 +292,7 @@ export function packNamespaceGap({ usedKeys, available }) {
  *
  * readShell 由调用方给 ⇒ 面纪律(§0.4 同面同轮)留在调用方,本函数纯判据零 IO。
  */
-export function hostingFormOf({ spec, pageText, readShell }) {
+function hostingFormOf({ spec, pageText, readShell }) {
   const name = String(spec || '')
     .split('/')
     .pop()
@@ -350,7 +350,7 @@ export function hostingFormOf({ spec, pageText, readShell }) {
  * 撤除的键**出射程而不进 covered** —— 算成"已还原"就变回了本台账要治的假绿那一型。
  * @param {{sharedKeys:string[], mpKeys:Set<string>, aliasSame:string[], retractedOf:(key:string)=>boolean}} a
  */
-export function gapOfPair({ sharedKeys, mpKeys, aliasSame, retractedOf }) {
+function gapOfPair({ sharedKeys, mpKeys, aliasSame, retractedOf }) {
   const aliasSet = new Set(aliasSame)
   const unrecovered = sharedKeys.filter((k) => !mpKeys.has(k) && !aliasSet.has(k))
   const retracted = unrecovered.filter((k) => retractedOf(k))
@@ -374,7 +374,7 @@ export function gapOfPair({ sharedKeys, mpKeys, aliasSame, retractedOf }) {
  * 提不到 section 体(读不到共享屏正文/符号不在)⇒ 返回 null,调用方按未判定交回逐键那把尺
  * (§0.3:取不到不折绿)。
  */
-export function sectionScopeKeys({ sharedScreenText, symbol, sharedKeys, pageKeys }) {
+function sectionScopeKeys({ sharedScreenText, symbol, sharedKeys, pageKeys }) {
   if (!sharedScreenText || !symbol) return null
   const idx = sharedScreenText.indexOf(`export function ${symbol}`)
   if (idx < 0) return null
@@ -416,7 +416,7 @@ export function sectionScopeKeys({ sharedScreenText, symbol, sharedKeys, pageKey
  * rows 每项 { spec, route, form, why, sharedKeys, covered, missing, fidelity }(|sharedKeys|=0 ⇒ fidelity=null)。
  * form ∈ hosted(委托共享源,按构造满还原)/ hand(端内手写,数键)/ other(承载的不是声明那一屏)/ broken(引了壳而链断,产物渲染不出)。
  */
-export function computeFidelity(face) {
+function computeFidelity(face) {
   const shared = collectShared(face)
   const miniapp = collectMiniapp(face)
 
@@ -612,7 +612,7 @@ export function computeFidelity(face) {
 }
 
 /** 棘轮:当前面相对基线面(默认 HEAD,CI 腿为 --base=<ref>)**新增**的缺口(存量不拦)。返回 [{spec, route, added}]。 */
-export function regressions(now, base) {
+function regressions(now, base) {
   // 锚点键必须是「spec + 路由」:同一共享屏可以被两个小程序路由各镜像一份(现读 about/AboutScreen
   // 有 about/index 与 about-shared/index 两行),只按 spec 建索引时后一行会覆盖前一行 ⇒
   // 同一份数据自我比较也能报出"新增缺口"(实测一张 hand 一张 hosted 时 exactly 这一型)。

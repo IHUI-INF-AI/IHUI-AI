@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { View, Text, FlatList, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/types'
+import type { InviteRecordItem, InviteScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, buttonForeground, Refreshable, ShareButton } from '@ihui/ui-native'
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
-export type { InviteInfo, InviteRecordItem, InviteScreenProps }
 
 /**
  * 邀请记录共享屏 — props 注入式跨端组件

@@ -27,7 +27,7 @@ import { success, error } from '../utils/response.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 
 /** 诊断渠道受控词表(与 web 端 AiAssistChannel 一一对应)。 */
-export const AI_ASSIST_CHANNELS = [
+const AI_ASSIST_CHANNELS = [
   'login',
   'upload',
   'payment',
@@ -35,7 +35,7 @@ export const AI_ASSIST_CHANNELS = [
   'list',
   'generic',
 ] as const
-export type AiAssistChannel = (typeof AI_ASSIST_CHANNELS)[number]
+type AiAssistChannel = (typeof AI_ASSIST_CHANNELS)[number]
 
 const LOCALES = UI_LOCALES
 
@@ -51,7 +51,7 @@ const diagnoseBodySchema = z.object({
   occurredAt: z.string().trim().max(40).optional(),
 })
 
-export interface AiAssistDiagnosis {
+interface AiAssistDiagnosis {
   /** 受控词表:前端 aiAssist.cause.<causeCode> 五语映射 */
   causeCode: string
   /** 受控词表:前端 aiAssist.step.<stepId> 五语映射 */

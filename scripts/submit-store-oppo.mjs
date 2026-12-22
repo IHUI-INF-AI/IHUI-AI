@@ -56,9 +56,9 @@ import { resolveSecretsRoot } from './lib/key-dir.mjs'
 import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, runSelfTest } from './lib/store-uploader-core.mjs'
 
 const VENDOR = STORE_VENDORS.find((v) => v.id === 'oppo')
-export const BASE = 'https://oop-openapi-cn.heytapmobi.com'
+const BASE = 'https://oop-openapi-cn.heytapmobi.com'
 const DOC = 'open.oppomobile.com/new/developmentDoc/info?id=10998'
-export const ENDPOINTS = Object.freeze({
+const ENDPOINTS = Object.freeze({
   token: { method: 'GET', path: '/developer/v1/token', verified: true, doc: `${DOC}「获取Access Token」` },
   uploadConfig: { method: 'GET', path: '/resource/v1/upload/get-upload-url', verified: true, doc: `${DOC}「获取上传配置」` },
   upload: { method: 'POST', path: null, verified: true, note: 'URL 由 get-upload-url 下发,sign 一次性', doc: `${DOC}「文件上传」` },
@@ -67,7 +67,7 @@ export const ENDPOINTS = Object.freeze({
 })
 
 /** errno=0 是 OPPO 的成功位(不是 HTTP 200)⇒ 判读必须看 body,不看状态码。 */
-export function classifyOppo(httpStatus, rawBody) {
+function classifyOppo(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -82,13 +82,13 @@ export function classifyOppo(httpStatus, rawBody) {
 }
 
 /** 凭据件解析:OPPO 是 client_id(18位)/ client_secret(64位)一对。 */
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
     .filter((m) => m.length >= 2)
     .map((m) => ({ k: m[0].trim(), v: m.slice(1).join(':').trim() }))
-  
+
   const clientId = pickPairValue(pairs, /client[_\s-]?id/i)
   const clientSecret = pickPairValue(pairs, /client[_\s-]?secret|密\s*钥|apisecret|api_secret/i)
   return { clientId, clientSecret, fields: pairs.map((p) => p.k), secretFp: fp(clientSecret) }
@@ -110,12 +110,12 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
 }
 
 /** token 请求(plan 与 execute 共用同一份形态,§0.6 不复抄)。 */
-export function tokenCall({ clientId, clientSecret }) {
+function tokenCall({ clientId, clientSecret }) {
   return { url: `${BASE}${ENDPOINTS.token.path}?client_id=${encodeURIComponent(clientId)}&client_secret=${encodeURIComponent(clientSecret)}`, method: 'GET' }
 }
 
 /** 官方签名 demo 逐行核实:除 api_sign 外全部参数 ASCII 升序、k=v&、HmacSHA256(secret)、小写 hex。 */
-export function signOppo({ params, clientSecret } = {}) {
+function signOppo({ params, clientSecret } = {}) {
   if (!clientSecret) return { status: STATUS.UNJUDGED, detail: 'client_secret 取不到 ⇒ 不签', sign: null }
   const data = { ...params }
   delete data.api_sign
@@ -127,7 +127,7 @@ export function signOppo({ params, clientSecret } = {}) {
 }
 
 /** 公共参数(access_token + timestamp 秒)+ 业务参数 ⇒ 已签名参数集合。 */
-export function signedParams({ accessToken, clientSecret, timestamp = Math.floor(Date.now() / 1000), extra = {} } = {}) {
+function signedParams({ accessToken, clientSecret, timestamp = Math.floor(Date.now() / 1000), extra = {} } = {}) {
   const params = { access_token: String(accessToken), timestamp: String(timestamp), ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== null && v !== undefined && v !== '')) }
   const s = signOppo({ params, clientSecret })
   if (s.status !== STATUS.FOUND) return { status: s.status, detail: s.detail, params: null }
@@ -135,7 +135,7 @@ export function signedParams({ accessToken, clientSecret, timestamp = Math.floor
 }
 
 /** GET 接口(详情/上传配置):公共参数进 query。 */
-export function signedGetCall({ path, accessToken, clientSecret, extra = {} } = {}) {
+function signedGetCall({ path, accessToken, clientSecret, extra = {} } = {}) {
   const sp = signedParams({ accessToken, clientSecret, extra })
   if (sp.status !== STATUS.FOUND) return { status: sp.status, detail: sp.detail, url: null, params: null }
   const q = new URLSearchParams(sp.params).toString()
@@ -143,25 +143,25 @@ export function signedGetCall({ path, accessToken, clientSecret, extra = {} } = 
 }
 
 /** POST form 接口(提交发布):公共参数进 body。 */
-export function signedFormCall({ path, accessToken, clientSecret, extra = {} } = {}) {
+function signedFormCall({ path, accessToken, clientSecret, extra = {} } = {}) {
   const sp = signedParams({ accessToken, clientSecret, extra })
   if (sp.status !== STATUS.FOUND) return { status: sp.status, detail: sp.detail, url: null, body: null, params: null }
   return { status: STATUS.FOUND, detail: sp.detail, url: `${BASE}${path}`, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(sp.params).toString(), params: sp.params }
 }
 
-export function uploadConfigCall({ accessToken, clientSecret }) {
+function uploadConfigCall({ accessToken, clientSecret }) {
   return signedGetCall({ path: ENDPOINTS.uploadConfig.path, accessToken, clientSecret })
 }
 
 /** multipart:字段顺序与官方一致(type/sign/file);file 段的 filename 用真实基名。 */
-export function buildUploadMultipart({ uploadUrl, sign, type = 'apk', fileName, fileBuf, boundary = `ihui${randomBytes(8).toString('hex')}` } = {}) {
+function buildUploadMultipart({ uploadUrl, sign, type = 'apk', fileName, fileBuf, boundary = `ihui${randomBytes(8).toString('hex')}` } = {}) {
   const head = `--${boundary}\r\nContent-Disposition: form-data; name="type"; charset=utf-8\r\n\r\n${type}\r\n--${boundary}\r\nContent-Disposition: form-data; name="sign"; charset=utf-8\r\n\r\n${sign}\r\n--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${fileName}"\r\nContent-Type: application/vnd.android.package-archive\r\n\r\n`
   const body = Buffer.concat([Buffer.from(head, 'utf8'), Buffer.isBuffer(fileBuf) ? fileBuf : Buffer.from(String(fileBuf ?? '')), Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')])
   return { url: uploadUrl, method: 'POST', headers: { 'content-type': `multipart/form-data; boundary=${boundary}` }, body }
 }
 
 /** 申报单:文件名/字节/md5 一次算全 ⇒ upload 与 verify 同基准。 */
-export function planUpload({ filePath, read = readFileSync } = {}) {
+function planUpload({ filePath, read = readFileSync } = {}) {
   let buf = null
   try {
     buf = read(filePath)
@@ -172,7 +172,7 @@ export function planUpload({ filePath, read = readFileSync } = {}) {
   return { status: STATUS.FOUND, detail: `${filePath.split('/').pop()} ${buf.length}B md5=${createHash('md5').update(buf).digest('hex')}`, plan: { fileName: filePath.split('/').pop(), contentLength: String(buf.length), fileMd5: createHash('md5').update(buf).digest('hex'), buf } }
 }
 
-export async function phaseUploadChain({ fetchImpl = fetch, creds, plan, timeoutMs = 300000 }) {
+async function phaseUploadChain({ fetchImpl = fetch, creds, plan, timeoutMs = 300000 }) {
   const t = await fetchImpl(tokenCall(creds), { method: 'GET', signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({ s: r.status, b: await r.text() })).catch(() => null)
   if (!t) return { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'fetch-error', detail: `token 端点不可达 ⇒ 未判定(不等于 OPPO 拒绝)` }
   const tc = classifyOppo(t.s, t.b)
@@ -194,7 +194,7 @@ export async function phaseUploadChain({ fetchImpl = fetch, creds, plan, timeout
 }
 
 /** token 段单独可取:status/submit 与 upload 共用同一形态。 */
-export async function getAccessToken({ fetchImpl = fetch, creds, timeoutMs = 30000 } = {}) {
+async function getAccessToken({ fetchImpl = fetch, creds, timeoutMs = 30000 } = {}) {
   const call = tokenCall(creds)
   const t = await fetchImpl(call.url, { method: 'GET', signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({ s: r.status, b: await r.text() })).catch(() => null)
   if (!t) return { status: STATUS.UNJUDGED, detail: 'token 端点不可达 ⇒ 未判定', accessToken: null }
@@ -205,7 +205,7 @@ export async function getAccessToken({ fetchImpl = fetch, creds, timeoutMs = 300
 }
 
 /** 应用详情(id=11004):GET + 公共参数,errno=0 才是绿。 */
-export async function phaseStatus({ fetchImpl = fetch, creds, accessToken = null, pkgName, versionCode = null, timeoutMs = 30000 } = {}) {
+async function phaseStatus({ fetchImpl = fetch, creds, accessToken = null, pkgName, versionCode = null, timeoutMs = 30000 } = {}) {
   const tok = accessToken ? { status: STATUS.FOUND, accessToken } : await getAccessToken({ fetchImpl, creds, timeoutMs })
   if (!tok.accessToken) return { phase: 'status', status: tok.status, verdict: 'no-token', detail: tok.detail }
   const call = signedGetCall({ path: ENDPOINTS.detail.path, accessToken: tok.accessToken, clientSecret: creds.clientSecret, extra: { pkg_name: pkgName, ...(versionCode ? { version_code: String(versionCode) } : {}) } })
@@ -221,7 +221,7 @@ export async function phaseStatus({ fetchImpl = fetch, creds, accessToken = null
  * 商务联系人/电话、年龄分级是 OPPO 必传且不在仓内 ⇒ 由 OPPO_SUBMIT_JSON(或 _PATH)注入。
  * 缺项逐枚点名 MISSING —— 绝不拿空值拼表单让平台回一句难懂的错误。
  */
-export function readVersionCode({ artifact = null, env = process.env, read = readFileSync } = {}) {
+function readVersionCode({ artifact = null, env = process.env, read = readFileSync } = {}) {
   const fromEnv = Number(env.STORE_VERSION_CODE ?? env.IHUI_VERSION_CODE ?? 0)
   if (Number.isFinite(fromEnv) && fromEnv > 0) return String(fromEnv)
   const p = artifact?.value?.path
@@ -235,7 +235,7 @@ export function readVersionCode({ artifact = null, env = process.env, read = rea
   }
 }
 
-export function resolveSubmitProfile({ env = process.env, bundle = null, artifact = null, read = readFileSync } = {}) {
+function resolveSubmitProfile({ env = process.env, bundle = null, artifact = null, read = readFileSync } = {}) {
   const listing = bundle?.files?.listing ?? bundle?.listing ?? {}
   let cfg = {}
   let cfgDetail = '未提供 OPPO_SUBMIT_JSON(可选)'
@@ -285,13 +285,13 @@ export function resolveSubmitProfile({ env = process.env, bundle = null, artifac
 }
 
 /** summary 官方要求:≤13 字符、不含标点与空格 ⇒ 从 listing.brief 现派生,不新造文案。 */
-export function sanitizeSummary(text) {
+function sanitizeSummary(text) {
   const s = String(text ?? '').replace(/[\s，。！？、,.!?;；:："'“”‘’()（）【】\[\]-]/g, '')
   return s ? [...s].slice(0, 13).join('') : null
 }
 
 /** 提交发布:apk_url[] 用上传回执 URL + 本地 md5;errno=0 且 data.success=true 才算提审成功。 */
-export async function phaseSubmit({ fetchImpl = fetch, creds, accessToken = null, upload = null, artifact = null, bundle = null, profile = null, env = process.env, timeoutMs = 60000 } = {}) {
+async function phaseSubmit({ fetchImpl = fetch, creds, accessToken = null, upload = null, artifact = null, bundle = null, profile = null, env = process.env, timeoutMs = 60000 } = {}) {
   if (!upload || upload.status !== STATUS.FOUND || !upload.uploadedUrl) {
     return { phase: 'submit', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: '无上传回执 URL ⇒ 缺前置,不冒充提审' }
   }
@@ -318,7 +318,7 @@ export async function phaseSubmit({ fetchImpl = fetch, creds, accessToken = null
 }
 
 /** 绿的条件:上传回执 + 提审回执都成立;只有上传绿 ⇒ uploaded-partial,绝不冒充已上架。 */
-export function mergeVerify({ plan, upload, submit = null }) {
+function mergeVerify({ plan, upload, submit = null }) {
   const gaps = []
   if (!plan) gaps.push('申报单(md5/字节)')
   if (!upload || upload.status !== STATUS.FOUND) gaps.push('上传回执(errno=0)')
@@ -330,7 +330,7 @@ export function mergeVerify({ plan, upload, submit = null }) {
   return { phase: 'verify', status: STATUS.FOUND, verdict: 'submitted-for-review', detail: `md5=${plan.fileMd5} ${plan.contentLength}B 已落 OPPO;提审回执 success=true ⇒ 进入审核;审核通过后按 online_type=1 自动发布,不等于此刻已上架` }
 }
 
-export const HELP = `OPPO 软件商店提交器(直传+提审已证;素材由 OPPO_SUBMIT_JSON 提供)
+const HELP = `OPPO 软件商店提交器(直传+提审已证;素材由 OPPO_SUBMIT_JSON 提供)
 用法:
   node scripts/submit-store-oppo.mjs [--phase status|upload|submit|verify|all] [--file <apk>] [--execute] [--json]
   node scripts/submit-store-oppo.mjs --self-test
@@ -343,7 +343,7 @@ export const HELP = `OPPO 软件商店提交器(直传+提审已证;素材由 OP
   --help, -h     显示本帮助
 退出码:0 全绿 / 1 缺件 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { phase: 'status', file: null, execute: false, json: false, selfTest: false, help: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

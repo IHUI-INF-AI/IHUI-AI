@@ -54,8 +54,6 @@ export const WEB_UTILITY_CLOSURE_EXTRA = [
   'packages/ui-react/src/styles/login-form.css',
 ]
 
-export const WEB_UTILITY_WORKER_REL = 'scripts/lib/web-utility-compile-worker.mjs'
-
 /** `@import 'x.css'` / `@import url('x.css')`;包名 import(`tailwindcss`)不算闭包件。 */
 const CSS_IMPORT_RE = /@import\s+(?:url\s*\(\s*)?['"]([^'"]+)['"]/g
 
@@ -66,7 +64,7 @@ const CSS_IMPORT_RE = /@import\s+(?:url\s*\(\s*)?['"]([^'"]+)['"]/g
  *  - 本包名式 import(`@ihui/...`)记进 `external` —— 它解不成仓库路径,交调用方判;
  *  - 解出来的件若不在 `files` 面 ⇒ 记进 `missing`,由调用方按"未判定"报名,绝不当成没引用。
  */
-export function webUtilityClosure({ entryText, entryRel = WEB_UTILITY_ENTRY_REL, files = {} }) {
+function webUtilityClosure({ entryText, entryRel = WEB_UTILITY_ENTRY_REL, files = {} }) {
   const paths = []
   const missing = []
   const external = []

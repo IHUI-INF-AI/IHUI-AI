@@ -15,7 +15,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  * 统一收口后各屏不再自写 errorText/error 等局部错误样式;守门 R46 覆盖 error/err/fail
  * 全族样式键与引用,本组件在豁免白名单内。
  */
-export interface FieldErrorProps {
+interface FieldErrorProps {
   message?: string | null
   colorScheme?: AppThemeMode
   testID?: string

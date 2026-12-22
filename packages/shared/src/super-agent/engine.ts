@@ -188,7 +188,7 @@ export interface ReceiveResult {
  * 供 web 工单面板列出状态/领域/创建时间/所属主体/进度与详情。判据仍在引擎，
  * 这里只做原样投影，不在端内复算阶段。
  */
-export interface PanelTicket {
+interface PanelTicket {
   ticketId: string
   /** 来源/领域（触发进来的那个来源）。 */
   sourceId: string

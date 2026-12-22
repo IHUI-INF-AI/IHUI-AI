@@ -25,7 +25,7 @@ import {
 } from './ws-helpers.js'
 
 /** 一台在线被控端的对外画像，给控制端列表用。 */
-export interface OnlineDevice {
+interface OnlineDevice {
   deviceId: string
   name: string
   platform: string

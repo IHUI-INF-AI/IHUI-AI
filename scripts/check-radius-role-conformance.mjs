@@ -81,13 +81,13 @@
 //
 // @ts-check
 
-import { faceFromArgvOf, faceFromArgvOrUndetermined, faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
+import { faceFromArgvUndetermined as faceFromArgv } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, Undetermined } from './lib/face-reader.mjs'
 import { radiusLookup, blockOwnerOf, constantMapOf } from './lib/radius-tokens.mjs'
 import { makeCountByKey } from './lib/script-utils.mjs'
 /**
@@ -98,7 +98,7 @@ import { makeCountByKey } from './lib/script-utils.mjs'
  */
 import { unitCoefficientsOfSources } from './lib/length-units.mjs'
 import { radiusExemptMarkerAt } from './lib/radius-exempt-marker.mjs'
-import { maskCommentsAndStrings } from './lib/code-mask.mjs'
+
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { scanJsx, hasJsxShape } from './lib/jsx-scope.mjs'
@@ -109,7 +109,6 @@ import {
   classStringsInLine,
   identityEvidenceInLine,
   classifySurfaces,
-  headToken,
   isModalTag,
   isOverlayName,
   declarationRanges,
@@ -139,7 +138,6 @@ import { specTiers } from './check-cross-end-ui-parity.mjs'
 import { shouldRetreatToHead } from './check-api-failure-throw.mjs'
 import { tightenAnchors, anchorRegression, applyRatchet } from './lib/anchor-ledger.mjs'
 import { parseAnchorsBaseline as parseBaseline } from './lib/json-baseline.mjs'
-export { parseBaseline }
 
 /**
  * 具名档的来源文件:几何表本体 + 共享 spec 目录。它们**不在本门射程内**(`SPEC_RE` 把它们排除
@@ -154,7 +152,7 @@ const TIER_SOURCE_RE = /(^|[\\/])geometry\.[jt]s$|^packages\/shared\/src\/ui\/[A
  * "档表是新的、系数是旧的"这种自洽错值。系数只在 `geometry.js` 里定义,`specTiers` 按设计
  * 把 `*_PER_PX` 排除在档表之外(比率不是档),所以这里补的是它排除的那一族,键不冲突。
  */
-export function baseConstsOf(tierSources) {
+function baseConstsOf(tierSources) {
   return new Map(
     [
       ...Object.entries(unitCoefficientsOfSources(tierSources)),
@@ -203,7 +201,7 @@ const TEST_RE = /(^|\/)(?:tests?|__tests__|e2e|test)\//
 const SPEC_RE = /\.(test|spec)\.[cm]?[jt]sx?$/
 const GEN_RE = /(\.gen\.|\.generated\.|(^|\/)generated\/)/
 
-export const OUT_OF_SCOPE = [
+const OUT_OF_SCOPE = [
   {
     re: /^packages\/design-tokens\//,
     why: '档位表与派生副本自身(radius.js / tokens.css / rn-tokens.ts),真值一致性归守门 77 的 A 判据',
@@ -248,7 +246,7 @@ export const OUT_OF_SCOPE = [
 ]
 
 /** 角色词元表 ↔ 档位表 的对账(名单类判据必须能被自己发现腐烂)。 */
-export function roleTableProblems(table) {
+function roleTableProblems(table) {
   const inTable = new Set(rolesInTable(table))
   const stemRoles = Object.keys(ROLE_STEMS)
   const problems = []
@@ -267,7 +265,7 @@ export function roleTableProblems(table) {
  *   同文件常量由 `constantMapOf` 归集,具名档由这张表补;两边都取不到时**落「未判定」报名**,
  *   不得拿被除数凑数,也不得让这一行从账面上消失。
  */
-export function auditFileText(rel, src, table, baseConsts) {
+function auditFileText(rel, src, table, baseConsts) {
   const out = {
     violations: [],
     undetermined: [],
@@ -709,11 +707,11 @@ export function auditFileText(rel, src, table, baseConsts) {
 /**
  * 锚点键 = `文件|角色`。文件级锚点会被"换个角色写法"净零逃逸绕过(门 134 的 BK1 同一课)。
  */
-export function anchorKey(v) {
+function anchorKey(v) {
   return `${v.file}|${v.role}`
 }
 
-export const countByKey = makeCountByKey(anchorKey)
+const countByKey = makeCountByKey(anchorKey)
 
 /**
  * 棘轮:`本次计数 > 该键锚点` 才算红。锚点取**被审面的 HEAD/索引台账**,所以
@@ -751,7 +749,7 @@ export const countByKey = makeCountByKey(anchorKey)
  *      了却还挂着裁决"的自动收口点:它把"下线一族"这件事变成一次必须有人签字的账,而不是静默消失。
  * 匹配用**四元内容键**(file + 书写形态 + 推得角色 + 应取档),不用行号 —— 行号在任何一次 append 后都会挪。
  */
-export function parseAdjudications(text, label) {
+function parseAdjudications(text, label) {
   if (text === null || text === undefined) return []
   let j
   try {
@@ -764,7 +762,7 @@ export function parseAdjudications(text, label) {
 }
 
 /** 一条弱证据站点与一条裁决条目的匹配键(内容键,不含行号)。 */
-export function adjudicationKey({ file, form, role, expectedStep }) {
+function adjudicationKey({ file, form, role, expectedStep }) {
   return [file, form, role, expectedStep].join('|')
 }
 
@@ -778,7 +776,7 @@ export function adjudicationKey({ file, form, role, expectedStep }) {
  * 让人以为门坏了(本轮三张派单全部被这一条绊住并回报"存量红"),不是让人去了结真正腐烂的账。
  * 收窄时 AJ3 一律记 **unjudged(未判定)**:不冒红,也绝不记为通过(照旧逐条点名并计入 --strict 的拒绝出合格证)。
  */
-export function applyAdjudications(weakFindings, items, today, { scopeNarrowed = false } = {}) {
+function applyAdjudications(weakFindings, items, today, { scopeNarrowed = false } = {}) {
   const seen = new Set()
   const pending = []
   const adjudicated = []
@@ -840,7 +838,7 @@ function listTracked(repoRoot, face) {
     .filter(Boolean)
 }
 
-export function isInScope(rel) {
+function isInScope(rel) {
   if (!UI_EXT.test(rel)) return false
   if (TEST_RE.test(rel) || SPEC_RE.test(rel) || GEN_RE.test(rel)) return false
   // 排除目录只认共享清单(构建产物 / 依赖 / 副本族)—— 各门自己抄一份 EXCLUDED 是本仓腐烂源头
@@ -860,7 +858,7 @@ export function isInScope(rel) {
  * 取决于**共享索引此刻有什么**(并发会话随时在 stage .tsx),拿它做断言就是把瞬时状态当尺子
  * (门 103 的 T12 同课)。受控索引的端到端证明在镜像 T33。
  */
-export function retreatFacePlan({ face, hasOnlyFiles, inScopeCount }) {
+function retreatFacePlan({ face, hasOnlyFiles, inScopeCount }) {
   if (!shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount: inScopeCount }))
     return { effFace: face, retreatReason: null }
   return {
@@ -945,7 +943,7 @@ function auditCacheFor(repoRoot, table, baseConsts) {
  * 那条),而不是判"无法判定" —— 只改文档/语言包/后端的提交结构上不带 .tsx/.css,把它判成空扫
  * 就是替**每一次**无关提交挡路。回退**不是跳过**:换面之后判序、锚点、退出码一概不变。
  */
-export function runAudit(repoRoot, face, { only } = {}) {
+function runAudit(repoRoot, face, { only } = {}) {
   const onlyList = only && only.length ? only : null
   const listed = listTracked(repoRoot, face)
   const inScopeOnFace = listed.filter(isInScope)
@@ -1149,8 +1147,6 @@ export function runAudit(repoRoot, face, { only } = {}) {
   }
 }
 
-export { faceFromArgv }
-
 /** 工作树档:只供人工排查,大声喊,不作为结论(两面旗同给已在 selectFace 里判死)。 */
 function runAuditWorktree(repoRoot, only) {
   let files = listTracked(repoRoot, 'head').filter(isInScope)
@@ -1257,7 +1253,7 @@ function runAuditWorktree(repoRoot, only) {
   }
 }
 
-export function emitBaseline(violations, baseline) {
+function emitBaseline(violations, baseline) {
   const anchors = { ...(baseline?.anchors || {}) }
   const counts = countByKey(violations)
   for (const [k, n] of Object.entries(counts)) anchors[k] = n
@@ -1275,7 +1271,7 @@ export function emitBaseline(violations, baseline) {
   }
 }
 
-export function lineOf(v) {
+function lineOf(v) {
   const corner = v.corner ? `[${v.corner}]` : ''
   /**
    * 胶囊是**形状维**,不存在"该取哪一档"的答案 —— 走通用模板会打印出
@@ -1290,7 +1286,7 @@ export function lineOf(v) {
   return `  ${v.file}:${v.line}${corner} 角色 ${v.role} 取 ${v.actualStep}(${v.actualPx}px),应为 ${v.expectedStep}(${v.expectedPx}px) —— ${v.form}`
 }
 
-export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
+async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
   if (argv.includes('--self-test')) return await selfTest(repoRoot)
   const strict = argv.includes('--strict')
   const idx = argv.indexOf('--files')
@@ -1556,7 +1552,7 @@ export async function main(argv = process.argv.slice(2), repoRoot = ROOT) {
 }
 
 /** 自检:构造面 + 真仓 HEAD 阳性对照(两条同时成立才叫"遮罩关掉的是误报、不是判据")。 */
-export async function selfTest(repoRoot = ROOT) {
+async function selfTest(repoRoot = ROOT) {
   // 登记侧走共用出口 scripts/lib/selftest-registrant.mjs(R-EXIST):thunk 族 + 消费循环求值,
   // 函数形态用例在 report() 里被真实求值,不再靠本地"传函数即判失败"的守门位。
   const { t, report } = makeRegistrar()
@@ -2917,29 +2913,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  ROOT,
-  RADIUS_TABLE_REL,
-  BASELINE_REL,
-  OUT_OF_SCOPE,
-  isInScope,
-  auditFileText,
-  anchorKey,
-  countByKey,
-  applyRatchet,
-  anchorRegression,
-  emitBaseline,
-  parseBaseline,
-  ADJUDICATIONS_REL,
-  parseAdjudications,
-  adjudicationKey,
-  applyAdjudications,
-  faceFromArgv,
-  retreatFacePlan,
-  runAudit,
-  roleTableProblems,
-  selfTest,
-  headToken,
-  maskCommentsAndStrings,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

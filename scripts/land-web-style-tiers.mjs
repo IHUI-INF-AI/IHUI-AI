@@ -91,17 +91,17 @@ import { appendLanding, collectiblePaths, ledgerPathFor, legsCover, normalizeLeg
 import { ownershipDirtyPaths } from './lib/git-paths.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const blobOidOf = makeBlobOidOf(ROOT)
+const blobOidOf = makeBlobOidOf(ROOT)
 const SRC_DIR = 'apps/web'
 
 /**
  * 腿短名 = 本脚本文件名。guardian 的 sweepWebStyleTiers 派发的正是 `land-web-style-tiers.mjs`
  * (git-guardian.mjs 现读:join(...,'land-web-style-tiers.mjs')),账本复合主键用,三端逐字同构,不得改。
  */
-export const LEG_NAME = 'land-web-style-tiers'
+const LEG_NAME = 'land-web-style-tiers'
 
 /** 改写表:默认档 → 具名档。**唯一一份**,测试从 `__test__` 取,不复制。 */
-export const MAP = Object.freeze({ xs: 'label', sm: 'body', xl: 'heading', '2xl': 'display' })
+const MAP = Object.freeze({ xs: 'label', sm: 'body', xl: 'heading', '2xl': 'display' })
 
 /** 变体前缀保留,只换后缀;前后不得紧邻 [A-Za-z0-9_-](`text-smaller` / `text-sm-foreground` 不碰)。 */
 const TOKEN_RE = /(?<![\w-])text-(2xl|xl|sm|xs)(?![\w-])/g
@@ -115,7 +115,7 @@ const WEIGHT_RE = /(?<![\w-])font-(?:thin|extralight|light|normal|medium|semibol
  * `weight:` 类型提示同时产出 `--tw-font-weight: inherit` 与 `font-weight: inherit` ⇒ 可证零变化。
  * 该串本身也命中 `WEIGHT_RE`(`font-\[…\]` 分支)⇒ 改过一遍的文件重跑时按"已有权重"处理,幂等。
  */
-export const INHERIT_WEIGHT_CLASS = 'font-[weight:inherit]'
+const INHERIT_WEIGHT_CLASS = 'font-[weight:inherit]'
 
 /** 继承钉自身的识别式(逐 region 判"这个实参钉过没有",与 group 级的其它权重分开)。 */
 const INHERIT_PIN_RE = /(?<![\w-])font-\[weight:inherit\](?![\w-])/
@@ -151,7 +151,7 @@ const fileArgs = argv.reduce((acc, a, i) => (a === '--file' && argv[i + 1] ? [..
  * 某一行的 `//` 之后整份文件的偏移就全错位。这里按行对齐(换行数不变):被删掉的尾巴补空白,
  * 补的正是那条注释本身 —— 仍然是同一台分词器,不另写状态机。
  */
-export function codeFace(src) {
+function codeFace(src) {
   const srcLines = src.split('\n')
   const maskedLines = maskComments(src).split('\n')
   if (srcLines.length !== maskedLines.length) throw new Error('codeFace:maskComments 行数漂移,拒绝判定')
@@ -192,7 +192,7 @@ function matchBrace(src, open, skips) {
  * 覆盖 `className="…"` / `className={'…'}` / ``className={`…`}`` / `className={cn(…)}` 等全部形态。
  * 只认 `=` 形态的属性(排除 `obj.className =` 这种 DOM 属性写),`wrapperClassName` 等变体不在射程。
  */
-export function findClassRegions(src) {
+function findClassRegions(src) {
   const face = codeFace(src)
   // 关正则档:JSX 里的自闭合 `/>` 会被当正则起点,一把吞到下一枚 `/>`,把其间的模板串也吃掉
   // (实测 `<a … />` 与 `<b className={`…`}/>` 同行时后者的类名串整段消失)。这里只认字符串与注释。
@@ -237,7 +237,7 @@ export function findClassRegions(src) {
 }
 
 /** 纯函数:改写一段**类名串本体**。返回 `{ out, changes, byGroup }`。 */
-export function rewriteClassText(text) {
+function rewriteClassText(text) {
   const byGroup = {}
   const samples = []
   const out = text.replace(TOKEN_RE, (all, key) => {
@@ -255,7 +255,7 @@ export function rewriteClassText(text) {
  * 纯函数:改写一份源码。只动 className 属性值里的类名串,注释面/非属性面一律不动。
  * 测试直接 import 它(§22c),不复制正则与映射表。
  */
-export function rewriteSource(src, opts = {}) {
+function rewriteSource(src, opts = {}) {
   const requireWeightCompanion = opts.requireWeightCompanion === true
   const pinInheritWeight = opts.pinInheritWeight === true
   const face = codeFace(src)
@@ -337,7 +337,7 @@ function mergeGroups(into, from) {
 /** 射程:web 的 ts/tsx 源码,排除测试 / 夹具 / 生成物 / 类型声明。 */
 const EXCLUDE_RE = /(\.test\.|\.spec\.|\.generated\.|\.d\.ts$)|(\/(__tests__|__mocks__|tests|e2e|fixtures)\/)/
 
-export function inScope(path) {
+function inScope(path) {
   if (!/\.(ts|tsx)$/.test(path)) return false
   return !EXCLUDE_RE.test(path)
 }
@@ -360,7 +360,7 @@ const watermark = makeWatermarkRunner(ROOT)
 // "已落集合"直接复用 collectiblePaths(quietMs=0),登记/读账本一律走库出口(§0.6)。
 
 /** 账本相对路径(正斜杠),结论行 landingPath= 键用;真相源 = 库的 ledgerPathFor。 */
-export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
+const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
 
@@ -369,7 +369,7 @@ export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/'
  * 账本读不到 ⇒ {ok:false}:调用方必须回落现行为(照旧全量尝试)并在结论行标
  * ledger=unjudged —— 失效方向是"多做一遍",绝不是"少做一遍"或判死。
  */
-export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
+function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
   const r = collectiblePaths(now, { quietMs: 0, face: 'worktree', root })
   if (!r.ok) return { ok: false, reason: r.reason, paths: new Set() }
   const covered = r.collectible.filter((c) => c.leg === leg && legsCover(c.legs, legs))
@@ -380,7 +380,7 @@ export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), l
  * 落盘成功后一次批量登记:逐路径**写完盘后实测** oid(绝不取 HEAD 旧值)→ appendLanding。
  * 本体永不抛(账本不可写只如实报 landingError,§0.3);同轮共用一个 ISO 时刻。
  */
-export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
+function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
   if (!paths.length) return { ok: true, landing: 0, deduped: 0, rejected: [] }
   try {
     const rowLegs = normalizeLegs(legs)
@@ -399,7 +399,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 }
 
 /** 结论行机读尾段(三枚 lander 逐字同形,同形锁见 scripts/tests/land-*.test.mjs)。 */
-export const landingKeys = makeLandingKeys(LEDGER_REL)
+const landingKeys = makeLandingKeys(LEDGER_REL)
 
 const SELF_TEST_CASES = [
   { name: '四组映射各自命中', src: '<a className="text-xs" /><b className="text-sm" /><c className="text-xl" /><d className="text-2xl" />', want: '<a className="text-label" /><b className="text-body" /><c className="text-heading" /><d className="text-display" />', n: 4 },

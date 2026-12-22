@@ -27,16 +27,16 @@
  */
 import { isRecord } from '@ihui/types'
 
-export const CAPABILITY_PERMISSION_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][A-Za-z0-9-]*)+$/
+const CAPABILITY_PERMISSION_PATTERN = /^[a-z][a-z0-9-]*(?:\.[a-z][A-Za-z0-9-]*)+$/
 
 /** 清单 id:点分或连字符分段的稳定标识(例:`ihui.canvas`) */
-export const CAPABILITY_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/
+const CAPABILITY_ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/
 
 /** 版本号:必须三段数字,可带预发布/构建后缀 */
-export const CAPABILITY_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
+const CAPABILITY_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/
 
 /** 视图落点:只有这五种,新增落点必须先改本表 */
-export const CAPABILITY_VIEW_LOCATIONS = [
+const CAPABILITY_VIEW_LOCATIONS = [
   'workbench',
   'settings',
   'file.preview',
@@ -44,10 +44,10 @@ export const CAPABILITY_VIEW_LOCATIONS = [
   'chat.mentionPreview',
 ] as const
 
-export type CapabilityViewLocation = (typeof CAPABILITY_VIEW_LOCATIONS)[number]
+type CapabilityViewLocation = (typeof CAPABILITY_VIEW_LOCATIONS)[number]
 
 /** 启用条件表达式(全部可静态判定,不含函数/正则等不可序列化形态) */
-export type EnablementExpression =
+type EnablementExpression =
   | { type: 'configuration'; key: string; equals?: unknown }
   | { type: 'operatingSystem'; versions: Readonly<Record<string, string>> }
   | { type: 'allOf'; expressions: readonly EnablementExpression[] }
@@ -55,21 +55,21 @@ export type EnablementExpression =
   | { type: 'not'; expression: EnablementExpression }
 
 /** 判定启用条件所需的环境(由宿主在加载前注入,不从进程全局偷读) */
-export interface EnablementEnvironment {
+interface EnablementEnvironment {
   configuration: Readonly<Record<string, unknown>>
   os: 'win32' | 'darwin' | 'linux'
   /** 仅 `operatingSystem` 带版本范围时需要,形如 `10.0.22631` */
   osVersion?: string
 }
 
-export interface CapabilityView {
+interface CapabilityView {
   id: string
   title?: string
   location: CapabilityViewLocation
   entry: string
 }
 
-export interface CapabilityFilePreviewer {
+interface CapabilityFilePreviewer {
   id: string
   viewId: string
   filenameSuffixes: readonly string[]
@@ -77,23 +77,23 @@ export interface CapabilityFilePreviewer {
   refreshPolicy?: 'live' | 'onOpen'
 }
 
-export interface CapabilityMentionProvider {
+interface CapabilityMentionProvider {
   id: string
   title?: string
   previewViewId?: string
 }
 
-export interface CapabilitySidebarItem {
+interface CapabilitySidebarItem {
   id: string
   viewId: string
 }
 
-export interface CapabilitySessionResource {
+interface CapabilitySessionResource {
   id: string
   previewViewId?: string
 }
 
-export interface CapabilityContributions {
+interface CapabilityContributions {
   views: readonly CapabilityView[]
   filePreviewers: readonly CapabilityFilePreviewer[]
   chatMentionProviders: readonly CapabilityMentionProvider[]
@@ -102,7 +102,7 @@ export interface CapabilityContributions {
 }
 
 /** Agent 侧插件声明:本地路径或远端服务名,二选一 */
-export interface AgentPluginContribution {
+interface AgentPluginContribution {
   type: 'local' | 'remote'
   path?: string
   service?: string
@@ -110,7 +110,7 @@ export interface AgentPluginContribution {
 }
 
 /** 原生组件声明:只声明身份与生命周期,不声明加载方式 */
-export interface NativeModuleContribution {
+interface NativeModuleContribution {
   id: string
   resourceId?: string
   lifecycle?: 'plugin' | 'app'
@@ -130,7 +130,7 @@ export interface CapabilityManifest {
   nativeModules: readonly NativeModuleContribution[]
 }
 
-export type ManifestIssueCode =
+type ManifestIssueCode =
   | 'missing'
   | 'type'
   | 'pattern'
@@ -148,14 +148,14 @@ export interface ManifestIssue {
   message: string
 }
 
-export interface ManifestParseOptions {
+interface ManifestParseOptions {
   /** 已注册权限全集;给出时,清单里的每个权限都必须命中(未命中即 unknown-permission) */
   knownPermissions?: readonly string[]
   /** 没有 `knownPermissions` 时,是否允许清单自带未知权限;缺省 false(先拒后放) */
   allowUnknownPermissions?: boolean
 }
 
-export type CapabilityManifestParseResult =
+type CapabilityManifestParseResult =
   { ok: true; manifest: CapabilityManifest } | { ok: false; issues: readonly ManifestIssue[] }
 
 const CONTRIBUTION_KEYS = new Set([
@@ -615,7 +615,7 @@ function parseNativeModules(raw: unknown, issues: ManifestIssue[]): NativeModule
 const ENABLEMENT_TYPES = new Set(['configuration', 'operatingSystem', 'allOf', 'anyOf', 'not'])
 
 /** 递归校验启用条件;返回 false 时已把具体原因写进 issues */
-export function isValidEnablement(
+function isValidEnablement(
   raw: unknown,
   path = '$',
   issues: ManifestIssue[] = [],
@@ -695,41 +695,6 @@ export function isValidEnablement(
  *
  * 配置比较用 `Object.is`;数组/对象用稳定 JSON 比较(键序不影响结果)。
  */
-export function evaluateEnablement(
-  expression: unknown,
-  environment: EnablementEnvironment,
-): boolean {
-  if (!isRecord(expression)) return false
-  const type = expression.type
-  if (type === 'configuration') {
-    const key = expression.key
-    if (typeof key !== 'string' || key === '') return false
-    const actual = environment.configuration[key]
-    if (!('equals' in expression)) return actual !== undefined
-    return stableEqual(actual, expression.equals)
-  }
-  if (type === 'operatingSystem') {
-    const versions = expression.versions
-    if (!isRecord(versions)) return false
-    const range = versions[environment.os]
-    if (typeof range !== 'string') return false
-    return satisfiesVersionRange(range, environment.osVersion)
-  }
-  if (type === 'not') {
-    return !evaluateEnablement(expression.expression, environment)
-  }
-  if (type === 'allOf') {
-    const expressions = expression.expressions
-    if (!Array.isArray(expressions) || expressions.length === 0) return false
-    return expressions.every((item) => evaluateEnablement(item, environment))
-  }
-  if (type === 'anyOf') {
-    const expressions = expression.expressions
-    if (!Array.isArray(expressions) || expressions.length === 0) return false
-    return expressions.some((item) => evaluateEnablement(item, environment))
-  }
-  return false
-}
 
 function stableEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true
@@ -762,7 +727,7 @@ function stableEqual(left: unknown, right: unknown): boolean {
  * 这里只实现插件启用判断需要的保守上界,不做 npm 的全套 range 语法;
  * 遇到不认识的写法仍返回 false,并保留在清单诊断里。
  */
-export function satisfiesVersionRange(range: string, version: string | undefined): boolean {
+function satisfiesVersionRange(range: string, version: string | undefined): boolean {
   if (range.trim() === '*') return true
   if (version === undefined || version === '') return false
   const current = parseVersion(version)

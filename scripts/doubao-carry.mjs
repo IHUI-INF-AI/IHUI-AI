@@ -51,7 +51,7 @@ const USAGE = `豆包跨号会话归档 + 回放(只走云端 /samantha 接口,�
 `
 
 /** 取旗标值:给了旗标就必须给非空且不以 - 开头的值,否则如实报错(不回落默认) */
-export function takeValue(argv, flag) {
+function takeValue(argv, flag) {
   const i = argv.indexOf(flag)
   if (i < 0) return { present: false }
   const v = argv[i + 1]
@@ -81,7 +81,7 @@ async function resolveWebSocketCtor() {
 }
 
 /** 一次 CDP 往返(只发一条命令,拿 result 就关连接) */
-export async function cdpCall(wsUrl, method, params = {}, timeoutMs = 8000) {
+async function cdpCall(wsUrl, method, params = {}, timeoutMs = 8000) {
   const WS = await resolveWebSocketCtor()
   if (typeof WS !== 'function') throw new Error('本机没有可用的 WebSocket 实现(Node 需 ≥22 或装 ws)')
   return await new Promise((resolve, reject) => {
@@ -125,7 +125,7 @@ export async function cdpCall(wsUrl, method, params = {}, timeoutMs = 8000) {
  * 从 CDP 拿豆包 cookie。先 /json/list 找 www.doubao.com 页面,再 Network.getCookies。
  * 端口上没开 CDP / 没有豆包页面 ⇒ 明确失败,不瞎猜端口。
  */
-export async function cookieViaCdp(port) {
+async function cookieViaCdp(port) {
   const base = `http://127.0.0.1:${port}`
   let targets
   try {
@@ -382,4 +382,3 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { takeValue, cdpCall, cookieViaCdp, USAGE }

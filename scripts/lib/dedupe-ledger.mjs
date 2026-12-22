@@ -52,7 +52,7 @@ export function latestNoteDate(line) {
 }
 
 /** 已翻勾([x])判据。 */
-export function isChecked(line) {
+function isChecked(line) {
   return /^-\s*\[x\]/.test(String(line).trim())
 }
 

@@ -254,7 +254,7 @@ const ALIPAY_CONFIG: ThirdPartyPlatformConfig = {
 
 /**
  * 本站 App 扫码登录配置(非 OAuth,走 /api/auth/qr/* 端点) */
-export const APP_CONFIG: ThirdPartyPlatformConfig = {
+const APP_CONFIG: ThirdPartyPlatformConfig = {
   enabled: true,
   redirectUri: '',
   proxyPath: '/api/auth/qr/generate', // method: POST

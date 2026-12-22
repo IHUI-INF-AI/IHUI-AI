@@ -39,7 +39,7 @@ import { LeaderboardSliceBar } from './LeaderboardInsights'
 import { applyLeaderboardSlice, leaderboardEntryTraits, type LeaderboardSliceKey } from '@ihui/shared/news'
 import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
-export { parseNumeric } from './text-utils'
+
 import { toast } from 'sonner'
 import { Tooltip } from '@/components/feedback'
 

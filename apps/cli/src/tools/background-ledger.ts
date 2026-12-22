@@ -134,7 +134,7 @@ interface LedgerEntryView {
   readonly basis: string | null
 }
 
-export interface LedgerSummary {
+interface LedgerSummary {
   readonly path: string
   readonly total: number
   readonly counts: Readonly<Record<LedgerDisplayState, number>>
@@ -145,7 +145,7 @@ export interface LedgerSummary {
   readonly oversize: LedgerOversizeInfo | null
 }
 
-export type PruneResult =
+type PruneResult =
   | {
       readonly ok: true
       readonly archived: number

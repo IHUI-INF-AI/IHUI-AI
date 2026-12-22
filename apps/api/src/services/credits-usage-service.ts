@@ -34,7 +34,7 @@ interface DailyUsageBucket {
   sessions: number
 }
 
-export interface CreditsDailyUsage {
+interface CreditsDailyUsage {
   days: number
   startDate: string
   endDate: string

@@ -73,7 +73,7 @@ const LEDGER = 'scripts/data/web-mp-route-carrier-ledger.jsonl'
 const LEGAL_LEDGER = 'scripts/data/web-mp-route-carrier-legal.jsonl'
 
 /** 缺口三桶 + 合法差异 + 承载 */
-export const VERDICTS = Object.freeze({
+const VERDICTS = Object.freeze({
   carried: 'carried',
   missingCarrier: 'mp-missing-carrier',
   routeNotInConfig: 'route-not-in-config',
@@ -95,7 +95,6 @@ function rowKey(shared, verdict) {
 }
 
 /** web-rn-screen-map.jsonl:JSONL,坏行不静默丢 */
-export { parseWebMap }
 
 /** 口径:web 是否承载该共享屏(status=excluded 不算承载) */
 function webCarriersOf(webMap, spec) {
@@ -114,7 +113,7 @@ function webCarriersOf(webMap, spec) {
  * @param {object[]} input.webMap       web-rn-screen-map 行
  * @returns {{rows:object[], legalRows:object[], readouts:object}}
  */
-export function judgeCarriers({
+function judgeCarriers({
   shared,
   registryRows,
   verdictRows,
@@ -270,7 +269,7 @@ export function judgeCarriers({
 }
 
 /** 全量台账序列化(键序固定,diff 只随内容变) */
-export function serializeRows(rows) {
+function serializeRows(rows) {
   return rows
     .map((r) =>
       JSON.stringify({
@@ -293,7 +292,7 @@ export function serializeRows(rows) {
     .join('\n')
 }
 
-export function serializeLegalRows(rows) {
+function serializeLegalRows(rows) {
   return rows
     .map((r) =>
       JSON.stringify({
@@ -309,7 +308,7 @@ export function serializeLegalRows(rows) {
 }
 
 /** 解析台账;坏行拒收(§0.3) */
-export function parseLedger(text) {
+function parseLedger(text) {
   const rows = []
   const bad = []
   for (const line of String(text || '').split('\n')) {
@@ -328,7 +327,7 @@ export function parseLedger(text) {
 }
 
 /** 合法差异台账解析(键 = shared + legalKind) */
-export function parseLegalLedger(text) {
+function parseLegalLedger(text) {
   const rows = []
   const bad = []
   for (const line of String(text || '').split('\n')) {
@@ -350,7 +349,7 @@ export function parseLegalLedger(text) {
  * 棘轮:本次缺口/未判定/合法差异不得多于台账存量。
  * @returns {{newRows:object[], newLegal:object[], improved:object[]}}
  */
-export function judgeCarrierRatchet(readouts, baselineRows, baselineLegalRows) {
+function judgeCarrierRatchet(readouts, baselineRows, baselineLegalRows) {
   const want = new Map()
   for (const r of baselineRows || [])
     want.set(rowKey(r.shared, r.verdict), (want.get(rowKey(r.shared, r.verdict)) || 0) + 1)

@@ -96,7 +96,7 @@ function parseArgs(argv) {
 }
 
 /** DATABASE_URL 行提取(与部署链同口径:首个非空赋值,剥外层引号)。取不到返回 ''。 */
-export function parseDsnLine(text) {
+function parseDsnLine(text) {
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const m = /^\s*DATABASE_URL\s*=\s*(.+?)\s*$/.exec(line)
     if (m) return m[1].trim().replace(/^["'](.*)["']$/, '$1')
@@ -105,7 +105,7 @@ export function parseDsnLine(text) {
 }
 
 /** psql `-At -F '|'` 单列拼接输出 → [{createdAt:Number, hash}];非数字行整体判「解析不出」。 */
-export function parseRows(text) {
+function parseRows(text) {
   const rows = []
   for (const line of String(text ?? '').split(/\r?\n/)) {
     const t = line.trim()
@@ -126,7 +126,7 @@ export function parseRows(text) {
  * entries=[{tag,when}], rows=[{createdAt,hash}], sqlTextOf(tag)→string|null(取不到就放弃 hash 路,不报错)。
  * 返回缺失清单(含 note='无.sql可比对形态' 之类归因),空数组=全部落地。
  */
-export function missingEntries(entries, rows, sqlTextOf) {
+function missingEntries(entries, rows, sqlTextOf) {
   const createdAts = new Set(rows.map((r) => Number(r.createdAt)))
   const hashes = new Set(rows.map((r) => String(r.hash).toLowerCase()))
   const missing = []
@@ -156,7 +156,7 @@ export function missingEntries(entries, rows, sqlTextOf) {
 }
 
 /** 默认取 .sql 正文(工作树 = 即将上线的那份代码);读不到返回 null(该枚留缺失并归因)。 */
-export function sqlTextOfWorktree(tag) {
+function sqlTextOfWorktree(tag) {
   try {
     return fs.readFileSync(path.join(ROOT, DRIZZLE_REL, `${tag}.sql`), 'utf8')
   } catch {
@@ -164,7 +164,7 @@ export function sqlTextOfWorktree(tag) {
   }
 }
 
-export function readJournalWorktree() {
+function readJournalWorktree() {
   const p = path.join(ROOT, JOURNAL_REL)
   let text
   try {
@@ -186,7 +186,7 @@ function gitShowText(ref, relPosix) {
   return r.status === 0 ? String(r.stdout ?? '') : null
 }
 
-export function readJournalAtRef(ref) {
+function readJournalAtRef(ref) {
   const text = gitShowText(ref, 'packages/database/drizzle/meta/_journal.json')
   if (text === null) throw new Undetermined(`git show ${ref}:journal 失败(取不到提交面)`)
   return journalEntriesOf(text, `git:${ref}`).entries
@@ -231,13 +231,13 @@ function sqlTextsAtRef(ref) {
   return { get: (tag) => texts.get(tag) ?? null }
 }
 
-export function sqlTextOfRef(ref) {
+function sqlTextOfRef(ref) {
   const texts = sqlTextsAtRef(ref)
   return (tag) => texts.get(tag)
 }
 
 /** 真查询(仅部署机使用;测试一律走注入替身,绝不连库)。 */
-export function defaultQueryRunner(dsn) {
+function defaultQueryRunner(dsn) {
   const loc = locatePsqlClient(process.env)
   if (!loc.psql) throw new Undetermined(psqlLocateMissText(loc.tried))
   const sql = "SELECT created_at || '|' || hash FROM drizzle.__drizzle_migrations;"
@@ -261,7 +261,7 @@ export function defaultQueryRunner(dsn) {
  * 核心判定(可注入三件替身:entries/runner/sqlTextOf)→ {verdict, total, missing, reason}
  * verdict ∈ landed | missing | undetermined。未判定绝不冒充另外两态(§0.3)。
  */
-export function evaluate({ entries, dsn, runner, sqlTextOf, limit = NAME_CAP }) {
+function evaluate({ entries, dsn, runner, sqlTextOf, limit = NAME_CAP }) {
   let ent = entries
   if (ent === undefined) ent = readJournalWorktree()
   if (!Array.isArray(ent) || ent.length === 0)
@@ -305,7 +305,7 @@ function report(r, asJson) {
   }
 }
 
-export function exitCodeOf(r) {
+function exitCodeOf(r) {
   return r.verdict === 'landed' ? 0 : r.verdict === 'missing' ? 1 : 2
 }
 

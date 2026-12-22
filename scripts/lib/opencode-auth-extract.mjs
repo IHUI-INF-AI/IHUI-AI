@@ -167,10 +167,3 @@ export async function extractOpencodeAccounts(opts = {}) {
   }
 }
 
-export const __test__ = {
-  candidateDataDirs,
-  summarizeProvider,
-  parseAuthJson,
-  fingerprintOf,
-  AUTH_FILE_REL,
-}

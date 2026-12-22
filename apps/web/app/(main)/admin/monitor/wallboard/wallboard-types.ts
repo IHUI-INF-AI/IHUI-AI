@@ -13,7 +13,7 @@ export interface HostSnapshot {
   bootTimeEpochSec: number | null
 }
 
-export interface ServicesSnapshot {
+interface ServicesSnapshot {
   windows: Array<{ name: string; state: string; retired: boolean }>
   targets: Array<{ job: string; instance: string; up: number }>
   windowsTotal: number
@@ -34,7 +34,7 @@ export interface HttpSnapshot {
   activeConnections: number | null
 }
 
-export interface RedisSnapshot {
+interface RedisSnapshot {
   clients: number | null
   memUsedBytes: number | null
   memMaxBytes: number | null
@@ -45,7 +45,7 @@ export interface RedisSnapshot {
   uptimeSeconds: number | null
 }
 
-export interface PgSnapshot {
+interface PgSnapshot {
   backends: number | null
   sizeBytes: number | null
   hitRatio: number | null
@@ -54,7 +54,7 @@ export interface PgSnapshot {
   tupFetchedPerSec: number | null
 }
 
-export interface BridgeSnapshot {
+interface BridgeSnapshot {
   alertsReceived: number | null
   mailDelivered: number | null
   mailUndelivered: boolean | null
@@ -90,7 +90,7 @@ export interface EdgeSnapshot {
   series: Array<[number, number, boolean]>
 }
 
-export interface SignInSnapshot {
+interface SignInSnapshot {
   todayUsers: number
   todayRewardPoints: number
   maxStreakDays: number
@@ -192,7 +192,7 @@ interface SessionQuality {
   exitPages: Array<{ url: string; sessions: number; singlePageSessions: number }>
 }
 
-export interface VisitSource {
+interface VisitSource {
   totalPv: number
   buckets: Array<{ kind: string; pv: number }>
   hosts: Array<{ host: string; kind: string; pv: number }>
@@ -212,14 +212,14 @@ interface EngagementSnapshot {
   totalEvents: number
 }
 
-export interface AudienceSnapshot {
+interface AudienceSnapshot {
   newUv: number
   returningUv: number
   activeUv: number
   returningRate: number | null
 }
 
-export interface RelayPoolSnapshot {
+interface RelayPoolSnapshot {
   /** key 池:总行数 / 健康态可判定行数 / 可调度 / 异常(可调度与异常不互斥) */
   keyTotal: number | null
   keyClassified?: number | null
@@ -266,7 +266,7 @@ export interface RelayPoolSnapshot {
   accountExpiring24h?: number | null
 }
 
-export interface ActiveAlert {
+interface ActiveAlert {
   name: string
   severity: string
   state: string
@@ -274,7 +274,7 @@ export interface ActiveAlert {
   summary: string | null
 }
 
-export interface AlertItem {
+interface AlertItem {
   name: string
   source: string
   severity: string
@@ -284,7 +284,7 @@ export interface AlertItem {
   resolvedAt: string | null
 }
 
-export interface AlertsSnapshot {
+interface AlertsSnapshot {
   promActive: ActiveAlert[] | null
   promActiveCount: number | null
   firingTotal: number
@@ -292,7 +292,7 @@ export interface AlertsSnapshot {
   recent: AlertItem[]
 }
 
-export interface EventItem {
+interface EventItem {
   type: string
   level: string
   message: string

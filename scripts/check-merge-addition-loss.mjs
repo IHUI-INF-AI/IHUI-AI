@@ -79,20 +79,17 @@
  * 第 ②③ 组构造面证明,而不是靠注释声称。
  */
 import { readMarkerFile as readMarker } from './lib/merge-marker.mjs'
-export { readMarker }
+
 import { makeGitRaw } from './lib/scan-utils.mjs'
-import { faceFromArgvHead as faceFromArgv, faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
+import { faceFromArgvHead as faceFromArgv, chooseCommitRange } from './lib/scan-utils.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   Undetermined,
   assertRepoRoot,
   catBatchOids,
-  gitRaw,
-  readWorktreeFile,
   resolveRemoteHead,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { commitExists } from './lib/git-query.mjs'
@@ -106,15 +103,15 @@ const DEFAULT_LIMIT = 12
  * ⚠️ 这句前提在共享工作树里**不成立**(旁路落地的 update-ref 不跑钩子 ⇒ 位移发生时没有门在跑),
  *    所以另有一把游标档 `sweepRefMoves`(A4)兜住"滑出窗口"的那一段;这里保留窗口只做提交链的快路径。
  */
-export const REF_MOVE_WINDOW = 40
+const REF_MOVE_WINDOW = 40
 /**
  * A4(位移游标档)一次读多少条 reflog、一轮最多判多少对位移。
  * 读得宽(`MOVE_SCAN_LIMIT`)只花一次 `git reflog` 派生,目的是**让游标尽量落在窗口内**;
  * 判得窄(`MOVE_SWEEP_MAX`)是因为非快进的位移要付 `diff` + 批量树成员性(2026-10-23 实测:
  * 960 条位移整扫 = 170s,而守护侧的超时是 240s)⇒ 每轮只推进一步,欠着的点名留到下轮。
  */
-export const MOVE_SCAN_LIMIT = 2000
-export const MOVE_SWEEP_MAX = 120
+const MOVE_SCAN_LIMIT = 2000
+const MOVE_SWEEP_MAX = 120
 /** 沿用迁移前的显式上界:一次审计要 ls-tree 多棵全量树,层的默认 60s/64MB 会把大树读成"取不到" */
 const GIT_TIMEOUT = 120000
 const GIT_MAX_BUFFER = 256 * 1048576
@@ -135,7 +132,7 @@ const git = makeGitRaw(ROOT, { timeout: GIT_TIMEOUT, maxBuffer: GIT_MAX_BUFFER }
  *  缓存键**必须先剥到 tree oid**:按符号名('HEAD')缓存会让"ref 移动之后"读到移动前的树 ——
  *  本门自检第一轮就是这么把一次真事故判成绿的(夹具里 update-ref 之后仍报 lost=0)。 */
 const treeCache = new Map()
-export function treePaths(rev, cwd = ROOT) {
+function treePaths(rev, cwd = ROOT) {
   const oid = git(['rev-parse', '--verify', `${rev}^{tree}`], cwd).trim()
   const key = `${cwd}::${oid}`
   if (!treeCache.has(key))
@@ -146,7 +143,7 @@ export function treePaths(rev, cwd = ROOT) {
   return treeCache.get(key)
 }
 
-export function parentsOf(rev, cwd = ROOT) {
+function parentsOf(rev, cwd = ROOT) {
   // `rev-list --parents` 的第一个 token 是提交**自己**,父从 index 1 起 —— 取 slice(2) 会把
   //   第一父当成自己,合并提交被误判成"只有 1 个父"从而整门恒绿(本门自检第一轮就是这么暴露的)。
   const line = git(['rev-list', '--parents', '-n', '1', rev], cwd).trim()
@@ -154,7 +151,7 @@ export function parentsOf(rev, cwd = ROOT) {
 }
 
 /** 多父的共同基底(两两 merge-base 的公共祖先;git 自己给的 --all 结果就是"独立祖先"集) */
-export function basesOf(parents, cwd = ROOT) {
+function basesOf(parents, cwd = ROOT) {
   if (parents.length < 2) return []
   return git(['merge-base', '--all', ...parents], cwd)
     .split('\n')
@@ -214,7 +211,7 @@ export function auditOne(rev, cwd = ROOT, atRef = 'HEAD') {
 }
 
 /** 从 startRef 往回找合并提交并逐枚审计 */
-export function auditRecent(limit = DEFAULT_LIMIT, startRef = 'HEAD', cwd = ROOT) {
+function auditRecent(limit = DEFAULT_LIMIT, startRef = 'HEAD', cwd = ROOT) {
   const all = git(['rev-list', startRef], cwd).split('\n').filter(Boolean)
   const out = []
   for (const sha of all) {
@@ -229,7 +226,7 @@ export function auditRecent(limit = DEFAULT_LIMIT, startRef = 'HEAD', cwd = ROOT
  * a 是否是 b 的祖先(含 a===b)。经取材层派生;git 以退出码 1 表达"不是",以 128 表达"对象取不到" ——
  * 两者都返回 false,而"取不到"由调用方先用 `commitExists` 挡掉(不拿"问不到"当"没有位移")。
  */
-export function isAncestor(a, b, cwd = ROOT) {
+function isAncestor(a, b, cwd = ROOT) {
   try {
     git(['merge-base', '--is-ancestor', a, b], cwd)
     return true
@@ -243,7 +240,7 @@ export function isAncestor(a, b, cwd = ROOT) {
  * 只回 oid,不回正文)。A3 每次位移只需问 diff 出来的十几条路径,而列一棵全量树在本仓实测要数秒
  * (树 10 万+ 条目),且位移维是每次提交都要跑的一维 ⇒ 取按路径批问这一档。
  */
-export function presentIn(rev, paths, cwd = ROOT) {
+function presentIn(rev, paths, cwd = ROOT) {
   const usable = paths.filter((p) => p && !p.includes('\n'))
   const map = new Map()
   if (usable.length === 0) return { map, failed: false, skipped: paths.length - usable.length }
@@ -269,7 +266,7 @@ export function presentIn(rev, paths, cwd = ROOT) {
  * 与 `presentIn` 同源同派生(都走层的 `catBatchOids`),只把"在不在"换成"是哪一版内容" ——
  * A5 要判"路径还在、内容却退回共同基底",成员性那一面结构上看不见这一型。
  */
-export function blobMapAt(rev, paths, cwd = ROOT) {
+function blobMapAt(rev, paths, cwd = ROOT) {
   const usable = paths.filter((p) => p && !p.includes('\n'))
   const map = new Map()
   if (usable.length === 0) return { map, failed: false, skipped: paths.length - usable.length }
@@ -292,7 +289,7 @@ export function blobMapAt(rev, paths, cwd = ROOT) {
  * 用分支 reflog 而不是 HEAD reflog:后者混入 `checkout:` 换分支,而换分支天然"新头不是旧头后代",
  * 那会把每一次切分支都读成位移(A3 会被噪声淹掉)。
  */
-export function reflogEntries(cwd = ROOT, limit = REF_MOVE_WINDOW) {
+function reflogEntries(cwd = ROOT, limit = REF_MOVE_WINDOW) {
   let ref = ''
   try {
     ref = git(['symbolic-ref', '--short', '-q', 'HEAD'], cwd).trim()
@@ -328,7 +325,7 @@ export function reflogEntries(cwd = ROOT, limit = REF_MOVE_WINDOW) {
  *  游标档(`sweepRefMoves`)共用这一份配对实现 —— 两档只差"取哪一段",配对不许有两份(§22c)。
  *  `withIndex` 把 `to` 那条的**条目下标**一起带出来:游标档要靠它算"下一轮的游标落在哪一条",
  *  而配对数未必等于下标(相邻两条同 sha 会被滤掉)—— 用 `pairs.length` 反推下标就会错位。 */
-export function pairMoves(entries, withIndex = false) {
+function pairMoves(entries, withIndex = false) {
   const moves = []
   for (let i = 0; i + 1 < entries.length; i++) {
     const to = entries[i]
@@ -343,7 +340,7 @@ export function pairMoves(entries, withIndex = false) {
   return moves
 }
 
-export function refMoves(cwd = ROOT, limit = REF_MOVE_WINDOW) {
+function refMoves(cwd = ROOT, limit = REF_MOVE_WINDOW) {
   const e = reflogEntries(cwd, limit)
   if (!e.ok) return { ok: false, ref: e.ref, moves: [], why: e.why }
   return { ok: true, ref: e.ref, moves: pairMoves(e.entries), why: '' }
@@ -358,7 +355,7 @@ export function refMoves(cwd = ROOT, limit = REF_MOVE_WINDOW) {
  *     静默回滚。原案 11 枚文件里 6 枚是改已有文件,路径面看见"还在"就放过 ⇒ 当场判绿。
  * 位移两端取不到 / 无共同基底 / 树取数问不到 ⇒ 逐条落 `atRefUndetermined`,不冒绿。
  */
-export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
+function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
   const row = {
     rev: to,
     kind: 'ref-move',
@@ -434,7 +431,7 @@ export function auditRefMove(from, to, cwd = ROOT, atRef = 'HEAD') {
  * 一次取一批提交的父(不遍历祖先,输入序返回)。`rev-list --no-walk` 对"对象不在本仓"的 sha 会整条失败,
  * 所以失败一律交调用方退回逐枚 `commitExists` —— 这里不吞异常,也不把"取不到"读成"没有父"。
  */
-export function parentsBatch(shas, cwd = ROOT) {
+function parentsBatch(shas, cwd = ROOT) {
   const uniq = [...new Set(shas.filter(Boolean))]
   if (uniq.length === 0) return new Map()
   const out = git(['rev-list', '--no-walk=unsorted', '--parents', ...uniq], cwd)
@@ -456,7 +453,7 @@ export function parentsBatch(shas, cwd = ROOT) {
  * 只有"不是直接父"的位移才需要 `merge-base --is-ancestor` 逐对确认 —— 这道门每次提交都要跑,
  * 逐对派生在本仓实测要 ~2s(120 次进程),批量后压到 ~0.2s。
  */
-export function auditRefMoves(cwd = ROOT, opts = {}) {
+function auditRefMoves(cwd = ROOT, opts = {}) {
   const mv = opts.moves
     ? { ok: true, ref: opts.ref ?? '', moves: opts.moves, why: '' }
     : refMoves(cwd, opts.limit ?? REF_MOVE_WINDOW)
@@ -518,18 +515,18 @@ export function auditRefMoves(cwd = ROOT, opts = {}) {
  * 游标缺失 / 已被 reflog 裁掉 ⇒ 退回最近 40 条并**点名**未覆盖范围(§0.3,不拿"没有位移"冒充判过)。
  * 台账跟磁盘面、与合并台账同一条纪律(见 `readMarker` 头注:state/ 被 gitignore,结构上不在任何检出面里)。
  */
-export function moveMarkerPath(root = ROOT) {
+function moveMarkerPath(root = ROOT) {
   return join(root, '.ihui-agent', 'state', 'merge-addition-loss-refmoves.json')
 }
 
 /** 读游标;解不开 / 不是字符串 ⇒ 空串(= 首轮,由调用方按"退回窗口档"点名,不静默)。 */
-export function readMoveCursor(p) {
+function readMoveCursor(p) {
   const j = readMarker(p)
   return typeof j.cursor === 'string' ? j.cursor : ''
 }
 
 /** `--move <from>..<to>` 的取值解析(纯函数,构造面可证)。 */
-export function parseMoveSpec(value) {
+function parseMoveSpec(value) {
   const s = String(value ?? '').trim()
   const i = s.indexOf('..')
   if (i <= 0 || i + 2 >= s.length)
@@ -543,13 +540,13 @@ export function parseMoveSpec(value) {
  * 绝不能取最新那次而出现"中间那段没人判过"的缺口 —— 与本文件 `pendingMerges` 兜底同一方向
  * ("宁可多判一轮",漏判才是这一型真正的失效方向)。
  */
-export function locateMoveCursor(entries, sha) {
+function locateMoveCursor(entries, sha) {
   if (!sha) return -1
   for (let i = entries.length - 1; i >= 0; i--) if (entries[i].sha === sha) return i
   return -1
 }
 
-export function sweepRefMoves(cwd = ROOT, opts = {}) {
+function sweepRefMoves(cwd = ROOT, opts = {}) {
   const p = opts.markerPath ?? moveMarkerPath(cwd)
   const scanLimit = opts.scanLimit ?? MOVE_SCAN_LIMIT
   const cap = opts.maxPairs ?? MOVE_SWEEP_MAX
@@ -638,7 +635,7 @@ export function sweepRefMoves(cwd = ROOT, opts = {}) {
  *   `remote` 可解析       ⇒ `${remote}..HEAD`
  *   `remote` **不可解析** ⇒ null ⇒ 调用方退到"有界 + 台账去重",绝不允许把 fatal 当结论
  */
-export const chooseRange = chooseCommitRange
+const chooseRange = chooseCommitRange
 
 /**
  * 当次远端真值(`sha` 优先、`stale` 残值兜底;取不到 ⇒ 空串)。
@@ -646,7 +643,7 @@ export const chooseRange = chooseCommitRange
  * 抽成单出口是为了让 `pendingMerges` 与 A3 共用**同一次**联网解析(两次 ls-remote 在断网机器上
  * 各要付一次超时,本仓实测这一档最贵)。
  */
-export function remoteHeadSha(cwd = ROOT) {
+function remoteHeadSha(cwd = ROOT) {
   try {
     const r = resolveRemoteHead('main', { root: cwd })
     return r.sha || r.stale || ''
@@ -655,7 +652,7 @@ export function remoteHeadSha(cwd = ROOT) {
   }
 }
 
-export function pendingMerges(cwd = ROOT, remoteOverride) {
+function pendingMerges(cwd = ROOT, remoteOverride) {
   // 区间左端优先用**当次服务器真值**:残值偏新 ⇒ 漏判别人推来的合并,偏旧 ⇒ 把已审过的重判一遍。
   // 但这一处的兜底方向与收敛器**相反**:收敛器拿残值落槌会把"未收敛"当成"已推送"(静默漏推),
   // 而本门的 `range` 一旦退化成 `'HEAD'` 就是**整条历史**重判 ⇒ 一道恒红门(只会逼人跳门,连带
@@ -679,7 +676,7 @@ export function pendingMerges(cwd = ROOT, remoteOverride) {
 
 /** 增量台账:记录"已经判过的合并 → 丢失数",别人推来的合并也会被判到一次,
  *  老提交不会反复红。返回本轮**新判**的结果。 */
-export function markerPath(root) {
+function markerPath(root) {
   return join(root, '.ihui-agent', 'state', 'merge-addition-loss-audited.json')
 }
 /**
@@ -693,7 +690,7 @@ export function markerPath(root) {
  *
  * 读不到 / 解不开 ⇒ 退回空表（= 本轮全部重判，保守方向）；巡检链上抛错等于整轮不判。
  */
-export function auditUnseen(limit = 400, cwd = ROOT, p = markerPath(cwd)) {
+function auditUnseen(limit = 400, cwd = ROOT, p = markerPath(cwd)) {
   const seen = readMarker(p)
   const all = git(['rev-list', '-n', String(limit), 'HEAD'], cwd)
     .split('\n')
@@ -1179,7 +1176,6 @@ function selfTest() {
  *  ① `--staged` 不再被**静默忽略**（此前 runner 下发它等于什么都没发生，而账面读起来像"已按档判"）；
  *  ② 两面旗同给 = 自相矛盾 ⇒ 判死 exit 2，绝不挑一面的绿（口径与 113/118 同形）。
  */
-export { faceFromArgv }
 
 /**
  * 未知旗标 ⇒ 未判定(§0.3「取不到输入不得冒充判过」)。
@@ -1198,7 +1194,7 @@ const KNOWN_FLAGS = new Set([
   '--move',
 ])
 const VALUE_FLAGS = new Set(['--rev', '--limit', '--move'])
-export function unknownFlags(argv) {
+function unknownFlags(argv) {
   const unknown = []
   for (let i = 0; i < argv.length; i++) {
     const tok = String(argv[i])

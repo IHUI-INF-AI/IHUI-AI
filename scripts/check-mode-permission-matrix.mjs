@@ -51,13 +51,13 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, selectFace, readContentsOf } from './lib/face-reader.mjs'
+import { Undetermined, selectFace } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { makeContentsReader } from './lib/scan-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
-export const FILES = {
+const FILES = {
   pyRegistry: 'apps/ai-service/app/core/permission_mode.py',
   pyPlanMode: 'apps/ai-service/app/services/plan_mode.py',
   pyLlm: 'apps/ai-service/app/routers/llm.py',
@@ -66,19 +66,19 @@ export const FILES = {
   tsChatPolicy: 'packages/types/src/chat-mode-policy.ts',
 }
 
-export const CHAT_MODES = ['ask', 'build', 'plan', 'review', 'spec']
-export const PERM_MODES = ['default', 'acceptEdits', 'bypassPermissions', 'plan', 'manual']
+const CHAT_MODES = ['ask', 'build', 'plan', 'review', 'spec']
+const PERM_MODES = ['default', 'acceptEdits', 'bypassPermissions', 'plan', 'manual']
 /** 工具档由严到宽的序:取更严 = 序小者。 */
-export const TOOL_SEVERITY = { none: 0, readonly: 1, all: 2 }
-export const TOOL_CLASSES = new Set(['all', 'readonly', 'none'])
-export const APPROVAL_CLASSES = new Set(['all', 'safe', 'none'])
+const TOOL_SEVERITY = { none: 0, readonly: 1, all: 2 }
+const TOOL_CLASSES = new Set(['all', 'readonly', 'none'])
+const APPROVAL_CLASSES = new Set(['all', 'safe', 'none'])
 
 // ---------------------------------------------------------------------------
 // 解析器(两侧读成同构数据)
 // ---------------------------------------------------------------------------
 
 /** Python:NAME: Final[...] = { ... } 的一层/两层字符串字典字面量。 */
-export function parsePyDict(src, name) {
+function parsePyDict(src, name) {
   // 不用 `Final\[[^\]]*\]` 之类的正则:类型里带嵌套方括号(dict[str, ToolClass]),
   // 也不靠 ".*?\n}" 收尾 —— 内层 row 的 } 会被当成交界,表被截成第一行。
   // 一律"定位声明 → 第一个 { → 括号配平",与 TS 侧同一套取法。
@@ -103,7 +103,7 @@ export function parsePyDict(src, name) {
 }
 
 /** 从 openIdx 的 '{' 起做括号配平,返回不含外层花括号的正文。 */
-export function sliceBalancedBraces(src, openIdx, label) {
+function sliceBalancedBraces(src, openIdx, label) {
   let depth = 0
   for (let i = openIdx; i < src.length; i++) {
     if (src[i] === '{') depth++
@@ -116,7 +116,7 @@ export function sliceBalancedBraces(src, openIdx, label) {
 }
 
 /** Python:READONLY_TOOLS: frozenset[str] = frozenset({ ... }) → 字符串集合。 */
-export function parsePyFrozenset(src, name) {
+function parsePyFrozenset(src, name) {
   const at = src.indexOf(name)
   if (at < 0) throw new Error(`未找到 Python 集合声明: ${name}`)
   const open = src.indexOf('{', at)
@@ -126,7 +126,7 @@ export function parsePyFrozenset(src, name) {
 }
 
 /** TS:export const NAME ... = { ... } 的一层/两层字面量(键可无引号)。 */
-export function parseTsDict(src, name) {
+function parseTsDict(src, name) {
   const at = src.indexOf(`export const ${name}`)
   if (at < 0) throw new Error(`未找到 TS 表声明: ${name}`)
   const open = src.indexOf('{', at)
@@ -165,7 +165,7 @@ export function parseTsDict(src, name) {
 }
 
 /** TS:export const NAME: readonly string[] = [ ... ] → 字符串集合。 */
-export function parseTsArray(src, name) {
+function parseTsArray(src, name) {
   const at = src.indexOf(`export const ${name}`)
   if (at < 0) throw new Error(`未找到 TS 数组声明: ${name}`)
   // 必须从 `=` 之后起找左括号:类型注解 `readonly string[]` 里那个 `[]` 在前面,
@@ -179,7 +179,7 @@ export function parseTsArray(src, name) {
 }
 
 /** chat-mode-policy.ts 的 CHAT_MODE_TOOL_POLICY: { ask: { allow: 'none', ... }, ... } */
-export function parseTsChatPolicyAllows(src) {
+function parseTsChatPolicyAllows(src) {
   const table = parseTsDict(src, 'CHAT_MODE_TOOL_POLICY')
   const out = {}
   for (const [mode, cell] of Object.entries(table)) {
@@ -195,7 +195,7 @@ export function parseTsChatPolicyAllows(src) {
 // ---------------------------------------------------------------------------
 
 /** 规矩:两轴取更严(none < readonly < all)。 */
-export function deriveTools(toolsAxis, permToolsAxis) {
+function deriveTools(toolsAxis, permToolsAxis) {
   const out = {}
   for (const chat of CHAT_MODES) {
     out[chat] = {}
@@ -210,7 +210,7 @@ export function deriveTools(toolsAxis, permToolsAxis) {
 }
 
 /** 规矩:审批档跟权限轴走,只有"根本没有工具可执行"(tools=='none')才折成 none。 */
-export function deriveApproval(toolsMatrix, permApprovalAxis) {
+function deriveApproval(toolsMatrix, permApprovalAxis) {
   const out = {}
   for (const chat of CHAT_MODES) {
     out[chat] = {}
@@ -253,7 +253,7 @@ function cmpFlat(label, a, b, keys, problems) {
  *  · JS/TS 的 `#` 不是注释,按 Python 规则抹会把私有字段判没了。
  * 两层遮噪方向不同(认标识符要留字符串、认注释要抹),别混用 —— 见 AGENTS 门 118 同一条。
  */
-export function stripCommentsKeepStrings(src, lang = 'js') {
+function stripCommentsKeepStrings(src, lang = 'js') {
   const py = lang === 'py'
   let out = ''
   let i = 0
@@ -322,7 +322,7 @@ function countCalls(name, code) {
  * @param {{[k:string]: string|null}} files  六份被审面内容(null = 该面取不到)
  * @param {boolean} strictUndetermined      取不到是否计红(默认计"无法判定",由调用方折 exit 2)
  */
-export function decide(contents) {
+function decide(contents) {
   const problems = []
   const notes = []
   // M6 起可产生「维度级未判定」(锚点缺失等),与输入级 missing 同桶:既不冒红
@@ -367,7 +367,12 @@ export function decide(contents) {
     problems,
   )
   cmpMatrix('M1 TS CHAT_PERMISSION_TOOL_MATRIX vs 轴推导', wantTools, tsToolsMatrix, problems)
-  cmpMatrix('M1 TS CHAT_PERMISSION_APPROVAL_MATRIX vs 轴推导', wantApproval, tsApprovalMatrix, problems)
+  cmpMatrix(
+    'M1 TS CHAT_PERMISSION_APPROVAL_MATRIX vs 轴推导',
+    wantApproval,
+    tsApprovalMatrix,
+    problems,
+  )
 
   // ---- M2 跨语言逐格等值 + 三轴同值 ----
   cmpFlat('M2 轴 CHAT_MODE_TOOL_AXIS(TS vs Python)', tsToolsAxis, pyToolsAxis, CHAT_MODES, problems)
@@ -400,7 +405,8 @@ export function decide(contents) {
     for (const perm of PERM_MODES) {
       const v = pyToolsMatrix[chat]?.[perm]
       const a = pyApprovalMatrix[chat]?.[perm]
-      if (v !== undefined && !TOOL_CLASSES.has(v)) problems.push(`M2 工具档取值非法 [${chat}][${perm}]=${v}`)
+      if (v !== undefined && !TOOL_CLASSES.has(v))
+        problems.push(`M2 工具档取值非法 [${chat}][${perm}]=${v}`)
       if (a !== undefined && !APPROVAL_CLASSES.has(a))
         problems.push(`M2 审批档取值非法 [${chat}][${perm}]=${a}`)
     }
@@ -408,7 +414,13 @@ export function decide(contents) {
 
   // ---- M3 对外契约表 ≡ 轴 ----
   const tsChatAllows = parseTsChatPolicyAllows(chat)
-  cmpFlat('M3 chat-mode-policy CHAT_MODE_TOOL_POLICY.allow vs CHAT_MODE_TOOL_AXIS', tsChatAllows, pyToolsAxis, CHAT_MODES, problems)
+  cmpFlat(
+    'M3 chat-mode-policy CHAT_MODE_TOOL_POLICY.allow vs CHAT_MODE_TOOL_AXIS',
+    tsChatAllows,
+    pyToolsAxis,
+    CHAT_MODES,
+    problems,
+  )
   const pyReadonly = parsePyFrozenset(plan, 'READONLY_TOOLS')
   const tsReadonly = parseTsArray(chat, 'CHAT_MODE_READONLY_TOOLS')
   const onlyPy = [...pyReadonly].filter((n) => !tsReadonly.has(n))
@@ -425,8 +437,7 @@ export function decide(contents) {
   // 而真正的病灶形状只有一个 —— 在 core/permission_mode 之外做 `x in READONLY_TOOLS`
   // 或 `A & READONLY_TOOLS`。窄判据漏报的可能性由下面的"名字报数"兜住:
   // 名字在新面上冒头一定看得见,只是不据此判红。
-  const MEMBERSHIP_RE =
-    /(?:\bin|\b&)\s*READONLY_TOOLS\b|READONLY_TOOLS\s*(?:&|\.intersection)/g
+  const MEMBERSHIP_RE = /(?:\bin|\b&)\s*READONLY_TOOLS\b|READONLY_TOOLS\s*(?:&|\.intersection)/g
   const codeSurfaces = {
     [FILES.pyRegistry]: stripCommentsKeepStrings(py, 'py'),
     [FILES.pyPlanMode]: stripCommentsKeepStrings(plan, 'py'),
@@ -578,7 +589,7 @@ export function decide(contents) {
 // 取材走 lib/face-reader.readContentsOf(单一真相源);本门只声明路径清单与缓冲上限
 const readContents = makeContentsReader(FILES, { maxBuffer: 1 << 28 })
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const usedFace = face || selectFace({ staged: false, worktree: false, def: 'head' })
   const contents = readContents(root, usedFace)
   try {
@@ -609,7 +620,10 @@ function selfTest() {
   const clone = () => JSON.parse(JSON.stringify(base))
   const py = base[FILES.pyRegistry]
 
-  t('真仓工作树面解析成功(6 份输入都在)', Object.values(base).every((v) => typeof v === 'string'))
+  t(
+    '真仓工作树面解析成功(6 份输入都在)',
+    Object.values(base).every((v) => typeof v === 'string'),
+  )
   t('M2 两侧逐格全等时零问题', decide(base).problems.length === 0)
 
   // 变异一律"先证明文本真的被改,再断言判据红" —— 否则 replace 打空、
@@ -623,7 +637,12 @@ function selfTest() {
   }
 
   const c1 = clone()
-  const flipped = flipCell(py, 'CHAT_PERMISSION_TOOL_MATRIX: Final', '"default": "all"', '"default": "x"')
+  const flipped = flipCell(
+    py,
+    'CHAT_PERMISSION_TOOL_MATRIX: Final',
+    '"default": "all"',
+    '"default": "x"',
+  )
   c1[FILES.pyRegistry] = flipped ?? py
   const p1 = flipped === null ? [] : decide(c1).problems
   t(
@@ -695,8 +714,14 @@ function selfTest() {
   // 出口整体断线:两个消费者文件都不再调用 resolve_mode_policy(只改 llm.py 不够 ——
   // import 语句里的裸名字仍会被数到,那正是"看起来有、其实没装车"要防的形状)。
   const before7 = base[FILES.pyLlm] + base[FILES.pyAgentLoop]
-  c7[FILES.pyLlm] = base[FILES.pyLlm].replace(/_resolve_mode_policy\(|resolve_mode_policy\(/g, 'legacy_mode_check(')
-  c7[FILES.pyAgentLoop] = base[FILES.pyAgentLoop].replace(/_resolve_mode_policy\(/g, 'legacy_mode_check(')
+  c7[FILES.pyLlm] = base[FILES.pyLlm].replace(
+    /_resolve_mode_policy\(|resolve_mode_policy\(/g,
+    'legacy_mode_check(',
+  )
+  c7[FILES.pyAgentLoop] = base[FILES.pyAgentLoop].replace(
+    /_resolve_mode_policy\(/g,
+    'legacy_mode_check(',
+  )
   const p7 = decide(c7).problems
   t(
     'M5 咬住"表建好没人读":两侧同时去掉 resolve_mode_policy 调用即红',
@@ -723,8 +748,7 @@ function selfTest() {
   )
   t(
     'M6 正例:轮次附加集为空(非 automation 轮)不得判红',
-    c10[FILES.pyAgentLoop] !== loopSrc &&
-      !decide(c10).problems.some((s) => s.startsWith('M6')),
+    c10[FILES.pyAgentLoop] !== loopSrc && !decide(c10).problems.some((s) => s.startsWith('M6')),
   )
 
   const c11 = clone()

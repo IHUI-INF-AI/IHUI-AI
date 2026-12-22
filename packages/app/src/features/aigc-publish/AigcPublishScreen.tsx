@@ -27,7 +27,7 @@ import { AppImage, Button, Loading, OptionChip, ProgressBar } from '@ihui/ui-nat
 import { X as CloseIcon } from 'lucide-react-native'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 /** AIGC 发布作品共享屏 — 表单型 props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType }
+export type { AigcPublishFile, AigcPublishScreenProps }
 
 interface WorkTypeOption {
   key: AigcPublishWorkType

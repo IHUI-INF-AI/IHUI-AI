@@ -43,7 +43,7 @@
 
 import { makePassFailPusher } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
@@ -56,7 +56,7 @@ const PY_CONTRACT = 'apps/ai-service/app/core/sse_contract.py'
 const GIT_TIMEOUT = 180000
 
 /** 被盘点的端(列顺序 = 表头顺序)。shared/api-client 单列:它们是"接线是否存在"的中间层。 */
-export const ENDS = [
+const ENDS = [
   ['web', 'apps/web'],
   ['miniapp-taro', 'apps/miniapp-taro/src'],
   ['mobile-rn', 'apps/mobile-rn/src'],
@@ -71,7 +71,7 @@ export const ENDS = [
 const git = (args) => gitRaw(args, ROOT, { timeout: GIT_TIMEOUT })
 
 /** TS 契约:帧名住在 `SSE_EVENTS` 这个对象的**值**里(`SSE_EVENT_NAMES = Object.values(SSE_EVENTS)`)。 */
-export function parseTsNames(src) {
+function parseTsNames(src) {
   const out = new Set()
   const start = src.indexOf('export const SSE_EVENTS')
   if (start < 0) throw new Error(`找不到 SSE_EVENTS(${TS_CONTRACT})⇒ 契约面形状变了,不猜`)
@@ -95,7 +95,7 @@ export function parseTsNames(src) {
 }
 
 /** Python 契约:帧名住在 `SSE_EVENTS: frozenset[str] = frozenset(...)` 的集合字面量里。 */
-export function parsePyNames(src) {
+function parsePyNames(src) {
   const out = new Set()
   const start = src.indexOf('SSE_EVENTS')
   if (start < 0) throw new Error(`找不到 SSE_EVENTS(${PY_CONTRACT})⇒ 契约面形状变了,不猜`)
@@ -120,7 +120,7 @@ export function parsePyNames(src) {
 }
 
 /** 三类分派位。注意必须 POSIX ERE:写 `(?:…)` 会让 git grep 每条都 fatal(真实自伤过)。 */
-export function dispatchPatterns(frame) {
+function dispatchPatterns(frame) {
   const q = `["'\`]${frame}["'\`]`
   return [
     ['switch', `case\\s+${q}`],
@@ -130,8 +130,14 @@ export function dispatchPatterns(frame) {
 }
 
 /** 一格的判读:有(switch/table/compare) / 仅测试面 / 判不出(字面量无分派位) / 无字面量。 */
-export function classifyCell({ dispatchProd, dispatchAll, quotedProd, sample }) {
-  if (dispatchProd.length > 0) return { state: 'wired', kind: dispatchProd[0].kind, at: dispatchProd[0].at, extra: dispatchProd.length - 1 }
+function classifyCell({ dispatchProd, dispatchAll, quotedProd, sample }) {
+  if (dispatchProd.length > 0)
+    return {
+      state: 'wired',
+      kind: dispatchProd[0].kind,
+      at: dispatchProd[0].at,
+      extra: dispatchProd.length - 1,
+    }
   if (dispatchAll.length > 0) return { state: 'testOnly' }
   if (quotedProd > 0) return { state: 'undetermined', quotedProd }
   return { state: 'absent', sample }
@@ -171,7 +177,7 @@ function atOf(line) {
   return rest.split(':').slice(0, 2).join(':')
 }
 
-export function buildMatrix(grepAll) {
+function buildMatrix(grepAll) {
   const errors = []
   const g = grepAll ?? makeGrep(errors)
   const names = parseTsNames(git(['show', `HEAD:${TS_CONTRACT}`]).replace(/\r\n/g, '\n'))
@@ -183,10 +189,19 @@ export function buildMatrix(grepAll) {
     for (const [, path] of ENDS) {
       const pats = dispatchPatterns(f)
       const dispatchAll = []
-      for (const [kind, pat] of pats) for (const l of g(pat, path)) if (!dispatchAll.some((x) => x.line === l)) dispatchAll.push({ line: l, kind })
-      const dispatchProd = dispatchAll.filter((x) => !isTestLine(x.line)).map((x) => ({ kind: x.kind, at: atOf(x.line) }))
-      const quotedProd = dispatchAll.length === 0 ? g(`["'\`]${f}["'\`]`, path).filter((l) => !isTestLine(l)).length : 0
-      row.push(classifyCell({ dispatchProd, dispatchAll, quotedProd, sample: dispatchProd[0]?.at ?? '' }))
+      for (const [kind, pat] of pats)
+        for (const l of g(pat, path))
+          if (!dispatchAll.some((x) => x.line === l)) dispatchAll.push({ line: l, kind })
+      const dispatchProd = dispatchAll
+        .filter((x) => !isTestLine(x.line))
+        .map((x) => ({ kind: x.kind, at: atOf(x.line) }))
+      const quotedProd =
+        dispatchAll.length === 0
+          ? g(`["'\`]${f}["'\`]`, path).filter((l) => !isTestLine(l)).length
+          : 0
+      row.push(
+        classifyCell({ dispatchProd, dispatchAll, quotedProd, sample: dispatchProd[0]?.at ?? '' }),
+      )
     }
     cells.push(row)
   }
@@ -262,25 +277,77 @@ function selfTest() {
   const fail = []
   const t = makePassFailPusher(pass, fail)
   const tsSrc = `export const SSE_EVENTS = { DELTA: 'chunk', DONE: 'done', PLAN: 'plan_updated', CIT: 'citations', GOAL: 'goal_updated', TERM: 'terminal_delta', INJ: 'injection_applied', ERR: 'error', BUD: 'budget', FB: 'fallback', RC: 'retry_scheduled' } as const\nexport const SSE_EVENT_NAMES = Object.values(SSE_EVENTS)`
-  t('① TS 契约按**值**解析(照 SSE_EVENT_NAMES 那行抓字面量只会抓到 3 个)', parseTsNames(tsSrc).size === 11)
-  const pySrc = 'SSE_EVENTS: frozenset[str] = frozenset(\n    "chunk",\n    "done",\n    "plan_updated",\n    "citations",\n    "goal_updated",\n    "terminal_delta",\n    "injection_applied",\n    "error",\n    "budget",\n    "fallback",\n    "retry_scheduled",\n)\n'
+  t(
+    '① TS 契约按**值**解析(照 SSE_EVENT_NAMES 那行抓字面量只会抓到 3 个)',
+    parseTsNames(tsSrc).size === 11,
+  )
+  const pySrc =
+    'SSE_EVENTS: frozenset[str] = frozenset(\n    "chunk",\n    "done",\n    "plan_updated",\n    "citations",\n    "goal_updated",\n    "terminal_delta",\n    "injection_applied",\n    "error",\n    "budget",\n    "fallback",\n    "retry_scheduled",\n)\n'
   t('② py 契约按 frozenset 深度配平解析(找 "))" 那种写法会落空)', parsePyNames(pySrc).size === 11)
   let threw = false
   try {
-    parseTsNames('export const SSE_EVENTS = { A: \'chunk\' } as const')
+    parseTsNames("export const SSE_EVENTS = { A: 'chunk' } as const")
   } catch {
     threw = true
   }
   t('③ 帧名太少 ⇒ 判据失效就拒绝出表(不得静默出一张缺半的表)', threw)
   const pats = dispatchPatterns('citations')
-  t('④ 分派位模式必须是 POSIX ERE(出现 (?: 即 git 端 fatal)', !pats.some(([, p]) => p.includes('(?:')))
+  t(
+    '④ 分派位模式必须是 POSIX ERE(出现 (?: 即 git 端 fatal)',
+    !pats.some(([, p]) => p.includes('(?:')),
+  )
   t('⑤ compare 一支必须同时覆盖 === 与线格式 event:', pats[2][1].includes('event:'))
-  t('⑥ 判不出不得被吞成"没有"', classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 3, sample: '' }).state === 'undetermined')
-  t('⑦ 无字面量才允许写 —', classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 0, sample: '' }).state === 'absent')
-  t('⑧ 命中全在测试面 ⇒ 单列 testOnly(这是"造好没装车"那一型)', classifyCell({ dispatchProd: [], dispatchAll: [{ line: 'HEAD:apps/web/x.test.ts:1', kind: 'switch' }], quotedProd: 0, sample: '' }).state === 'testOnly')
-  t('⑨ 有生产面分派位 ⇒ wired 并带上分派形态', classifyCell({ dispatchProd: [{ kind: 'table', at: 'apps/miniapp-taro/src/api/index.ts:436' }], dispatchAll: [], quotedProd: 0, sample: '' }).state === 'wired')
-  const md = render({ frames: ['chunk'], cells: [[classifyCell({ dispatchProd: [{ kind: 'switch', at: 'a:1' }], dispatchAll: [], quotedProd: 0, sample: '' }), classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 0, sample: '' }), classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 2, sample: '' })]], counts: { ts: 1, py: 1 } }, 'scripts/benchmark-frame-end-matrix.mjs')
-  t('⑩ 渲染必须把三态都写进正文(不得只给颜色)', md.includes('有·switch') && md.includes('判不出(字面量 2 处') && md.includes('无字面量'))
+  t(
+    '⑥ 判不出不得被吞成"没有"',
+    classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 3, sample: '' }).state ===
+      'undetermined',
+  )
+  t(
+    '⑦ 无字面量才允许写 —',
+    classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 0, sample: '' }).state ===
+      'absent',
+  )
+  t(
+    '⑧ 命中全在测试面 ⇒ 单列 testOnly(这是"造好没装车"那一型)',
+    classifyCell({
+      dispatchProd: [],
+      dispatchAll: [{ line: 'HEAD:apps/web/x.test.ts:1', kind: 'switch' }],
+      quotedProd: 0,
+      sample: '',
+    }).state === 'testOnly',
+  )
+  t(
+    '⑨ 有生产面分派位 ⇒ wired 并带上分派形态',
+    classifyCell({
+      dispatchProd: [{ kind: 'table', at: 'apps/miniapp-taro/src/api/index.ts:436' }],
+      dispatchAll: [],
+      quotedProd: 0,
+      sample: '',
+    }).state === 'wired',
+  )
+  const md = render(
+    {
+      frames: ['chunk'],
+      cells: [
+        [
+          classifyCell({
+            dispatchProd: [{ kind: 'switch', at: 'a:1' }],
+            dispatchAll: [],
+            quotedProd: 0,
+            sample: '',
+          }),
+          classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 0, sample: '' }),
+          classifyCell({ dispatchProd: [], dispatchAll: [], quotedProd: 2, sample: '' }),
+        ],
+      ],
+      counts: { ts: 1, py: 1 },
+    },
+    'scripts/benchmark-frame-end-matrix.mjs',
+  )
+  t(
+    '⑩ 渲染必须把三态都写进正文(不得只给颜色)',
+    md.includes('有·switch') && md.includes('判不出(字面量 2 处') && md.includes('无字面量'),
+  )
   t('⑪ 必须显式声明"本机不下已实测结论"', md.includes('一律不下"已实测"结论'))
   console.log(`✅ ${pass.length} 条 / ❌ ${fail.length} 条`)
   for (const f of fail) console.log(`   ❌ ${f}`)
@@ -317,7 +384,9 @@ function main(argv) {
     windowsHide: true,
     timeout: 120000,
   })
-  console.log(`已写 ${OUT_REL}:帧 ${built.frames.length} 名 × 端 ${ENDS.length} 列(TS ${built.counts.ts} / py ${built.counts.py})`)
+  console.log(
+    `已写 ${OUT_REL}:帧 ${built.frames.length} 名 × 端 ${ENDS.length} 列(TS ${built.counts.ts} / py ${built.counts.py})`,
+  )
   return 0
 }
 
@@ -332,5 +401,16 @@ if (isDirectRun) {
 }
 
 // §22d:__test__ 的 export 必须在入口守卫之后(位置本身是判据,镜像测试 T2 钉着)。
-export const __test__ = { ENDS, OUT_REL, parseTsNames, parsePyNames, dispatchPatterns, classifyCell, buildMatrix, render, isTestLine, selfTest }
+export const __test__ = {
+  ENDS,
+  OUT_REL,
+  parseTsNames,
+  parsePyNames,
+  dispatchPatterns,
+  classifyCell,
+  buildMatrix,
+  render,
+  isTestLine,
+  selfTest,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

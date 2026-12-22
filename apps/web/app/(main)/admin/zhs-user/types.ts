@@ -22,11 +22,6 @@ interface ZhsUser {
   createdAt: string | null
 }
 
-export interface ListData {
-  list: ZhsUser[]
-  total: number
-}
-
 export interface FieldDef {
   key: keyof ZhsUser
   label: string

@@ -9,9 +9,7 @@
  * (JSON 单一真相源);本文件只保留 DB 覆盖值解析/合并的纯函数,推断委托共享规则,
  * 调用方 import 路径不变。语义边界不变:DB 覆盖优先,null=没配,0=显式免费。
  */
-import { IHUI_POINTS_MAP, inferPointsMultiplierFromRules } from '@ihui/shared'
-
-export { IHUI_POINTS_MAP }
+import { inferPointsMultiplierFromRules } from '@ihui/shared'
 
 /**
  * 把 DB 的 numeric(5,2) 覆盖值解析成有限非负数;空值/坏值返回 null。
@@ -56,7 +54,7 @@ function providerRowKey(providerCode: string, modelId: string): string {
   return `providerRow:${providerCode}/${modelId}`
 }
 
-export interface PointsMultiplierOverrideRow {
+interface PointsMultiplierOverrideRow {
   modelId: string
   displayName?: string | null
   providerCode?: string | null

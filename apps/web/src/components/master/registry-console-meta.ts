@@ -21,13 +21,6 @@ export function isMasterOpsView(view: ConsoleView): view is MasterOpsView {
   return (MASTER_OPS_VIEWS as readonly string[]).includes(view)
 }
 
-export function statusText(status: string, t: RegistryT) {
-  if (status === 'active') return t('statusActive')
-  if (status === 'disabled') return t('statusDisabled')
-  if (status === 'deleted') return t('statusDeleted')
-  return status
-}
-
 /** 审批记录时间，用用户能直接对照的本地时间。 */
 export function formatMoment(value: string | undefined, t: RegistryT) {
   if (!value) return t('momentNow')
@@ -42,10 +35,6 @@ export function formatMoment(value: string | undefined, t: RegistryT) {
 }
 
 /** 到期时间带“前”，历史记录时间不带。 */
-export function formatWhen(value: string | undefined, t: RegistryT) {
-  if (!value) return t('dueNow')
-  return t('dueBefore', { time: formatMoment(value, t) })
-}
 
 export function approvalStatusText(status: string, t: RegistryT) {
   if (status === 'pending') return t('statusPending')
@@ -64,7 +53,7 @@ export function approvalStatusStyle(status: string) {
   return 'bg-master-soft text-master-ink-muted'
 }
 
-export function findingsOf(value: unknown): ImpactFinding[] {
+function findingsOf(value: unknown): ImpactFinding[] {
   return Array.isArray(value) ? (value as ImpactFinding[]) : []
 }
 

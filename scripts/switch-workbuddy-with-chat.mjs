@@ -46,7 +46,7 @@ const USAGE =
   '说明:正常切号已自动携带对话,本入口只用于补搬历史(见文件头)。\n'
 
 /** 读本机当前登录的 WorkBuddy 账号 uid(明文段,不碰任何 $wbEncrypted 信封) */
-export function currentUid(authFile = AUTH_INFO) {
+function currentUid(authFile = AUTH_INFO) {
   try {
     const raw = JSON.parse(fs.readFileSync(authFile, 'utf8'))
     const uid = raw?.account?.uid
@@ -56,7 +56,7 @@ export function currentUid(authFile = AUTH_INFO) {
   }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { from: null, to: null, dryRun: false, json: false, help: false, error: null }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
@@ -75,7 +75,7 @@ export function parseArgs(argv) {
   return o
 }
 
-export function main(argv, io = {}) {
+function main(argv, io = {}) {
   const log = io.log ?? ((t) => process.stdout.write(`${t}\n`))
   const logErr = io.logErr ?? ((t) => process.stderr.write(`${t}\n`))
   const o = parseArgs(argv)
@@ -124,5 +124,4 @@ export function main(argv, io = {}) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main(process.argv.slice(2)))
 
-export const __test__ = { parseArgs, currentUid, USAGE, ROOT }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

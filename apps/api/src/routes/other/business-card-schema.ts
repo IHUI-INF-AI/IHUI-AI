@@ -7,7 +7,7 @@ import { z } from 'zod'
 
 // 名片写入口的唯一 schema：路由与单测共用，避免“前端有字段、后端悄悄 strip”。
 // 手机号:支持 +86 11 位 / 国际格式 7-20 位数字
-export const phoneRegex = /^\+?[0-9]{7,20}$/
+const phoneRegex = /^\+?[0-9]{7,20}$/
 
 // 空字符串/null 归一为 undefined,使 optional 校验生效(避免 '' 触发 email/phone 格式错误)
 const optionalNonEmpty = (schema: z.ZodString) =>

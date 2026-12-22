@@ -13,7 +13,7 @@ import { useFieldFocus } from '@/hooks/use-field-focus'
 
 type ConfirmType = NonNullable<InputProps['confirmType']>
 
-export interface SearchBarProps {
+interface SearchBarProps {
   value?: string
   placeholder?: string
   onInput?: (value: string) => void

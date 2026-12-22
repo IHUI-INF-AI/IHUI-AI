@@ -34,7 +34,7 @@ const HEARTBEAT = path.join(STATE_DIR, 'guardian-pacemaker.heartbeat.json')
 const LEDGER = path.join(STATE_DIR, 'pacemaker-watchdog.jsonl')
 const TASK = 'IHUI-Guardian-Pacemaker'
 
-export function readHeartbeatAgeSec(file, now = Date.now()) {
+function readHeartbeatAgeSec(file, now = Date.now()) {
   try {
     const raw = JSON.parse(fs.readFileSync(file, 'utf8'))
     const ts = new Date(raw.ts).getTime()
@@ -45,7 +45,7 @@ export function readHeartbeatAgeSec(file, now = Date.now()) {
   }
 }
 
-export function decide(ageSec, staleMin, status) {
+function decide(ageSec, staleMin, status) {
   if (ageSec !== null && ageSec <= staleMin * 60) return 'none'
   if (status === 'Running') return 'none'
   if (status === 'Disabled') return 'enable'
@@ -53,7 +53,7 @@ export function decide(ageSec, staleMin, status) {
   return 'absent'
 }
 
-export function exitCodeFor(action, ok) {
+function exitCodeFor(action, ok) {
   if (action === 'absent') return 3
   if (!ok) return 1
   return 0
@@ -66,7 +66,7 @@ export function exitCodeFor(action, ok) {
  * 与语言/代码页/模块安装都无关:0 Unknown / 1 Disabled / 2 Queued / 3 Ready / 4 Running。
  * 本机没有 ScheduledTasks 模块是事实,但 COM 在 Windows PowerShell 5.1 与 pwsh 都可用。
  */
-export const TASK_STATE_MAP = {
+const TASK_STATE_MAP = {
   0: 'Unknown',
   1: 'Disabled',
   2: 'Queued',
@@ -74,7 +74,7 @@ export const TASK_STATE_MAP = {
   4: 'Running',
 }
 
-export function mapTaskStateCode(code) {
+function mapTaskStateCode(code) {
   return TASK_STATE_MAP[Number(code)] ?? 'Unknown'
 }
 

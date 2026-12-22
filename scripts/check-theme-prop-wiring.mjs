@@ -111,7 +111,7 @@ const LITERAL_ARCHIVES = new Set(['light', 'dark'])
  * 把该引号当普通字符,否则 JSX 文本里的撇号(`don't`)会把后文整片误判为"串内",
  * 反过来制造漏判(漏掉真正的渲染点)。
  */
-export function skipStringChars(src, i) {
+function skipStringChars(src, i) {
   const quote = src[i]
   for (let j = i + 1; j < src.length; j++) {
     const c = src[j]
@@ -131,7 +131,7 @@ export function skipStringChars(src, i) {
  * ⚠️ 不得直接把 skipStringChars 的 -1 赋给循环变量:`i = -1` 后 `i++` → 0,
  * 会把整个文件重扫成死循环。
  */
-export function skipStrOr(src, i) {
+function skipStrOr(src, i) {
   const end = skipStringChars(src, i)
   return end === -1 ? i : end
 }
@@ -142,7 +142,7 @@ export function skipStrOr(src, i) {
  * 正则字面量不作专门处理:JSX 源文件里 `/<Foo>/` 形态的字面量属于极少数,
  * 若真出现只会多算一个渲染点候选,再由组件名白名单挡掉。
  */
-export function stripComments(src) {
+function stripComments(src) {
   const out = src.split('')
   let mode = ''
   for (let i = 0; i < src.length; i++) {
@@ -184,7 +184,7 @@ export function stripComments(src) {
 }
 
 /** src[open] 必须是 `(` / `{`,返回配对闭括号下标;不配平返回 -1 */
-export function matchDelimited(src, open) {
+function matchDelimited(src, open) {
   const pairs = { '(': ')', '{': '}' }
   const close = pairs[src[open]]
   if (!close) return -1
@@ -215,7 +215,7 @@ const RESERVED_LEAD = new Set(['as', 'from', 'keyof', 'readonly', 'type'])
  *    主题驱动组件根本进不了组件集,这正是本门自己会犯的假绿);
  *  - 串内逗号不切分。
  */
-export function topLevelEntries(objText) {
+function topLevelEntries(objText) {
   const open = objText.indexOf('{')
   if (open === -1) return []
   const close = matchDelimited(objText, open)
@@ -240,7 +240,7 @@ export function topLevelEntries(objText) {
   return entries.map((e) => e.trim()).filter(Boolean)
 }
 
-export function topLevelBindingNames(objText) {
+function topLevelBindingNames(objText) {
   const names = []
   for (const entry of topLevelEntries(objText)) {
     const m = /^\s*([A-Za-z_$][\w$]*)/.exec(entry)
@@ -259,7 +259,7 @@ const EXPORTED_DECL =
  * 覆盖 `export function X({colorScheme})` / `export const X = ({...}) => ` /
  * `export const X = memo(({...}) => …)` / `export const X: React.FC<P> = ({…}) => …`。
  */
-export function findThemeDrivenComponents(src) {
+function findThemeDrivenComponents(src) {
   const clean = stripComments(src)
   const names = []
   for (const m of clean.matchAll(EXPORTED_DECL)) {
@@ -276,7 +276,7 @@ export function findThemeDrivenComponents(src) {
  * 只认第一个会把整类 memo/forwardRef 组件漏掉;而 `(props) => …` 这类非解构形参
  * 直接跳过,继续找下一组括号。
  */
-export function findDestructuredParams(src, from, window = 4000) {
+function findDestructuredParams(src, from, window = 4000) {
   const stop = Math.min(src.length, from + window)
   for (let i = from; i < stop; i++) {
     const c = src[i]
@@ -308,7 +308,7 @@ const ELEMENT_HEAD = /^<([A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*)/
  * 同理串内 `>`、嵌套 `<Bar/>` 都要按 {} 深度跳过。命中一个开标签后**不回退到结尾**,
  * 而是从下一个字符继续,以保证属性表达式里嵌套的组件同样被扫到。
  */
-export function findJsxElementSites(src) {
+function findJsxElementSites(src) {
   const clean = stripComments(src)
   const sites = []
   for (let i = 0; i < clean.length; i++) {
@@ -357,7 +357,7 @@ export function findJsxElementSites(src) {
  * 为什么必须掩:不掩的话 `data-colorScheme="light"`、`icon={<Wrapped/>}` 里的
  * 字符会被当成顶层属性来认,前者假红、后者串了判定范围。
  */
-export function maskNonTopLevel(attrs) {
+function maskNonTopLevel(attrs) {
   let out = ''
   let depth = 0
   for (let i = 0; i < attrs.length; i++) {
@@ -387,7 +387,7 @@ export function maskNonTopLevel(attrs) {
  * "整标签转发",旧判据对**原文**做 /\{\s*\.\.\./ 会把它误报成 spread-unknown,
  * 于是真正漏传 colorScheme 的站点反而以"判不出"逃过红判。
  */
-export function findTopLevelSpreads(attrs) {
+function findTopLevelSpreads(attrs) {
   const out = []
   for (let i = 0; i < attrs.length; i++) {
     const c = attrs[i]
@@ -416,7 +416,7 @@ export function findTopLevelSpreads(attrs) {
  */
 const THEME_PROP_DECL = new RegExp(`(^|[^\\w$.\\-])${THEME_PROP}\\s*\\??=`, '')
 
-export function inspectThemeAttr(attrs) {
+function inspectThemeAttr(attrs) {
   const masked = maskNonTopLevel(attrs)
   const m = THEME_PROP_DECL.exec(masked)
   if (!m) {
@@ -464,7 +464,7 @@ const IMPORT_RE = /import\s+(type\s+)?([\s\S]*?)\s+from\s*['"]([^'"]+)['"]/g
  * 在 JSX 里出现的是 `SharedPlazaScreen`,不认 alias 就等于对本门最常见的跨端用法失明。
  * `import type {...}` 整条丢弃(类型不是组件)。
  */
-export function parseImports(src) {
+function parseImports(src) {
   const clean = stripComments(src)
   const map = new Map()
   for (const m of clean.matchAll(IMPORT_RE)) {
@@ -498,7 +498,7 @@ export function parseImports(src) {
  * 同名的 NavBar / TabBar / Carousel / UserInfoCard … 端内自绘版,它们根本不吃
  * colorScheme。不限定说明符就会把这些端内组件全判成"漏传"(实测首跑 49 处全此类)。
  */
-export function isSharedSpecifier(spec, fromRel) {
+function isSharedSpecifier(spec, fromRel) {
   if (spec === SHARED_PKG || spec.startsWith(`${SHARED_PKG}/`)) return true
   if (!spec.startsWith('.')) return false
   const abs = path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), spec))
@@ -509,7 +509,7 @@ export function isSharedSpecifier(spec, fromRel) {
 const LOCAL_DECL_RE =
   /(?:^|\n)\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|class|const|let|var)\s+([A-Z][A-Za-z0-9_]*)/g
 
-export function findLocalComponentDecls(src) {
+function findLocalComponentDecls(src) {
   const set = new Set()
   for (const m of stripComments(src).matchAll(LOCAL_DECL_RE)) set.add(m[1])
   return set
@@ -548,7 +548,7 @@ function splitTopLevelCommas(text) {
  * 可能漏收 —— 漏收的方向是"仍按旧口径判定",不是多报,故不额外放宽。
  * 单参箭头用 `(?:^|[^\w$.])` 锚左界,避免把 `a.b =>` 之类误认成形参。
  */
-export function collectFunctionParamNames(src) {
+function collectFunctionParamNames(src) {
   const clean = stripComments(src)
   const names = new Set()
   const take = (list) => {
@@ -576,7 +576,7 @@ export function collectFunctionParamNames(src) {
  * spread-unknown,绝不猜。作用域存疑那一条是 2026-10-30 补的:形参在其函数体内遮蔽外层
  * `const`,不查它就会拿一份**渲染点看不到的对象**给出 ok/红(假绿/假红双向都错)。
  */
-export function resolveSpreadObject(src, expr) {
+function resolveSpreadObject(src, expr) {
   const name = expr.trim()
   if (!/^[A-Za-z_$][\w$]*$/.test(name)) return undefined
   const clean = stripComments(src)
@@ -621,7 +621,7 @@ export function resolveSpreadObject(src, expr) {
  *  - 本文件同名自绘 ⇒ 遮蔽 import(除非本文件正是该共享主题组件的定义处);
  *  - `@ihui/rn-app` / 包内相对路径 ⇒ 共享;其余一律不判。
  */
-export function resolveRenderedName(site, imports, localDecls, fromRel, sharedNames) {
+function resolveRenderedName(site, imports, localDecls, fromRel, sharedNames) {
   const segs = site.name.split('.')
   if (segs.length > 1) {
     const [ns, member] = segs
@@ -693,7 +693,7 @@ function stagedTsxIn(dirs, root) {
  * (逐文件派生 git 在真仓是 ~1500 次进程创建,§5b fork 风暴同型)。`read` 遇到未预取的路径
  * 一律抛"无法判定",不偷偷补一次派生把退化掩盖成正常。
  */
-export function makeFaceReader(face, root = ROOT) {
+function makeFaceReader(face, root = ROOT) {
   if (!FACES.includes(face)) {
     throw new Undetermined(`未知判定面 "${face}"(允许: ${FACES.join(' / ')})`)
   }
@@ -747,7 +747,7 @@ export function makeFaceReader(face, root = ROOT) {
  * (apps/mobile-rn/src/components 下就有 NavBar / TabBar / Carousel / UserInfoCard …),
  * 不记定义处的话无法区分"渲染的是共享主题组件"还是"端内同名组件"。
  */
-export function collectThemeDrivenComponents(reader) {
+function collectThemeDrivenComponents(reader) {
   const byName = new Map()
   const files = reader.list([COMPONENT_DIR])
   reader.prefetch(files)
@@ -772,7 +772,7 @@ export function collectThemeDrivenComponents(reader) {
  * 解析完仍与主题组件无关的普通标签(View/Text/三方组件)一律不计,
  * 否则 skipped 会被几千个 <View/> 灌满而失去意义。
  */
-export function judgeFile(rel, src, sharedNames) {
+function judgeFile(rel, src, sharedNames) {
   const violations = []
   const unknown = []
   const skipped = {}
@@ -819,7 +819,7 @@ export function judgeFile(rel, src, sharedNames) {
  *  - skipped:命中同名但**解析不到共享包**的渲染点(端内自绘组件),按原因分类计数,
  *    在结论行如实报出 —— 不报数就等于悄悄把判定面缩小了。
  */
-export function scanRenderSites(relFiles, sharedNames, reader) {
+function scanRenderSites(relFiles, sharedNames, reader) {
   const violations = []
   const unknown = []
   const skipped = {}
@@ -857,7 +857,7 @@ function tallyByFile(violations) {
  * 棘轮:超额的(文件,类)整类报出 —— 不报"只红第 N+1 条",
  * 否则同一文件里红哪一条取决于扫描顺序,不稳定也不可复现。
  */
-export function applyRatchet(violations, baseline) {
+function applyRatchet(violations, baseline) {
   const counts = tallyByFile(violations)
   const over = []
   let grandfathered = 0
@@ -1095,7 +1095,7 @@ function Screen({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
 }
 `
 
-export function selfTest() {
+function selfTest() {
   const assert = makeExitAssert()
   // --- 组件集推导 ---
   const derived = findThemeDrivenComponents(FIXTURE_COMPONENTS)

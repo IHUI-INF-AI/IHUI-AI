@@ -139,7 +139,7 @@ function checkCapabilities(face) {
   pass('capabilities', `扫 ${files.length} 份、${scanned} 条权限,无裸 * / 无 shell 执行族`)
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const face = argv.includes('--worktree') ? 'worktree' : 'head'
   const conf = JSON.parse(readText(face, CONF))
   const cargo = readText(face, CARGO)

@@ -394,7 +394,7 @@ export function installMarketItem(id, opts = {}) {
 }
 
 /** 把已解析条目（内置市场 / 本地分享 / 远程市场）写入 Library。 */
-export function installResolvedMarketItem(item, opts = {}) {
+function installResolvedMarketItem(item, opts = {}) {
   const payload = item.payload || {}
   if (item.kind === 'instructions') {
     const doc = loadLibrary(opts)

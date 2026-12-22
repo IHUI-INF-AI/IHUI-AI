@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { Heart } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
+import type { ArticleDetailScreenProps } from '../../types'
 
 import {
   ICON_SIZES,
@@ -23,7 +23,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { cardSurface } from '@ihui/ui-native'
 
 /** 文章详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ArticleDetailItem, ArticleDetailScreenProps }
 
 /**
  * 文章详情共享屏 — props 注入式跨端组件

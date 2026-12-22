@@ -16,16 +16,16 @@
 import { makeFaceRelPaths } from './face-rel-paths.mjs'
 import { judgeAddedByRule, readBaselineJson } from './single-source-ratchet.mjs'
 
-import { Undetermined, catBatch, listFaceFiles, readWorktreeFile } from './face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './face-reader.mjs'
 import { repoRoot } from './repo-root.mjs'
 
 export { repoRoot }
 
 /** 两个单源门扫的是同一批 Web 源码。 */
-export const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
-export const CODE_RE = /\.tsx$/
+const SCAN_ROOTS = ['apps/web/app', 'apps/web/src']
+const CODE_RE = /\.tsx$/
 
-export const faceRelPaths = makeFaceRelPaths({
+const faceRelPaths = makeFaceRelPaths({
   scanRoots: SCAN_ROOTS,
   codeRe: CODE_RE,
   isTestPath: (p) => p.includes('/__tests__/') || p.includes('/tests/'),

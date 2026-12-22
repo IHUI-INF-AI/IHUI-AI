@@ -52,7 +52,15 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { FACE_LABEL, FACE_NOTE, Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  FACE_LABEL,
+  FACE_NOTE,
+  Undetermined,
+  assertRepoRoot,
+  gitRaw,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -60,16 +68,16 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 族声明面:CLI 工具族的定义处(含子目录 hub/ sandbox/ command-policy/ …)。 */
-export const TOOLS_DIR = 'apps/cli/src/tools'
+const TOOLS_DIR = 'apps/cli/src/tools'
 const ARRAY_FAMILY_RE = /^[A-Z][A-Z0-9_]*_TOOLS$/
 const ENTRY_FAMILY_RE = /^(?:register|install)[A-Z][A-Za-z0-9]*Tools$/
 const REGISTER_CALLEE_RE = /^(?:register|install)[A-Za-z0-9_]*Tools?$/
 /** 本门自己的判据串会逐字含族名(镜像测试/夹具),不参与对账。 */
 const SELF_EXEMPT_BASENAMES = ['check-tool-family-registered.mjs']
 
-export const SKIP_ENV_NAME = 'HUSKY_SKIP_TOOL_FAMILY_REGISTERED'
+const SKIP_ENV_NAME = 'HUSKY_SKIP_TOOL_FAMILY_REGISTERED'
 /** 本票申报的编号(撞号即红 —— 仓里记过至少四次同日撞号)。 */
-export const GUARDIAN_ID_EXPECTED = '132'
+const GUARDIAN_ID_EXPECTED = '132'
 
 // ==================== 词法:遮噪 + 括号配平 ====================
 
@@ -80,7 +88,7 @@ export const GUARDIAN_ID_EXPECTED = '132'
  * (`tools/index.ts:952` 就有一句"…GITHUB_PR_TOOLS 在此 re-export 供按需导入")。
  * 不抹注释 ⇒ 一行解释文字就能给自己发合格证(§22c「判据失效的表现永远是安静」同型)。
  */
-export function maskNoise(text) {
+function maskNoise(text) {
   const out = []
   let state = 'code'
   let i = 0
@@ -152,7 +160,7 @@ export function maskNoise(text) {
 }
 
 /** 从 openIdx(指向开括号)取配平整段(含括号);配不平 ⇒ null(交调用方判未判定)。 */
-export function balanced(text, openIdx, open = '(', close = ')') {
+function balanced(text, openIdx, open = '(', close = ')') {
   if (openIdx < 0 || text[openIdx] !== open) return null
   let depth = 0
   for (let i = openIdx; i < text.length; i++) {
@@ -166,7 +174,7 @@ export function balanced(text, openIdx, open = '(', close = ')') {
 }
 
 /** 命中位置处的花括号深度(0 = 模块顶层)。 */
-export function braceDepthAt(masked, idx) {
+function braceDepthAt(masked, idx) {
   let d = 0
   for (let i = 0; i < idx; i++) {
     if (masked[i] === '{') d += 1
@@ -177,13 +185,13 @@ export function braceDepthAt(masked, idx) {
 
 // ==================== 判据纯函数 ====================
 
-export function isTestSurface(rel) {
+function isTestSurface(rel) {
   return (
     /(^|\/)(tests?|__tests__|e2e|fixtures)\//.test(rel) || /\.(test|spec)\.[cm]?[jt]sx?$/i.test(rel)
   )
 }
 
-export function classifyPath(rel) {
+function classifyPath(rel) {
   const base = rel.split('/').pop() ?? rel
   if (SELF_EXEMPT_BASENAMES.includes(base)) return 'self'
   if (/\.(md|mdx|txt|json|ya?ml|css|scss|svg|png)$/i.test(rel)) return 'doc'
@@ -193,14 +201,14 @@ export function classifyPath(rel) {
 }
 
 /** `./x.js` → 该仓里可能的落地路径(不跟随真实 fs,只做形态映射;判据据 defFile 反查)。 */
-export function resolveSpec(fromDir, spec) {
+function resolveSpec(fromDir, spec) {
   const joined = join(fromDir, spec).replace(/\\/g, '/').replace(/^\.\//, '')
   const bare = joined.replace(/\.m?js$/, '')
   return [`${bare}.ts`, `${bare}.tsx`, `${bare}/index.ts`]
 }
 
 /** 说明符候选是否指向这个被审文件(barrel `./dir` → `dir/index.ts` 与 `dir/thing.ts` 不同物)。 */
-export function specMatches(candidates, defFile) {
+function specMatches(candidates, defFile) {
   return candidates.some((c) => defFile === c)
 }
 
@@ -211,7 +219,7 @@ export function specMatches(candidates, defFile) {
  *   B `export function registerNAMETools(…)`   —— 自注册入口族
  *   C `export const registerNAMETools = (…)`   —— 同上(const 形态)
  */
-export function findDeclarations(rel, masked) {
+function findDeclarations(rel, masked) {
   const out = []
   const seen = new Set()
   const add = (name, kind, idx) => {
@@ -229,7 +237,9 @@ export function findDeclarations(rel, masked) {
     // 「值是工具名字符串数组,不是 Tool 对象族,不参与声明面审计」;本门此前只按名字
     // 匹配 `_TOOLS`,把白名单也当族报"未注册",属判据与既有登记不一致。
     // 元素首字符是引号 ⇒ 字符串数组 ⇒ 跳过;对象/标识符元素仍按族判(不收窄已纳形态)。
-    const litHead = arrayLiteralOf(masked, m.index).replace(/^\[\s*/, '').charAt(0)
+    const litHead = arrayLiteralOf(masked, m.index)
+      .replace(/^\[\s*/, '')
+      .charAt(0)
     if (litHead === "'" || litHead === '"' || litHead === '`') continue
     add(m[1], 'array', m.index)
   }
@@ -255,10 +265,14 @@ export function findDeclarations(rel, masked) {
  *    `[` ⇒ 凭空造出一条边,把未注册洗成已注册(假绿)。故只在"声明所属语句窗口"内找,并且
  *    只认前一个有效字符是 `= ( , : > [` 之一的那个 `[`(数组字面量的开括号必在这些语境里)。
  */
-export function arrayLiteralOf(masked, declIdx) {
+function arrayLiteralOf(masked, declIdx) {
   const eq = masked.indexOf('=', declIdx)
   if (eq < 0) return ''
-  const ends = [masked.indexOf(';', eq), masked.indexOf('\nexport ', eq), masked.indexOf('\nconst ', eq)]
+  const ends = [
+    masked.indexOf(';', eq),
+    masked.indexOf('\nexport ', eq),
+    masked.indexOf('\nconst ', eq),
+  ]
     .filter((n) => n > eq)
     .sort((a, b) => a - b)
   const stop = ends.length > 0 ? ends[0] : Math.min(masked.length, eq + 20000)
@@ -279,7 +293,7 @@ export function arrayLiteralOf(masked, declIdx) {
 }
 
 /** 声明体里出现的**其它**族名 ⇒ 组合边(父族被注册,被 spread 进去的子族算一并挂上)。 */
-export function compositionEdges(decl) {
+function compositionEdges(decl) {
   if (decl.kind !== 'array' || !decl.text) return []
   const ids = new Set()
   for (const m of decl.text.matchAll(/\b([A-Z][A-Z0-9_]*_TOOLS)\b/g))
@@ -291,7 +305,7 @@ export function compositionEdges(decl) {
  * 导出声明的区间(用于"注册点落在哪个导出函数体内"的一跳判定)。
  * entry 族取函数体/对象字面量的花括号配平段;array 族只取到下一个顶层 `export`(它不该被当 owner)。
  */
-export function exportRanges(masked, decl) {
+function exportRanges(masked, decl) {
   if (decl.kind === 'entry') {
     const braceStart = masked.indexOf('{', masked.indexOf('(', decl.at))
     const body = braceStart >= 0 ? balanced(masked, braceStart, '{', '}') : null
@@ -309,7 +323,7 @@ export function exportRanges(masked, decl) {
  *   · imports:原名 → 说明符候选集
  *   · fnCalled:本文件调用过的函数名集合(一跳委托用)
  */
-export function scanEvidence(rel, raw, masked, knownNames) {
+function scanEvidence(rel, raw, masked, knownNames) {
   const imports = new Map()
   const nsModules = new Map()
   const starReExports = new Set()
@@ -360,7 +374,17 @@ export function scanEvidence(rel, raw, masked, knownNames) {
   }
   const fnCalled = new Set()
   for (const m of masked.matchAll(/\b([A-Za-z_$][\w$]*)[ \t]*\(/g)) fnCalled.add(m[1])
-  return { rel, masked, imports, nsModules, starReExports, locally, registerSites, dynamic, fnCalled }
+  return {
+    rel,
+    masked,
+    imports,
+    nsModules,
+    starReExports,
+    locally,
+    registerSites,
+    dynamic,
+    fnCalled,
+  }
 }
 
 /**
@@ -369,7 +393,7 @@ export function scanEvidence(rel, raw, masked, knownNames) {
  * @param prodEvid  生产面证据文件(已 scanEvidence)
  * @param mentions  Map(族名 → [{rel, kind}]) —— 只用来给违规配上可诊断的原因
  */
-export function decide(decls, prodEvid, mentions) {
+function decide(decls, prodEvid, mentions) {
   const byName = new Map(decls.map((d) => [d.name, d]))
   const ranges = new Map()
   for (const d of decls) {
@@ -459,7 +483,11 @@ export function decide(decls, prodEvid, mentions) {
           (p) => p.rel !== decl.file && bindsHere(p, decl.file),
         )
         verdict = imported
-          ? { state: 'registered', why: `${decl.file} 模块顶层注册,且该模块被生产面导入`, site: decl.file }
+          ? {
+              state: 'registered',
+              why: `${decl.file} 模块顶层注册,且该模块被生产面导入`,
+              site: decl.file,
+            }
           : {
               state: 'violation',
               why: `注册代码就在 ${decl.file} 顶层,但该文件在生产面无人 import ⇒ 永不执行`,
@@ -493,7 +521,10 @@ export function decide(decls, prodEvid, mentions) {
     }
     for (const e of prodEvid.values()) {
       if (e.dynamic && e.rel === decl.file) {
-        status.set(name, { state: 'undetermined', why: `${decl.file} 的注册参数含动态拼接 ⇒ 判不出` })
+        status.set(name, {
+          state: 'undetermined',
+          why: `${decl.file} 的注册参数含动态拼接 ⇒ 判不出`,
+        })
         undetermined.push({ name, reason: '注册点参数含动态拼接' })
         stackGuard.delete(name)
         return false
@@ -538,7 +569,7 @@ export function decide(decls, prodEvid, mentions) {
  *   fresh   = 本面新增的族且未注册                        ⇒ 判红
  *   existing= HEAD 就未注册的存量                          ⇒ 只报数(否则一上台就是恒红门)
  */
-export function ratchetize(headRes, faceRes) {
+function ratchetize(headRes, faceRes) {
   const headState = (n) => headRes.status.get(n)?.state ?? null
   const fresh = []
   const broken = []
@@ -550,7 +581,8 @@ export function ratchetize(headRes, faceRes) {
     else fresh.push(v)
   }
   for (const [name, st] of headRes.status)
-    if (st.state === 'violation' && faceRes.status.get(name)?.state === 'registered') fixed.push(name)
+    if (st.state === 'violation' && faceRes.status.get(name)?.state === 'registered')
+      fixed.push(name)
   return { fresh, broken, existing, fixed }
 }
 
@@ -563,7 +595,7 @@ function normLines(text) {
     .filter(Boolean)
 }
 
-export function listToolsFiles(root, face) {
+function listToolsFiles(root, face) {
   const args =
     face === 'head'
       ? ['ls-tree', '-r', '--name-only', 'HEAD', '--', TOOLS_DIR]
@@ -574,7 +606,7 @@ export function listToolsFiles(root, face) {
 }
 
 /** 一次 git grep 把所有族名当**固定串**捞一遍(候选超集;判据自己会否证)。 */
-export function listEvidenceFiles(root, face, names) {
+function listEvidenceFiles(root, face, names) {
   if (names.length === 0) return []
   const pats = names.flatMap((n) => ['-e', n])
   const args =
@@ -594,8 +626,7 @@ export function listEvidenceFiles(root, face, names) {
   return [...new Set(normLines(out))].sort()
 }
 
-
-export function analyze(root, face) {
+function analyze(root, face) {
   assertRepoRoot(root, '工具族注册对账')
   const toolFiles = listToolsFiles(root, face)
   const toolTexts = readFaceShared(root, toolFiles, face)
@@ -620,10 +651,11 @@ export function analyze(root, face) {
     }
     const kind = classifyPath(rel)
     const masked = maskNoise(raw)
-    for (const n of names) if (new RegExp(`\\b${n}\\b`).test(masked)) {
-      if (!mentions.has(n)) mentions.set(n, [])
-      mentions.get(n).push({ rel, kind })
-    }
+    for (const n of names)
+      if (new RegExp(`\\b${n}\\b`).test(masked)) {
+        if (!mentions.has(n)) mentions.set(n, [])
+        mentions.get(n).push({ rel, kind })
+      }
     if (kind !== 'prod') continue
     prodEvid.set(rel, scanEvidence(rel, raw, masked, names))
   }
@@ -662,7 +694,7 @@ function printVerdict(res, root, ratchet) {
   if (hard === 0 && res.counts.violation === 0) console.log('  ✅ 每个导出的工具族都能追到注册点')
 }
 
-export function main(argv) {
+function main(argv) {
   const set = new Set(argv)
   const flags = new Set(argv.filter((a) => a.startsWith('--')))
   if (set.has('--self-test')) return runSelfTest()
@@ -690,7 +722,9 @@ export function main(argv) {
   try {
     const res = analyze(root, face)
     if (res.toolFiles === 0) {
-      console.error(`❌ 无法判定:${face} 面里 ${TOOLS_DIR} 枚举到 0 个源文件 —— 扫描面判空不是"没有违规"`)
+      console.error(
+        `❌ 无法判定:${face} 面里 ${TOOLS_DIR} 枚举到 0 个源文件 —— 扫描面判空不是"没有违规"`,
+      )
       return 2
     }
     if (res.counts.families === 0) {
@@ -814,7 +848,7 @@ function mkFixture(tag, files) {
   return d
 }
 
-export function runSelfTest() {
+function runSelfTest() {
   // 登记侧走全仓唯一共用出口 scripts/lib/selftest-registrant.mjs(thunk 族,消费循环求值)。
   // 旧本地写法 `results.push({ name, pass: !!cond })` 布尔强制(函数恒真)—— 已由共用出口封死。
   const { t: ok, report } = makeRegistrar()
@@ -835,8 +869,16 @@ export function runSelfTest() {
 
     // ③④反例:间接注册形态 ⇒ 只报数,绝不判红(判据分不清就不假装分得清)
     const indirect = analyze(F.indirect, 'head')
-    ok('A3 命名空间转发 ⇒ 不判红', indirect.violations.length === 0, JSON.stringify(indirect.violations))
-    ok('A3b 命名空间那一格记成未判定(不静默算通过)', indirect.counts.undetermined === 1, JSON.stringify(indirect.counts))
+    ok(
+      'A3 命名空间转发 ⇒ 不判红',
+      indirect.violations.length === 0,
+      JSON.stringify(indirect.violations),
+    )
+    ok(
+      'A3b 命名空间那一格记成未判定(不静默算通过)',
+      indirect.counts.undetermined === 1,
+      JSON.stringify(indirect.counts),
+    )
     const barrel = analyze(F.barrel, 'head')
     ok(
       'A4 `export *` 跨文件再导出 ⇒ 判据看不见解析结果 ⇒ 未判定不判红',
@@ -846,10 +888,22 @@ export function runSelfTest() {
 
     // ⑤只有测试面引用 ⇒ 红;⑥注释里的注册点不算证据
     const testOnly = analyze(F.testOnly, 'head')
-    ok('A5 只有测试文件提到 ⇒ 判红', testOnly.violations.length === 1 && testOnly.violations[0].testOnly, JSON.stringify(testOnly.violations))
+    ok(
+      'A5 只有测试文件提到 ⇒ 判红',
+      testOnly.violations.length === 1 && testOnly.violations[0].testOnly,
+      JSON.stringify(testOnly.violations),
+    )
     const comment = analyze(F.comment, 'head')
-    ok('A6 注释里写 registerTools(…) ⇒ 仍判红', comment.violations.length === 1, JSON.stringify(comment.violations))
-    ok('A6b 注释那一行没被当成注册点', comment.counts.registered === 0, JSON.stringify(comment.counts))
+    ok(
+      'A6 注释里写 registerTools(…) ⇒ 仍判红',
+      comment.violations.length === 1,
+      JSON.stringify(comment.violations),
+    )
+    ok(
+      'A6b 注释那一行没被当成注册点',
+      comment.counts.registered === 0,
+      JSON.stringify(comment.counts),
+    )
 
     // ⑦⑧⑨同文件一跳委托三态:被调用 ⇒ 绿 / 无人调用 ⇒ 红 / 顶层注册而模块无人 import ⇒ 红
     ok('A7 一跳委托(owner 被调用)⇒ 绿', analyze(F.hopLive, 'head').violations.length === 0)
@@ -860,10 +914,16 @@ export function runSelfTest() {
         .sort()
         .join(',') === 'LSP_TOOLS,registerLspTools',
     )
-    ok('A7c 顶层注册但模块无人 import ⇒ 红', analyze(F.topLevelNoImport, 'head').violations.length === 1)
+    ok(
+      'A7c 顶层注册但模块无人 import ⇒ 红',
+      analyze(F.topLevelNoImport, 'head').violations.length === 1,
+    )
 
     // ⑩⑪组合传播:父族注册 ⇒ 子族随挂;父族也未注册 ⇒ 两族各自红(不得互相洗白)
-    ok('A8 父族已注册 ⇒ 被 spread 的子族算挂上', analyze(F.composed, 'head').violations.length === 0)
+    ok(
+      'A8 父族已注册 ⇒ 被 spread 的子族算挂上',
+      analyze(F.composed, 'head').violations.length === 0,
+    )
     ok('A8b 父族未注册 ⇒ 子族不得被洗白', analyze(F.composedDead, 'head').violations.length === 2)
 
     // ⑫枚举 0 个 tools 文件 ⇒ 判死记号(扫描面判空 ≠ 没有违规)
@@ -872,7 +932,11 @@ export function runSelfTest() {
 
     // ⑬动态拼接注册参数 ⇒ 未判定,不判红也不记绿
     const dyn = analyze(F.dynamic, 'head')
-    ok('A10 动态注册参数 ⇒ 未判定且不计入已注册', dyn.counts.registered === 0, JSON.stringify(dyn.counts))
+    ok(
+      'A10 动态注册参数 ⇒ 未判定且不计入已注册',
+      dyn.counts.registered === 0,
+      JSON.stringify(dyn.counts),
+    )
 
     // ⑭别处同名本地符号不得冒充本族注册点
     const shadow = analyze(F.shadow, 'head')
@@ -887,18 +951,31 @@ export function runSelfTest() {
     writeFileSync(join(d15, 'apps/cli/src/commands/agent.ts'), `// 摘线\n`)
     gitRaw(['add', '-A'], d15)
     const r15 = ratchetize(analyze(d15, 'head'), analyze(d15, 'staged'))
-    ok('A12 HEAD 已注册而索引摘线 ⇒ broken 判红', r15.broken.length === 1 && main(['--staged', '--root', d15]) === 1, JSON.stringify(r15.broken))
+    ok(
+      'A12 HEAD 已注册而索引摘线 ⇒ broken 判红',
+      r15.broken.length === 1 && main(['--staged', '--root', d15]) === 1,
+      JSON.stringify(r15.broken),
+    )
 
     // ⑯存量(HEAD 就未注册)在 staged 档不得判红 —— 否则上线当天即恒红门
     const d16 = mkFixture('legacy', FIXTURES.testOnly)
     writeFileSync(join(d16, 'README.md'), `别人改了无关文件\n`)
     gitRaw(['add', '-A'], d16)
     const r16 = ratchetize(analyze(d16, 'head'), analyze(d16, 'staged'))
-    ok('A13 存量未注册在 staged 档只报数不判红', r16.broken.length === 0 && r16.existing.length === 1 && main(['--staged', '--root', d16]) === 0, JSON.stringify(r16))
+    ok(
+      'A13 存量未注册在 staged 档只报数不判红',
+      r16.broken.length === 0 &&
+        r16.existing.length === 1 &&
+        main(['--staged', '--root', d16]) === 0,
+      JSON.stringify(r16),
+    )
     ok('A13b --strict 才对存量问责', main(['--strict', '--root', d16]) === 1)
 
     // ⑰两面旗同给 ⇒ 判死
-    ok('A14 --staged 与 --worktree 同给 ⇒ exit 2', main(['--staged', '--worktree', '--root', F.green]) === 2)
+    ok(
+      'A14 --staged 与 --worktree 同给 ⇒ exit 2',
+      main(['--staged', '--worktree', '--root', F.green]) === 2,
+    )
     // ⑱maskNoise 判别力:真代码留、注释/串抹
     ok(
       'A15 maskNoise 两条方向都对(不抹真调用、不放过注释)',

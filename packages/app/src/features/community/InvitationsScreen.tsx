@@ -27,7 +27,7 @@ import { ErrorToast } from '../../components/ErrorToast'
  * 复制剪贴板(RN Clipboard / 小程序 setClipboardData)由薄壳注入;时间文案由薄壳
  * 用 Intl.DateTimeFormat 按 locale 预格式化(与 web 逐字同参)。
  */
-export type InvitationStatus = 'unused' | 'used' | 'expired'
+type InvitationStatus = 'unused' | 'used' | 'expired'
 
 export interface InvitationRowView {
   id: string
@@ -44,7 +44,7 @@ export interface InviteeRowView {
   rewardText: string
 }
 
-export interface InvitationsScreenProps {
+interface InvitationsScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

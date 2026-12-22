@@ -257,7 +257,7 @@ const skipped = (rel) =>
  * 落进第三类(新端、新目录、改名)即红。没有这一条,加一个新前端就等于悄悄绕开整道门 ——
  * 本次改造最初就是靠人工全仓扫描才发现 ai-service / 美术 svg 这些守门视野外的角落。
  */
-export const OUT_OF_SCOPE = [
+const OUT_OF_SCOPE = [
   {
     // 救援快照(AGENTS §14「生产签出外来改动一律落仓 rescue/」):是某一时刻生产目录的原样拷贝,
     // 供溯源与比对,**不参与任何构建/发布**。快照里的文件若被提升为正式代码,必须先移出 rescue/,
@@ -396,7 +396,7 @@ const isBExcluded = (rel) =>
   B_EXEMPT.some((o) => o.re.test(rel) && (o.bExempt === true || o.bExempt.test(rel)))
 
 /** 纯函数(便于自检注入文件清单):返回 { red:[{file,why}], exempt:[{file,category}] } */
-export function coverageAudit(trackedFiles, readFile) {
+function coverageAudit(trackedFiles, readFile) {
   const red = []
   const exempt = []
   for (const f of trackedFiles.map((x) => x.replaceAll('\\', '/'))) {
@@ -429,7 +429,7 @@ export function coverageAudit(trackedFiles, readFile) {
 }
 
 /** 从 CSS 文本里抽 --radius-* 定义(用于 A 表对账) */
-export function readCssRadius(fileText) {
+function readCssRadius(fileText) {
   const map = {}
   const re = /^\s*(--radius(?:-(?:xs|sm|md|lg|xl|2xl))?)\s*:\s*([0-9.]+)(rem|px)\s*;/gm
   let m
@@ -445,7 +445,7 @@ export function readCssRadius(fileText) {
  * 棘轮切分:每文件**超出容忍上限**的那部分才算新增违规。
  * 纯函数,自检直接复用 —— 上限从哪来(HEAD 锚点 / 静态基线)由调用方决定,切分口径只此一份。
  */
-export function splitFresh(byFile, tolOf) {
+function splitFresh(byFile, tolOf) {
   const fresh = []
   for (const [rel, vs] of byFile) {
     const tol = tolOf(rel)
@@ -462,7 +462,7 @@ export function splitFresh(byFile, tolOf) {
  * 的意义就在于:偷偷补派生会把逐文件 fork 风暴的退化掩盖成正常(face-reader 头注原话)。
  * 值本身可为 null(该 HEAD 里确实没有这个文件),由调用方决定"无此文件"的业务含义。
  */
-export function makeBlobAccessor(map) {
+function makeBlobAccessor(map) {
   return (spec) => {
     if (!map.has(spec))
       throw new Undetermined(`未预取的规格:${spec}(先 prefetch 再 read,禁止补一次派生)`)
@@ -478,7 +478,7 @@ export function makeBlobAccessor(map) {
  * 工作树读失败回 null(旧形态 = 抛错被外层 catch 后 continue),调用方跳过该文件。
  * blobOf 对未预取规格的抛**不被吞**:那是计划缺陷,必须大声失败而不是表现为"少扫一个文件"。
  */
-export function pickScanSource(rel, { auditHead, diverged, blobOf, readWorktree }) {
+function pickScanSource(rel, { auditHead, diverged, blobOf, readWorktree }) {
   if (auditHead && diverged && diverged.has(rel)) return blobOf(`HEAD:${rel}`) ?? null
   try {
     return readWorktree(rel)
@@ -868,7 +868,7 @@ export function scanText(rel, text, table) {
  * 文字一旦被当成代码扫,判据就会因为自己写的文档而红(§0 同型教训:判据不能吃自己的说明文字)。
  * 遮罩按字符等长替换,行号才不会漂。
  */
-export function findContainerNotches(text) {
+function findContainerNotches(text) {
   const src = String(text ?? '')
   if (!src.trim()) return []
   const masked = src
@@ -917,7 +917,7 @@ function keyframeRanges(masked) {
  * 只在 worktree 跑,谁不写这一行就永远不红)。同一型缺陷在守门 128 的"几何表 ↔ 自己的 .d.ts"维
  * 登记过一次,那一条只覆盖 geometry.js —— **表加了新列,审表的门必须同批改**。
  */
-export function checkRoleUnion(roles, declText) {
+function checkRoleUnion(roles, declText) {
   const errors = []
   const table = Object.keys(roles || {})
   if (table.length === 0) return ['RADIUS_ROLES 为空 —— 角色表被清空,判据不认这个结论']
@@ -941,7 +941,7 @@ export function checkRoleUnion(roles, declText) {
  * 档位字面量表。§22c:这条形状只有这一份 —— 镜像测试要钉同一件事,引用导出的本常量,
  * 不得再抄一遍(两处各写一份,门改认法而测试照绿 = 假绿)。
  */
-export const PRESET_RADIUS_REF_RE = /borderRadius:\s*RADIUS_REM\s*,?/
+const PRESET_RADIUS_REF_RE = /borderRadius:\s*RADIUS_REM\s*,?/
 
 /**
  * 小程序 `@theme` 注册区的正文与「区外全文」。
@@ -952,7 +952,7 @@ export const PRESET_RADIUS_REF_RE = /borderRadius:\s*RADIUS_REM\s*,?/
  * 返回的 `outside` 已把注册区正文替换成等长空白(保留换行),再拿去点名区外副本。
  * 找不到标记 / 找不到 @theme / 出现多个 @theme ⇒ 抛 Undetermined(调用方折成红线,不猜位置)。
  */
-export function extractMiniappThemeRegion(css) {
+function extractMiniappThemeRegion(css) {
   const markAt = css.indexOf(THEME_REGION_MARK)
   if (markAt < 0) throw new Undetermined(`找不到 v4 注册区标记(${THEME_REGION_MARK})`)
   const rest = css.slice(markAt)
@@ -969,7 +969,7 @@ export function extractMiniappThemeRegion(css) {
 }
 
 /** 区外出现的 radius 声明名(注释先遮掉;`var(--radius-*)` 引用没有冒号,不算声明) */
-export function radiusDeclNames(css) {
+function radiusDeclNames(css) {
   const out = new Set()
   for (const m of maskComments(css).matchAll(/(--radius(?:-(?:xs|sm|md|lg|xl|2xl))?)\s*:/g))
     out.add(m[1])
@@ -977,7 +977,7 @@ export function radiusDeclNames(css) {
 }
 
 /** A 判据:四处档位表值一致性。返回红线列表 */
-export async function checkTableConsistency() {
+async function checkTableConsistency() {
   const mod = await loadTable()
   const errors = []
   const table = { ...mod.RADIUS_STEPS }

@@ -17,8 +17,6 @@ import { z } from 'zod'
 
 import { error } from '../utils/response.js'
 
-export const VIEW = 'finance:ledger:view'
-export const MANAGE = 'finance:ledger:manage'
 export const PERIOD = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, '期间必须是 YYYY-MM')
 
 export const clientBody = z.object({

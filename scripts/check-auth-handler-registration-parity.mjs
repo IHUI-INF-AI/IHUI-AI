@@ -44,14 +44,7 @@ import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { gitRaw, selectFace, Undetermined } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -61,7 +54,7 @@ const GIT_TIMEOUT = 120000
 const readFace = makeRootFaceReader(ROOT, GIT_TIMEOUT)
 
 /** 豁免台账(唯一豁免通道;刻意不用行内标记族,故守门 108 的存活期表与本门无关)。 */
-export const LEDGER_FILE = 'scripts/auth-handler-registration-exemptions.json'
+const LEDGER_FILE = 'scripts/auth-handler-registration-exemptions.json'
 /** 注册口所在包 —— AP3 的取材根。 */
 const OUTLET_ROOT = 'packages/api-client/'
 /** 预筛模式串必须是判据字面量的**严格超集**(守门 102/97 同一条锁)。 */
@@ -103,7 +96,7 @@ function readQuotedAt(raw, at) {
   return str
 }
 
-export function hasPackageSpecifier(raw, masked) {
+function hasPackageSpecifier(raw, masked) {
   for (const m of masked.matchAll(FROM_KW_RE)) {
     let p = m.index + m[0].length
     while (p < raw.length && /\s/.test(raw[p])) p++
@@ -120,7 +113,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
  * 单文件分类(纯函数,构造面即可成对证明)。
  * @returns {{consumes:boolean, registers:boolean}}
  */
-export function classifyFile(raw) {
+function classifyFile(raw) {
   if (typeof raw !== 'string') return { consumes: false, registers: false, unreadable: true }
   const masked = maskCommentsAndStrings(raw)
   const registers = REGISTER_RE.test(masked)
@@ -135,7 +128,7 @@ export function classifyFile(raw) {
  *  - notifyCalled:notifyUnauthorized( 至少出现在一处**调用位**(排除 function/const 声明位)。
  * 任一缺失 = 注册口被摘线 = 判"失明",不得记绿。
  */
-export function detectMechanismTexts(texts) {
+function detectMechanismTexts(texts) {
   let exported = false
   let notifyCalled = false
   for (const text of texts) {
@@ -158,7 +151,7 @@ export function detectMechanismTexts(texts) {
 }
 
 /** 台账正文解析(纯函数):坏 JSON ⇒ problems.unparseable(判"无法判定");缺文件由调用方分流。 */
-export function parseLedger(text) {
+function parseLedger(text) {
   if (typeof text !== 'string') return { absent: true, entries: [], problems: [] }
   let data
   try {
@@ -172,7 +165,7 @@ export function parseLedger(text) {
 }
 
 /** 豁免是否有效:app 匹配 + 带原因 + reviewBy 是未过期的 ISO 日期(到期日当天仍有效)。 */
-export function exemptionIsValid(entry, end, today) {
+function exemptionIsValid(entry, end, today) {
   if (!entry || entry.app !== end) return false
   if (typeof entry.reason !== 'string' || entry.reason.trim() === '') return false
   if (typeof entry.reviewBy !== 'string' || !ISO_DATE.test(entry.reviewBy)) return false
@@ -180,7 +173,7 @@ export function exemptionIsValid(entry, end, today) {
 }
 
 /** 一条豁免失效的具体原因(点名进报告,免得"豁免"与"没查到豁免"长得一样)。 */
-export function exemptionProblem(entry, today) {
+function exemptionProblem(entry, today) {
   if (!entry) return '无台账条目'
   if (typeof entry.reason !== 'string' || entry.reason.trim() === '') return '缺 reason'
   if (typeof entry.reviewBy !== 'string' || !ISO_DATE.test(entry.reviewBy))
@@ -198,7 +191,7 @@ export function exemptionProblem(entry, today) {
  * @param mechanism {exported, notifyCalled} | null
  * @param scanEmpty 枚举为空(0 候选文件/0 消费端)
  */
-export function decideParity({
+function decideParity({
   ends,
   presentApps,
   ledgerEntries,
@@ -303,12 +296,11 @@ function grepCandidates(face, pattern, subdir) {
   }
 }
 
-
 function inScopeAppFile(p) {
   return p.startsWith('apps/') && SRC_EXT.test(p) && !TEST_NOISE.test(p)
 }
 
-export function analyze(face, today) {
+function analyze(face, today) {
   const appPaths = listTracked(face, 'apps')
   const presentApps = new Set()
   for (const p of appPaths) {
@@ -416,7 +408,9 @@ notifyUnauthorized('/x')`,
 
 function runSelfTest() {
   let okAll = true
-  const ok = makeSimpleCheckLogger(() => { okAll = false })
+  const ok = makeSimpleCheckLogger(() => {
+    okAll = false
+  })
   const today = '2026-10-01'
 
   ok('AP1 命中:直接 import fetchApi 的文件算消费端', classifyFile(FX.consumer).consumes === true)

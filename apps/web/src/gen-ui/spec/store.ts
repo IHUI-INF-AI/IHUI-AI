@@ -17,7 +17,7 @@ import { pickItems } from './compile'
 import type { CrudSpec } from './schema'
 import { validateSpec } from './validate'
 
-export const PAGE_SPEC_KEY_PREFIX = 'admin_page_spec.'
+const PAGE_SPEC_KEY_PREFIX = 'admin_page_spec.'
 const PAGE_SPEC_DRAFT_SUFFIX = '_draft'
 /** 版本历史独立前缀，不能复用 admin_page_spec.，否则会被管理台当成一个页面列出来 */
 const PAGE_SPEC_HISTORY_KEY_PREFIX = 'admin_page_spec_history.'
@@ -26,7 +26,7 @@ export const PAGE_SPEC_META_KEY_PREFIX = 'admin_page_spec_meta.'
 const PAGE_SPEC_HISTORY_LIMIT = 20
 
 /** published=线上生效；draft=待发布草稿（与 home_schema / home_schema_draft 同构） */
-export type SpecVariant = 'published' | 'draft'
+type SpecVariant = 'published' | 'draft'
 
 /** 被覆盖的历史版本由哪类动作写入：publish=普通发布；rollback=回滚把当时的生产版归档 */
 type PageSpecHistoryAction = 'publish' | 'rollback'
@@ -157,7 +157,7 @@ export async function loadPageSpec(
   return { spec: result.spec, row, found: true, errors: [] }
 }
 
-export interface SaveResult {
+interface SaveResult {
   key: string
   rowId: string
   created: boolean

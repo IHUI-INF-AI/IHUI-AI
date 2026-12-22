@@ -25,7 +25,7 @@ import { setWithLRU } from '../utils/lru-map.js'
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
 
-export interface IpReputation {
+interface IpReputation {
   /** 0-100,越高越可疑 */
   score: number
   reasons: string[]

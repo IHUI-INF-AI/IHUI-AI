@@ -59,7 +59,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -68,19 +67,19 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_SUBAGENT_PERMISSION_INHERITED'
+const SELF_SKIP = 'HUSKY_SKIP_SUBAGENT_PERMISSION_INHERITED'
 /** 被审的源码根:子代理派生点全部住在 cli 端 */
-export const SCAN_ROOT = 'apps/cli/src'
+const SCAN_ROOT = 'apps/cli/src'
 /** 构造子代理运行上下文的两个出口(只算调用,`function X(` 的定义不算) */
-export const SPAWN_CONSTRUCTORS = ['setupAgentTools', 'runAgent']
+const SPAWN_CONSTRUCTORS = ['setupAgentTools', 'runAgent']
 /** 派生面的路径特征 */
-export const FACE_PATH_RE = /subagent/i
+const FACE_PATH_RE = /subagent/i
 /** 派生面的代码特征(注册子代理工具 / 承载父档的键) */
-export const FACE_CODE_RES = ['createSubagentTool', 'subagentParent']
+const FACE_CODE_RES = ['createSubagentTool', 'subagentParent']
 /** 必须继承下去的两个键 */
-export const REQUIRED_KEYS = ['permissionMode', 'permissions']
+const REQUIRED_KEYS = ['permissionMode', 'permissions']
 /** 行内豁免标记(判据字面量必是其严格超集,预筛不会漏) */
-export const EXEMPT_MARK = 'subagent-permission-exempt:'
+const EXEMPT_MARK = 'subagent-permission-exempt:'
 const GIT_TIMEOUT = 120000
 const FACE_NAME = { staged: '索引', head: 'HEAD', worktree: '工作树' }
 
@@ -113,7 +112,7 @@ function skipQuoted(text, i) {
  * 只遮**注释**,保留字符串内容 —— P1 要找的正是字符串字面量 `'bypassPermissions'`。
  * 被遮字符以空格替换(保长度、保换行),使按偏移反查行号仍然成立。
  */
-export function maskComments(text) {
+function maskComments(text) {
   const out = text.split('')
   const blank = makeBlankSpan(out)
   let i = 0
@@ -150,7 +149,7 @@ export function maskComments(text) {
  * 里的模块说明符含子串 `permissions`,按代码+串混合面判会给一台**与本次改动无关的假红**(真仓 HEAD 实测命中这一格)。
  * 反之 P1/P2 必须看得见串(P1 找的就是串里的档位字面量),故两把尺子分开而不是共用一份遮蔽。
  */
-export function maskStrings(text) {
+function maskStrings(text) {
   const out = text.split('')
   let i = 0
   while (i < text.length) {
@@ -178,12 +177,9 @@ export function maskStrings(text) {
 }
 
 /** 只遮注释的面(P1/P2 用:必须看得见字符串里的档位字面量) */
-export function codeFace(text) {
-  return maskComments(text)
-}
 
 /** 遮注释 + 字符串的面(P3 的"读到了这个键"用:模块说明符与文案不得充当读取证据) */
-export function identifiersOnly(text) {
+function identifiersOnly(text) {
   return maskStrings(maskComments(text))
 }
 
@@ -209,7 +205,7 @@ function lineOf(offsets, pos) {
  * 从指向 `(` 的下标取配对右括号之间的参数文本。
  * 必须跳引号 —— 串里的 `(` / `)` 会把配对点算偏,把上一个调用的参数当成这一个的。
  */
-export function matchParen(text, openIdx) {
+function matchParen(text, openIdx) {
   if (text[openIdx] !== '(') return null
   let depth = 0
   let i = openIdx
@@ -230,7 +226,7 @@ export function matchParen(text, openIdx) {
 }
 
 /** 找构造调用 → [{ name, openIdx, innerStart, innerEnd, inner|null }]。inner 为 null ⇒ 括号配不上(由调用方记未判定)。 */
-export function findSpawnCalls(masked) {
+function findSpawnCalls(masked) {
   const calls = []
   for (const name of SPAWN_CONSTRUCTORS) {
     const re = new RegExp(`(?:^|[^\\w$.])${name}\\s*\\(`, 'g')
@@ -255,7 +251,7 @@ export function findSpawnCalls(masked) {
 }
 
 /** 把所有构造调用的**参数区**抹成空格,只留"调用之外"的代码面 —— P3 用它判"字段在别处被读了却没进调用" */
-export function blankCallArgs(masked, calls) {
+function blankCallArgs(masked, calls) {
   const out = masked.split('')
   for (const c of calls) {
     for (let i = Math.max(0, c.innerStart); i < Math.min(c.innerEnd, out.length); i++)
@@ -265,7 +261,7 @@ export function blankCallArgs(masked, calls) {
 }
 
 /** 命中行或紧邻上一行有 `EXEMPT_MARK` 且**带非空原因** ⇒ 放行 */
-export function exempted(lines, lineNo) {
+function exempted(lines, lineNo) {
   for (const idx of [lineNo, lineNo - 1]) {
     const src = lines[idx - 1]
     if (!src) continue
@@ -283,7 +279,7 @@ export function exempted(lines, lineNo) {
 // ───────────────────────── 判据 ─────────────────────────
 
 /** 该文件是否属派生面(路径特征 ∪ 剥注释后的代码特征) */
-export function inSpawnFace(rel, masked) {
+function inSpawnFace(rel, masked) {
   if (FACE_PATH_RE.test(rel)) return true
   return FACE_CODE_RES.some((k) => new RegExp(`\\b${k}\\b`).test(masked))
 }
@@ -301,7 +297,7 @@ const P1_RES = [
  * @param {string} rel 仓库相对路径(自豁免用)
  * @param {string|null} text 被审面的内容(null ⇒ 不入面,由调用方按取不到处理)
  */
-export function scanFile(rel, text) {
+function scanFile(rel, text) {
   const out = { inFace: false, p1: [], p2: [], p3: [], brokenParen: 0, calls: 0 }
   if (typeof text !== 'string') return out
   if (SELF_FILE_NAMES.has(rel)) return out
@@ -364,7 +360,7 @@ export function scanFile(rel, text) {
 // ───────────────────────── 取材 ─────────────────────────
 
 /** 从一份路径清单里筛出候选(全量面 = 跟踪清单;--staged 面 = 暂存清单) */
-export function filterCandidates(paths) {
+function filterCandidates(paths) {
   return paths.filter((p) => p.startsWith(`${SCAN_ROOT}/`) && p.endsWith('.ts'))
 }
 
@@ -414,7 +410,7 @@ function scanMany(root, face, paths) {
  * @param perFile     Map<rel, scanFile 结果>(被审面)
  * @param headAnchor  Map<rel, 该文件 HEAD 自身的 P2 计数> —— 棘轮锚点;全量面传自身即等价
  */
-export function decide({ face, perFile, headAnchor, scannedFiles, unreadable }) {
+function decide({ face, perFile, headAnchor, scannedFiles, unreadable }) {
   const p1 = []
   const p2New = []
   const p3 = []
@@ -446,7 +442,7 @@ export function decide({ face, perFile, headAnchor, scannedFiles, unreadable }) 
   }
 }
 
-export function analyze(root, face) {
+function analyze(root, face) {
   const candidates = filterCandidates(listPaths(root, face))
   if (candidates.length === 0) {
     // 暂存面本来就可能是"这次没碰 cli"—— 那是没得判,不是判绿;全量面 0 候选 = 判据失效
@@ -481,7 +477,7 @@ export function analyze(root, face) {
   }
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) return selfTest()
   // G-322(本站):`--root` 顶值/无值旧写法都当路径用 ⇒ assertRepoRoot 打在错根上(或直接崩),
   // 判据却在调用方眼里"跑过了"。现走单源出口,给了旗标没值 ⇒ 未判定 return 2。
@@ -559,7 +555,7 @@ export function main(argv = process.argv.slice(2)) {
 
 // ───────────────────────── 自检(纯函数 + 构造面,不派生 git) ─────────────────────────
 
-export const FIXTURES = {
+const FIXTURES = {
   派生面未下传: `
 const ctx = await setupAgentTools({ workspacePath: p, silent: true })
 interface SubagentParentOptions { allowDangerous?: boolean }
@@ -602,7 +598,7 @@ setupAgentTools({ workspacePath: p }) // subagent-permission-exempt:
 `,
 }
 
-export function selfTest() {
+function selfTest() {
   // 登记侧走共用出口 scripts/lib/selftest-registrant.mjs(R-EXIST):thunk 族 + 消费循环求值。
   const { t: push, report } = makeRegistrar()
   const scan = (rel, text) => scanFile(rel, text)

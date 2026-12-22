@@ -84,7 +84,7 @@ function applyUnifiedChartTip(option: EChartsOption): EChartsOption {
   } as EChartsOption
 }
 
-export interface EChartProps {
+interface EChartProps {
   option: EChartsOption
   className?: string
   height?: number | string

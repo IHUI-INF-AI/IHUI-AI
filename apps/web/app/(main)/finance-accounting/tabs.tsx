@@ -48,9 +48,6 @@ export function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export const th = 'px-2 py-1 text-left text-size-caption font-medium text-muted-foreground'
-export const td = 'px-2 py-1 text-xs'
-
 /** 客户 + 账套:新客户上线第一步(建客户 → 建账套自动带 63 科目模板) */
 export function ClientsTab() {
   const t = useTranslations('finAccounting')

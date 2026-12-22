@@ -109,7 +109,7 @@ function buildOnce() {
 }
 
 /** 判词分类的纯函数自检(不读仓库):正向 / 反向成对,判不出必须返回 null 而不是猜一个。 */
-export function selfTest() {
+function selfTest() {
   const cases = [
     ['旧产物', 'C0 产物新鲜度:**旧产物** —— dist 最新写入 X,而盘上源码在 Y 仍有改动', 'stale'],
     ['比产物新', 'C0 产物新鲜度:盘上源码比产物新 1500 ms ⇒ 本次对账的改动不可能在这份产物里', 'stale'],

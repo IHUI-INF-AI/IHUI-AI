@@ -41,7 +41,7 @@ const USAGE = `用法:
       cloud(豆包)走 doubao-carry 的 --export/--replay 回放迁移。
 `
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { audit: false, provider: '', from: '', to: '', dryRun: false, json: false, capture: false, reviveHistory: false, apply: false, help: false, error: '', reviveWindow: 0 }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -74,7 +74,7 @@ export function parseArgs(argv) {
   return o
 }
 
-export function main(argv, io = {}) {
+function main(argv, io = {}) {
   const log = io.log ?? ((t) => process.stdout.write(`${t}\n`))
   const logErr = io.logErr ?? ((t) => process.stderr.write(`${t}\n`))
   const o = parseArgs(argv)

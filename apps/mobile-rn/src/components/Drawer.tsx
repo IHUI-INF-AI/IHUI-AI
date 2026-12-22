@@ -138,12 +138,12 @@ export type DrawerTab = 'home' | 'ai' | 'company' | 'square' | 'share' | 'mine'
 // DrawerExtraMenu / onNavigateExtra 已于 2026-12-13 删除:web 同构版无扩展菜单入口,
 // 本组件自 2026-09 起就不再渲染扩展菜单行 —— 那个 prop 永远不会被调用,9 个屏却
 // 各养一份 switch 映射(还有 company 误跳 Assistant 的分支)。整族回收,别再加回。
-export type DrawerUserLevel = 'vip' | 'normal'
+type DrawerUserLevel = 'vip' | 'normal'
 
 /** 扩展菜单兜底导航用的根栈导航类型 */
 type DrawerNav = NativeStackNavigationProp<RootStackParamList>
 
-export interface DrawerModelConfig {
+interface DrawerModelConfig {
   id: string
   name: string
   icon?: string
@@ -160,7 +160,7 @@ export interface DrawerConversationItem {
   source?: string | null
 }
 
-export interface DrawerProps {
+interface DrawerProps {
   visible: boolean
   onClose: () => void
   // 用户信息

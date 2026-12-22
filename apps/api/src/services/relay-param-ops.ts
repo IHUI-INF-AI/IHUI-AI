@@ -135,7 +135,7 @@ export interface ApplyResult {
 }
 
 /** validateParamOps 返回值。 */
-export interface ValidationResult {
+interface ValidationResult {
   valid: boolean
   errors: string[]
 }

@@ -13,7 +13,7 @@
  * （LESSON-APPLY-RESULT / LESSON-DRAFT-RESULT），格式判定全在本模块。
  */
 
-export function formatResultLine(tag, fields) {
+function formatResultLine(tag, fields) {
   const pairs = Object.entries(fields)
     .filter(([, v]) => v !== undefined && v !== null && v !== '')
     .map(([k, v]) => `${k}=${String(v).replace(/\s+/g, '_')}`)

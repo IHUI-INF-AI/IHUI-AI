@@ -16,10 +16,8 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import {
-  closeSync,
   existsSync,
   mkdirSync,
-  openSync,
   readFileSync,
   realpathSync,
   renameSync,
@@ -28,7 +26,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
-import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
 import { AGENT_LABELS } from './agents.mjs'
 
 const IS_WIN = process.platform === 'win32'
@@ -39,7 +37,7 @@ const LATEST_TTL_MS = 15 * 60 * 1000
 const MAX_OUTPUT_CHARS = 1024 * 1024
 
 /** 与 Magpie cliSpecs 对齐的核心 Agent 规格；bin 是命令行名，npm/brew 是发布渠道。 */
-export const CLI_AGENT_SPECS = Object.freeze({
+const CLI_AGENT_SPECS = Object.freeze({
   'claude-code': {
     bin: 'claude',
     npm: ['@anthropic-ai/claude-code'],

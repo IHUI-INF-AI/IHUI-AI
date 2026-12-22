@@ -48,7 +48,7 @@ const TARGETS = [
 ] as const
 
 /** DSN 脱敏:任何输出/备份里都不得出现口令(按"authority 内最后一个 @"切 userinfo) */
-export function redactDsn(dsn: string): string {
+function redactDsn(dsn: string): string {
   const m = /^(postgres(?:ql)?:\/\/)([^/?#]*)(.*)$/.exec(dsn)
   if (!m) return dsn
   const at = m[2].lastIndexOf('@')

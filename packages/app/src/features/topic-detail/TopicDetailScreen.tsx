@@ -43,7 +43,7 @@ export interface TopicDetailView {
   isFollowed?: boolean
 }
 
-export interface TopicDetailScreenProps {
+interface TopicDetailScreenProps {
   t: (key: string, vars?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   /** 相对时间取语种(date-utils/Intl 口径),缺省 zh-CN */

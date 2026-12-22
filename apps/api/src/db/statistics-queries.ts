@@ -40,7 +40,7 @@ import { lessonRecords } from '@ihui/database'
 const businessUserWhere = eq(users.isSystemAdmin, false)
 const publishedLessonWhere = and(eq(lessons.isPublished, true), eq(lessons.status, 1))
 
-export interface LearnStatistics {
+interface LearnStatistics {
   lessonTotal: number
   lessonPublished: number
   signupTotal: number
@@ -73,7 +73,7 @@ export async function getLearnStatistics(): Promise<LearnStatistics> {
   }
 }
 
-export interface ExamStatistics {
+interface ExamStatistics {
   examTotal: number
   examPublished: number
   recordTotal: number
@@ -108,7 +108,7 @@ export async function getExamStatistics(): Promise<ExamStatistics> {
   }
 }
 
-export interface ContentStatistics {
+interface ContentStatistics {
   memberTotal: number
   postTotal: number
   announcementTotal: number
@@ -140,7 +140,7 @@ export async function getContentStatistics(): Promise<ContentStatistics> {
   }
 }
 
-export interface OverviewStatistics {
+interface OverviewStatistics {
   memberTotal: number
   lessonTotal: number
   examTotal: number
@@ -313,7 +313,7 @@ export async function getMessageStatistics(): Promise<MessageStatistics> {
   }
 }
 
-export interface LiveStatistics {
+interface LiveStatistics {
   total: number
   living: number
   published: number

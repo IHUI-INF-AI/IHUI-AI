@@ -50,15 +50,15 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
-export const CONFIG_PATH = join(REPO, 'config', 'host-timezone.json')
-export const PS_CANDIDATES = ['C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe']
-export const H2_TOLERANCE_SEC = 180
-export const H3_STALE_MS = 30 * 60 * 1000
-export const H3_ZONE_GAP_HOURS = 2
-export const LIVE_LOGS = ['svc-api-nssm.log', 'svc-ai-nssm.log', 'monitor.log', 'pg-backup-scheduler.log']
+const REPO = resolve(HERE, '..')
+const CONFIG_PATH = join(REPO, 'config', 'host-timezone.json')
+const PS_CANDIDATES = ['C:/Program Files/PowerShell/7/pwsh.exe', 'C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe']
+const H2_TOLERANCE_SEC = 180
+const H3_STALE_MS = 30 * 60 * 1000
+const H3_ZONE_GAP_HOURS = 2
+const LIVE_LOGS = ['svc-api-nssm.log', 'svc-ai-nssm.log', 'monitor.log', 'pg-backup-scheduler.log']
 
-export function decodeStdout(buf) {
+function decodeStdout(buf) {
   if (!buf || buf.length === 0) return { encoding: 'empty', text: '' }
   let nuls = 0
   for (let i = 0; i < buf.length; i++) if (buf[i] === 0) nuls++
@@ -68,7 +68,7 @@ export function decodeStdout(buf) {
 }
 
 /** 无偏移日志戳的默认归属区只能来自声明表;形态不认识 ⇒ null,绝不默认成 UTC(那正是错位成因)。 */
-export function naiveStampOffset(cfg) {
+function naiveStampOffset(cfg) {
   const v = cfg && cfg.logStampConsumers && cfg.logStampConsumers.naiveStampDefault
   return typeof v === 'string' && /^[+-]\d{2}:\d{2}$/.test(v) ? v : null
 }
@@ -81,7 +81,7 @@ export function naiveStampOffset(cfg) {
  * 必须把**注册表 ActiveTimeBias 取负**那份当前值喂进来 —— H3 要问的正是"写日志的人用的区,和主机
  * 现在声明的区是否一致",拿跑判据的进程自己的区当基准就是循环论证。
  */
-export function stampHourGapHours(stampText, nowMs = Date.now(), hostOffsetMinutes = 0) {
+function stampHourGapHours(stampText, nowMs = Date.now(), hostOffsetMinutes = 0) {
   const m = /(?:\d{4}-\d{2}-\d{2})?[T ]?(\d{2}):(\d{2}):(\d{2})/.exec(stampText)
   if (!m) return null
   if (!Number.isFinite(hostOffsetMinutes)) return null
@@ -96,7 +96,7 @@ export function stampHourGapHours(stampText, nowMs = Date.now(), hostOffsetMinut
   return delta
 }
 
-export function newestStampFromLog(path, nowMs = Date.now()) {
+function newestStampFromLog(path, nowMs = Date.now()) {
   if (!existsSync(path)) return { kind: 'undetermined', reason: '文件不存在' }
   let st
   try {
@@ -131,7 +131,7 @@ export function newestStampFromLog(path, nowMs = Date.now()) {
  * 三种形态各有一条真实日志在用(pino 完整日期 / `[HH:MM:SS]` / monitor.log 的行首裸时刻),
  * 少任何一种 = 反向扫描会跳过真实最新行、拿旧行当"最新戳" ⇒ 假红 + 假信。
  */
-export function stampShapeLockHolds(src) {
+function stampShapeLockHolds(src) {
   return (
     /\{4\}-\\d\{2\}-\\d\{2\}\[T \]/.test(src) &&
     src.includes('\\[(\\d{2}:\\d{2}:\\d{2})') &&
@@ -141,7 +141,7 @@ export function stampShapeLockHolds(src) {
 
 // 中文消息会被 GBK 码页打断(§26),所以格式化留在 PS 侧、载荷只留 ASCII,且时区变更的**前后时刻**
 // 取事件的结构化 Properties(FILETIME→UTC),不解析消息文本。
-export const PS_QUERY = `$ErrorActionPreference='SilentlyContinue'
+const PS_QUERY = `$ErrorActionPreference='SilentlyContinue'
 $ti = Get-ItemProperty 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation'
 $evs = @(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-Kernel-General';Id=1} -MaxEvents 80 |
   Where-Object { $_.Message -match 'adjusted to the new time zone' } | Select-Object -First 6 |
@@ -163,13 +163,13 @@ $evs = @(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsof
   zoneEvs=@($evs); psVer=$PSVersionTable.PSVersion.ToString()
 } | ConvertTo-Json -Compress -Depth 6`
 
-export function resolvePs(fs) {
+function resolvePs(fs) {
   const ex = fs || existsSync
   for (const p of PS_CANDIDATES) if (ex(p)) return p
   return null
 }
 
-export function askPowerShell({ run = execFileSync, ps = resolvePs() } = {}) {
+function askPowerShell({ run = execFileSync, ps = resolvePs() } = {}) {
   if (!ps) return { ok: false, reason: '两把 PowerShell 候选都不在位' }
   try {
     const buf = run(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', PS_QUERY], {
@@ -189,7 +189,7 @@ export function askPowerShell({ run = execFileSync, ps = resolvePs() } = {}) {
   }
 }
 
-export function judgeH1(cfg, psData, nodeIana, nodeOffsetMin) {
+function judgeH1(cfg, psData, nodeIana, nodeOffsetMin) {
   const exp = (cfg && cfg.expected) || {}
   const ch = []
   if (psData && psData.zoneKey) ch.push({ from: 'registry', value: String(psData.zoneKey) })
@@ -207,7 +207,7 @@ export function judgeH1(cfg, psData, nodeIana, nodeOffsetMin) {
   return { state: bad.length ? 'mismatch' : 'ok', detail: bad, channels: ch, channelCount: ch.length }
 }
 
-export function judgeH2(cfg, events) {
+function judgeH2(cfg, events) {
   const declared = cfg && cfg.changedAt && cfg.changedAt.utc
   if (!Array.isArray(events)) return { state: 'undetermined', reason: 'PS 未给出事件数组', events: [] }
   if (events.length === 0) return { state: 'undetermined', reason: '射程内一条时区变更事件都没有(日志被清/权限不足)⇒ 不能读成"没人动过时区"', events: [] }
@@ -222,7 +222,7 @@ export function judgeH2(cfg, events) {
   return { state: 'ok', events, newestEventUtc: new Date(newest).toISOString() }
 }
 
-export function judgeH3(logDir, nowMs = Date.now(), hostOffsetMinutes = null) {
+function judgeH3(logDir, nowMs = Date.now(), hostOffsetMinutes = null) {
   if (!logDir) return { state: 'undetermined', reason: 'DevEnv 根推导失败 ⇒ 不回落硬编码盘符', rows: [] }
   if (!Number.isFinite(hostOffsetMinutes)) {
     return { state: 'undetermined', reason: '主机当前偏移取不到(注册表 ActiveTimeBias 空)⇒ 无基准可比,不猜', rows: [] }
@@ -248,7 +248,7 @@ export function judgeH3(logDir, nowMs = Date.now(), hostOffsetMinutes = null) {
   return { state: rows.some((r) => r.state === 'stale-cache') ? 'stale-cache' : 'ok', rows, judged, idleOrBlind: rows.length - judged }
 }
 
-export function readConfig(path = CONFIG_PATH) {
+function readConfig(path = CONFIG_PATH) {
   try {
     return { ok: true, data: JSON.parse(readFileSync(path, 'utf8')) }
   } catch (e) {
@@ -256,7 +256,7 @@ export function readConfig(path = CONFIG_PATH) {
   }
 }
 
-export function measureNtp({ run = execFileSync } = {}) {
+function measureNtp({ run = execFileSync } = {}) {
   const res = { state: 'undetermined', reason: '--quick 档不派生 NTP', offsetSec: null }
   try {
     const out = String(run('w32tm', ['/stripchart', '/computer:ntp.aliyun.com', '/samples:2', '/dataonly'], { windowsHide: true, timeout: 25000, encoding: 'utf8' }))
@@ -276,7 +276,7 @@ export function measureNtp({ run = execFileSync } = {}) {
   return res
 }
 
-export function runOnce({ quick = false, run = execFileSync, now = () => Date.now(), logDir = null, nodeProbe } = {}) {
+function runOnce({ quick = false, run = execFileSync, now = () => Date.now(), logDir = null, nodeProbe } = {}) {
   const cfg = readConfig()
   if (!cfg.ok) return { verdict: 'error', reasons: [cfg.reason] }
   const psRes = askPowerShell({ run })
@@ -313,7 +313,7 @@ export function runOnce({ quick = false, run = execFileSync, now = () => Date.no
   }
 }
 
-export function logDirFromRepo(repoRoot = REPO) {
+function logDirFromRepo(repoRoot = REPO) {
   try {
     const root = dirname(resolve(repoRoot))
     const drive = root.slice(0, 3)
@@ -324,7 +324,7 @@ export function logDirFromRepo(repoRoot = REPO) {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   // 用例登记走共用出口(scripts/lib/selftest-registrant.mjs):thunk 在消费循环里**必被调用**,
   // 值形态即算即得 —— 结构上封死"登记侧写 !!ok 而用例传箭头函数 ⇒ 恒真"的老洞(守门 41 同型)。
   // 本门用例全是值形态(登记时已求值),32–35 号夹具在 finally 里销毁不影响账面。

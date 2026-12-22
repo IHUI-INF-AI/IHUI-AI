@@ -41,7 +41,7 @@ export interface DeviceHealthPermissionResult {
   grantedPermissions?: string[]
 }
 
-export interface DeviceHealthRecord {
+interface DeviceHealthRecord {
   metric: string
   value: number
   measuredAt: string
@@ -100,7 +100,7 @@ export type DeviceSyncResult =
       windowDays?: number
     }
 
-export interface SyncDeviceHealthOptions {
+interface SyncDeviceHealthOptions {
   /** 读取最近多少天，默认 14，范围 1–90 */
   days?: number
   /** 没有权限时是否主动拉起授权弹窗；自动同步传 false */

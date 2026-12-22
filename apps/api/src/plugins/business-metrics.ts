@@ -141,7 +141,7 @@ import {
  * 不得再抄第二份(AGENTS §0.6 单一真相源)。
  */
 export const FUNNEL_STAGES = ['register', 'activate', 'paid'] as const
-export type FunnelStage = (typeof FUNNEL_STAGES)[number]
+type FunnelStage = (typeof FUNNEL_STAGES)[number]
 /**
  * `recordFunnel` 未显式传 channel 时的落点。渠道本身是**开放集**(入参是任意串,
  * 全仓无封闭声明)⇒ 基线只开这个源码里已知存在的缺省档,不编造渠道名。
@@ -614,7 +614,7 @@ function ossErrorTypeFor(statusCode: number): string {
  * 新增原因必须改这份数组才编得过 ⇒ 基线与标签集不会各活各的。
  * 对照 `authTokenRevokedTotal`(注释带 `...`,原因值由调用方按业务随意传)—— 那是开放集。
  */
-export const AUTH_LOGIN_ANOMALY_REASONS = ['deny', 'challenge', 'review', 'lockout'] as const
+const AUTH_LOGIN_ANOMALY_REASONS = ['deny', 'challenge', 'review', 'lockout'] as const
 type AuthLoginAnomalyReason = (typeof AUTH_LOGIN_ANOMALY_REASONS)[number]
 
 /**
@@ -1133,27 +1133,27 @@ export function recordAuthLoginAnomaly(reason: AuthLoginAnomalyReason): void {
 
 // ============================== exam 7 ==============================
 
-export function recordExamStarted(): void {
+function recordExamStarted(): void {
   safeRecord('recordExamStarted', () => {
     ihuiState.examStartedTotal++
   })
 }
 
-export function recordExamSubmitted(): void {
+function recordExamSubmitted(): void {
   safeRecord('recordExamSubmitted', () => {
     ihuiState.examSubmittedTotal++
   })
 }
 
 /** Gauge:set 语义(整数,负值归 0)。scheduler 定时刷新。 */
-export function setExamActive(count: number): void {
+function setExamActive(count: number): void {
   safeRecord('setExamActive', () => {
     const n = Math.max(0, Math.floor(ihuiNonNegativeNumber(count)))
     ihuiState.examActiveTotal = n
   })
 }
 
-export function recordExamQuestionUsed(category: string, by = 1): void {
+function recordExamQuestionUsed(category: string, by = 1): void {
   safeRecord('recordExamQuestionUsed', () => {
     ihuiCounterInc(
       ihuiState.examQuestionUsedTotal,
@@ -1193,14 +1193,14 @@ export function adjustExamScore(delta: number): void {
 // ============================== live 4 ==============================
 
 /** per-room 在线数 Gauge(set 语义)。 */
-export function setLiveOnline(roomId: string, count: number): void {
+function setLiveOnline(roomId: string, count: number): void {
   safeRecord('setLiveOnline', () => {
     ihuiState.liveOnlineByRoom.set(sanitizeIhuiLabel(roomId), Math.max(0, Math.floor(count)))
   })
 }
 
 /** 房间清空/删除时移除对应序列,防 per-room gauge 无界累积。 */
-export function deleteLiveOnline(roomId: string): void {
+function deleteLiveOnline(roomId: string): void {
   safeRecord('deleteLiveOnline', () => {
     ihuiState.liveOnlineByRoom.delete(sanitizeIhuiLabel(roomId))
   })
@@ -1220,7 +1220,7 @@ export function recordLiveGiftIncome(roomId: string, amount: number): void {
   })
 }
 
-export function recordLiveStreamDisconnected(): void {
+function recordLiveStreamDisconnected(): void {
   safeRecord('recordLiveStreamDisconnected', () => {
     ihuiState.liveStreamDisconnectedTotal++
   })
@@ -1543,7 +1543,7 @@ function isClientFamily(value: string): value is ClientFamily {
 }
 
 /** Gauge:一次扫描 set 两个(存储字节 + 文件数)。scheduler 定时刷新。 */
-export function setOssStorageStats(totalBytes: number, totalFiles: number): void {
+function setOssStorageStats(totalBytes: number, totalFiles: number): void {
   safeRecord('setOssStorageStats', () => {
     ihuiState.ossStorageUsedBytes = Math.max(0, Math.floor(ihuiNonNegativeNumber(totalBytes)))
     ihuiState.ossFileCount = Math.max(0, Math.floor(ihuiNonNegativeNumber(totalFiles)))
@@ -1618,14 +1618,14 @@ export function recordTenantApiCall(tenantId: string): void {
   })
 }
 
-export function recordTenantRateLimit(tenantId: string): void {
+function recordTenantRateLimit(tenantId: string): void {
   safeRecord('recordTenantRateLimit', () => {
     ihuiCounterInc(ihuiState.tenantRatelimitTotal, sanitizeIhuiLabel(tenantId, 32))
   })
 }
 
 /** Gauge:set 语义。resource ∈ api_calls|storage_mb|users。 */
-export function setTenantResourceUsed(
+function setTenantResourceUsed(
   tenantId: string,
   resource: 'api_calls' | 'storage_mb' | 'users',
   value: number,
@@ -1640,7 +1640,7 @@ export function setTenantResourceUsed(
 }
 
 /** Gauge:set 语义。与 resource_used 同源成对刷新。 */
-export function setTenantResourceQuota(
+function setTenantResourceQuota(
   tenantId: string,
   resource: 'api_calls' | 'storage_mb' | 'users',
   value: number,
@@ -1657,7 +1657,7 @@ export function setTenantResourceQuota(
 // ============================== 重置 ==============================
 
 /** 清业务域单例状态(resetAllMetrics 与测试各自要用)。 */
-export function resetIhuiState(): void {
+function resetIhuiState(): void {
   ihuiState.authLoginAttemptTotal = 0
   ihuiState.authLoginSuccessTotal = 0
   ihuiState.authLoginFailedTotal.clear()

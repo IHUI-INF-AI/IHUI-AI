@@ -226,7 +226,7 @@ export const SELF_HEAL_FIXED_MARK = '[self-heal-fixed]'
  * 这一行是不是自愈型门的「已修复/已注入」动作回显?
  * 只有带结构化标记的行才豁免"点名即定责";没带标记的行一个字都不豁免(防洗绿的方向锁)。
  */
-export function isSelfHealLine(line) {
+function isSelfHealLine(line) {
   return stripAnsi(line ?? '').includes(SELF_HEAL_FIXED_MARK)
 }
 
@@ -303,7 +303,7 @@ const ECHO_BLOCK_OPENERS = [
  * @param {string[]} lines
  * @returns {{kept: string[], dropped: number}}
  */
-export function exciseEchoBlocks(lines) {
+function exciseEchoBlocks(lines) {
   const raw = Array.isArray(lines) ? lines : []
   const drop = new Array(raw.length).fill(false)
   let dropped = 0
@@ -377,7 +377,7 @@ function legacyWouldBlame(text, stagedFiles) {
  *   点名:命中行同行带内容错,或它是报错块的路径表头行(其后 ≤4 行有内容错);
  *   **纯清单回显 / 纯 warning 表头** 都不构成点名(`lineBlamesFile` 的 ③)。
  */
-export function blameFromFailedStep(text, stagedFiles) {
+function blameFromFailedStep(text, stagedFiles) {
   for (const w of failureWindows(text)) {
     // 结构性摘除(G-1058649 ①):回显块整块退出"点名"取材面。
     // 摘在**内容错前提判定之前** —— 否则钩子自己 staged 清单里的一行会被 `contentErrorLine`
@@ -400,7 +400,7 @@ export function blameFromFailedStep(text, stagedFiles) {
  * "这一步自己没跑完"的环境性阻塞 —— `env-blocked` 档的正面依据。
  * @returns {{step:string,fingerprints:string[]}|null} 命中哪个步骤、被哪几行指纹证明
  */
-export function envStepBlocker(text) {
+function envStepBlocker(text) {
   const wins = failureWindows(text)
   for (let i = wins.length - 1; i >= 0; i--) {
     const fp = wins[i].lines
@@ -421,7 +421,7 @@ export function envStepBlocker(text) {
  * eslint 报告(那 2 个真 error 已在两轮之间被修掉)⇒ 借来的旧红挡住了已经不需要挡的提交。
  * 认不出轮次头时原样返回(没有更弱的假设可做)。
  */
-export function lastHookRound(text) {
+function lastHookRound(text) {
   const clean = stripAnsi(text || '')
   const re = /^====[^\n]*::\s*scripts\/lib\/pre-commit-hook\.js[^\n]*====$/gm
   let last = null
@@ -438,7 +438,7 @@ export function lastHookRound(text) {
  * —— 而实测那一轮 154 道门**全部跑完、失败 0、警告 1**,即批内结论本来是拿得到的,却被丢掉。
  * 现在点名是哪一步,并照旧按"它的结论行有没有点名本次文件"决定归因方向。
  */
-export function outsideBatchStep(text) {
+function outsideBatchStep(text) {
   const tail = tailAfterSummary(text)
   if (!tail) return null
   const m = tail.match(/❌\s*([^\n]+?)\s*(?:失败|,提交已阻止)[^\n]*提交已阻止/)
@@ -487,7 +487,6 @@ export function stripAnsi(text) {
  * 归一只做三件可判的事:反斜杠→正斜杠、去首尾空白、去行首 `./`。**不猜仓库根** ——
  * 绝对路径形态由"允许 `/` 作为前导"覆盖,不需要知道根在哪。
  */
-export { normGatePath }
 
 /** 段边界判据:命中处前后不得仍是路径字符,否则 `xscripts/foo.mjs` 会被读成点名了 `scripts/foo.mjs`。 */
 const PATH_CHAR_BEFORE = /[A-Za-z0-9_.\-/]/
@@ -541,7 +540,7 @@ export function lineNamesFile(line, declared) {
 const BASELINE_UNUSABLE_OUT_RE =
   /Cannot find module|MODULE_NOT_FOUND|ENOENT|EACCES|EPERM|不是内部或外部命令|command not found|not a git repository|No such file or directory|无法判定|未判定/i
 
-export function baselineUsable(b) {
+function baselineUsable(b) {
   if (!b || typeof b !== 'object') return { ok: false, why: '未提供基线面出口 ⇒ 无从差分' }
   if (b.ran === false) return { ok: false, why: b.why || '基线面未产出结论(ran=false 且未给原因)' }
   if (b.status === null || b.status === undefined)
@@ -587,7 +586,7 @@ function externalsBrief(v) {
   return first.length > 72 ? `${first.slice(0, 72)}…` : first
 }
 
-export function externalsDiffUsable(myFace, baseline) {
+function externalsDiffUsable(myFace, baseline) {
   for (const [label, side] of [
     ['我的面', myFace],
     ['基线面(HEAD)', baseline],
@@ -735,7 +734,7 @@ const SUMMARY_HEAD_RE = /🛡️\s*守门脚本批量检查汇总/g
  * 也没有轮次号(实测按 `^YYYY-MM-DD` 抓时间戳零命中),而这份回显是钩子入口自己打的。
  * @returns {string[]|null} null = 该块之前找不到回显(无从判定归属)
  */
-export function parseStagedEcho(text, beforeIndex = String(text || '').length) {
+function parseStagedEcho(text, beforeIndex = String(text || '').length) {
   const seg = String(text || '').slice(0, beforeIndex)
   // 只锚 "staged 文件清单" 这段前缀:钩子真实措辞是 `staged 文件清单(N 个):`(实测 149/158 轮
   // 有回显),而本模块的夹具历史上写成不带计数的 `staged 文件清单:` —— 两种都要认,
@@ -777,7 +776,7 @@ export function parseStagedEcho(text, beforeIndex = String(text || '').length) {
  * @param {string[]} mustMention 本次声明并暂存的文件清单(仓库根相对路径)
  * @returns {{text:string|null, why:string}}
  */
-export function pickLastSummaryRun(logText, mustMention) {
+function pickLastSummaryRun(logText, mustMention) {
   const clean = stripAnsi(logText)
   const heads = [...clean.matchAll(SUMMARY_HEAD_RE)]
   if (heads.length === 0) return { text: null, why: '日志里没有任何汇总块' }
@@ -810,7 +809,7 @@ export function pickLastSummaryRun(logText, mustMention) {
  * 为什么门自声明而不是归因层维护 id 清单:中央清单必然腐烂(新门忘记登记 = 假差分复活),
  * 门作者在自己源里写一行声明,与门语义同生共死。
  */
-export const REMOTE_STATE_MARK = '[judges-remote-state]'
+const REMOTE_STATE_MARK = '[judges-remote-state]'
 
 /**
  * 门在**自己源码里**自声明:本门判的是**仓库之外的文件系统状态**(项目父目录 / 盘根 / 他席探针),
@@ -822,7 +821,7 @@ export const REMOTE_STATE_MARK = '[judges-remote-state]'
  * 与 `[judges-remote-state]` 同一条设计:标记跟着门语义走,不在归因层维护 id 清单(中央清单必腐烂)。
  * 红照旧报、不读成"不存在";修法是把外部现场清理归属弄清楚(或等对方自删),不是改本枚内容。
  */
-export const EXTERNAL_FS_MARK = '[judges-external-fs-state]'
+const EXTERNAL_FS_MARK = '[judges-external-fs-state]'
 
 /**
  * 门在**自己的 exit 2 结论行上打**的结构化键(2026-10-27 立,票"门 44 把红与未判定混在一条流里")。
@@ -840,7 +839,7 @@ export const EXTERNAL_FS_MARK = '[judges-external-fs-state]'
  * 本常量是**归因侧的档名**:它要进留痕的 `kind`/`reason` 身份,所以必须与门侧键分开 ——
  * 合用一个字符串的话,门改一次措辞就连带改掉台账身份,而台账按 `(类别,计数)` 去重(AGENTS 5e-1)。
  */
-export const GATE_UNDETERMINED_NAME = 'gate-self-undetermined'
+const GATE_UNDETERMINED_NAME = 'gate-self-undetermined'
 
 /**
  * 解析执行器汇总里的**未判定门清单**(2026-10-27 立)。
@@ -855,7 +854,7 @@ export const GATE_UNDETERMINED_NAME = 'gate-self-undetermined'
  * 同行 `复现:` —— 两族格式本就不同,归因层此前**只认前者**,所以后者在它手里一直是隐形的
  * (这正是本票的病灶:应急档拿不到"有名字的原因")。这里补第二张表,不与红名单并桶。
  */
-export function parseUndeterminedGates(text) {
+function parseUndeterminedGates(text) {
   const clean = stripAnsi(text)
   if (!clean) return []
   const lines = clean.split(/\r?\n/)
@@ -1751,7 +1750,7 @@ const PRE_BATCH_BLOCKER_RE = /❌\s*(.+?)\s*失败[，,]\s*提交已阻止/g
  * 批量检查那一行本身也排除掉(它不是"批之前"的步骤)。
  * @returns {string|null} null = 没能点名(措辞里必须如实写"未点名",不得编一个)
  */
-export function blockedBeforeBatch(text) {
+function blockedBeforeBatch(text) {
   const clean = stripAnsi(text)
   if (!clean) return null
   const at = clean.lastIndexOf('守门脚本批量检查汇总')
@@ -1974,7 +1973,7 @@ export function decideWithSelfRunBatch({
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** commit-msg 阶段"未判定"档的名字(可机读,与 gate-self-undetermined 不得并桶) */
-export const COMMIT_MSG_UNDETERMINED_NAME = 'commit-msg-未判定'
+const COMMIT_MSG_UNDETERMINED_NAME = 'commit-msg-未判定'
 
 /**
  * commit-msg 阶段复跑的**索引面**三态名(2026-11-05 立,判据见 decideCommitMsgStageIndexFace)。
@@ -1997,7 +1996,7 @@ const COMMIT_MSG_CHECK_RE = /scripts\/[A-Za-z0-9._-]+\.mjs/g
  * 路径是给人看的说明,不是复跑对象。
  * @returns {{script:string, blocking:boolean}[]} script 为 `scripts/` 之后的文件名
  */
-export function parseCommitMsgStageChecks(hookText) {
+function parseCommitMsgStageChecks(hookText) {
   const clean = stripAnsi(hookText || '')
   const checks = []
   const seen = new Set()

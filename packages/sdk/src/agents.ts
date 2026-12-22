@@ -38,7 +38,7 @@ import type {
 } from '@ihui/types'
 
 /** Agent 任务分解响应(POST /v1/agents/decompose)。 */
-export interface V1AgentDecomposeResponse {
+interface V1AgentDecomposeResponse {
   taskId: string
   subtasks: Array<{ id: string; description: string; dependsOn?: string[] }>
 }

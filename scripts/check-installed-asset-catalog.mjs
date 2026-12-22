@@ -42,7 +42,7 @@
 
 import { sha256Hex } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -53,10 +53,10 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
 /** 被审资产根(仓库相对路径,正斜杠)。 */
-export const ASSET_ROOT = '.ihui/skills'
+const ASSET_ROOT = '.ihui/skills'
 
 /** 清单落点(仓库相对路径)。 */
-export const CATALOG_PATH = 'scripts/data/installed-assets-catalog.json'
+const CATALOG_PATH = 'scripts/data/installed-assets-catalog.json'
 
 /**
  * 体积/条目上限。数值不是拍的整数:2026-10-31 现读 HEAD 面 192 文件 / 5,003,556 B,
@@ -67,7 +67,7 @@ export const CATALOG_PATH = 'scripts/data/installed-assets-catalog.json'
  * HEAD 面现读 449 文件 / 22,436,882 B;按同一「约 2 倍余量」口径抬到
  * 512 文件 / 32 MB,再高仍红。vendor 逐文件 sha256 仍在本清单内,不豁免完整性。
  */
-export const DEFAULT_LIMITS = Object.freeze({
+const DEFAULT_LIMITS = Object.freeze({
   maxEntries: 512,
   maxExpandedBytes: 32 * 1024 * 1024,
 })
@@ -75,7 +75,7 @@ export const DEFAULT_LIMITS = Object.freeze({
 export const EXIT = Object.freeze({ OK: 0, DRIFT: 1, UNDETERMINED: 2 })
 
 /** 解析 `git ls-tree -r -z` 输出(Buffer),返回 [{path, oid, bytes, type}]。 */
-export function parseLsTree(buf) {
+function parseLsTree(buf) {
   const rows = []
   const text = buf.toString('utf8')
   for (const row of text.split('\0')) {
@@ -91,7 +91,7 @@ export function parseLsTree(buf) {
 }
 
 /** 解析 `git cat-file --batch` 输出(Buffer),返回 Map<oid, Buffer>。 */
-export function parseCatFileBatch(buf) {
+function parseCatFileBatch(buf) {
   const out = new Map()
   let i = 0
   while (i < buf.length) {
@@ -138,7 +138,7 @@ function runGit(args, { cwd, input } = {}) {
 }
 
 /** 按 HEAD blob 面算出清单(与工作树无关)。 */
-export function computeHeadCatalog({ repoRoot = REPO_ROOT } = {}) {
+function computeHeadCatalog({ repoRoot = REPO_ROOT } = {}) {
   const lsOut = runGit(['ls-tree', '-r', '-l', '-z', 'HEAD', '--', ASSET_ROOT], { cwd: repoRoot })
   const treeRows = parseLsTree(lsOut).filter((r) => r.type === 'blob')
   if (treeRows.length === 0) {
@@ -171,7 +171,7 @@ export function computeHeadCatalog({ repoRoot = REPO_ROOT } = {}) {
  * 目录枚举会把 `.gitignore` 挡在外面的渲染示例(`archify/examples/*.html`)算成"未登记",
  * 那不是资产漂移,是判据面错。内容取盘上字节(与 HEAD 档的唯一差别),跳符号链接(§26)。
  */
-export function computeWorktreeCatalog({ repoRoot = REPO_ROOT } = {}) {
+function computeWorktreeCatalog({ repoRoot = REPO_ROOT } = {}) {
   const listOut = runGit(
     ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ASSET_ROOT],
     {
@@ -213,7 +213,7 @@ export function computeWorktreeCatalog({ repoRoot = REPO_ROOT } = {}) {
  *
  * 只读盘、不跟随符号链接(§26 junction 穿透红线)。
  */
-export function computeInstallCatalog(dirAbs, { prefix = ASSET_ROOT } = {}) {
+function computeInstallCatalog(dirAbs, { prefix = ASSET_ROOT } = {}) {
   const entries = []
   const walk = (dir) => {
     for (const ent of readdirSync(dir, { withFileTypes: true })) {
@@ -239,7 +239,7 @@ export function computeInstallCatalog(dirAbs, { prefix = ASSET_ROOT } = {}) {
 }
 
 /** 清单 JSON 解析;结构坏一律抛出,由调用方落"未判定"。 */
-export function parseCatalog(text) {
+function parseCatalog(text) {
   let raw
   try {
     raw = JSON.parse(text)
@@ -270,7 +270,7 @@ export function parseCatalog(text) {
  * 四维判定。catalog = 清单;actual = 现读面。
  * 返回 verdict 只有 ok / drift 两态;输入不可读的第三态由调用方在更外层落 undetermined。
  */
-export function judge(catalog, actual, limits = DEFAULT_LIMITS) {
+function judge(catalog, actual, limits = DEFAULT_LIMITS) {
   const want = new Map(catalog.entries.map((e) => [e.path, e]))
   const have = new Map(actual.entries.map((e) => [e.path, e]))
   const missing = []
@@ -338,7 +338,7 @@ function loadCatalogText(repoRoot) {
 }
 
 /** 自检:不读真仓,用 scratch 目录造七种形态。 */
-export function selfTest() {
+function selfTest() {
   const dir = mkScratch('installed-assets-')
   const cases = []
   const mkActual = (files) => ({
@@ -413,7 +413,7 @@ export function selfTest() {
   return failed === 0
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const repoRoot = process.env.IHUI_ASSET_CATALOG_ROOT
     ? resolve(process.env.IHUI_ASSET_CATALOG_ROOT)
     : REPO_ROOT

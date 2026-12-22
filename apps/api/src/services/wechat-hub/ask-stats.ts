@@ -82,7 +82,7 @@ export function detectAskIntent(question: string): AskIntent | null {
 }
 
 /** 聚合只需要这四列，单独定义避免和 ask.ts 互相引用成环。 */
-export interface AskRow {
+interface AskRow {
   direction: string
   content: string
   senderName: string | null

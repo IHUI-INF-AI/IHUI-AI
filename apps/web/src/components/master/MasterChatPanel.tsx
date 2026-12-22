@@ -46,8 +46,6 @@ import { useMasterChatSend } from './use-master-chat-send'
 import { useMasterChatSession } from './use-master-chat-session'
 import type { ChatAttachmentInput } from '@ihui/types'
 
-export type { MasterChatPanelProps } from './master-chat-panel-types'
-
 export function MasterChatPanel({
   masterName,
   initialSessionId,

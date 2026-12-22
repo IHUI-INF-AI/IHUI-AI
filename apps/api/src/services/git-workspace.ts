@@ -53,14 +53,14 @@ type GitRunner = (
   opts: { cwd: string; timeoutMs: number },
 ) => Promise<GitRunResult>
 
-export interface GitBranch {
+interface GitBranch {
   name: string
   current: boolean
   upstream: string
   head: string
 }
 
-export interface GitCommit {
+interface GitCommit {
   hash: string
   shortHash: string
   author: string

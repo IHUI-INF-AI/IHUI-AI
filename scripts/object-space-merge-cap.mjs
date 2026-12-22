@@ -34,14 +34,14 @@ import { alignSharedIndex } from './lib/bypass-git.mjs'
 import { countMapOf as count } from './lib/script-utils.mjs'
 import { makeTupleCasePusher } from './lib/selftest-registrant.mjs'
 
-export const LEDGER_ROW_RE = /^- \[[ x]\] /
+const LEDGER_ROW_RE = /^- \[[ x]\] /
 
 /**
  * 封顶:每行保留份数 = max(本侧份数, 对侧份数);两侧都没有而合并结果自带的整行(两面各自改写后
  * git 产成的复合行)**保留一份**,不当"多出来的"删掉。
  * 纯函数,不碰磁盘与 git ⇒ 可被镜像用例直接钉住(§22c:判据只许住在这里)。
  */
-export function capMergedLines({ merged, ours, theirs, anchorLedgerRows = true }) {
+function capMergedLines({ merged, ours, theirs, anchorLedgerRows = true }) {
   const co = count(ours)
   const ct = count(theirs)
   const want = new Map()

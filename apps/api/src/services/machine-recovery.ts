@@ -10,7 +10,7 @@ import { promisify } from 'node:util'
 const execFileAsync = promisify(execFile)
 
 /** 仓库根：apps/api/src/services → 上溯 4 层 */
-export const REPO_ROOT = path.resolve(
+const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '..',
   '..',

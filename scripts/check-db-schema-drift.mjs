@@ -568,7 +568,7 @@ const NON_COLUMN_LEADS = new Set([
  * 解析思路与 schema_check.py 的 parse_ts_table_fields 同构:先定位表体(括号深度
  * 扫描,跳过字符串/注释),再在表体内跑列定义正则。
  */
-export function extractTsColumnsFromSource(src, table) {
+function extractTsColumnsFromSource(src, table) {
   const pgRe = new RegExp(String.raw`pgTable\(\s*['"\`]` + table + String.raw`['"\`]\s*,\s*\{`)
   const m = pgRe.exec(src)
   if (!m) return null
@@ -583,7 +583,7 @@ export function extractTsColumnsFromSource(src, table) {
 }
 
 /** 括号深度扫描找配对右括号(跳过字符串/行/块注释),与 schema_check.py 的 _find_table_end 同构。 */
-export function findCallEnd(content, start) {
+function findCallEnd(content, start) {
   let depth = 1
   let i = start
   const n = content.length
@@ -860,7 +860,7 @@ function alterTableSegments(masked) {
 }
 
 /** 动态 DDL 计数(`EXECUTE format(...)` 里的 DDL 在单引号字符串内被抹平,只能记未判定)。 */
-export function countDynamicDdl(sqlText) {
+function countDynamicDdl(sqlText) {
   const masked = maskSql(sqlText)
   return (masked.match(/\bEXECUTE\s+format\b/gi) ?? []).length
 }
@@ -869,7 +869,7 @@ export function countDynamicDdl(sqlText) {
  * 纯函数:从单份迁移 SQL 抽取 FK 事件(按源码位置排序,供跨文件按 journal 顺序应用)。
  * @returns {Array<{type:'add'|'drop'|'rename', ...}>}
  */
-export function extractForeignKeyEventsFromSql(sqlText) {
+function extractForeignKeyEventsFromSql(sqlText) {
   const src = String(sqlText ?? '')
   if (!src) return []
   const masked = maskSql(src)
@@ -947,7 +947,7 @@ export function extractForeignKeyEventsFromSql(sqlText) {
 }
 
 /** 纯函数:把单文件事件按序应用到跨文件 FK 终态(state = Map<tableFrom|name, fk>)。 */
-export function applyForeignKeyEvents(state, events) {
+function applyForeignKeyEvents(state, events) {
   const next = state instanceof Map ? new Map(state) : new Map()
   for (const e of events) {
     if (e.type === 'add') {
@@ -992,7 +992,7 @@ export function applyForeignKeyEvents(state, events) {
  * 迁移侧终态:按 meta/_journal.json 顺序扫全部迁移,返回 FK 终态集合。
  * journal 不存在 ⇒ 维度不纳入(夹具/无 journal 仓);journal 存在但指向的 .sql 缺失 ⇒ 未判定。
  */
-export function collectMigrationForeignKeys() {
+function collectMigrationForeignKeys() {
   const journalPath = join(MIGRATIONS_DIR, JOURNAL_REL)
   if (!existsSync(journalPath)) return { skipped: `未发现 ${JOURNAL_REL}` }
   let journal
@@ -1039,7 +1039,7 @@ export function collectMigrationForeignKeys() {
  * 末条缺同号 snapshot → 按 journal 前序退到最近一枚可用快照(与门 350 同口径,报告明示);
  * 末条及其前序都取不到 / snapshot 缺 tables 或 foreignKeys 字段 ⇒ 未判定 exit 2。
  */
-export function loadDeclarationForeignKeys(journal) {
+function loadDeclarationForeignKeys(journal) {
   const entries = Array.isArray(journal?.entries) ? journal.entries : []
   if (entries.length === 0) return { unjudged: 'journal 为空,取不到声明面' }
   const snapshotPathOf = (n) =>
@@ -1100,7 +1100,7 @@ export function loadDeclarationForeignKeys(journal) {
 }
 
 /** FK 身份键 = name + columnsFrom 列序 + 引用表 + columnsTo 列序(单向判据的唯一身份)。 */
-export function foreignKeyKey(fk) {
+function foreignKeyKey(fk) {
   return [
     String(fk.name),
     (fk.columnsFrom ?? []).join(','),
@@ -1110,7 +1110,7 @@ export function foreignKeyKey(fk) {
 }
 
 /** 纯函数:迁移终态 vs 声明末态。missing = 迁移有/声明无(单向阻塞候选);extra = 反向(信息级)。 */
-export function diffForeignKeys(migrationFks, declarationFks) {
+function diffForeignKeys(migrationFks, declarationFks) {
   const declKeys = new Set((declarationFks ?? []).map((f) => foreignKeyKey(f)))
   const migKeys = new Set((migrationFks ?? []).map((f) => foreignKeyKey(f)))
   const byKey = (a, b) =>

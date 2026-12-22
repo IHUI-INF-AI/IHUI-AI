@@ -43,7 +43,7 @@ const FORBIDDEN_LITERALS = ['domain: COOKIE_DOMAIN', 'domain: process.env.COOKIE
 const MIN_RESOLVER_REFS = 3
 
 /** 提取从 `startIdx`(应指向某个 `(`)开始的配平括号区间的内文;配不平 ⇒ null(交由人工读)。 */
-export function extractBalanced(text, startIdx) {
+function extractBalanced(text, startIdx) {
   if (text[startIdx] !== '(') return null
   let depth = 0
   for (let i = startIdx; i < text.length; i++) {
@@ -58,7 +58,7 @@ export function extractBalanced(text, startIdx) {
 }
 
 /** 从 masked 文本里取 `function <name>(` 的函数体(到下一个行首 `}`);找不到 ⇒ null。 */
-export function functionBody(masked, name) {
+function functionBody(masked, name) {
   const m = new RegExp(`function ${name}\\(`).exec(masked)
   if (!m) return null
   const rest = masked.slice(m.index)
@@ -67,7 +67,7 @@ export function functionBody(masked, name) {
 }
 
 /** setCookie 调用括号区内是否出现 `domain` 标识(配不平的调用不判,宁漏不误伤)。 */
-export function setCookieAttachesDomain(masked) {
+function setCookieAttachesDomain(masked) {
   const re = /setCookie\s*\(/g
   let m
   while ((m = re.exec(masked))) {
@@ -82,7 +82,7 @@ export function setCookieAttachesDomain(masked) {
  * @param {Array<{path:string, content:string|null}>} files
  * @returns {{violations:Array, scanned:number, undetermined:string[]}}
  */
-export function judgeCookieDomainFiles(files) {
+function judgeCookieDomainFiles(files) {
   const violations = []
   const undetermined = []
   let scanned = 0

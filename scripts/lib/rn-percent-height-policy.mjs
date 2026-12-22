@@ -24,17 +24,17 @@ export const PERCENT_HEIGHT_SCAN_RELS = Object.freeze(['apps/mobile-rn/src', 'pa
 export const SCAN_EXT_RE = /\.(?:ts|tsx|js|jsx)$/
 
 /** 单引号 / 双引号 / 模板串一视同仁,换个引号不能绕过判据 */
-export const PERCENT_HEIGHT_RE = /\b(maxHeight|minHeight|height)\s*:\s*(['"`])(\d+)%\2/g
+const PERCENT_HEIGHT_RE = /\b(maxHeight|minHeight|height)\s*:\s*(['"`])(\d+)%\2/g
 
 /** 豁免族存活期:到期未复评 ⇒ 门红。 */
-export const PERCENT_HEIGHT_EXEMPTION_EXPIRES = '2027-03-27'
+const PERCENT_HEIGHT_EXEMPTION_EXPIRES = '2027-03-27'
 
 /**
  * 非 100% 的百分比 height 唯一合法形态 = 父容器确定高度下的图片内容比例:
  * 内部无滚动列表,是图片自身显示比例,不是弹层限高,不属 Fabric 测量缺陷。
  * key 用于「逐行生效」校验,rel 与 percent 三者同时匹配才免。
  */
-export const PERCENT_HEIGHT_EXEMPTIONS = Object.freeze([
+const PERCENT_HEIGHT_EXEMPTIONS = Object.freeze([
   {
     rel: 'apps/mobile-rn/src/screens/ChatScreen.tsx',
     key: 'imagePreviewFull',
@@ -55,7 +55,7 @@ export const PERCENT_HEIGHT_EXEMPTIONS = Object.freeze([
   },
 ])
 
-export function exemptionKeyOf(e) {
+function exemptionKeyOf(e) {
   return `${e.rel}#${e.key}`
 }
 

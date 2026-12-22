@@ -28,12 +28,12 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(HERE, '..', '..')
-export const CHECKER_REL = 'scripts/security/check-critical-invariants.mjs'
+const REPO_ROOT = resolve(HERE, '..', '..')
+const CHECKER_REL = 'scripts/security/check-critical-invariants.mjs'
 export const SKIP_ENV = 'IHUI_SKIP_CONVERGE_INVARIANT_VERIFY'
 export const SKIP_REASON_ENV = 'IHUI_SKIP_CONVERGE_INVARIANT_VERIFY_REASON'
 /** 跳门理由最短长度(与 ancestor-downgrade.mjs 的 intentional-revert 依据同一口径:去空白 ≥8 字符)。 */
-export const MIN_SKIP_REASON_LEN = 8
+const MIN_SKIP_REASON_LEN = 8
 
 /**
  * 在合并结果(提交 sha)上复量关键修复在位清单。
@@ -133,5 +133,4 @@ export function invariantGateVerdict({ status, skip = false, reason = '' } = {})
   return { block: true, skipUsed: false, bareSkip: false, kind }
 }
 
-export const __test__ = { verifyMergeInvariants, invariantGateVerdict, SKIP_ENV, SKIP_REASON_ENV }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -38,7 +38,7 @@ const GEO_CACHE = join(STATE_DIR, 'attack-attribution-geo.json')
 
 const toIso = (ts) => new Date(Number(ts) * 1000).toISOString()
 
-export function readHuorongWaf(dbPath = HUORONG_DB) {
+function readHuorongWaf(dbPath = HUORONG_DB) {
   if (!existsSync(dbPath)) return { rows: [], error: `火绒库不存在: ${dbPath}` }
   const dir = mkdtempSync(join(tmpdir(), 'ihui-atk-'))
   const snap = join(dir, 'log.db')
@@ -141,7 +141,7 @@ async function fetchGeo(ip) {
   return j
 }
 
-export async function enrich(profiles, { cachePath = GEO_CACHE, delayMs = 1500 } = {}) {
+async function enrich(profiles, { cachePath = GEO_CACHE, delayMs = 1500 } = {}) {
   let cache = {}
   if (existsSync(cachePath)) {
     try { cache = JSON.parse(readFileSync(cachePath, 'utf8')) } catch { cache = {} }
@@ -387,5 +387,4 @@ if (IS_MAIN) {
   })
 }
 
-export const __test__ = { readHuorongWaf, readRouterGuards, buildProfiles, groupBySharedInfra, judgePurpose }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

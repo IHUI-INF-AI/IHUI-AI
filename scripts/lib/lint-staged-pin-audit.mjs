@@ -29,14 +29,14 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** 尺子落点(相对本文件所在的 `scripts/lib/` 的上一级)。 */
-export const PIN_CHECK_SCRIPT = 'check-lint-staged-stdio-pin.mjs'
+const PIN_CHECK_SCRIPT = 'check-lint-staged-stdio-pin.mjs'
 /** 告警身份 = 常量:计数一变就换身份 ⇒ 去重永不命中(§5e-1/§5e-3)。 */
-export const PIN_ALERT_NAME = 'lint-staged stdio 三针缺口'
-export const PIN_ALERT_DEDUP_KEY = 'lint-staged-stdio-pin-gap'
+const PIN_ALERT_NAME = 'lint-staged stdio 三针缺口'
+const PIN_ALERT_DEDUP_KEY = 'lint-staged-stdio-pin-gap'
 /** 节流:45 分钟一轮(常量,opts 可覆盖便于测试)。重装依赖不是每分钟发生的事,盯得太勤只是白派生。 */
-export const PIN_INTERVAL_MS = Number(process.env.IHUI_LINT_STAGED_PIN_INTERVAL_MS || 45 * 60 * 1000)
+const PIN_INTERVAL_MS = Number(process.env.IHUI_LINT_STAGED_PIN_INTERVAL_MS || 45 * 60 * 1000)
 /** 守门 80:热路径派生一律带上限(尺子只读两个文件,120s 是宽松上界)。 */
-export const PIN_TIMEOUT_MS = Number(process.env.IHUI_LINT_STAGED_PIN_TIMEOUT_MS || 120_000)
+const PIN_TIMEOUT_MS = Number(process.env.IHUI_LINT_STAGED_PIN_TIMEOUT_MS || 120_000)
 
 /**
  * 解析尺子的收尾行(纯函数):

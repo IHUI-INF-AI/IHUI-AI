@@ -29,7 +29,7 @@ interface PendingQuestionOption {
   description?: string
 }
 
-export interface PendingSubQuestion {
+interface PendingSubQuestion {
   id: string
   prompt: string
   header?: string

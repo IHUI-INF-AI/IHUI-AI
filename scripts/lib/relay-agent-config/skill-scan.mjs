@@ -13,9 +13,9 @@ import { basename, join } from 'node:path'
 import { loadLibrary, resolveLibraryPaths } from './library.mjs'
 import { findMarketOrSharedItem, listMarketItems, listSharedItems } from './library-market.mjs'
 
-export const SCAN_MAX_FILES = 400
-export const SCAN_MAX_BYTES = 16 * 1024 * 1024
-export const SCAN_DISCLAIMER =
+const SCAN_MAX_FILES = 400
+const SCAN_MAX_BYTES = 16 * 1024 * 1024
+const SCAN_DISCLAIMER =
   '本地静态规则扫描，不联网、不调用模型；只作提醒，可能误报，请结合原文判断。'
 
 const SKIP_DIRS = new Set(['.git', 'node_modules', '__pycache__', '.venv', 'venv'])
@@ -404,7 +404,7 @@ export function scanSkillDirectory(dir, options = {}) {
 }
 
 /** 扫描一段提示词文本（子代理、指令集、市场文本条目）。 */
-export function scanPromptText(name, text, options = {}) {
+function scanPromptText(name, text, options = {}) {
   const report = makeReport(name, { kind: options.kind ?? 'prompt', ...(options.extra ?? {}) })
   const content = String(text ?? '')
   if (content.trim()) {
@@ -643,7 +643,7 @@ function safeInlinePath(rawPath) {
 }
 
 /** 扫描调用方已取回的远程文件内容（不联网、不写盘；供下载前预检使用）。 */
-export function scanInlineFiles(name, files, options = {}) {
+function scanInlineFiles(name, files, options = {}) {
   const report = makeReport(name, { kind: options.kind ?? 'plugin', remote: true })
   if (!Array.isArray(files)) return summarize(report)
   for (const file of files) {
@@ -800,4 +800,3 @@ export function scanMarket(options = {}) {
   return { off: false, items: targets.map((item) => scanMarketItem(item)) }
 }
 
-export { emptyOffReport }

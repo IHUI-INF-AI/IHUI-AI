@@ -70,7 +70,7 @@ export function nodeFreshnessProbe(): FreshnessProbe {
 }
 
 /** 观察对象的指纹 */
-export interface Fingerprint {
+interface Fingerprint {
   sizeBytes?: number
   mtimeMs?: number
   ctimeMs?: number
@@ -81,7 +81,7 @@ export interface Fingerprint {
 }
 
 /** 一条"模型看见过什么、看见的时候它长什么样"的记录 */
-export interface Observation {
+interface Observation {
   id: number
   toolName: string
   kind: 'file' | 'dir'

@@ -91,7 +91,7 @@ export function collectionOf(spec: GenAppSpec, collectionKey: string): GenAppCol
   return spec.collections.find((collection) => collection.key === collectionKey) ?? null
 }
 
-export function normalizePhone(input: unknown): string | null {
+function normalizePhone(input: unknown): string | null {
   if (typeof input !== 'string') return null
   const digits = input.replace(/\D/g, '')
   return /^1[3-9]\d{9}$/.test(digits) ? digits : null

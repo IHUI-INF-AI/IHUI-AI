@@ -28,8 +28,7 @@ import { downloadOfficialEvidence } from './official-evidence'
 import { useOfficialScript } from './official-script'
 import { OfficialScriptSection } from './official-script-section'
 
-export { CAPTURE_LABELS, describeStep } from './official-script'
-export type { ScriptState, StepLike } from './official-script'
+export type { ScriptState } from './official-script'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 const WORKBENCH = '/api/social-insurance/unit/workbench'

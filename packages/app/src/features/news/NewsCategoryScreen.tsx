@@ -27,7 +27,7 @@ import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { NewsCover } from './NewsCover'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
-export type { NewsCategoryArticle, NewsCategoryScreenProps }
+export type { NewsCategoryArticle }
 
 /**
  * ISO → `YYYY-MM-DD`。web 侧走 `formatDateOnly`(apps/web/src/lib/date-utils),

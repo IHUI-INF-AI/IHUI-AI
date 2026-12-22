@@ -5,7 +5,6 @@ import { bizDayKey } from '../utils/biz-day.js';
 import { DAILY_GRANT_POINTS, DAILY_GRANT_POINTS_MAX } from '../constants/daily-credits.js';
 import { zhihuiValueAccounts, zhihuiValueTransactions, signInRecords, levels, users, userVips, vipLevels, type SignInRecord, type Level } from '@ihui/database';
 
-
 /** 对外兼容的账户视图：列已迁到 zhihui_value_accounts，字段别名保持旧调用方口径。 */
 export interface UserPointsRow {
   id: string
@@ -53,7 +52,6 @@ const userPointsFields = {
 }
 
 /** 供每日赠送服务复用同一份列清单(禁止各写一份,AGENTS §0.6)。 */
-export { userPointsFields }
 
 const transactionFields = {
   id: zhihuiValueTransactions.id,
@@ -696,7 +694,7 @@ export async function findLevelByExperience(experience: number): Promise<Level> 
   return matched
 }
 
-export interface CurrentLevelInfo {
+interface CurrentLevelInfo {
   current: Level
   next: Level | null
   experience: number

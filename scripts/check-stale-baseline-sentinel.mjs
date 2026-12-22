@@ -129,7 +129,7 @@ function historyIndex(repo, base, paths) {
 }
 
 /** 判定一枚提交：返回 { commit, subject, suspects:[{path, blob, ancestor}], checked, root } */
-export function inspect(repo, commit) {
+function inspect(repo, commit) {
   const parents = git(repo, ['rev-list', '--parents', '-n', '1', commit]).trim().split(/\s+/).slice(1)
   if (!parents.length) return { commit, subject: '', suspects: [], checked: 0, root: true }
 
@@ -150,7 +150,7 @@ export function inspect(repo, commit) {
 }
 
 /** 逐提交判一个区间（A..B，B 独占 A 一侧），聚合所有嫌疑。返回 { range, commits:[...], suspects:[...] } */
-export function inspectRange(repo, rangeStr) {
+function inspectRange(repo, rangeStr) {
   const m = String(rangeStr).match(/^(.+)\.\.(.+)$/)
   if (!m) throw new Error(`区间形制须为 A..B，收到: ${rangeStr}`)
   const [, a, b] = m

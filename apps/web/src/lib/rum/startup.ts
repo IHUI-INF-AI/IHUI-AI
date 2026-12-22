@@ -26,7 +26,7 @@ type PerformanceLike = Pick<Performance, 'now' | 'getEntriesByType'>
 
 const FIRST_PAINT_TIMEOUT_MS = 10_000
 
-export function readStartupTiming(
+function readStartupTiming(
   perf: PerformanceLike | null | undefined = typeof performance !== 'undefined'
     ? performance
     : null,

@@ -26,9 +26,6 @@ import { randomBytes, randomInt } from 'node:crypto'
  *
  * @param bytes 随机字节数,默认 32 字节 (256 位熵)
  */
-export function generateApiKey(bytes: number = 32): string {
-  return `sk_${randomBytes(bytes).toString('base64url')}`
-}
 
 /**
  * 生成短码 (用于设备配对码、OAuth 设备码、用户友好短 ID)

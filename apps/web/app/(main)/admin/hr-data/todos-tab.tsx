@@ -14,7 +14,7 @@ import { ClipboardCheck, AlertTriangle, Info, Hand, Check } from 'lucide-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 
-import { TODO_RESOURCE, IMPORT_PERM, severityTone, type TodoSeverity } from './helpers'
+import { TODO_RESOURCE, IMPORT_PERM, severityTone } from './helpers'
 import { api } from './types'
 
 /**
@@ -29,7 +29,7 @@ import { api } from './types'
  *   · 已忽略/已结清的默认不显示 —— 但它们没有消失,切"全部"能看到,便于复盘。
  */
 
-export interface TodoItem {
+interface TodoItem {
   id: string
   dedupeKey: string
   sourceType: string
@@ -333,5 +333,4 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
   )
 }
 
-export type { TodoSeverity }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

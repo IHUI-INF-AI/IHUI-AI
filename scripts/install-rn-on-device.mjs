@@ -149,7 +149,7 @@ export function readDeviceCert({ adb, serial, pkg, scratch, pull = runAdb, certi
 }
 
 /** 无障碍服务的类名(由 apps/mobile-rn/plugins/withAutoInstaller.cjs 注入,单源在那里)。 */
-export const A11Y_SERVICE_CLASS = 'A11yAutoInstallService'
+const A11Y_SERVICE_CLASS = 'A11yAutoInstallService'
 
 /**
  * Android 13+「受限设置」的判据(2026-11-23 实机定位)。
@@ -161,7 +161,7 @@ export const A11Y_SERVICE_CLASS = 'A11yAutoInstallService'
  *
  * @returns {{state:'unrestricted'|'restricted-risk'|'unjudged', installer:?string, reason:string}}
  */
-export function judgeInstallerSource(dumpsysStdout) {
+function judgeInstallerSource(dumpsysStdout) {
   const m = /installerPackageName=(\S+)/.exec(String(dumpsysStdout ?? ''))
   if (!m) {
     return {
@@ -192,7 +192,7 @@ export function judgeInstallerSource(dumpsysStdout) {
  * 无障碍服务是否真的启用(双面取证:secure 设置里的组件串 + AMS 的 Enabled services)。
  * 只信"用户点过我已开启"不算数 —— 那正是本次事故里"看着开了、实际灰着"的来源。
  */
-export function judgeA11y({ settingsStdout = '', dumpStdout = '', pkg }) {
+function judgeA11y({ settingsStdout = '', dumpStdout = '', pkg }) {
   const component = `${pkg}/${pkg}.${A11Y_SERVICE_CLASS}`
   if (!String(settingsStdout).trim() && !String(dumpStdout).trim()) {
     return {
@@ -227,7 +227,7 @@ export function judgeA11y({ settingsStdout = '', dumpStdout = '', pkg }) {
  * 因此这里必须:①写前先等沉降;②写完再等一个沉降窗口才做最终判定;③首次判定未过就重写一次。
  * 否则脚本会报一个"看起来成功、实际没生效"的假 ok。
  */
-export function enableAutoInstallA11y({ adb, serial, pkg, runner = runAdb, settleMs = 3000 }) {
+function enableAutoInstallA11y({ adb, serial, pkg, runner = runAdb, settleMs = 3000 }) {
   const component = `${pkg}/${pkg}.${A11Y_SERVICE_CLASS}`
   const write = () => {
     const put = runner(adb, [
@@ -536,5 +536,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { judgeInstall, readDeviceCert, EXIT, selfTest }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

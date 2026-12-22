@@ -80,7 +80,7 @@ const SCAN_ROOTS = ['apps/api/src/plugins', 'packages/shared/src']
 const EXTENSIONS = /\.(ts|tsx)$/
 
 /** 单文件三算子计数:zod 对象声明(直写/链式) + strict 收紧 + catch 降级 */
-export function countWireOperators(source) {
+function countWireOperators(source) {
   const counts = { objectDecl: 0, strict: 0, catch: 0 }
   for (const line of source.split('\n')) {
     if (/z\.object\(/.test(line) || /^[ \t]*\.object\(/.test(line)) counts.objectDecl++
@@ -91,7 +91,7 @@ export function countWireOperators(source) {
 }
 
 /** 判定:只减不增(低于/等于基线绿,超出红) */
-export function judgeTotal(total, baseline = BASELINE_TOTAL) {
+function judgeTotal(total, baseline = BASELINE_TOTAL) {
   return total <= baseline
 }
 
@@ -234,5 +234,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { countWireOperators, judgeTotal, listScanFiles, BASELINE_TOTAL, SCAN_ROOTS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

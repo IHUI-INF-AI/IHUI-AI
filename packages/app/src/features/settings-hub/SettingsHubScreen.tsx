@@ -2,26 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Activity, Link2, Receipt, Settings, Shield, User } from 'lucide-react-native'
-import {
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
-import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { PageShell } from '../../components/PageShell'
+import { type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { cardSurface } from '@ihui/ui-native'
 /** 设置中心入口图标名(屏内映射到 lucide-react-native,端侧只传名字) */
-export type SettingsHubIcon = 'user' | 'receipt' | 'link' | 'settings' | 'activity' | 'shield'
+type SettingsHubIcon = 'user' | 'receipt' | 'link' | 'settings' | 'activity' | 'shield'
 
-export interface SettingsHubEntry {
+interface SettingsHubEntry {
   /** 稳定键(web 传 href,RN 传路由名均可) */
   key: string
   title: string
@@ -29,7 +20,7 @@ export interface SettingsHubEntry {
   icon: SettingsHubIcon
 }
 
-export interface SettingsHubScreenProps {
+interface SettingsHubScreenProps {
   t: TFunction
   colorScheme?: AppThemeMode
   onBack: () => void
@@ -94,49 +85,5 @@ function createStyles(tk: AppThemeTokens) {
  * 与任何同构的「设置入口网格」页。纯展示 + 点击回调,端侧注入文案与跳转;
  * 640px 以上桌面端由宿主容器控制列宽,屏本身按 100% 基宽自适应。
  */
-export function SettingsHubScreen({
-  t,
-  colorScheme = 'light',
-  onBack,
-  entries,
-  onPressEntry,
-}: SettingsHubScreenProps) {
-  const tk = getTokens(colorScheme)
-  const styles = useMemo(() => createStyles(tk), [tk])
 
-  return (
-    <PageShell
-      style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('settingsHub.title')}
-      colorScheme={colorScheme}
-    >
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.row}>
-          {entries.map((e) => {
-            const Icon = ICONS[e.icon] ?? Settings
-            return (
-              <Tappable
-                key={e.key}
-                onPress={() => onPressEntry(e)}
-                accessibilityRole="button"
-                accessibilityLabel={e.title}
-                style={styles.card}
-              >
-                <View style={styles.iconBox}>
-                  <Icon size={ICON_SIZES.md} color={tk.text.primary} />
-                </View>
-                <View style={styles.body}>
-                  <Text style={styles.entryTitle}>{e.title}</Text>
-                  <Text style={styles.desc}>{e.description}</Text>
-                </View>
-              </Tappable>
-            )
-          })}
-        </View>
-      </ScrollView>
-    </PageShell>
-  )
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

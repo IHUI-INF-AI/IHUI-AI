@@ -221,7 +221,7 @@ export interface ChatMessageTerminalBroadcastInput {
 // (/ws/broadcast 两个真实发射口并存;public-socket 运维镜像不限类)⇒ ceiling 皆 'all'。
 // =============================================================================
 
-export type BroadcastChannel = 'ws-broadcast' | 'public-socket'
+type BroadcastChannel = 'ws-broadcast' | 'public-socket'
 type BroadcastPrincipal = 'user-session' | 'admin-session'
 
 /**

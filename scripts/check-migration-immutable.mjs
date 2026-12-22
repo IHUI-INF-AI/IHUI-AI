@@ -110,15 +110,15 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
 /** 应急跳过变量(**现读已随 runner 条目声明** —— 见头注「接线状态」)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_MIGRATION_IMMUTABLE'
+const SELF_SKIP = 'HUSKY_SKIP_MIGRATION_IMMUTABLE'
 
 /**
  * 迁移目录。票面写的是 `packages/database/migrations/**`,本仓实际落盘路径是
  * `packages/database/drizzle/**`(实测 `git ls-files` 只有后者有 .sql)。
  * 登记这一格,是为了下一个人不必重新去证明"目录不存在"。
  */
-export const MIG_DIR = 'packages/database/drizzle'
-export const JOURNAL_REL = `${MIG_DIR}/meta/_journal.json`
+const MIG_DIR = 'packages/database/drizzle'
+const JOURNAL_REL = `${MIG_DIR}/meta/_journal.json`
 
 /**
  * 「已接受的历史正文改写」登记载体(append-only;每行一条 JSON,`#` 开头为注释)。
@@ -128,15 +128,15 @@ export const JOURNAL_REL = `${MIG_DIR}/meta/_journal.json`
  * 该文件在 `scripts/data/immutable-guard.json` 受保护面内:改动它本身要在提交信息里
  * 写 `immutable-exempt:` 声明(正规通道,不是 skip)。
  */
-export const LEDGER_REL = 'scripts/data/migration-rewrite-ledger.jsonl'
+const LEDGER_REL = 'scripts/data/migration-rewrite-ledger.jsonl'
 
 /** 归一后正文的 sha256:复用本门 judgePair 的归一化,确保 hash 与判据同源。 */
-export function acceptedBodySha256(text) {
+function acceptedBodySha256(text) {
   return createHash('sha256').update(normalizeMigrationBody(text).text, 'utf8').digest('hex')
 }
 
 /** 解析台账。坏行 / 缺 tag 视为"无法判定"(返回 problems,由调用方并入 undetermined ⇒ exit 2)。 */
-export function parseRewriteLedger(text) {
+function parseRewriteLedger(text) {
   const byTag = new Map()
   const problems = []
   if (text === null || text === undefined) return { byTag, problems }
@@ -181,7 +181,7 @@ function registrationProblem(entry, now) {
  * 把一条判红归类:registered(登记且与当前正文 hash 相符)/ bad(有该 tag 的登记但与正文
  * 不符、证据缺或过期 ⇒ 必须 exit 2)/ absent(台账里没有该 tag ⇒ 未登记 ⇒ exit 1)。
  */
-export function classifyRegistration(red, faceText, ledger, now = new Date()) {
+function classifyRegistration(red, faceText, ledger, now = new Date()) {
   const entries = ledger.byTag.get(red.tag) ?? []
   if (!entries.length) return { status: 'absent' }
   const sha = acceptedBodySha256(faceText ?? '')
@@ -201,7 +201,7 @@ const GIT_TIMEOUT = 180000
 const GIT_MAX_BUFFER = 1 << 28
 
 /** 被审面的 rev 前缀:索引面 = ''(`:<path>`),HEAD 面 = 'HEAD'。worktree 不批量取。 */
-export function faceRev(face) {
+function faceRev(face) {
   return face === 'staged' ? '' : 'HEAD'
 }
 
@@ -215,7 +215,7 @@ export function faceRev(face) {
  * @returns {{text:string, removed:number, lines:string[]}} removed 是被剔掉的水印行数,
  *   必须如实带出来 —— "判据看不见了几行"这件事不得静默(AGENTS §5e"失败必须响"同一条禁令)。
  */
-export function normalizeMigrationBody(text) {
+function normalizeMigrationBody(text) {
   const stripped = stripWatermarkStructure(String(text ?? ''))
   const lines = stripped.text
     .split('\n')
@@ -231,7 +231,7 @@ export function normalizeMigrationBody(text) {
  * @param {{faceText:string|null, baseText:string|null}} p
  * @returns {{red:boolean, removedFace:number, removedBase:number, firstDiffLine:number, faceLine:string, baseLine:string}}
  */
-export function judgePair({ faceText, baseText }) {
+function judgePair({ faceText, baseText }) {
   const a = normalizeMigrationBody(faceText)
   const b = normalizeMigrationBody(baseText)
   if (a.text === b.text) {
@@ -275,7 +275,7 @@ export function judgePair({ faceText, baseText }) {
  * @param {string} face
  * @returns {{paths:string[], byPath:Set<string>, unmerged:string[]}}
  */
-export function listSqlOnFace(root, face) {
+function listSqlOnFace(root, face) {
   const add = (arr, set, p) => {
     if (!set.has(p)) {
       set.add(p)
@@ -324,7 +324,7 @@ export function listSqlOnFace(root, face) {
  * @param {string[]} paths
  * @returns {Map<string,string|null>} 按**路径**索引(不是按规格),取不到为 null
  */
-export function readFaceBlobs(root, face, paths) {
+function readFaceBlobs(root, face, paths) {
   const map = new Map()
   if (paths.length === 0) return map
   if (face === 'worktree') {
@@ -342,7 +342,7 @@ export function readFaceBlobs(root, face, paths) {
  * journal 原文。调用方(runAudit)把它与 .sql 清单放**同一轮**取,不在这里各派一次 git。
  * @param {Map<string,string|null>} blobs 已按路径索引的面 blob(含 JOURNAL_REL 时)
  */
-export function takeJournalText(blobs) {
+function takeJournalText(blobs) {
   return blobs.get(JOURNAL_REL) ?? null
 }
 
@@ -351,7 +351,7 @@ export function takeJournalText(blobs) {
  * 不是"没有迁移");同 tag 重复登记计 dup,只留一份基线,不静默取其一。
  * @param {string|null} text
  */
-export function parseJournal(text) {
+function parseJournal(text) {
   if (text === null || text === undefined) return { tags: [], dup: [], declared: 0 }
   let json
   try {
@@ -383,7 +383,7 @@ export function parseJournal(text) {
  * @param {string} root
  * @returns {Map<string,string>} rel → commit sha
  */
-export function firstAdditionMap(root) {
+function firstAdditionMap(root) {
   const out = gitRaw(
     ['log', '--no-renames', '--format=@%H', '--name-only', '--diff-filter=A', '--', MIG_DIR],
     root,
@@ -415,7 +415,7 @@ export function firstAdditionMap(root) {
  *   其余 ⇒ 0(存量红仍逐条点名,不静默)
  * 枚举到 0 个候选由 runAudit 直接抛 Undetermined,不走这一层。
  */
-export function decide({
+function decide({
   commitReds,
   stockReds,
   undetermined,
@@ -440,7 +440,7 @@ export function decide({
  * @param {'head'|'staged'|'worktree'} face
  * @param {{strict?:boolean}} [opts]
  */
-export function runAudit(root, face, { strict = false } = {}) {
+function runAudit(root, face, { strict = false } = {}) {
   // 1) 该面的 .sql 清单 + journal 内容:同面、同一轮批量取
   const faceFiles = listSqlOnFace(root, face)
   const readSet = [...faceFiles.paths, JOURNAL_REL, LEDGER_REL]

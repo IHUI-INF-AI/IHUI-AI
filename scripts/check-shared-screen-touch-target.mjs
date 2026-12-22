@@ -21,15 +21,15 @@
  * 退出码:0=无过小触控件;1=有;2=目标目录不存在(未判定)。
  */
 import { parseJsonRootArgs } from './lib/dash-args.mjs'
-import { stripLineComment, maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
+import { maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
+const REPO = resolve(HERE, '..')
 const DEFAULT_TARGET = join(REPO, 'packages', 'app', 'src', 'features')
-export const MIN_TOUCH_TARGET = 44
+const MIN_TOUCH_TARGET = 44
 const TAGS = ['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback']
 
 function collectSourceFiles(root) {
@@ -116,10 +116,24 @@ export function scanTouchTargets(options = {}) {
   const target = options.target ?? DEFAULT_TARGET
   try {
     if (!statSync(target).isDirectory()) {
-      return { ok: false, scannedFiles: 0, touchables: 0, measurable: 0, violations: [], error: 'target-not-directory' }
+      return {
+        ok: false,
+        scannedFiles: 0,
+        touchables: 0,
+        measurable: 0,
+        violations: [],
+        error: 'target-not-directory',
+      }
     }
   } catch {
-    return { ok: false, scannedFiles: 0, touchables: 0, measurable: 0, violations: [], error: 'target-missing' }
+    return {
+      ok: false,
+      scannedFiles: 0,
+      touchables: 0,
+      measurable: 0,
+      violations: [],
+      error: 'target-missing',
+    }
   }
 
   const files = collectSourceFiles(target)
@@ -151,7 +165,10 @@ export function scanTouchTargets(options = {}) {
           const block = readStyleBlock(source, ref)
           if (!block) continue
           const w = Math.max(pickNumber(block, 'width') ?? -1, pickNumber(block, 'minWidth') ?? -1)
-          const h = Math.max(pickNumber(block, 'height') ?? -1, pickNumber(block, 'minHeight') ?? -1)
+          const h = Math.max(
+            pickNumber(block, 'height') ?? -1,
+            pickNumber(block, 'minHeight') ?? -1,
+          )
           if (w > 0) width = width === null ? w : Math.max(width, w)
           if (h > 0) height = height === null ? h : Math.max(height, h)
         }
@@ -179,10 +196,16 @@ export function scanTouchTargets(options = {}) {
     }
   }
 
-  return { ok: violations.length === 0, scannedFiles: files.length, touchables, measurable, violations }
+  return {
+    ok: violations.length === 0,
+    scannedFiles: files.length,
+    touchables,
+    measurable,
+    violations,
+  }
 }
 
-export function formatReport(result) {
+function formatReport(result) {
   if (result.error) {
     return `[shared-screen-touch-target] ❌ 未判定：${result.error}（target=${DEFAULT_TARGET}）`
   }
@@ -193,12 +216,12 @@ export function formatReport(result) {
     `[shared-screen-touch-target] ❌ files=${result.scannedFiles} small=${result.violations.length} min=${MIN_TOUCH_TARGET}`,
   ]
   for (const v of result.violations) {
-    lines.push(`  - ${v.file}:${v.line} <${v.tag}> style=${v.style} ${v.width}x${v.height} → ${v.effectiveWidth}x${v.effectiveHeight}`)
+    lines.push(
+      `  - ${v.file}:${v.line} <${v.tag}> style=${v.style} ${v.width}x${v.height} → ${v.effectiveWidth}x${v.effectiveHeight}`,
+    )
   }
   return lines.join('\n')
 }
-
-export const __test__ = { scanTouchTargets, formatReport, DEFAULT_TARGET, MIN_TOUCH_TARGET }
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
 const parseArgs = parseJsonRootArgs
@@ -209,7 +232,9 @@ const isMain =
 if (isMain) {
   const options = parseArgs(process.argv.slice(2))
   const result = scanTouchTargets({
-    target: options.root ? join(resolve(options.root), 'packages', 'app', 'src', 'features') : DEFAULT_TARGET,
+    target: options.root
+      ? join(resolve(options.root), 'packages', 'app', 'src', 'features')
+      : DEFAULT_TARGET,
   })
 
   if (options.json) {

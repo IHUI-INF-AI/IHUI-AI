@@ -38,7 +38,7 @@ export const END_DIRS = {
 export const SHARED_ENDPOINT_DIR = 'packages/api-client/src/endpoints'
 
 /** 共享客户端包名:实参来自它的调用点记为 shared-indirect,不算端内直拼。 */
-export const SHARED_CLIENT_PKG = '@ihui/api-client'
+const SHARED_CLIENT_PKG = '@ihui/api-client'
 
 const CODE_RE = /\.(?:ts|tsx|js|jsx|mjs|cjs)$/
 const SKIP_DIR_RE =
@@ -48,17 +48,17 @@ const TEST_FILE_RE = /(?:\.test\.|\.spec\.|__tests__\/|\.stories\.|\.story\.|\.d
 /** 默认前缀深度:1 ⇒ `/api/<seg1>`。 */
 export const PREFIX_DEPTH = 1
 
-export function isCodeFile(rel) {
+function isCodeFile(rel) {
   const p = rel.replace(/\\/g, '/')
   return CODE_RE.test(p) && !SKIP_DIR_RE.test(p)
 }
 
-export function isTestFile(rel) {
+function isTestFile(rel) {
   return TEST_FILE_RE.test(rel.replace(/\\/g, '/'))
 }
 
 /** 仓库根下的文件清单(相对路径、正斜杠、排序)。dir 不存在 ⇒ 返回空数组(调用方判未判定)。 */
-export function walkFiles(root, dir, { includeTests = false, listFiles = null } = {}) {
+function walkFiles(root, dir, { includeTests = false, listFiles = null } = {}) {
   if (typeof listFiles === 'function') {
     return listFiles(dir)
       .filter(isCodeFile)
@@ -93,7 +93,7 @@ function relPath(root, abs) {
  * 把模板串插值 `${...}` 换成 `:param`(支持嵌套花括号,如 `${buildQs({ a })}`)。
  * 不能用简单正则 `[^}]*` —— 会把 `buildQs({...})` 截成半截,留下 `(` 被误判成正则。
  */
-export function stripInterpolations(s) {
+function stripInterpolations(s) {
   let out = ''
   let i = 0
   while (i < s.length) {
@@ -261,7 +261,7 @@ function positionOf(line, col) {
 }
 
 /** 同文件常量表:`const NAME = 'literal'`(只收 `/api` 开头的,避免把普通常量当 URL)。 */
-export function collectConstPaths(text) {
+function collectConstPaths(text) {
   const out = new Map()
   for (const line of text.split('\n')) {
     const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*[=:]\s*(['"`])(\/api[^'"`]*)\2/)
@@ -271,7 +271,7 @@ export function collectConstPaths(text) {
 }
 
 /** 从 `@ihui/api-client` import 进来的标识符集合(单行/多行 import 都认)。 */
-export function collectSharedClientBindings(text) {
+function collectSharedClientBindings(text) {
   const out = new Set()
   const re = new RegExp(
     'import\\s+([\\s\\S]*?)\\s+from\\s+[\'"]' + SHARED_CLIENT_PKG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\'"]',

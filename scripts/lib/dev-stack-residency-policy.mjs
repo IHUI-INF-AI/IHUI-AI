@@ -34,7 +34,7 @@ export function judgeDevAutostart({ env = {} } = {}) {
 // 消费方唯一 = scripts/register-signin-residency-task.mjs。
 // 关闸 = IHUI_SIGNIN_RESIDENCY_DISABLE=1:失效方向恒为「多要一次定向说明」(注册器拒装并
 // 点名原因),绝不是「多放一次跳门」(§0.10)。卸载正道 = 注销任务,不留隐式常驻。
-export const SIGNIN_RESIDENCY_RULING =
+const SIGNIN_RESIDENCY_RULING =
   '2026-11-16 机主定向裁决:允许签到腿(ai-service 单进程 8803,禁 --workers/--reload 的进程级风控闸门契约)最小幂等常驻;dev-stack 全家桶自启仍按 2026-11-10 锁死'
 
 export const SIGNIN_RESIDENCY_DISABLE_ENV = 'IHUI_SIGNIN_RESIDENCY_DISABLE'

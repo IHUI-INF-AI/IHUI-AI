@@ -57,7 +57,7 @@
  * - 本目录 storage-adapter.ts(chrome.storage.local transport)
  */
 
-import { createAuthStore, type AuthStoreState } from '@ihui/shared/stores'
+import { createAuthStore } from '@ihui/shared/stores'
 import type { AuthUser } from '@ihui/api-client'
 import { tokenStore } from '../../lib/token'
 import { createChromeStorageTransport } from './storage-adapter'
@@ -122,12 +122,9 @@ export function hydrateAuth(): void {
  * 业务侧如有"调后端 logout API + 跳转到登录页"等扩展需求,
  * 建议在调用方包裹(避免本文件依赖具体后端 API)。
  */
-export async function logoutAuth(): Promise<void> {
-  await extAuthStore.useAuthStore.getState().logout()
-}
 
 /**
  * 便捷类型 re-export(供业务方引用)
  */
-export type { AuthStoreState }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

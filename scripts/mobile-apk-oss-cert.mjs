@@ -69,7 +69,7 @@ function readCreds() {
 }
 
 // ---- TLS 体检 ---------------------------------------------------------------------
-export function certInfo(host) {
+function certInfo(host) {
   return new Promise((resolve, reject) => {
     const socket = tls.connect({ host, port: 443, servername: host, family: 4 }, () => {
       const c = socket.getPeerCertificate()

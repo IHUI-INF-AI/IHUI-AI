@@ -23,7 +23,6 @@ import { ensureDailyCreditRow } from '../db/gamification-queries.js'
 import { availableOf } from './daily-credits.js'
 import { listStoredBankCards } from './bank-card-store.js'
 import { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
-export { computeRechargeRefundable, planPrincipalAllocation } from './fiat-account-math.js'
 
 type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 

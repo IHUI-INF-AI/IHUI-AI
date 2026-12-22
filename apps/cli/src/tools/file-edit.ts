@@ -125,7 +125,7 @@ function recordHunk(ctx: EditToolContext, abs: string, startLine: number, endLin
   }
 }
 
-export function resolvePath(ctx: ToolContext, filePath: string): string {
+function resolvePath(ctx: ToolContext, filePath: string): string {
   return path.isAbsolute(filePath) ? filePath : path.resolve(ctx.workspacePath, filePath);
 }
 

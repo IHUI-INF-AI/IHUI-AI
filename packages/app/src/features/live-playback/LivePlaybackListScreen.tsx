@@ -22,7 +22,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Loading, Refreshable } from '@ihui/ui-native'
 /** 直播回放/Props 类型 re-export(单一来源 @ihui/types) */
-export type { LivePlaybackItem, LivePlaybackListScreenProps }
 
 /**
  * 直播回放列表共享屏 — props 注入式跨端组件

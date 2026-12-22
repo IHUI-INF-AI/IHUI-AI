@@ -30,9 +30,9 @@ import { secretsEqual } from '../plugins/internal-service-token.js'
 /** 游标前缀,一眼可辨;同时用于「这是游标还是旧的裸 id」的判定。 */
 export const CURSOR_PREFIX = 'cr1'
 /** 开启游标分页的查询参数名(不传 = 旧行为,逐字节不变)。 */
-export const PAGE_FORMAT_PARAM = 'page_format'
+const PAGE_FORMAT_PARAM = 'page_format'
 /** 该参数目前唯一的取值;将来要别的形态再扩枚举,不留 `boolean` 那种语义空洞。 */
-export const CURSOR_PAGE_FORMAT = 'cursor'
+const CURSOR_PAGE_FORMAT = 'cursor'
 
 /** HMAC 派生域分隔,免得密钥在别处被复用时游标能互相顶替。 */
 const DOMAIN = 'ihui-open-cursor-v1'

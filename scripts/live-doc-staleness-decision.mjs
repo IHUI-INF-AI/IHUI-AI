@@ -73,7 +73,7 @@ const ARCHIVE_PREFIX = '.ihui-agent/archive'
 /** 缺省被问路径:本出口存在的理由就是这三份共写台账。 */
 const DEFAULT_PATHS = ['PROJECT_PLAN.md', 'README.md', 'AGENTS.md']
 /** 人读面最多逐条点名的无出处行数(其余只报计数,免得一次 needHuman 刷出几万行)。 */
-export const MAX_PRINTED_ORPHANS = 20
+const MAX_PRINTED_ORPHANS = 20
 
 /**
  * 「旧修订被取代」认定的长度下限(2026-10-10 立,由当天 1h37m 的 ff 冻结逼出)。
@@ -81,20 +81,20 @@ export const MAX_PRINTED_ORPHANS = 20
  * 天然成对/成串的短行(`- [x] 甲已完成`、`  },`、纯前缀行等)大把带进"包含"关系,噪声淹信号。
  * 失效方向刻意是**保守侧**:够不着就回 needHuman 交人工,绝不拿短行去猜"被取代"。
  */
-export const SUPERSEDE_MIN_LEN = 40
+const SUPERSEDE_MIN_LEN = 40
 
 /** 远端面引用名(唯一出口;gather 与文档同引它,不另写第二份字面量)。 */
-export const REMOTE_REF = 'origin/main'
+const REMOTE_REF = 'origin/main'
 /** `--json` 面带的无出处行数上限(比人读面宽,但仍必须有界)。 */
-export const MAX_JSON_ORPHANS = 200
+const MAX_JSON_ORPHANS = 200
 
 /** 行归一:剥 `\r`、连续空白压成单空格、trim。判据的"同一行"就是这个函数给的键。 */
-export function normalizeLine(raw) {
+function normalizeLine(raw) {
   return String(raw).replace(/\r/g, '').replace(/\s+/g, ' ').trim()
 }
 
 /** 一份文本 → 归一行 → 出现次数(空行不计)。 */
-export function lineCounts(text) {
+function lineCounts(text) {
   const map = new Map()
   for (const raw of String(text).split('\n')) {
     const key = normalizeLine(raw)
@@ -105,7 +105,7 @@ export function lineCounts(text) {
 }
 
 /** 整份文本按行归一的投影(逐行 normalizeLine 后以 `\n` 拼接)——「实质内容包含」判据的语料面。 */
-export function normalizeLineText(text) {
+function normalizeLineText(text) {
   return String(text).split('\n').map(normalizeLine).join('\n')
 }
 
@@ -118,7 +118,7 @@ export function normalizeLineText(text) {
  * 而"同一件事的旧修订被新修订取代"恰恰表现为「同一段正文 + 更新的状态/注记/编号」
  * —— 不剥装饰,这层关系在整行等值下永远看不见(2026-10-10 实测 17 行全属这一型)。
  */
-export function stripSupersedeDecoration(raw) {
+function stripSupersedeDecoration(raw) {
   let s = normalizeLine(raw)
   s = s.replace(/^- \[[ xX]\]\s*/, '')
   s = s.replace(/^(?:✅)?\(\d{4}-\d{2}-\d{2}\)\s*/, '')
@@ -129,7 +129,7 @@ export function stripSupersedeDecoration(raw) {
 }
 
 /** 把 src 的计数并进 target(出处侧是 HEAD ⊔ 归档语料的并,所以必须带计数累加)。 */
-export function mergeCountsInto(target, src) {
+function mergeCountsInto(target, src) {
   for (const [k, n] of src) target.set(k, (target.get(k) || 0) + n)
   return target
 }
@@ -138,7 +138,7 @@ export function mergeCountsInto(target, src) {
  * 工作区侧哪些行**超出了**出处侧能背书的次数。
  * 排序刻意确定(超出量降序、再按文本升序):同一条输入必须每次给出同一份点名,否则取证不可复现。
  */
-export function orphanLines(wtCounts, refCounts) {
+function orphanLines(wtCounts, refCounts) {
   const out = []
   for (const [line, wt] of wtCounts) {
     const ref = refCounts.get(line) || 0
@@ -162,7 +162,7 @@ export function orphanLines(wtCounts, refCounts) {
  *          archiveTexts?:string[], archiveError?:string|null, wtUnavailableReason?:string,
  *          remoteText?:string|null, retiredProven?:string[]}} a
  */
-export function decidePath(a) {
+function decidePath(a) {
   const rel = a.rel
   if (a.blockingError)
     return { path: rel, status: 'undetermined', reason: `本轮整体不可判:${a.blockingError}` }
@@ -251,9 +251,9 @@ export function decidePath(a) {
  * 无上限的 pickaxe 扫描会把"补一格判据"变成"每轮多耗几分钟"(§12e 的另一种失效:慢到没人敢开)。
  * `gitImpl` 可注入 ⇒ 镜像档不必造真仓就能钉死"取不到 ⇒ 不 proven"这一支。
  */
-export const MAX_HISTORY_LINES = 40
-export const HISTORY_LINE_MAX_LEN = 1200
-export function proveRetiredLines(
+const MAX_HISTORY_LINES = 40
+const HISTORY_LINE_MAX_LEN = 1200
+function proveRetiredLines(
   lines,
   { root, rel, ref = REMOTE_REF, gitImpl = gitRaw, budget = MAX_HISTORY_LINES, timeoutMs = 60_000 } = {},
 ) {
@@ -290,7 +290,7 @@ export function proveRetiredLines(
  * 汇总(纯函数)。blockerSet 的"全部"是**字面全部**:有未判定就不是全部 alignable;
  * 零路径被问时不得凭空给出 true —— 那等于"没问就答允许覆盖"。
  */
-export function aggregate(results) {
+function aggregate(results) {
   const counts = { alignable: 0, needHuman: 0, undetermined: 0 }
   for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1
   const asked = results.length
@@ -300,7 +300,7 @@ export function aggregate(results) {
 }
 
 /** 把调用方给的路径规范成仓内相对路径(允许绝对、反斜杠、`./` 前缀)。 */
-export function toRel(p, root) {
+function toRel(p, root) {
   let s = String(p).trim().replace(/\\/g, '/')
   if (s.startsWith('/')) s = relative(root, resolve(String(p))).replace(/\\/g, '/')
   while (s.startsWith('./')) s = s.slice(2)
@@ -423,7 +423,7 @@ function gather(root, paths, opts = {}) {
   }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = { paths: [], json: false, selfTest: false, root: ROOT, help: false, defaulted: false, noHistory: false }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -445,7 +445,7 @@ export function parseArgs(argv) {
 }
 
 /** 人读面渲染。orphanCap 是唯一的输出闸 —— `--json` 面走 MAX_JSON_ORPHANS,不改判据。 */
-export function render(results, summary, meta, orphanCap) {
+function render(results, summary, meta, orphanCap) {
   const lines = []
   lines.push(
     `判定面=${meta.face} 根=${meta.root} 归档语料=${meta.archiveDocs} 件 .md` +

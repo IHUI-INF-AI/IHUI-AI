@@ -29,7 +29,7 @@ import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
 import { AppImage, Button } from '@ihui/ui-native'
-export interface SetNeedScreenProps {
+interface SetNeedScreenProps {
   t: TFunction
   form: {
     title: string

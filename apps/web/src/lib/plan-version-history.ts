@@ -23,30 +23,21 @@ import {
   type PlanVersionSnapshot as SharedPlanVersionSnapshot,
 } from '@ihui/shared/plan/plan-version-core'
 
-export type {
-  PlanStepChangeKind,
-  PlanVersionDiffSummary,
-  PlanVersionStepSnapshot,
-} from '@ihui/shared/plan/plan-version-core'
-export {
-  PLAN_VERSION_MAX_KEPT,
-  PLAN_VERSION_STORAGE_PREFIX,
-} from '@ihui/shared/plan/plan-version-core'
-export { signatureOf } from '@ihui/shared/plan/plan-version-core'
+export type { PlanStepChangeKind } from '@ihui/shared/plan/plan-version-core'
 
 /** 一轮版本快照(web 端 label 必填) */
 export interface PlanVersionSnapshot extends SharedPlanVersionSnapshot {
   label: string
 }
 
-export interface PlanStepChange {
+interface PlanStepChange {
   kind: SharedPlanStepChange['kind']
   stepId: string
   title: string
   detail: string
 }
 
-export interface PlanVersionDiffResult {
+interface PlanVersionDiffResult {
   fromVersion: number
   toVersion: number
   goalChanged: boolean

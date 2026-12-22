@@ -42,10 +42,10 @@ const REPO_ROOT = process.env.IHUI_AI_ENTRY_ROOT
   : DEFAULT_ROOT
 
 export const EXEMPT_MARKER = '[AI-ENTRY-EXEMPT]'
-export const PAGE_ENTRY_MARKERS = ['AiAssist', 'AiAlert', 'AiDiagnosis']
+const PAGE_ENTRY_MARKERS = ['AiAssist', 'AiAlert', 'AiDiagnosis']
 
 /** 取材面：head=HEAD blob / staged=索引 blob / worktree=工作区（门 312 要求显式声明） */
-export function resolveFace(argv = process.argv, env = process.env) {
+function resolveFace(argv = process.argv, env = process.env) {
   const envFace = env.IHUI_GATE_FACE
   const wantStaged = argv.includes('--staged') || envFace === 'staged'
   const wantWorktree = argv.includes('--worktree') || envFace === 'worktree'
@@ -67,7 +67,7 @@ function repoRel(file) {
 }
 
 /** 按面读单个文件：head/staged 走 git blob，worktree 走磁盘 */
-export function readFace(file, face = 'worktree') {
+function readFace(file, face = 'worktree') {
   if (face === 'head' || face === 'staged') {
     try {
       const ref = face === 'head' ? `HEAD:${repoRel(file)}` : `:${repoRel(file)}`
@@ -79,7 +79,7 @@ export function readFace(file, face = 'worktree') {
   return readSafe(file)
 }
 
-export function readSafe(file) {
+function readSafe(file) {
   try {
     return fs.readFileSync(file, 'utf8')
   } catch {
@@ -160,7 +160,7 @@ function buildEntrySet(face, appRel) {
   }
 }
 
-export function pageHasEntry(pageFile, face = 'worktree') {
+function pageHasEntry(pageFile, face = 'worktree') {
   if (face === 'head' || face === 'staged') {
     const dirRel = repoRel(path.dirname(pageFile))
     const depth = dirRel.split('/').length + 1
@@ -206,7 +206,7 @@ export function pageHasEntry(pageFile, face = 'worktree') {
 }
 
 /** 全局骨架健康检查：全站 AI 协作路径的每一环都必须在 */
-export function shellHealth(appDir, srcDir, face = 'worktree') {
+function shellHealth(appDir, srcDir, face = 'worktree') {
   const rootLayout = readFace(path.join(appDir, 'layout.tsx'), face)
   const shell = readFace(path.join(srcDir, 'components/layout/GlobalShell.tsx'), face)
   const panel = readFace(path.join(srcDir, 'components/ai/ai-side-panel.tsx'), face)

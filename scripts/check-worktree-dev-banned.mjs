@@ -30,15 +30,15 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { selectFace } from './lib/face-reader.mjs'
+
 import { readFaceBatch } from './lib/gate-face.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
 
-export const EXIT_OK = 0
-export const EXIT_VIOLATION = 1
-export const EXIT_UNKNOWN = 2
+const EXIT_OK = 0
+const EXIT_VIOLATION = 1
+const EXIT_UNKNOWN = 2
 
 const TARGETS = {
   agentWorktree: {
@@ -50,7 +50,7 @@ const TARGETS = {
 }
 
 /** 从 openBraceIdx 的 `{` 起做大括号平衡(跳过字符串/模板/注释),返回闭合 `}` 的索引;失配返回 -1 */
-export function scanBlock(src, openBraceIdx) {
+function scanBlock(src, openBraceIdx) {
   if (src[openBraceIdx] !== '{') return -1
   let depth = 0
   let i = openBraceIdx
@@ -96,7 +96,7 @@ export function scanBlock(src, openBraceIdx) {
 }
 
 /** 取 entry 字面量所在 if 块的块体(含边界大括号之间的内容) */
-export function blockBodyOf(src, entryLiteral) {
+function blockBodyOf(src, entryLiteral) {
   const i = src.indexOf(entryLiteral)
   if (i < 0) return { found: false, body: '', line: 0 }
   const ob = src.indexOf('{', i)
@@ -107,7 +107,7 @@ export function blockBodyOf(src, entryLiteral) {
 }
 
 /** judge agent-worktree.mjs:--create 块必须仍处拒绝态 */
-export function judgeAgentWorktree(src) {
+function judgeAgentWorktree(src) {
   const findings = []
   const { found, body, line } = blockBodyOf(src, TARGETS.agentWorktree.entry)
   if (!found) {
@@ -136,7 +136,7 @@ export function judgeAgentWorktree(src) {
 }
 
 /** judge worktree-isolate.mjs:new 分支必须仍处拒绝态 */
-export function judgeWorktreeIsolate(src) {
+function judgeWorktreeIsolate(src) {
   const findings = []
   const { found, body, line } = blockBodyOf(src, TARGETS.worktreeIsolate.entry)
   if (!found) {
@@ -164,7 +164,7 @@ export function judgeWorktreeIsolate(src) {
   return { ok: findings.length === 0, findings }
 }
 
-export function buildArgs(argv) {
+function buildArgs(argv) {
   return { selfTest: argv.includes('--self-test'), json: argv.includes('--json') }
 }
 

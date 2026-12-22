@@ -37,7 +37,7 @@
  */
 import { lstatSync, readdirSync, statfsSync } from 'node:fs'
 import { toPosixPath as norm } from './lib/script-utils.mjs'
-import { join, relative, sep } from 'node:path'
+import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { flagValue, describeFlagToken } from './lib/flag-value.mjs'
@@ -172,14 +172,19 @@ const GB = 1073741824
 const drive = ROOT.replace(/\/.*$/, '')
 
 /** 纯函数,单独放外面给镜像测试直接用(它不碰磁盘)。 */
-const depthOf = (p) => (p === ROOTKEY ? 0 : relative(ROOTKEY + '/', p).split(/[\\/]/).filter(Boolean).length)
+const depthOf = (p) =>
+  p === ROOTKEY
+    ? 0
+    : relative(ROOTKEY + '/', p)
+        .split(/[\\/]/)
+        .filter(Boolean).length
 
 /**
  * MORE 档在报告里的固定标识(借上游 `usageAggregate.ts` 的 `STORAGE_MORE_ENTRIES_PATH` 写法:
  * 它是一个**档名形态**的东西,读者一眼能看出"这一行不是真目录,是折叠余项")。
  * 定义必须在 `foldCategory` 之前 —— 它是 const,函数在模块求值期被调用就会撞 TDZ。
  */
-export const MORE_ENTRIES_SUFFIX = '⋯ MORE(折叠余项,非真实目录)'
+const MORE_ENTRIES_SUFFIX = '⋯ MORE(折叠余项,非真实目录)'
 
 /**
  * 一个分类(一层目录)的「有界 + 折叠余项点名」—— **纯函数,不碰磁盘**,镜像测试直接喂夹具。
@@ -200,7 +205,7 @@ export const MORE_ENTRIES_SUFFIX = '⋯ MORE(折叠余项,非真实目录)'
  * @param {Array<{path:string,bytes:number,files:number}>} rows 该类全部条目(可未排序)
  * @param {{cap:number,minBytes:number,previewCount?:number}} opts
  */
-export function foldCategory(rows, { cap, minBytes, previewCount = 5 }) {
+function foldCategory(rows, { cap, minBytes, previewCount = 5 }) {
   const all = Array.isArray(rows) ? rows : []
   const totalBytes = all.reduce((s, r) => s + (Number(r.bytes) || 0), 0)
   const passing = all
@@ -246,159 +251,193 @@ export function foldCategory(rows, { cap, minBytes, previewCount = 5 }) {
 // 没这道守卫时,测试只要 import 本模块就得把整盘走一遍才算加载完。
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {
-const { roll, denied, links } = rollUp(ROOT)
-const vol = volumeBytes(drive + '/')
-const usedByVolume = vol.total - vol.avail
-const walked = (roll.get(ROOTKEY) || { bytes: 0 }).bytes
-const special = specialFilesMB(drive)
-const specialBytes = Object.values(special.map).reduce((s, n) => s + n, 0)
-const unexplained = usedByVolume - walked - specialBytes
+  const { roll, denied, links } = rollUp(ROOT)
+  const vol = volumeBytes(drive + '/')
+  const usedByVolume = vol.total - vol.avail
+  const walked = (roll.get(ROOTKEY) || { bytes: 0 }).bytes
+  const special = specialFilesMB(drive)
+  const specialBytes = Object.values(special.map).reduce((s, n) => s + n, 0)
+  const unexplained = usedByVolume - walked - specialBytes
 
-const byDepth = {}
-for (const [p, v] of roll.entries()) {
-  const d = depthOf(p)
-  if (d < 1 || d > MAX_DEPTH) continue
-  ;(byDepth[d] ||= []).push({ path: p, bytes: v.bytes, files: v.files })
-}
-
-// 每个分类都过**同一份** foldCategory —— 人读面与 --json 面读同一份结果,不得两处各算一遍
-// (两处算同一件事必漂移,本仓记过最多次的那一型)。
-const foldedByDepth = Object.fromEntries(
-  Object.entries(byDepth).map(([d, rows]) => [
-    `depth${d}`,
-    foldCategory(rows, { cap: MAX_ENTRIES_PER_CATEGORY, minBytes: MIN_MB * MB, previewCount: FOLDED_PREVIEW }),
-  ]),
-)
-// 折叠对账逐类必须闭合(列出 + 折叠 == 该类总量)。不闭合只可能是判据自己漂了 ——
-// 那种情况下最危险的处置是继续出报告:读者会拿一张不闭合的表去做删除决策。
-const closureBreaks = Object.entries(foldedByDepth)
-  .filter(([, f]) => !f.closureOk)
-  .map(([k, f]) => ({ level: k, listedMb: Math.round(f.listedBytes / MB), foldedMb: Math.round(f.foldedBytes / MB), totalMb: Math.round(f.totalBytes / MB) }))
-
-const out = {
-  root: ROOT,
-  limits: {
-    maxEntriesPerCategory: MAX_ENTRIES_PER_CATEGORY,
-    minMb: MIN_MB,
-    foldedPreview: FOLDED_PREVIEW,
-    listFolded: LIST_FOLDED,
-  },
-  volume: { totalGB: +(vol.total / GB).toFixed(2), usedGB: +(usedByVolume / GB).toFixed(2), freeGB: +(vol.avail / GB).toFixed(2) },
-  accounting: {
-    walkedGB: +(walked / GB).toFixed(2),
-    specialFilesMB: Object.fromEntries(Object.entries(special.map).map(([k, v]) => [k, Math.round(v / MB)])),
-    specialError: special.error,
-    unexplainedGB: +(unexplained / GB).toFixed(2),
-    deniedOrUnstatable: denied,
-    reparsePointsSkipped: links,
-  },
-  levels: Object.fromEntries(
-    Object.entries(foldedByDepth).map(([k, f]) => [
-      k,
-      {
-        // 三个数写在一起,读者不需要自己加(旧版只给"前 20 条",加出来的是假总量)。
-        // ⚠️ **mb 是各自独立四舍五入的展示档**,不能拿来核恒等式;闭合判据一律看 `*Bytes`
-        //    那三个字节数(closureOk 也是按字节算的)—— 否则会出现"8+0≠9"这种纯舍入假不闭合。
-        totalMb: Math.round(f.totalBytes / MB),
-        listedMb: Math.round(f.listedBytes / MB),
-        foldedMb: f.more ? Math.round(f.more.bytes / MB) : 0,
-        totalBytes: f.totalBytes,
-        listedBytes: f.listedBytes,
-        foldedBytes: f.foldedBytes,
-        closureOk: f.closureOk,
-        entries: f.entries.map((e) => ({ path: e.path, mb: Math.round(e.bytes / MB), bytes: e.bytes, files: e.files })),
-        more: f.more
-          ? {
-              path: f.more.path,
-              count: f.more.count,
-              belowThreshold: f.more.belowThreshold,
-              beyondCap: f.more.beyondCap,
-              mb: Math.round(f.more.bytes / MB),
-              bytes: f.more.bytes,
-              largest: f.more.largest.map((i) => ({ path: i.path, mb: Math.round(i.bytes / MB), bytes: i.bytes })),
-              truncated: f.more.truncated,
-              // 全量名单默认不进产物(一层可有上千项,全塞进去会把报告本身变成噪音),
-              // 但它**不是被丢掉**:带 `--list-folded` 就来。这一维必须自己报名。
-              itemsIncluded: LIST_FOLDED,
-              ...(LIST_FOLDED ? { items: f.more.items.map((i) => ({ path: i.path, mb: Math.round(i.bytes / MB), bytes: i.bytes })) } : {}),
-            }
-          : null,
-      },
-    ]),
-  ),
-  closureBreaks,
-}
-
-if (AS_JSON) {
-  console.info(JSON.stringify(out, null, 2))
-} else {
-  console.info(`扫描根 ${ROOT} —— 卷口径(与 Explorer/fsutil 同源,不用 df)`)
-  console.info(
-    `  总 ${out.volume.totalGB} GB | 已用 ${out.volume.usedGB} GB (${((usedByVolume / vol.total) * 100).toFixed(0)}%) | 可用 ${out.volume.freeGB} GB`,
-  )
-  console.info(`\n账要对平:遍历所得 + 特殊文件 + 未解释 = 已用`)
-  const spCount = Object.keys(out.accounting.specialFilesMB).length
-  console.info(
-    `  遍历到 ${out.accounting.walkedGB} GB  +  pagefile 类 ${Object.values(out.accounting.specialFilesMB).reduce((s, n) => s + n, 0)} MB(量到 ${spCount} 个)  +  ` +
-      `未解释 ${out.accounting.unexplainedGB} GB`,
-  )
-  if (spCount === 0)
-    console.info('  ⚠️ 特殊文件一个都没量到:若该盘确有 pagefile.sys,则上面"未解释"里含它,别当成可删垃圾')
-  console.info(
-    `  读不到/不可 stat 的条目 ${denied} 个 | **刻意未跟随的重解析点 ${links} 个**(跟随会把 D 盘目标算成 C 的债)`,
-  )
-  if (special.error) console.info(`  ⚠️ 特殊文件未量到(${special.error.slice(0, 60)})⇒ 未解释项会偏大,不是垃圾`)
-  if (out.accounting.unexplainedGB > 2)
-    console.info(`  ⚠️ 未解释 >2GB:可能含卷存储保留/NTFS 元数据/授权受限目录,须人工定性,不得当作"还可以删这么多"`)
-  if (out.accounting.unexplainedGB < -1)
-    console.info(
-      '  ⚠️ 未解释为**负**数:遍历有重复计数(硬链接如 pnpm store、或某 junction 目标被两侧各算一次)' +
-        ' ⇒ 含硬链接的盘上"遍历所得"只是上界,不得据此推算可回收量',
-    )
-  if (closureBreaks.length > 0)
-    console.info(
-      `  ⚠️⚠️ 折叠对账**不闭合**(${closureBreaks.length} 层:列出 + 折叠 ≠ 该类总量)⇒ 是这把尺子自己漂了,` +
-        `下面的数字不得用于删除决策:${JSON.stringify(closureBreaks)}`,
-    )
-  for (let d = 1; d <= MAX_DEPTH; d++) {
-    const f = foldedByDepth[`depth${d}`]
-    if (!f || (f.entries.length === 0 && !f.more)) continue
-    console.info(
-      `\n===== 第 ${d} 层(每类上限 ${MAX_ENTRIES_PER_CATEGORY} 条,展示阈值 ≥${MIN_MB}MB;该类总量 ${Math.round(f.totalBytes / MB)} MB) =====`,
-    )
-    for (const r of f.entries) console.info(`  ${String(Math.round(r.bytes / MB)).padStart(9)} MB  files=${String(r.files).padStart(7)}  ${r.path}`)
-    if (f.more) {
-      console.info(
-        `  ${MORE_ENTRIES_SUFFIX}:${f.more.count} 项 ${Math.round(f.more.bytes / MB)} MB` +
-          ` ⇒ 闭合核对:${Math.round(f.listedBytes / MB)} MB(列出)+ ${Math.round(f.more.bytes / MB)} MB(折叠)= ${Math.round(f.totalBytes / MB)} MB` +
-          ` —— 按**字节**闭合 = ${f.closureOk}(上面三个 MB 是各自四舍五入的展示档,相加可能差 1,不得拿它们判账)` +
-          `${f.closureOk ? '' : ' ❌不闭合'}`,
-      )
-      console.info(
-        `     被折掉的两类来源分列:低于展示阈值 ${f.more.belowThreshold} 项 / 超出每类上限 ${f.more.beyondCap} 项` +
-          `(⇒ "看不全"与"不够大"是两件事,处置动作也不同)`,
-      )
-      const listed = LIST_FOLDED ? f.more.items : f.more.largest
-      const head = LIST_FOLDED
-        ? `     --list-folded:全量 ${f.more.count} 项报名如下`
-        : `     被折掉的最大的 ${f.more.largest.length} 项报名(${f.more.truncated ? '名单已截断,加 --list-folded 出全部' : '即全部'})`
-      console.info(head)
-      for (const it of listed) console.info(`       ${String(Math.round((it.bytes ?? 0) / MB || 0)).padStart(9)} MB  ${it.path}`)
-    }
+  const byDepth = {}
+  for (const [p, v] of roll.entries()) {
+    const d = depthOf(p)
+    if (d < 1 || d > MAX_DEPTH) continue
+    ;(byDepth[d] ||= []).push({ path: p, bytes: v.bytes, files: v.files })
   }
-  console.info(`\n(本工具只读:未删除、未移动任何文件。清理入口是 scripts/c-drive-auto-maintain.ps1。`)
-}
+
+  // 每个分类都过**同一份** foldCategory —— 人读面与 --json 面读同一份结果,不得两处各算一遍
+  // (两处算同一件事必漂移,本仓记过最多次的那一型)。
+  const foldedByDepth = Object.fromEntries(
+    Object.entries(byDepth).map(([d, rows]) => [
+      `depth${d}`,
+      foldCategory(rows, {
+        cap: MAX_ENTRIES_PER_CATEGORY,
+        minBytes: MIN_MB * MB,
+        previewCount: FOLDED_PREVIEW,
+      }),
+    ]),
+  )
+  // 折叠对账逐类必须闭合(列出 + 折叠 == 该类总量)。不闭合只可能是判据自己漂了 ——
+  // 那种情况下最危险的处置是继续出报告:读者会拿一张不闭合的表去做删除决策。
+  const closureBreaks = Object.entries(foldedByDepth)
+    .filter(([, f]) => !f.closureOk)
+    .map(([k, f]) => ({
+      level: k,
+      listedMb: Math.round(f.listedBytes / MB),
+      foldedMb: Math.round(f.foldedBytes / MB),
+      totalMb: Math.round(f.totalBytes / MB),
+    }))
+
+  const out = {
+    root: ROOT,
+    limits: {
+      maxEntriesPerCategory: MAX_ENTRIES_PER_CATEGORY,
+      minMb: MIN_MB,
+      foldedPreview: FOLDED_PREVIEW,
+      listFolded: LIST_FOLDED,
+    },
+    volume: {
+      totalGB: +(vol.total / GB).toFixed(2),
+      usedGB: +(usedByVolume / GB).toFixed(2),
+      freeGB: +(vol.avail / GB).toFixed(2),
+    },
+    accounting: {
+      walkedGB: +(walked / GB).toFixed(2),
+      specialFilesMB: Object.fromEntries(
+        Object.entries(special.map).map(([k, v]) => [k, Math.round(v / MB)]),
+      ),
+      specialError: special.error,
+      unexplainedGB: +(unexplained / GB).toFixed(2),
+      deniedOrUnstatable: denied,
+      reparsePointsSkipped: links,
+    },
+    levels: Object.fromEntries(
+      Object.entries(foldedByDepth).map(([k, f]) => [
+        k,
+        {
+          // 三个数写在一起,读者不需要自己加(旧版只给"前 20 条",加出来的是假总量)。
+          // ⚠️ **mb 是各自独立四舍五入的展示档**,不能拿来核恒等式;闭合判据一律看 `*Bytes`
+          //    那三个字节数(closureOk 也是按字节算的)—— 否则会出现"8+0≠9"这种纯舍入假不闭合。
+          totalMb: Math.round(f.totalBytes / MB),
+          listedMb: Math.round(f.listedBytes / MB),
+          foldedMb: f.more ? Math.round(f.more.bytes / MB) : 0,
+          totalBytes: f.totalBytes,
+          listedBytes: f.listedBytes,
+          foldedBytes: f.foldedBytes,
+          closureOk: f.closureOk,
+          entries: f.entries.map((e) => ({
+            path: e.path,
+            mb: Math.round(e.bytes / MB),
+            bytes: e.bytes,
+            files: e.files,
+          })),
+          more: f.more
+            ? {
+                path: f.more.path,
+                count: f.more.count,
+                belowThreshold: f.more.belowThreshold,
+                beyondCap: f.more.beyondCap,
+                mb: Math.round(f.more.bytes / MB),
+                bytes: f.more.bytes,
+                largest: f.more.largest.map((i) => ({
+                  path: i.path,
+                  mb: Math.round(i.bytes / MB),
+                  bytes: i.bytes,
+                })),
+                truncated: f.more.truncated,
+                // 全量名单默认不进产物(一层可有上千项,全塞进去会把报告本身变成噪音),
+                // 但它**不是被丢掉**:带 `--list-folded` 就来。这一维必须自己报名。
+                itemsIncluded: LIST_FOLDED,
+                ...(LIST_FOLDED
+                  ? {
+                      items: f.more.items.map((i) => ({
+                        path: i.path,
+                        mb: Math.round(i.bytes / MB),
+                        bytes: i.bytes,
+                      })),
+                    }
+                  : {}),
+              }
+            : null,
+        },
+      ]),
+    ),
+    closureBreaks,
+  }
+
+  if (AS_JSON) {
+    console.info(JSON.stringify(out, null, 2))
+  } else {
+    console.info(`扫描根 ${ROOT} —— 卷口径(与 Explorer/fsutil 同源,不用 df)`)
+    console.info(
+      `  总 ${out.volume.totalGB} GB | 已用 ${out.volume.usedGB} GB (${((usedByVolume / vol.total) * 100).toFixed(0)}%) | 可用 ${out.volume.freeGB} GB`,
+    )
+    console.info(`\n账要对平:遍历所得 + 特殊文件 + 未解释 = 已用`)
+    const spCount = Object.keys(out.accounting.specialFilesMB).length
+    console.info(
+      `  遍历到 ${out.accounting.walkedGB} GB  +  pagefile 类 ${Object.values(out.accounting.specialFilesMB).reduce((s, n) => s + n, 0)} MB(量到 ${spCount} 个)  +  ` +
+        `未解释 ${out.accounting.unexplainedGB} GB`,
+    )
+    if (spCount === 0)
+      console.info(
+        '  ⚠️ 特殊文件一个都没量到:若该盘确有 pagefile.sys,则上面"未解释"里含它,别当成可删垃圾',
+      )
+    console.info(
+      `  读不到/不可 stat 的条目 ${denied} 个 | **刻意未跟随的重解析点 ${links} 个**(跟随会把 D 盘目标算成 C 的债)`,
+    )
+    if (special.error)
+      console.info(`  ⚠️ 特殊文件未量到(${special.error.slice(0, 60)})⇒ 未解释项会偏大,不是垃圾`)
+    if (out.accounting.unexplainedGB > 2)
+      console.info(
+        `  ⚠️ 未解释 >2GB:可能含卷存储保留/NTFS 元数据/授权受限目录,须人工定性,不得当作"还可以删这么多"`,
+      )
+    if (out.accounting.unexplainedGB < -1)
+      console.info(
+        '  ⚠️ 未解释为**负**数:遍历有重复计数(硬链接如 pnpm store、或某 junction 目标被两侧各算一次)' +
+          ' ⇒ 含硬链接的盘上"遍历所得"只是上界,不得据此推算可回收量',
+      )
+    if (closureBreaks.length > 0)
+      console.info(
+        `  ⚠️⚠️ 折叠对账**不闭合**(${closureBreaks.length} 层:列出 + 折叠 ≠ 该类总量)⇒ 是这把尺子自己漂了,` +
+          `下面的数字不得用于删除决策:${JSON.stringify(closureBreaks)}`,
+      )
+    for (let d = 1; d <= MAX_DEPTH; d++) {
+      const f = foldedByDepth[`depth${d}`]
+      if (!f || (f.entries.length === 0 && !f.more)) continue
+      console.info(
+        `\n===== 第 ${d} 层(每类上限 ${MAX_ENTRIES_PER_CATEGORY} 条,展示阈值 ≥${MIN_MB}MB;该类总量 ${Math.round(f.totalBytes / MB)} MB) =====`,
+      )
+      for (const r of f.entries)
+        console.info(
+          `  ${String(Math.round(r.bytes / MB)).padStart(9)} MB  files=${String(r.files).padStart(7)}  ${r.path}`,
+        )
+      if (f.more) {
+        console.info(
+          `  ${MORE_ENTRIES_SUFFIX}:${f.more.count} 项 ${Math.round(f.more.bytes / MB)} MB` +
+            ` ⇒ 闭合核对:${Math.round(f.listedBytes / MB)} MB(列出)+ ${Math.round(f.more.bytes / MB)} MB(折叠)= ${Math.round(f.totalBytes / MB)} MB` +
+            ` —— 按**字节**闭合 = ${f.closureOk}(上面三个 MB 是各自四舍五入的展示档,相加可能差 1,不得拿它们判账)` +
+            `${f.closureOk ? '' : ' ❌不闭合'}`,
+        )
+        console.info(
+          `     被折掉的两类来源分列:低于展示阈值 ${f.more.belowThreshold} 项 / 超出每类上限 ${f.more.beyondCap} 项` +
+            `(⇒ "看不全"与"不够大"是两件事,处置动作也不同)`,
+        )
+        const listed = LIST_FOLDED ? f.more.items : f.more.largest
+        const head = LIST_FOLDED
+          ? `     --list-folded:全量 ${f.more.count} 项报名如下`
+          : `     被折掉的最大的 ${f.more.largest.length} 项报名(${f.more.truncated ? '名单已截断,加 --list-folded 出全部' : '即全部'})`
+        console.info(head)
+        for (const it of listed)
+          console.info(
+            `       ${String(Math.round((it.bytes ?? 0) / MB || 0)).padStart(9)} MB  ${it.path}`,
+          )
+      }
+    }
+    console.info(
+      `\n(本工具只读:未删除、未移动任何文件。清理入口是 scripts/c-drive-auto-maintain.ps1。`,
+    )
+  }
 }
 
-export const __test__ = {
-  rollUp,
-  volumeBytes,
-  depthOf,
-  specialFilesMB,
-  norm,
-  ROOTKEY,
-  // G-814426:折叠判据是纯函数,镜像测试直接喂夹具(§22c:不得在测试里抄第二份折叠算法)。
-  foldCategory,
-  MORE_ENTRIES_SUFFIX,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

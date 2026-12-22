@@ -127,7 +127,7 @@ async function probeBySignature(ch, fetchImpl, timeoutMs) {
   return classifySignatureProbe(r.status, body)
 }
 
-export function classifySignatureProbe(status, body) {
+function classifySignatureProbe(status, body) {
   let j = null
   try {
     j = JSON.parse(body)
@@ -144,7 +144,7 @@ export function classifySignatureProbe(status, body) {
   return { status: STATUS.MISSING, verdict: 'endpoint-reachable-credential-gap', detail: `http=${status} code=${code} msg="${msg}" ⇒ 端点**已证可达**且对方在校验我们的参数,缺的是该家接口凭据`, code }
 }
 
-export function classifyTokenResponse(status, body) {
+function classifyTokenResponse(status, body) {
   let j = null
   try {
     j = JSON.parse(body)
@@ -157,7 +157,7 @@ export function classifyTokenResponse(status, body) {
   return { kind: 'rejected', status: STATUS.MISSING, detail: `http=${status} ret.code=${code} msg="${String(msg).slice(0, 90)}"`, code }
 }
 
-export async function probeVendor(vendorId, { fetchImpl = fetch, timeoutMs = 20000 } = {}) {
+async function probeVendor(vendorId, { fetchImpl = fetch, timeoutMs = 20000 } = {}) {
   const ch = CHANNELS[vendorId]
   const vendor = STORE_VENDORS.find((v) => v.id === vendorId)
   if (!vendor) return { vendor: vendorId, status: STATUS.UNJUDGED, detail: '厂商不在矩阵内' }

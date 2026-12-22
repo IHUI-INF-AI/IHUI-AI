@@ -85,7 +85,7 @@ export function fileEditPreviewText(
 }
 
 /** 一帧预览:`partialText` 是**本批新增行**(增量正文;非末批帧尾补一个 `\n`),`truncated` 只在末帧为真 */
-export interface PreviewFrame {
+interface PreviewFrame {
   partialText: string;
   truncated: boolean;
 }

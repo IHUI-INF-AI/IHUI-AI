@@ -21,59 +21,54 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { setBaseUrl } from '@ihui/api-client';
-import { registerCliTokenProvider } from '../lib/auth-refresh.js';
-import { setupAgentTools, runToolLoop } from '../commands/agent.js';
-import type { Tool, ToolResult } from './index.js';
-import { createAuditedDangerGate } from './danger-gate-audit.js';
+import { setBaseUrl } from '@ihui/api-client'
+import { registerCliTokenProvider } from '../lib/auth-refresh.js'
+import { setupAgentTools, runToolLoop } from '../commands/agent.js'
+import type { Tool, ToolResult } from './index.js'
+import { createAuditedDangerGate } from './danger-gate-audit.js'
 // G-816029:子代理被停/异常结束时,级联结算它自己派生的在飞后台任务(孤儿任务的唯一出口)
-import { settleTasksOwnedByAgent, type BackgroundCascadeReason } from './background-registry.js';
-import { listTools, clearTools, registerTools } from './index.js';
-import { filterToolsForAudience } from './tool-registration.js';
-import { runHook } from '../hooks/index.js';
-import {
-  beginAskUserEscalationBudget,
-  endAskUserEscalationBudget,
-} from './ask-user.js';
-import { injectHostSection } from '../utils/prompt-injection-registry.js';
+import { settleTasksOwnedByAgent, type BackgroundCascadeReason } from './background-registry.js'
+import { listTools, clearTools, registerTools } from './index.js'
+import { filterToolsForAudience } from './tool-registration.js'
+import { runHook } from '../hooks/index.js'
+import { beginAskUserEscalationBudget, endAskUserEscalationBudget } from './ask-user.js'
+import { injectHostSection } from '../utils/prompt-injection-registry.js'
 import {
   newSubagentId,
   saveSubagentState,
   loadSubagentState,
   type SubagentState,
-} from '../subagents/state-store.js';
-import { reclaimWorktreeMarker } from '../subagents/worktree.js';
+} from '../subagents/state-store.js'
+import { reclaimWorktreeMarker } from '../subagents/worktree.js'
 // Worktree 并行隔离层:创建/回收实现已抽到 tools/worktree.ts(会话级 enter/exit 工具共用同一套)
-import {
-  createIsolatedWorktree,
-  removeIsolatedWorktree,
-  type WorktreeManager,
-} from './worktree.js';
-import { PERSONAS_CONTRACTS, type JSONSchema } from '../personas/index.js';
+import { createIsolatedWorktree, removeIsolatedWorktree, type WorktreeManager } from './worktree.js'
+import { PERSONAS_CONTRACTS, type JSONSchema } from '../personas/index.js'
 // G-426 拍板第三件套「超阈值自动后台化」:转后台落档用的中间态词汇,只引用唯一声明处
-import { SUBAGENT_STATUS_DETACHED_IDLE } from '../subagents/types.js';
+import { SUBAGENT_STATUS_DETACHED_IDLE } from '../subagents/types.js'
 import {
   isTurnBudgetHit,
   parseSubagentBudget,
   SubagentBudgetExceeded,
   SubagentBudgetLedger,
-} from '../subagents/subagent-budget.js';
+} from '../subagents/subagent-budget.js'
 // 第四十三轮：worktree 产出收割（删除之前把改动落成 patch/清单/摘要三件套）
-import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js';
+import { formatHarvestLine, harvestWorktreeChanges } from '../subagents/worktree-harvest.js'
 // 第四十四轮：扇出产出合并计划（多份产物能不能一起合、按什么顺序）
-import { formatMergePlanLine, loadArtifacts, planMerge } from '../subagents/merge-plan.js';
+import { formatMergePlanLine, loadArtifacts, planMerge } from '../subagents/merge-plan.js'
 // 第四十六轮：交付卡（一行里同时给磁盘证据与合并判定，替代只有"跑了/没跑"的清单）
-import { renderFanoutSummary } from '../subagents/delivery-card.js';
-import type { AgentTurnStopReason, SubagentPersona, CapabilityMode, IsolationMode, PermissionMode } from '@ihui/types';
-import { resolveEffectiveOverrides } from '../subagents/precedence.js';
+import { renderFanoutSummary } from '../subagents/delivery-card.js'
 import type {
-  PersonaMap,
-  RoleMap,
-  EffectiveRuntimeConfig,
-} from '../subagents/types.js';
-import type { HunkTracker } from '../checkpoints/hunk-tracker.js';
+  AgentTurnStopReason,
+  SubagentPersona,
+  CapabilityMode,
+  IsolationMode,
+  PermissionMode,
+} from '@ihui/types'
+import { resolveEffectiveOverrides } from '../subagents/precedence.js'
+import type { PersonaMap, RoleMap, EffectiveRuntimeConfig } from '../subagents/types.js'
+import type { HunkTracker } from '../checkpoints/hunk-tracker.js'
 
-export type { SubagentPersona, CapabilityMode, IsolationMode };
+export type { SubagentPersona }
 
 /**
  * 子代理最大嵌套深度。默认 5（产品化档），可用 `IHUI_MAX_SUBAGENT_DEPTH` 在 1..5
@@ -85,8 +80,8 @@ export function resolveMaxSubagentDepth(raw: string | undefined): number {
   return Math.min(Math.max(parsed, 1), 5)
 }
 
-const MAX_SUBAGENT_DEPTH = resolveMaxSubagentDepth(process.env.IHUI_MAX_SUBAGENT_DEPTH);
-const SUBAGENT_MAX_ITERATIONS = 10;
+const MAX_SUBAGENT_DEPTH = resolveMaxSubagentDepth(process.env.IHUI_MAX_SUBAGENT_DEPTH)
+const SUBAGENT_MAX_ITERATIONS = 10
 
 /**
  * `dispatch_subagent` 的墙钟预算档。
@@ -100,53 +95,108 @@ const SUBAGENT_MAX_ITERATIONS = 10;
  * `ctx.signal`,G-424;无父信号时靠这条封顶兜底)。
  * 所以取封顶档 60 分钟:显著高于"10 轮 × 单枚工具默认档"的合理规模,同时保证一定结算。
  */
-const SUBAGENT_EXEC_BUDGET_MS = 60 * 60_000;
+const SUBAGENT_EXEC_BUDGET_MS = 60 * 60_000
 
-let subagentDepth = 0;
+let subagentDepth = 0
 
 export interface PersonaConfig {
-  allowedTools?: string[];
-  blockedTools?: string[];
-  systemPrompt: string;
-  maxIterations?: number;
-  input_schema?: JSONSchema;
-  output_schema?: JSONSchema;
+  allowedTools?: string[]
+  blockedTools?: string[]
+  systemPrompt: string
+  maxIterations?: number
+  input_schema?: JSONSchema
+  output_schema?: JSONSchema
 }
 
 export const PERSONAS: Record<SubagentPersona, PersonaConfig> = {
   researcher: {
-    allowedTools: ['read_file', 'list_dir', 'grep', 'glob', 'codegraph', 'goto_definition', 'find_references', 'fetch_url', 'web_search', 'get_diagnostics', 'run_tests'],
-    blockedTools: ['write_file', 'edit_file', 'delete_file', 'git_commit', 'git_add', 'run_command'],
-    systemPrompt: '你是 researcher 角色,专注信息收集与分析。只读不写,可使用搜索/读取/代码智能/网络抓取/诊断工具。任务完成后给出结构化调研报告,不要执行任何修改操作。',
+    allowedTools: [
+      'read_file',
+      'list_dir',
+      'grep',
+      'glob',
+      'codegraph',
+      'goto_definition',
+      'find_references',
+      'fetch_url',
+      'web_search',
+      'get_diagnostics',
+      'run_tests',
+    ],
+    blockedTools: [
+      'write_file',
+      'edit_file',
+      'delete_file',
+      'git_commit',
+      'git_add',
+      'run_command',
+    ],
+    systemPrompt:
+      '你是 researcher 角色,专注信息收集与分析。只读不写,可使用搜索/读取/代码智能/网络抓取/诊断工具。任务完成后给出结构化调研报告,不要执行任何修改操作。',
     maxIterations: 8,
     input_schema: PERSONAS_CONTRACTS.researcher!.input_schema,
     output_schema: PERSONAS_CONTRACTS.researcher!.output_schema,
   },
   coder: {
     blockedTools: ['git_commit', 'run_command'],
-    systemPrompt: '你是 coder 角色,专注代码实现。优先使用 write_file/edit_file/file-edit 工具,完成后用 get_diagnostics 验证。不执行 git commit 和危险 shell 命令。',
+    systemPrompt:
+      '你是 coder 角色,专注代码实现。优先使用 write_file/edit_file/file-edit 工具,完成后用 get_diagnostics 验证。不执行 git commit 和危险 shell 命令。',
     maxIterations: 15,
     input_schema: PERSONAS_CONTRACTS.coder!.input_schema,
     output_schema: PERSONAS_CONTRACTS.coder!.output_schema,
   },
   reviewer: {
-    allowedTools: ['read_file', 'list_dir', 'grep', 'glob', 'codegraph', 'goto_definition', 'find_references', 'get_diagnostics'],
-    blockedTools: ['write_file', 'edit_file', 'delete_file', 'git_commit', 'git_add', 'run_command'],
-    systemPrompt: '你是 reviewer 角色,专注代码审查。只读,给出结构化审查报告:问题严重度(P0/P1/P2)+ 文件:行 + 修复建议。不修改任何代码。',
+    allowedTools: [
+      'read_file',
+      'list_dir',
+      'grep',
+      'glob',
+      'codegraph',
+      'goto_definition',
+      'find_references',
+      'get_diagnostics',
+    ],
+    blockedTools: [
+      'write_file',
+      'edit_file',
+      'delete_file',
+      'git_commit',
+      'git_add',
+      'run_command',
+    ],
+    systemPrompt:
+      '你是 reviewer 角色,专注代码审查。只读,给出结构化审查报告:问题严重度(P0/P1/P2)+ 文件:行 + 修复建议。不修改任何代码。',
     maxIterations: 6,
     input_schema: PERSONAS_CONTRACTS.reviewer!.input_schema,
     output_schema: PERSONAS_CONTRACTS.reviewer!.output_schema,
   },
   planner: {
-    allowedTools: ['read_file', 'list_dir', 'grep', 'glob', 'codegraph', 'goto_definition', 'find_references'],
-    blockedTools: ['write_file', 'edit_file', 'delete_file', 'git_commit', 'git_add', 'run_command', 'run_tests'],
-    systemPrompt: '你是 planner 角色,专注任务规划与拆解。只读,输出结构化计划:任务列表 + 依赖关系 + 预估难度 + 验收标准。不执行任何实际改动。',
+    allowedTools: [
+      'read_file',
+      'list_dir',
+      'grep',
+      'glob',
+      'codegraph',
+      'goto_definition',
+      'find_references',
+    ],
+    blockedTools: [
+      'write_file',
+      'edit_file',
+      'delete_file',
+      'git_commit',
+      'git_add',
+      'run_command',
+      'run_tests',
+    ],
+    systemPrompt:
+      '你是 planner 角色,专注任务规划与拆解。只读,输出结构化计划:任务列表 + 依赖关系 + 预估难度 + 验收标准。不执行任何实际改动。',
     maxIterations: 5,
   },
   general: {
     systemPrompt: '你是通用 subagent,可使用所有允许的工具完成任务。',
   },
-};
+}
 
 /**
  * 把现有 PERSONAS 适配为 precedence 模块所需的 PersonaMap 格式(兜底用)。
@@ -155,7 +205,7 @@ export const PERSONAS: Record<SubagentPersona, PersonaConfig> = {
  */
 const PERSONAS_AS_PERSONA_MAP: PersonaMap = Object.fromEntries(
   Object.keys(PERSONAS).map((name) => [name, { name }]),
-);
+)
 
 /**
  * 默认 role map:5 个内置 subagent_type 各对应一个 SubagentRole,
@@ -168,35 +218,58 @@ const DEFAULT_ROLES: RoleMap = {
   reviewer: { name: 'reviewer', defaultCapabilityMode: 'read-only' },
   planner: { name: 'planner', defaultCapabilityMode: 'read-only' },
   general: { name: 'general', defaultCapabilityMode: 'all' },
-};
+}
 
 export function applyPersona(tools: Tool[], persona: SubagentPersona): Tool[] {
-  const config = PERSONAS[persona];
-  let result = tools;
+  const config = PERSONAS[persona]
+  let result = tools
   if (config.allowedTools) {
-    result = result.filter((t) => config.allowedTools!.includes(t.name));
+    result = result.filter((t) => config.allowedTools!.includes(t.name))
   }
   if (config.blockedTools) {
-    result = result.filter((t) => !config.blockedTools!.includes(t.name));
+    result = result.filter((t) => !config.blockedTools!.includes(t.name))
   }
-  return result;
+  return result
 }
 
 const READ_ONLY_TOOLS = [
-  'read_file', 'list_dir', 'grep', 'glob',
-  'codegraph', 'goto_definition', 'find_references',
-  'fetch_url', 'web_search', 'get_diagnostics',
-];
+  'read_file',
+  'list_dir',
+  'grep',
+  'glob',
+  'codegraph',
+  'goto_definition',
+  'find_references',
+  'fetch_url',
+  'web_search',
+  'get_diagnostics',
+]
 
 export const CAPABILITY_WHITELISTS: Record<Exclude<CapabilityMode, 'all'>, string[]> = {
   'read-only': READ_ONLY_TOOLS,
-  'read-write': [...READ_ONLY_TOOLS, 'edit_file', 'write_file', 'apply_patch', 'file_edit', 'delete_file'],
-  'execute': [...READ_ONLY_TOOLS, 'edit_file', 'write_file', 'apply_patch', 'file_edit', 'delete_file', 'run_command', 'run_tests'],
-};
+  'read-write': [
+    ...READ_ONLY_TOOLS,
+    'edit_file',
+    'write_file',
+    'apply_patch',
+    'file_edit',
+    'delete_file',
+  ],
+  execute: [
+    ...READ_ONLY_TOOLS,
+    'edit_file',
+    'write_file',
+    'apply_patch',
+    'file_edit',
+    'delete_file',
+    'run_command',
+    'run_tests',
+  ],
+}
 
 export function applyCapabilityMode(tools: Tool[], mode: CapabilityMode | undefined): Tool[] {
-  if (!mode || mode === 'all') return tools;
-  const whitelist = CAPABILITY_WHITELISTS[mode];
+  if (!mode || mode === 'all') return tools
+  const whitelist = CAPABILITY_WHITELISTS[mode]
   // G-816027 fail-closed:mode 是"给了值但不在声明集合内"的未声明枚举 ⇒ 收口到**最窄**档
   // (read-only),不再原样返回未过滤的 tools。旧写法 `if (!whitelist) return tools` 的
   // 实际后果是"没人认识的 capabilityMode 拿到了 'all'"—— 档位名读起来最窄、给到的权限
@@ -207,16 +280,16 @@ export function applyCapabilityMode(tools: Tool[], mode: CapabilityMode | undefi
     try {
       process.stderr.write(
         `[subagent] 未声明的 capabilityMode "${String(mode).slice(0, 80)}" ⇒ 按最窄档 read-only 收口(不再默认给全集工具)\n`,
-      );
+      )
     } catch {
       /* 诊断出口自身抛错不得把收口带崩 */
     }
-    return tools.filter((t) => READ_ONLY_TOOLS.includes(t.name));
+    return tools.filter((t) => READ_ONLY_TOOLS.includes(t.name))
   }
   return tools.filter((t) => {
-    if (mode === 'execute' && t.name.startsWith('git_')) return true;
-    return whitelist.includes(t.name);
-  });
+    if (mode === 'execute' && t.name.startsWith('git_')) return true
+    return whitelist.includes(t.name)
+  })
 }
 
 /**
@@ -236,15 +309,15 @@ export function applyCapabilityMode(tools: Tool[], mode: CapabilityMode | undefi
  * (@ihui/types 的 AgentTurnStopReason)派生,failed 是本地执行失败档 ——
  * 成员集与收编前的本地字面量联合逐字一致;canonical 改名/删档在此编译期炸出。
  */
-type SubagentSettledStatus = Extract<AgentTurnStopReason, 'completed' | 'cancelled'> | 'failed';
+type SubagentSettledStatus = Extract<AgentTurnStopReason, 'completed' | 'cancelled'> | 'failed'
 
 export function resolveSubagentCascadeReason(input: {
-  stopReason: SubagentSettledStatus;
-  aborted?: boolean;
+  stopReason: SubagentSettledStatus
+  aborted?: boolean
 }): BackgroundCascadeReason | undefined {
-  if (input.aborted === true || input.stopReason === 'cancelled') return 'subagent_cancelled';
-  if (input.stopReason === 'completed') return undefined;
-  return 'subagent_terminal';
+  if (input.aborted === true || input.stopReason === 'cancelled') return 'subagent_cancelled'
+  if (input.stopReason === 'completed') return undefined
+  return 'subagent_terminal'
 }
 
 /**
@@ -261,63 +334,65 @@ export function resolveSubagentCascadeReason(input: {
  *    (前台照旧拿到带 idleMs/recoverable 的 timeout 结果 —— "无活动的照旧超时")。
  * 边界取等号归 abort:整段预算内没有任何推进 = 判据口径下的卡死,不是"慢"。
  */
-type SubagentTimeoutAction = 'detach' | 'abort';
+type SubagentTimeoutAction = 'detach' | 'abort'
 
 export function resolveSubagentTimeoutAction(input: {
-  idleMs: number;
-  budgetMs: number;
+  idleMs: number
+  budgetMs: number
 }): SubagentTimeoutAction {
-  return input.idleMs < input.budgetMs ? 'detach' : 'abort';
+  return input.idleMs < input.budgetMs ? 'detach' : 'abort'
 }
 
 export interface SubagentParentOptions {
-  modelId: string;
-  apiUrl: string;
-  apiKey?: string;
-  workspacePath: string;
+  modelId: string
+  apiUrl: string
+  apiKey?: string
+  workspacePath: string
   /** TaskPrepare 的已授权源根；任务模式下子 Agent 复用同一连接。 */
-  workspaceRoots?: readonly string[];
+  workspaceRoots?: readonly string[]
   /** 当前任务副本 id；有值时子 Agent 的文件/命令必须走宿主网关。 */
-  taskWorkspaceId?: string;
-  allowDangerous?: boolean;
-  sessionId?: string;
-  isolation?: IsolationMode;
-  resumeFrom?: string;
-  capabilityMode?: CapabilityMode;
+  taskWorkspaceId?: string
+  allowDangerous?: boolean
+  sessionId?: string
+  isolation?: IsolationMode
+  resumeFrom?: string
+  capabilityMode?: CapabilityMode
   /** 父会话权限档;与 permissions 同批下传,子代理不落运行期默认档 */
-  permissionMode?: PermissionMode;
+  permissionMode?: PermissionMode
   /** 父会话显式 allow/deny/ask 规则;子代理结构性继承,禁止只透档位不透规则 */
-  permissions?: { allow?: string[]; deny?: string[]; ask?: string[] };
-  keepWorktree?: boolean;
+  permissions?: { allow?: string[]; deny?: string[]; ask?: string[] }
+  keepWorktree?: boolean
   /** 是否启用 worktree CoW 快路径(对应 settings.worktreeFastPath.enabled,默认 false 走原 git worktree add) */
-  worktreeFastPathEnabled?: boolean;
+  worktreeFastPathEnabled?: boolean
   /** 启用 precedence 链(默认 false,渐进式启用)。关闭时走原有逻辑,零回归。 */
-  precedenceEnabled?: boolean;
+  precedenceEnabled?: boolean
   /** HunkTracker(可选,透传给子 agent 的 file-edit 工具,启用 hunk 级冲突检测 + 改动归属追踪) */
-  hunkTracker?: HunkTracker;
+  hunkTracker?: HunkTracker
   /**
    * WorktreeManager(可选)— Git Worktree 并行隔离层。
    * 提供后 isolation='worktree' 时优先走 WorktreeManager 创建隔离工作区
    * (目录 .worktrees/<agent-id>,分支 agent-wt-<uuid8>,并发不冲突),
    * 任务完成后自动输出 worktree diff 供主 agent 审阅合并;未提供时走原有逻辑,零回归。
    */
-  worktreeManager?: WorktreeManager;
+  worktreeManager?: WorktreeManager
   /** 自定义 role map(覆盖默认 DEFAULT_ROLES,仅在 precedenceEnabled=true 时生效) */
-  customRoles?: RoleMap;
+  customRoles?: RoleMap
   /** 自定义 persona map(覆盖默认 PERSONAS_AS_PERSONA_MAP,仅在 precedenceEnabled=true 时生效) */
-  customPersonas?: PersonaMap;
+  customPersonas?: PersonaMap
 }
 
 export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
   return {
     name: 'dispatch_subagent',
-    description: '派生子 agent 执行独立子任务(有独立 context,适合并行/隔离任务)。嵌套深度不超过 3 层。参数:task(任务描述,应清晰、独立、可验证),persona(角色预设:researcher/coder/reviewer/planner/general,自动配置工具白名单和 system prompt,默认 general),tools(额外工具白名单,与 persona 叠加过滤,可选),maxIterations(最大迭代数,可选,默认按 persona 或 10)。扩展参数:isolation(none/worktree,启用 git worktree 隔离工作区),resumeFrom(subagent id,从持久化状态恢复 transcript 继续),capabilityMode(read-only/read-write/execute/all,覆盖 persona 工具白名单),keepWorktree(成功后是否保留 worktree,默认 false)。',
+    description:
+      '派生子 agent 执行独立子任务(有独立 context,适合并行/隔离任务)。嵌套深度不超过 3 层。参数:task(任务描述,应清晰、独立、可验证),persona(角色预设:researcher/coder/reviewer/planner/general,自动配置工具白名单和 system prompt,默认 general),tools(额外工具白名单,与 persona 叠加过滤,可选),maxIterations(最大迭代数,可选,默认按 persona 或 10)。扩展参数:isolation(none/worktree,启用 git worktree 隔离工作区),resumeFrom(subagent id,从持久化状态恢复 transcript 继续),capabilityMode(read-only/read-write/execute/all,覆盖 persona 工具白名单),keepWorktree(成功后是否保留 worktree,默认 false)。',
     dangerLevel: 'read',
     contract: {
       shape: { visibleToProvider: true, input: { type: 'object' } },
       permission: {
         permissionKey: 'agent.dispatch',
-        reason: '派生子 agent 执行独立子任务(独立 context):子 agent 的写操作由它自己的工具契约逐枚判定,本层不重复要批;本身不 fork 系统进程',
+        reason:
+          '派生子 agent 执行独立子任务(独立 context):子 agent 的写操作由它自己的工具契约逐枚判定,本层不重复要批;本身不 fork 系统进程',
         riskLevel: 'read',
         effectScope: 'workspace',
         requiresApproval: false,
@@ -369,54 +444,59 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
       capabilityMode: {
         type: 'string',
         enum: ['read-only', 'read-write', 'execute', 'all'],
-        description: '能力模式,覆盖 persona 工具白名单。read-only=只读,read-write=读写,execute=读写+命令,all=全部',
+        description:
+          '能力模式,覆盖 persona 工具白名单。read-only=只读,read-write=读写,execute=读写+命令,all=全部',
       },
       keepWorktree: {
         type: 'boolean',
-        description: 'worktree 隔离模式下,subagent 成功完成后是否保留 worktree(默认 false,自动清理)',
+        description:
+          'worktree 隔离模式下,subagent 成功完成后是否保留 worktree(默认 false,自动清理)',
       },
     },
     required: ['task'],
     async execute(args, outerCtx): Promise<ToolResult> {
-      const task = args.task as string;
-      if (!task) return { success: false, output: '', error: '缺少 task 参数' };
+      const task = args.task as string
+      if (!task) return { success: false, output: '', error: '缺少 task 参数' }
 
       if (subagentDepth >= MAX_SUBAGENT_DEPTH) {
         return {
           success: false,
           output: '',
           error: `子 agent 嵌套深度超过 ${MAX_SUBAGENT_DEPTH} 层,已拒绝(防止递归失控)`,
-        };
+        }
       }
 
-      let budget: SubagentBudgetLedger;
+      let budget: SubagentBudgetLedger
       try {
-        budget = new SubagentBudgetLedger(parseSubagentBudget(args.budget));
+        budget = new SubagentBudgetLedger(parseSubagentBudget(args.budget))
       } catch (err) {
         return {
           success: false,
           output: '',
           error: `预算参数非法: ${errorMessage(err)}`,
-        };
+        }
       }
 
-      const persona = (args.persona as SubagentPersona) ?? 'general';
-      const personaConfig = PERSONAS[persona];
-      const userMaxIterations = args.maxIterations as number | undefined;
-      const userTools = args.tools as string[] | undefined;
+      const persona = (args.persona as SubagentPersona) ?? 'general'
+      const personaConfig = PERSONAS[persona]
+      const userMaxIterations = args.maxIterations as number | undefined
+      const userTools = args.tools as string[] | undefined
 
-      let isolation = (args.isolation as IsolationMode | undefined) ?? parentOpts.isolation ?? 'none';
-      const resumeFrom = (args.resumeFrom as string | undefined) ?? parentOpts.resumeFrom;
-      let capabilityMode = (args.capabilityMode as CapabilityMode | undefined) ?? parentOpts.capabilityMode;
-      const keepWorktree = (args.keepWorktree as boolean | undefined) ?? parentOpts.keepWorktree ?? false;
-      const parentId = parentOpts.sessionId ?? process.env.IHUI_SESSION_ID ?? 'cli';
+      let isolation =
+        (args.isolation as IsolationMode | undefined) ?? parentOpts.isolation ?? 'none'
+      const resumeFrom = (args.resumeFrom as string | undefined) ?? parentOpts.resumeFrom
+      let capabilityMode =
+        (args.capabilityMode as CapabilityMode | undefined) ?? parentOpts.capabilityMode
+      const keepWorktree =
+        (args.keepWorktree as boolean | undefined) ?? parentOpts.keepWorktree ?? false
+      const parentId = parentOpts.sessionId ?? process.env.IHUI_SESSION_ID ?? 'cli'
 
       // P1-2 Subagent precedence:feature flag 默认关闭,关闭时走原有逻辑(零回归);
       // 开启时按 4 层短路链(explicit > role > persona > parent)解析 model / capabilityMode / isolation。
-      let modelId = parentOpts.modelId;
+      let modelId = parentOpts.modelId
       if (parentOpts.precedenceEnabled === true) {
-        const roleMap = parentOpts.customRoles ?? DEFAULT_ROLES;
-        const personaMap = parentOpts.customPersonas ?? PERSONAS_AS_PERSONA_MAP;
+        const roleMap = parentOpts.customRoles ?? DEFAULT_ROLES
+        const personaMap = parentOpts.customPersonas ?? PERSONAS_AS_PERSONA_MAP
         const effective: EffectiveRuntimeConfig = resolveEffectiveOverrides(
           {
             model: args.model as string | undefined,
@@ -428,13 +508,13 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           personaMap,
           parentOpts.workspacePath,
           persona,
-        );
+        )
         // 只在 effective 给出值时覆盖(保留 undefined=回落到 parent 层的语义);
         // isolation 例外:effective 总有值(默认 'none'),但 'subprocess' 在现有代码中
         // 等同 'none'(不创建 worktree),用 cast 收窄到 @ihui/types 的 IsolationMode 联合。
-        if (effective.model !== undefined) modelId = effective.model;
-        if (effective.capabilityMode !== undefined) capabilityMode = effective.capabilityMode;
-        isolation = effective.isolation as IsolationMode;
+        if (effective.model !== undefined) modelId = effective.model
+        if (effective.capabilityMode !== undefined) capabilityMode = effective.capabilityMode
+        isolation = effective.isolation as IsolationMode
         // G-1106297 两案共识的中间态(补档/删档由 CLI 沙箱线持有人裁决,本告警不预判方向):
         // 'subprocess' 档在执行层等同 'none'(不创建 worktree,靠上面的 cast 收窄进两档
         // 联合)——显式告警防"picker 接受、执行层静默无隔离"的假档静默传播。precedence
@@ -443,7 +523,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           try {
             process.stderr.write(
               `[subagent] isolation='subprocess' 尚无独立实现,本次执行等同 'none'(同工作区无隔离)——CLI 沙箱线待落地(G-1106297)\n`,
-            );
+            )
           } catch {
             /* 诊断出口自身抛错不得把执行带崩 */
           }
@@ -451,48 +531,49 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         // G-395 请求档 vs 实得档留痕:降档不再静默,出处标签直接进日志面。
         // 留痕只由 precedence.ts 一处生成,本消费方读同一出口,不复算。
         if (effective.effortDowngrade) {
-          const d = effective.effortDowngrade;
+          const d = effective.effortDowngrade
           try {
             process.stderr.write(
               `[subagent] reasoningEffort 降档留痕(G-395):请求档 '${d.requested}'(${d.requestedSource.layer}:${d.requestedSource.origin})⇒ 实得档 '${d.effective ?? '(无)'}'(${d.effectiveSource.layer}:${d.effectiveSource.origin}),原因 ${d.reason}\n`,
-            );
+            )
           } catch {
             /* 诊断出口自身抛错不得把执行带崩 */
           }
         }
       }
 
-      const subagentId = resumeFrom ?? newSubagentId();
+      const subagentId = resumeFrom ?? newSubagentId()
 
-      let resumedState: SubagentState | null = null;
+      let resumedState: SubagentState | null = null
       if (resumeFrom) {
-        resumedState = loadSubagentState(resumeFrom);
+        resumedState = loadSubagentState(resumeFrom)
         if (!resumedState) {
           return {
             success: false,
             output: '',
             error: `resumeFrom 失败:未找到 subagent 状态 ${resumeFrom}`,
-          };
+          }
         }
       }
 
-      let effectiveWorkspace = parentOpts.workspacePath;
-      let worktreeCreated = false;
+      let effectiveWorkspace = parentOpts.workspacePath
+      let worktreeCreated = false
       // 任务副本里的 worktree 隔离会把子 Agent 的写目标换到任务副本之外，
       // 而当前连接只持有 TaskPrepare 的副本句柄 ⇒ 直接拒绝，不能假装还在网关里。
       if (parentOpts.taskWorkspaceId && isolation === 'worktree') {
         return {
           success: false,
           output: '',
-          error: '任务副本模式暂不支持 worktree 隔离子 Agent；请先发布/放弃任务，或改用 isolation=none',
-        };
+          error:
+            '任务副本模式暂不支持 worktree 隔离子 Agent；请先发布/放弃任务，或改用 isolation=none',
+        }
       }
       // WorktreeManager 注入标记:走 manager 创建/清理,并在完成后输出 diff 供主 agent 合并
-      let usedWorktreeManager = false;
-      let worktreeBranch: string | undefined;
+      let usedWorktreeManager = false
+      let worktreeBranch: string | undefined
       if (isolation === 'worktree') {
         if (resumedState?.worktreePath && resumedState.worktreePath.length > 0) {
-          effectiveWorkspace = resumedState.worktreePath;
+          effectiveWorkspace = resumedState.worktreePath
         } else if (parentOpts.worktreeManager) {
           // 路径 A(可选注入):WorktreeManager 统一隔离层(.worktrees/<id> 目录 + agent-wt-<uuid8> 分支)
           try {
@@ -500,17 +581,17 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               sourcePath: parentOpts.workspacePath,
               agentId: subagentId,
               manager: parentOpts.worktreeManager,
-            });
-            effectiveWorkspace = wt.path;
-            worktreeBranch = wt.branch;
-            worktreeCreated = true;
-            usedWorktreeManager = true;
+            })
+            effectiveWorkspace = wt.path
+            worktreeBranch = wt.branch
+            worktreeCreated = true
+            usedWorktreeManager = true
           } catch (err) {
             return {
               success: false,
               output: '',
               error: `worktree 创建失败: ${errorMessage(err)}`,
-            };
+            }
           }
         } else {
           // 路径 B(原有逻辑):feature flag 关闭(默认)走原 git worktree add;启用时走 CoW 快路径+ fallback
@@ -520,15 +601,15 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
               agentId: subagentId,
               parentId,
               fastPathEnabled: parentOpts.worktreeFastPathEnabled === true,
-            });
-            effectiveWorkspace = wt.path;
-            worktreeCreated = true;
+            })
+            effectiveWorkspace = wt.path
+            worktreeCreated = true
           } catch (err) {
             return {
               success: false,
               output: '',
               error: `worktree 创建失败: ${errorMessage(err)}`,
-            };
+            }
           }
         }
       }
@@ -545,14 +626,14 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         model: resumedState?.model ?? modelId,
         status: 'running',
         startedAt: resumedState?.startedAt ?? new Date().toISOString(),
-      };
-      saveSubagentState(state);
+      }
+      saveSubagentState(state)
 
       // G-706: createSession 提交 ⇒ 立刻解除清理武装 —— 回收落盘 marker。
       // 此后任何后置小失败都不许 rm -rf 已提交数据(失败半径止于提交点):
       // marker 撤下后启动对账只会走"证明不了⇒保留"臂,永不再把这个目录当可删的自有残留。
       if (worktreeCreated && isolation === 'worktree') {
-        reclaimWorktreeMarker(effectiveWorkspace);
+        reclaimWorktreeMarker(effectiveWorkspace)
       }
 
       runHook('subagentStart', {
@@ -561,25 +642,25 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         subagentId,
         subagentType: persona,
         toolArgs: { task, isolation, capabilityMode, resumeFrom },
-      });
+      })
 
-      subagentDepth++;
+      subagentDepth++
       // Per-ask escalation budget window: one dispatch_subagent task = one ask
       // (upstream workflow "ask"). Nested dispatches (depth > 1) belong to the
       // same top-level ask and keep its window; concurrent siblings share it
       // (begin is a no-op while a window is already open). The 4th ask inside
       // the window is refused as a plain result, not an error — see ask-user.ts.
-      beginAskUserEscalationBudget();
-      let stopReason: SubagentSettledStatus = 'completed';
-      let stopError: string | undefined;
+      beginAskUserEscalationBudget()
+      let stopReason: SubagentSettledStatus = 'completed'
+      let stopError: string | undefined
       // G-426:exec-budget 到点且仍在推进 ⇒ 转后台(置位见下方 onOuterAbort);
       // 外层 finally 的级联判据与完成通知都要读它,所以声明必须在这一层(跨过内层 try)。
-      let detachedToBackground = false;
+      let detachedToBackground = false
       try {
-        setBaseUrl(parentOpts.apiUrl);
+        setBaseUrl(parentOpts.apiUrl)
         // 凭据续期单点:子代理会覆写全局 provider,这里不接上 refreshAccessToken,
         // dispatch_subagent 之后主会话的 401 自愈就跟着一起没了(六个注册点必须同源)
-        registerCliTokenProvider({ baseUrl: parentOpts.apiUrl, startupToken: parentOpts.apiKey });
+        registerCliTokenProvider({ baseUrl: parentOpts.apiUrl, startupToken: parentOpts.apiKey })
 
         const { systemPrompt, ctx } = await setupAgentTools({
           workspacePath: effectiveWorkspace,
@@ -588,7 +669,9 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           silent: true,
           // P3 修复:档位与规则必须同批下传;只传 permissionMode 会让 --disallowed-tools
           // 在子代理里结构性失效(落到运行期默认档 'default')。
-          ...(parentOpts.permissionMode !== undefined ? { permissionMode: parentOpts.permissionMode } : {}),
+          ...(parentOpts.permissionMode !== undefined
+            ? { permissionMode: parentOpts.permissionMode }
+            : {}),
           ...(parentOpts.permissions !== undefined ? { permissions: parentOpts.permissions } : {}),
           // 会话级旁路事实随子 ctx 下发,工具层披露可追溯(L7905 收口;与下方 gate 的 flag 继承同源)
           allowDangerous: parentOpts.allowDangerous,
@@ -609,25 +692,25 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             allowDangerous: parentOpts.allowDangerous,
             hunkTracker: parentOpts.hunkTracker,
           },
-        });
+        })
 
-        const savedTools = listTools();
-        let filteredTools: Tool[];
+        const savedTools = listTools()
+        let filteredTools: Tool[]
         if (capabilityMode) {
-          filteredTools = applyCapabilityMode(savedTools, capabilityMode);
+          filteredTools = applyCapabilityMode(savedTools, capabilityMode)
         } else {
-          filteredTools = applyPersona(savedTools, persona);
+          filteredTools = applyPersona(savedTools, persona)
         }
         if (userTools && userTools.length > 0) {
-          filteredTools = filteredTools.filter((t) => userTools.includes(t.name));
+          filteredTools = filteredTools.filter((t) => userTools.includes(t.name))
         }
         // 注册三段式③:发布面。缺省(publish 未声明)= 全部可见;显式 publish:['main']
         // 的工具不进子代理清单,避免“主代理能调、子代理也能调”的隐式继承。
-        filteredTools = filterToolsForAudience(filteredTools, 'subagent');
-        const registryChanged = filteredTools.length !== savedTools.length;
+        filteredTools = filterToolsForAudience(filteredTools, 'subagent')
+        const registryChanged = filteredTools.length !== savedTools.length
         if (registryChanged) {
-          clearTools();
-          registerTools(filteredTools);
+          clearTools()
+          registerTools(filteredTools)
         }
 
         try {
@@ -635,19 +718,19 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           // 子代理这侧仍是裸拼 ⇒ 同一型提示两侧不同源(本仓最高频的漂移形态)。
           const personaSection = injectHostSection('subagent_persona', personaConfig.systemPrompt, {
             kind: 'host_directive',
-          });
-          const finalSystemPrompt = personaSection + '\n\n' + systemPrompt;
+          })
+          const finalSystemPrompt = personaSection + '\n\n' + systemPrompt
           const baseMaxIterations =
-            userMaxIterations ?? personaConfig.maxIterations ?? SUBAGENT_MAX_ITERATIONS;
+            userMaxIterations ?? personaConfig.maxIterations ?? SUBAGENT_MAX_ITERATIONS
           const effectiveMaxIterations =
             budget.limits.maxTurns === undefined
               ? baseMaxIterations
-              : Math.min(baseMaxIterations, budget.limits.maxTurns);
+              : Math.min(baseMaxIterations, budget.limits.maxTurns)
 
           const messages = [
             { role: 'system' as const, content: finalSystemPrompt },
             { role: 'user' as const, content: task },
-          ];
+          ]
 
           // G-426 无活动空闲超时:子 loop 的每一段真实推进(流式输出块/工具调用开始/工具结果)
           // 都回报给外层执行窗,把 `executeWithinExecBudget` 的预算定时器重排回完整预算 ——
@@ -663,43 +746,43 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           // 状态落 detached_idle、loop 继续跑到自然终态(状态库/subagentStop hook 回收,
           // 前台已由预算窗代结算出 recoverable 的 timeout 结果);真无活动或父级真取消 ⇒ 照旧
           // 中止,与改前逐字同形。
-          const loopAbort = new AbortController();
-          let lastSubagentActivityAt = Date.now();
+          const loopAbort = new AbortController()
+          let lastSubagentActivityAt = Date.now()
           const touchSubagentActivity = (): void => {
-            lastSubagentActivityAt = Date.now();
-            outerCtx.reportExecActivity?.();
-          };
+            lastSubagentActivityAt = Date.now()
+            outerCtx.reportExecActivity?.()
+          }
           const onOuterAbort = (): void => {
-            const reason: unknown = outerCtx.signal?.reason;
+            const reason: unknown = outerCtx.signal?.reason
             const budgetFired =
-              reason instanceof Error && reason.message.startsWith('ihui:exec-budget:');
+              reason instanceof Error && reason.message.startsWith('ihui:exec-budget:')
             const action = budgetFired
               ? resolveSubagentTimeoutAction({
                   idleMs: Date.now() - lastSubagentActivityAt,
                   budgetMs: SUBAGENT_EXEC_BUDGET_MS,
                 })
-              : 'abort';
+              : 'abort'
             if (action === 'detach') {
-              detachedToBackground = true;
-              outerCtx.signal?.removeEventListener('abort', onOuterAbort);
-              const runningState = loadSubagentState(subagentId);
+              detachedToBackground = true
+              outerCtx.signal?.removeEventListener('abort', onOuterAbort)
+              const runningState = loadSubagentState(subagentId)
               if (runningState) {
-                runningState.status = SUBAGENT_STATUS_DETACHED_IDLE;
-                saveSubagentState(runningState);
+                runningState.status = SUBAGENT_STATUS_DETACHED_IDLE
+                saveSubagentState(runningState)
               }
               process.stderr.write(
                 `[subagent ${subagentId}] exec budget exhausted while still progressing; detached to background` +
                   ` (foreground cancel no longer kills it; final state lands in the subagent state store)\n`,
-              );
-              return;
+              )
+              return
             }
-            loopAbort.abort(reason instanceof Error ? reason : new Error('ihui:subagent-cancelled'));
-          };
+            loopAbort.abort(reason instanceof Error ? reason : new Error('ihui:subagent-cancelled'))
+          }
           if (outerCtx.signal) {
             // 已在窗内被 abort(如预算到点早于本段执行)⇒ abort 事件不会再派发,必须当场
             // 走一遍同一判据,否则取消永远到不了子 loop(旧直传 signal 的写法没有这个洞)。
-            if (outerCtx.signal.aborted) onOuterAbort();
-            else outerCtx.signal.addEventListener('abort', onOuterAbort, { once: true });
+            if (outerCtx.signal.aborted) onOuterAbort()
+            else outerCtx.signal.addEventListener('abort', onOuterAbort, { once: true })
           }
           const result = await runToolLoop({
             modelId,
@@ -712,55 +795,58 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
             signal: outerCtx.signal ? loopAbort.signal : undefined,
             onDelta: touchSubagentActivity,
             onToolCall: () => {
-              touchSubagentActivity();
+              touchSubagentActivity()
               // 工具调用额度在这里扣:第 limit+1 次直接抛,runToolLoop 捕获后
               // 以 error 终态返回;调用方在结果处把它改写成结构化 budget 结论。
-              budget.recordToolCall();
+              budget.recordToolCall()
             },
             onToolResult: touchSubagentActivity,
-          });
+          })
 
-          budget.recordTurns(result.iterations);
-          const tokenExhaustion = budget.recordTokens(result.usage?.totalTokens ?? 0);
-          const exhausted = budget.exhaustion() ?? tokenExhaustion;
+          budget.recordTurns(result.iterations)
+          const tokenExhaustion = budget.recordTokens(result.usage?.totalTokens ?? 0)
+          const exhausted = budget.exhaustion() ?? tokenExhaustion
           const turnLimitHit = isTurnBudgetHit({
             maxTurns: budget.limits.maxTurns,
             stopReason: result.stopReason,
             effectiveMaxIterations,
             iterations: result.iterations,
-          });
+          })
           if (exhausted || turnLimitHit) {
             const detail =
               exhausted !== null
                 ? `${exhausted.kind}: ${exhausted.used}/${exhausted.limit}`
-                : `turns: ${result.iterations}/${budget.limits.maxTurns}`;
-            stopReason = 'failed';
-            stopError = `子 agent 预算耗尽(${detail})`;
+                : `turns: ${result.iterations}/${budget.limits.maxTurns}`
+            stopReason = 'failed'
+            stopError = `子 agent 预算耗尽(${detail})`
             return {
               success: false,
               output: '',
               error: stopError,
               errorType: 'budget_exhausted',
-            };
+            }
           }
 
-          const text = result.assistantText.trim();
+          const text = result.assistantText.trim()
           if (!text) {
-            stopReason = 'failed';
-            stopError = `子 agent 未返回内容(stopReason: ${result.stopReason}, ${result.iterations} 轮)`;
+            stopReason = 'failed'
+            stopError = `子 agent 未返回内容(stopReason: ${result.stopReason}, ${result.iterations} 轮)`
             return {
               success: false,
               output: '',
               error: stopError,
-            };
+            }
           }
 
           if (result.stopReason === 'error' || result.stopReason === 'budget_limited') {
-            stopReason = 'failed';
-            stopError = `stopReason: ${result.stopReason}`;
+            stopReason = 'failed'
+            stopError = `stopReason: ${result.stopReason}`
           }
 
-          const summary = text.length > 2000 ? text.slice(0, 2000) + '\n...(子 agent 输出超过 2000 字符,已截断)' : text;
+          const summary =
+            text.length > 2000
+              ? text.slice(0, 2000) + '\n...(子 agent 输出超过 2000 字符,已截断)'
+              : text
 
           // WorktreeManager 隔离:任务完成后输出 worktree diff,供主 agent 审阅合并
           //
@@ -768,41 +854,39 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           // 此前只有 manager 路径把整段 diff 塞进 output（几千行一起吃上下文），
           // 非 manager 路径则连 diff 都没有 —— 收尾直接 remove 等于白干。
           // harvest 失败或不可用时**回退到旧 diffSection**,不因新机制缺席而丢信息。
-          let harvestSection = '';
-          let harvestPatchPath: string | null = null;
+          let harvestSection = ''
+          let harvestPatchPath: string | null = null
           if (worktreeCreated && isolation === 'worktree') {
             try {
               const harvest = harvestWorktreeChanges({
                 worktreePath: effectiveWorkspace,
                 sourcePath: parentOpts.workspacePath,
                 agentId: subagentId,
-              });
-              harvestSection = `\n\n${formatHarvestLine(harvest)}`;
-              harvestPatchPath = harvest.patchPath;
+              })
+              harvestSection = `\n\n${formatHarvestLine(harvest)}`
+              harvestPatchPath = harvest.patchPath
               if (harvest.summaryPath !== null) {
-                harvestSection += `\n[产出摘要] ${harvest.summaryPath}`;
+                harvestSection += `\n[产出摘要] ${harvest.summaryPath}`
               }
               // 第四十四轮:父工作区里若已经堆了多份产出,同一条结论里告诉主 agent 它们能不能合。
               // 少于两份时闭嘴 —— 单份自己就是全部,再喊一句"可以合"只是噪声。
               try {
-                const plan = planMerge(loadArtifacts(parentOpts.workspacePath));
-                if (plan.artifacts.length > 1) harvestSection += `\n${formatMergePlanLine(plan)}`;
+                const plan = planMerge(loadArtifacts(parentOpts.workspacePath))
+                if (plan.artifacts.length > 1) harvestSection += `\n${formatMergePlanLine(plan)}`
               } catch {
                 // 计划算不出来不影响收割本身的结论
               }
             } catch (harvestError) {
-              harvestSection = `\n\n[产出收割异常] ${
-                errorMessage(harvestError)
-              }`;
+              harvestSection = `\n\n[产出收割异常] ${errorMessage(harvestError)}`
             }
           }
 
-          let diffSection = '';
+          let diffSection = ''
           if (harvestPatchPath === null && usedWorktreeManager && parentOpts.worktreeManager) {
             try {
-              const wtDiff = parentOpts.worktreeManager.diff(subagentId);
+              const wtDiff = parentOpts.worktreeManager.diff(subagentId)
               if (wtDiff.trim().length > 0) {
-                diffSection = `\n\n[worktree diff — 分支 ${worktreeBranch ?? 'agent-wt-*'},供主 agent 审阅合并]\n${wtDiff}`;
+                diffSection = `\n\n[worktree diff — 分支 ${worktreeBranch ?? 'agent-wt-*'},供主 agent 审阅合并]\n${wtDiff}`
               }
             } catch {
               // diff 失败不阻塞子 agent 结果返回
@@ -812,48 +896,48 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           return {
             success: result.stopReason !== 'error',
             output: `[子 agent 完成 — ${result.iterations} 轮, stopReason: ${result.stopReason}]\n${summary}${diffSection}${harvestSection}`,
-          };
+          }
 
           return {
             success: result.stopReason !== 'error',
             output: `[子 agent 完成 — ${result.iterations} 轮, stopReason: ${result.stopReason}]\n${summary}${diffSection}`,
-          };
+          }
         } finally {
           if (registryChanged) {
-            clearTools();
-            registerTools(savedTools);
+            clearTools()
+            registerTools(savedTools)
           }
         }
       } catch (err) {
-        stopReason = 'failed';
+        stopReason = 'failed'
         if (err instanceof SubagentBudgetExceeded) {
-          stopError = `子 agent 预算耗尽(${err.exhaustion.kind}: ${err.exhaustion.used}/${err.exhaustion.limit})`;
+          stopError = `子 agent 预算耗尽(${err.exhaustion.kind}: ${err.exhaustion.used}/${err.exhaustion.limit})`
           return {
             success: false,
             output: '',
             error: stopError,
             errorType: 'budget_exhausted',
-          };
+          }
         }
-        stopError = errorMessage(err);
+        stopError = errorMessage(err)
         return {
           success: false,
           output: '',
           error: `子 agent 执行失败: ${stopError}`,
-        };
+        }
       } finally {
-        subagentDepth--;
+        subagentDepth--
         // Close the budget window only when the whole top-level ask (including
         // nested dispatches) has settled, so a concurrent sibling keeps it open.
-        if (subagentDepth === 0) endAskUserEscalationBudget();
+        if (subagentDepth === 0) endAskUserEscalationBudget()
 
-        const endedAt = new Date().toISOString();
-        const finalState = loadSubagentState(subagentId);
+        const endedAt = new Date().toISOString()
+        const finalState = loadSubagentState(subagentId)
         if (finalState) {
-          finalState.status = stopReason;
-          finalState.endedAt = endedAt;
-          if (stopError) finalState.error = stopError;
-          saveSubagentState(finalState);
+          finalState.status = stopReason
+          finalState.endedAt = endedAt
+          if (stopError) finalState.error = stopError
+          saveSubagentState(finalState)
         }
 
         runHook('subagentStop', {
@@ -863,7 +947,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           subagentType: persona,
           reason: stopReason,
           error: stopError,
-        });
+        })
 
         // G-426:转后台子代理的自然终态必须出声回收 —— 前台早在预算到点时拿到了
         // recoverable 的 timeout 结果,这里的是"后来跑完了"的唯一通知面(状态库已落
@@ -872,7 +956,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
           process.stderr.write(
             `[subagent ${subagentId}] detached subagent settled: stopReason=${stopReason}` +
               ` (foreground already returned a recoverable timeout; final state persisted under id ${subagentId})\n`,
-          );
+          )
         }
 
         // G-816029:子代理**没有正常完成**时,它自己派生的在飞后台任务由宿主级联结算。
@@ -888,21 +972,21 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         const cascadeReason = resolveSubagentCascadeReason({
           stopReason,
           aborted: outerCtx.signal?.aborted === true && !detachedToBackground,
-        });
+        })
         if (cascadeReason) {
           try {
-            const report = await settleTasksOwnedByAgent(subagentId, cascadeReason);
+            const report = await settleTasksOwnedByAgent(subagentId, cascadeReason)
             // "发了信号但没等到终态"必须喊出来:未确认不等于已结束(与 killTask 三态同口径)
             if (report.unknown.length > 0) {
               process.stderr.write(
                 `[subagent] 级联结算(${cascadeReason})有 ${report.unknown.length}/${report.inFlightAtEntry} 枚未确认终态: ${report.unknown.join(', ')} —— 未确认不等于已结束\n`,
-              );
+              )
             }
           } catch (err) {
             // 结算失败不得把子代理的收尾整块带崩(worktree 清理与状态落库还在后面),但必须响
             process.stderr.write(
               `[subagent] 级联结算其后台任务失败(${cascadeReason}): ${errorMessage(err)}\n`,
-            );
+            )
           }
         }
 
@@ -918,7 +1002,7 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
                 viaManager: usedWorktreeManager,
                 manager: parentOpts.worktreeManager,
                 force: true,
-              });
+              })
             } catch {
               // worktree 清理失败不阻塞主流程,保留供后续手动清理(cleanupStale 兜底)
             }
@@ -926,17 +1010,24 @@ export function createSubagentTool(parentOpts: SubagentParentOptions): Tool {
         }
       }
     },
-  };
+  }
 }
 
 // ───────────────────────────── spawn_parallel 工具 ─────────────────────────────
 // 扩展:让 Agent 能并行 fork N 个子进程跑子 agent(真并行,非单进程 async)。
 // 与 dispatch_subagent(单进程 async executor)互补:需要 OS 级真并行时用 spawn_parallel。
 
-import { spawnParallel as spawnParallelTopology, type Topology } from '../commands/subagent-collab.js';
+import {
+  spawnParallel as spawnParallelTopology,
+  type Topology,
+} from '../commands/subagent-collab.js'
 // 并发档位单一出口:模型填入值的钳制与默认值都只写在那里
-import { resolveMaxConcurrency, MAX_CONCURRENCY, MIN_CONCURRENCY } from '../subagents/concurrency-budget.js';
-import type { SubagentSpawnRequest, SubagentSpawnResponse } from '@ihui/types';
+import {
+  resolveMaxConcurrency,
+  MAX_CONCURRENCY,
+  MIN_CONCURRENCY,
+} from '../subagents/concurrency-budget.js'
+import type { SubagentSpawnRequest, SubagentSpawnResponse } from '@ihui/types'
 import {
   assignTeamTask,
   createTeamTaskBoard,
@@ -944,8 +1035,8 @@ import {
   renderTeamTaskBoard,
   settleTeamTask,
   type TeamTaskBoard,
-} from '../subagents/shared-task-board.js';
-import { sendSubagentFollowup } from '../subagents/worker-pool.js';
+} from '../subagents/shared-task-board.js'
+import { sendSubagentFollowup } from '../subagents/worker-pool.js'
 
 /**
  * 创建 subagent_message 工具 —— 双向消息的「主 → 子」那一半（2026-11-30）。
@@ -985,20 +1076,20 @@ export function createSubagentMessageTool(): Tool {
     },
     required: ['subagentId', 'text'],
     async execute(args): Promise<ToolResult> {
-      const subagentId = typeof args.subagentId === 'string' ? args.subagentId.trim() : '';
-      const text = typeof args.text === 'string' ? args.text.trim() : '';
-      if (subagentId === '') return { success: false, output: '', error: '缺少 subagentId' };
-      if (text === '') return { success: false, output: '', error: '缺少 text(追加指令不能为空)' };
-      const sent = sendSubagentFollowup(subagentId, text);
+      const subagentId = typeof args.subagentId === 'string' ? args.subagentId.trim() : ''
+      const text = typeof args.text === 'string' ? args.text.trim() : ''
+      if (subagentId === '') return { success: false, output: '', error: '缺少 subagentId' }
+      if (text === '') return { success: false, output: '', error: '缺少 text(追加指令不能为空)' }
+      const sent = sendSubagentFollowup(subagentId, text)
       if (!sent.ok) {
-        return { success: false, output: '', error: sent.reason ?? '投递失败' };
+        return { success: false, output: '', error: sent.reason ?? '投递失败' }
       }
       return {
         success: true,
         output: `已向 ${subagentId} 投递追加指令(轮次边界生效): ${text}`,
-      };
+      }
     },
-  };
+  }
 }
 
 /**
@@ -1064,7 +1155,8 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             timeoutSeconds: {
               type: 'number',
               // 净增 0 行的中文文案(守门 70 棘轮):一行写完,语义细节见 worker-pool 头注 G-426 条
-              description: '无活动超时秒数(可选,默认 300;每次任务活动重排,总上限 3 倍,真正卡死才触发)',
+              description:
+                '无活动超时秒数(可选,默认 300;每次任务活动重排,总上限 3 倍,真正卡死才触发)',
             },
             // W4-09:子进程预算随请求下发；maxTurns 直接收紧 maxIterations，
             // maxToolCalls/maxTokens 由 worker-entry 在子进程内先扣后结算。
@@ -1111,33 +1203,33 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
     },
     required: ['requests'],
     async execute(args): Promise<ToolResult> {
-      const requests = args.requests as SubagentSpawnRequest[] | undefined;
+      const requests = args.requests as SubagentSpawnRequest[] | undefined
       if (!requests || !Array.isArray(requests) || requests.length === 0) {
-        return { success: false, output: '', error: '缺少 requests 参数(非空数组)' };
+        return { success: false, output: '', error: '缺少 requests 参数(非空数组)' }
       }
 
-      const topology = (args.topology as Topology) ?? 'star';
+      const topology = (args.topology as Topology) ?? 'star'
       // 模型自填值不信任:钳制在唯一出口里做(旧写法 `(args.maxWorkers as number) ?? 4` 上下限都不管)
       const maxWorkers = resolveMaxConcurrency(
         typeof args.maxWorkers === 'number' ? args.maxWorkers : undefined,
-      );
+      )
 
       // 团队任务板（2026-11-30）：可选。数量必须与 requests 一致，否则下标错位会把
       // A 的结果记到 B 头上 —— 这种情况直接拒收，不降级成"忽略 tasks"。
-      let taskBoard: TeamTaskBoard | undefined;
+      let taskBoard: TeamTaskBoard | undefined
       if (args.tasks !== undefined) {
         try {
           taskBoard = createTeamTaskBoard(
             `board-${Date.now().toString(36)}`,
             readTeamTaskSpecs(args.tasks),
             requests.length,
-          );
+          )
         } catch (err) {
           return {
             success: false,
             output: '',
             error: `tasks 非法: ${errorMessage(err)}`,
-          };
+          }
         }
       }
 
@@ -1173,22 +1265,22 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             ? { permissions: r.permissions ?? parentOpts.permissions }
             : {}),
         })
-      };
+      }
 
       try {
         const results: SubagentSpawnResponse[] = await spawnParallelTopology(reqsWithWorkspace, {
           topology,
           maxWorkers,
-        });
+        })
 
         // 第四十六轮：交付卡。只取**本轮**这几个 subagentId 的 artifacts ——
         // 父工作区里可能躺着前几轮留下的产出，混进来会让"这份能不能合"指向错的补丁。
-        const thisRunIds = new Set(results.map((r) => r.subagentId));
-        let summary: string;
+        const thisRunIds = new Set(results.map((r) => r.subagentId))
+        let summary: string
         try {
           const artifacts = loadArtifacts(parentOpts.workspacePath).filter((artifact) =>
             thisRunIds.has(artifact.agentId),
-          );
+          )
           summary = renderFanoutSummary(
             results.map((r) => ({
               agentId: r.subagentId,
@@ -1198,7 +1290,7 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
             })),
             artifacts,
             planMerge(artifacts),
-          );
+          )
         } catch {
           // 卡片算不出来就回退到最朴素的清单，不因为新机制缺席而丢结果
           summary = results
@@ -1206,44 +1298,44 @@ export function createSpawnParallelTool(parentOpts: SubagentParentOptions): Tool
               (r, i) =>
                 `[${i + 1}] ${r.subagentId} (PID ${r.pid}) — ${r.status}${r.error ? ` ERROR: ${r.error}` : ''}`,
             )
-            .join('\n');
+            .join('\n')
         }
 
-        const allCompleted = results.every((r) => r.status === 'completed');
+        const allCompleted = results.every((r) => r.status === 'completed')
         if (taskBoard !== undefined) {
           results.forEach((r, index) => {
-            assignTeamTask(taskBoard!, index, r.subagentId);
+            assignTeamTask(taskBoard!, index, r.subagentId)
             // 备注优先级：失败原因 > 进度摘要（进度来自子进程 IPC，双向消息的「子 → 主」面）。
-            const lastTool = r.progress?.[r.progress.length - 1]?.tool;
+            const lastTool = r.progress?.[r.progress.length - 1]?.tool
             const note =
               r.error ??
               (r.progress !== undefined && r.progress.length > 0
                 ? `进度 ${r.progress.length} 步${lastTool === undefined ? '' : `，最后 ${lastTool}`}`
-                : undefined);
+                : undefined)
             settleTeamTask(
               taskBoard!,
               index,
               r.status === 'completed' ? 'completed' : 'failed',
               note,
-            );
-          });
+            )
+          })
         }
-        const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`;
+        const boardText = taskBoard === undefined ? '' : `\n\n${renderTeamTaskBoard(taskBoard)}`
         return {
           success: allCompleted,
           output: `并行 spawn ${results.length} 个子 agent(topology=${topology}):\n${summary}${boardText}`,
           error: allCompleted
             ? undefined
             : `${results.filter((r) => r.status !== 'completed').length} 个子 agent 失败`,
-        };
+        }
       } catch (err) {
         return {
           success: false,
           output: '',
           error: `spawn_parallel 失败: ${errorMessage(err)}`,
-        };
+        }
       }
     },
-  };
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -24,7 +24,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { iconOfCompany } from './company-icons'
 import { createCompanyStyles } from './company-styles'
 
-export interface CompanyCapabilitiesScreenProps {
+interface CompanyCapabilitiesScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -100,11 +100,6 @@ export function readCachedNameStatus({ root, timeoutMs = DEFAULT_TIMEOUT_MS } = 
 }
 
 /** 清点各状态码的路径数(报告用:让人一眼看出"那 N 项暂存删除"而不是一坨路径)。 */
-export function countByStatus(entries) {
-  const m = new Map()
-  for (const e of entries ?? []) m.set(e.status, (m.get(e.status) ?? 0) + 1)
-  return m
-}
 
 /**
  * **判据本体**。`before` = 清空前那一瞬的索引面,`after` = 清空后的索引面。

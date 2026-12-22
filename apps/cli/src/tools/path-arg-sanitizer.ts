@@ -203,8 +203,6 @@ export function formatPathSanitizeLine(result: PathSanitizeResult): string {
   return `[路径卫生] 改写 ${result.fields.length} 个字段：${result.fields.join(',')}（${rules}）`;
 }
 
-export { RULE_NAMES as PATH_SANITIZE_RULE_NAMES };
-
 /** 会话级计数：改写了多少次、命中了哪几条规则（诊断与台账用） */
 interface PathSanitizeStats {
   calls: number;

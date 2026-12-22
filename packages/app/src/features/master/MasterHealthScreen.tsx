@@ -28,13 +28,7 @@ import {
 } from './master-health-meta'
 import { FieldError } from '../../components/FieldError'
 
-export type {
-  MasterHealthPayload,
-  MasterHealthRow,
-  MasterHealthVerdict,
-} from './master-health-meta'
-
-export interface MasterHealthScreenProps {
+interface MasterHealthScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
   data: MasterHealthPayload | null

@@ -38,7 +38,7 @@ const MODEL_NAME = 'claude-sonnet-4-5'
 const MANIFEST_MAGIC = 'doubao-claude-stage/v1'
 
 /** 项目目录名编码(`D:\DevEnv\Temp` → `D--DevEnv-Temp`,2026-11-26 实测样本) */
-export function encodeProjectDirName(cwd) {
+function encodeProjectDirName(cwd) {
   return String(cwd ?? '')
     .replace(/:/g, '-')
     .replace(/[\\/]+/g, '-')
@@ -46,7 +46,7 @@ export function encodeProjectDirName(cwd) {
 }
 
 /** Unix 秒 → ISO8601(毫秒),与真实 Claude 会话行同形 */
-export function isoOf(unixSeconds, fallbackMs = Date.now()) {
+function isoOf(unixSeconds, fallbackMs = Date.now()) {
   const n = Number(unixSeconds) || 0
   return new Date(n > 0 ? Math.round(n * 1000) : fallbackMs).toISOString()
 }
@@ -165,7 +165,7 @@ export function buildClaudeSessionRecords(conv, opts = {}) {
 }
 
 /** 结构自检链完整性与最小可用性 */
-export function validateClaudeSessionRecords(records) {
+function validateClaudeSessionRecords(records) {
   if (!Array.isArray(records) || records.length === 0) return { ok: false, code: 'empty-records' }
   const uuids = new Set()
   let sawUser = false
@@ -184,7 +184,7 @@ export function validateClaudeSessionRecords(records) {
   return { ok: true, count: uuids.size }
 }
 
-export function serializeSessionJsonl(records) {
+function serializeSessionJsonl(records) {
   return `${records.map((r) => JSON.stringify(r)).join('\n')}\n`
 }
 

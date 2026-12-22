@@ -70,7 +70,7 @@ function isTestish(rel) {
  * 状态机逐字符扫:三引号串、单双引号串(含转义)、# 注释;未闭合引号只抹到行尾
  * (方向与守门 70/131 相同:宁可少判,不可把整文件吞进假状态后失明)。
  */
-export function maskPythonSurface(src, { strings = true } = {}) {
+function maskPythonSurface(src, { strings = true } = {}) {
   if (typeof src !== 'string') return ''
   const out = src.split('')
   const blank = makeBlankSpan(out)
@@ -118,7 +118,7 @@ export function maskPythonSurface(src, { strings = true } = {}) {
 }
 
 /** 在模块全文里取 GuardianReviewResult.to_event_payload 方法体(形状锁的作用域)。 */
-export function extractResultPayloadBody(src) {
+function extractResultPayloadBody(src) {
   const cls = src.indexOf('class GuardianReviewResult')
   if (cls < 0) return null
   const def = src.indexOf('def to_event_payload', cls)
@@ -144,7 +144,7 @@ export function extractResultPayloadBody(src) {
  * 纯判据:输入生产面文件清单(已按被审面取到内容),输出问题/备注/未判定。
  * files: Array<{path, text|null}>;text=null 表示该枚举路径在面上读不到内容。
  */
-export function decide({ files }) {
+function decide({ files }) {
   const problems = []
   const notes = []
   const undetermined = []
@@ -295,7 +295,7 @@ function readFace(root, face) {
 
 // ---------------- CLI ----------------
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face
     ? { face, error: null }
     : selectFace({ staged: false, worktree: false, def: 'head' })

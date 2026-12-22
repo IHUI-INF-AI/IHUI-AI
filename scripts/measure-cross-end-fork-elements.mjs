@@ -83,7 +83,7 @@ const TEXT_KEY_RE =
   /^(title|titleText|heroTitle|headerTitle|heroSubtitle|subtitle|sectionTitle|welcomeText|nickname|levelName|userName|topicName|wfTitle|unsubscribeTitle|submitBtnText|body|amount|price|purchasePrice|footPrice|incomeValue|withdrawValue|earningsValue|value|amountText|amountValue|statValue|statsValue|statValueCompleted|statValueBrand|cardValue|balanceValue|scoreValue|scoreText|pairCode)$/
 
 /** 若台账首次覆盖到新样式键,必须由人先定语义 —— 默认 undetermined,不默认放行。 */
-export function classifyStyleKey(prop, val, styleKey, isComment) {
+function classifyStyleKey(prop, val, styleKey, isComment) {
   if (isComment) return 'comment-noise'
   if (prop === 'borderRadius') return 'rn-only-shape'
   if (prop !== 'fontSize' && prop !== 'borderRadius') {
@@ -96,7 +96,7 @@ export function classifyStyleKey(prop, val, styleKey, isComment) {
 }
 
 /** 逐处扫描:返回 `{prop,val,file,styleKey,isComment,class}`;不改取值、不改源码。 */
-export function scanElements(files, readOne) {
+function scanElements(files, readOne) {
   const out = []
   const re = new RegExp(
     `\\b(${RN_PROPS.join('|')})\\s*:\\s*(-?\\d+(?:\\.\\d+)?)(?![\\d.])`,
@@ -128,13 +128,13 @@ const ALLOWED_CLASSES = new Set(['rn-only-display', 'rn-only-shape', 'rn-only-ha
 const fileBase = (p) => p.split(/[\\/]/).pop().replace(/\.(tsx?|jsx?)$/, '')
 
 /** 行标识:元素行按 `文件:样式键@值`,分叉/缺位行按 `prop=值`(=同表内唯一键)。 */
-export function rowId(r) {
+function rowId(r) {
   if (!r || typeof r !== 'object') return String(r)
   return typeof r.file === 'string' ? `${r.file}:${r.styleKey}@${r.size}` : `${r.prop}=${r.value}`
 }
 
 /** staged 归一成 head(索引即待提交树);worktree 保留 —— 逃生舱产物不得冒充 HEAD。 */
-export function canonicalFace(face) {
+function canonicalFace(face) {
   return face === 'staged' ? 'head' : face
 }
 
@@ -149,7 +149,7 @@ export function canonicalFace(face) {
  * 逐字段比而不是比整串:JSON 的缩进/换行是排版,不是结论;比整串会让 Prettier 一跑就误报过期。
  * 反过来,行集必须逐条比 —— 只比条数会让"删一条又加一条"读起来没变。
  */
-export function ledgerFreshness(committedText, ledger) {
+function ledgerFreshness(committedText, ledger) {
   if (typeof committedText !== 'string') return { status: 'missing', problems: ['台账取不到(本面不存在该路径)'] }
   let prev
   try {
@@ -198,7 +198,7 @@ function componentOf(o) {
 const keyOf = (o) => `styleTier:${KIND_OF(o.prop)}:${o.prop}:${o.val}`
 
 /** 允许差异额度:同 component×key 的条目额度相加(逐处登记);到期取最早。 */
-export function allowanceIndex(entries) {
+function allowanceIndex(entries) {
   const m = new Map()
   for (const e of Array.isArray(entries) ? entries : []) {
     if (typeof e?.key !== 'string' || !e.key.startsWith('styleTier:')) continue
@@ -220,7 +220,7 @@ const KIND_DECISION = {
 }
 
 /** 台账主产物(纯函数):元素级归类 + 分叉行 roll-up + 缺位决策 + 额度覆盖。 */
-export function buildLedger({ face, elements, tierRows, allowedEntries, today = new Date().toISOString().slice(0, 10) }) {
+function buildLedger({ face, elements, tierRows, allowedEntries, today = new Date().toISOString().slice(0, 10) }) {
   /**
    * 射程 = 档表外的取值(分叉 + 缺位)。档内取值已走契约,不在本台账射程内;
    * 不先筛会把 755 处(含 fontSize 13/14 这类已落档值)混进来,让"单侧展示"读数失去意义。

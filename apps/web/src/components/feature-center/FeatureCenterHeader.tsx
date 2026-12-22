@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface FeatureCenterHeaderProps {
+interface FeatureCenterHeaderProps {
   title: string
   description?: string
   actions?: React.ReactNode

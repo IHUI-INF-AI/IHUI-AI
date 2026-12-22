@@ -20,12 +20,9 @@
 
 import { sanitizeHexRuns } from './triage-doc-line.mjs'
 
-export const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 1
 export const SOURCES_REL = 'scripts/data/feedback-loop-sources.json'
-export const KINDS = Object.freeze(['json', 'jsonl', 'command'])
-export const TICKET_STATUSES = Object.freeze(['dispatchable', 'observe', 'no-exit', 'undetermined'])
-export const GATE_STATES = Object.freeze(['matched', 'no-exit', 'undetermined'])
-export const METRIC_STATES = Object.freeze(['improved', 'worsened', 'flat', 'undetermined'])
+const KINDS = Object.freeze(['json', 'jsonl', 'command'])
 
 export class FeedbackLoopShapeError extends Error {}
 
@@ -106,7 +103,7 @@ export function loadSources({ text, now = new Date() } = {}) {
 }
 
 /** 按 pick 数组取嵌套值(纯函数;取不到 ⇒ undefined,不猜) */
-export function pickPath(obj, pick = []) {
+function pickPath(obj, pick = []) {
   let cur = obj
   for (const k of pick) {
     if (cur === null || typeof cur !== 'object') return undefined

@@ -52,7 +52,7 @@ export function isConnectorAuthDecisionState(state: ConnectorAuthState): boolean
   return state === 'disconnected' || state === 'connecting' || state === 'reconnect'
 }
 
-export interface ConnectorAuthCardProps {
+interface ConnectorAuthCardProps {
   /** 连接器展示名(如「飞书」),用于标题/重连/已拒绝的 {connectorName} 插值 */
   connectorName: string
   /** 授权五态;由宿主依据 connectors 体系映射(与本包其余共享屏同形) */

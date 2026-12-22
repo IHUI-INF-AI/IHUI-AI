@@ -54,7 +54,7 @@ const val = flagLookup(argv)
 // ───────────────────────────── 判据(纯函数,几何量进、结论出) ─────────────────────────────
 
 /** 中性描边:亮档灰阶 / 暗档灰阶。彩色(含 accent/primary/info 与任何非灰)一律算强调条,不算分隔线。 */
-export function isNeutralInk(color) {
+function isNeutralInk(color) {
   const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/.exec(
     String(color || ''),
   )
@@ -74,7 +74,7 @@ export function isNeutralInk(color) {
  *          backgroundColor?:string, tag?:string}} box
  * @returns {{kind:string, side?:string, detail:string}|null}
  */
-export function judgeRenderedBox(box) {
+function judgeRenderedBox(box) {
   const w = box.borderWidths || [0, 0, 0, 0]
   const sides = ['top', 'right', 'bottom', 'left']
   const nz = w.map((x, i) => ({ x, i })).filter((e) => e.x > 0)
@@ -135,7 +135,7 @@ export function judgeRenderedBox(box) {
 
 // ───────────────────────────── 自检(合成几何量,不依赖浏览器) ─────────────────────────────
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeThunkCasePusher(cases)
   const ok = (c, m) => {
@@ -469,5 +469,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { judgeRenderedBox, isNeutralInk, selfTest, PROBE }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

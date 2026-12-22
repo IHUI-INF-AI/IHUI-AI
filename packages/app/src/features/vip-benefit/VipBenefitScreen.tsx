@@ -18,7 +18,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check, ChevronUp, Gem, Radio, Star } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
-import type { VipBenefitItem, VipBenefitScreenProps } from '../../types'
+import type { VipBenefitScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
@@ -43,8 +43,6 @@ const ENTRY_ICONS: Record<string, AppIcon> = {
   trader: ChevronUp,
   privateAdvisory: Radio,
 }
-
-export type { VipBenefitItem, VipBenefitScreenProps }
 
 /**
  * VIP 权益共享屏 — props 注入式跨端组件

@@ -326,7 +326,7 @@ async function runSwitch(options: {
   return 0
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = sw.parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)

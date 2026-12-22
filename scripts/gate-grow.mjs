@@ -62,14 +62,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const REGISTRY_PATH = 'scripts/guardian-runner.mjs'
-export const SINGLE_SOURCE_PATH = 'scripts/lib/judgement-libs.json'
-export const APPLY_ENV = 'IHUI_GATE_GROW_APPLY'
-export const MODULE_ROOTS = Object.freeze(['apps', 'packages'])
-export const MODES = Object.freeze(['blocking', 'warn', 'info'])
-export const CANDIDATE_SCHEMA_VERSION = 1
+const REGISTRY_PATH = 'scripts/guardian-runner.mjs'
+const SINGLE_SOURCE_PATH = 'scripts/lib/judgement-libs.json'
+const APPLY_ENV = 'IHUI_GATE_GROW_APPLY'
+const MODULE_ROOTS = Object.freeze(['apps', 'packages'])
+const MODES = Object.freeze(['blocking', 'warn', 'info'])
+const CANDIDATE_SCHEMA_VERSION = 1
 
-export const candidateFileOf = (root) =>
+const candidateFileOf = (root) =>
   join(root, '.ihui-agent', 'state', 'gate-grow-candidates.json')
 export const backupFileOf = (root) => join(root, '.ihui-agent', 'state', 'judgement-libs.bak.json')
 
@@ -88,7 +88,7 @@ const KNOWN_FIELDS = new Set([
 export class RegistryShapeError extends Error {}
 
 /** 去掉行注释,但保留字符串里的 `//`(URL、提示文案里的斜杠)。扫描器按引号状态分段。 */
-export function stripLineComments(text) {
+function stripLineComments(text) {
   return String(text ?? '')
     .split(/\r?\n/)
     .map((line) => {
@@ -116,7 +116,7 @@ export function stripLineComments(text) {
  * 只按**顶层逗号**切,并跳过引号、方括号/花括号/圆括号内部 ——
  * 这样 label 里的逗号、onFailHint 数组里的逗号都不会把字段切断。
  */
-export function splitFields(text) {
+function splitFields(text) {
   const src = stripLineComments(text)
   const fields = new Map()
   const cuts = []
@@ -167,7 +167,7 @@ function firstString(block) {
 }
 
 /** 解析单个守门项。`malformed` 非空 ⇒ 整份注册表判未判定(不猜)。 */
-export function parseEntry(text, line = 0, extraProblem = '') {
+function parseEntry(text, line = 0, extraProblem = '') {
   const fields = splitFields(text)
   const id = firstString(fields.get('id'))
   const label = quotedStrings(fields.get('label')).join('')
@@ -187,7 +187,7 @@ export function parseEntry(text, line = 0, extraProblem = '') {
  * 从 `const checks = [` / `const pushGateChecks = [` 两个数组体里切条目。
  * 条目既有两行式(常见),也有单行式(注册表里真实存在 3 条),两种都必须认。
  */
-export function parseEntryBlocks(bodyLines) {
+function parseEntryBlocks(bodyLines) {
   const entries = []
   let buf = null
   bodyLines.forEach((line, idx) => {
@@ -297,7 +297,7 @@ export function normalizeTrigger(trigger) {
 }
 
 /** 枚举真实模块根(只收有 package.json 的目录;点目录不算模块)。 */
-export function listModules(root = ROOT, io = {}) {
+function listModules(root = ROOT, io = {}) {
   const readdir = io.readdir ?? readdirSync
   const exists = io.exists ?? existsSync
   const modules = []
@@ -350,11 +350,11 @@ export function judgeModules(modules, registry) {
   })
 }
 
-export function emptyCounts() {
+function emptyCounts() {
   return { total: 0, covered: 0, missing: 0, undetermined: 0 }
 }
 
-export function countModules(modules) {
+function countModules(modules) {
   const counts = emptyCounts()
   counts.total = modules.length
   for (const m of modules) {
@@ -525,8 +525,6 @@ export function applyLibs({ root = ROOT, libs, io = {} }) {
   writeFile(file, `${JSON.stringify([...doc, ...added], null, 2)}\n`)
   return { changed: true, added, file, backupFile }
 }
-
-export { parseArgs }
 
 const STATUS_LABEL = { covered: '已有', missing: '缺失', undetermined: '未判定' }
 const STATUS_ICON = { covered: '✅', missing: '⚠️', undetermined: '❓' }

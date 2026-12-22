@@ -30,7 +30,7 @@ import {
 import { rankBadgeText } from '@ihui/shared'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
-export type { RankingItem, RankingRange, RankingScreenProps }
+export type { RankingItem }
 
 const RANGES: RankingRange[] = ['weekly', 'monthly', 'allTime']
 

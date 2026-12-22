@@ -39,7 +39,7 @@ import { pickExisting as firstExisting, tableCols } from './chat-carry/local-sto
 const require = createRequire(import.meta.url)
 
 /** Loomy 多租户根：C:\Users\Public\Loomy\<tenant>\share\opencode */
-export function loomyTenantDirs(env = process.env) {
+function loomyTenantDirs(env = process.env) {
   const publicRoot = String(env.PUBLIC || env.PUBLIC_DIR || 'C:\\Users\\Public').trim()
   const loomyRoot = path.join(publicRoot, 'Loomy')
   const dirs = []
@@ -55,7 +55,7 @@ export function loomyTenantDirs(env = process.env) {
   return dirs
 }
 
-export function loomyDbCandidates(env = process.env) {
+function loomyDbCandidates(env = process.env) {
   return loomyTenantDirs(env).map((dir) => path.join(dir, 'opencode.db'))
 }
 
@@ -224,9 +224,4 @@ export function probeLoomy({ env = process.env } = {}) {
   }
 }
 
-export const __test__ = {
-  loomyTenantDirs,
-  loomyDbCandidates,
-  findLoomyInstall,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

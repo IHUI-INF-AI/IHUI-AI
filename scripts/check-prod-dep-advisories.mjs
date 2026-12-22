@@ -170,7 +170,7 @@ export function sha256(text) {
  * 锁文件指纹前先做**行尾/BOM 归一**:同一份锁文件在索引里是 LF blob,在 Windows 工作树
  * (core.autocrlf)可能是 CRLF;不归一 ⇒ 指纹恒不等 ⇒ 每次依赖提交都假「未判定」。
  */
-export function normalizeLockfileText(text) {
+function normalizeLockfileText(text) {
   return String(text ?? '')
     .replace(/^\uFEFF/, '')
     .replace(/\r\n/g, '\n')
@@ -409,7 +409,7 @@ function readStagedDependencyChange() {
 }
 
 /** 抓审计快照。返回 {ok, cache?, error?}。 */
-export function refreshCache({ registry = DEFAULT_REGISTRY, timeoutMs = 180_000 } = {}) {
+function refreshCache({ registry = DEFAULT_REGISTRY, timeoutMs = 180_000 } = {}) {
   const isWin = process.platform === 'win32'
   const res = spawnSync(isWin ? 'pnpm.cmd' : 'pnpm', ['audit', '--json', '--registry', registry], {
     cwd: ROOT,

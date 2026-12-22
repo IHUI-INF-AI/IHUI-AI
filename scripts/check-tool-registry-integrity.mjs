@@ -113,7 +113,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { COLORS as C } from './lib/logger.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { isFlagValueToken } from './lib/flag-value.mjs'
 import { stripPyLineComments as stripLineComments } from './lib/python-scan.mjs'
 
@@ -146,7 +146,7 @@ const ROOT = HAS_ROOT_FLAG ? resolvePath(args[rootFlagIdx + 1]) : ROOT_DEFAULT
  * --root 只在 --worktree 档有效(换根却按 HEAD/索引读 = 双根分裂)。
  * 面取不到 ⇒ exit 2「无法判定」,不冒红也不记绿;而"面里真没有那个字面量"仍是判据红(exit 1)。
  */
-export const pickFace = faceFromArgvOf
+const pickFace = faceFromArgvOf
 
 /** 必需输入(委托面实现搬家后,J1/J5/J6 只认共享层那一份)。 */
 function inputRels() {

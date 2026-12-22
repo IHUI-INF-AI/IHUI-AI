@@ -57,7 +57,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const HUAWEI_VENDOR = STORE_VENDORS.find((v) => v.id === 'huawei')
 
 /** 端点表:形态逐条带官方出处;`verified:false` 的那条结构上不会被调用。 */
-export const ENDPOINTS = Object.freeze({
+const ENDPOINTS = Object.freeze({
   token: { method: 'POST', path: '/api/oauth2/v1/token', verified: true, doc: 'AGC「获取服务端授权」' },
   appInfo: { method: 'GET', path: '/api/publish/v2/app-info', verified: true, doc: 'agcapi-app-info-query-0000001158365045' },
   versionList: { method: 'POST', path: '/api/publish/v3/version/brief-info/list', verified: true, doc: 'agc-help-publish-api-query-brief-info-list-0000002236201254' },
@@ -66,17 +66,17 @@ export const ENDPOINTS = Object.freeze({
 })
 
 /** AGC 论坛口径的诚实边界:app-submit 主要面向 HarmonyOS/元服务,Android 是否开放以实测为准。 */
-export const SUBMIT_CAVEAT = 'AGC 论坛口径:app-submit 主要面向 HarmonyOS/元服务,Android 包能否经此提审以 ret.code 实测为准;ret.code=0 只代表对方受理,不等于已上架'
+const SUBMIT_CAVEAT = 'AGC 论坛口径:app-submit 主要面向 HarmonyOS/元服务,Android 包能否经此提审以 ret.code 实测为准;ret.code=0 只代表对方受理,不等于已上架'
 
 /** 华为 ret.code 的判读表:两类"凭据类型不对"与"通道可达"必须分开(§0.3)。 */
-export const RET_CODES = Object.freeze({
+const RET_CODES = Object.freeze({
   0: { verdict: 'ok', status: STATUS.FOUND },
   205524993: { verdict: 'endpoint-ok-wrong-credential-type', status: STATUS.MISSING, needs: HUAWEI_VENDOR?.fieldsNeeded ?? [] },
   203890688: { verdict: 'endpoint-ok-wrong-credential-type', status: STATUS.MISSING, needs: HUAWEI_VENDOR?.fieldsNeeded ?? [] },
 })
 
 /** 端点路径单源(§22c):调用方不得再拼一份字符串。 */
-export function buildPaths({ baseUrl = 'https://connect-api.cloud.huawei.com', clientId = null } = {}) {
+function buildPaths({ baseUrl = 'https://connect-api.cloud.huawei.com', clientId = null } = {}) {
   const q = (o) => Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
   return {
     base: baseUrl,
@@ -96,7 +96,7 @@ export function buildPaths({ baseUrl = 'https://connect-api.cloud.huawei.com', c
  *   hms-legacy   只有 应用ID/密钥 ⇒ 能签 HMS token、**不被 Publishing API 认**(Y-3 现场)
  *   none         两枚皆无 ⇒ 未判定,不冒充"没有凭据"也别冒充"有"
  */
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const raw = String(text ?? '')
   // AGC 控制台「下载认证凭证」给的是 JSON(键与值都带引号、可能是单行也可能带行尾逗号),
   // 而本器原先只认 `key:value` 文本行 ⇒ 同一份凭据换个导出格式就读成 none。
@@ -125,7 +125,7 @@ export function parseCredentialText(text) {
       .filter((m) => m.length >= 2)
       .map((m) => ({ k: clean(m[0]), v: clean(m.slice(1).join(':')) }))
   }
-  
+
   const clientId = pickPairValue(pairs, /^client[_\s-]?id$/i)
   const clientSecret = pickPairValue(pairs, /^client[_\s-]?secret$/i)
   const appId = pickPairValue(pairs, /应用\s*ID|app_?id/i)
@@ -141,7 +141,7 @@ export function parseCredentialText(text) {
  * 直接放 `Authorization: Bearer`,不走 client_credentials 换 token。
  * 三态:字段齐 ⇒ service-account;非 JSON 或缺字段 ⇒ none(交给文本解析器,不误判)。
  */
-export function parseServiceAccountJson(text) {
+function parseServiceAccountJson(text) {
   let j = null
   try {
     j = JSON.parse(String(text ?? ''))
@@ -163,7 +163,7 @@ export function parseServiceAccountJson(text) {
 }
 
 /** 服务账号 JWT:header {kid,typ:JWT,alg:PS256};payload {aud:token_uri,iss:sub_account,iat,exp=iat+3600}。 */
-export function buildServiceAccountJwt(creds, { now = Math.floor(Date.now() / 1000), ttlSec = 3600 } = {}) {
+function buildServiceAccountJwt(creds, { now = Math.floor(Date.now() / 1000), ttlSec = 3600 } = {}) {
   const b64u = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url')
   const unsigned = `${b64u({ kid: creds.keyId, typ: 'JWT', alg: 'PS256' })}.${b64u({ aud: creds.tokenUri, iss: creds.subAccount, exp: now + ttlSec, iat: now })}`
   const signature = createSign('sha256')
@@ -226,7 +226,7 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
 }
 
 /** 响应判读:HTTP 状态 + ret.code 决定三态;非 JSON/HTML 一律未判定(那是我的形态问题)。 */
-export function classifyRet(httpStatus, rawBody) {
+function classifyRet(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -245,7 +245,7 @@ export function classifyRet(httpStatus, rawBody) {
 }
 
 /** 换 token:失败即三分(拿到 token / 对方拒绝 / 网络不可达),绝不把拒绝读成可达。 */
-export async function fetchToken({ fetchImpl, P, creds, timeoutMs = 20000 }) {
+async function fetchToken({ fetchImpl, P, creds, timeoutMs = 20000 }) {
   if (creds?.kind === 'service-account') {
     try {
       const token = buildServiceAccountJwt(creds)
@@ -270,7 +270,7 @@ export async function fetchToken({ fetchImpl, P, creds, timeoutMs = 20000 }) {
 }
 
 /** ① 取产物状态:app-info(releaseState)+ v3 版本列表(各版本与包) */
-export async function phaseStatus({ fetchImpl = fetch, creds, appId, timeoutMs = 20000 } = {}) {
+async function phaseStatus({ fetchImpl = fetch, creds, appId, timeoutMs = 20000 } = {}) {
   const P = buildPaths({ clientId: creds?.clientId })
   const t = await fetchToken({ fetchImpl, P, creds, timeoutMs })
   if (!t.token) return { phase: 'status', ...t, appInfo: null, versions: null }
@@ -300,7 +300,7 @@ export async function phaseStatus({ fetchImpl = fetch, creds, appId, timeoutMs =
 }
 
 /** 上传申报单(纯函数):文件名/字节数/MD5/releaseType 一次算全,upload 与 verify 共用同一份。 */
-export function planUpload({ filePath, read = readFileSync, stat = statSync, releaseType = 1 } = {}) {
+function planUpload({ filePath, read = readFileSync, stat = statSync, releaseType = 1 } = {}) {
   let st = null
   try {
     st = stat(filePath)
@@ -317,7 +317,7 @@ export function planUpload({ filePath, read = readFileSync, stat = statSync, rel
 }
 
 /** ② 上传:取 OBS 预签名地址 → PUT 文件流。拿到 objectId 才算这一步绿。 */
-export async function phaseUpload({ fetchImpl = fetch, creds, appId, plan, filePath, timeoutMs = 120000 } = {}) {
+async function phaseUpload({ fetchImpl = fetch, creds, appId, plan, filePath, timeoutMs = 120000 } = {}) {
   if (!plan) return { phase: 'upload', status: STATUS.UNJUDGED, verdict: 'no-plan', detail: '申报单未成立(产物缺失/0 字节)', objectId: null }
   const P = buildPaths({ clientId: creds?.clientId })
   const t = await fetchToken({ fetchImpl, P, creds, timeoutMs })
@@ -351,7 +351,7 @@ export async function phaseUpload({ fetchImpl = fetch, creds, appId, plan, fileP
  * ③ 提审:app-submit(appId + releaseType)。**必须已有上传回执**才发,否则 MISSING 不冒充提审。
  * ret.code=0 才算对方受理;返回里恒带 SUBMIT_CAVEAT(Android 是否开放以实测为准)。
  */
-export async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType = 1, upload = null, timeoutMs = 30000 } = {}) {
+async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType = 1, upload = null, timeoutMs = 30000 } = {}) {
   if (!upload || upload.objectId === null || upload.objectId === undefined) {
     return { phase: 'submit', status: upload?.status === STATUS.UNJUDGED ? STATUS.UNJUDGED : STATUS.MISSING, verdict: 'no-upload-receipt', detail: '上传回执(objectId)未成立 ⇒ 缺前置,不冒充提审' }
   }
@@ -369,7 +369,7 @@ export async function phaseSubmit({ fetchImpl = fetch, creds, appId, releaseType
  * ④ 校验(纯函数,可离线跑):申报 MD5 ⇄ 本地实测 MD5 ⇄ 上传回执 ⇄ 回读 releaseState ⇄ 提审回执。
  * 任何一格取不到 ⇒ unjudged/MISSING;只有齐且自洽才 found。绝不因"PUT 返回 200"就报"已上架"。
  */
-export function mergeVerify({ plan, upload, status, submit = null } = {}) {
+function mergeVerify({ plan, upload, status, submit = null } = {}) {
   const gaps = []
   if (!plan) gaps.push('申报单')
   if (!upload || upload.objectId === null || upload.objectId === undefined) gaps.push('上传回执(objectId)')
@@ -390,7 +390,7 @@ export function mergeVerify({ plan, upload, status, submit = null } = {}) {
 }
 
 /** 登记腿 argv(纯函数):凭据到位后一条命令把 store='huawei' 那一格钉到线上 latest。 */
-export function buildRegisterArgv({ version, buildNumber, downloadUrl, apply } = {}) {
+function buildRegisterArgv({ version, buildNumber, downloadUrl, apply } = {}) {
   const argv = [path.join(ROOT, 'scripts', 'register-app-version-latest.mjs'), '--platform', 'android', '--store', 'huawei']
   if (version) argv.push('--version', String(version))
   if (buildNumber) argv.push('--build-number', String(buildNumber))
@@ -399,7 +399,7 @@ export function buildRegisterArgv({ version, buildNumber, downloadUrl, apply } =
   return argv
 }
 
-export const HELP = `华为 AppGallery Connect「Publishing API」客户端
+const HELP = `华为 AppGallery Connect「Publishing API」客户端
 用法:
   node scripts/submit-store-huawei.mjs [--phase status|upload|submit|verify|all] [--file <apk|aab>]
        [--app-id <AGC appId>] [--release-type 1|3] [--execute] [--json]
@@ -421,7 +421,7 @@ export const HELP = `华为 AppGallery Connect「Publishing API」客户端
 凭据优先级:env HUAWEI_CONNECT_CLIENT_ID / _CLIENT_SECRET / _APP_ID > 密钥目录文件
 退出码:0 全绿 / 1 缺凭据或对方拒绝 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = { phase: 'status', file: null, appId: process.env.HUAWEI_CONNECT_APP_ID ?? null, releaseType: 1, execute: false, json: false, register: false, selfTest: false, help: false, version: null, buildNumber: null, downloadUrl: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -445,7 +445,7 @@ export function parseArgs(argv) {
 }
 
 /** 网络出口只在 --execute 时打开;默认 dry-run 把"要打哪几个端点、用什么凭据"先摆出来。 */
-export function dryRunPlan({ args, creds, plan }) {
+function dryRunPlan({ args, creds, plan }) {
   const P = buildPaths({ clientId: creds?.value?.clientId ?? '<client_id>' })
   return {
     status: STATUS.FOUND,

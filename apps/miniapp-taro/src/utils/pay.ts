@@ -10,7 +10,6 @@ import type { PayPlatform, AnyPayParams } from '@ihui/types'
 // 2026-07-28 Q-5: 跨端纯逻辑(错误分类 + 参数归一化 + App 端 orderInfo 构建)
 // 下沉到 @ihui/shared/pay,消除本文件重复实现。
 import {
-  classifyPayError,
   isCancelError,
   isWxNotInstalled,
   isAliNotInstalled,
@@ -21,17 +20,9 @@ import {
 import { onToast } from '@/host/on-toast'
 
 // 对外统一 API(从 platform/pay.ts re-export,消除双套实现)
-export {
-  requestPayment,
-  requestWeappPayment,
-  requestAlipayPayment,
-  type WechatPayParams,
-  type AlipayPayParams,
-  type PayResult,
-} from '../platform/pay'
 
 // PayPlatform / WxPayParams / AliPayParams / AnyPayParams 已下沉到 @ihui/types
-export type { PayPlatform, WxPayParams, AliPayParams, AnyPayParams } from '@ihui/types'
+export type { AnyPayParams } from '@ihui/types'
 
 // 2026-07-28 Q-3: 删除本地 getPlatform 重复实现,复用 platform/auth.ts 的 getPlatform
 // (已扩展为 RuntimePlatform,支持 weapp/alipay/app/web/unknown)。
@@ -177,5 +168,5 @@ export function unifiedPay(platform: PayPlatform, payParams: AnyPayParams): Prom
 }
 
 //classifyPayError re-export(供调用方做错误类型判断,如 catch 块按 'cancel'/'wxNotInstalled' 分支)
-export { classifyPayError }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

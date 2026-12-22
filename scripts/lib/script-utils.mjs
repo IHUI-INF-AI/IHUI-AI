@@ -388,7 +388,7 @@ export function skipWhitespace(text, i) {
 }
 
 /** 绝对路径相对 root 的 POSIX 相对路径。 */
-export function relativePosix(root, absPath) {
+function relativePosix(root, absPath) {
   return relative(root, absPath).split(sep).join('/')
 }
 
@@ -555,7 +555,7 @@ export function makeCheckRowPusher(rows) {
 }
 
 /** 写文本文件并自动创建父目录。 */
-export function writeTextAt(dir, rel, text) {
+function writeTextAt(dir, rel, text) {
   const abs = join(dir, rel)
   mkdirSync(dirname(abs), { recursive: true })
   writeFileSync(abs, String(text), 'utf8')
@@ -669,7 +669,7 @@ export function bindRepoGit(gitFn, repo) {
 }
 
 /** 按给定优先序排序(不在序内的排最后，同档按本地化字典序)。 */
-export function sortByOrder(values, order) {
+function sortByOrder(values, order) {
   return [...values].sort((a, b) => {
     const ia = order.indexOf(a)
     const ib = order.indexOf(b)
@@ -697,7 +697,6 @@ export function makeVerdictFilter(rows) {
 export function makeJudgementItem(id, state, detail) {
   return { id, state, detail }
 }
-
 
 /** 构造命令行旗标检查器：传入 argv 数组，返回是否含指定旗标的判定函数。 */
 export function makeArgHas(argv) {

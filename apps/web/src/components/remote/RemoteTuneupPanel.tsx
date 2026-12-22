@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { Button, TapTarget } from '@ihui/ui-react'
 
 /** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
-export interface TuneupItem {
+interface TuneupItem {
   id: string
   label: string
   level: 'ok' | 'warn' | 'bad'

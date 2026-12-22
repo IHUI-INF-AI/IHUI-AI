@@ -61,7 +61,7 @@ const ALLOWLIST = new Set([
  * 实现要点:onRequest 后面可能紧跟泛型参数(可跨多行),然后是方法名字面量,
  * 之后是 handler。用「下一个 .onRequest 或文件尾」作为块边界。
  */
-export function scanHandlers(source) {
+function scanHandlers(source) {
   const marks = []
   const re = /\.onRequest/g
   let m
@@ -82,7 +82,7 @@ export function scanHandlers(source) {
   return out
 }
 
-export function findUnmapped(handlers, allowlist = ALLOWLIST) {
+function findUnmapped(handlers, allowlist = ALLOWLIST) {
   return handlers
     .filter((h) => !h.wrapped && !allowlist.has(h.method))
     .map((h) => h.method)

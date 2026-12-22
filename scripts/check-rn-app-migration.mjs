@@ -46,13 +46,13 @@ import { makeTickCaseLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ① 定根:脚本自身位置推导,禁 process.cwd()(§15)。 */
-export const ROOT = resolve(HERE, '..')
-export const SCREENS_REL = 'apps/mobile-rn/src/screens'
-export const APP_REL = 'packages/app/src'
+const ROOT = resolve(HERE, '..')
+const SCREENS_REL = 'apps/mobile-rn/src/screens'
+const APP_REL = 'packages/app/src'
 
 const C = {
   red: '\x1b[31m',
@@ -70,7 +70,7 @@ const C = {
  * 到期 ⇒ 该枚不再豁免;要继续豁免就得按当刻现读重新登记(并写新理由)。
  * 登记了而文件已不在 ⇒ 清单腐烂判红(本轮已按现读摘除两枚,存量 0)。
  */
-export const WHITELIST_ENTRIES = new Map(
+const WHITELIST_ENTRIES = new Map(
   Object.entries({
     'AgentCanvasRedirectScreen.tsx': {
       why: 'RN 独占路由兼容壳:旧 AgentCanvas 链接只做 navigation.replace 到 Chat 并带 openCanvas,无独立页面 UI,画布已收进共享 Chat 屏内;共享层拿不到 RN 导航实例',
@@ -246,20 +246,18 @@ export const WHITELIST_ENTRIES = new Map(
 )
 
 /** 兼容导出(镜像测试与历史调用方按名字集合取用);权威带期限的那一份是 WHITELIST_ENTRIES。 */
-export const WHITELIST = new Set(WHITELIST_ENTRIES.keys())
-
-export { isoToday }
+const WHITELIST = new Set(WHITELIST_ENTRIES.keys())
 
 /**
  * ④ 的判据本体:文本内容里有没有真的 import 了 @ihui/rn-app。
  * (入参是**文本**不是路径 —— 本门不读盘,取材面由调用方定。)
  */
-export function hasRnAppImport(text) {
+function hasRnAppImport(text) {
   return /from\s+['"]@ihui\/rn-app(\/[^'"]+)?['"]/.test(String(text ?? ''))
 }
 
 /** `PaymentScreen.tsx` → `PaymentScreen`(④ 比对共享层同名用的屏名本体)。 */
-export function stemOf(fileName) {
+function stemOf(fileName) {
   return String(fileName).replace(/\.(tsx|ts|jsx|js)$/, '')
 }
 
@@ -280,7 +278,7 @@ export function stemOf(fileName) {
  *
  * @param {string} rel 仓库相对路径(必须带目录信息 —— 只看 basename 会丢掉 `tests/` 这一维)
  */
-export function isScreenRel(rel) {
+function isScreenRel(rel) {
   const p = String(rel ?? '').replace(/\\/g, '/')
   const base = p.split('/').pop() ?? ''
   if (!/\.(tsx|ts)$/.test(base)) return false
@@ -294,7 +292,7 @@ export function isScreenRel(rel) {
 }
 
 /** 从仓库相对路径清单里取屏集合(清单口径与正文取材面同轮,§0.4)。 */
-export function screenRels(rels = []) {
+function screenRels(rels = []) {
   return rels.filter(isScreenRel)
 }
 
@@ -302,7 +300,7 @@ export function screenRels(rels = []) {
  * 共享层"有这个屏"的证据集:packages/app/src 下的文件同名 stem ∪ index.ts 的导出符号。
  * 单一实现,门体与镜像测试都走它(§22c)。
  */
-export function sharedScreenNames({ appFileRels = [], indexText = '' }) {
+function sharedScreenNames({ appFileRels = [], indexText = '' }) {
   const names = new Set()
   for (const rel of appFileRels) {
     const base = String(rel).split('/').pop()
@@ -314,7 +312,7 @@ export function sharedScreenNames({ appFileRels = [], indexText = '' }) {
 }
 
 /** 到期判定(ISO 字典序)。到期 ⇒ 不再豁免(§0.7)。 */
-export function isExpired(entry, today) {
+function isExpired(entry, today) {
   return String(entry?.expires ?? '') < today
 }
 
@@ -329,7 +327,7 @@ export function isExpired(entry, today) {
  * @param {boolean} o.fullAudit 全量档 ⇒ ④ 只报数不判红(§0.2 存量未归零)
  * @returns {{violations:Array, soft:Array, rot:Array, expired:Array, counted:number}}
  */
-export function verdict({
+function verdict({
   screens = [],
   baseline = new Map(),
   sharedNames = new Set(),
@@ -398,13 +396,12 @@ export function verdict({
 }
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(§0.4)。 */
-export { pickFace }
 
 /**
  * ② 面取材:清单与正文**同面同轮**,取不到就抛(调用方落 exit 2,绝不回落另一面)。
  * @returns {{rels:string[], texts:Map<string,string>}} key 用仓库相对路径
  */
-export function readFace(face, rel, opt = {}) {
+function readFace(face, rel, opt = {}) {
   // 两种清单口径:`changedOnly` = 只取本次改动(screen 面用它,blocking 门不该判没碰的东西);
   // 缺省 = 取该面**完整**清单(共享层集合用它 —— 只按改动文件算共享层,等于把"别人没碰
   // packages/app"读成"共享层里没有这个屏",凭空造出 V2 红)。
@@ -445,7 +442,7 @@ export function readFace(face, rel, opt = {}) {
 }
 
 /** 自检:内存构造面(不跑真 git),逐维覆盖 + 反证。 */
-export function selfTest() {
+function selfTest() {
   const T = '2026-10-21'
   const wl = new Map([['AboutScreen.tsx', { why: 'RN 独占', expires: '2027-06-30' }]])
   const head = new Set(['AboutScreen.tsx', 'PaymentScreen.tsx', 'GhostScreen.tsx'])
@@ -552,7 +549,14 @@ export function selfTest() {
   ]
   let fails = 0
   let total = 0
-  const check = makeTickCaseLogger(() => { total++ }, () => { fails++ })
+  const check = makeTickCaseLogger(
+    () => {
+      total++
+    },
+    () => {
+      fails++
+    },
+  )
   for (const c of cases) {
     const got = c.v
     const ok =
@@ -653,7 +657,7 @@ check-rn-app-migration.mjs — mobile-rn screen 迁移完整性守门(guardian 3
 }
 
 /** CLI 主体:返回退出码。 */
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help') || argv.includes('-h')) {
     printHelp()
     return 0

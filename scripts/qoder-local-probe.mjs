@@ -48,10 +48,10 @@ const APP_DIR_CANDIDATES = [
 ]
 
 /** 登录态四件套(与 relay-switch/profiles 的 qoder 条目同源) */
-export const CREDENTIAL_FILES = ['auth.v1.dat', 'auth.machine-id', path.join('.auth', 'machine_id'), 'auth-profile-overlays.v1.dat']
+const CREDENTIAL_FILES = ['auth.v1.dat', 'auth.machine-id', path.join('.auth', 'machine_id'), 'auth-profile-overlays.v1.dat']
 
 /** 端点取证关键字(按"设备授权 → 双区 → 签名版本"分组) */
-export const ENDPOINT_KEYWORDS = [
+const ENDPOINT_KEYWORDS = [
   'device_authorization',
   'device_code',
   'device_code_url',
@@ -82,7 +82,7 @@ const REDACT_PATTERNS = [
 /**
  * 脱敏一段上下文:把疑似凭据串替换成 `<redacted>`。纯函数,可测。
  */
-export function redactSnippet(raw) {
+function redactSnippet(raw) {
   let s = String(raw ?? '')
   for (const p of REDACT_PATTERNS) s = s.replace(p, '<redacted>')
   // 控制字符换成空格,避免把二进制脏字节打到终端
@@ -94,7 +94,7 @@ export function redactSnippet(raw) {
  * 从一段 Buffer 里提取关键字命中。纯函数,可测。
  * @returns {{keyword:string, offset:number, snippet:string}[]}
  */
-export function extractCandidates(buf, keywords = ENDPOINT_KEYWORDS) {
+function extractCandidates(buf, keywords = ENDPOINT_KEYWORDS) {
   if (!buf || buf.length === 0) return []
   const hay = buf.toString('latin1') // 1:1 字节映射,避免 UTF-8 解码错位导致 offset 漂移
   const out = []
@@ -113,7 +113,6 @@ export function extractCandidates(buf, keywords = ENDPOINT_KEYWORDS) {
   }
   return out
 }
-
 
 function listFilesRecursive(dir, depth, out) {
   if (depth > 6) return out

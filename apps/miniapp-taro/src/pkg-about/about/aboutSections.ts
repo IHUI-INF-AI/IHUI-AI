@@ -38,9 +38,9 @@ const toPageFeature = (f: { icon: string; titleKey: string; descKey: string }): 
   descKey: f.descKey,
 })
 
-export const ABOUT_VALUES: readonly AboutFeature[] = ABOUT_SOURCE_VALUES.map(toPageFeature)
-export const ABOUT_PLATFORMS: readonly AboutFeature[] = ABOUT_SOURCE_PLATFORMS.map(toPageFeature)
-export const ABOUT_STATS = ABOUT_SOURCE_STATS
+const ABOUT_VALUES: readonly AboutFeature[] = ABOUT_SOURCE_VALUES.map(toPageFeature)
+const ABOUT_PLATFORMS: readonly AboutFeature[] = ABOUT_SOURCE_PLATFORMS.map(toPageFeature)
+const ABOUT_STATS = ABOUT_SOURCE_STATS
 
 /**
  * 合规/帮助入口:条目与顺序由共享表的 ABOUT_ENTRY_IDS 定,本端只补 URL。
@@ -79,5 +79,4 @@ export const ABOUT_MENUS: readonly AboutMenuEntry[] = ABOUT_ENTRY_IDS.map((id) =
   ...MENU_ROUTES[id],
 }))
 
-export { ABOUT_ENTRY_IDS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

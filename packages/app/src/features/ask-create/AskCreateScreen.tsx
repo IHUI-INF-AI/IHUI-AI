@@ -33,7 +33,6 @@ import { Button, Switch } from '@ihui/ui-native'
  * - `media`:配图选图,内部交给共享段 AskImageField,点"+"才调,取消/失败不弹错;
  * - `draft`:草稿自动保存,内部交给共享钩子 useAskDraft,挂载恢复一次 + 防抖 800ms 落盘。
  */
-export type { AskCreateScreenProps }
 
 /** 分类选项:宿主已把 i18n key 取词成 label 再传,共享屏不碰 i18n */
 interface AskCategoryOption {

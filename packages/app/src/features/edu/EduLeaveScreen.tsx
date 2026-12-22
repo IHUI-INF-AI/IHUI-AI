@@ -26,7 +26,7 @@ export interface EduLeaveItem {
   status: 'pending' | 'approved' | 'rejected' | 'cancelled' | string
 }
 
-export interface EduLeaveScreenProps {
+interface EduLeaveScreenProps {
   t: TFunction
   items: EduLeaveItem[]
   loading: boolean

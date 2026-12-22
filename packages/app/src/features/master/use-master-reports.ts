@@ -43,7 +43,7 @@ export interface MasterReportBatchFollowupOutcome extends MasterReportExecuteRes
   result: MasterReportBatchFollowupResult | null
 }
 
-export interface MasterReportsState {
+interface MasterReportsState {
   items: MasterReportItem[]
   total: number
   unread: number
@@ -69,7 +69,7 @@ export interface MasterReportsState {
   requestFollowups: (reportIds: string[]) => Promise<MasterReportBatchFollowupOutcome>
 }
 
-export interface UseMasterReportsOptions {
+interface UseMasterReportsOptions {
   request?: MasterRequest
   /** 屏失焦时传 false：停掉轮询，回到总管再重读。 */
   enabled?: boolean

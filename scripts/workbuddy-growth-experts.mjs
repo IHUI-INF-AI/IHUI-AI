@@ -53,11 +53,10 @@ import {
   attachClient,
   detachClient,
   findClientMain,
-  readBodyText,
   winEval,
   sleep,
 } from './lib/workbuddy-client-drive.mjs'
-import { buildExpertIndex, isLocalNameOf } from './lib/workbuddy-expert-index.mjs'
+import { buildExpertIndex } from './lib/workbuddy-expert-index.mjs'
 import { isDirectRun as isDirectRunGuard } from './lib/direct-run.mjs'
 
 /** 成长任务列表端点(WEB 域 = 18 项成长任务,含全部专家体验项) */
@@ -236,12 +235,7 @@ export async function fetchGrowthTasks(cred) {
  * 另有卡的 aria-label 是「召唤卖得好」而标题正是「中国电商运营专家」。
  * ⇒ **按 aria-label / 名字挑必然挑错**,只有"卡片内的 source"才与该专家绑定。
  */
-export async function locateExpertEntry(
-  target,
-  marketExpertId,
-  expertName,
-  { winIndex = 0, index } = {},
-) {
+async function locateExpertEntry(target, marketExpertId, expertName, { winIndex = 0, index } = {}) {
   const localName = index ? (index[marketExpertId]?.expertName ?? '') : ''
   const res = await winEval(
     target,
@@ -302,7 +296,7 @@ export async function locateExpertEntry(
  * 注意:风控期(11140)模型回复被拦,但**用户消息仍会上屏** ⇒ 判据必须落在用户消息气泡上,
  * 不能等助手回复(等不到)。
  */
-export async function sendAndConfirmEcho(
+async function sendAndConfirmEcho(
   target,
   message,
   { winIndex = 0, attempts = 10, intervalMs = 1500 } = {},
@@ -363,7 +357,7 @@ export async function sendAndConfirmEcho(
  * (实测 2026-11-05:第二次跑直接报"入口不存在")。故先点「新建任务」离开对话页,
  * 再开侧栏面板 ⇒ 每次进入的状态一致。
  */
-export async function openExpertPage(target, winIndex = 0) {
+async function openExpertPage(target, winIndex = 0) {
   // ① 复位:点「新建任务」离开可能残留的对话页
   await winEval(
     target,
@@ -407,7 +401,7 @@ export async function openExpertPage(target, winIndex = 0) {
  * 二者**可以不一致**(实测:标题「全平台电商运营操盘手」的卡,aria-label 却是「召唤中国电商运营专家」)。
  * 故定位一律按 `source`,不按标题/aria。
  */
-export async function searchExperts(target, keyword, { winIndex = 0 } = {}) {
+async function searchExperts(target, keyword, { winIndex = 0 } = {}) {
   const res = await winEval(
     target,
     winIndex,
@@ -452,7 +446,7 @@ export async function searchExperts(target, keyword, { winIndex = 0 } = {}) {
  * 召唤后若还没进对话页(页面显示「点击上方按钮开始新任务」),兜底找开始按钮再点一次。
  * 确认不到 ⇒ {ok:false},调用方**绝不可**发消息。
  */
-export async function summonAndConfirm(
+async function summonAndConfirm(
   target,
   marketExpertId,
   expertName,
@@ -517,7 +511,7 @@ export async function summonAndConfirm(
 }
 
 /** 客户端当前登录的 uid(读落盘会话文件;判"我是谁"只认它,不信首屏快照) */
-export function readSessionUid() {
+function readSessionUid() {
   const authFile = path.join(
     os.homedir(),
     'AppData',
@@ -621,7 +615,7 @@ async function driveOne(target, task, message, index) {
  * 数十秒后才翻成 `completed` ⇒ 只读一次会把"已完成"误报成"未前进"。
  * 故这里按固定节拍轮询到终态或超时;超时 ⇒ 如实报"未前进(未判定)",不猜。
  */
-export async function waitForScoreAdvance(cred, task, { attempts = 12, intervalMs = 5000 } = {}) {
+async function waitForScoreAdvance(cred, task, { attempts = 12, intervalMs = 5000 } = {}) {
   let last = null
   for (let i = 0; i < attempts; i += 1) {
     const after = await fetchGrowthTasks(cred)

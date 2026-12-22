@@ -11,7 +11,6 @@
 
 import { skipWhitespace as skipWs } from '../script-utils.mjs'
 
-
 function scanString(text, i) {
   // text[i] === '"'
   let j = i + 1
@@ -55,7 +54,7 @@ function skipValue(text, i) {
 }
 
 /** 扫描对象范围(从 `{` 开始)并返回每个成员的键名与值字节区间。 */
-export function findObjectMembers(text, objStart) {
+function findObjectMembers(text, objStart) {
   if (text[objStart] !== '{') throw new Error('不是 JSON 对象起点')
   let i = skipWs(text, objStart + 1)
   const members = []

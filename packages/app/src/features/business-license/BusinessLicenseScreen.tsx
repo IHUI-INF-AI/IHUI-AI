@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Tappable } from '@ihui/ui-native'
 /** 营业执照/Props 类型 re-export(单一来源 @ihui/types) */
-export type { BusinessLicenseScreenProps }
 
 /**
  * 与小程序 pkg-about/about/business-license 同一组工商信息（标签走 i18n，值全部来自

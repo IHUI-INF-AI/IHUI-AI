@@ -89,7 +89,7 @@ const RESOLUTIONS = 'scripts/data/retry-reload-resolutions.jsonl'
 const TEST_FILE_RE = /(?:__tests__|__mocks__|\/tests?\/|\.test\.|\.spec\.)/
 
 /** 共享屏对外导出的组件名(同名文件可能出现在多个域,壳侧 import 认的是导出名) */
-export function exportedNames(text) {
+function exportedNames(text) {
   const names = new Set()
   for (const re of [/export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)/g, /export\s+const\s+([A-Za-z0-9_]+)\s*=/g]) {
     let m = null
@@ -104,7 +104,7 @@ export function exportedNames(text) {
  * @param {Array<{name:string, spec:string, text:string}>} p.sharedScreens
  * @param {Array<{file:string, name:string, text:string}>} p.rnShells
  */
-export function judgeRetryAliases({ sharedScreens = [], rnShells = [] } = {}) {
+function judgeRetryAliases({ sharedScreens = [], rnShells = [] } = {}) {
   const aliasHits = []
   for (const s of sharedScreens) {
     for (const expr of onRetryExprs(s.text)) {
@@ -192,7 +192,7 @@ function walkDir(dir, out = []) {
  * 写成 `grep -l onRetry --cached -- <path>` 时 git 会把 --cached 当 revision,
  * 报 "fatal: unable to resolve revision: --cached",实测 2026-11-07)。
  */
-export function retryGrepArgs(face, dirPrefix) {
+function retryGrepArgs(face, dirPrefix) {
   if (face === 'staged')
     return ['grep', '-l', '--cached', '-e', 'onRetry', '--', dirPrefix]
   if (face === 'head') return ['grep', '-l', '-e', 'onRetry', 'HEAD', '--', dirPrefix]

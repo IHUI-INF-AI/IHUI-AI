@@ -82,7 +82,15 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readdirSync, statSync } from 'node:fs'
 
-import { Undetermined, catBatch, gitRaw, selectFace, readWorktreeFile, FACE_LABEL, FACE_NOTE, assertRepoRoot, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  gitRaw,
+  selectFace,
+  FACE_LABEL,
+  FACE_NOTE,
+  assertRepoRoot,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import {
   blobNewRels,
   deltaParents,
@@ -150,7 +158,7 @@ const REGEX_ALLOWED_AFTER = new Set([
  * 正则字面量按"前一个有效字符"启发式识别 —— 判错的代价是遮多/遮少一段文本,
  * 而锚点与判定同用一份遮法,所以同文件内两侧一致(宁漏不误报)。
  */
-export function maskNonCode(text) {
+function maskNonCode(text) {
   const out = text.split('')
   const n = text.length
   let prev = ''
@@ -220,7 +228,7 @@ export function maskNonCode(text) {
 // ==================== 对象字面量与直接成员 ====================
 
 /** 花括号配平:返回 Map<起始下标, 结束下标(闭合 `}` 的位置)>。 */
-export function findObjectRanges(masked) {
+function findObjectRanges(masked) {
   const stack = []
   const ranges = new Map()
   for (let i = 0; i < masked.length; i += 1) {
@@ -235,7 +243,7 @@ export function findObjectRanges(masked) {
 }
 
 /** 一个对象字面量的**直接**成员名(深度 1),带值起点。方法简写(`execute(`)也算成员。 */
-export function collectMembers(masked, start, end) {
+function collectMembers(masked, start, end) {
   const members = []
   let depth = 0
   let i = start + 1
@@ -287,8 +295,6 @@ function readStringValue(text, at) {
   return null
 }
 
-
-
 /**
  * `execute` 的值是否像可执行体:排除标量字面量与对象/数组字面量。
  *
@@ -319,13 +325,17 @@ function looksLikeExecutableValue(masked, valueStart) {
  *
  * 判据只看遮罩面(`maskNonCode` 已抹掉注释与字符串),取 `{` 之前紧邻的声明头。
  */
-export function isTypeDeclarationBody(masked, start) {
+function isTypeDeclarationBody(masked, start) {
   const before = masked.slice(Math.max(0, start - 200), start)
   return (
-    /(?:^|\s)(?:export\s+)?(?:declare\s+)?interface\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?\s*$/.test(before)
-    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?type\s+[\w$]+(?:\s*<[^{}]*>)?\s*=\s*$/.test(before)
-    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?class\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?(?:\s+implements\s+[^{}]+)?\s*$/.test(before)
-    || /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[\w$]+\s*$/.test(before)
+    /(?:^|\s)(?:export\s+)?(?:declare\s+)?interface\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?\s*$/.test(
+      before,
+    ) ||
+    /(?:^|\s)(?:export\s+)?(?:declare\s+)?type\s+[\w$]+(?:\s*<[^{}]*>)?\s*=\s*$/.test(before) ||
+    /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:abstract\s+)?class\s+[\w$]+(?:\s*<[^{}]*>)?(?:\s+extends\s+[^{}]+)?(?:\s+implements\s+[^{}]+)?\s*$/.test(
+      before,
+    ) ||
+    /(?:^|\s)(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+[\w$]+\s*$/.test(before)
   )
 }
 
@@ -341,7 +351,7 @@ export function isTypeDeclarationBody(masked, start) {
  * 就能把真工具豁免掉。而恒失败空输出的 execute 本身就不可能是一个能用的工具(对照全仓:
  * 该形态只出现在上述视图桩一处)。
  */
-export function isDeadStubExecute(text, executeMember) {
+function isDeadStubExecute(text, executeMember) {
   const from = executeMember.valueStart
   const compact = text.slice(from, Math.min(text.length, from + 200)).replace(/\s+/g, '')
   return /^(?:async)?\(\)=>\(\{success:false,output:(''|"")\}\)/.test(compact)
@@ -385,9 +395,9 @@ export function extractToolLiterals(text) {
     // 三件套同时成立才跳过 ⇒ 给一个名字是字面量的真工具加 approvalExemption 不会把它豁免掉
     // (反例见自检 ST11f)。
     if (
-      toolName === '(non-literal)'
-      && members.some((m) => m.name === 'approvalExemption')
-      && members.some((m) => m.name === 'registrationOwner')
+      toolName === '(non-literal)' &&
+      members.some((m) => m.name === 'approvalExemption') &&
+      members.some((m) => m.name === 'registrationOwner')
     ) {
       thirdPartyDynamic += 1
       continue
@@ -431,7 +441,7 @@ export function extractToolLiterals(text) {
  * 注:此处刻意不写出那个两字符闭合序列 —— 说明性文字里带上它会把承载它的注释自己截断,
  * 本仓 stripJsonc 一课同型)。
  */
-export function findConfirmationExemptReason(lines, lineNo) {
+function findConfirmationExemptReason(lines, lineNo) {
   for (const idx of [lineNo - 1, lineNo - 2]) {
     const line = lines && lines[idx]
     if (typeof line !== 'string') continue
@@ -484,7 +494,9 @@ function contractGroupsOf(text, masked, ranges, valueStart) {
       axisMandate = kids.some(
         (k) =>
           (k.name === 'alwaysAsk' || k.name === 'requiresApproval') &&
-          /^\s*true\s*(?:,|$)/.test(masked.slice(k.valueStart, Math.min(childEnd, k.valueStart + 40))),
+          /^\s*true\s*(?:,|$)/.test(
+            masked.slice(k.valueStart, Math.min(childEnd, k.valueStart + 40)),
+          ),
       )
       const readStr = (name) => {
         const k = kids.find((x) => x.name === name)
@@ -536,7 +548,7 @@ function contractGroupsOf(text, masked, ranges, valueStart) {
  *  - **TC5** 契约风险档落在写/危险(`write` / `dangerous`)而确认凭据缺席或形状不实 ——
  *    "没有确认"必须是**显式决定 + 理由**(`{ mode:'none', reason }`),不是字段没写。
  */
-export function violationsOf(tools) {
+function violationsOf(tools) {
   const out = []
   for (const tool of tools) {
     if (!tool.hasContract) {
@@ -581,7 +593,11 @@ export function violationsOf(tools) {
           kind: `TC5-confirmation-unknown-mode:${c.mode === null ? '(absent)' : c.mode}`,
         })
       } else if (c.mode === 'explicit-flag' && !(typeof c.flag === 'string' && c.flag.trim())) {
-        out.push({ toolName: tool.toolName, line: tool.line, kind: 'TC5-confirmation-flag-missing' })
+        out.push({
+          toolName: tool.toolName,
+          line: tool.line,
+          kind: 'TC5-confirmation-flag-missing',
+        })
       } else if (c.mode === 'none' && !(typeof c.reason === 'string' && c.reason.trim())) {
         out.push({
           toolName: tool.toolName,
@@ -604,7 +620,7 @@ export function violationsOf(tools) {
  * riskLevel 优先(契约是唯一类型源);只有它缺席/非字面量时才回退工具面 dangerLevel,
  * 且回退只认同一值域(read/write/dangerous)—— 别的字样是"判不出",不猜。
  */
-export function confirmationObligationOf(tool) {
+function confirmationObligationOf(tool) {
   if (!tool.hasContract || !tool.groups || !Array.isArray(tool.groups.contractMembers)) return 'n/a'
   const readLevels = [tool.riskLevel, tool.dangerLevel].filter(
     (v) => typeof v === 'string' && v.length > 0,
@@ -621,7 +637,7 @@ export function confirmationObligationOf(tool) {
 }
 
 /** 第二阶段输入:按"未声明即不可信"的新缺省会被拦的工具(既没契约也没显式 dangerLevel)。 */
-export function flipAuditOf(tools) {
+function flipAuditOf(tools) {
   return tools.filter((t) => !t.hasContract && !t.hasDangerLevel)
 }
 
@@ -631,7 +647,7 @@ export function flipAuditOf(tools) {
  * 锚点 = 该文件 HEAD 自身违规数;新文件(HEAD 里没有)锚点为 0 ⇒ 任何违规即红。
  * 把锚点写成 0 会让存量 102 个无契约工具整片报红 ⇒ 逼人 `--no-verify` ⇒ 全部守门作废。
  */
-export function exceedsAnchor(current, anchor) {
+function exceedsAnchor(current, anchor) {
   return current > anchor
 }
 
@@ -640,7 +656,7 @@ export function exceedsAnchor(current, anchor) {
  * 于是 `exceedsAnchor(读数, 锚点) ⇔ 本次新增 > 0`,判据规则一个字不动。
  * 单父(非合并)只有 HEAD ⇒ 返回 HEAD 读数,与旧行为逐字等价。
  */
-export function resolveViolationAnchor(currentCount, parentCounts) {
+function resolveViolationAnchor(currentCount, parentCounts) {
   const n = Number(currentCount || 0)
   if (!parentCounts || parentCounts.length === 0) return n
   if (parentCounts.length === 1) return Number(parentCounts[0] || 0)
@@ -655,7 +671,7 @@ export function resolveViolationAnchor(currentCount, parentCounts) {
  * TRD 的「本次暂存触及」文件集。合并未收口时只需结果面 blob 与**每一枚**父提交都不同
  * (文件级 merge-delta 判据);非合并逐字沿用原 judged 清单。
  */
-export function trdTouchedRels({ merge, judged, changedRels }) {
+function trdTouchedRels({ merge, judged, changedRels }) {
   if (!merge) return judged
   return judged.filter((rel) => changedRels.has(rel))
 }
@@ -671,7 +687,7 @@ export function trdTouchedRels({ merge, judged, changedRels }) {
  * 为什么是多重集而不是名字集合:同名两枚(例如两枚都取不到字面量名 ⇒ 同为 `(non-literal)`)
  * 摘掉其中一颗,名字集合仍是那一颗 —— 名额会互相冒充,所以同名要各记一票。
  */
-export function toolKey(fileRel, toolName) {
+function toolKey(fileRel, toolName) {
   return `${fileRel}#${toolName}`
 }
 
@@ -679,7 +695,7 @@ export function toolKey(fileRel, toolName) {
  * 一份文件的声明台账:`Map<身份, {total, declared}>`。
  * `total` 用来区分"契约被摘掉"与"整枚工具被删掉" —— 后者不属本判据(删除面是守门 99 的地盘)。
  */
-export function declarationLedgerOf(fileRel, tools) {
+function declarationLedgerOf(fileRel, tools) {
   const ledger = new Map()
   for (const t of tools || []) {
     const key = toolKey(fileRel, t.toolName)
@@ -704,7 +720,7 @@ export function declarationLedgerOf(fileRel, tools) {
  * @param {Map<string,{total:number,declared:number}>} current 判定面台账
  * @returns {{removed: Array<{key:string,headDeclared:number,currentDeclared:number,total:number,missing:number}>, declaredIdentities: number}}
  */
-export function findDeclarationRemovals({ head, current, parents } = {}) {
+function findDeclarationRemovals({ head, current, parents } = {}) {
   const removed = []
   let declaredIdentities = 0
   const cur = current || new Map()
@@ -741,7 +757,7 @@ export function findDeclarationRemovals({ head, current, parents } = {}) {
 // ==================== TRD:触碰即须声明(2026-09-25 换锚点) ====================
 
 /** 默认**开** —— 关掉的那台门等于没有门;只有显式 `--no-touch-requires-declaration` 才关。 */
-export function trdEnabled(argv) {
+function trdEnabled(argv) {
   const a = argv || []
   if (a.includes(TRD_OFF_FLAG)) return false
   return true
@@ -760,7 +776,7 @@ function isoDay(value) {
  * 到期日**当天不算过期**(与守门 108 R03 一致);日期解不出来 ⇒ `known:false` +
  * `enforce:true` —— 半个日期比没有日期更危险,它看起来像被管过,所以宁可判红也不静默放行。
  */
-export function trdState({ today, until = GRANDFATHER_UNTIL } = {}) {
+function trdState({ today, until = GRANDFATHER_UNTIL } = {}) {
   const t = isoDay(today)
   const u = isoDay(until)
   if (!t || !u) return { known: false, enforce: true, daysLeft: null, today: t, until: u }
@@ -776,7 +792,7 @@ export function trdState({ today, until = GRANDFATHER_UNTIL } = {}) {
  * 与棘轮的区别就是本票的全部要点:棘轮问"比该文件 HEAD 更糟吗",TRD 问"**碰了却没补齐吗**"。
  * 只在 `face === 'staged'` 生效 —— 全量档保持逐字不变,否则今天起没人能提交。
  */
-export function trdAssess({ files, face, enabled = true, state } = {}) {
+function trdAssess({ files, face, enabled = true, state } = {}) {
   const out = { applied: false, enforced: false, reds: [], notices: [], violations: 0, files: 0 }
   if (!enabled || face !== 'staged') return out
   out.applied = true
@@ -807,7 +823,7 @@ export function trdAssess({ files, face, enabled = true, state } = {}) {
  *   - **未传**(undefined)⇒ 不知道基准 ⇒ 保守判死。失效方向只能是"多要一次定向说明",
  *     绝不能是"多放一次绿灯"(与本仓 findingLines / 归因铰链那几条教训同一条禁令)。
  */
-export function enumerationBlind({
+function enumerationBlind({
   face,
   enabled = true,
   judgedCount = 0,
@@ -852,7 +868,7 @@ const AXIS_PROJECTION_EXPORT = /export function humanApprovalMandated\s*\(/
  * @returns {{status: 'ok'|'red'|'undetermined', reason?: string, consumers: string[],
  *            consumersMissing: string[]}}
  */
-export function tc4AxisConsumption({
+function tc4AxisConsumption({
   projectionText,
   projectionHeadText = null,
   hostTexts,
@@ -971,7 +987,6 @@ function stagedFilesInScope(root) {
     .map((l) => l.trim())
     .filter((l) => l.endsWith(FILE_EXT))
 }
-
 
 // ==================== 主流程 ====================
 
@@ -1191,9 +1206,7 @@ function main(argv) {
       `${excludedViewStubs} 个审批闸只读视图桩(execute 恒为失败空桩,从不注册)`,
       `${excludedThirdParty} 个第三方动态装配面(运行期名 + approvalExemption 两轴 + registrationOwner,契约判据不适用)`,
     ]
-    console.log(
-      `ℹ️ 抽取口径:排除 ${parts.join(' + ')} —— 它们不进入工具计数,也不得读成"已核"。`,
-    )
+    console.log(`ℹ️ 抽取口径:排除 ${parts.join(' + ')} —— 它们不进入工具计数,也不得读成"已核"。`)
   }
   // ---- TC4 权限轴字段级消费对账(D142,2026-09-29)----
   // 宿主清单恒取**本面全量** SCAN_DIRS,不随 --staged 收窄:消费点在不在位与"本次暂存了
@@ -1204,7 +1217,9 @@ function main(argv) {
     const axisHosts = face === 'worktree' ? listWorktreeFiles(root) : listTrackedFiles(root, face)
     const axisTexts = readFaceShared(root, [...new Set([...axisHosts, AXIS_PROJECTION_REL])], face)
     // HEAD 侧只需要**那一份**投影文件:它判的是"这套接线在历史上存不存在"(区分摘线 vs 未落地)。
-    const headProjection = readFaceShared(root, [AXIS_PROJECTION_REL], 'head').get(AXIS_PROJECTION_REL)
+    const headProjection = readFaceShared(root, [AXIS_PROJECTION_REL], 'head').get(
+      AXIS_PROJECTION_REL,
+    )
     const hostTexts = axisHosts.map((f) => [f, axisTexts.get(f) ?? null])
     let axisDeclared = 0
     let axisUndetermined = 0
@@ -1508,10 +1523,7 @@ function selfTest() {
   name: 'arrow_tool',
   execute: async () => ({ success: true, output: 'ok' }),
 }`
-  ok(
-    'ST11d 箭头函数真工具仍被识别(死桩判据不误伤)',
-    extractToolLiterals(arrowToolSrc).length === 1,
-  )
+  ok('ST11d 箭头函数真工具仍被识别(死桩判据不误伤)', extractToolLiterals(arrowToolSrc).length === 1)
 
   const thirdPartySrc = `export function toTool(conn: Conn): Tool {
   return {
@@ -1848,8 +1860,12 @@ function selfTest() {
   ok(
     'ST34 TC5 阴性对照成对:write+interactive ⇒ 零 TC5;把 riskLevel 换成 read 且无 confirmation ⇒ 也零 TC5(判据不得恒红)',
     confKinds(CONF_BASE).length === 0 &&
-      confKinds(CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(/riskLevel: 'write'/, "riskLevel: 'read'"))
-        .length === 0,
+      confKinds(
+        CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(
+          /riskLevel: 'write'/,
+          "riskLevel: 'read'",
+        ),
+      ).length === 0,
   )
   ok(
     'ST35 封闭三档各自有牙:none 无 reason ⇒ 红;none 带 reason ⇒ 绿;unknown mode ⇒ 红;confirmation 不是对象字面量 ⇒ 红;explicit-flag 缺/空 flag ⇒ 红',
@@ -1887,7 +1903,10 @@ function selfTest() {
     "  name: 'demo',",
     "  // contract-confirm-exempt: 批准由宿主 danger-gate 统一发起，本处只补契约声明\n  name: 'demo',",
   )
-  const exemptBare = exemptPrevLine.replace(' 批准由宿主 danger-gate 统一发起，本处只补契约声明', '')
+  const exemptBare = exemptPrevLine.replace(
+    ' 批准由宿主 danger-gate 统一发起，本处只补契约声明',
+    '',
+  )
   const exemptInString = CONF_BASE.replace(/, confirmation: \{[^}]*\}/, '').replace(
     "  name: 'demo',",
     "  name: 'contract-confirm-exempt: 不该由字符串发放豁免',",

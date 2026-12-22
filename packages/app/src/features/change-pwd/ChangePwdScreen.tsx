@@ -22,7 +22,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, Tappable } from '@ihui/ui-native'
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ChangePwdScreenProps }
 
 /**
  * 修改密码共享屏 — 平台无关 UI 组件

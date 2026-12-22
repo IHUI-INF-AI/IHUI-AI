@@ -46,7 +46,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw } from './lib/face-reader.mjs'
 import { faceSpecOf as specOf } from './lib/face-rel-paths.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -62,7 +62,7 @@ const MAX_SAME_HUE_TINT = 0.15
 // ───────────────────────── 纯判据(可被镜像测试 import,§22c)─────────────────────────
 
 /** 从 tokens.css 文本里抽 `@theme`(亮)与 `.dark`(暗)两个块的 `--color-*` 表。 */
-export function parseThemeBlocks(css) {
+function parseThemeBlocks(css) {
   const grab = (startRe) => {
     const o = {}
     let on = false
@@ -82,7 +82,7 @@ export function parseThemeBlocks(css) {
 }
 
 /** 把 CSS 颜色字面量解成 [r,g,b];解不出返回 null(调用方按"未判定"处理,不猜)。 */
-export function toRgb(v) {
+function toRgb(v) {
   const s = String(v || '').trim()
   const h = s.match(/^hsl\(\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%\s*\)/)
   if (h) {
@@ -116,7 +116,7 @@ export function toRgb(v) {
 
 const relLum = relativeLuminance
 /** WCAG 相对亮度比;两色任一解不出 ⇒ null(不得当成 0 或当成通过)。 */
-export function contrast(a, b) {
+function contrast(a, b) {
   if (!a || !b) return null
   const L1 = relLum(a),
     L2 = relLum(b)
@@ -132,7 +132,7 @@ function composite(fg, alpha, bg) {
  * `/[0.NN]` 与 `/NN` 是两个量纲,必须分开除 —— 上一版按同一量纲读,把 6% 淡底算成实底,
  * 造出两条假红(假红比漏检更贵:它会逼人开始跳门)。
  */
-export function bgAlphaOf(line, c) {
+function bgAlphaOf(line, c) {
   const s = String(line)
   const slash = s.match(new RegExp(`bg-${c}/(?:\\[(0?\\.\\d+)\\]|(\\d{1,3}))`))
   if (slash) return slash[1] !== undefined ? Number(slash[1]) : Number(slash[2]) / 100
@@ -143,7 +143,7 @@ export function bgAlphaOf(line, c) {
 }
 
 /** 一行里是否把某色的角色档当**文字**用(带后缀的同族档名不算,`/NN` 透明度算)。 */
-export function hasRoleText(line, c) {
+function hasRoleText(line, c) {
   return new RegExp(`(^|[\\s'"` + '`' + `,{])text-${c}-text(?![-\\w])`).test(String(line))
 }
 
@@ -151,7 +151,7 @@ export function hasRoleText(line, c) {
  * 核心判据:对一份 `{path:text}` 逐行量。
  * @returns {{violations:Array, scanned:number, roleSites:number, tintSites:number, undetermined:string[]}}
  */
-export function judgeFiles(byPath, theme) {
+function judgeFiles(byPath, theme) {
   const violations = []
   const undetermined = []
   let scanned = 0
@@ -233,7 +233,6 @@ export function judgeFiles(byPath, theme) {
 }
 
 // ───────────────────────── 取材 ─────────────────────────
-
 
 function listFiles(face, root) {
   if (face === 'head') {

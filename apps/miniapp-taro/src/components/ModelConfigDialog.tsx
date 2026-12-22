@@ -31,7 +31,6 @@ import { Selecter } from './adapters/Selecter.taro';
 import './ModelConfigDialog.css'
 import LineIcon from '@/components/LineIcon';
 
-
 /// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 / 自绘开关轨道
 /// 与拇指及其行程 / 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /
 /// 音色弹窗内衬与行纵向内衬 / 行内字形与块内字形)一律不在本文件取数 —— 唯一源是
@@ -64,7 +63,7 @@ export interface ModelConfig {
 }
 
 // 共享类型 ModelConfigType 已下沉到 packages/types,两端复用(替代原内联字面量)
-export interface ModelConfigDialogProps {
+interface ModelConfigDialogProps {
   /** 可见性(必填,对齐 RN 端契约) */
   visible: boolean
   /** 'default' = 简化版;'aigc' = 对齐原项目 ModelConfigDialog/indexa.vue */

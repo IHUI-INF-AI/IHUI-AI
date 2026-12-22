@@ -25,7 +25,7 @@ import { badgeTextStyle, badgeBox } from '@ihui/ui-native'
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
  */
-export interface ContextCompressionEventData {
+interface ContextCompressionEventData {
   timestamp: number
   conversation_id: string
   tokens_before: number
@@ -38,7 +38,7 @@ export interface ContextCompressionEventData {
 /**
  * 压缩统计(结构对齐 @ihui/api-client ContextCompressionStats)。
  */
-export interface ContextCompressionStatsData {
+interface ContextCompressionStatsData {
   totalEvents: number
   avgCompressionRatio: number
   avgQualityScore: number
@@ -48,7 +48,7 @@ export interface ContextCompressionStatsData {
 /**
  * 提及条目(结构对齐 @ihui/api-client ContextMention)。
  */
-export interface ContextMentionItem {
+interface ContextMentionItem {
   id: string
   type: string
   label: string
@@ -60,7 +60,7 @@ export interface ContextMentionItem {
  * ContextScreen 上下文引擎概览(共享层)props 契约。
  * 平台无关:getContextCompressionStats / searchContextMentions 数据流、防抖、Alert、导航由 wrapper 注入。
  */
-export interface ContextScreenProps {
+interface ContextScreenProps {
   t: TFunction
   /** 压缩统计(加载失败为 null,非 loading 时不渲染统计区) */
   stats: ContextCompressionStatsData | null

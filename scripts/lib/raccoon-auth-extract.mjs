@@ -26,7 +26,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { decodeJwtPayload } from './jwt-payload.mjs'
 export { decodeJwtPayload } from './jwt-payload.mjs'
 
@@ -35,7 +35,7 @@ const API_BASE = 'https://xiaohuanxiong.com'
 
 /** JWT 段解码(只解 payload 元数据,失败返回 null ⇒ 调用方如实标未判定) */
 /** auth.json 形状校验:两键都得是规范字符串,否则整条不成立 */
-export function parseAuthJson(raw) {
+function parseAuthJson(raw) {
   let obj
   try {
     obj = JSON.parse(raw)
@@ -50,7 +50,7 @@ export function parseAuthJson(raw) {
 }
 
 /** 候选 profile 根:当前用户 + (默认)本机其他用户目录;IHUI_RACCOON_SCAN_USERS=0 关扫描档 */
-export function candidateHomes() {
+function candidateHomes() {
   const homes = [os.homedir()]
   if (process.env.IHUI_RACCOON_SCAN_USERS === '0') return homes
   const usersRoot = process.platform === 'win32' ? 'C:\\Users' : '/home'
@@ -76,7 +76,7 @@ export function candidateHomes() {
  *   3) 硬编码实测主落点 D:\SOFTWARE\商汤小浣熊\_data(防 junction 被移除/重装漂移)。
  * 返回 [{ file, home }];home 用于出错点名,不进入凭据本身。
  */
-export function candidateAuthFiles() {
+function candidateAuthFiles() {
   const out = []
   const seen = new Set()
   const push = (file, home) => {
@@ -116,7 +116,7 @@ export function candidateAuthFiles() {
 }
 
 /** 找出全部有效登录态(多 profile / 多落点时逐枚列,调用方决定取哪枚) */
-export function findAuthFiles() {
+function findAuthFiles() {
   const found = []
   for (const { file, home } of candidateAuthFiles()) {
     if (!fs.existsSync(file)) continue
@@ -140,7 +140,7 @@ export function findAuthFiles() {
  * (`19944895160`)与 `id`/`uuid`/`name`;而 IAM `/api/iam/v1/account` 只给掩码
  * (`199****5160`)。号池统一名要的是全号 ⇒ 这里才是正确取材面,IAM 降为兜底。
  */
-export async function fetchUserInfo(token, fetchImpl = globalThis.fetch) {
+async function fetchUserInfo(token, fetchImpl = globalThis.fetch) {
   try {
     const r = await fetchImpl(`${API_BASE}/api/web/auth/v1/user_info`, {
       headers: {
@@ -162,7 +162,7 @@ export async function fetchUserInfo(token, fetchImpl = globalThis.fetch) {
 }
 
 /** IAM 取账户(可选;失败返回 null 不抛——提取主链路不依赖网络) */
-export async function fetchIamAccount(token, fetchImpl = globalThis.fetch) {
+async function fetchIamAccount(token, fetchImpl = globalThis.fetch) {
   try {
     const r = await fetchImpl(`${API_BASE}/api/iam/v1/account`, {
       headers: {
@@ -249,7 +249,8 @@ export async function extractRaccoonAccounts(opts = {}) {
   const entry = picked
   const payload = decodeJwtPayload(entry.token)
   const uid = payload && typeof payload.sub === 'string' ? payload.sub : null
-  const expiresAt = payload && typeof payload.exp === 'number' ? new Date(payload.exp * 1000).toISOString() : null
+  const expiresAt =
+    payload && typeof payload.exp === 'number' ? new Date(payload.exp * 1000).toISOString() : null
 
   let phone = null
   let phoneSource = null
@@ -279,7 +280,10 @@ export async function extractRaccoonAccounts(opts = {}) {
     }
   }
 
-  const name = phone || accountName || (uid ? `raccoon-${uid.slice(0, 14)}` : `raccoon-${entry.identity || 'unknown'}`)
+  const name =
+    phone ||
+    accountName ||
+    (uid ? `raccoon-${uid.slice(0, 14)}` : `raccoon-${entry.identity || 'unknown'}`)
   const account = {
     name,
     token: entry.token,
@@ -287,7 +291,11 @@ export async function extractRaccoonAccounts(opts = {}) {
     ...(phone ? { phone } : {}),
     ...(uid ? { uid } : {}),
     ...(expiresAt ? { expiresAt } : {}),
-    meta: { officeIdentity: entry.identity || null, sourceFile: entry.file, extractedAt: new Date().toISOString() },
+    meta: {
+      officeIdentity: entry.identity || null,
+      sourceFile: entry.file,
+      extractedAt: new Date().toISOString(),
+    },
   }
   return {
     ok: true,
@@ -314,10 +322,14 @@ async function main() {
   const homeIdx = args.indexOf('--home')
   const home = homeIdx >= 0 ? args[homeIdx + 1] : undefined
   if (args.includes('--help')) {
-    console.log('用法:node scripts/lib/raccoon-auth-extract.mjs [--no-verify] [--json] [--pick newest] [--home <profile>]')
+    console.log(
+      '用法:node scripts/lib/raccoon-auth-extract.mjs [--no-verify] [--json] [--pick newest] [--home <profile>]',
+    )
     console.log('  --no-verify    跳过 IAM 取全号(默认会打 /api/iam/v1/account 用手机号当统一名)')
     console.log('  --json         机器可读输出(默认人读)')
-    console.log('  --pick newest  多 profile 时按 auth.json mtime 取最新一枚(调度场景;默认多枚即拒)')
+    console.log(
+      '  --pick newest  多 profile 时按 auth.json mtime 取最新一枚(调度场景;默认多枚即拒)',
+    )
     console.log('  --home <dir>   指定 profile 根(其下 .office-raccoon/agent/config/auth.json)')
     return 0
   }

@@ -32,7 +32,7 @@ import { TAB_BAR_FONT_SIZE_ACTIVE_PX, TAB_BAR_FONT_SIZE_PX, TAB_BAR_GAP_BOTTOM_M
  * 要改档,改 spec 那一处,不要在这里就地改数字。
  */
 /** 胶囊高 = AI 输入框外壳静态档(2026-10-20 用户定稿「菜单栏的高宽应该跟 AI 输入框一致」) */
-export const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
+const TAB_BAR_HEIGHT = TAB_BAR_HEIGHT_PX
 /**
  * 2× 字号专用加高量：图标 24 + 标签行高 26 + 间距 2 + 垂直 padding 8 = 60dp，
  * 固定 62 高只剩 2dp 呼吸，视觉上会贴住上下内容。大字号把胶囊加高 12dp。
@@ -61,7 +61,7 @@ export function tabBarHeightFor(fontScale: number = PixelRatio.getFontScale()): 
  * ImageStyle 位图样式消费,但这一枚导出必须保留(跨端对账的转发点)。
  */
 export const TAB_BAR_ICON_SIZE = TAB_BAR_ICON_SIZE_PX
-export const TAB_BAR_FONT_SIZE = TAB_BAR_FONT_SIZE_PX
+const TAB_BAR_FONT_SIZE = TAB_BAR_FONT_SIZE_PX
 /** 选中态字号:比未选中大 1px(2026-10-20 用户定稿「选中时文字稍微放大加粗」) */
 const TAB_BAR_FONT_SIZE_ACTIVE = TAB_BAR_FONT_SIZE_ACTIVE_PX
 /** 胶囊左右留边(与两端输入栏同一条垂直边线) */

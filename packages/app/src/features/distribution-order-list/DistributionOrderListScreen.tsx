@@ -27,7 +27,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
-export type { DistributionOrderListScreenProps }
 
 const TABS = [
   { key: 'all', labelKey: 'distributionOrders.tabAll' },

@@ -5,8 +5,7 @@ import { AppError } from '../errors/AppError.js';
 import { broadcastAgentRegistryChange } from './agent-registry-invalidation.js';
 import { findAgentById, findAgentsList, findCategoryByAgentId, createAgent as createAgentRow, updateAgent as updateAgentRow, deleteAgent as deleteAgentRow, disableLinkedDefinitions, createExamine, type AgentListQuery, type CreateAgentInput, type UpdateAgentInput } from '../db/agents-queries.js';
 
-
-export interface AgentDetail {
+interface AgentDetail {
   agent: Awaited<ReturnType<typeof findAgentById>>
   category: Awaited<ReturnType<typeof findCategoryByAgentId>>
 }
@@ -128,9 +127,9 @@ export async function deleteAgent(agentId: string, userId?: string) {
 // VIP 权限判断（迁移自旧架构 app/utils/agent_type_calculator.py）
 // =============================================================================
 
-export type AgentPermissionType = 'free' | 'vip' | 'purchased' | 'vip_only' | 'paid'
+type AgentPermissionType = 'free' | 'vip' | 'purchased' | 'vip_only' | 'paid'
 
-export interface AgentPermission {
+interface AgentPermission {
   /** 智能体访问类型 */
   type: AgentPermissionType
   /** 价格显示文本 */

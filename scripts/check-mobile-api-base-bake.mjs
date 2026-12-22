@@ -58,14 +58,14 @@ import { makeCheckRowPusher } from './lib/script-utils.mjs'
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..')
 const GATE = 'check-mobile-api-base-bake.mjs'
 
-export const VAR = 'EXPO_PUBLIC_API_BASE_URL'
-export const EAS_FILE = 'apps/mobile-rn/eas.json'
-export const CONFIG_FILE = 'apps/mobile-rn/src/lib/config.ts'
+const VAR = 'EXPO_PUBLIC_API_BASE_URL'
+const EAS_FILE = 'apps/mobile-rn/eas.json'
+const CONFIG_FILE = 'apps/mobile-rn/src/lib/config.ts'
 const WF_DIR = '.github/workflows'
 
 const FACE_TXT = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树' }
 
-export function faceFromArgv(argv) {
+function faceFromArgv(argv) {
   const staged = argv.includes('--staged')
   const worktree = argv.includes('--worktree')
   if (staged && worktree) return { error: '--staged 与 --worktree 互斥(两面旗同给判死)' }
@@ -73,7 +73,7 @@ export function faceFromArgv(argv) {
 }
 
 /** 取某区间内 indent===envIndent 的 `env:` 块,返回 { key: value }。 */
-export function envBlockAt(lines, start, end, envIndent) {
+function envBlockAt(lines, start, end, envIndent) {
   const out = {}
   for (let i = start; i < end; i++) {
     const raw = lines[i]
@@ -95,7 +95,7 @@ export function envBlockAt(lines, start, end, envIndent) {
 }
 
 /** 结构化扫一份工作流文本。返回每个含 release 打包步的 job 的判定材料。 */
-export function scanWorkflow(text) {
+function scanWorkflow(text) {
   const lines = text.split(/\r?\n/)
   const indOf = (l) => l.length - l.trimStart().length
   const wfEnv = envBlockAt(lines, 0, lines.length, 0)
@@ -155,7 +155,7 @@ export function scanWorkflow(text) {
 }
 
 /** 判据主体(纯函数,自检直喂合成文本)。 */
-export function judgeWorkflow(text, expected) {
+function judgeWorkflow(text, expected) {
   const scanned = scanWorkflow(text)
   const findings = []
   const notes = []
@@ -194,7 +194,7 @@ export function judgeWorkflow(text, expected) {
 }
 
 /** eas.json 的 production 基址(单一真相)。解析失败 ⇒ 抛 Undetermined。 */
-export function expectedBaseFromEas(easText) {
+function expectedBaseFromEas(easText) {
   let j
   try {
     j = JSON.parse(easText)
@@ -207,7 +207,7 @@ export function expectedBaseFromEas(easText) {
 }
 
 /** 回退值报数:开发构建用回环正当,故只报数。 */
-export function fallbackNote(configText) {
+function fallbackNote(configText) {
   const m = new RegExp(`${VAR}\\s*\\|\\|\\s*'([^']+)'`).exec(configText || '')
   if (!m) return null
   return /localhost|127\.0\.0\.1|10\.0\.2\.2/.test(m[1])
@@ -215,7 +215,7 @@ export function fallbackNote(configText) {
     : null
 }
 
-export function listWorkflowFiles(root, face) {
+function listWorkflowFiles(root, face) {
   if (face === 'worktree') {
     try {
       // 必须回带目录前缀:git 面(ls-files/ls-tree)给出的是仓库相对路径,工作树面只有基名。
@@ -239,7 +239,7 @@ export function listWorkflowFiles(root, face) {
     .filter((p) => p.endsWith('.yml') || p.endsWith('.yaml'))
 }
 
-export function readFaceInputs(root, face, files) {
+function readFaceInputs(root, face, files) {
   const out = {}
   if (face === 'worktree') {
     for (const rel of files) {
@@ -260,7 +260,7 @@ export function readFaceInputs(root, face, files) {
   return out
 }
 
-export function selfTest() {
+function selfTest() {
   const rows = []
   const t = makeCheckRowPusher(rows)
   const EXP = 'https://api.aizhs.top'
@@ -430,4 +430,3 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main())
 
-export const __test__ = { judgeWorkflow, scanWorkflow, expectedBaseFromEas, fallbackNote, selfTest, VAR, GATE, EAS_FILE }

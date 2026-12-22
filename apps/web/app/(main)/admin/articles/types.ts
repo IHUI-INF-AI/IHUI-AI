@@ -7,7 +7,7 @@ import type { AdminArticle, AdminArticlesData, ArticleStatus } from '@ihui/types
 
 export type { ArticleStatus } from '@ihui/types'
 export type Article = AdminArticle
-export type ArticlesData = AdminArticlesData
+type ArticlesData = AdminArticlesData
 
 export interface ArticleForm {
   title: string

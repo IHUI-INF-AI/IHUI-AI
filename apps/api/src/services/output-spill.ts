@@ -37,7 +37,7 @@ export const TOOL_OUTPUT_MAX_CHARS = 32_000
 const SPILL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const SPILL_MAX_FILES = 500
 
-export interface SpillRef {
+interface SpillRef {
   /** 工作区相对路径，正斜杠，可直接交给 fs/read */
   locator: string
   /** 精确 UTF-8 字节数 */

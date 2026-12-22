@@ -4,7 +4,7 @@
 
 // API 密钥页共享类型与额度格式化(2026-12-19 页面治理：自 page.tsx 拆出)
 
-export interface RelayKey {
+interface RelayKey {
   id: string
   name: string
   key: string

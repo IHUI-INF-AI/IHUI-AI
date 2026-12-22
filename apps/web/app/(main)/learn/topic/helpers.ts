@@ -17,7 +17,7 @@ export interface TopicLesson {
   originalPrice?: string | number | null
   isFree?: boolean
 }
-export interface TopicDetail {
+interface TopicDetail {
   id: string
   title: string
   coverImage?: string

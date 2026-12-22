@@ -27,7 +27,7 @@ import {
 } from '../../src/content/position-memory'
 import { ELEVATION_CSS, RADIUS_CSS_PX } from '@ihui/design-tokens'
 
-export type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
+type ToolbarAction = 'translate' | 'highlight' | 'vocab' | 'send'
 
 interface ToolbarLabels {
   translate: string

@@ -113,7 +113,7 @@ function pathsOf(target: SwitchTarget): SwitchPaths {
 }
 
 /** 目标当前态的一行摘要(零凭据:只有命中数与文件集状态) */
-export function fmtState(target: SwitchTarget): string {
+function fmtState(target: SwitchTarget): string {
   const st = readCurrentState(target)
   const base = resolveBaseDir(target)
   const unsupported =

@@ -67,17 +67,17 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const GATE = 'check-plan-sha-form'
-export const PLAN_PATH = 'PROJECT_PLAN.md'
-export const LEDGER_PATH = 'scripts/data/plan-sha-noncommit.json'
+const GATE = 'check-plan-sha-form'
+const PLAN_PATH = 'PROJECT_PLAN.md'
+const LEDGER_PATH = 'scripts/data/plan-sha-noncommit.json'
 const GIT_TIMEOUT = 120000
 
 /** 声明表前缀(判据侧常量表,票面前置②第一通道):名词 + 可选分隔符 + 可选反引号,紧贴 token。 */
-export const DECLARATION_PREFIX_RE =
+const DECLARATION_PREFIX_RE =
   /(?:\b(?:upstream\s+)?(?:revision|rev|commithash|contenthash|integrity|sha\d{0,3}|serialno|serialnumber|serial|deviceid|rowid|storehash|bundlehash|fakeoid)\b|上游(?:仓库)?|冻结上游|外部仓)\s*[=:：@]?\s*`?\s*$/i
 
 /** 文件名/ref 形态通道(判据侧常量表,票面前置②第二、三通道)。 */
-export function shapeChannel(before, after) {
+function shapeChannel(before, after) {
   if (/^\.[A-Za-z0-9]{1,10}(?![\w-])/.test(after)) return 'filename'
   if (/\/$/.test(before)) return 'filename'
   if (/^[-_/][\w-]/.test(after)) return 'ref-segment'
@@ -88,7 +88,7 @@ export function shapeChannel(before, after) {
  * 新增行 = 行多重集差(索引面有、HEAD 面同文本配额已用尽的行)。
  * 不引外部 diff 解析:逐字同文即存量 —— 票面 ① 的最小机械实现,边界见头注"已知判不了格②"。
  */
-export function newLinesOf(headText, faceText) {
+function newLinesOf(headText, faceText) {
   const countOf = (t) => {
     const m = new Map()
     for (const l of String(t ?? '').split(/\r?\n/)) m.set(l, (m.get(l) || 0) + 1)
@@ -130,7 +130,7 @@ function locateTokens(line) {
  * @param {Set<string>} faceTokens 被审面上全部 candidate 形态 token(小写)
  * @param {string} today YYYY-MM-DD(UTC;自检注入固定值)
  */
-export function validateLedger(raw, faceTokens, today) {
+function validateLedger(raw, faceTokens, today) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new Undetermined(
       `${LEDGER_PATH} 根必须是对象(实得 ${raw === null ? 'null' : typeof raw})`,
@@ -172,7 +172,7 @@ export function validateLedger(raw, faceTokens, today) {
  * 纯判据核心(镜像主战场):对新增行判"新写进去的短 sha 有没有带上非提交依据"。
  * 全量 40 位与形状歧义(全数字/紧跟 #/长度出档)都不进判(量算尺与它自己的口径管)。
  */
-export function judgeNewLines(newLines, ledgerTokens) {
+function judgeNewLines(newLines, ledgerTokens) {
   const violations = []
   const passed = []
   let scanned = 0
@@ -204,7 +204,7 @@ export function judgeNewLines(newLines, ledgerTokens) {
 }
 
 /** 退出码决策(纯函数)。台账腐烂两档皆红;内容违规只在 --staged 判红;判死一律 2。 */
-export function decide({ mode, violations, ledgerProblems, undetermined, faceCandidates }) {
+function decide({ mode, violations, ledgerProblems, undetermined, faceCandidates }) {
   if (undetermined.length) return 2
   if (faceCandidates === 0) return 2 // 抽不到任何 sha 形态 ⇒ 抽取式或台账格式漂了,判死不是通过
   if (ledgerProblems.length) return 1
@@ -212,9 +212,8 @@ export function decide({ mode, violations, ledgerProblems, undetermined, faceCan
   return 0
 }
 
-
 /** 各面取材:面 = PROJECT_PLAN.md 的 blob(head/索引);台账 = 工作树数据文件(门自己的输入)。 */
-export function analyze(root, face, { today = utcToday() } = {}) {
+function analyze(root, face, { today = utcToday() } = {}) {
   let effFace = face
   let touched = true
   if (face === 'staged') {
@@ -541,16 +540,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  GATE,
-  PLAN_PATH,
-  LEDGER_PATH,
-  DECLARATION_PREFIX_RE,
-  shapeChannel,
-  newLinesOf,
-  validateLedger,
-  judgeNewLines,
-  decide,
-  analyze,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

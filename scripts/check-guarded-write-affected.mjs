@@ -49,15 +49,21 @@
  * 用法:node scripts/check-guarded-write-affected.mjs [--staged|--worktree] [--json] [--self-test]
  * 退出码:0 无判红 / 1 判红 / 2 未判定(含"锚点取不到")
  */
-import {  readFileSync, existsSync } from 'node:fs'
+
 import { makeRevTextsReader } from './lib/scan-utils.mjs'
 import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { findWriteChains, findFunctionBodies, maskText, closeParen, closeBrace } from './lib/batch-write-lexer.mjs'
+import {
+  findWriteChains,
+  findFunctionBodies,
+  maskText,
+  closeParen,
+  closeBrace,
+} from './lib/batch-write-lexer.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 // 被审面取材一律走面读取层(§0.4/§5b:绝对路径 git + 显式 stdio + quotepath + 数字 timeout)
-import { gitRaw, gitErrText, catBatch, revTextsOf } from './lib/face-reader.mjs'
+import { gitRaw, gitErrText } from './lib/face-reader.mjs'
 import { makeRootTextReader } from './lib/script-utils.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -73,7 +79,7 @@ const SCOPE = 'apps/api/src'
 const TAKEN_RE =
   /(?:(?:const|let|var)\s+[\w$]+(?:\s*:\s*[^=;]+)?\s*=|(?:return|throw)|[({,]|=>|\?)\s*(?:await\s+)?(?:db|tx|trx)$/
 
-export function isResultTaken(code, chainStart) {
+function isResultTaken(code, chainStart) {
   const tail = code
     .slice(Math.max(0, chainStart - 240), chainStart)
     .replace(/\s+/g, ' ')
@@ -89,19 +95,21 @@ export function isResultTaken(code, chainStart) {
  * 本判据问的是第三种:**把某个额度扣下去**,此时"扣没扣上"必须被读回来,否则 0 行会被
  * 当成成功(实测即积分照扣、订单照插、库存没扣 = 超卖不退款)。
  */
-const QTY_COL =
-  String.raw`(?:stock|sold|balance|points|quantity|amount|quota|remaining|usedTimes|freeTimes|used_times|free_times|frozenQuantity|frozen_quantity|tokenQuantity|token_quantity|count)`
+const QTY_COL = String.raw`(?:stock|sold|balance|points|quantity|amount|quota|remaining|usedTimes|freeTimes|used_times|free_times|frozenQuantity|frozen_quantity|tokenQuantity|token_quantity|count)`
 const RELATIVE_RE = new RegExp(
   'sql\\s*`[^\\n]*?\\b(?:' + QTY_COL + ')\\b[^\\n]*?[-+]\\s*(?:[\\w$]+|\\$\\{|\\d)',
 )
-const GUARD_QTY_RE = new RegExp(String.raw`(?:gt|gte|lt|lte|sql)\s*[\(\`][^\n]{0,120}?\b(?:${QTY_COL})\b`, 'i')
+const GUARD_QTY_RE = new RegExp(
+  String.raw`(?:gt|gte|lt|lte|sql)\s*[\(\`][^\n]{0,120}?\b(?:${QTY_COL})\b`,
+  'i',
+)
 
-export function isQuantityRelative(setText) {
+function isQuantityRelative(setText) {
   return /[-+]\s/.test(setText) || /[-+]\d/.test(setText) ? RELATIVE_RE.test(setText) : false
 }
 
 /** G1 的守卫维:where 里对额度列做了比较(而非只做主键等值)。 */
-export function guardsQuantityColumn(whereText) {
+function guardsQuantityColumn(whereText) {
   if (!whereText) return false
   return GUARD_QTY_RE.test(whereText)
 }
@@ -116,12 +124,10 @@ export function guardsQuantityColumn(whereText) {
  * 不是可变额度本身)—— 靠 QTY_COL 的整词边界把 balanceAfter 挡在外面。
  */
 const ABS_WRITE_RE = new RegExp(
-  '[{,]\\s*(?:' +
-    QTY_COL +
-    ')\\s*:\\s*(?!sql\\s*`)(?![\\d"-])([A-Za-z_$][\\w$]*)\\s*[,}]',
+  '[{,]\\s*(?:' + QTY_COL + ')\\s*:\\s*(?!sql\\s*`)(?![\\d"-])([A-Za-z_$][\\w$]*)\\s*[,}]',
 )
 
-export function findAbsoluteQuantityWriteback(code, bodies = findFunctionBodies(code)) {
+function findAbsoluteQuantityWriteback(code, bodies = findFunctionBodies(code)) {
   const out = []
   const locked = []
   for (const chain of findWriteChains(code)) {
@@ -157,18 +163,18 @@ export function findAbsoluteQuantityWriteback(code, bodies = findFunctionBodies(
  *  · 键名按 `…Count` / 计数语义表匹配,普通业务字段不收(避免误伤 `price`/`total` 这类合法绝对赋值);
  *  · 与 G4 共用"锁内 FOR UPDATE 机器豁免"——事务里先 `for('update')` 读再回写是正解,不收。
  */
-export const COUNTER_KEY_RE =
+const COUNTER_KEY_RE =
   /\b(likeCount|dislikeCount|collectCount|commentCount|replyCount|viewCount|readCount|shareCount|favoriteCount|accessCount|invokeCount|usageCount|clickCount|downloadCount|playCount|retryCount|attemptCount|runCount|installCount|followerCount|followingCount|memberCount|postCount|reportCount|scoreCount|aiRounds|roundCount)\b\s*:/g
 
 /** 这个 set 值是不是"JS 侧算出来的绝对值"(而不是库侧表达式)。 */
-export function isJsArithmetic(valueText) {
+function isJsArithmetic(valueText) {
   const v = valueText.trim()
   if (v.startsWith('sql') || v.startsWith('db.') || /^(?:\$\{|\d+$)/.test(v)) return false
   if (/(?:^|[^\w.$)])\+\s*[\w.]+|(?:^|[^\w.$)])-\s*[\w.]+|Math\.(?:max|min)\(/.test(v)) return true
   return /\b[\w.]+\s*[+\-]\s*\d/.test(v)
 }
 
-export function findAbsoluteCounterWriteback(code, bodies = findFunctionBodies(code)) {
+function findAbsoluteCounterWriteback(code, bodies = findFunctionBodies(code)) {
   const out = []
   const locked = []
   for (const chain of findWriteChains(code)) {
@@ -212,7 +218,7 @@ function topValueEnd(text) {
 /**
  * G1:额度扣减型守卫写入,却没把影响行读回来。
  */
-export function findDiscardedGuardedWrites(code) {
+function findDiscardedGuardedWrites(code) {
   const out = []
   for (const chain of findWriteChains(code)) {
     if (chain.names.indexOf('where') < 0) continue
@@ -222,7 +228,11 @@ export function findDiscardedGuardedWrites(code) {
     if (chain.hasReturning) continue
     if (chain.opaque) continue // 分不清就不判(§0.3),不拿"看着像"定罪
     if (isResultTaken(code, chain.start)) continue
-    out.push({ start: chain.start, whereText: chain.whereText.slice(0, 90), whereFull: chain.whereText })
+    out.push({
+      start: chain.start,
+      whereText: chain.whereText.slice(0, 90),
+      whereFull: chain.whereText,
+    })
   }
   return out
 }
@@ -232,7 +242,7 @@ export function findDiscardedGuardedWrites(code) {
  * (实测第二型:miniapp 兼容层买课先从读副本取余额、在 JS 里判够不够,再写
  * `balance = balance - price` 不带 `balance >= price` 守卫 ⇒ 双击即负余额。)
  */
-export function findUnguardedDecrement(code) {
+function findUnguardedDecrement(code) {
   const out = []
   for (const chain of findWriteChains(code)) {
     if (chain.names.indexOf('set') < 0) continue
@@ -241,13 +251,17 @@ export function findUnguardedDecrement(code) {
     if (chain.names.indexOf('where') < 0) continue // 无 where 的全表写另有判据(门 134/30a)
     if (guardsQuantityColumn(chain.whereText)) continue
     if (chain.opaque) continue
-    out.push({ start: chain.start, whereText: chain.whereText.slice(0, 90), whereFull: chain.whereText })
+    out.push({
+      start: chain.start,
+      whereText: chain.whereText.slice(0, 90),
+      whereFull: chain.whereText,
+    })
   }
   return out
 }
 
 /** G2:回调处理器在 catch 里回 SUCCESS。 */
-export function findCallbackSwallowingFailure(code) {
+function findCallbackSwallowingFailure(code) {
   const out = []
   const routeRe =
     /\.(?:post|get|put|patch|delete)\s*\(\s*['"`]([^'"`]*(?:notify|callback|webhook|回调)[^'"`]*)['"`]/gi
@@ -281,7 +295,7 @@ export function findCallbackSwallowingFailure(code) {
  * (实测把 565 行的额度写报成 482 行)。错坐标比没坐标更贵,所以改用 where 原文当锚在**原文**里定位;
  * 锚找不到 ⇒ 如实写"未定位",不猜一个行号给人跟着改错地方。
  */
-export function locateLine(src, needle, from = 0) {
+function locateLine(src, needle, from = 0) {
   if (!needle) return -1
   const flat = needle.replace(/\s+/g, ' ').trim()
   const firstWord = flat.split(' ')[0]
@@ -302,7 +316,7 @@ export function locateLine(src, needle, from = 0) {
  * 每次都找第一次出现 ⇒ 两条报同一个行号,跟着改会改错那一处。链本身是按出现顺序返回的,
  * 所以游标单调前进即可把坐标分对。定位不到 ⇒ 如实写"未定位",不猜。
  */
-export function makeLocator(src) {
+function makeLocator(src) {
   let cursor = 0
   return (needle) => {
     const hit = locateLine(src, needle, cursor)
@@ -380,7 +394,7 @@ function anchorRev() {
   return process.argv.includes('--staged') || process.argv.includes('--worktree') ? 'HEAD' : 'HEAD^'
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = makeCasePusher(cases)
 
@@ -426,7 +440,10 @@ export function selfTest() {
         .where(and(eq(messages.conversationId, cid), gt(messages.createdAt, target.createdAt)))
 `
   ok('G1 放过单调推进(0 行本就是正解)', findDiscardedGuardedWrites(monotonic).length === 0)
-  ok('G1 放过范围删除(守卫是选择条件不是额度)', findDiscardedGuardedWrites(rangeDelete).length === 0)
+  ok(
+    'G1 放过范围删除(守卫是选择条件不是额度)',
+    findDiscardedGuardedWrites(rangeDelete).length === 0,
+  )
   // G3:相对扣减却完全没有额度守卫 —— 并发可把余额打成负数(实测买课那型)
   const g3Bad = `      await db
         .update(accounts)
@@ -441,7 +458,10 @@ export function selfTest() {
 `
   ok('G3 抓到"无守卫的余额扣减"', findUnguardedDecrement(g3Bad).length === 1)
   ok('G3 放过带余额守卫的扣减', findUnguardedDecrement(g3Guarded).length === 0)
-  ok('额度列判定本身有牙', guardsQuantityColumn('gt(products.stock, 0)') && !guardsQuantityColumn('eq(a.id, 1)'))
+  ok(
+    '额度列判定本身有牙',
+    guardsQuantityColumn('gt(products.stock, 0)') && !guardsQuantityColumn('eq(a.id, 1)'),
+  )
   // G4 成对锁:同样写绝对值,锁外判红、锁内(同函数有 FOR UPDATE)给机器豁免 ——
   // 豁免必须现验,不是行内标记;而 sql 侧自增与流水快照列都不该被判。
   const absNoLock = [
@@ -449,47 +469,70 @@ export function selfTest() {
     '      await db.update(margins).set({ tokenQuantity: nb, updatedAt: new Date() }).where(eq(margins.userId, uid))',
   ].join('\n')
   const absLocked = [
-    "    await db.transaction(async (tx) => {",
+    '    await db.transaction(async (tx) => {',
     "      const [lk] = await tx.select().from(margins).where(eq(margins.id, 1)).for('update')",
     '      const nb = lk.tokenQuantity + amount',
     '      await tx.update(margins).set({ tokenQuantity: nb, updatedAt: new Date() }).where(eq(margins.userId, uid))',
     '    })',
   ].join('\n')
   ok('G4 抓到无锁的绝对值回写', findAbsoluteQuantityWriteback(absNoLock).hits.length === 1)
-  ok('G4 对锁内回写给机器豁免(计入 lockedSafe)', (() => {
-    const r = findAbsoluteQuantityWriteback(absLocked)
-    return r.hits.length === 0 && r.lockedSafe.length >= 1
-  })())
+  ok(
+    'G4 对锁内回写给机器豁免(计入 lockedSafe)',
+    (() => {
+      const r = findAbsoluteQuantityWriteback(absLocked)
+      return r.hits.length === 0 && r.lockedSafe.length >= 1
+    })(),
+  )
   // 反向锁:找不到任何函数体 ⇒ 无法证明有锁 ⇒ 保守判红(豁免只能"验过才免",不能默认成立)
-  ok('G4 无函数体可证锁时不豁免', findAbsoluteQuantityWriteback('const [lk] = await tx.select().from(m).for("update")\nawait tx.update(m).set({ tokenQuantity: nb }).where(eq(m.id, 1))').hits.length === 1)
-  ok('G4 不判 sql 侧自增', findAbsoluteQuantityWriteback('await db.update(m).set({ tokenQuantity: sql`x + 1` }).where(eq(m.id, 1))').hits.length === 0)
-  ok('G4 不判流水快照列 balanceAfter', findAbsoluteQuantityWriteback('await db.update(f).set({ balanceAfter: x }).where(eq(f.id, 1))').hits.length === 0)
+  ok(
+    'G4 无函数体可证锁时不豁免',
+    findAbsoluteQuantityWriteback(
+      'const [lk] = await tx.select().from(m).for("update")\nawait tx.update(m).set({ tokenQuantity: nb }).where(eq(m.id, 1))',
+    ).hits.length === 1,
+  )
+  ok(
+    'G4 不判 sql 侧自增',
+    findAbsoluteQuantityWriteback(
+      'await db.update(m).set({ tokenQuantity: sql`x + 1` }).where(eq(m.id, 1))',
+    ).hits.length === 0,
+  )
+  ok(
+    'G4 不判流水快照列 balanceAfter',
+    findAbsoluteQuantityWriteback('await db.update(f).set({ balanceAfter: x }).where(eq(f.id, 1))')
+      .hits.length === 0,
+  )
   // G5:计数列的读改写(2026-10-25 立,存量 7 处实测于 community/business-card/remote-device/memory)
   ok(
     'G5 抓到计数字段的 JS 侧 +1 回写',
-    findAbsoluteCounterWriteback('await db.update(p).set({ likeCount: post.likeCount + 1, updatedAt: new Date() }).where(eq(p.id, 1))').hits
-      .length === 1
+    findAbsoluteCounterWriteback(
+      'await db.update(p).set({ likeCount: post.likeCount + 1, updatedAt: new Date() }).where(eq(p.id, 1))',
+    ).hits.length === 1,
   )
   ok(
     'G5 放过库侧自增(正解形态)',
-    findAbsoluteCounterWriteback('await db.update(p).set({ likeCount: sql`${p.likeCount} + 1`, updatedAt: new Date() }).where(eq(p.id, 1))').hits
-      .length === 0
+    findAbsoluteCounterWriteback(
+      'await db.update(p).set({ likeCount: sql`${p.likeCount} + 1`, updatedAt: new Date() }).where(eq(p.id, 1))',
+    ).hits.length === 0,
   )
   ok(
     'G5 抓到 Math.max 包起来的钳制回写(钳制不解决丢失更新)',
-    findAbsoluteCounterWriteback('await db.update(p).set({ likeCount: Math.max(0, post.likeCount - 1) }).where(eq(p.id, 1))').hits.length === 1
+    findAbsoluteCounterWriteback(
+      'await db.update(p).set({ likeCount: Math.max(0, post.likeCount - 1) }).where(eq(p.id, 1))',
+    ).hits.length === 1,
   )
   ok(
     'G5 与 G4 同规:锁内 FOR UPDATE 给机器豁免',
     (() => {
-      const src = 'async function f(tx) { const [r] = await tx.select().from(p).for("update"); await tx.update(p).set({ viewCount: r.viewCount + 1 }).where(eq(p.id, 1)) }'
+      const src =
+        'async function f(tx) { const [r] = await tx.select().from(p).for("update"); await tx.update(p).set({ viewCount: r.viewCount + 1 }).where(eq(p.id, 1)) }'
       const rr = findAbsoluteCounterWriteback(src)
       return rr.hits.length === 0 && rr.lockedSafe.length === 1
-    })()
+    })(),
   )
   ok(
     'G5 不收非计数键(price 的合法绝对赋值)',
-    findAbsoluteCounterWriteback('await db.update(c).set({ price: nextPrice }).where(eq(c.id, 1))').hits.length === 0
+    findAbsoluteCounterWriteback('await db.update(c).set({ price: nextPrice }).where(eq(c.id, 1))')
+      .hits.length === 0,
   )
 
   const cbBad = `  server.post('/withdrawal/notify', async (request, reply) => {
@@ -516,7 +559,10 @@ export function selfTest() {
       }
     },
   )`
-  ok('G2 打过"路径与 handler 之间夹 config 对象"这一格', findCallbackSwallowingFailure(cbConfig).length === 1)
+  ok(
+    'G2 打过"路径与 handler 之间夹 config 对象"这一格',
+    findCallbackSwallowingFailure(cbConfig).length === 1,
+  )
   ok(
     'G2 对带 config 对象的 FAIL 档不误报',
     findCallbackSwallowingFailure(cbConfig.replace("code: 'SUCCESS'", "code: 'FAIL'")).length === 0,
@@ -536,8 +582,14 @@ export function selfTest() {
   const locate = makeLocator(dup)
   const l1 = locate('and(eq(products.id, id), gt(products.stock, 0))')
   const l2 = locate('and(eq(products.id, id), gt(products.stock, 0))')
-  ok('同形锚的两次命中必须给出两个不同行号', typeof l1 === 'number' && typeof l2 === 'number' && l2 > l1)
-  ok('词法层复用同一台(未回抄分词器)', typeof findWriteChains === 'function' && typeof maskText === 'function')
+  ok(
+    '同形锚的两次命中必须给出两个不同行号',
+    typeof l1 === 'number' && typeof l2 === 'number' && l2 > l1,
+  )
+  ok(
+    '词法层复用同一台(未回抄分词器)',
+    typeof findWriteChains === 'function' && typeof maskText === 'function',
+  )
 
   let rc = 0
   for (const c of cases) {
@@ -556,7 +608,8 @@ async function main() {
     console.error('❌ 两面旗同给(§0.4)⇒ 未判定')
     return 2
   }
-  const face = faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
+  const face =
+    faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
   const listed = faceFiles(face)
   if (listed.err) {
     console.error(`❌ 被审面(${face})清单取不到:${listed.err} ⇒ 未判定`)
@@ -642,11 +695,16 @@ async function main() {
     const aSrc = anchorTexts.get(file) ?? null
     if (aSrc === null) {
       // 锚点面无此文件 = 本枚新建的文件 ⇒ 存量按 0 计,当前违规全算新增
-      for (const h of curG1) findings.push({ dim: 'G1', file, line: locate1(h.whereFull), where: h.whereText })
-      for (const h of curG3) findings.push({ dim: 'G3', file, line: locate3(h.whereFull), where: h.whereText })
-      for (const h of curG4) findings.push({ dim: 'G4', file, line: locate4(h.setText), where: h.setText })
-      for (const h of curG5) findings.push({ dim: 'G5', file, line: locate4(h.value), where: `${h.key}: ${h.value}` })
-      for (const h of curG2) findings.push({ dim: 'G2', file, line: locate2(h.route), route: h.route })
+      for (const h of curG1)
+        findings.push({ dim: 'G1', file, line: locate1(h.whereFull), where: h.whereText })
+      for (const h of curG3)
+        findings.push({ dim: 'G3', file, line: locate3(h.whereFull), where: h.whereText })
+      for (const h of curG4)
+        findings.push({ dim: 'G4', file, line: locate4(h.setText), where: h.setText })
+      for (const h of curG5)
+        findings.push({ dim: 'G5', file, line: locate4(h.value), where: `${h.key}: ${h.value}` })
+      for (const h of curG2)
+        findings.push({ dim: 'G2', file, line: locate2(h.route), route: h.route })
       continue
     }
     const a = auditText(aSrc)
@@ -665,7 +723,12 @@ async function main() {
       ...curG1.map((h) => ({ dim: 'G1', file, line: locate1(h.whereFull), where: h.whereText })),
       ...curG3.map((h) => ({ dim: 'G3', file, line: locate3(h.whereFull), where: h.whereText })),
       ...curG4.map((h) => ({ dim: 'G4', file, line: locate4(h.setText), where: h.setText })),
-      ...curG5.map((h) => ({ dim: 'G5', file, line: locate4(h.value), where: `${h.key}: ${h.value}` })),
+      ...curG5.map((h) => ({
+        dim: 'G5',
+        file,
+        line: locate4(h.value),
+        where: `${h.key}: ${h.value}`,
+      })),
       ...curG2.map((h) => ({ dim: 'G2', file, line: locate2(h.route), route: h.route })),
     ]
     // 差值棘轮(§0.5/§12e):锚点 = 该文件在锚点面自身的违规数;只拦"本枚把数加上去"。
@@ -675,10 +738,12 @@ async function main() {
 
   const label = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(人工逃生舱)' }[face]
   console.log(`[guarded-write] 面=${label} 候选 ${listed.files.length} / 取材失败 ${unreadable}`)
-  for (const f of findings) console.log(`  ❌ ${f.dim} ${f.file}:${f.line}  ${f.where ?? f.route ?? ''}`)
+  for (const f of findings)
+    console.log(`  ❌ ${f.dim} ${f.file}:${f.line}  ${f.where ?? f.route ?? ''}`)
   if (stock.length) {
     console.log(`  ⚠ 存量(只报数,§12e 不逼跳门)${stock.length} 处:`)
-    for (const s of stock) console.log(`     ${s.dim} ${s.file}:${s.line}  ${s.where ?? s.route ?? ''}`)
+    for (const s of stock)
+      console.log(`     ${s.dim} ${s.file}:${s.line}  ${s.where ?? s.route ?? ''}`)
   }
   if (argv.includes('--json'))
     console.log(
@@ -707,7 +772,8 @@ async function main() {
 }
 
 const isDirectRun =
-  process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href
+  process.argv[1] &&
+  import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href
 if (isDirectRun) {
   main()
     .then((rc) => process.exit(rc))

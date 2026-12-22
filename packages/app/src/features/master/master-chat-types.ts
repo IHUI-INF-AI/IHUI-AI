@@ -12,7 +12,6 @@ import { resolveMasterT } from './master-i18n'
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
  * 不在本文件另立一份:两处同名同形必然漂移,而屏要拿它渲染抽屉。
  */
-export type { MasterSessionSummary }
 
 /** 存储适配器。RN 的 AsyncStorage 与 Taro storage 都是同步/异步混用,统一成 Promise 口径。 */
 export interface MasterChatStorage {

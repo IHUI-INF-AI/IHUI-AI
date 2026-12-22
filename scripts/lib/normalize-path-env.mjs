@@ -72,7 +72,7 @@ export function variantsOfPathKey(obj) {
  * 真实进程环境的 PATH(大小写不敏感地读,不写、不改 process.env)。
  * 取不到就返回 null 并附原因 —— 调用方据此走「未判定」,不得拿空串顶替。
  */
-export function readProcessPath() {
+function readProcessPath() {
   try {
     const v = process.env[PATH_UPPER]
     if (typeof v === 'string') return { value: v, available: true }
@@ -227,13 +227,5 @@ export function prependPathDir(env, dir, opts = {}) {
 }
 
 // §22c:判据一律从本文件导出给测试用,测试不得再抄一份实现。
-export const __test__ = {
-  normalizePathEnvKey,
-  prependPathDir,
-  variantsOfPathKey,
-  pickPathVariant,
-  readProcessPath,
-  PATH_ENV_CHOICE,
-  PATH_ENV_UNDETERMINED,
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

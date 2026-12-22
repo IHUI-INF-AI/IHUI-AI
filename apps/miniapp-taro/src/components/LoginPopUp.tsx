@@ -26,7 +26,6 @@ import { onToast } from '@/host/on-toast';
 
 import { setLoginPopupVisible } from '@/lib/login-popup-visibility';
 
-
 /**
  * LoginPopUp 登录弹窗 — 对齐 mobile-rn 端底部抽屉形态(2026-11-26 机主定档)。
  *
@@ -50,13 +49,13 @@ import { setLoginPopupVisible } from '@/lib/login-popup-visibility';
  * 升级按钮仅 isVip===0 && identityTypy===0 显示。identityTypy 保留原项目拼写(后端契约)。
  */
 /** 保存载荷(与 RN LoginPopUpSavePayload 同形;phone 本端走微信一键登录不暴露手动输入,故可缺省) */
-export interface LoginPopUpSavePayload {
+interface LoginPopUpSavePayload {
   avatar?: string
   nickname?: string
   phone?: string
 }
 
-export interface LoginPopUpProps {
+interface LoginPopUpProps {
   visible?: boolean
   /** 默认头像 URL */
   defaultAvatar?: string

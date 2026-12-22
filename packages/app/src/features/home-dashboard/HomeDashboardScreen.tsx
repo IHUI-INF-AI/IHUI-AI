@@ -20,7 +20,7 @@ import { CloseButton, cardSurface, ProgressBar, Tappable } from '@ihui/ui-native
 import { MoreLink } from '../../components/MoreLink'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 /** 学习进度行(与 GET /api/study/progress/all 的字段一一对应) */
-export interface HomeDashboardProgressItem {
+interface HomeDashboardProgressItem {
   courseId: string
   courseTitle: string
   /** 0..1 */
@@ -29,7 +29,7 @@ export interface HomeDashboardProgressItem {
   totalLessons: number
 }
 
-export interface HomeDashboardScreenProps {
+interface HomeDashboardScreenProps {
   t: TFunction
   colorScheme?: AppThemeMode
   /** 已按端侧时区算好的时段问候语 */

@@ -56,7 +56,7 @@ interface AnthropicThinkingBlock {
   thinking: string
 }
 
-export interface AnthropicMessage {
+interface AnthropicMessage {
   role: 'user' | 'assistant'
   content: string | AnthropicContentBlock[]
 }
@@ -459,7 +459,7 @@ export function openAIResponseToAnthropic(
 // 3 & 4. 流式状态机 + OpenAI Chat 流式 chunk → Anthropic SSE 事件数组
 // =============================================================================
 
-export interface PendingToolCall {
+interface PendingToolCall {
   /** 调用序号：按首次出现排序，也是 block 的发射顺序 */
   seq: number
   /** 上游 OpenAI 的 tool_calls[].index（同一帧内区分多路工具） */
@@ -895,7 +895,7 @@ export function serializeAnthropicSSEEvent(event: AnthropicSSEEvent): string {
  * 只统计 system / messages / tools 的可读文本，跳过 image/document 的 base64 大字段
  * 并给图像/文档一个固定占位估算，避免把图片二进制算成海量文本 token。
  */
-export interface AnthropicCountTokensInput {
+interface AnthropicCountTokensInput {
   model?: string
   system?: unknown
   messages?: unknown

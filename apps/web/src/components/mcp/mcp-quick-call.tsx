@@ -31,7 +31,7 @@ import { McpToolCallResult } from './mcp-tool-call-result'
 import { McpViewFailure } from './mcp-view-failure'
 import { type McpToolParameter, McpToolParameterForm } from './mcp-tool-parameter-form'
 
-export interface McpTool {
+interface McpTool {
   name: string
   description?: string
   inputSchema?: {

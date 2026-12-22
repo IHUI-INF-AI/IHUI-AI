@@ -55,7 +55,7 @@ export type TurnPhase =
   | 'cancelled'
 
 /** 终态集合:进入后不再迁移(除非显式 fork 成新回合)。 */
-export const TERMINAL_PHASES: readonly TurnPhase[] = ['completed', 'failed', 'cancelled'];
+const TERMINAL_PHASES: readonly TurnPhase[] = ['completed', 'failed', 'cancelled'];
 
 export function isTerminalPhase(phase: TurnPhase): boolean {
   return TERMINAL_PHASES.includes(phase);

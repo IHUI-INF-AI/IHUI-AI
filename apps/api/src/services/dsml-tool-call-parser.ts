@@ -27,7 +27,7 @@
  *   不丢内容、不伪造结构(丢内容比给错类型更糟)。
  */
 
-export interface ParsedToolCall {
+interface ParsedToolCall {
   name: string
   /** 与 OpenAI tool_calls[].function.arguments 同形:JSON 字符串 */
   arguments: string

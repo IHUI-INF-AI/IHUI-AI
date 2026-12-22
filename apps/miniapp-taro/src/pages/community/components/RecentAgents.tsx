@@ -31,7 +31,7 @@ interface RecentAgent {
   agentId?: string
 }
 
-export interface RecentAgentsProps {
+interface RecentAgentsProps {
   recentAgents: RecentAgent[]
 }
 

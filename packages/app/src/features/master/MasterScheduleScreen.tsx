@@ -43,18 +43,12 @@ import {
   type MasterScheduleTriggerKind,
 } from './master-schedule-meta'
 
-export type {
-  MasterScheduleDraft,
-  MasterScheduleItem,
-  MasterScheduleKind,
-  MasterSchedulePayload,
-  MasterScheduleTriggerKind,
-} from './master-schedule-meta'
+export type { MasterScheduleItem, MasterSchedulePayload } from './master-schedule-meta'
 
 type MutationResult = { ok: boolean; error?: string }
 type FilterKind = 'all' | 'remind' | 'dispatch'
 
-export interface MasterScheduleScreenProps {
+interface MasterScheduleScreenProps {
   colorScheme: 'light' | 'dark'
   items: MasterScheduleItem[]
   /** 可指派的智能体名建议（宿主从注册表现读；拉不到就是空数组，仍可自由输入）。 */
@@ -227,7 +221,9 @@ export function MasterScheduleScreen({
         return
       }
       setNotice(
-        item.kind === 'dispatch' ? t('master.schedule.runDispatched') : t('master.schedule.runReminded'),
+        item.kind === 'dispatch'
+          ? t('master.schedule.runDispatched')
+          : t('master.schedule.runReminded'),
       )
     } catch {
       setNotice(t('master.schedule.networkRunFailed'))
@@ -658,7 +654,8 @@ export function MasterScheduleScreen({
                           {paused
                             ? t('master.schedule.pausedMeta')
                             : t('master.schedule.nextMeta', {
-                                time: scheduleTimeText(item.nextRunAt) || t('master.schedule.noNext'),
+                                time:
+                                  scheduleTimeText(item.nextRunAt) || t('master.schedule.noNext'),
                               })}{' '}
                           · {t('master.schedule.lastMeta', { last: lastText })}
                         </Text>
@@ -708,8 +705,12 @@ export function MasterScheduleScreen({
                               disabled={busyAny}
                               accessibilityLabel={
                                 paused
-                                  ? t('master.schedule.resumeA11y', { title: scheduleTitle(item, t) })
-                                  : t('master.schedule.pauseA11y', { title: scheduleTitle(item, t) })
+                                  ? t('master.schedule.resumeA11y', {
+                                      title: scheduleTitle(item, t),
+                                    })
+                                  : t('master.schedule.pauseA11y', {
+                                      title: scheduleTitle(item, t),
+                                    })
                               }
                             >
                               <Text style={styles.secondaryButtonText}>
@@ -728,10 +729,14 @@ export function MasterScheduleScreen({
                               style={styles.secondaryButton}
                               onPress={() => void runNow(item)}
                               disabled={busyAny}
-                              accessibilityLabel={t('master.schedule.runNowA11y', { title: scheduleTitle(item, t) })}
+                              accessibilityLabel={t('master.schedule.runNowA11y', {
+                                title: scheduleTitle(item, t),
+                              })}
                             >
                               <Text style={styles.secondaryButtonText}>
-                                {running ? t('master.schedule.running') : t('master.schedule.runNow')}
+                                {running
+                                  ? t('master.schedule.running')
+                                  : t('master.schedule.runNow')}
                               </Text>
                             </Button>
                           ) : null}
@@ -742,9 +747,13 @@ export function MasterScheduleScreen({
                               style={styles.secondaryButton}
                               onPress={() => openEdit(item)}
                               disabled={busyAny}
-                              accessibilityLabel={t('master.schedule.editA11y', { title: scheduleTitle(item, t) })}
+                              accessibilityLabel={t('master.schedule.editA11y', {
+                                title: scheduleTitle(item, t),
+                              })}
                             >
-                              <Text style={styles.secondaryButtonText}>{t('master.schedule.edit')}</Text>
+                              <Text style={styles.secondaryButtonText}>
+                                {t('master.schedule.edit')}
+                              </Text>
                             </Button>
                           ) : null}
                           {onDelete ? (
@@ -756,8 +765,12 @@ export function MasterScheduleScreen({
                               disabled={busyAny}
                               accessibilityLabel={
                                 confirming
-                                  ? t('master.schedule.confirmDeleteA11y', { title: scheduleTitle(item, t) })
-                                  : t('master.schedule.deleteA11y', { title: scheduleTitle(item, t) })
+                                  ? t('master.schedule.confirmDeleteA11y', {
+                                      title: scheduleTitle(item, t),
+                                    })
+                                  : t('master.schedule.deleteA11y', {
+                                      title: scheduleTitle(item, t),
+                                    })
                               }
                             >
                               <Text style={styles.secondaryButtonDangerText}>

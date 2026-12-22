@@ -21,7 +21,7 @@ const TS_EXTS = ['.tsx', '.ts', '.jsx', '.js', '.mjs', '.json']
 const INDEX_FILES = TS_EXTS.map((e) => `index${e}`)
 
 /** 一个文件里所有"说明符 + 是否值导入"的取用点(import/export from,含裸 side-effect import)。 */
-export function specifiersOf(text, lang = null) {
+function specifiersOf(text, lang = null) {
   const ts = loadTypeScript()
   const out = []
   let src
@@ -150,13 +150,13 @@ export function walkClosure({ roots, readFile = null, readBatch = null, toRel, i
 }
 
 /** 'expo-asset' / 'expo-asset/xxx' / '@scope/pkg/deep' ⇒ '@scope/pkg' 或 'pkg'。 */
-export function pkgNameOf(spec) {
+function pkgNameOf(spec) {
   const seg = spec.split('/')
   return spec.startsWith('@') ? `${seg[0]}/${seg[1]}` : seg[0]
 }
 
 /** 只有这些名字在"入口即未编译 TS / 依赖原生模块"一族里 —— 它们在 weapp 侧必须有别名承载(缺一个就炸构建)。 */
-export const RN_NATIVE_RE = /^(react-native(-[-\w]+)?|expo[-\w]*|@react-native[\w-]*\/[\w-]+|@expo\/[\w-]+|nativewind)$/
+const RN_NATIVE_RE = /^(react-native(-[-\w]+)?|expo[-\w]*|@react-native[\w-]*\/[\w-]+|@expo\/[\w-]+|nativewind)$/
 
 /** 别名表键:按 AST 取 `alias: { … }` 对象字面量的属性名(两处块都要,顶层与平台段是整体替换关系)。 */
 export function aliasKeysOf(text, lang = null) {

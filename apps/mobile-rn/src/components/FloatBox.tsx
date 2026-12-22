@@ -46,7 +46,7 @@ import {
 
 export type FloatBoxType = 'success' | 'error' | 'warning' | 'info'
 
-export interface FloatBoxProps {
+interface FloatBoxProps {
   visible: boolean
   type: FloatBoxType
   message: string

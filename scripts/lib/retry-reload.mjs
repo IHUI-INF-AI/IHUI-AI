@@ -24,7 +24,7 @@
 // 退回"没判",不许继续拿旧结论当已判)。棘轮只数「假重载」,改判后基线自然收紧,不会扩。
 
 /** 别名表达式(逐字判定,不做「含关键字」的宽匹配,避免误伤条件表达式) */
-export const ALIAS_EXPRS = new Set([
+const ALIAS_EXPRS = new Set([
   'onBack',
   'onRefresh',
   'onLoadMore',
@@ -59,7 +59,7 @@ export function onRetryExprs(text) {
 }
 
 /** 带行号的同一提取器:一行一个站点(基线台账要逐文件:行号)。 */
-export function onRetrySites(text) {
+function onRetrySites(text) {
   const out = []
   if (typeof text !== 'string') return out
   const re = /onRetry=\{/g
@@ -90,7 +90,7 @@ export function isAliasExpr(expr) {
 }
 
 /** 标识符按 camelCase / snake_case 切成小写词(用于分类,不用"含关键字"宽匹配) */
-export function identWords(expr) {
+function identWords(expr) {
   const out = []
   for (const m of String(expr || '').matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/g)) {
     for (const part of m[0].split(/[_$]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/)) {
@@ -120,7 +120,7 @@ const RELOAD_WORDS = new Set([
 ])
 
 /** 假重载子类的中文名(报告与台账共用,避免两处各写一份词表) */
-export const FAKE_CATEGORY_LABEL = Object.freeze({
+const FAKE_CATEGORY_LABEL = Object.freeze({
   exit: '假重载-退出/关闭',
   paging: '假重载-翻页/加载更多',
   clear: '假重载-清空/重置筛选',
@@ -251,10 +251,10 @@ export function siteKey(end, file, expr, category) {
 }
 
 /** 定性/豁免台账允许的档位(证据在案才生效;其余档位整行拒收) */
-export const RESOLUTION_VERDICTS = Object.freeze(['合法差异', '真重载'])
+const RESOLUTION_VERDICTS = Object.freeze(['合法差异', '真重载'])
 
 /** 定性台账键:端 + 文件 + 表达式(不含行号:行号漂移由证据的 file:line 负责暴露) */
-export function resolutionKey(end, file, expr) {
+function resolutionKey(end, file, expr) {
   const compact = String(expr ?? '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -473,28 +473,8 @@ export function judgeFakeRatchet(sites, baselineRows) {
 }
 
 /** 复核真值:有 onRetry_{} 站点的文件数 / 全部含 onRetry 字样的文件数由调用方另行统计 */
-export function siteFileCount(sites) {
+function siteFileCount(sites) {
   return new Set(sites.map((s) => String(s.file).replace(/\\/g, '/'))).size
 }
 
-export const __test__ = {
-  ALIAS_EXPRS,
-  FAKE_CATEGORY_LABEL,
-  onRetryExprs,
-  onRetrySites,
-  isAliasExpr,
-  identWords,
-  classifyRetryExpr,
-  judgeRetryText,
-  siteKey,
-  RESOLUTION_VERDICTS,
-  resolutionKey,
-  parseResolutions,
-  applyResolutions,
-  serializeBaseline,
-  parseBaseline,
-  summarize,
-  judgeFakeRatchet,
-  siteFileCount,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -46,7 +46,7 @@ function report(state, fields = {}) {
  * 纯判据。isAncestor 表示 localSha 是否为 remoteSha 的祖先;反向关系必须由 IO 明问,
  * 不能把「local 不是 remote 祖先」直接猜成 ahead/diverged。
  */
-export function classify({
+function classify({
   localSha = null,
   remoteSha = null,
   isAncestor = null,
@@ -152,7 +152,7 @@ function fetchMainline(run, env = process.env) {
 }
 
 /** IO 编排。默认 root 由脚本自身位置推导,不依赖共享工作区的 cwd。 */
-export function keepLatest({
+function keepLatest({
   root = ROOT,
   run = (args, opts) => gitRaw(args, root, opts),
   acquireWriteLock: acquireLock = acquireWriteLock,
@@ -261,12 +261,12 @@ export function keepLatest({
   }
 }
 
-export function stateExitCode(state) {
+function stateExitCode(state) {
   return EXIT_CODES[state] ?? 2
 }
 
 /** 纯内存自检:覆盖五档、缺反向祖先关系、写执行边界与快进回读。 */
-export function runSelfTest() {
+function runSelfTest() {
   const checks = []
   const check = (name, fn) => {
     fn()
@@ -442,7 +442,7 @@ function main(argv) {
   return stateExitCode(result.state)
 }
 
-export const MAINLINE_KEEP_LATEST_DEFAULT_MS = 15 * 60 * 1000
+const MAINLINE_KEEP_LATEST_DEFAULT_MS = 15 * 60 * 1000
 const MAINLINE_KEEP_LATEST_CONFIGURED_MS = Number(process.env.IHUI_MAINLINE_KEEP_LATEST_INTERVAL_MS)
 export const MAINLINE_KEEP_LATEST_INTERVAL_MS =
   Number.isFinite(MAINLINE_KEEP_LATEST_CONFIGURED_MS) && MAINLINE_KEEP_LATEST_CONFIGURED_MS > 0
@@ -536,7 +536,7 @@ export async function sweepMainlineKeepLatest({
   return { ran: true, ...result }
 }
 
-export function resetUpToDateWindowsForTest() {
+function resetUpToDateWindowsForTest() {
   upToDateWindows.clear()
 }
 

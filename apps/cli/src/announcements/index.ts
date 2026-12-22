@@ -70,7 +70,7 @@ export function parseLocale(input?: string): AnnouncementLocale {
 }
 
 /** 公告类型(与后端 schema 对齐) */
-export type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update';
+type AnnouncementType = 'info' | 'warning' | 'maintenance' | 'update';
 
 /** 后端返回的公告条目(精简字段,不含正文 content) */
 export interface AnnouncementBrief {
@@ -83,9 +83,6 @@ export interface AnnouncementBrief {
 }
 
 /** 后端返回的完整公告(含正文) */
-export interface AnnouncementDetail extends AnnouncementBrief {
-  content?: string;
-}
 
 /** 缓存文件结构 */
 interface CacheFile {

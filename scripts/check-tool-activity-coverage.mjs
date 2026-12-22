@@ -46,9 +46,13 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined } from './lib/face-reader.mjs'
 import { makeReadFaceInputs } from './lib/face-inputs.mjs'
-export const readFaceInputs = makeReadFaceInputs(inputRels, () => REQUIRED_RELS, () => FACE_TXT)
+const readFaceInputs = makeReadFaceInputs(
+  inputRels,
+  () => REQUIRED_RELS,
+  () => FACE_TXT,
+)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOOL_DISPLAY_REL = 'packages/shared/src/chat/tool-display.ts'
@@ -65,7 +69,7 @@ const NAME_ARG = '{name}'
 const SKIP_ENV = 'HUSKY_SKIP_TOOL_ACTIVITY_COVERAGE'
 
 /** 取 ICU select 的分支表:花括号配平切分,支持分支体内嵌套 `{name}` */
-export function parseSelectBranches(value) {
+function parseSelectBranches(value) {
   const head = /^\{\s*\w+\s*,\s*select\s*,/u.exec(value)
   if (!head) return null
   const cases = {}
@@ -91,12 +95,12 @@ export function parseSelectBranches(value) {
 }
 
 /** 分支体内插值:只喂 name,其余占位符原样留着(留着才能被"残留语法"判据抓到) */
-export function fillBranch(text, args) {
+function fillBranch(text, args) {
   return text.replace(/\{(\w+)\}/gu, (_, k) => (k in args ? String(args[k]) : `{${k}}`))
 }
 
 /** 从 tool-display.ts 抽 TOOL_DISPLAY_KEYS 的功能名值(引号两种形态都要匹配,历史坑) */
-export function extractDisplayKeys(source) {
+function extractDisplayKeys(source) {
   const start = source.indexOf('TOOL_DISPLAY_KEYS')
   if (start === -1) return []
   const block = source.slice(
@@ -111,7 +115,7 @@ export function extractDisplayKeys(source) {
 }
 
 /** 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面证明。 */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
@@ -120,7 +124,7 @@ const FACE_TXT = {
 }
 
 /** 本门全部判定输入(7 个仓库路径,清单与内容同面同轮一次读完) */
-export function inputRels() {
+function inputRels() {
   return [...REQUIRED_RELS, ...LOCALE_RELS]
 }
 
@@ -131,13 +135,13 @@ export function inputRels() {
  * root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引≠磁盘"的现场,不依赖真仓瞬时状态。
  */
 /** 从语言包 JSON 文本取 taskStatus;null(该面上没有此包)与旧版 existsSync=false 同形返回 {} */
-export function parseTaskStatus(text) {
+function parseTaskStatus(text) {
   if (text === null || text === undefined) return {}
   return JSON.parse(text).taskStatus ?? {}
 }
 
 /** 键形校验:返回该 locale 下的违规清单 */
-export function validateActivityValues(displayNames, perLocale) {
+function validateActivityValues(displayNames, perLocale) {
   const bad = []
   for (const name of displayNames) {
     const key = `${name}${ACTIVITY_SUFFIX}`
@@ -167,7 +171,7 @@ export function validateActivityValues(displayNames, perLocale) {
   return bad
 }
 
-export function countCovered(displayNames, perLocale) {
+function countCovered(displayNames, perLocale) {
   return displayNames.filter((name) => {
     const key = `${name}${ACTIVITY_SUFFIX}`
     return LOCALES.every((l) => typeof perLocale[l]?.[key] === 'string')
@@ -175,7 +179,7 @@ export function countCovered(displayNames, perLocale) {
 }
 
 /** 通用档自身:五语言齐、running/completed 两支都必须带 {name}(漏了就等于界面显示"正在执行:"空框) */
-export function validateGenericValue(perLocale) {
+function validateGenericValue(perLocale) {
   const bad = []
   for (const locale of LOCALES) {
     const value = perLocale[locale]?.[GENERIC_KEY]
@@ -213,7 +217,7 @@ export function validateGenericValue(perLocale) {
  * 两态可判定:按 describeToolActivity 的真实解析顺序模拟取词,对**每个功能名 × 每语言**
  * 断言"在做/做完"两串都取得到、互不相同、不含未渲染语法、且保住工具身份(含本地化功能名)。
  */
-export function validateTwoState(displayNames, perLocale) {
+function validateTwoState(displayNames, perLocale) {
   const bad = []
   const genericCases = Object.fromEntries(
     LOCALES.map((l) => [l, parseSelectBranches(perLocale[l]?.[GENERIC_KEY] ?? '')]),
@@ -267,7 +271,7 @@ export function validateTwoState(displayNames, perLocale) {
  * 默认参数 `readFaceInputs(ROOT,'head')` 只为自检/被 import 的场景保留 —— CLI 一定显式喂当次的面,
  * 因为"面"必须由那一次调用决定,不能让函数自己偷偷再去读一次(读两次就可能读到不同的面)。
  */
-export function runChecks(inputs = readFaceInputs(ROOT, 'head')) {
+function runChecks(inputs = readFaceInputs(ROOT, 'head')) {
   const displayNames = extractDisplayKeys(inputs.get(TOOL_DISPLAY_REL))
   const perLocale = Object.fromEntries(
     LOCALES.map((l) => [l, parseTaskStatus(inputs.get(`${SHARED_DIR_REL}/${l}.json`))]),

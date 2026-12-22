@@ -269,7 +269,7 @@ function readCorpus(root, rels) {
 
 /** 收集扫描语料。`tracked` 非空 = 只收 git 索引里的路径(默认调用方由 main 传);
  *  不传 = 旧的文件系统遍历面(`--include-ignored` 与 git 不可读时走这一档)。 */
-export function buildCorpus(root = DEFAULT_ROOT, { tracked = null } = {}) {
+function buildCorpus(root = DEFAULT_ROOT, { tracked = null } = {}) {
   const files = sourceFileList(root)
   return readCorpus(root, tracked ? files.filter((f) => tracked.has(f)) : files)
 }
@@ -284,7 +284,7 @@ export function buildCorpus(root = DEFAULT_ROOT, { tracked = null } = {}) {
  * 单/双引号要求同行闭合(JSX 正文里的英文撇号 `don't` 不得开启字符串);反引号允许多行。
  * 注释里的字符串/斜杠也不参与判定:注释整段先被清成空格。
  */
-export function scanCode(src) {
+function scanCode(src) {
   const chars = src.split('')
   const n = chars.length
   const mask = new Uint8Array(n)
@@ -377,7 +377,7 @@ function closeTemplate(chars, start) {
 }
 
 /** 注释剥离(行号保持);带掩码版本直接调用 scanCode */
-export function stripComments(src) {
+function stripComments(src) {
   return scanCode(src).code
 }
 
@@ -470,7 +470,7 @@ function xhrOpenUrl(text, fromIdx) {
   return args[1] ?? null
 }
 
-export function findCallSites(text, mask) {
+function findCallSites(text, mask) {
   const sites = []
   for (const pat of CALL_PATTERNS) {
     pat.re.lastIndex = 0
@@ -652,7 +652,7 @@ const RESOLVE_EXTS = [
 /** 解析 import specifier 到语料内 relPath;包名/外部模块/文件不存在都返回 null
  *  (必须做**存在性**校验:'@/lib/sse' 光靠后缀猜测会返回无扩展名路径,与语料 key 对不上,
  *   跨文件污点回溯就永远找不到调用方 —— 实测漏判整条 sse.ts 链) */
-export function resolveSpecifier(spec, fromFile, exists = () => false) {
+function resolveSpecifier(spec, fromFile, exists = () => false) {
   let absLike = null
   if (spec.startsWith('@/')) absLike = `apps/${fromFile.split('/')[1]}/src/${spec.slice(2)}`
   else if (spec.startsWith('~/')) absLike = `apps/${fromFile.split('/')[1]}/src/${spec.slice(2)}`
@@ -683,7 +683,7 @@ function normalizeRel(p) {
  * 返回 Map<文件 relPath, Set<被注册的导出名>> —— 判据要求 setTransport 必须来自 @ihui/api-client
  * 的 import,从而把 mcp-manager.tsx 那种同名 React setter 排除掉。
  */
-export function collectRegisteredTransports(corpus) {
+function collectRegisteredTransports(corpus) {
   const registered = new Map()
   for (const [file, text] of corpus) {
     const imports = collectImports(text)
@@ -950,7 +950,7 @@ function firstUsageIndex(text, ident) {
 // 主流程
 // ──────────────────────────────────────────────────────────────────────────────
 
-export function analyzeCorpus(corpus, root = DEFAULT_ROOT) {
+function analyzeCorpus(corpus, root = DEFAULT_ROOT) {
   // 注释一律先剥(保留换行 ⇒ 行号不变),同时得到字符串掩码:
   // 注释里的 `// fetch(`${BASE_URL}/x`)` 与文档示例模板里的 fetch 都不是调用点。
   const stripped = new Map()
@@ -1016,7 +1016,7 @@ export function analyzeCorpus(corpus, root = DEFAULT_ROOT) {
   return { hits, exempt, transports }
 }
 
-export function baselineKey(file, kind, urlExpr) {
+function baselineKey(file, kind, urlExpr) {
   const sig = (urlExpr || '').replace(/\s+/g, ' ').trim().slice(0, 80)
   return `${file}::${kind}::${sig}`
 }
@@ -1096,7 +1096,7 @@ function emitJsonReport(opts, payload) {
     )
 }
 
-export function main({ root = DEFAULT_ROOT, argv: localArgv = argv, corpus: injectedCorpus } = {}) {
+function main({ root = DEFAULT_ROOT, argv: localArgv = argv, corpus: injectedCorpus } = {}) {
   const flags = new Set(localArgv)
   const jsonOut = flagValue(localArgv, '--json')
   const jsonStdout = flags.has('--json') && jsonOut === null
@@ -1372,7 +1372,7 @@ const FIXTURES = {
   },
 }
 
-export function __selfTest() {
+function __selfTest() {
   const results = []
   const run = (files) => analyzeCorpus(new Map(Object.entries(files)), DEFAULT_ROOT)
   const assert = (label, cond, extra = '') => results.push({ label, ok: !!cond, extra })

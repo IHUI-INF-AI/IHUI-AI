@@ -31,17 +31,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 // ───────────────────────── 参照脱敏器(与生产同判据) ─────────────────────────
 
 // 脚本层唯一实现见 scripts/lib/diagnostic-redaction.mjs；保留本命名导出兼容既有测试与调用。
-export { redactDiagnosticText }
 
 /** 先脱敏再限长(顺序即判据):cap 后每行 ≤ cap,占位符完整。 */
-export function redactThenBound(text, cap) {
+function redactThenBound(text, cap) {
   const redacted = redactDiagnosticText(text)
   return redacted.length > cap ? `${redacted.slice(0, cap)}…[truncated:true]` : redacted
 }
 
 // ───────────────────────── 自测 ─────────────────────────
 
-export function selfTest() {
+function selfTest() {
   const failures = []
   const check = makeFailureCollector(failures)
 

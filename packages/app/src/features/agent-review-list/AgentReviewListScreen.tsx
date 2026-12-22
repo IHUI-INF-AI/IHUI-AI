@@ -15,7 +15,6 @@ import { RatingStars } from '../../components/RatingStars'
 
 import { cardSurface, Refreshable, Tappable } from '@ihui/ui-native'
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AgentReviewListScreenProps }
 
 export function AgentReviewListScreen({
   t,

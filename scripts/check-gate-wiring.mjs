@@ -180,7 +180,7 @@ const SELF_EXEMPT_SCRIPT = 'check-gate-wiring.mjs'
 const DOC_FILES = ['AGENTS.md', 'README.md', 'docs/GATEKEEPERS.md']
 
 /** R2 的被审文档面(句级声称对账);两份互不替代,同一句在两份都出现时按原文去重 */
-export const R2_DOC_PATHS = ['AGENTS.md', 'docs/GATEKEEPERS.md']
+const R2_DOC_PATHS = ['AGENTS.md', 'docs/GATEKEEPERS.md']
 
 // R8 的红条件**不自己发明**:直接取 runner 归一层(lib/guardian-triggers.mjs)的契约 ——
 // 那道 lib 自 2026-09-25 起负责判定"什么形态会让整批门中止",本门若另写一套形状规则,
@@ -245,10 +245,10 @@ function git(args, root, opts = {}) {
  * 两轮全路径合计 42.5s → 6.0s。并发反而更慢(15 个 git 进程在 Windows 上争用 10.8s),
  * 故只做顺序分片,不引入任何异步 / 并发层。
  */
-export const GREP_PATTERN_SHARD_SIZE = 64
+const GREP_PATTERN_SHARD_SIZE = 64
 
 /** 纯函数:按固定大小切模式列表,顺序与并集逐字守恒(空表 ⇒ 0 片)。 */
-export function shardPatterns(patterns, size = GREP_PATTERN_SHARD_SIZE) {
+function shardPatterns(patterns, size = GREP_PATTERN_SHARD_SIZE) {
   // size=0 / 负数 / 小数会让 for 的步长失效 ⇒ 死循环。宁可当场抛,也不静默挂死一门守门。
   if (!Number.isInteger(size) || size < 1) throw new RangeError(`分片大小必须是正整数,实得 ${size}`)
   const out = []
@@ -261,7 +261,7 @@ export function shardPatterns(patterns, size = GREP_PATTERN_SHARD_SIZE) {
  * (调用方照旧 return 2),绝不静默吞掉、也绝不只拼成功片。生成器入参保证遇失败即停,
  * 后续分片一次都不派生。
  */
-export function mergeGrepShardResults(results) {
+function mergeGrepShardResults(results) {
   const outs = []
   for (const r of results) {
     if (!r.ok) return r
@@ -302,7 +302,7 @@ function gitGrep(patterns, rev, paths, root) {
  * 归属判据 = 该点在 HEAD 面上展开出的文件清单(pt.files);husky 点仍按 .husky/ 前缀再收一道
  * (这两条与改前的逐点循环逐字同义,只从循环体搬进单份纯函数,不新增第二份口径)。
  */
-export function assignGrepHitsToPoints(grepOut, knownNames, points) {
+function assignGrepHitsToPoints(grepOut, knownNames, points) {
   const byPath = parseGrepHits(grepOut, knownNames)
   const hits = new Map()
   for (const pt of points) {
@@ -334,7 +334,7 @@ export function assignGrepHitsToPoints(grepOut, knownNames, points) {
  * @param headText  {string|null} `git show HEAD:<path>` 的内容(null = HEAD 里没有该文档)
  * @param indexText {string|null} `git show :<path>`(索引/staged)的内容(null = 索引里没有)
  */
-export function combineDocSources({ headText, indexText }) {
+function combineDocSources({ headText, indexText }) {
   const hasHead = typeof headText === 'string'
   const hasIndex = typeof indexText === 'string'
   if (hasHead && hasIndex) {
@@ -373,7 +373,7 @@ function makeDocReader(blobOf) {
 }
 
 // ─── 接线点清单(纯数据,供 self-test 复用) ─────────────────────────────
-export const WIRING_POINTS = {
+const WIRING_POINTS = {
   strong: [
     { id: 'runner', label: 'scripts/guardian-runner.mjs', paths: ['scripts/guardian-runner.mjs'] },
     {
@@ -411,7 +411,7 @@ export const WIRING_POINTS = {
 
 // ─── 判据常量 ──────────────────────────────────────────────────────────
 /** 被测全集:scripts/ 下的守门脚本名(实测真仓 154 枚) */
-export const GATE_FILE_RE = /^(check|scan|guard)[a-z0-9-]*\.mjs$/
+const GATE_FILE_RE = /^(check|scan|guard)[a-z0-9-]*\.mjs$/
 
 /** R1:脚本头部注释里的「已接线」表述 */
 export const HEADER_CLAIM_PATTERNS = [
@@ -427,10 +427,10 @@ export const HEADER_CLAIM_PATTERNS = [
 ]
 
 /** R2:文档(AGENTS.md / docs/GATEKEEPERS.md)条款内的「已接线」表述 */
-export const AGENTS_CLAIM_RE = /接入|blocking|BLOCKING|守门|pre-commit|必跑/
+const AGENTS_CLAIM_RE = /接入|blocking|BLOCKING|守门|pre-commit|必跑/
 
 /** R2 句界(2026-09-24 收紧):要求接线表述与被点名脚本**同句**,不再是同一条款 */
-export const AGENTS_SENTENCE_SPLIT_RE = /[。；;]|\r?\n/
+const AGENTS_SENTENCE_SPLIT_RE = /[。；;]|\r?\n/
 
 const ZERO_WIDTH_RE = /[​‌‍⁠]/g
 
@@ -443,7 +443,7 @@ const ZERO_WIDTH_RE = /[​‌‍⁠]/g
  *   - check-ui-react-usage.mjs 「集成位置: CI / guardian-runner 后续项(暂 FAIL-blocking + WARN-only)」
  * 同形态的阳性对照(必须仍红)见 --self-test P17 与真仓 guard-push-other-agent-changes.mjs 原文。
  */
-export const CLAIM_NEGATION_RE =
+const CLAIM_NEGATION_RE =
   /可选|手动|后续项|待接|未接线|尚未|暂未|暂不|计划中|已废弃|已移除|不再|按需|人工触发/
 
 /**
@@ -466,13 +466,13 @@ export const CLAIM_NEGATION_RE =
  * 收紧方向说明:本层只**多认一种否定**,不新增任何承认。阳性对照(真谎言)照旧判红,
  * 逐条见 --self-test P17/N4/N5 与镜像 T26。
  */
-export const WIRING_VERB_RE = /(接入|纳入|挂载|登记|收录|进\s*runner|上\s*钩子|加\s*进|装\s*车)/
+const WIRING_VERB_RE = /(接入|纳入|挂载|登记|收录|进\s*runner|上\s*钩子|加\s*进|装\s*车)/
 
 /** 否定词:必须**紧邻**接线动词(中间不得隔字),否则「不阻塞 commit」这类会被误读成否定 */
-export const NEGATOR_RE = /(?:未|不|没|无|非|尚未|暂未|并未|从未|还没|尚未|未尝|未曾)/
+const NEGATOR_RE = /(?:未|不|没|无|非|尚未|暂未|并未|从未|还没|尚未|未尝|未曾)/
 
 /** 存档语气:「原<日期>接入」「曾接入」「已撤出」—— 讲历史不是讲现状(同族已踩三次) */
-export const ARCHIVE_RE =
+const ARCHIVE_RE =
   /原\s*\d{4}|\d{4}\s*年\s*\d{1,2}\s*月|曾(经)?\s*(?:接入|纳入|挂载|登记)|已(?:撤出|移除|下线|摘除)|(?:此前|原先|早前|过去)(?:已|曾)?\s*(?:接入|纳入|挂载|登记|上线)/
 
 /**
@@ -486,7 +486,7 @@ export const ARCHIVE_RE =
  * @param sent 句子/窗口文本
  * @returns true = 该句的接线动词全被否定(如实陈述「没接」);false = 有肯定式接线动词,或压根没有
  */
-export function isNegatedWiringSentence(sent) {
+function isNegatedWiringSentence(sent) {
   const s = String(sent || '')
   if (ARCHIVE_RE.test(s)) return true
   let sawVerb = false
@@ -506,11 +506,11 @@ export function isNegatedWiringSentence(sent) {
  * 结构否定判据,不得各自再写一套否定逻辑。本门自检 N7 与镜像测试 T26 都从这里取这两个形状 ——
  * 两处各写一遍必然漂开(AGENTS §22c:判据只许一份,镜像测试不得复制源判据)。
  */
-export const R1_NEGATION_CALL_SHAPE_RE = /isNegatedWiringSentence\(win\)/
-export const R2_NEGATION_CALL_SHAPE_RE = /isNegatedWiringSentence\(sent\)/
+const R1_NEGATION_CALL_SHAPE_RE = /isNegatedWiringSentence\(win\)/
+const R2_NEGATION_CALL_SHAPE_RE = /isNegatedWiringSentence\(sent\)/
 
 /** 从 git ls-tree 输出里挑出被测守门脚本(纯函数,全集口径) */
-export function filterGatePaths(lsTreeOut) {
+function filterGatePaths(lsTreeOut) {
   return (
     String(lsTreeOut)
       .split('\n')
@@ -532,7 +532,7 @@ export function filterGatePaths(lsTreeOut) {
  * 只认 `scripts/` 直属(`scripts/lib/**` 是库不是可调用器物)、绝不读工作区、结果排序。
  * 判据仍只有一份:命中与否由 `collect()` 的五处权威点 `git grep` 决定,本函数**不判接线**。
  */
-export function filterR3FacePaths(lsTreeOut) {
+function filterR3FacePaths(lsTreeOut) {
   return (
     String(lsTreeOut)
       .split('\n')
@@ -552,7 +552,7 @@ export function filterR3FacePaths(lsTreeOut) {
  * @param entries r3Register.entries
  * @param trackedPaths Set<仓库相对路径>(HEAD `git ls-tree -r --name-only`)
  */
-export function findR3RegisterRot(entries, trackedPaths) {
+function findR3RegisterRot(entries, trackedPaths) {
   const out = []
   const tracked = trackedPaths || new Set()
   for (const e of entries || []) {
@@ -567,7 +567,7 @@ export function findR3RegisterRot(entries, trackedPaths) {
  * 结构事实:真仓守门脚本 = shebang + 3 行水印横幅 + eslint-disable + /** ... *\/
  * 一直读到第一个「非注释、非空」行为止(上限 200 行),不去 trim 原文。
  */
-export function extractHeaderRegion(text, maxLines = 200) {
+function extractHeaderRegion(text, maxLines = 200) {
   const lines = String(text).split('\n')
   const out = []
   let inBlock = false
@@ -599,7 +599,7 @@ export function extractHeaderRegion(text, maxLines = 200) {
 }
 
 /** R1 判据(纯函数):头部注释里的**肯定式**「已接线」声称 */
-export function extractHeaderClaims(headerText) {
+function extractHeaderClaims(headerText) {
   const t = String(headerText).replace(ZERO_WIDTH_RE, '')
   const lines = t.split('\n')
   const hits = []
@@ -626,7 +626,7 @@ export function extractHeaderClaims(headerText) {
  * 再把随后连续非空行(至多 6 行)并入 —— 真仓的谎言常写成
  * 「集成位置:\n  - .husky/pre-commit: …\n  - .husky/pre-push: …」的两行形态。
  */
-export function claimWindow(lines, lineNo) {
+function claimWindow(lines, lineNo) {
   const first = String(lines[lineNo] ?? '')
   let win = first
   const bodyAfterLabel = first
@@ -649,7 +649,7 @@ export function claimWindow(lines, lineNo) {
  * 字面文件名不存在,必须把 ${...} 归一成正则通配,否则分发出去的门会全判红。
  * 同时覆盖 join(__dirname,'scripts', …) / path.resolve(…) 拼接后仍带的字面 .mjs 尾巴。
  */
-export function buildTemplateMatchers(corpusText) {
+function buildTemplateMatchers(corpusText) {
   const text = String(corpusText).replace(ZERO_WIDTH_RE, '')
   const tokens = new Set()
   let idx = 0
@@ -685,13 +685,13 @@ export function buildTemplateMatchers(corpusText) {
 }
 
 /** 纯函数:gate 名是否被任一模板 matcher 命中 */
-export function gateMatchesTemplates(gateName, matchers) {
+function gateMatchesTemplates(gateName, matchers) {
   for (const m of matchers) if (m.re.test(gateName)) return m.source
   return null
 }
 
 /** 把 git grep -o 的 `HEAD:<path>:<match>` 输出解析成 path→Set(name) */
-export function parseGrepHits(grepOut, knownNames) {
+function parseGrepHits(grepOut, knownNames) {
   const set = new Set(knownNames)
   const byPath = new Map()
   for (const line of String(grepOut).split('\n')) {
@@ -725,7 +725,7 @@ export function parseGrepHits(grepOut, knownNames) {
  * 现要求「接线表述与被点名脚本**同句**」(句界 = 。；;\n)。有效面不削:
  *   「守门:`scripts/x.mjs`(blocking,2026-09-24 立并接入)」这类同句声称照旧判红(P19/M7 阳性对照)。
  */
-export function findAgentsClaims(clauses, gateName) {
+function findAgentsClaims(clauses, gateName) {
   const hits = []
   for (const clause of clauses) {
     if (!clause.includes(gateName)) continue
@@ -765,7 +765,7 @@ export function findAgentsClaims(clauses, gateName) {
  * 同一笔债,不重复计数、不双报)。不同措辞的两句仍各计一条(它们都是独立的声称)。
  * 返回 [{ doc, claim }],doc 只用于报告点名,不参与判定。
  */
-export function collectR2Claims(docClauses, gateName) {
+function collectR2Claims(docClauses, gateName) {
   const seen = new Set()
   const out = []
   for (const d of docClauses || []) {
@@ -779,7 +779,7 @@ export function collectR2Claims(docClauses, gateName) {
 }
 
 /** 纯函数:AGENTS.md 切条款(以空行为界;HTML 注释块并入所在条款) */
-export function splitAgentClauses(agentsText) {
+function splitAgentClauses(agentsText) {
   return String(agentsText)
     .split(/\r?\n[ \t]*\r?\n/)
     .filter((c) => c.trim().length > 0)
@@ -793,7 +793,7 @@ export function splitAgentClauses(agentsText) {
  * 通道一开,本门当场作废)。台账只救 R3 —— 五处零命中且无任何已接线声称时,
  * 用它登记「由 X 分发 / 纯 CLI 工具 / 仅文档」的结构事实。
  */
-export function classifyGate({
+function classifyGate({
   name,
   strongPoints,
   weakPoints,
@@ -830,7 +830,7 @@ export function classifyGate({
  * 纯函数:台账巡检 —— 登记了但实际已被强接线的条目 = 可撤销豁免。
  * 本仓教训:「幂等守卫只判存在会冻结冗余」。
  */
-export function findRevocableExemptions(entries, strongWiredSet) {
+function findRevocableExemptions(entries, strongWiredSet) {
   const out = []
   for (const e of entries || []) {
     if (!e || typeof e.script !== 'string') continue
@@ -842,7 +842,7 @@ export function findRevocableExemptions(entries, strongWiredSet) {
 }
 
 /** 纯函数:台账里指向已不存在脚本的僵尸条目 */
-export function findStaleExemptions(entries, gateSet) {
+function findStaleExemptions(entries, gateSet) {
   const out = []
   for (const e of entries || []) {
     if (!e || typeof e.script !== 'string') continue
@@ -888,7 +888,7 @@ export function idsOfRegistry(runnerText) {
  *
  * 判"登记"沿用 R5 的口径:先剥注释再匹配(注释里的示例对象不构成登记)。
  */
-export function findMergedEntries(runnerText) {
+function findMergedEntries(runnerText) {
   const src = stripJsComments(String(runnerText || ''))
   // `id` 的书写形态两种都要认:实盘 267 枚全是引号串,但**数字裸值同样是合法登记**(本门自己的
   // 基线夹具 `makeFixtureRepo` 写的就是 `{ id: 1, script: ... }`)。只匹配引号 ⇒ 数字形态的两道
@@ -939,7 +939,7 @@ export function findDuplicateIds(runnerText) {
  * 那属于代码,注释剥离对它无副作用,而本仓的注册 `id: '186'` 正是字面量形态)。
  * 逐字符扫描而非正则:正则无法正确跳过字符串里的 `//`(如 'https://…'),那会把真代码整段吃掉。
  */
-export function stripJsComments(src) {
+function stripJsComments(src) {
   const s = String(src || '')
   let out = ''
   let i = 0
@@ -1010,7 +1010,7 @@ function readQuotedLiteral(s, i) {
  * 一律 `{ok:false}` ⇒ **不判红也不判绿**,只计入"判不出"如实报出。
  * 刻意不用 eval/动态 import 去"执行注册表":判据不能靠跑被审对象来知道它是什么。
  */
-export function parseTriggersLiteral(text) {
+function parseTriggersLiteral(text) {
   const s = String(text ?? '').trim().replace(/,\s*$/, '')
   if (!s) return { ok: false }
   if (s[0] === "'" || s[0] === '"') {
@@ -1047,7 +1047,7 @@ export function parseTriggersLiteral(text) {
  *    在提交链上隐形失踪)。
  *  · 值不是字面量(变量/模板串/函数)⇒ 计入「判不出」并如实报出,不猜、也不静默算通过。
  */
-export function findMalformedTriggers(runnerText) {
+function findMalformedTriggers(runnerText) {
   const src = String(runnerText || '')
   const starts = [...src.matchAll(/\n\s*id:\s*'([^']+)'/g)]
   const bad = []
@@ -1104,7 +1104,7 @@ export function findMalformedTriggers(runnerText) {
  * **不判红**:本仓有一处是**刻意**共用(id 2 与 2n-web 同用 HUSKY_SKIP_I18N_PARITY,runner 里
  * 67-70 行写明理由 —— 两者跑的是同一份 parity 判据)。粒度问题该由门的持有人裁,不是"撒谎"。
  */
-export function findSharedSkipEnvs(runnerText) {
+function findSharedSkipEnvs(runnerText) {
   const src = String(runnerText || '')
   const starts = [...src.matchAll(/\n\s*id:\s*'([^']+)'/g)]
   const map = new Map()
@@ -1218,7 +1218,7 @@ export function findAbsentGateScripts(runnerText, hasPath) {
  * 主流程建预取规格与 validateDispatcherClaims 判据**共用**这一支 —— 两处各写一遍
  * 必然漂移,而漂移的形态是"validate 问一个没预取的规格"(当场炸)或"预取了一堆没人问的"。
  */
-export function dispatcherToken(d) {
+function dispatcherToken(d) {
   return (
     String(d || '')
       .split(/[\s,;]+/)
@@ -1226,7 +1226,7 @@ export function dispatcherToken(d) {
   )
 }
 
-export function validateDispatcherClaims(entries, readAtHead) {
+function validateDispatcherClaims(entries, readAtHead) {
   const problems = []
   for (const e of entries || []) {
     if (!e || typeof e.script !== 'string') continue
@@ -1270,7 +1270,7 @@ export function validateDispatcherClaims(entries, readAtHead) {
  * 命名漂移就把整条守门链变成"上线即恒红=各会话 --no-verify"(本仓优先级最高的反面教训)。
  * 比对用**去后缀的脚本名**(文档里 `scripts/foo.mjs` 与裸 `foo` 两种写法都出现过)。
  */
-export function findUndocumentedGates(wiredScripts, docText) {
+function findUndocumentedGates(wiredScripts, docText) {
   const doc = String(docText || '')
   const out = []
   for (const s of wiredScripts || []) {
@@ -1319,8 +1319,8 @@ export function findUndocumentedGates(wiredScripts, docText) {
  * §1 推荐的登记姿势,把它判红会挡住与它无关的提交(§12e 同型)。所以 R10 走
  * **默认只报数 + `--strict` 判红**的问责档,与门 117/127 的升档路径同一条:先让人看得见,再谈接线。
  */
-export const DOC_NAMED_GATE_RE = /scripts\/((?:check|scan|guard)[a-z0-9_-]*)\.mjs/g
-export const DOC_NAMED_ID_RE = /(?:守门|guardian id)\s*\*{0,2}(\d{1,3})(?![0-9a-z])/g
+const DOC_NAMED_GATE_RE = /scripts\/((?:check|scan|guard)[a-z0-9_-]*)\.mjs/g
+const DOC_NAMED_ID_RE = /(?:守门|guardian id)\s*\*{0,2}(\d{1,3})(?![0-9a-z])/g
 /**
  * R10 的"文档在声称它是道被接线的门"词表。
  * 刻意含裸 `守门` / `门禁` / `紧急跳过`:AGENTS 最常见的登记形态就是
@@ -1328,17 +1328,16 @@ export const DOC_NAMED_ID_RE = /(?:守门|guardian id)\s*\*{0,2}(\d{1,3})(?![0-9
  * 这一整族登记行会被读成"散文叙述"而放过,而它们恰好是本判据要守的那一格
  * (判据必须覆盖门自己产出的形态:守门 77 B6 / 门 102 左向箭头同一条教训)。
  */
-export const R10_WIRING_ASSERTION_RE =
+const R10_WIRING_ASSERTION_RE =
   /接入|已接|接线|blocking|BLOCKING|pre-commit|pre-push|必跑|守门|门禁|guardian|HUSKY_SKIP|紧急跳过|pnpm check:|CI 必跑|exit 1/
 /** ``` 围栏内的一切都是伪代码/示例,不是对本仓门体的点名 */
-export const FENCE_RE = /^\s*(?:`{3,}|~{3,})/
-
+const FENCE_RE = /^\s*(?:`{3,}|~{3,})/
 
 /**
  * 纯函数:把文档切成"围栏外"的行(带原行号,便于点名)。
  * 判据必须能区分"文档在说这道门存在"与"文档在演示一段代码" —— 后者遍布 AGENTS §22 那些模板段。
  */
-export function splitUnfencedLines(text) {
+function splitUnfencedLines(text) {
   const out = []
   let inFence = false
   String(text || '')
@@ -1360,7 +1359,7 @@ export function splitUnfencedLines(text) {
  * @param hasPath (rel)=>boolean  面判据(HEAD 树 ∪ 索引)
  * @param allowNames Set<string>  台账里登记过的脚本名
  */
-export function findDocNamedAbsentGates({ docs, hasPath, allowNames }) {
+function findDocNamedAbsentGates({ docs, hasPath, allowNames }) {
   const gap = []
   const narrative = []
   const exempt = []
@@ -1394,7 +1393,7 @@ export function findDocNamedAbsentGates({ docs, hasPath, allowNames }) {
  * 同一行若还点了某个门体的名,就把该门体在 runner 里的真实 id 一并报出来(可直接回补)。
  * @param runnerScripts Map<脚本名, id[]>  由 runner 注册面解析(与 R9 共用一份条目切分)
  */
-export function findStaleIdMentions({ docs, runnerIds, runnerScripts }) {
+function findStaleIdMentions({ docs, runnerIds, runnerScripts }) {
   const out = []
   const seen = new Set()
   for (const { name: docName, text } of docs || []) {
@@ -1425,7 +1424,7 @@ export function findStaleIdMentions({ docs, runnerIds, runnerScripts }) {
  * 纯函数:把 runner 注册面解析成 Map<id, {script}> 与 Map<脚本名, id[]>(供 R10 第二维回指)。
  * 条目切分与 R9 同源(同一个 `\bid:` 起点 + 到下一个 id 之前),两处各写一遍必漂移。
  */
-export function parseRunnerRegistrations(runnerText) {
+function parseRunnerRegistrations(runnerText) {
   const src = String(runnerText || '')
   const starts = [...src.matchAll(/\bid:\s*(?:'([^']+)'|"([^"]+)"|(\d+))/g)]
   const byScript = new Map()
@@ -1443,9 +1442,8 @@ export function parseRunnerRegistrations(runnerText) {
   return { ids, byScript }
 }
 
-
 /** 纯函数:台账格式校验(缺 reason 视为不合规,须报出而非静默放过) */
-export function validateAllowlist(raw) {
+function validateAllowlist(raw) {
   const problems = []
   const ALLOWED_TYPES = new Set(['dispatcher', 'standalone-tool', 'doc-only'])
   const entries = Array.isArray(raw && raw.entries) ? raw.entries : null
@@ -1466,13 +1464,13 @@ export function validateAllowlist(raw) {
 }
 
 /** R3 归属台账的合法四态(严格枚举:拼错即 warning,防止状态被手滑读丢) */
-export const R3_REGISTER_STATES = ['CLI-tool', 'deprecated', 'should-wire', 'unknown']
+const R3_REGISTER_STATES = ['CLI-tool', 'deprecated', 'should-wire', 'unknown']
 
 /**
  * 纯函数:校验 R3 归属台账(gate-wiring-allowlist.json 的 `r3Register` 区块)。
  * 只产出 warning 级问题:本区块**不参与任何判红**,R3 计数口径保持原样。
  */
-export function validateR3Register(raw) {
+function validateR3Register(raw) {
   if (raw === undefined || raw === null) {
     return { entries: [], problems: ['未登记 r3Register 区块(按零登记继续,只报数)'] }
   }
@@ -1500,7 +1498,7 @@ export function validateR3Register(raw) {
 }
 
 /** 纯函数:本地日期 YYYY-MM-DD(到期按人所在时区判,不用 UTC 偏 8 小时) */
-export function localToday(d = new Date()) {
+function localToday(d = new Date()) {
   return localDayKey(d)
 }
 
@@ -1512,7 +1510,7 @@ export function localToday(d = new Date()) {
  * 立因:登记面扩到 scripts/ 直属全量后,门形档的读数若仍拿整个台账比,会把每一枚非门形条目
  * 都报成「已不在 R3 集合」(现读 18 行噪音)。门形档传 `gateNames`,扩面档不传(全集口径)。
  */
-export function summarizeR3Register(entries, r3Names, today = localToday(), universe = null) {
+function summarizeR3Register(entries, r3Names, today = localToday(), universe = null) {
   const byState = { 'CLI-tool': 0, deprecated: 0, 'should-wire': 0, unknown: 0 }
   const registered = []
   const expired = []
@@ -1548,9 +1546,9 @@ export function summarizeR3Register(entries, r3Names, today = localToday(), univ
 // ─── 主流程 ───────────────────────────────────────────────────────────
 // ─── R11(票 G-665):CI 永不自动刷新基线 ──────────────────────────────────
 /** CI 面目录(workflow 是唯一权威 CI 面:清单可枚举、内容可 grep) */
-export const R11_CI_DIR = '.github/workflows'
+const R11_CI_DIR = '.github/workflows'
 /** 被禁旗标:任一门的基础旗标出现在 CI 面 = 基线被 CI 自动刷新 */
-export const R11_BASELINE_FLAG = '--update-baseline'
+const R11_BASELINE_FLAG = '--update-baseline'
 
 /**
  * 解析 `git grep -n -F -e <flag> <rev> -- <dir>` 的输出行:
@@ -1559,7 +1557,7 @@ export const R11_BASELINE_FLAG = '--update-baseline'
  * 返回 [{path, line}]。content 里的冒号不干扰(行号是唯一数字锚);
  * rev 前缀先剥再解析,两次调用(HEAD/索引)的 path 口径一致。逐行如实返回,去重交给 main。
  */
-export function parseBaselineUpdateHits(grepOut, rev = '') {
+function parseBaselineUpdateHits(grepOut, rev = '') {
   const hits = []
   for (const raw of String(grepOut ?? '').split('\n')) {
     if (!raw) continue
@@ -1622,9 +1620,9 @@ function gitGrepNumbered(pattern, mode, root) {
  */
 
 /** R12 文档侧:登记表文档(首接圆角角色表) */
-export const R12_DOC_REL = 'docs/UI_GUIDELINES.md'
+const R12_DOC_REL = 'docs/UI_GUIDELINES.md'
 /** R12 代码侧:角色→档 唯一注册表(档位→px 也在同文件,用于折 px) */
-export const R12_CODE_REL = 'packages/design-tokens/src/radius.js'
+const R12_CODE_REL = 'packages/design-tokens/src/radius.js'
 
 /**
  * 纯函数(R12 文档侧):取 `### 3.1 …` 到下一个 2-4 级标题之间的表格行,解析 角色键 + 像素值。
@@ -1634,7 +1632,7 @@ export const R12_CODE_REL = 'packages/design-tokens/src/radius.js'
  *   rows         含角色键的表格行总数(0 ⇒ 上层判"文档侧枚举为空",不得记为"已对账")。
  * 围栏内一律不算(§3.2 的 ``` 围栏演示不得污染登记表;与 R10 的 FENCE_RE 同一份)。
  */
-export function parseRadiusRoleDocTable(mdText) {
+function parseRadiusRoleDocTable(mdText) {
   const lines = String(mdText ?? '').split(/\r?\n/)
   const roles = new Map()
   const conflicts = []
@@ -1682,7 +1680,7 @@ export function parseRadiusRoleDocTable(mdText) {
  * `export const RADIUS_STEPS`(档→px)。ok=false ⇔ RADIUS_ROLES 缺失或 0 条 —— 那是
  * "判据失明",上层必须落未判定,绝不读成"没有角色"(R9 同一条教训)。
  */
-export function parseRadiusRoleRegistry(jsText) {
+function parseRadiusRoleRegistry(jsText) {
   const src = String(jsText ?? '')
   const grabBlock = (name) => {
     const m = src.match(new RegExp(`export\\s+const\\s+${name}\\s*=\\s*\\{([\\s\\S]*?)\\n\\}`))
@@ -1716,7 +1714,7 @@ export function parseRadiusRoleRegistry(jsText) {
  *   pxMismatch  同角色但文档 px ≠ 代码 档→px ⇒ 报数(--strict 判红);
  *   pxUnjudged  代码认得角色但档位折不出 px ⇒ 该格未判定,点名不猜。
  */
-export function compareRadiusRoleRegistries({ docRoles, reg }) {
+function compareRadiusRoleRegistries({ docRoles, reg }) {
   const docOnly = []
   const codeOnly = []
   const pxMismatch = []
@@ -4112,7 +4110,6 @@ function runSelfTest() {
       `R13h 取材面纪律:--staged 读索引 ⇒ 修复本枚自己不会被自己刚上线的判据挡住(实得 red-r13=${j13Staged.reds.filter((x) => x.status === 'red-r13').length})`,
       j13Staged.reds.filter((x) => x.status === 'red-r13').length === 0,
     )
-
 
   } catch (e) {
     assert(`EX 端到端异常: ${e && e.message}`, false)

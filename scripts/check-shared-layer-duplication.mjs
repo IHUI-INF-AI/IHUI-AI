@@ -26,7 +26,7 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, listFaceFiles, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, listFaceFiles } from './lib/face-reader.mjs'
 import { addedLineNumbers, readSources } from './lib/face-scan.mjs'
 import { localDayKey } from './lib/today.mjs'
 import {
@@ -985,7 +985,7 @@ async function platformPurityMain({ argv, face }) {
 }
 
 /** CLI 主流程。**返回退出码**而不是 process.exit —— 测试 import 不得打死宿主(§22d)。 */
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help')) {
     console.log(HELP_TEXT)
     return 0

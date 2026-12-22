@@ -300,7 +300,7 @@ export const STAGES = [
 ]
 
 /** 结论行抽取:优先取带结论语义的那行,否则取末行 —— 只做展示,不改任何判定。 */
-export function summarize(stdout) {
+function summarize(stdout) {
   const lines = String(stdout ?? '')
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -313,7 +313,7 @@ export function summarize(stdout) {
 }
 
 /** 退出码 → 状态。null(超时/被杀)与其它非 0/1/2 值都按 error 处理,不冒充任何一档。 */
-export function statusOf(code) {
+function statusOf(code) {
   if (code === 0) return 'ok'
   if (code === 1) return 'red'
   if (code === 2) return 'undetermined'

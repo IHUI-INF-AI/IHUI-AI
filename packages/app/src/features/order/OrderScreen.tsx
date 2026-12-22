@@ -23,7 +23,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
-export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
+export type { OrderItem, OrderTab }
 
 /**
  * Tab 集对齐 Uniapp pages/user_order_list/index.vue tabList:

@@ -60,8 +60,6 @@ function periodBounds(period: string): { start: string; end: string } {
   return { start: period, end: period }
 }
 
-export { dueDateOf, periodsBetween } from './tax-period.js'
-
 export type TaxType = FinTaxType
 type FilingStatus = 'pending' | 'computed' | 'drafted' | 'submitted' | 'accepted' | 'failed'
 

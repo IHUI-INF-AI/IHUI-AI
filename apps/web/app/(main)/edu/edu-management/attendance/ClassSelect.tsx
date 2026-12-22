@@ -13,7 +13,7 @@ import { eduClassList } from '@ihui/api-client'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ihui/ui-react'
 
 /** 班级选项(GET /api/edu-ai-management/class 的投影,取法与 grades/scheduling 页同源) */
-export interface ClassOption {
+interface ClassOption {
   id: string
   name: string
 }

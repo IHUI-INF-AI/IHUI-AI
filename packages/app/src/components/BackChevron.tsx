@@ -79,7 +79,7 @@ const RN_PLATFORM: BackChevronPlatform<number, StyleProp<ViewStyle>, GestureResp
   },
 }
 
-export interface BackChevronProps {
+interface BackChevronProps {
   onPress?: () => void
   /**
    * 「返回」的本地化文案。**只用于 accessibilityLabel,不参与渲染** ——

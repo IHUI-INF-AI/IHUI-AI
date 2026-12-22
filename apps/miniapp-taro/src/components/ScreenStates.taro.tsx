@@ -43,7 +43,7 @@ const blockBase = (): CSSProperties => ({
 
 /* ────────────────────────── 1. 骨架屏 ────────────────────────── */
 
-export interface ScreenSkeletonProps {
+interface ScreenSkeletonProps {
   variant?: 'list' | 'card' | 'grid'
   count?: number
   colorScheme?: Scheme
@@ -131,7 +131,7 @@ export function ScreenSkeleton({
 
 /* ────────────────────────── 2. 空状态 ────────────────────────── */
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   /** 顶部真图标名(见 LineIcon/icons.ts)。只接受已注册图标名,不接受 Unicode 字符,
    *  关闭「字符当图标」通道(AGENTS §4)。不传则用默认中性图标(圆圈)。 */
   icon?: IconName
@@ -184,7 +184,7 @@ export function EmptyState({
 
 /* ────────────────────── 3. 错误态 + 重试 ────────────────────── */
 
-export interface ErrorStateProps {
+interface ErrorStateProps {
   message: string
   onRetry?: () => void
   retryLabel?: string
@@ -227,7 +227,7 @@ export function ErrorState({
 
 /* ────────────────── 4. 按压卡片(小程序端无触感能力,故无 haptics prop) ────────────────── */
 
-export interface PressableCardProps {
+interface PressableCardProps {
   children?: unknown
   onClick?: () => void
   colorScheme?: Scheme

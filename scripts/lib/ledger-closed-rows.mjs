@@ -37,7 +37,6 @@
  *      未勾或抹掉就拦;不含任何已结清行回退的旧副本(例如只回退了新增注记/措辞)仍归
  *      `dropStaleCopies` 管 —— 两闸互补,不是替代。
  */
-import { closedRowsOf } from '../check-plan-closed-stock.mjs'
 
 /** 空串/取不到一律不可判:整份台账被清空既可能是灾难也可能是事故,不得读成"没有已勾行"。 */
 function usableText(text) {
@@ -50,30 +49,5 @@ function usableText(text) {
  * @param {string|null} candidateContent 候选文本(归并/复洁之后、即将入库的那一份)
  * @returns {{ok:boolean, undetermined:boolean, regressions:Array<{key:string,line:number,raw:string}>, headClosed:number, candidateClosed:number}}
  */
-export function closedRowRegressions(headContent, candidateContent) {
-  const blank = {
-    ok: false,
-    undetermined: true,
-    regressions: [],
-    headClosed: 0,
-    candidateClosed: 0,
-  }
-  if (!usableText(headContent) || !usableText(candidateContent)) return blank
-  const head = closedRowsOf(headContent)
-  const cand = closedRowsOf(candidateContent)
-  if (head === null || cand === null) return blank
-  const regressions = []
-  for (const [key, rows] of head) {
-    // 候选仍有同主键已勾行 ⇒ 这条结清没回退(追加注记不改键,见 compositeKeyOf 的题面截断)。
-    if (cand.has(key)) continue
-    for (const r of rows) regressions.push({ key, line: r.line, raw: r.raw })
-  }
-  return {
-    ok: regressions.length === 0,
-    undetermined: false,
-    regressions,
-    headClosed: head.size,
-    candidateClosed: cand.size,
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

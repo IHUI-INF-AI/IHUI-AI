@@ -124,13 +124,19 @@ function parseArgs(argv) {
     } else if (arg === '--provider') {
       const v = (argv[++i] ?? '').trim()
       if (!RELAY_PROVIDER_CODES.includes(v)) {
-        return { options: null, error: `不支持的平台: ${v}(可选 ${RELAY_PROVIDER_CODES.join('|')})` }
+        return {
+          options: null,
+          error: `不支持的平台: ${v}(可选 ${RELAY_PROVIDER_CODES.join('|')})`,
+        }
       }
       if (!options.providers.includes(v)) options.providers.push(v)
     } else if (arg === '--owners') {
       const v = (argv[++i] ?? '').trim()
       if (!v) return { options: null, error: '--owners 需要逗号分隔的 users.id 列表' }
-      const ids = v.split(',').map((x) => x.trim()).filter(Boolean)
+      const ids = v
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean)
       // 显式给了 --owners 却一个 id 都解析不出(如 " , "):必须拒绝。
       // 静默回落默认机主 = 用户以为在同步 A 归属,实际同步了 B —— 方向错、范围错,且毫无提示。
       if (ids.length === 0) {
@@ -161,8 +167,7 @@ function parseArgs(argv) {
       const v = (argv[++i] ?? '').trim()
       if (!v) return { options: null, error: '--log 需要文件路径' }
       options.logFile = v
-    }
-    else return { options: null, error: `未知参数: ${arg}` }
+    } else return { options: null, error: `未知参数: ${arg}` }
   }
   if (options.help) return { options, error: null }
   if (options.pushOnly && options.pullOnly) {
@@ -221,9 +226,11 @@ async function snapshotProd(options) {
   if (options.localMode) return snapshotLocal(resolveTsxCli(ROOT), options)
   const remoteCmd =
     `cd /d "${options.prodCheckout}" & node ` +
-    ['apps\\api\\node_modules\\tsx\\dist\\cli.mjs', 'apps\\api\\scripts\\relay-account-import.ts', '--export-all'].join(
-      ' ',
-    )
+    [
+      'apps\\api\\node_modules\\tsx\\dist\\cli.mjs',
+      'apps\\api\\scripts\\relay-account-import.ts',
+      '--export-all',
+    ].join(' ')
   const r = await runProcess('ssh', [...SSH_OPTS, options.prodHost, remoteCmd], {})
   if (r.code !== 0) {
     throw new Error(`生产快照导出失败(退出码 ${r.code}): ${r.error || ''}`.trim())
@@ -252,7 +259,10 @@ async function fetchOwnerMapProd(options) {
   if (options.localMode) return fetchOwnerMapLocal(resolveTsxCli(ROOT))
   const remoteCmd =
     `cd /d "${options.prodCheckout}" & node ` +
-    ['apps\\api\\node_modules\\tsx\\dist\\cli.mjs', 'apps\\api\\scripts\\relay-pool-owner-map.ts'].join(' ')
+    [
+      'apps\\api\\node_modules\\tsx\\dist\\cli.mjs',
+      'apps\\api\\scripts\\relay-pool-owner-map.ts',
+    ].join(' ')
   const r = await runProcess('ssh', [...SSH_OPTS, options.prodHost, remoteCmd], {})
   if (r.code !== 0) {
     throw new Error(`生产归属对照导出失败(退出码 ${r.code}): ${r.error || ''}`.trim())
@@ -292,7 +302,9 @@ function resolveOwnerScope(options) {
 function attachScopeEmails(scope, localOwnerMap) {
   if (!scope) return scope
   for (const id of scope.personal) {
-    const e = String((localOwnerMap ?? {})[id] ?? '').trim().toLowerCase()
+    const e = String((localOwnerMap ?? {})[id] ?? '')
+      .trim()
+      .toLowerCase()
     if (e) scope.emails.add(e)
   }
   return scope
@@ -323,7 +335,8 @@ function filterByOwnerScope(accounts, scope, sideMap = null) {
 }
 
 /** 按 owner 分组(导入器一次只吃一个归属,混批会把归属串台)。 */
-function groupByOwner(batches) {  const map = new Map()
+function groupByOwner(batches) {
+  const map = new Map()
   for (const b of batches) {
     const k = b.ownerUserId ?? 'ops'
     if (!map.has(k)) map.set(k, { ownerUserId: b.ownerUserId, batches: [] })
@@ -346,20 +359,27 @@ async function applyPull(batches, tsxCli, options) {
       const files = []
       for (const b of group.batches) {
         const file = path.join(dir, `${b.providerCode}__${b.ownerUserId ?? 'ops'}.json`)
-        fs.writeFileSync(file, JSON.stringify({ providerCode: b.providerCode, accounts: b.accounts }), 'utf8')
+        fs.writeFileSync(
+          file,
+          JSON.stringify({ providerCode: b.providerCode, accounts: b.accounts }),
+          'utf8',
+        )
         files.push(file)
       }
       // 不加 --json:JSON 模式只输出结构化结果,而这里要靠人类面的
       // 「导入完成:平台=x 新增=n 更新=n 跳过=n 失败=n」汇总行统一解析(与推送侧同口径)。
       const args = [tsxCli, IMPORTER, ...files.flatMap((f) => ['--file', f]), '--no-health']
-      if (group.ownerUserId) args.push('--owner', group.ownerUserId, '--owner-source', 'explicit-flag')
+      if (group.ownerUserId)
+        args.push('--owner', group.ownerUserId, '--owner-source', 'explicit-flag')
       else args.push('--owner-source', 'none')
       const r = await runProcess(process.execPath, args, { inherit: false })
       worst = Math.max(worst, r.code ?? 0)
       groups++
       const text = `${r.stdout ?? ''}${r.error ?? ''}`
       for (const line of text.split(/\r?\n/)) {
-        const m = /导入完成:平台=(\S+)\s+新增=(\d+)\s+更新=(\d+)\s+跳过=(\d+)\s+失败=(\d+)/.exec(line)
+        const m = /导入完成:平台=(\S+)\s+新增=(\d+)\s+更新=(\d+)\s+跳过=(\d+)\s+失败=(\d+)/.exec(
+          line,
+        )
         if (!m) continue
         imported += Number(m[2])
         updated += Number(m[3])
@@ -411,7 +431,9 @@ async function applyPush(batches, options) {
   let updated = 0
   let failed = 0
   for (const group of byOwner) {
-    const files = group.batches.map((b) => `${remoteDir}\\${b.providerCode}__${b.ownerUserId ?? 'ops'}.json`)
+    const files = group.batches.map(
+      (b) => `${remoteDir}\\${b.providerCode}__${b.ownerUserId ?? 'ops'}.json`,
+    )
     let cmd =
       'node apps\\api\\node_modules\\tsx\\dist\\cli.mjs apps\\api\\scripts\\relay-account-import.ts ' +
       files.map((f) => `--file "${f}"`).join(' ') +
@@ -438,7 +460,8 @@ async function applyPush(batches, options) {
   if (r.code !== 0) {
     // 失败时补一次清理,避免明文留在生产盘上
     await runProcess('ssh', [...SSH_OPTS, options.prodHost, `rmdir /s /q "${remoteDir}"`], {})
-    if (!options.quiet) process.stderr.write(`⚠️ 推送生产失败(退出码 ${r.code}): ${r.error || ''}\n`)
+    if (!options.quiet)
+      process.stderr.write(`⚠️ 推送生产失败(退出码 ${r.code}): ${r.error || ''}\n`)
   }
   return { code: r.code ?? 2, imported, updated, failed }
 }
@@ -579,7 +602,12 @@ function unwrapSilentAction({ exec, args, readFile = fs.readFileSync }) {
  *          readFile?:(p:string, enc:string)=>string}} input
  * @returns {Array<{level:'ok'|'warn'|'info', text:string}>}
  */
-function judgeTaskSnapshot({ taskCode, taskOut, exists = fs.existsSync, readFile = fs.readFileSync }) {
+function judgeTaskSnapshot({
+  taskCode,
+  taskOut,
+  exists = fs.existsSync,
+  readFile = fs.readFileSync,
+}) {
   const out = []
   const push = (level, text) => out.push({ level, text })
   const text = String(taskOut ?? '')
@@ -602,7 +630,10 @@ function judgeTaskSnapshot({ taskCode, taskOut, exists = fs.existsSync, readFile
   // 而同步一轮要几十秒,随机撞上的概率不低 —— 假红比不报还坏,会让人开始忽略自检。
   const runningNow = state === 'Running' && lastResult === '0x41301'
   if (runningNow) {
-    push('ok', `计划任务 ${TASK_NAME}: 正在运行中(上次 ${lastRun},结果 0x41301=SCHED_S_TASK_RUNNING)`)
+    push(
+      'ok',
+      `计划任务 ${TASK_NAME}: 正在运行中(上次 ${lastRun},结果 0x41301=SCHED_S_TASK_RUNNING)`,
+    )
   } else if (resultOk && stateOk) {
     push('ok', `计划任务 ${TASK_NAME}: ${state},上次 ${lastRun},结果 ${lastResult}`)
   } else {
@@ -640,7 +671,10 @@ function judgeTaskSnapshot({ taskCode, taskOut, exists = fs.existsSync, readFile
           ` —— wscript 每轮会弹不可见模态框并卡死,重跑 node scripts/ensure-silent-tasks.mjs`,
       )
     } else if (silent.error) {
-      push('warn', `隐藏启动器无法校验: ${silent.error} —— 重跑 node scripts/ensure-silent-tasks.mjs`)
+      push(
+        'warn',
+        `隐藏启动器无法校验: ${silent.error} —— 重跑 node scripts/ensure-silent-tasks.mjs`,
+      )
     }
   }
   if (execPath && !exists(execPath)) {
@@ -739,7 +773,9 @@ try {
     logLines = []
   }
   if (logLines.length === 0) {
-    rows.push(`ℹ️ 暂无同步日志(${logFile})—— 只记录真有变更/真失败的轮次;空转不写,存活看上面的计划任务时间`)
+    rows.push(
+      `ℹ️ 暂无同步日志(${logFile})—— 只记录真有变更/真失败的轮次;空转不写,存活看上面的计划任务时间`,
+    )
   } else {
     const last = logLines[logLines.length - 1]
     const stamp = /^\[(.+?)\]/.exec(last)?.[1]
@@ -772,11 +808,22 @@ try {
 
   // ④ 生产 checkout 能力:能否导出全平台 / HEAD 是否分叉出远端
   if (options.localMode) {
-    const importer = path.join(options.prodCheckout, 'apps', 'api', 'scripts', 'relay-account-import.ts')
-    if (fs.existsSync(importer)) good('生产 checkout 支持 --export-all(本地模式,本机即生产,免 SSH 隧道)')
+    const importer = path.join(
+      options.prodCheckout,
+      'apps',
+      'api',
+      'scripts',
+      'relay-account-import.ts',
+    )
+    if (fs.existsSync(importer))
+      good('生产 checkout 支持 --export-all(本地模式,本机即生产,免 SSH 隧道)')
     else warn('生产 checkout 缺导入器脚本')
     try {
-      const aheadRun = await runProcess('git', ['-C', options.prodCheckout, 'rev-list', '--count', 'origin/main..HEAD'], {})
+      const aheadRun = await runProcess(
+        'git',
+        ['-C', options.prodCheckout, 'rev-list', '--count', 'origin/main..HEAD'],
+        {},
+      )
       const ahead = Number(`${aheadRun.stdout ?? ''}`.trim())
       if (ahead > 0) warn(`生产 checkout 有 ${ahead} 个远端不存在的本地提交`)
       else good('生产 HEAD 与 origin/main 同链(本地模式)')
@@ -793,16 +840,23 @@ try {
     if (prodRun.code !== 0) {
       warn(`生产不可达或 checkout 异常(退出码 ${prodRun.code})—— 本轮同步必然失败`)
     } else {
-      const lines = `${prodRun.stdout ?? ''}`.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+      const lines = `${prodRun.stdout ?? ''}`
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean)
       const capOk = lines.includes('CAP_OK')
       const aheadIdx = lines.findIndex((l) => /^\d+$/.test(l) && !/^[0-9a-f]{7,}$/.test(l))
       const ahead = aheadIdx >= 0 ? Number(lines[aheadIdx]) : NaN
       if (capOk) good('生产 checkout 支持 --export-all')
       else warn('生产 checkout 缺 --export-all —— 每轮快照都会失败,需在生产 git pull 到最新')
       if (Number.isFinite(ahead) && ahead > 0) {
-        warn(`生产 checkout 有 ${ahead} 个远端不存在的本地提交 —— 下次 pull 必分叉(应 reset 到 origin/main 并保留改动为未提交)`)
+        warn(
+          `生产 checkout 有 ${ahead} 个远端不存在的本地提交 —— 下次 pull 必分叉(应 reset 到 origin/main 并保留改动为未提交)`,
+        )
       } else if (Number.isFinite(ahead)) {
-        good(`生产 HEAD 与 origin/main 同链(${(/^[0-9a-f]{7,}$/i.exec(lines[1] ?? '') ?? [''])[0] || lines[0]})`)
+        good(
+          `生产 HEAD 与 origin/main 同链(${(/^[0-9a-f]{7,}$/i.exec(lines[1] ?? '') ?? [''])[0] || lines[0]})`,
+        )
       }
     }
   }
@@ -905,15 +959,23 @@ async function main(argv) {
   if (options.pullOnly) plan = { ...plan, toPush: [] }
 
   // 落库 owner = ownerIdentity(email)经目标环境 email→id 反查翻译;翻译不出 ⇒ 点名跳过
-  const pushBatches = options.dryRun ? [] : groupForImport(plan.toPush, invertOwnerMap(ownerMaps.prod))
-  const pullBatches = options.dryRun ? [] : groupForImport(plan.toPull, invertOwnerMap(ownerMaps.local))
+  const pushBatches = options.dryRun
+    ? []
+    : groupForImport(plan.toPush, invertOwnerMap(ownerMaps.prod))
+  const pullBatches = options.dryRun
+    ? []
+    : groupForImport(plan.toPull, invertOwnerMap(ownerMaps.local))
   const skippedPush = pushBatches.skipped ?? []
   const skippedPull = pullBatches.skipped ?? []
   for (const s of skippedPush) {
-    process.stderr.write(`⚠️ 推送跳过 ${s.providerCode}/${s.uid}: ${s.reason} —— 不落运营池,人工核对两端 users 表\n`)
+    process.stderr.write(
+      `⚠️ 推送跳过 ${s.providerCode}/${s.uid}: ${s.reason} —— 不落运营池,人工核对两端 users 表\n`,
+    )
   }
   for (const s of skippedPull) {
-    process.stderr.write(`⚠️ 拉回跳过 ${s.providerCode}/${s.uid}: ${s.reason} —— 不落运营池,人工核对两端 users 表\n`)
+    process.stderr.write(
+      `⚠️ 拉回跳过 ${s.providerCode}/${s.uid}: ${s.reason} —— 不落运营池,人工核对两端 users 表\n`,
+    )
   }
 
   let push = { code: 0, imported: 0, updated: 0, failed: 0 }
@@ -966,7 +1028,6 @@ export {
   flattenProviders as __flattenProviders,
   extractExport as __extractExport,
   humanAge as __humanAge,
-  parseArgs as __parseArgs,
   judgeTaskSnapshot as __judgeTaskSnapshot,
   unwrapSilentAction as __unwrapSilentAction,
 }

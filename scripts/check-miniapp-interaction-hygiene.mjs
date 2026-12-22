@@ -80,16 +80,16 @@ import { todayStr } from './lib/today.mjs'
 import { makeCaseCollector } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
-export const SRC_REL = 'apps/miniapp-taro/src'
-export const LEDGER_REL = 'scripts/data/miniapp-interaction-allowlist.json'
-export const SKIP_ENV = 'HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE'
+const REPO = resolve(HERE, '..')
+const SRC_REL = 'apps/miniapp-taro/src'
+const LEDGER_REL = 'scripts/data/miniapp-interaction-allowlist.json'
+const SKIP_ENV = 'HUSKY_SKIP_MINIAPP_INTERACTION_HYGIENE'
 
 /** 与端口等价门同一份端口名(键即运行时 prop 名)。 */
-export const PORT_NAMES = Object.keys(PORT_TYPE_DECLARATIONS)
+const PORT_NAMES = Object.keys(PORT_TYPE_DECLARATIONS)
 /** 本票点名、但端口表尚未登记的名字(仅作射程补充,不构成第二份端口全集)。 */
-export const TICKET_NAMED_PORTS = ['onPickFile']
-export const ALL_PORT_NAMES = [...new Set([...PORT_NAMES, ...TICKET_NAMED_PORTS])]
+const TICKET_NAMED_PORTS = ['onPickFile']
+const ALL_PORT_NAMES = [...new Set([...PORT_NAMES, ...TICKET_NAMED_PORTS])]
 
 const CLICK_PROPS = ['onClick', 'onLongClick', 'onTap']
 const EMPTY_BODY_RE = /^(?:undefined|null|void\s+0|\{\s*\}|\{\s*return(?:s)?\s*\}|\{\s*\})$/s
@@ -103,7 +103,7 @@ const readText = (rel) => readFileSync(join(REPO, rel), 'utf8').replace(/\r\n/g,
  * 语义分界:读不到 = 未判定(exit 2),确证为空(端口无消费方)= 删端口后 exit 0 并打印依据;
  * 禁止把「读不到」折成「零违规」放行。
  */
-export function readTextSafe(rel) {
+function readTextSafe(rel) {
   try {
     return { text: readText(rel) }
   } catch (e) {
@@ -112,7 +112,7 @@ export function readTextSafe(rel) {
 }
 
 /** 递归列出被审面 .ts/.tsx,跳过 rn-compat 垫片与测试文件。 */
-export function listSourceFiles(rootRel = SRC_REL) {
+function listSourceFiles(rootRel = SRC_REL) {
   const out = []
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -138,7 +138,7 @@ export function listSourceFiles(rootRel = SRC_REL) {
  * JSX 开标签扫描(只用于静态判据,不是解析器):返回 `{tag, attrs, line}`。
  * 入参必须是 `maskComments` 之后的文本 —— 否则注释里贴的示例标签会被当真标签判。
  */
-export function scanTags(src) {
+function scanTags(src) {
   const tags = []
   let i = 0
   while ((i = src.indexOf('<', i)) >= 0) {
@@ -175,7 +175,7 @@ export function scanTags(src) {
  * 带父子栈的 JSX 标签走查(与 `scanTags` 同一套引号/花括号容错),返回 `{tag, props, line, parents}`。
  * 只用于「祖先已有反馈」判据:扁平 `scanTags` 拿不到祖先链。
  */
-export function scanTagTree(src) {
+function scanTagTree(src) {
   const nodes = []
   const stack = []
   const headRe = /<(\/?)([A-Za-z][\w.]*)/g
@@ -226,7 +226,7 @@ export function scanTagTree(src) {
 }
 
 /** 把标签属性区拆成 `{name: 值原文}`;值保留原文(引号/花括号都在),只去首尾空白。 */
-export function parseAttrs(attrsText) {
+function parseAttrs(attrsText) {
   const out = {}
   const re = /([A-Za-z_][\w.:-]*)\s*=/g
   let m
@@ -257,7 +257,7 @@ export function parseAttrs(attrsText) {
 }
 
 /** 本文件里声明的空函数名(`const noop = () => {}` / `function noop() {}`)。 */
-export function collectNoopNames(src) {
+function collectNoopNames(src) {
   const names = new Set()
   const declRe =
     /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:\(\s*\)\s*=>\s*(?:\{\s*\}|undefined|null|void\s+0)|(?:async\s+)?function\s*\([^)]*\)\s*\{\s*\})/g
@@ -269,7 +269,7 @@ export function collectNoopNames(src) {
 }
 
 /** 判定一个 handler 值是否为空实现;返回原因或 null。 */
-export function emptyHandlerReason(value, noopNames = new Set()) {
+function emptyHandlerReason(value, noopNames = new Set()) {
   const v = String(value ?? '').trim()
   if (!v) return null
   if (EMPTY_BODY_RE.test(v)) return 'empty-body'
@@ -285,7 +285,7 @@ export function emptyHandlerReason(value, noopNames = new Set()) {
  *  - 字符串字面量 / 模板字面量 ⇒ 返回原文(模板里 `${}` 表达式保留,只做 token 提取);
  *  - 标识符 / 函数调用 / 其它表达式(`className={className}`、`cn(...)`)⇒ null(静态盲区)。
  */
-export function classTextOf(props) {
+function classTextOf(props) {
   for (const key of ['className', 'class']) {
     if (!Object.hasOwn(props, key)) continue
     const v = String(props[key] ?? '').trim()
@@ -297,7 +297,7 @@ export function classTextOf(props) {
 }
 
 /** 从 class 文本里提取 class token(只留字母数字/下划线/连字符,用于命中样式表选择器)。 */
-export function classTokens(text) {
+function classTokens(text) {
   return String(text || '')
     .match(/[A-Za-z_][\w-]*/g) || []
 }
@@ -306,7 +306,7 @@ export function classTokens(text) {
  * 预扫被审面样式表,抽 `.cls:active` 声明 ⇒ Map<class, 证据 `file:line`>。
  * 只做「声明存在」的静态取证;是否在 weapp 真生效由 CSS_ACTIVE_SUPPORTED 决定。
  */
-export function buildActiveSelectors(rootRel = SRC_REL) {
+function buildActiveSelectors(rootRel = SRC_REL) {
   const map = new Map()
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
@@ -337,13 +337,13 @@ export function buildActiveSelectors(rootRel = SRC_REL) {
  * components/MaterialPopup.tsx:82/121 的注释(原 `active:` / `:active` 写法被判为死样式后改 hoverClass)。
  * 若平台后续支持,把此常量翻 true 即可让 A3 把「有 :active 声明」判为有反馈。
  */
-export const CSS_ACTIVE_SUPPORTED = false
+const CSS_ACTIVE_SUPPORTED = false
 
 /**
  * 标签是否带按压反馈(Taro hoverClass / tailwind active:/hover: 变体 / 样式表 :active)。
  * 返回 `{kind, evidence?}`;`kind='unknown'` 表示 className 非字面量(静态盲区,不判缺陷)。
  */
-export function feedbackOf(props, { activeSelectors = new Map(), cssActiveSupported = CSS_ACTIVE_SUPPORTED } = {}) {
+function feedbackOf(props, { activeSelectors = new Map(), cssActiveSupported = CSS_ACTIVE_SUPPORTED } = {}) {
   if (props.hoverClass || props['hover-class']) return { kind: 'hoverClass' }
   const text = classTextOf(props)
   if (text === null) return { kind: 'unknown' }
@@ -359,7 +359,7 @@ export function feedbackOf(props, { activeSelectors = new Map(), cssActiveSuppor
 }
 
 /** 导航意图:反馈缺失档对"点了就走"的入口放过(导航靠页面切换本身给反馈)。 */
-export function isNavHandler(value) {
+function isNavHandler(value) {
   return /navigate|goBack|switchTab|redirect|router\.|Nav(igate|igation)?\b/i.test(String(value || ''))
 }
 
@@ -367,7 +367,7 @@ export function isNavHandler(value) {
  * 遮罩/蒙层:① className/style 静态可证「铺满视口」(inset-0 / inset:0)⇒ 全屏命中层,
  * 不存在按压观感需求,直接放行;② 仅命中 mask/overlay 类名 ⇒ 还需关闭/护栏语义才放行。
  */
-export function isBackdrop(props, handler = '') {
+function isBackdrop(props, handler = '') {
   const text = classTextOf(props)
   if (text !== null && /(?:^|\s)inset-0(?:\s|$)/.test(text)) return true
   const style = String(props.style || '')
@@ -378,7 +378,7 @@ export function isBackdrop(props, handler = '') {
 }
 
 /** 关闭语义 handler:onClose/onCancel/close 系/handleMaskClick,或直接 setXxx(false/null)。 */
-export function isCloseHandler(value) {
+function isCloseHandler(value) {
   const v = String(value || '').replace(/\s+/g, ' ')
   return (
     /\bon(?:Close|Cancel|Dismiss|RequestClose)\b/.test(v) ||
@@ -391,7 +391,7 @@ export function isCloseHandler(value) {
 }
 
 /** 冒泡护栏:handler 体只有一条 `e.stopPropagation()`(面板本体,不是点击目标)。 */
-export function isBubbleGuard(value) {
+function isBubbleGuard(value) {
   const v = String(value || '').trim()
   return /^(?:\(\s*[A-Za-z_$][\w$]*\s*\)|[A-Za-z_$][\w$]*)\s*=>\s*(?:\{\s*)?[A-Za-z_$][\w$]*\s*\.\s*stopPropagation\s*\(\s*\)\s*;?\s*(?:\}\s*)?$/.test(v)
 }
@@ -403,7 +403,7 @@ export function isBubbleGuard(value) {
  * @param {Array<{tag:string, attrs?:string, props?:object, line:number, parents?:Array}>} tags
  * @param {{noopNames?:Set<string>, activeSelectors?:Map<string,string>, cssActiveSupported?:boolean}} opts
  */
-export function judgeClickable(
+function judgeClickable(
   tags,
   { noopNames = new Set(), activeSelectors = new Map(), cssActiveSupported = CSS_ACTIVE_SUPPORTED } = {},
 ) {
@@ -468,7 +468,7 @@ export function judgeClickable(
  * 判据 A2(纯函数):端口回调被赋空实现。认两种写法:
  *  JSX 属性 `<X onNavigate={() => {}} />` 与对象字面量 `{ onNavigate: () => {} }`。
  */
-export function judgePortAssignments(src, { portNames = ALL_PORT_NAMES } = {}) {
+function judgePortAssignments(src, { portNames = ALL_PORT_NAMES } = {}) {
   const out = []
   const noopNames = collectNoopNames(src)
   for (const tag of scanTags(src)) {
@@ -501,7 +501,7 @@ export function judgePortAssignments(src, { portNames = ALL_PORT_NAMES } = {}) {
  * "纯提示" = 参数里既没有取消语义(`showCancel`/`cancelText`/`onCancel`),也没有
  * `success`/`fail` 去读 `res.cancel` —— 单按钮模态就是在用重交互做轻提示。
  */
-export function judgeModalMisuse(src) {
+function judgeModalMisuse(src) {
   const out = []
   const re = /(?:Taro\.)?showModal\s*\(\s*\{/g
   let m
@@ -518,7 +518,7 @@ export function judgeModalMisuse(src) {
   return out
 }
 
-export function matchBrace(src, openIdx) {
+function matchBrace(src, openIdx) {
   let depth = 0
   let quote = null
   for (let i = openIdx; i < src.length; i++) {
@@ -541,7 +541,7 @@ export function matchBrace(src, openIdx) {
 }
 
 /** A3 台账(submitted 豁免)的最短挂账期:豁免不是销账,至少挂到该日再复核。 */
-export const ADVISORY_MIN_EXPIRES = '2027-01-31'
+const ADVISORY_MIN_EXPIRES = '2027-01-31'
 
 /**
  * 台账判序(纯函数):到期即红;认领数少于现读 ⇒ 红(新增未挂账);多于现读 ⇒ advisory(腐烂)。
@@ -552,7 +552,7 @@ export const ADVISORY_MIN_EXPIRES = '2027-01-31'
  * @param {{today:string, advisories?:Array<{rule:string,file:string}>, scopeFiles?:Set<string>|null}} opts
  *        scopeFiles 非 null 时(提交门只扫暂存文件),只对射程内文件做认领配平;射程外条目只验形制与到期。
  */
-export function judgeLedger(violations, entries, { today, advisories = [], scopeFiles = null }) {
+function judgeLedger(violations, entries, { today, advisories = [], scopeFiles = null }) {
   const red = []
   const advisory = []
   const expired = []
@@ -615,7 +615,7 @@ export function judgeLedger(violations, entries, { today, advisories = [], scope
 }
 
 /** 对单个文件跑 A1/A2/A3/A4;返回 `{blocking, advisory, tags}`(不含台账判序)。 */
-export function scanSource(
+function scanSource(
   text,
   { portNames = ALL_PORT_NAMES, activeSelectors = new Map(), cssActiveSupported = CSS_ACTIVE_SUPPORTED } = {},
 ) {
@@ -629,7 +629,7 @@ export function scanSource(
 }
 
 /** 台账读取:取不到/坏形状 ⇒ null(调用方按未判定 exit 2,不拿空表冒充"没有豁免")。 */
-export function readLedger(path = join(REPO, LEDGER_REL)) {
+function readLedger(path = join(REPO, LEDGER_REL)) {
   if (!existsSync(path)) return null
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -640,7 +640,7 @@ export function readLedger(path = join(REPO, LEDGER_REL)) {
 }
 
 /** 自检:每条判据至少一正一反,外加干净样本与台账到期。 */
-export function runSelfTest() {
+function runSelfTest() {
   const cases = []
   const ok = makeCaseCollector(cases)
   const scanOne = (src, opts) => scanSource(src, opts)
@@ -794,7 +794,7 @@ function stagedFiles() {
   }
 }
 
-export async function run({ mode = 'full', json = false, strict = false } = {}) {
+async function run({ mode = 'full', json = false, strict = false } = {}) {
   const listed = listSourceFiles()
   if (listed.missing) {
     console.error(`❌ 被审面取不到:${listed.missing} ⇒ 未判定`)

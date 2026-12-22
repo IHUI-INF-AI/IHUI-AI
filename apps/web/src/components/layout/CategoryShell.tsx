@@ -58,7 +58,7 @@ import {
   SECTION_TITLE,
 } from './workspace-tokens'
 
-export interface CategoryNavItem {
+interface CategoryNavItem {
   /** 路由路径,用于 Link href 和当前路由匹配 */
   href: string
   /** 显示文字(已翻译) */
@@ -76,7 +76,7 @@ export interface CategoryNavGroup {
   items: CategoryNavItem[]
 }
 
-export interface CategoryShellProps {
+interface CategoryShellProps {
   /** 模块标题(已翻译) */
   title: string
   /** 模块描述(已翻译) */

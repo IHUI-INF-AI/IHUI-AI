@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 
 import { categoryWord, statusWord, type T } from './labels'
 
-export type Step = {
+type Step = {
   approver: string
   action: 'approve' | 'reject'
   at: string

@@ -30,9 +30,9 @@
 import { createHash } from 'node:crypto'
 
 /** 归属空值的稳定标记(不能直接用 '' 或 null 拼键,后者会与 'null' 字符串撞车)。 */
-export const OPS_OWNER = 'ops'
+const OPS_OWNER = 'ops'
 /** 「仅对端有」的行默认只在 7 天内视为新增;更老的缺失当作本端已删除,不复活。 */
-export const DEFAULT_PULL_WINDOW_DAYS = 7
+const DEFAULT_PULL_WINDOW_DAYS = 7
 
 /**
  * 归一化一条账号到同步比较用的最小充分形状。

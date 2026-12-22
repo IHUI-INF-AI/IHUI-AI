@@ -101,7 +101,7 @@ function countTestFiles(dir) {
 }
 
 /** 确定性分区:返回 [{index, split: bool, entries: [{name, weight, fraction|null}]}] */
-export function buildPlan() {
+function buildPlan() {
   const packages = listWorkspacePackages()
   const weights = new Map(packages.map((p) => [p.name, countTestFiles(join(ROOT, p.dir))]))
   const shards = Array.from({ length: SHARD_COUNT }, (_, i) => ({

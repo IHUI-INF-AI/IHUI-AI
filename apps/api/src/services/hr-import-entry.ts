@@ -35,7 +35,7 @@ import {
  * 三类导入的差异全部收敛在各自的 parse/match/confirm 里。
  */
 
-export type ImportKind = HrImportKind
+type ImportKind = HrImportKind
 
 const SUPPORTED_KINDS: readonly ImportKind[] = HR_IMPORT_KINDS
 

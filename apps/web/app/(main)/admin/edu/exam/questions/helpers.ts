@@ -22,15 +22,6 @@ export const TYPE_KEY: Record<string, string> = {
   programming: 'type.programming',
 }
 
-export const TYPE_LABEL: Record<string, string> = {
-  single_choice: 'typeLabel.single_choice',
-  multi_choice: 'typeLabel.multi_choice',
-  judgment: 'typeLabel.judgment',
-  fill_blank: 'typeLabel.fill_blank',
-  subjective: 'typeLabel.subjective',
-  programming: 'typeLabel.programming',
-}
-
 export const TYPES: { value: QType; label: string }[] = [
   { value: 'single_choice', label: 'typeLabel.single_choice' },
   { value: 'multi_choice', label: 'typeLabel.multi_choice' },

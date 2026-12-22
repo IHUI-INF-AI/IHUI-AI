@@ -47,7 +47,7 @@ import { __test__ as WM, injectText } from './watermark.mjs'
 const SCRIPT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 取 HEAD 提交改动路径;合并提交返回 merge:true(不代改合并树)。 */
-export function changedPathsOf(root, head = 'HEAD') {
+function changedPathsOf(root, head = 'HEAD') {
   const parents = git(['rev-list', '--parents', '-n', '1', head], { root }).split(/\s+/).slice(1)
   if (parents.length > 1) return { merge: true, paths: [] }
   const raw = git(
@@ -60,7 +60,7 @@ export function changedPathsOf(root, head = 'HEAD') {
   }
 }
 
-export function modeOfPath(root, ref, rel) {
+function modeOfPath(root, ref, rel) {
   const line = git(['ls-tree', '-z', ref, '--', rel], { root, raw: true })
   const m = /^(\d{6}) /.exec(line)
   return m ? m[1] : '100644'
@@ -70,7 +70,7 @@ export function modeOfPath(root, ref, rel) {
  * 判定当前 HEAD 树里 targets 中哪些文件需要补注。
  * 返回 [{rel, oldText, newText}];排除第三方/工具生成/分发脚本/不可注入类型。
  */
-export function judgeChangedFiles(root, targets) {
+function judgeChangedFiles(root, targets) {
   if (targets.length === 0) return []
   // 只列本次改动路径(不 ls-tree 整仓数万枚路径),同轮用于存在性/排除面判定。
   const listing = git(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...targets], {

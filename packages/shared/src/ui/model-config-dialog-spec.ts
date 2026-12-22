@@ -94,7 +94,7 @@ import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type GeometryUnit<U extends string | number> = (px: number) => U
+type GeometryUnit<U extends string | number> = (px: number) => U
 
 /**
  * 附件删除角标 20:小程序 `w-4 h-4` = 16 / RN `h-5 w-5` = 20。

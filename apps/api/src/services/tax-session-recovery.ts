@@ -32,7 +32,7 @@ import type { TaxCredentials } from './tax-session-vault.js';
 
 export const TAX_TPASS_HOST = 'tpass.jilin.chinatax.gov.cn'
 
-export const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
+const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 const TAX_ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
 const TAX_TPASS_ORIGIN = 'https://tpass.jilin.chinatax.gov.cn:8443'
 

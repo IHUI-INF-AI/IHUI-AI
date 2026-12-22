@@ -124,7 +124,6 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
-  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -136,10 +135,8 @@ import { gitArchiveRootFor } from './lib/gitdir.mjs'
 import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
 import { listEntries } from './lib/archive-root.mjs'
 
-export { isInsideRoot }
-
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(HERE, '..')
+const REPO_ROOT = resolve(HERE, '..')
 /**
  * 票面点名的 `gitArchiveDir()`(纯推导,显式传 REPO_ROOT 以零子进程)。
  * 只用于人读面的“该目录已有器物”提示,绝不作默认射程。
@@ -151,31 +148,31 @@ export const STD_GIT_ARCHIVE = (() => {
     return null
   }
 })()
-export const STATE_DIR = resolve(REPO_ROOT, '.ihui-agent', 'state')
+const STATE_DIR = resolve(REPO_ROOT, '.ihui-agent', 'state')
 
-export const DEFAULT_KEEP_GENERATIONS = Number(process.env.IHUI_ARCHIVE_GC_KEEP || 10)
-export const DEFAULT_MAX_FILES = Number(process.env.IHUI_ARCHIVE_GC_MAX_FILES || 5)
-export const MB = 1048576
-export const DEFAULT_MAX_ITEM_BYTES = Number(process.env.IHUI_ARCHIVE_GC_MAX_ITEM_BYTES || 100 * MB)
+const DEFAULT_KEEP_GENERATIONS = Number(process.env.IHUI_ARCHIVE_GC_KEEP || 10)
+const DEFAULT_MAX_FILES = Number(process.env.IHUI_ARCHIVE_GC_MAX_FILES || 5)
+const MB = 1048576
+const DEFAULT_MAX_ITEM_BYTES = Number(process.env.IHUI_ARCHIVE_GC_MAX_ITEM_BYTES || 100 * MB)
 /** mtime 稳定窗:距今不足 1 秒的件按"正在写"处理,本轮不删。 */
-export const MIN_AGE_MS = 1000
+const MIN_AGE_MS = 1000
 /** 取 sha256 的体积上限:超过则不读全文(记 null + 具名原因),不把 GB 级现场读进内存。 */
-export const SHA_MAX_BYTES = 256 * MB
+const SHA_MAX_BYTES = 256 * MB
 /**
  * 正在被写方引用的归档件:`archive-completed-tasks.mjs` 直接把已完成条目搬进
  * `PROJECT_PLAN_ARCHIVE.md` ⇒ 它不是历史快照,是活的落点。
  */
-export const IN_USE_NAMES = Object.freeze(['PROJECT_PLAN_ARCHIVE.md'])
+const IN_USE_NAMES = Object.freeze(['PROJECT_PLAN_ARCHIVE.md'])
 /**
  * §5b 明令禁删的"事故签名"件名族(`*.broken-*`,并含同族的 `*.stale-*` 锁/现场残件)。
  * 只认名字、不认目录与射程:任何 `--root` 下这类条目都不进候选,失效方向恒为"多留"。
  */
-export const BROKEN_NAME_RE = /\.(broken|stale)[-.]/i
+const BROKEN_NAME_RE = /\.(broken|stale)[-.]/i
 /**
  * 活文档:它们的**正文**决定哪些归档件不能删。
  * 判据从文档现读,不另抄一份名单(§0.6);读不到就判未判定,绝不退化成"没有引用"。
  */
-export const LIVE_DOC_NAMES = Object.freeze([
+const LIVE_DOC_NAMES = Object.freeze([
   'AGENTS.md',
   'README.md',
   'README.en.md',
@@ -185,7 +182,7 @@ export const LIVE_DOC_NAMES = Object.freeze([
 ])
 
 /** 纯函数:抽正文里 `.ihui-agent/archive/<basename>` 形态的引用名(只取顶层名)。 */
-export function archiveRefsFromText(text) {
+function archiveRefsFromText(text) {
   const out = new Set()
   const re = /\.ihui-agent[/\\]archive[/\\]([^\s`'"()（）[\]<>«»「」、，。；;：:]+)/g
   let m
@@ -200,7 +197,7 @@ export function archiveRefsFromText(text) {
  * 从活文档现读引用集。`read`/`missing` 分开报:一份都读不到 ⇒ 调用方必须判"未判定"
  * (判不出哪些件被引用就不冒删),不得退化成"没有引用"。
  */
-export function liveDocArchiveRefs({ repoRoot = REPO_ROOT, readFile = readFileSync } = {}) {
+function liveDocArchiveRefs({ repoRoot = REPO_ROOT, readFile = readFileSync } = {}) {
   const names = new Set()
   const read = []
   const missing = []
@@ -217,7 +214,7 @@ export function liveDocArchiveRefs({ repoRoot = REPO_ROOT, readFile = readFileSy
 }
 
 /** 保护名单 = 静态在用件 ∪ 活文档引用件;后者单列理由,便于读数时分辨来源。 */
-export function protectedNameMap(names = []) {
+function protectedNameMap(names = []) {
   const map = new Map()
   for (const n of IN_USE_NAMES) map.set(n, `C-u 正在被写方引用的归档件(${n}) ⇒ 保留`)
   for (const n of names || []) {
@@ -230,12 +227,12 @@ export function protectedNameMap(names = []) {
   }
   return map
 }
-export const LEDGER_DELETED = 'archive-gc-deleted.jsonl'
-export const LEDGER_FAILED = 'archive-gc-failed.jsonl'
+const LEDGER_DELETED = 'archive-gc-deleted.jsonl'
+const LEDGER_FAILED = 'archive-gc-failed.jsonl'
 
 const norm = (p) => String(p).split(sep).join('/')
 
-export function fmtBytes(b) {
+function fmtBytes(b) {
   if (typeof b !== 'number' || !Number.isFinite(b)) return '未量到'
   if (b >= MB) return `${(b / MB).toFixed(2)}MB`
   if (b >= 1024) return `${(b / 1024).toFixed(1)}KB`
@@ -243,7 +240,7 @@ export function fmtBytes(b) {
 }
 
 /** 目标是否落在 `.ihui-agent/state`(含 state 本身)之内。 */
-export function isInsideStateDir(p) {
+function isInsideStateDir(p) {
   const s = norm(resolve(STATE_DIR)).toLowerCase().replace(/\/+$/, '')
   const q = norm(resolve(p)).toLowerCase().replace(/\/+$/, '')
   return q === s || q.startsWith(`${s}/`)
@@ -254,7 +251,7 @@ export function isInsideStateDir(p) {
  * 纯函数(只做路径比较,零 I/O),测试可直接调。
  * @returns {string}
  */
-export function scopeNote(root) {
+function scopeNote(root) {
   const r = norm(resolve(root)).toLowerCase().replace(/\/+$/, '')
   const std = STD_GIT_ARCHIVE
     ? norm(resolve(STD_GIT_ARCHIVE)).toLowerCase().replace(/\/+$/, '')
@@ -277,7 +274,7 @@ export function scopeNote(root) {
  * 与裸仓两种形态都命中;仓内归档根(`.DevEnv/backups/git` 里的 `head-<date>.tar`)
  * 因大小写/连字符不同不会误判。构造面取证见镜像 T17。
  */
-export function looksLikeGitRepo(root) {
+function looksLikeGitRepo(root) {
   try {
     if (!lstatSync(join(root, 'HEAD')).isFile()) return false
     return lstatSync(join(root, 'objects')).isDirectory()
@@ -294,7 +291,7 @@ export function looksLikeGitRepo(root) {
  *  · 必须是已存在的目录(根取不到 ⇒ 无法判定,不冒删)。
  * @returns {{ok:true}|{ok:false,why:string}}
  */
-export function assertSafeRoot(root) {
+function assertSafeRoot(root) {
   const r = resolve(root)
   if (isInsideStateDir(r)) return { ok: false, why: `根落在 .ihui-agent/state 之内:${r}` }
   const repo = resolve(REPO_ROOT).toLowerCase()
@@ -325,7 +322,7 @@ export function assertSafeRoot(root) {
  * (实测既有命名 `AGENTS_trim-2026-10-23.md` / `-2026-10-23b.md` / `-2026-10-23c.md`)。
  * 取不到日期 ⇒ 返回 null(调用方按"判不出世代"保留并报名,不得猜)。
  */
-export function parseGeneration(name) {
+function parseGeneration(name) {
   const re = /(\d{4})-(\d{2})-(\d{2})([a-z])?/g
   let last = null
   let m
@@ -337,14 +334,13 @@ export function parseGeneration(name) {
 }
 
 /** 归档根顶层条目名(不可读 ⇒ 抛错,由调用方判"无法判定",不得当成空目录)。 */
-export { listEntries }
 
 /**
  * 单件分类。**判序是安全属性,不得重排**:
  * lstat(拿链接本体,不跟随)→ 重解析点拒收 → 目录拒收 → 非普通文件拒收 → 越界拒收
  * → 正在被引用的件拒收 → 体量/世代可判 → 稳定窗 → in-scope。
  */
-export function classifyEntry({ root, name, now = Date.now(), protectedNames = null }) {
+function classifyEntry({ root, name, now = Date.now(), protectedNames = null }) {
   const protectedMap = protectedNames instanceof Map ? protectedNames : protectedNameMap()
   const p = join(root, name)
   const row = {
@@ -434,7 +430,7 @@ const cmpGen = (a, b) => a.gen.day.localeCompare(b.gen.day) || a.gen.ordinal - b
  *    可删集用尽仍超 ⇒ `capUnmet:true`(只报不硬删)。
  * 同世代并列按名字升序定序:不确定序会让"到底删了哪个"不可复现。
  */
-export function planGc({
+function planGc({
   entries,
   keepGenerations = DEFAULT_KEEP_GENERATIONS,
   maxFiles = DEFAULT_MAX_FILES,
@@ -518,7 +514,7 @@ export function planGc({
  * `rmSync` 不带 `recursive` ⇒ 结构上删不到目录。
  * @returns {{ok:boolean, why?:string}}
  */
-export function removeEntry({ root, name, path, now = Date.now() }) {
+function removeEntry({ root, name, path, now = Date.now() }) {
   const fail = failResult
   const p = path || join(root, name)
   if (isInsideStateDir(p)) return fail('C-s 目标落在 .ihui-agent/state 内,拒绝删除')
@@ -548,7 +544,7 @@ export function removeEntry({ root, name, path, now = Date.now() }) {
  * **不得用空串冒充"已取证"**。
  * @returns {{ok:true, sha:string}|{ok:false, why:string}}
  */
-export function sha256OfFile(p, { maxBytes = SHA_MAX_BYTES } = {}) {
+function sha256OfFile(p, { maxBytes = SHA_MAX_BYTES } = {}) {
   let st
   try {
     st = lstatSync(p)
@@ -571,7 +567,7 @@ export function sha256OfFile(p, { maxBytes = SHA_MAX_BYTES } = {}) {
  * 取不到真值 ⇒ `{ok:false}`;调用方必须据此**拒跑**,不得当成"没有入库件"。
  * @returns {{ok:true, tracked:Set<string>, outsideRepo?:boolean}|{ok:false, why:string}}
  */
-export function probeTrackedPaths({ root, run } = {}) {
+function probeTrackedPaths({ root, run } = {}) {
   const r = resolve(root)
   const rel = relative(REPO_ROOT, r)
   if (!rel || rel.startsWith('..') || isAbsolute(rel)) {
@@ -620,7 +616,7 @@ export function probeTrackedPaths({ root, run } = {}) {
  * 只要有一侧不归一会让这条门**静默放行**(2026-10-27 由 T11 的构造面当场抓到一次)。
  * @returns {{ok:true, hits:string[]}|{ok:false, why:string}}
  */
-export function trackedRetirees({ root, plan, probe = probeTrackedPaths }) {
+function trackedRetirees({ root, plan, probe = probeTrackedPaths }) {
   if (!plan.retire.length) return { ok: true, hits: [] }
   const p = probe({ root })
   if (!p.ok) return { ok: false, why: p.why }
@@ -632,7 +628,7 @@ export function trackedRetirees({ root, plan, probe = probeTrackedPaths }) {
 }
 
 /** deleted / failed **双日志**(G-24 原文要求)。写不进不得静默。 */
-export function makeLedger(dir) {
+function makeLedger(dir) {
   const files = {
     deleted: join(dir, LEDGER_DELETED),
     failed: join(dir, LEDGER_FAILED),
@@ -656,7 +652,7 @@ export function makeLedger(dir) {
 }
 
 /** 执行计划。`remove` 可注入,镜像测试据此断言"保护件永不进入删除路径"。 */
-export function applyPlan({ root, plan, ledger, remove = removeEntry, now = Date.now() }) {
+function applyPlan({ root, plan, ledger, remove = removeEntry, now = Date.now() }) {
   const deleted = []
   const failed = []
   for (const e of plan.retire) {
@@ -732,7 +728,7 @@ function renderLine(e) {
 }
 
 /** CLI 主体(导出给镜像测试直接调,零真实删除路径)。 */
-export function runMain({
+function runMain({
   argv,
   stdout = console.info,
   stderr = console.error,

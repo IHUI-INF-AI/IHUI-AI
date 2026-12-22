@@ -125,7 +125,7 @@ const FACE_TXT = {
 }
 
 /** 按被审面取任意仓库内文件(与 readGatesFace 同一口径,不另写第二份取面逻辑)。 */
-export function readFaceText(rel, face = FACE_SEL.face, root = ROOT) {
+function readFaceText(rel, face = FACE_SEL.face, root = ROOT) {
   if (face === 'worktree') {
     const t = readWorktreeFile(root, rel)
     if (t === null || t === undefined) throw new Undetermined(`工作树(逃生舱)取不到 ${rel}`)
@@ -140,7 +140,7 @@ export function readFaceText(rel, face = FACE_SEL.face, root = ROOT) {
 }
 
 /** 按被审面取闸门配置;取不到抛 Undetermined,由调用方折成 exit 2 —— 不回落另一个面。 */
-export function readGatesFace(face = FACE_SEL.face, root = ROOT) {
+function readGatesFace(face = FACE_SEL.face, root = ROOT) {
   if (face === 'worktree') {
     const t = readWorktreeFile(root, GATES_REL)
     if (t === null || t === undefined) throw new Undetermined(`工作树(逃生舱)取不到 ${GATES_REL}`)
@@ -157,7 +157,7 @@ export function readGatesFace(face = FACE_SEL.face, root = ROOT) {
 /** 读台账(缺文件 / 0 字节空文件 ⇒ 一律 ok:false,由调用方如实标 unjudged,
  *  不用 0 冒充"没失败过";空台账读成"从未失败"是 §0.3 明令禁止的假绿)。
  *  默认全量读:`limit` 截断会把超窗历史行挤出被审面,判据就会随台账增长悄悄变绿/变红(§12e)。 */
-export function readLedgerEvents(limit = Infinity) {
+function readLedgerEvents(limit = Infinity) {
   if (!existsSync(LEDGER)) return { ok: false, events: [], why: `台账不在位:${LEDGER}` }
   const raw = readFileSync(LEDGER, 'utf8').trim()
   // BUG-42④:日志轮转/清空后返回 ok:true,events:[] 会被各维读成"从未失败过" ⇒ 判未判定。
@@ -180,7 +180,7 @@ export function readLedgerEvents(limit = Infinity) {
  * A1 发起腿存续:拿当次仓根去问盘。
  * 这一维是"今天能不能起会话"的直接凭据,不是配置文本的间接推断。
  */
-export function judgePreflight(template, repoRoot) {
+function judgePreflight(template, repoRoot) {
   const pf = preflightSessionRunner(template, repoRoot)
   if (pf.state === 'ready')
     return {
@@ -208,7 +208,7 @@ export function judgePreflight(template, repoRoot) {
  * A2 分型诚实性:有没有"执行体级失败"被记成票面失败并计入连败/封票。
  * 病灶形态正是本仓最容易复发的类型 —— 调度器自伤,债摊给真工作。
  */
-export function judgeMisattribution(events) {
+function judgeMisattribution(events) {
   const envFailed = events.filter(
     (e) =>
       e.action === 'session-failed' &&
@@ -258,7 +258,7 @@ export function judgeMisattribution(events) {
  */
 const STRUCTURAL_LOCK_RATIO = 0.5
 
-export function judgeRange(events, ticketRows) {
+function judgeRange(events, ticketRows) {
   // null/undefined = 取票口没跑通(status≠0 且无 stdout)⇒ 未判定。
   // 空数组 = 取票口成功返回空清单(rc=0 且输出「0 行」)⇒ 真读数:无票可封,射程为空。
   // 此前把两者合并判 unjudged,票全做完的那天会永久顶「派单面取不到」(§12e 恒红门形状)。
@@ -303,7 +303,7 @@ export function judgeRange(events, ticketRows) {
  *  `no-open-tickets` 面为空),本维若仍只认前者那个字面量 ⇒ 后一型**从读数里消失**,
  *  A4 会在"票真的见底"时反报 ok(改发射端不改读数端的自伤,§0.6 词汇单源)。
  *  集合取 lib 那份,不在这里抄第二个数组。 */
-export function judgeWhitelist(events, whitelist) {
+function judgeWhitelist(events, whitelist) {
   const stallSet = new Set(SUPPLY_STALL_ROUND_ACTIONS)
   const stalls = events.filter((e) => stallSet.has(String(e.action ?? '')))
   const hits = stalls.length
@@ -343,7 +343,7 @@ export function judgeWhitelist(events, whitelist) {
  * 号池哨兵盲 146 轮(19h)与部署反馈腿静默 36h,A 面当时一律报 OK=7 DRIFT=0。
  * @param {ReturnType<typeof classifyLegs>|null} res 取不到 ⇒ unjudged,不读成"没有黑腿"
  */
-export function judgeLegLiveness(res, coverage = null) {
+function judgeLegLiveness(res, coverage = null) {
   if (!res || typeof res.state !== 'string') {
     return {
       dim: 'A8-leg-liveness',
@@ -389,8 +389,8 @@ export function judgeLegLiveness(res, coverage = null) {
  *   · 派发戳 = `.ihui-agent/state/` 运行态(gitignored)⇒ 只能读盘上真值,读它的工作树副本才是对的。
  * 覆盖面自证在判据器里(classifyLegs 拿 disk 全集与登记表做双向对账),本层只搬运输入。
  */
-export const LIVENESS_REGISTRY_REL = 'scripts/data/autonomy-leg-liveness.json'
-export const LIVENESS_STATE_DIR_REL = join('.ihui-agent', 'state')
+const LIVENESS_REGISTRY_REL = 'scripts/data/autonomy-leg-liveness.json'
+const LIVENESS_STATE_DIR_REL = join('.ihui-agent', 'state')
 
 export function judgeLivenessFace({ face = FACE_SEL.face, root = ROOT, now = Date.now() } = {}) {
   let legs
@@ -443,7 +443,7 @@ export function judgeLivenessFace({ face = FACE_SEL.face, root = ROOT, now = Dat
  * 全 import `scripts/lib/guardian-carrier-parity.mjs`)。
  * 被审面 = 本次判定面的 git-guardian.mjs 源(§0.4:与 A6 取 auto-evolve.mjs 同规)。
  */
-export function judgeCarrierParityFace({ face = FACE_SEL.face, root = ROOT } = {}) {
+function judgeCarrierParityFace({ face = FACE_SEL.face, root = ROOT } = {}) {
   let src = null
   try {
     src = readFaceText('scripts/git-guardian.mjs', face, root)
@@ -501,7 +501,7 @@ export function judgeCarrierParityFace({ face = FACE_SEL.face, root = ROOT } = {
 export const ROUND_CURSOR_REL = join('.ihui-agent', 'state', 'guardian-round-cursor.json')
 export const CRASH_LAST_REL = join('.ihui-agent', 'state', 'guardian-crash-last.json')
 /** 停滞线:一轮实测跨 1h+,而单段预算最长 15 分钟 ⇒ 45 分钟无推进只可能是卡死或静默死 */
-export const ROUND_STALL_MS = 45 * 60 * 1000
+const ROUND_STALL_MS = 45 * 60 * 1000
 /** 心跳消失线:跑完一轮后超过这么久没有新游标 ⇒ 调度器本身可能已停(不是腿的问题) */
 export const ROUND_HEARTBEAT_MS = 6 * 60 * 60 * 1000
 /** 轮级锁文件(心跳载体 = 它的 mtime)与心跳停滞线:正常每 30s 续一次,3 分钟未续即卡死 */
@@ -615,9 +615,9 @@ export function judgeCarrierRoundFace({ root = ROOT, now = Date.now() } = {}) {
  */
 // 被审面走 `git show HEAD:<rel>`,pathspec 必须用正斜杠 —— 这里绝不能用 join(),
 // Windows 上它会给出 `docs\self-evolution-roadmap.md`,git 直接报"路径不存在"⇒ 整维假未判定。
-export const ROADMAP_DOC_REL = 'docs/self-evolution-roadmap.md'
+const ROADMAP_DOC_REL = 'docs/self-evolution-roadmap.md'
 
-export function judgeRoadmapClaimsFace({ face = FACE_SEL.face, root = ROOT } = {}) {
+function judgeRoadmapClaimsFace({ face = FACE_SEL.face, root = ROOT } = {}) {
   let guardian = null
   let roadmap = null
   try {
@@ -659,8 +659,8 @@ export function judgeRoadmapClaimsFace({ face = FACE_SEL.face, root = ROOT } = {
  *   · 取料不全 / 有形状坏行 ⇒ unjudged(§0.3:不拿"没判"冒充"判过")。
  * 派发戳只记 `attemptAt`,不记判定结果 ⇒ 它只进 readout 作旁证,绝不参与三态判定。
  */
-export const CLOSURE_SIGNALS_REL = join('.ihui-agent', 'state', 'incident-signals.jsonl')
-export const CLOSURE_STAMP_REL = join(
+const CLOSURE_SIGNALS_REL = join('.ihui-agent', 'state', 'incident-signals.jsonl')
+const CLOSURE_STAMP_REL = join(
   '.ihui-agent',
   'state',
   'deploy-outcome-intake-dispatch-last.json',
@@ -673,7 +673,7 @@ function closureStampReadout(dispatchAt, now) {
   return `${Math.round((now - t) / 60_000)}min 前`
 }
 
-export function judgeClosureOutput(input) {
+function judgeClosureOutput(input) {
   const dim = 'A11-closure-output'
   if (!input || input.inputsOk !== true) {
     return {
@@ -737,7 +737,7 @@ export function judgeClosureOutput(input) {
  * 取不到两候选 ⇒ unjudged,绝不拿主仓那本影子账当全量(立因见 lib 头注)。
  * 全程只读:只调 planIntake() 复算,**绝不 appendSignals**,尺子不改被量的东西。
  */
-export function judgeClosureOutputFace({
+function judgeClosureOutputFace({
   root = ROOT,
   now = Date.now(),
   minutes = DEFAULT_MINUTES,
@@ -819,11 +819,11 @@ export function judgeClosureOutputFace({
  * unjudged;产出台账 / 派发戳 / 守护日志 = 运行态(gitignored)⇒ 只读盘上真值,不按 git 面取。
  * 全程只读,绝不 append、绝不重跑器物改被量的东西。日志 20MiB+ ⇒ 只 tail 最近一段。
  */
-export const GUARDIAN_LOG_REL = join('.ihui-agent', 'state', 'git-guardian.log')
-export const LOG_TAIL_BYTES = 4 << 20
+const GUARDIAN_LOG_REL = join('.ihui-agent', 'state', 'git-guardian.log')
+const LOG_TAIL_BYTES = 4 << 20
 
 /** 只读尾部:全量 readFileSync 20MiB+ 日志会把 30min 巡检轮拖进长尾。 */
-export function readGuardianLogTail(path) {
+function readGuardianLogTail(path) {
   const { size } = statSync(path)
   const len = Math.min(size, LOG_TAIL_BYTES)
   if (len <= 0) return ''
@@ -846,7 +846,7 @@ export function readGuardianLogTail(path) {
  * 陈年失败行把已修好的腿继续顶红整整一个窗口(48h),等于用红字惩罚修复。成功行
  * (`✅ 依赖安全通告轮:...`)一出现即自愈,这才是可闭环的量具。
  */
-export function selfReportsFromLog(text, legs, now = Date.now()) {
+function selfReportsFromLog(text, legs, now = Date.now()) {
   const wanted = (Array.isArray(legs) ? legs : []).filter(
     (l) =>
       typeof l?.selfReportToken === 'string' &&
@@ -887,7 +887,7 @@ export function selfReportsFromLog(text, legs, now = Date.now()) {
   )
 }
 
-export function judgeLegOutputs(res) {
+function judgeLegOutputs(res) {
   const dim = 'A12-leg-output-reconciliation'
   if (!res || typeof res.state !== 'string') {
     return {
@@ -919,7 +919,7 @@ export function judgeLegOutputs(res) {
   }
 }
 
-export function judgeLegOutputsFace({ face = FACE_SEL.face, root = ROOT, now = Date.now() } = {}) {
+function judgeLegOutputsFace({ face = FACE_SEL.face, root = ROOT, now = Date.now() } = {}) {
   let legs
   try {
     const reg = JSON.parse(readFaceText(LIVENESS_REGISTRY_REL, face, root))
@@ -983,7 +983,7 @@ export function judgeLegOutputsFace({ face = FACE_SEL.face, root = ROOT, now = D
  * 边界(如实,不冒充更全):"发生了但没人认领"必被抓住;"从没发生过的动作"不在射程内
  * —— 那要的是发射侧的声明表,不是这把尺子。
  */
-export const ACTION_CLAIMS = {
+const ACTION_CLAIMS = {
   'session-ok': { dim: 'A7', kind: 'result' },
   'session-no-write': { dim: 'A7', kind: 'non-progress' },
   'session-no-progress': { dim: 'A7', kind: 'non-progress' },
@@ -1071,13 +1071,13 @@ export const ACTION_CLAIMS = {
 }
 
 /** 已被"族认领"的前缀(A13 按 `artifact-` 前缀派生词汇表,A6/A2 同理),避免把同族新档误报成无人认领。 */
-export const ACTION_CLAIM_PREFIXES = [
+const ACTION_CLAIM_PREFIXES = [
   ['artifact-', 'A13'],
   ['valve-', 'A6'],
   ['runner-preflight-', 'A1'],
 ]
 
-export function judgeActionCoverage(events, { claims = ACTION_CLAIMS } = {}) {
+function judgeActionCoverage(events, { claims = ACTION_CLAIMS } = {}) {
   const rows = Array.isArray(events) ? events : []
   const observed = new Map()
   for (const e of rows) {
@@ -1117,7 +1117,7 @@ export function judgeActionCoverage(events, { claims = ACTION_CLAIMS } = {}) {
   }
 }
 
-export function evaluateAll({
+function evaluateAll({
   repoRoot = ROOT,
   gatesText,
   events,
@@ -1201,7 +1201,7 @@ export function evaluateAll({
 }
 
 /** 稳定语义身份(§5e-1/5e-3:类别+计数,不掺时刻/sha/异常原文)。 */
-export function alertIdentity(result) {
+function alertIdentity(result) {
   const driftKeys = result.dims
     .filter((d) => d.state === 'drift')
     .map((d) => d.dim)
@@ -1215,7 +1215,7 @@ export function alertIdentity(result) {
  * 而调度器对服务面一维**从来没有判据** —— 腿断在第三层时,账面读起来仍像"票不行"。
  * 双臂各自量 /health,绝不并桶;凭据一律不进这一维(只问存续,不发真请求)。
  */
-export function judgeBackendTransit({
+function judgeBackendTransit({
   apiBase,
   aiBase,
   probeMs = 6000,
@@ -1261,7 +1261,7 @@ export function judgeBackendTransit({
 /** 服务地址是机器事实(§0 现读七类之一):一律 --api-base/--ai-base 注入,
  *  默认给本仓端口登记档;刻意不读 apps/api/.env —— 那文件 gitignored、含凭据,
  *  而且"从仓根拼一个 gitignored 路径去 readFileSync"正是守门 118 判的反面形态。 */
-export function resolveTransitBases({ apiBase, aiBase } = {}) {
+function resolveTransitBases({ apiBase, aiBase } = {}) {
   return {
     apiBase: apiBase || process.env.IHUI_AUTONOMY_API_BASE || 'http://127.0.0.1:8802',
     aiBase: aiBase || process.env.IHUI_AUTONOMY_AI_BASE || 'http://127.0.0.1:8803',
@@ -1269,7 +1269,7 @@ export function resolveTransitBases({ apiBase, aiBase } = {}) {
 }
 
 /** 人工阀调用点在派发路径上线的那一天(证据形态从此才可能存在)。改这一行等于改判据射程,须同时补用例。 */
-export const VALVE_WIRED_SINCE = '2026-11-01T00:00:00.000Z'
+const VALVE_WIRED_SINCE = '2026-11-01T00:00:00.000Z'
 
 /**
  * 按**当前规则表**复算历史票面,得到覆盖率现值(2026-11-04 立)。
@@ -1284,7 +1284,7 @@ export const VALVE_WIRED_SINCE = '2026-11-01T00:00:00.000Z'
  * `bad` 规则表取不到或分类器抛错(⇒ 覆盖率**未判定**,既不冒"全覆盖"也不冒"有盲区") /
  * `no-face` 台账里没有任何票面可复算。
  */
-export function recomputeValveCoverage(events, { valveListText, now = new Date() } = {}) {
+function recomputeValveCoverage(events, { valveListText, now = new Date() } = {}) {
   if (valveListText === undefined) return { status: 'absent' }
   if (typeof valveListText !== 'string')
     return { status: 'bad', why: '规则表不是字符串(取不到即未判定,不猜覆盖)' }
@@ -1354,7 +1354,7 @@ export function recomputeValveCoverage(events, { valveListText, now = new Date()
  * 2026-11-04 追加:历史 ruleId 分布只作历史,能不能 enforce 由**当前规则表复算**的覆盖率决定
  * (见 `recomputeValveCoverage` 头注)。
  */
-export function judgeValveGate(events, { mode, headSource, valveListText, now = new Date() } = {}) {
+function judgeValveGate(events, { mode, headSource, valveListText, now = new Date() } = {}) {
   if (headSource === null || headSource === undefined) {
     return {
       dim: 'A6-human-valve-gate',
@@ -1485,7 +1485,7 @@ export function judgeValveGate(events, { mode, headSource, valveListText, now = 
  * 解析不到 ⇒ null ⇒ 上层落未判定 —— 不回落"就只认 session-ok",那种默认会把新增的成功档
  * 静默漏出射程(而"漏档"表现的正是 A7 要抓的那个洞)。
  */
-export function sessionResultActionsOf(schedulerSource) {
+function sessionResultActionsOf(schedulerSource) {
   const m = /SESSION_RESULT_ACTIONS\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(
     String(schedulerSource ?? ''),
   )
@@ -1515,14 +1515,14 @@ export function sessionResultActionsOf(schedulerSource) {
  *            不冒充"有产出",也不冒充"坏了")。
  *   · unjudged 台账取不到 / 射程解析不到 / 落地档与拒绝档都派生为空(词汇表被改坏)。
  */
-export const ARTIFACT_LANDED_ACTIONS = PROGRESS_ACTIONS.filter((a) =>
+const ARTIFACT_LANDED_ACTIONS = PROGRESS_ACTIONS.filter((a) =>
   String(a).startsWith('artifact-'),
 )
-export const ARTIFACT_REJECT_ACTIONS = NON_PROGRESS_ACTIONS.filter((a) =>
+const ARTIFACT_REJECT_ACTIONS = NON_PROGRESS_ACTIONS.filter((a) =>
   String(a).startsWith('artifact-'),
 )
 
-export function judgeArtifactLanding(
+function judgeArtifactLanding(
   events,
   {
     sessionResultActions = null,
@@ -1665,9 +1665,9 @@ export function judgeArtifactLanding(
  * 三面同问不是违反取材面纪律(§0.4 禁的是"同一个判定悄悄换面"):这里**两个面就是同一个判定的两个输入**
  * —— 被审面(H/索引,按 --staged 切换)与盘上实跑面。取不到任一面 ⇒ 未判定。
  */
-export const EXECUTOR_SCHED_REL = 'scripts/auto-evolve.mjs'
+const EXECUTOR_SCHED_REL = 'scripts/auto-evolve.mjs'
 
-export function judgeExecutorFaceStall({
+function judgeExecutorFaceStall({
   listText = null,
   auditedText = null,
   diskText = null,
@@ -1742,7 +1742,7 @@ export function judgeExecutorFaceStall({
 }
 
 /** A14 取料:清单与被审面按本轮 --staged/HEAD 档走,盘上那份只走 worktree 出口(§15 根由脚本自身推)。 */
-export function judgeExecutorFaceStallFace({ face, root, now = Date.now() } = {}) {
+function judgeExecutorFaceStallFace({ face, root, now = Date.now() } = {}) {
   const schedRel = EXECUTOR_SCHED_REL
   let listText = null
   let auditedText = null
@@ -1773,7 +1773,7 @@ export function judgeExecutorFaceStallFace({ face, root, now = Date.now() } = {}
  * "会话结束了"当成"这轮干成了"。AGENTS §10 要的是交付与产出一致,所以必须有第二问:
  * 票行到底动了没有。四档不并桶,且"没结算的成功"要单独点名(结算腿漏覆盖 = 尺子盲区)。
  */
-export function judgeDispatchClosure(
+function judgeDispatchClosure(
   events,
   { schedulerSource, windowHours = 48, now = Date.now(), activeTicketKeys = null } = {},
 ) {

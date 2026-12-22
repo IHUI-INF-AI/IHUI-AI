@@ -151,10 +151,6 @@ const CHAT_CATALOG_TTL_MS = 30_000
 let chatCatalogCache: { at: number; value: ChatModelCatalog } | null = null
 let chatCatalogInflight: Promise<ChatModelCatalog> | null = null
 
-export function invalidateChatModelCatalogCache(): void {
-  chatCatalogCache = null
-}
-
 export function fetchChatModelCatalog(force = false): Promise<ChatModelCatalog> {
   const now = Date.now()
   if (!force && chatCatalogCache && now - chatCatalogCache.at < CHAT_CATALOG_TTL_MS) {

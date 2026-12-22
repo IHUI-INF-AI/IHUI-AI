@@ -42,8 +42,6 @@ const REPORT_LINES_TO_PUSH = 20
 /** 任务在本模块内部一律用 WechatJobView（与前端共用同一份契约）。 */
 type WechatJob = WechatJobView
 
-export type { WechatJobInput }
-
 function asRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)

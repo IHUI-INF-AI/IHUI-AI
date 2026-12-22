@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export interface RadioOption {
+interface RadioOption {
   label: string
   value: string | number
   disabled?: boolean

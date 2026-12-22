@@ -52,15 +52,15 @@ import {
 
 const { defaultDeps } = serviceKit
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const DECLARATION_REL = 'monitoring/postgres-exporter/collectors.json'
-export const DEFAULT_COLLECTOR = 'wal'
-export const METRICS_TIMEOUT_MS = 2500
-export const METRICS_BODY_CAP = 8 * 1024 * 1024
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DECLARATION_REL = 'monitoring/postgres-exporter/collectors.json'
+const DEFAULT_COLLECTOR = 'wal'
+const METRICS_TIMEOUT_MS = 2500
+const METRICS_BODY_CAP = 8 * 1024 * 1024
 /** 三态是这门的全部价值:ok / drift / undetermined 绝不并桶。 */
-export const OK = 'ok'
-export const DRIFT = 'drift'
-export const UNDET = 'undetermined'
+const OK = 'ok'
+const DRIFT = 'drift'
+const UNDET = 'undetermined'
 
 /** 共用的 registry 通道在不在位(不在位就绝不能在本门里另写一份 PS 脚本)。 */
 const HAS_SHARED_REGISTRY_CHANNEL = !!(defaultDeps && typeof defaultDeps.psRegistry === 'function')
@@ -69,13 +69,12 @@ const HAS_SHARED_REGISTRY_CHANNEL = !!(defaultDeps && typeof defaultDeps.psRegis
 // 纯函数层(测试直接 import;§22c:测试里不得再抄一份判据)
 // ---------------------------------------------------------------------------
 
-
 function nonEmptyString(v) {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : ''
 }
 
 /** 声明文本 → 结构化。坏 JSON / 缺字段一律落 undetermined,**不**读成"没关"也不读成"已关"。 */
-export function parseDeclaration(text) {
+function parseDeclaration(text) {
   if (typeof text !== 'string' || text.trim() === '') {
     return { kind: UNDET, reason: `版本化声明取不到(被审面上没有 ${DECLARATION_REL},或内容为空)⇒ 无法判"该采集器在版本化配置里确实是关的"` }
   }
@@ -113,7 +112,7 @@ export function parseDeclaration(text) {
 }
 
 /** 版本化半边:声明里必须有该采集器的关闭条目 + 可认的旗标 token。 */
-export function judgeVersionedHalf(decl, collector) {
+function judgeVersionedHalf(decl, collector) {
   if (!decl || decl.kind !== OK) return { state: UNDET, findings: [], notes: [decl?.reason ?? '声明未解析'] }
   const entry = decl.entries.find((e) => e.name === collector)
   if (!entry) {
@@ -130,7 +129,7 @@ export function judgeVersionedHalf(decl, collector) {
 }
 
 /** 机器通道 A:注册表里的 nssm Parameters blob(registry 枚举行由共用实现解析)。 */
-export function interpretRegistryChannel({ parsed, service, tokens, collector }) {
+function interpretRegistryChannel({ parsed, service, tokens, collector }) {
   if (!parsed) return { channel: 'registry', state: UNDET, reason: '注册表通道没有产出 ⇒ 未判定' }
   if (parsed.regMissing) return { channel: 'registry', state: UNDET, reason: '注册表 Services 根键取不到 ⇒ 未判定' }
   if (!parsed.sumSeen && parsed.totalServiceKeys === null) {
@@ -173,7 +172,7 @@ export function interpretRegistryChannel({ parsed, service, tokens, collector })
 }
 
 /** 机器通道 B:/metrics 里 `pg_scrape_collector_success{collector="wal" …}` 的实际形态。 */
-export function interpretMetricsChannel({ outcome, family, labelKey, collector }) {
+function interpretMetricsChannel({ outcome, family, labelKey, collector }) {
   if (!outcome) return { channel: 'metrics', state: UNDET, reason: '指标通道未执行 ⇒ 未判定' }
   if (outcome.error) return { channel: 'metrics', state: UNDET, reason: `/metrics 取不到:${outcome.error}(量不到 ≠ 没有)` }
   if (typeof outcome.status === 'number' && (outcome.status < 200 || outcome.status >= 300)) {
@@ -218,7 +217,7 @@ export function interpretMetricsChannel({ outcome, family, labelKey, collector }
 }
 
 /** 合流:任一**量到的**通道说分叉就是分叉;版本化半边没核过就不出 ok;机器通道全没量到 ⇒ 未判定。 */
-export function combineStates({ versioned, channels }) {
+function combineStates({ versioned, channels }) {
   const list = Array.isArray(channels) ? channels : []
   const measured = list.filter((c) => c && c.state !== UNDET)
   const findings = [...(versioned?.state === DRIFT ? versioned.findings || [] : []), ...measured.flatMap((c) => c.state === DRIFT ? c.findings || [] : [])]
@@ -245,13 +244,13 @@ function collectNotes(versioned, measured) {
 }
 
 /** 退出码口径:drift 恒 1;未判定默认 0(warn 级,少判一件事不是错误),--strict 才 2(拒绝出合格证)。 */
-export function computeExitCode(state, strict) {
+function computeExitCode(state, strict) {
   if (state === DRIFT) return 1
   if (state === UNDET) return strict ? 2 : 0
   return 0
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const args = (argv || []).slice()
   const out = { json: false, strict: false, selfTest: false, staged: false, worktree: false, badFlags: [] }
   for (const a of args) {
@@ -266,7 +265,7 @@ export function parseArgs(argv) {
 }
 
 /** 声明的取材面:缺省 HEAD blob,--staged 索引 blob,--worktree 只作人工逃生舱(两面旗同给由调用方判死)。 */
-export function readDeclaration({ root, face, readWorktree = readWorktreeFile, rel = DECLARATION_REL, batchOverride = null }) {
+function readDeclaration({ root, face, readWorktree = readWorktreeFile, rel = DECLARATION_REL, batchOverride = null }) {
   if (face === 'worktree') {
     try {
       return { text: readWorktree(root, rel) ?? null }
@@ -294,7 +293,7 @@ export function readDeclaration({ root, face, readWorktree = readWorktreeFile, r
 // ---------------------------------------------------------------------------
 
 /** GET 一个 URL,把"取不到"与"取到但内容为空"分成两件事。 */
-export function httpGet(url, timeoutMs = METRICS_TIMEOUT_MS, cap = METRICS_BODY_CAP) {
+function httpGet(url, timeoutMs = METRICS_TIMEOUT_MS, cap = METRICS_BODY_CAP) {
   return new Promise((resolve) => {
     let timer = null
     const finish = makeOnceSettler(resolve, () => {
@@ -330,7 +329,7 @@ export function httpGet(url, timeoutMs = METRICS_TIMEOUT_MS, cap = METRICS_BODY_
   })
 }
 
-export const defaultMachineDeps = {
+const defaultMachineDeps = {
   platform: process.platform,
   exists: (p) => existsSync(p),
   registry: (bin) => defaultDeps.psRegistry(bin),
@@ -339,7 +338,7 @@ export const defaultMachineDeps = {
 }
 
 /** 两条机器通道的派生(全程只读;任何一步问不到都落未判定并给原因)。 */
-export async function readMachineChannels(decl, deps) {
+async function readMachineChannels(decl, deps) {
   const channels = []
   const collector = deps.collector || DEFAULT_COLLECTOR
   const entry = decl && decl.kind === OK ? decl.entries.find((e) => e.name === collector) : null
@@ -386,7 +385,7 @@ export async function readMachineChannels(decl, deps) {
   return channels
 }
 
-export async function main({ argv = [], root = ROOT, deps = defaultMachineDeps, readDec = readDeclaration } = {}) {
+async function main({ argv = [], root = ROOT, deps = defaultMachineDeps, readDec = readDeclaration } = {}) {
   const opts = parseArgs(argv)
   if (opts.selfTest) return { exitCode: selfTest(), text: '', json: null }
   if (opts.badFlags.length > 0) {
@@ -425,7 +424,7 @@ export async function main({ argv = [], root = ROOT, deps = defaultMachineDeps, 
   return { exitCode, text: renderText(report), json: report }
 }
 
-export function renderText(r) {
+function renderText(r) {
   const L = []
   L.push(`wal 采集器状态对账(G-471)—— 判定面:${r.faceLabel}(${r.faceNote})`)
   L.push(`  版本化声明:${r.declaration}`)
@@ -449,7 +448,7 @@ export function renderText(r) {
 // 构造面自检(零副作用、不派生 PS/HTTP、不碰 git)
 // ---------------------------------------------------------------------------
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = (name, cond) => cases.push({ name, pass: cond === true })
   const declText = (over = {}) => JSON.stringify({ service: 'ihui-pg-exporter', listenAddress: '127.0.0.1:9187', disabledCollectors: [{ name: 'wal', disableTokens: ['--no-collector.wal'] }], metricsExpectation: { family: 'pg_scrape_collector_success', collectorLabelKey: 'collector' }, ...over })
@@ -518,7 +517,7 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
+const __test__ = {
   parseDeclaration,
   judgeVersionedHalf,
   interpretRegistryChannel,

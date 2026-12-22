@@ -26,11 +26,11 @@ import {
 
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/
 
-export function isValidProfileName(name) {
+function isValidProfileName(name) {
   return typeof name === 'string' && NAME_RE.test(name)
 }
 
-export function resolveProfilesPath({ home, env = process.env } = {}) {
+function resolveProfilesPath({ home, env = process.env } = {}) {
   if (env.IHUI_RELAY_PROFILES_PATH) return env.IHUI_RELAY_PROFILES_PATH
   const base = home || resolveAgentHome(env)
   return join(base, '.ihui-relay', 'profiles.json')

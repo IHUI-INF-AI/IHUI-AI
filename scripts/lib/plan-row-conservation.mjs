@@ -54,7 +54,7 @@ function firstDiffProbe(a, b) {
  * 位置量不出来 ⇒ `{ok:false}` 点名"未判定":取不到输入绝不冒绿(§0.3)。
  * @returns {{ok:true}|{ok:false,why:string}}
  */
-export function addedMarkIsIsolated(oldLine, newLine, mark) {
+function addedMarkIsIsolated(oldLine, newLine, mark) {
   const o = String(oldLine ?? '')
   const n = String(newLine ?? '')
   const at = Number.isInteger(mark?.at) ? mark.at : null
@@ -94,7 +94,7 @@ export const todayIso = todayStr
  * 租约维与归属桶维**不因本档放行**(与挂牌档条件④同一条纪律):本函数只替主键维说话。
  * @returns {{ok:true, token:string, at:number}|{ok:false, why:string}}
  */
-export function idFillTransitionOf(oldLine, newLine) {
+function idFillTransitionOf(oldLine, newLine) {
   const o = String(oldLine ?? '')
   const n = String(newLine ?? '')
   const k0 = keyOfRow(o)

@@ -35,7 +35,7 @@ import BottomFadeMask, { EDGE_FADE_HEIGHT_PX } from './BottomFadeMask'
  * `childSelector` 指到行层,快照与 IO 用同一选择器(见 chat-shell-extras 挂载点)。
  */
 
-export interface ScrollEdgeFadesProps {
+interface ScrollEdgeFadesProps {
   /** 滚动节点选择器(类选择器,如 '.msg-list' / '.drawer-history-scroll') */
   scrollSelector: string
   /** 内容子节点选择器(快照与 IO 共用):默认 `${scrollSelector} > view`(直接子节点即内容的容器,如端内 ScrollView);行节点在孙级时宿主显式指到行层(如 '.msg-list > view > view') */

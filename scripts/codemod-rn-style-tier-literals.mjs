@@ -116,12 +116,12 @@ const KEY_RE = new RegExp(`\\b(${ALL_KEYS.join('|')})\\s*:\\s*(-?\\d+(?:\\.\\d+)
 const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/
 
 /** 档名 → 引用表达式:合法标识符走点号,`2xs` / `xs-loose` 这类走下标(与全仓既有写法一致) */
-export function tokenRef(objName, step) {
+function tokenRef(objName, step) {
   return IDENT_RE.test(step) ? `${objName}.${step}` : `${objName}['${step}']`
 }
 
 /** 等长遮罩:注释与字符串/模板字面量替换为空格(换行保留),偏移量与原文一一对应 */
-export function maskCode(src) {
+function maskCode(src) {
   let out = ''
   let i = 0
   while (i < src.length) {
@@ -244,7 +244,7 @@ function loadTiers() {
 }
 
 let TIERS
-export function tiers() {
+function tiers() {
   if (!TIERS) TIERS = loadTiers()
   return TIERS
 }
@@ -258,7 +258,7 @@ export function tiers() {
  *   borderRadius: 8 同时是 DEFAULT(裸 rounded 别名) 与 lg(卡片档) —— 固定优先取 lg,
  *     跳过 Tailwind 别名 DEFAULT(别名随 v3/v4 语义漂移,档名 lg 才是角色档)。
  */
-export function buildMaps(t) {
+function buildMaps(t) {
   const spacingByValue = new Map()
   for (const [step, px] of t.spacing) if (!spacingByValue.has(px)) spacingByValue.set(px, step)
 
@@ -284,7 +284,7 @@ export function buildMaps(t) {
 }
 
 /** 单文件改写;返回 { text, hits, stats, edits }。不改 a 桶以外的任何字节 */
-export function transformText(text) {
+function transformText(text) {
   const t = tiers()
   const maps = buildMaps(t)
   const masked = maskCode(text)
@@ -377,7 +377,7 @@ export function transformText(text) {
 }
 
 /** 射程文件清单:已跟踪 .ts/.tsx,posix 路径排序(确定性) */
-export function collectFiles() {
+function collectFiles() {
   return gitRaw(['ls-files', '-z'], ROOT)
     .split('\0')
     .filter(Boolean)

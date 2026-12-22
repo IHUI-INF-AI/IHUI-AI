@@ -75,13 +75,12 @@ export function stripTsComments(src) {
     .join('\n');
 }
 
-
 /**
  * 按面读一批文件文本。face='head' 走两条兜底链(语义同为 HEAD blob);
  * face='worktree' 读磁盘(人工逃生舱:盘上可能是并行会话的半编辑态,只作验收演示)。
  * 返回 Map<rev, string|null>,null = 该面取不到(调用方跳过,不算消费)。
  */
-export function readFaceTexts(root, revs, { face = 'head', paths = null } = {}) {
+function readFaceTexts(root, revs, { face = 'head', paths = null } = {}) {
   if (face === 'worktree') {
     const out = new Map();
     revs.forEach((rev, i) => {
@@ -118,7 +117,7 @@ export function readFaceTexts(root, revs, { face = 'head', paths = null } = {}) 
 }
 
 /** AGENT_TASK_EVENTS 常量名 → wire 事件名(从 t4 单源提取,消费扫描解析回 wire 名用)。 */
-export function extractAgentTaskConstants(root, face = 'head') {
+function extractAgentTaskConstants(root, face = 'head') {
   const out = new Map();
   let text;
   try {

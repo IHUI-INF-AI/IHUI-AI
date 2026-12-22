@@ -84,7 +84,7 @@ export const PRIORITY_OPTIONS: Array<{
 
 // ---------- 前端镜像类型(对齐后端 service 导出) ----------
 
-export interface AutoPlanAgent {
+interface AutoPlanAgent {
   role: string
   task: string
   depends_on: string[]
@@ -110,7 +110,7 @@ export interface CustomRole {
   updatedAt: string
 }
 
-export interface PromptPatch {
+interface PromptPatch {
   originalText: string
   suggestedReplacement: string
   reason: string
@@ -121,7 +121,7 @@ export interface EvolutionVersion {
   changes: PromptPatch[]
   createdAt: string
 }
-export interface AgentEvolutionRecord {
+interface AgentEvolutionRecord {
   dispatchId: string
   agentRole: string
   taskDescription: string

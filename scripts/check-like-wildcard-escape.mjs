@@ -77,7 +77,7 @@ const CONCAT_WRAP_RE = /'%'\s*\+\s*[^+\n]+\+\s*'%'/g
  *    "差值棘轮只拦新增"这一档下不伤人和。
  * 单源文件自身豁免 D1(它就是那份实现)。
  */
-export function countViolations(rel, text) {
+function countViolations(rel, text) {
   let d1 = 0
   if (rel !== SINGLE_SOURCE) {
     for (const line of maskCommentsAndStrings(text).split('\n')) {
@@ -96,7 +96,7 @@ export function countViolations(rel, text) {
  * 台账判序:D1 的"实现只有一份"与 D3 的"整值即模式的面已登记"是同一条纪律的两面 ——
  * 登记了却不再命中,就是清单腐烂(§0.7);缺 reason/until 或形状坏 ⇒ 未判定(不记绿也不冒红)。
  */
-export function judgeLedger(entries, hitsByFile, { today }) {
+function judgeLedger(entries, hitsByFile, { today }) {
   const violations = []
   const expired = []
   for (const e of entries) {
@@ -137,7 +137,7 @@ function readLedger(top) {
   return parsed
 }
 
-export async function run({ staged, worktree, selfTest = false } = {}) {
+async function run({ staged, worktree, selfTest = false } = {}) {
   if (selfTest) return selfTestRun()
   const top = assertRepoRoot(ROOT, 'LIKE 通配符转义单源守门')
   const picked = selectFace({ staged, worktree, def: 'head' })
@@ -287,7 +287,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
 }
 
 /** 夹具自证:每一维都配"摘掉/加回即翻红",真实样本各跑一遍。 */
-export function selfTestRun() {
+function selfTestRun() {
   const cases = []
   const ok = makeCasePusher(cases)
 

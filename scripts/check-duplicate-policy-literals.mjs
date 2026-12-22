@@ -34,29 +34,21 @@
  * 手动: `node scripts/check-duplicate-policy-literals.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * **尚未接线**(不在 `scripts/guardian-runner.mjs`,也不在 pre-commit 链)—— 接线与定级由主会话单写者裁。
  */
-import { decideGateExit, isPolicySourcePath, makePolicySourcePredicate } from './lib/policy-literal-gate.mjs'
+import { decideGateExit, makePolicySourcePredicate } from './lib/policy-literal-gate.mjs'
 import { makeStrictCondRecorder } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-  FACE_LABEL,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { gitRaw, selectFace, Undetermined, FACE_LABEL } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_DUPLICATE_POLICY_LITERALS'
+const SELF_SKIP = 'HUSKY_SKIP_DUPLICATE_POLICY_LITERALS'
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 const SCAN_DIRS = ['apps', 'packages', 'sdks']
 const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts)$/
 /** 叙述面与生成物不计:测试 / 夹具 / E2E / 声明文件 / 生成产物 / 构建产物 */
@@ -81,7 +73,7 @@ const NOT_LADDER_MARK = 'shape:'
  * 代价如实登记:真·等差阈值表(如 `[1000, 2000, 3000]`)会被摘出判红集合,
  * 所以必须**逐组报名**(`nonLadderShapes` / `nonLadderGroups`),不得读成"已确认没有"。
  */
-export function isLadderShape(nums) {
+function isLadderShape(nums) {
   if (nums.length < LADDER_MIN || nums.length > LADDER_MAX) return false
   if (!nums.every((n) => Number.isInteger(n) && n >= 0)) return false
   for (let i = 1; i < nums.length; i++) if (nums[i] <= nums[i - 1]) return false
@@ -126,7 +118,7 @@ const BOOL_DECL_RE = /^[ \t]*([A-Za-z0-9_]+)\??\s*:\s*(?:readonly\s+)?boolean\b/
  * `[800, 2_000, 4_000]` → `"800,2000,4000"`;等差序号表 → `"seq:..."`(报名不判红);
  * 含非整数 / 档数不合量纲 → null(不是字面量阶梯)。
  */
-export function normalizeLadder(rawNumbers) {
+function normalizeLadder(rawNumbers) {
   const parts = rawNumbers
     .split(',')
     .map((s) => s.trim().replace(/_/g, ''))
@@ -138,7 +130,7 @@ export function normalizeLadder(rawNumbers) {
 }
 
 /** 束归一:键值对**排序**后连拼 ⇒ 书写顺序不影响判等;键重复(同一对象层写两遍同键)⇒ null 交人工。 */
-export function normalizeBundle(text) {
+function normalizeBundle(text) {
   const pairs = [...text.matchAll(/([A-Za-z0-9_]+)\s*:\s*(true|false)/g)]
     .map((m) => `${m[1]}=${m[2]}`)
     .sort()
@@ -149,7 +141,7 @@ export function normalizeBundle(text) {
 }
 
 /** 字符偏移 → 行号(1 起)。遮罩面等长,所以直通原文件行号。 */
-export function lineAt(view, idx) {
+function lineAt(view, idx) {
   let line = 1
   for (let i = 0; i < idx && i < view.length; i++) if (view[i] === '\n') line++
   return line
@@ -163,7 +155,7 @@ export function lineAt(view, idx) {
  * 找"深度回到 0 之前的那一个 `{`" —— 也就是包住这个键值对的最近一层对象。
  * 窗口内配不平(对象起点在窗口外 / 文件形状怪)⇒ null ⇒ 调用方按"看不见"处理,不猜。
  */
-export function enclosingBrace(view, idx) {
+function enclosingBrace(view, idx) {
   let depth = 0
   for (let i = idx - 1; i >= 0 && i >= idx - CONTEXT_BACK_WINDOW; i--) {
     const c = view[i]
@@ -182,7 +174,7 @@ export function enclosingBrace(view, idx) {
  * 只看**遮注释后的代码面**往回一窗,因为"这个字面量喂给谁"就写在它前面;
  * 再远的调用链属跨函数数据流,本门承认看不见。
  */
-export function bundleContext(view, idx) {
+function bundleContext(view, idx) {
   const brace = enclosingBrace(view, idx)
   if (brace === null) return 'unparsed'
   const tail = view.slice(Math.max(0, brace - CONTEXT_BACK_WINDOW), brace).replace(/[ \t]+$/, '')
@@ -208,7 +200,7 @@ export function bundleContext(view, idx) {
   return 'other'
 }
 
-export function harvest(code) {
+function harvest(code) {
   const face = maskCommentsStringsAndRegex(code)
   const ladders = []
   const nonLadder = []
@@ -237,7 +229,7 @@ export function harvest(code) {
  * 用遮注释面 —— 注释里写的 `key: boolean` 是**叙述**,不是被代码承认的词汇;
  * 拿叙述当词汇,门就会给"只在散文里出现过"的束发合格证。
  */
-export function declaredBooleanKeys(codes) {
+function declaredBooleanKeys(codes) {
   const keys = new Set()
   for (const code of codes) {
     if (typeof code !== 'string') continue
@@ -250,7 +242,7 @@ export function declaredBooleanKeys(codes) {
  * 纯判据(镜像测试主战场):给定 file→harvest 与自有词汇集,出三态结论。
  * 返回 { reds, undetermined, sameNameDiffValue, counts }。
  */
-export function judge({ harvests, ownKeys }) {
+function judge({ harvests, ownKeys }) {
   let nonOption = 0
   let unparsed = 0
   let nonLadderTotal = 0
@@ -355,16 +347,16 @@ export function judge({ harvests, ownKeys }) {
  * 差值棘轮(组级,按"该组涉及的文件数"):红只对**本次把文件数推上去**的那一组生效。
  * 判据刻意抽成纯函数,免得"是不是存量"这一问随仓库瞬时状态漂。
  */
-export function isNewerThanAnchor({ stagedFileCount, anchorFileCount }) {
+function isNewerThanAnchor({ stagedFileCount, anchorFileCount }) {
   return stagedFileCount > anchorFileCount
 }
 
 /* ------------------------------------------------------------------ 取材 */
 
-export const isSourcePath = makePolicySourcePredicate(SRC_EXT, EXCLUDE, SCAN_DIRS)
+const isSourcePath = makePolicySourcePredicate(SRC_EXT, EXCLUDE, SCAN_DIRS)
 
 /** 各面的路径清单(head=ls-tree / staged=diff --cached / worktree=ls-files)。清单与内容**同面同轮**。 */
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head')
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', ...SCAN_DIRS], root, {
       timeout: GIT_TIMEOUT,
@@ -389,7 +381,7 @@ export function listFace(root, face) {
 const EMPTY_NOTE =
   '枚举到 0 个候选源文件 —— 空扫不记绿:要么是判据的清单/扩展名漂了,要么这一面真的没有受审面'
 
-export function analyze(root, face) {
+function analyze(root, face) {
   let effFace = face
   let fellBack = false
   let paths = listFace(root, face)
@@ -468,7 +460,7 @@ export function analyze(root, face) {
  * 全量档判 HEAD 的存量红**不改退出码**:它与"本次提交改了什么"无关,当场判红就是一台恒红门,
  * 唯一结局是逼人 `--no-verify` 连带废掉链上全部守门(§12e);要逐格问责跑 `--strict`。
  */
-export const decideExit = decideGateExit
+const decideExit = decideGateExit
 
 /* ------------------------------------------------------------------ 输出 */
 

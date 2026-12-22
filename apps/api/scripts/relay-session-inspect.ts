@@ -323,7 +323,7 @@ export function formatReport(inv: SessionInventory, now: number): string {
   return lines.join('\n')
 }
 
-export function main(argv: string[] = process.argv.slice(2)): number {
+function main(argv: string[] = process.argv.slice(2)): number {
   const json = argv.includes('--json')
   const inv = collectInventory(defaultInspectPaths(), Date.now())
   if (json) {

@@ -73,8 +73,6 @@ import { __test__ as watermarkTest } from './watermark.mjs'
 // reportGap 报红块 / 注入失败行一个字不带,归因层因此只豁免自愈动作点名,真失败点名照旧定责。
 import { SELF_HEAL_FIXED_MARK } from './lib/commit-gate-attribution.mjs'
 
-export { noFileFaceVerdict }
-
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const REPO_ROOT = join(ROOT)
 const NO_FIX = process.argv.includes('--no-fix')
@@ -120,7 +118,7 @@ const MAX_AUTOFIX = 200
  * @param {{staged?:boolean, worktree?:boolean, pushScope?:boolean, fullFace?:boolean}} f
  * @returns {{face:'head'|'staged'|'worktree'|null, explicitFull:boolean, error:string|null}}
  */
-export function resolveFaceIntent(f = {}) {
+function resolveFaceIntent(f = {}) {
   const picked = [
     f.staged === true ? 'staged' : null,
     f.worktree === true ? 'worktree' : null,
@@ -151,7 +149,7 @@ export function resolveFaceIntent(f = {}) {
  * @param {string} text
  * @returns {{face:'push'|'full', paths:string[]}}
  */
-export function parseScopeManifest(text) {
+function parseScopeManifest(text) {
   let face = 'push'
   const paths = []
   for (const raw of String(text).split(/\r?\n/)) {
@@ -175,7 +173,7 @@ export function parseScopeManifest(text) {
  * @param {{env?:Record<string,string|undefined>, readManifestFile?:(p:string)=>string}} opts
  * @returns {{paths:string[]|null, source:'PUSH_SCOPE_FILES'|'PUSH_SCOPE_MANIFEST'|null, face:'push'|'full'|null, error:string|null}}
  */
-export function readPushScope({ env = process.env, readManifestFile } = {}) {
+function readPushScope({ env = process.env, readManifestFile } = {}) {
   const raw = env.PUSH_SCOPE_FILES
   if (typeof raw === 'string' && raw.trim() !== '') {
     const paths = [
@@ -235,7 +233,7 @@ export function readPushScope({ env = process.env, readManifestFile } = {}) {
  * @param {Iterable<string>} face 本轮判定面的文件集合
  * @returns {string[]} 越界文件(空数组 = 合规)
  */
-export function autofixOutsideFace(missing, face) {
+function autofixOutsideFace(missing, face) {
   const set = face instanceof Set ? face : new Set(face)
   return missing.filter((f) => !set.has(f))
 }
@@ -711,7 +709,7 @@ function reportGap(missing, reason, faceLabel = '', face = 'head') {
  * @param {string|null} [input.carriedError] 取不到携带面的原因 ⇒ 未判定,不得冒充"本次什么都没带"
  * @returns {{verdict:'pass'|'undetermined'|'gap'|'gap-too-many', reason?:string, missing:string[], untrackedGaps:string[], untouchedGaps:string[], drift:string[]}}
  */
-export function decideCoverage(input) {
+function decideCoverage(input) {
   const { scope, uncovered, isExcluded, maxAutofix = MAX_AUTOFIX } = input
   const stagedFace = input.stagedFace === true
   const carriedError = input.carriedError ?? null

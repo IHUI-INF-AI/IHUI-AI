@@ -35,7 +35,7 @@ const B64_ALG_LEGACY = 'Ed'
 const B64_ALG_PREHASH = 'ED'
 
 /** 把 minisign 公钥文本(base64 包裹的 .pub 文件内容,或裸 42 字节 blob)解成 { keyId, key } */
-export function decodeMinisignPublicKey(pubkeyBase64) {
+function decodeMinisignPublicKey(pubkeyBase64) {
   if (typeof pubkeyBase64 !== 'string' || pubkeyBase64.trim() === '') {
     throw new Error('pubkey 为空')
   }
@@ -82,7 +82,7 @@ export function decodeMinisignPublicKey(pubkeyBase64) {
  *   - 其余(截断/损坏/非签名文件)⇒ 原样返回,交给 decodeSignatureFile 给具体报错,
  *     绝不把"解不开"伪装成"解成了空签名"。
  */
-export function normalizeSigText(sigText) {
+function normalizeSigText(sigText) {
   if (typeof sigText !== 'string') return sigText
   const text = sigText.trim()
   if (text === '') return sigText
@@ -103,7 +103,7 @@ export function normalizeSigText(sigText) {
 }
 
 /** 读取 .sig 文件,返回 { algorithm, keyId, signature, trustedComment };兼容裸文本与 Tauri 双层 base64 */
-export function decodeSignatureFile(sigText) {
+function decodeSignatureFile(sigText) {
   sigText = normalizeSigText(sigText)
   const lines = sigText.split(/\r?\n/)
   const blobLine = lines.find(
@@ -135,7 +135,7 @@ function keyObjectFromRaw(rawKey) {
  * 验签主判据。artifactBytes + sigText + pubkeyBase64 → { ok, algorithm, keyId, reason }
  * 任一步不满足都返回 ok=false 且 reason 具体到"哪一项不成立",不做静默降级。
  */
-export function verifyUpdaterSignature({ artifactBytes, sigText, pubkeyBase64 }) {
+function verifyUpdaterSignature({ artifactBytes, sigText, pubkeyBase64 }) {
   try {
     const pub = decodeMinisignPublicKey(pubkeyBase64)
     const sig = decodeSignatureFile(sigText)
@@ -162,7 +162,7 @@ export function verifyUpdaterSignature({ artifactBytes, sigText, pubkeyBase64 })
 }
 
 /** 读取 tauri.conf.json 中的 updater.pubkey(只认这一处,避免验签用的钥匙和客户端不一致) */
-export function readPubkeyFromConfig(configPath) {
+function readPubkeyFromConfig(configPath) {
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
   const pubkey = config?.plugins?.updater?.pubkey
   if (typeof pubkey !== 'string' || pubkey.trim() === '') {
@@ -172,7 +172,7 @@ export function readPubkeyFromConfig(configPath) {
 }
 
 /** 供 self-test 使用:用给定的 Ed25519 密钥与算法生成一份 minisign 文本 */
-export function buildSignatureForTest({ artifactBytes, privateKey, publicRawKey, algorithm, keyIdHex }) {
+function buildSignatureForTest({ artifactBytes, privateKey, publicRawKey, algorithm, keyIdHex }) {
   const keyId = Buffer.from(keyIdHex, 'hex')
   const message =
     algorithm === B64_ALG_PREHASH

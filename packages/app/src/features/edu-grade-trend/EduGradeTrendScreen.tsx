@@ -31,7 +31,7 @@ import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { badgeTextStyle, badgeBox, cardSurface, ProgressBar } from '@ihui/ui-native'
 
-export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
+export type { EduGradeTrendEntry, EduGradeWeaknessItem }
 
 /** 得分率百分比:脏满分(0 / 负数 / NaN)一律按 0,不参与除法 */
 function rateOf(score: number, totalScore: number): number {

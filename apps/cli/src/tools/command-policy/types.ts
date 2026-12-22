@@ -29,7 +29,7 @@ export type CommandEffect =
 export type SyntaxVerdict = 'read-only' | 'mutating' | 'unknown';
 
 /** 选项取值形态。 */
-export type OptionArity = 'none' | 'required' | 'optional';
+type OptionArity = 'none' | 'required' | 'optional';
 
 export interface OptionSpec {
   /** 长选项写不带 `--` 的名;短选项写单字符 */
@@ -61,7 +61,7 @@ export interface SubcommandSpec {
 }
 
 /** 只有"结论取决于操作数内容"时才需要的少量守卫。 */
-export type OperandGuard =
+type OperandGuard =
   /** 位模式参数:八进制三位/四位或含 `+s` 才判危险(chmod) */
   | { kind: 'permission-mode' }
   /** `of=/dev/...` 形态的写设备目标(dd) */

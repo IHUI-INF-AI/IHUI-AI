@@ -27,14 +27,14 @@ const MAX_SPEAK_CHARS = 2000
 /** 临时 mp3 只留最近 3 个，避免把用户目录塞满。 */
 const MAX_TEMP_FILES = 3
 
-export interface TtsPlaybackOptions {
+interface TtsPlaybackOptions {
   /** 正常播完（连续对话据此接回麦克风） */
   onEnded?: () => void
   /** 合成/播放失败（连续对话据此直接续听，不把整轮卡死） */
   onError?: (message: string) => void
 }
 
-export interface TtsPlayback {
+interface TtsPlayback {
   /** 正在朗读的消息 id；null = 没在朗读 */
   speakingId: string | null
   speak: (messageId: string, text: string) => Promise<void>

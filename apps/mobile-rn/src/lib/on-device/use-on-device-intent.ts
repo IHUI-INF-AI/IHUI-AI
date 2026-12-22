@@ -18,7 +18,7 @@ import { useCallback, useEffect, useRef } from 'react'
 import { ensureOnDeviceReady, resolveAgentToolsFor, warmIntent } from './facade'
 import { INTENT_WARMUP_DEBOUNCE_MS } from './policy'
 
-export interface OnDeviceIntentApi {
+interface OnDeviceIntentApi {
   /** 输入变化时调用:防抖后跑一次端侧分类(关键词命中的句子直接短路)。 */
   warm: (text: string) => void
   /** 发送时调用:同步返回本端 agentTools(未预热/无模型时回落关键词)。 */

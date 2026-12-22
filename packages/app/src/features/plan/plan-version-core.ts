@@ -8,18 +8,11 @@ export {
   diffPlanVersions,
   isValidVersionSnapshot,
   planVersionStorageKey,
-  PLAN_VERSION_MAX_KEPT,
-  PLAN_VERSION_STORAGE_PREFIX,
-  signatureOf,
   snapshotPlan,
   shouldRecordVersion,
 } from '@ihui/shared/plan/plan-version-core'
 export type {
-  PlanStepChange,
   PlanStepChangeKind,
   PlanStepFieldKey,
-  PlanVersionDiffResult,
-  PlanVersionDiffSummary,
   PlanVersionSnapshot,
-  PlanVersionStepSnapshot,
 } from '@ihui/shared/plan/plan-version-core'

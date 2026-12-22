@@ -37,8 +37,8 @@ import { resolveCredentials, teoCall } from './repair-eo-origin.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
-export const HEADER_NAME = 'X-IHUI-Edge-Secret'
-export const RULE_NAME = 'origin-guard-edge-secret'
+const HEADER_NAME = 'X-IHUI-Edge-Secret'
+const RULE_NAME = 'origin-guard-edge-secret'
 const DEFAULT_ZONE = 'aizhs.top'
 const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
 const ROUTER_SERVICE = 'IHUI-WEB-ROUTER'
@@ -61,7 +61,7 @@ function readServiceEnv(name) {
 }
 
 /** 密钥唯一出口。返回 {secret, source} 或 null;source 只写键名不写值。 */
-export function resolveEdgeSecret(env = process.env, envFile = env.IHUI_EO_ENV_FILE || DEFAULT_ENV_FILE) {
+function resolveEdgeSecret(env = process.env, envFile = env.IHUI_EO_ENV_FILE || DEFAULT_ENV_FILE) {
   if (env.IHUI_EDGE_SECRET) return { secret: String(env.IHUI_EDGE_SECRET).trim(), source: 'env:IHUI_EDGE_SECRET' }
   if (envFile && existsSync(envFile)) {
     for (const raw of readFileSync(envFile, 'utf8').split(/\r?\n/)) {
@@ -75,12 +75,12 @@ export function resolveEdgeSecret(env = process.env, envFile = env.IHUI_EO_ENV_F
 }
 
 /** 条件表达式:站点内所有在线加速域名枚举(有限集,枚举即全覆盖)。 */
-export function buildCondition(domains) {
+function buildCondition(domains) {
   return `\${http.request.host} in [${domains.map((d) => `'${d}'`).join(', ')}]`
 }
 
 /** 现有规则是否已经是我们想要的那一条(条件/动作/密钥三者全等)。 */
-export function ruleIsCurrent(rule, domains, secret) {
+function ruleIsCurrent(rule, domains, secret) {
   const branch = rule?.Branches?.[0]
   if (!branch) return false
   if (branch.Condition !== buildCondition(domains)) return false
@@ -94,11 +94,11 @@ export function ruleIsCurrent(rule, domains, secret) {
   return h.Action === 'set' && h.Name === HEADER_NAME && h.Value === secret
 }
 
-export function machineLine(o) {
+function machineLine(o) {
   return `EO-GUARD-RULE state=${o.state} rule=${o.ruleId || 'na'} domains=${(o.domains || []).length} apply=${o.apply} reason=${o.reason || 'none'}`
 }
 
-export function renderText(o) {
+function renderText(o) {
   const tag = { ok: '✅', drift: '❌', applied: '🛠', unjudged: '❓' }[o.state] || '❓'
   const lines = [
     `判定面:EdgeOne 站点 ${o.zoneName} (${o.zoneId || '?'}) 的回源鉴权规则 ${RULE_NAME}`,
@@ -110,7 +110,7 @@ export function renderText(o) {
   return lines.join('\n')
 }
 
-export async function run({
+async function run({
   mode = 'check',
   env = process.env,
   zoneName = String(env.IHUI_EO_ZONE_NAME || '').trim() || DEFAULT_ZONE,

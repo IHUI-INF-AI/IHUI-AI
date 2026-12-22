@@ -64,7 +64,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 import { COLORS as C } from './lib/logger.mjs'
-import { Undetermined, assertRepoRoot, listFaceFiles, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, listFaceFiles } from './lib/face-reader.mjs'
 import { addedLineNumbers, readSources } from './lib/face-scan.mjs'
 import { scanSpans } from './lib/code-mask.mjs'
 import { EMOJI_TEXT_STOCK } from './data/emoji-text-stock.mjs'
@@ -742,7 +742,7 @@ function ledgerKey(h) {
  * 台账不得残留已消失的位置(否则台账与现读两套事实,正是它要防的漂移)。
  * @returns {{problems: string[]}}
  */
-export function judgeStockLedger({ ledger, hits }) {
+function judgeStockLedger({ ledger, hits }) {
   const problems = []
   const rows = new Map()
   for (const e of ledger) {
@@ -762,7 +762,7 @@ export function judgeStockLedger({ ledger, hits }) {
 }
 
 /** 台账本体是随源码入库的模块(§22d:门内零磁盘读;台账与判据同版本,回滚一笔带走)。 */
-export function loadStockLedger() {
+function loadStockLedger() {
   return EMOJI_TEXT_STOCK
 }
 
@@ -935,7 +935,7 @@ function printReport(a) {
 }
 
 /** CLI 主流程。**返回退出码**而不是 process.exit —— 测试与自检要能拿到结论而不打死宿主。 */
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (process.env.HUSKY_SKIP_NO_EMOJI === '1') {
     console.log('⏭  emoji 图标守门(HUSKY_SKIP_NO_EMOJI=1, 跳过)')
     return 0

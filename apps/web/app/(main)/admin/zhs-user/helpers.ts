@@ -2,17 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow } from '@/lib/api';
+import type { FieldDef } from './types'
 
+const PAGE_SIZE = 10
 
-import type { FieldDef } from './types';
-
-
-export const PAGE_SIZE = 10
-
-export { apiOrThrow as api }
-
-export const FIELDS: FieldDef[] = [
+const FIELDS: FieldDef[] = [
   { key: 'token', label: 'Token' },
   { key: 'openId', label: 'OpenID', required: true },
   { key: 'nickname', label: '昵称', required: true },
@@ -29,33 +23,5 @@ export const FIELDS: FieldDef[] = [
   { key: 'commissionRatio', label: '佣金比例' },
   { key: 'tokenQuantity', label: 'Token数量' },
 ]
-
-export const EMPTY: Record<string, string> = Object.fromEntries(FIELDS.map((f) => [f.key, '']))
-
-export const EXPORT_COLUMNS = [
-  { key: 'id', title: 'ID' },
-  { key: 'nickname', title: '昵称' },
-  { key: 'userName', title: '用户名' },
-  { key: 'phone', title: '手机' },
-  { key: 'inviteCode', title: '邀请码' },
-  { key: 'balance', title: '余额' },
-  { key: 'totalEarnings', title: '总收益' },
-  { key: 'isVip', title: 'VIP' },
-  { key: 'identityTypy', title: '身份类型' },
-  { key: 'commissionRatio', title: '佣金比例' },
-  { key: 'tokenQuantity', title: 'Token数量' },
-  { key: 'createdAt', title: '创建时间' },
-]
-
-
-
-export function buildQuery(search: Record<string, string>, page: number): string {
-  const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
-  Object.entries(search).forEach(([k, v]) => {
-    if (v) qs.set(k, v)
-  })
-  return qs.toString()
-}
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

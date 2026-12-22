@@ -16,7 +16,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 笔记列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { NoteListItem, NoteListScreenProps }
 
 /**
  * 笔记列表共享屏 — props 注入式跨端组件

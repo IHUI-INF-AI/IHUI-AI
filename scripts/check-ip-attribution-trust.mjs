@@ -32,7 +32,7 @@ const CONFIG_DEFAULT = '127.0.0.1,::1'
  * 单条受信任项归族。不做完整 CIDR 展开，只回答"这一项可能把哪一类对端变成受信"：
  * 公网地址 ⇒ 意味着真实互联网对端会命中本表（那一格的 XFF 采信面就开了）。
  */
-export function classifyTrustEntry(raw) {
+function classifyTrustEntry(raw) {
   const value = String(raw ?? '').trim()
   if (!value) return 'invalid'
   const [addr, prefix] = value.split('/')
@@ -56,7 +56,7 @@ export function classifyTrustEntry(raw) {
 }
 
 /** 生效值：.env 里设了就用它，否则用 config 默认；两处都取不到 ⇒ null（由调用方落 unjudged） */
-export function resolveEffectiveTrustList(envText) {
+function resolveEffectiveTrustList(envText) {
   if (envText === null || envText === undefined) return null
   const m = envText.match(/^TRUSTED_PROXIES=(.*)$/m)
   if (!m) return { raw: CONFIG_DEFAULT, source: 'config 默认（.env 未设本键）' }
@@ -65,7 +65,7 @@ export function resolveEffectiveTrustList(envText) {
   return { raw, source: '.env 现值' }
 }
 
-export function judgeTrustList(effective) {
+function judgeTrustList(effective) {
   if (effective === null) {
     return { state: 'unjudged', reason: '既读不到 apps/api/.env，也拿不到 config 默认 ⇒ 未判定' }
   }
@@ -170,5 +170,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { classifyTrustEntry, resolveEffectiveTrustList, judgeTrustList }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

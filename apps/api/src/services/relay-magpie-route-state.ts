@@ -26,7 +26,7 @@ export interface MagpieRouteRule {
   intent?: string
 }
 
-export interface MagpieSessionRoute {
+interface MagpieSessionRoute {
   seq: number
   asked: string
   group: string | null

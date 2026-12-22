@@ -11,9 +11,9 @@ import { Play, Square, Pause, Copy } from 'lucide-react'
 import { Card, CardContent, cn, TapTarget } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
-export type AgentStatus = 'running' | 'paused' | 'stopped' | 'error'
+type AgentStatus = 'running' | 'paused' | 'stopped' | 'error'
 
-export interface AgentInfo {
+interface AgentInfo {
   id: string
   name: string
   role: string

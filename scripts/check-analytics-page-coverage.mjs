@@ -43,7 +43,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 三件"页面清单来源"文件(web 那一端走目录清单,不用单文件)。 */
-export const SOURCES = {
+const SOURCES = {
   mp: 'apps/miniapp-taro/src/app.config.ts',
   rn: 'apps/mobile-rn/src/navigation/RootNavigator.tsx',
   ex: 'apps/extension/entrypoints/sidepanel/SidepanelApp.tsx',
@@ -228,8 +228,6 @@ async function main() {
   printReport(inv, buildCoverage(inv, observed ?? []), { face, days, inventoryOnly, json })
   process.exit(0)
 }
-
-export const __test__ = { SOURCES, webPageFiles, collectInventory, ROOT }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 

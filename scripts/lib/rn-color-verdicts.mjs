@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { __test__ as tok93 } from '../check-cross-end-tokens.mjs'
 
-export const VERDICTS_REL = 'scripts/data/rn-color-verdicts.json'
+const VERDICTS_REL = 'scripts/data/rn-color-verdicts.json'
 const DEFAULT_LIFETIME_DAYS = 60
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -28,7 +28,7 @@ export function loadVerdicts(root = resolve(dirname(fileURLToPath(import.meta.ur
   return parseVerdicts(parsed)
 }
 
-export function entryShapeProblem(e) {
+function entryShapeProblem(e) {
   if (!e || typeof e !== 'object') return '非对象行'
   for (const k of ['id', 'expires', 'owner', 'why', 'value']) {
     if (typeof e[k] !== 'string' || !e[k].trim()) return `缺必填 ${k}`
@@ -44,17 +44,17 @@ export function entryShapeProblem(e) {
 }
 
 // 匹配尺唯一出口(器物与验证器都经这里,不在两处各写一份前缀判断,§0.6)
-export function hasScope(e) {
+function hasScope(e) {
   return !!(typeof e.path === 'string' && e.path.trim()) || !!(Array.isArray(e.scope) && e.scope.length)
 }
 
-export function scopeHits(e, rel) {
+function scopeHits(e, rel) {
   if (typeof e.path === 'string' && e.path.trim() === rel) return true
   if (Array.isArray(e.scope)) return e.scope.some((p) => typeof p === 'string' && p.trim() && (rel === p.trim() || rel.startsWith(p.trim().replace(/\/+$/, '') + '/')))
   return false
 }
 
-export function verdictApplies(e, site, cands, now = new Date()) {
+function verdictApplies(e, site, cands, now = new Date()) {
   if (e.property !== null && e.property !== site.property) return { applies: false, why: 'slot' }
   if (expiredBy(e.expires, now)) return { applies: false, why: 'expired' }
   if (!scopeHits(e, site.rel)) return { applies: false, why: 'scope' }
@@ -65,7 +65,7 @@ export function verdictApplies(e, site, cands, now = new Date()) {
   return { applies: true, entry: e, rec }
 }
 
-export function expiredBy(iso, now = new Date()) {
+function expiredBy(iso, now = new Date()) {
   const t = new Date(`${iso}T23:59:59Z`)
   return !Number.isNaN(t.getTime()) ? t.getTime() < now.getTime() : true
 }
@@ -117,7 +117,7 @@ export function applyVerdicts(sites, byNorm, entries, now = new Date()) {
 }
 
 /** 账本三态(pending / landed / invalid / expired-stale):器物 `--check` 经此一份尺,不各抄。**当前无门在跑这份审计**(见头注),谁接线谁登记门号。 */
-export function ledgerAudit(entries, res, now = new Date()) {
+function ledgerAudit(entries, res, now = new Date()) {
   const hitOf = {}
   const invalidOf = {}
   for (const a of res.applied ?? []) hitOf[a.id] = (hitOf[a.id] ?? 0) + 1
@@ -134,8 +134,6 @@ export function ledgerAudit(entries, res, now = new Date()) {
 }
 
 /** 族名唯一真相源(门 108 同族纪律:改处只此一处,不得在别处抄第二份 60)。 */
-export const FAMILY = 'rn-color-verdict'
-export const FAMILY_LIFETIME_DAYS = DEFAULT_LIFETIME_DAYS
 
 /** 形状校验唯一一份(坏行逐条点名;id 重复只留首条并点名重复,绝不静默择一)。 */
 function parseVerdicts(parsed) {
@@ -185,5 +183,5 @@ if (isDirectRun) {
   else console.log('用法:node scripts/lib/rn-color-verdicts.mjs --self-test(判据单源;已接线消费方=scripts/fix-rn-color-literals.mjs)')
 }
 
-export const __test__ = { loadVerdicts, parseVerdicts, entryShapeProblem, hasScope, scopeHits, verdictApplies, applyVerdicts, ledgerAudit, expiredBy, VERDICTS_REL }
+const __test__ = { loadVerdicts, parseVerdicts, entryShapeProblem, hasScope, scopeHits, verdictApplies, applyVerdicts, ledgerAudit, expiredBy, VERDICTS_REL }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

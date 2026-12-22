@@ -33,8 +33,12 @@
  *   ⑦ rc !== 0 的记录可以命中,但 `green` 恒为 false —— rc=2(未判定)绝不被当成绿。
  */
 
-import { sha256Hex as sha256HexShared, sleepSync as sleepSyncShared, sleep } from './script-utils.mjs'
-import { createHash, randomBytes } from 'node:crypto'
+import {
+  sha256Hex as sha256HexShared,
+  sleepSync as sleepSyncShared,
+  sleep,
+} from './script-utils.mjs'
+import { randomBytes } from 'node:crypto'
 import {
   closeSync,
   existsSync,
@@ -50,12 +54,12 @@ import { hostname } from 'node:os'
 import { dirname, join } from 'node:path'
 
 export const SCHEMA_VERSION = 1
-export const CACHE_ROOT_REL = join('ihui-gate-cache', 'v1')
-export const LOCK_SUFFIX = '.lock'
-export const DEFAULT_WAIT_MS = 30_000
-export const DEFAULT_POLL_MS = 50
+const CACHE_ROOT_REL = join('ihui-gate-cache', 'v1')
+const LOCK_SUFFIX = '.lock'
+const DEFAULT_WAIT_MS = 30_000
+const DEFAULT_POLL_MS = 50
 /** 记录字段的**唯一**清单:缺一即「损坏」,不做"旧记录兼容"。 */
-export const RECORD_FIELDS = Object.freeze([
+const RECORD_FIELDS = Object.freeze([
   'rc',
   'durationMs',
   'startedAt',
@@ -74,8 +78,6 @@ const sleepSync = sleepSyncShared
 export { sleepSync }
 
 // ── 哈希与规范化 ────────────────────────────────────────────────────────────
-
-
 
 /** 键序无关的确定性 JSON:同一逻辑对象永远得到同一字节串。 */
 export function canonicalJson(value) {
@@ -151,7 +153,7 @@ export function lockPathFor({ key, ...rest }) {
  * 记录 → 判定。任何"读不懂 / 少字段 / 版本不符 / 与本次身份不符"都折成 `{ok:false, reason}`,
  * 由 `lookup` 统一折成 miss。这里**不**判断 rc 是不是绿:rc 的语义只归 `isGreen` 一处。
  */
-export function verifyRecord(record, expect = {}) {
+function verifyRecord(record, expect = {}) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) {
     return { ok: false, reason: 'corrupt:not-object' }
   }
@@ -208,7 +210,10 @@ export function lookup({ key, treeSha, gateId, toolVersion, ...rest }) {
   try {
     record = JSON.parse(readFileSync(path, 'utf8'))
   } catch (error) {
-    return { status: 'miss', reason: `unreadable-or-corrupt:${error?.code ?? error?.name ?? 'parse'}` }
+    return {
+      status: 'miss',
+      reason: `unreadable-or-corrupt:${error?.code ?? error?.name ?? 'parse'}`,
+    }
   }
   const verdict = verifyRecord(record, { key, treeSha, gateId, toolVersion })
   if (!verdict.ok) return { status: 'miss', reason: verdict.reason }
@@ -220,7 +225,10 @@ export function writeRecord({ record, ...rest }) {
   const dir = cacheDirFor(rest)
   mkdirSync(dir, { recursive: true })
   const target = recordPathFor({ key: record?.key, ...rest })
-  const tmp = join(dir, `.tmp-${process.pid}-${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`)
+  const tmp = join(
+    dir,
+    `.tmp-${process.pid}-${Date.now().toString(36)}-${randomBytes(6).toString('hex')}`,
+  )
   writeFileSync(tmp, `${canonicalJson(record)}\n`, { encoding: 'utf8', flag: 'wx' })
   try {
     renameSync(tmp, target)
@@ -259,7 +267,7 @@ export function pidAlive(pid, { kill = process.kill } = {}) {
 }
 
 /** 读锁快照。missing=锁不在;unreadable=读到了但不是合法锁(不猜、不删)。 */
-export function readLock(lockPath) {
+function readLock(lockPath) {
   let text
   try {
     text = readFileSync(lockPath, 'utf8')
@@ -285,7 +293,7 @@ export function readLock(lockPath) {
  * 回收死锁:rename 成**唯一**墓碑 → 回读身份 → 确认是同一把锁 → 才 unlink。
  * 身份不符(读与挪之间已易主)⇒ 尽力把墓碑放回去,绝不删别人的锁。
  */
-export function reclaimDeadLock({ lockPath, token }) {
+function reclaimDeadLock({ lockPath, token }) {
   const tomb = `${lockPath}.stale-${process.pid}-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`
   try {
     renameSync(lockPath, tomb)
@@ -451,7 +459,8 @@ export async function withGateCache({
       if (again.status === 'hit') return { ...again, source: 'waiter' }
       const snap = readLock(lockPath)
       const holder = snap.ok ? snap.data : null
-      const holderDead = holder && (!holder.host || holder.host === hostname()) && !pidAlive(holder.pid)
+      const holderDead =
+        holder && (!holder.host || holder.host === hostname()) && !pidAlive(holder.pid)
       if (!snap.ok || holderDead) {
         lock = tryAcquireLock({ lockPath, now })
         if (lock.acquired) break

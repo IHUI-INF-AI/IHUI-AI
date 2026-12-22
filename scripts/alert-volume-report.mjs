@@ -81,13 +81,13 @@ const TS_RE = /^\[(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\s*([+-]\d{2}
 const KW_RE = /^\s*(?:\[[^\]]*\]\s*)*([A-Z][A-Z0-9_-]{1,24})(?=\s|$)/
 
 /** 纯 ASCII 片段:非 ASCII 字符**连同 mojibake 一起**丢弃,只留可打印 ASCII;邮箱本地段掩码。 */
-export function asciiFragment(raw, max = 60) {
+function asciiFragment(raw, max = 60) {
   const only = String(raw).replace(/[^\x20-\x7e]+/g, ' ').replace(/\s+/g, ' ').trim()
   return maskLocalPart(only).slice(0, max)
 }
 
 /** `abc@dom` → `***@dom`:收件地址的本地段不参与"是哪件事"的识别,更不得整份进报告。 */
-export function maskLocalPart(s) {
+function maskLocalPart(s) {
   return String(s).replace(/[\w.+-]+(?=@[\w.-]+\.\w+)/g, '***')
 }
 
@@ -97,7 +97,7 @@ export function maskLocalPart(s) {
  * 在账面上长成 N 个不同签名,去重与统计同时失效。量算仪若按原文分组,就是**用同一条错误口径去量
  * 那个错误**,必然报出"没有风暴"。折掉数字后才谈得上"同一件事"。
  */
-export function normalizeSig(rest) {
+function normalizeSig(rest) {
   return String(rest)
     .replace(/\s+/g, ' ')
     .replace(/\d+(?:[.,]\d+)*/g, '#')
@@ -105,7 +105,7 @@ export function normalizeSig(rest) {
 }
 
 /** 短哈希当签名 ID:报告里只出现它,原文不外泄。 */
-export function sigId(sig) {
+function sigId(sig) {
   return createHash('sha1').update(sig, 'latin1').digest('hex').slice(0, 10)
 }
 
@@ -130,12 +130,9 @@ function declaredNaiveOffset() {
 }
 
 /** 测试用:清声明表缓存(判据自己不得顺手清)。 */
-export function resetDeclaredNaiveOffsetCache() {
-  naiveOffsetCache = undefined
-}
 
 /** 一行日志 → `{ms, keyword, rest}` | null。无偏移且无声明 ⇒ null(不猜,也不冒充看过)。 */
-export function parseLogLine(line, opts = {}) {
+function parseLogLine(line, opts = {}) {
   const m = TS_RE.exec(line)
   if (!m) return null
   const [, d, hh, mm, ss, tzH, tzM] = m
@@ -158,7 +155,7 @@ export function parseLogLine(line, opts = {}) {
  * @param {Record<string, unknown>} map 已按请求窗口算好的桶
  * @param {(label: '24h' | '7d') => unknown} build 缺哪桶补哪桶(已有同名桶一律复用,不重算)
  */
-export function ensureFixedWindows(map, build) {
+function ensureFixedWindows(map, build) {
   const out = { ...map }
   for (const label of ['24h', '7d']) if (out[label] === undefined) out[label] = build(label)
   return out
@@ -168,7 +165,7 @@ export function ensureFixedWindows(map, build) {
  * 发信面量算。**返回三态**:判到了什么 / 没判到什么 + 原因。
  * @param {string} text latin1 解出的日志尾部(字节保真;中文不解码)
  */
-export function scanMailLog(text, { nowMs, hours = 24, days = 7 }) {
+function scanMailLog(text, { nowMs, hours = 24, days = 7 }) {
   const lines = text.split(/\r?\n/)
   const mails = []
   const alerts = []
@@ -224,7 +221,7 @@ export function scanMailLog(text, { nowMs, hours = 24, days = 7 }) {
  * 三态纪律:坏行单独计数,既不并入总数也不读成"没寄过";`delivered:false` 的行是**欠账**
  * (§5e 失败必须响),与成功分桶报数,不混进风暴。
  */
-export function scanSendLedger(text, { nowMs, hours = 24, days = 7 } = {}) {
+function scanSendLedger(text, { nowMs, hours = 24, days = 7 } = {}) {
   const lines = String(text || '').split(/\r?\n/)
   const mails = []
   const bad = []
@@ -328,7 +325,7 @@ const byKey = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
  * 风暴判据:同一签名在 `windowMs` 内 ≥ `min` 封。
  * 滑窗取**极大簇**(簇内成员不再参与下一簇),免得 16 封产出一堆重叠报告。
  */
-export function findStorms(entries, { windowMs = STORM_WINDOW_MS, min = STORM_MIN } = {}) {
+function findStorms(entries, { windowMs = STORM_WINDOW_MS, min = STORM_MIN } = {}) {
   const bySig = new Map()
   for (const e of entries) {
     if (!bySig.has(e.id)) bySig.set(e.id, [])
@@ -362,7 +359,7 @@ export function findStorms(entries, { windowMs = STORM_WINDOW_MS, min = STORM_MI
  * 跳门面:`.ihui-agent/state/safe-commit-attestation.jsonl` 是跳门次数的**唯一真值来源**(AGENTS §12f)。
  * 坏行单独计数并报行号 —— 解不出的行**不得**被算成"没有跳过",也不得混进总数。
  */
-export function parseAttestation(text, { nowMs, hours = 24, days = 7 }) {
+function parseAttestation(text, { nowMs, hours = 24, days = 7 }) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '')
   const entries = []
   const badLines = []
@@ -459,7 +456,7 @@ export function parseAttestation(text, { nowMs, hours = 24, days = 7 }) {
  * 于是 `329p` 恒以 null 落在 map 里 ⇒ 真仓面出现"认出 id 却反查不到脚本"的假盲区(T15 红)。
  * 只剥注释、不改条目语法本身;偏移用空格补齐,出错时仍能按原文定位。
  */
-export function stripComments(text) {
+function stripComments(text) {
   const t = String(text ?? '')
   let out = ''
   let i = 0
@@ -502,7 +499,7 @@ export function stripComments(text) {
   return out
 }
 
-export function parseRegistry(text) {
+function parseRegistry(text) {
   const src = stripComments(text)
   const re = /(?:^[ \t]*|[,{][ \t]*)(id|script):\s*(['"])([^'"]*)\2/gm
   const map = new Map()
@@ -533,7 +530,7 @@ export function parseRegistry(text) {
  * 为什么不能读工作树:`guardian-runner.mjs` 的磁盘副本常年滞后 HEAD(2026-09-26 实测少 3 道门),
  * 按磁盘反查会把"刚注册的门"报成"找不到 id"——那是尺子坏了,不是世界缺门。
  */
-export function loadRegistry(root, face = 'head') {
+function loadRegistry(root, face = 'head') {
   const specs = face === 'staged' ? [`:${SRC.runner}`, `HEAD:${SRC.runner}`] : [`HEAD:${SRC.runner}`, `:${SRC.runner}`]
   let blobs
   try {
@@ -555,7 +552,7 @@ export function loadRegistry(root, face = 'head') {
 }
 
 /** 部署环同签名状态(repeatNo 现值)。签名含中文 ⇒ 只出短哈希与 ASCII 片段。 */
-export function interpretAlertState(raw) {
+function interpretAlertState(raw) {
   if (raw === null)
     return { state: 'absent', reason: '同签名状态文件不存在(该链尚未跑过,或生产者未落盘)⇒ repeatNo 未判定,不得读成"0 次重复"' }
   if (raw.bad) return { state: 'unparseable', reason: raw.bad }
@@ -573,7 +570,7 @@ export function interpretAlertState(raw) {
 }
 
 /** 发信出口按标识去重台账:**不存在 ≠ 零发信**。 */
-export function interpretDedupe(raw, { nowMs }) {
+function interpretDedupe(raw, { nowMs }) {
   if (raw === null)
     return {
       state: 'absent',
@@ -593,7 +590,7 @@ export function interpretDedupe(raw, { nowMs }) {
 }
 
 /** 读文本尾部(latin1:字节保真,中文不解码)。截断必须回报,否则"7d 计数 0"会被读成事实。 */
-export function readTextTail(path, maxBytes = MAX_LOG_BYTES) {
+function readTextTail(path, maxBytes = MAX_LOG_BYTES) {
   if (!existsSync(path)) return { ok: false, reason: `不存在:${path}` }
   let size
   try {

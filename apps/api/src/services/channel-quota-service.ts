@@ -89,15 +89,12 @@ export const aiRelayChannelDailyUsage = pgTable(
   }),
 )
 
-export type AiRelayChannelDailyUsage = typeof aiRelayChannelDailyUsage.$inferSelect
-export type NewAiRelayChannelDailyUsage = typeof aiRelayChannelDailyUsage.$inferInsert
-
 // =============================================================================
 // 类型定义
 // =============================================================================
 
 /** 配额检查结果。reason 标识哪个维度超限(供前端/日志区分)。 */
-export interface CheckQuotaResult {
+interface CheckQuotaResult {
   allowed: boolean
   reason?:
     | 'daily_call_limit_exceeded'

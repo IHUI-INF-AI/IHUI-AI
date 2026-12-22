@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]: news-free-token-claim-modal-rn-20261222
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, ScrollView, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { ExternalLink, Info } from 'lucide-react-native'
 import {
   getFreeTokenAgentClaimRun,
@@ -14,8 +14,8 @@ import {
   type FreeTokenClaimRunStatus,
   type FreeTokenOffer,
 } from '@ihui/api-client'
-import { Button, buttonForeground } from '@ihui/ui-native'
-import type { TFunction } from '../../types'
+import { ICON_SIZES } from '@ihui/design-tokens'
+import { AppModal, Button, buttonForeground } from '@ihui/ui-native'
 import { getTokens } from '../../theme/tokens'
 import { NewsFreeTokenClaimStatus } from './NewsFreeTokenClaimStatus'
 import { createNewsFreeTokenClaimStyles } from './news-free-token-claim-styles'
@@ -28,7 +28,6 @@ const ACTIVE_STATUSES: readonly FreeTokenClaimRunStatus[] = [
 ]
 
 interface Props {
-  t: TFunction
   offer: FreeTokenOffer
   colorScheme?: 'light' | 'dark'
   onClose: () => void
@@ -41,7 +40,6 @@ interface Props {
  * 不吹全自动；needs_login / needs_human 是必经停点，用琥珀色提示，不摆红叉。
  */
 export function NewsFreeTokenClaimModal({
-  t,
   offer,
   colorScheme = 'light',
   onClose,
@@ -72,9 +70,7 @@ export function NewsFreeTokenClaimModal({
       if (!alive) return
       setStarting(false)
       if (!res.success || !res.data) {
-        setServerError(
-          res.success ? t('aiNews.freeTokens.claim.startFailed') : (res.error ?? ''),
-        )
+        setServerError(res.success ? '发起失败，请稍后重试' : (res.error ?? ''))
         return
       }
       setCapability(res.data.capability)
@@ -83,7 +79,7 @@ export function NewsFreeTokenClaimModal({
     return () => {
       alive = false
     }
-  }, [offer.id, t])
+  }, [offer.id])
 
   useEffect(() => {
     if (!runId) return
@@ -93,9 +89,7 @@ export function NewsFreeTokenClaimModal({
       const res = await getFreeTokenAgentClaimRun(runId)
       if (!alive) return
       if (!res.success || !res.data) {
-        setServerError(
-          res.success ? t('aiNews.freeTokens.claim.pollFailed') : (res.error ?? ''),
-        )
+        setServerError(res.success ? '查询进度失败，请稍后重试' : (res.error ?? ''))
         return
       }
       const payload = res.data
@@ -113,7 +107,7 @@ export function NewsFreeTokenClaimModal({
       alive = false
       if (timer) clearTimeout(timer)
     }
-  }, [runId, t])
+  }, [runId])
 
   const resume = useCallback(async () => {
     if (!runId) return
@@ -132,16 +126,16 @@ export function NewsFreeTokenClaimModal({
   const capabilityText = capability || offer.agentClaim?.capability || ''
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible variant="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.headerRow}>
             <View style={styles.headerText}>
               <Text style={styles.provider}>{offer.provider}</Text>
-              <Text style={styles.title}>{t('aiNews.freeTokens.claim.title')}</Text>
+              <Text style={styles.title}>让 AI 帮你去领</Text>
             </View>
             <Button variant="tertiary" size="mini" onPress={onClose}>
-              <Text style={[styles.actionText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.close')}</Text>
+              <Text style={[styles.actionText, { color: secondaryInk }]}>关掉</Text>
             </Button>
           </View>
 
@@ -155,10 +149,7 @@ export function NewsFreeTokenClaimModal({
             <View style={styles.progressWrap}>
               <View style={styles.progressRow}>
                 <Text style={styles.progressLabel}>
-                  {t('aiNews.freeTokens.claim.step', {
-                    index: run.stepIndex,
-                    total: run.stepTotal,
-                  })}
+                  第 {run.stepIndex}/{run.stepTotal} 步
                 </Text>
                 {run.stepLabel ? (
                   <Text style={styles.progressStep} numberOfLines={1}>
@@ -183,18 +174,17 @@ export function NewsFreeTokenClaimModal({
             style={[
               styles.statusBox,
               serverError
-                ? styles.statusError
+                ? styles.statusDanger
                 : status === 'needs_login' || status === 'needs_human'
                   ? styles.statusWarn
                   : status === 'succeeded'
                     ? styles.statusSuccess
                     : status === 'failed' || status === 'cancelled'
-                      ? styles.statusError
+                      ? styles.statusDanger
                       : styles.statusNeutral,
             ]}
           >
             <NewsFreeTokenClaimStatus
-              t={t}
               tk={tk}
               styles={styles}
               serverError={serverError}
@@ -210,18 +200,16 @@ export function NewsFreeTokenClaimModal({
               size="mini"
               disabled={resuming}
               onPress={() => void resume()}
-              accessibilityLabel={t('aiNews.freeTokens.claim.resumeLabel')}
+              accessibilityLabel="我已经处理好了，继续"
             >
               <Text style={[styles.actionText, { color: primaryInk }]}>
-                {resuming
-                  ? t('aiNews.freeTokens.claim.resuming')
-                  : t('aiNews.freeTokens.claim.resume')}
+                {resuming ? '正在通知…' : '我已经处理好了，继续'}
               </Text>
             </Button>
           ) : null}
           {(status === 'needs_login' || status === 'needs_human') && run?.resumeRequestedAt ? (
             <Text style={[styles.statusDesc, styles.statusSuccessText]}>
-              {t('aiNews.freeTokens.claim.resumed')}
+              已通知它继续，页面正在往下走…
             </Text>
           ) : null}
 
@@ -230,10 +218,10 @@ export function NewsFreeTokenClaimModal({
               {run.logs.slice(-8).map((line, index) => (
                 <Text
                   key={`${line.step ?? index}-${index}`}
-                  style={[styles.logLine, line.ok === false && styles.logLineError]}
+                  style={[styles.logLine, line.ok === false && styles.logLineDanger]}
                   numberOfLines={2}
                 >
-                  {line.ok === false ? '×' : '·'} {line.label || t('aiNews.freeTokens.claim.logFallback')}
+                  {line.ok === false ? '×' : '·'} {line.label || '执行步骤'}
                   {line.detail ? ` — ${line.detail}` : ''}
                 </Text>
               ))}
@@ -242,11 +230,9 @@ export function NewsFreeTokenClaimModal({
 
           <View style={styles.footer}>
             <View style={styles.footerActions}>
-              <Info size={12} color={tk.text.medium} />
+              <Info size={ICON_SIZES.xs} color={tk.text.medium} />
               <Text style={styles.footerNote}>
-                {active
-                  ? t('aiNews.freeTokens.claim.activeNote')
-                  : t('aiNews.freeTokens.claim.endedNote')}
+                {active ? '关掉这个面板不影响它继续跑，窗口还在。' : '这次已经结束，可以关掉了。'}
               </Text>
             </View>
             <View style={styles.footerActions}>
@@ -255,11 +241,11 @@ export function NewsFreeTokenClaimModal({
                   variant="tertiary"
                   size="mini"
                   onPress={() => onOpenUrl(offer.claimUrl || '')}
-                  accessibilityLabel={t('aiNews.freeTokens.claim.manualLabel')}
+                  accessibilityLabel="改为手动去领"
                 >
                   <View style={styles.footerActions}>
-                    <Text style={[styles.linkText, { color: secondaryInk }]}>{t('aiNews.freeTokens.claim.manual')}</Text>
-                    <ExternalLink size={11} color={secondaryInk} />
+                    <Text style={[styles.linkText, { color: secondaryInk }]}>改为手动去领</Text>
+                    <ExternalLink size={ICON_SIZES.sm} color={secondaryInk} />
                   </View>
                 </Button>
               ) : null}
@@ -267,6 +253,6 @@ export function NewsFreeTokenClaimModal({
           </View>
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 平台能力探测 — 探测当前 OS 可用的沙箱后端。
  *
@@ -23,7 +22,7 @@ import { resolvePowerShellPath } from './windows.js';
 const execFileAsync = promisify(execFile);
 
 /** 沙箱后端类型(按隔离强度从强到弱排序) */
-export type SandboxBackend =
+type SandboxBackend =
   | 'landlock'          // Linux 内核级文件访问控制(真隔离)
   | 'bwrap'             // bubblewrap 挂载命名空间(真隔离)
   | 'sandbox-exec'      // macOS Seatbelt profile(真隔离)
@@ -31,7 +30,7 @@ export type SandboxBackend =
   | 'prlimit'           // POSIX prlimit 资源限制(降级:仅资源上限,无文件系统隔离)
   | 'plain';            // 无隔离(降级:仅策略层过滤)
 
-export interface PlatformCapabilities {
+interface PlatformCapabilities {
   /** 当前平台: linux / darwin / win32 */
   platform: NodeJS.Platform;
   /** 选中的最佳后端(降级链路选择结果) */
@@ -56,9 +55,6 @@ async function probeCommand(cmd: string, args: string[]): Promise<boolean> {
 }
 
 /** 清空缓存(仅供测试使用) */
-export function resetCapabilityCache(): void {
-  cached = undefined;
-}
 
 /**
  * 探测平台沙箱能力(结果进程级缓存)。

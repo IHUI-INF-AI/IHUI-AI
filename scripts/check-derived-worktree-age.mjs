@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * Y-71(P2)临时派生检出寿命闸 —— 量「静默」+「账龄」双轴,超阈点名,**不自动回收**(warn 档)。
  *
@@ -61,7 +60,7 @@ export const SILENCE_MAX_HOURS = 24
 /** 账龄阈(小时):从创建算起的总寿命上限。 */
 export const AGE_MAX_HOURS = 48
 /** 孤儿壳单列腿的宽限(小时),与 H2 的 ORPHAN_LEASE_MAX_AGE_HOURS 同值。 */
-export const ORPHAN_SHELL_MAX_AGE_HOURS = 48
+const ORPHAN_SHELL_MAX_AGE_HOURS = 48
 /** porcelain 取材 timeout,与 check-disk-root-hygiene 的 WORKTREE_GIT_TIMEOUT_MS 同口径。 */
 const WORKTREE_GIT_TIMEOUT_MS = 60_000
 /** 超预算护栏:一次巡检最多枚举的孤儿壳条目(超了置 truncated,不当成"没发现")。 */
@@ -72,7 +71,6 @@ const ORPHAN_SCAN_MAX_DEPTH = 4
 const HOUR_MS = 3_600_000
 
 /** 路径归一(与 scratch-dir / check-disk-root-hygiene 的 normPath 同形:反斜杠→斜杠 + 去尾分隔符)。 */
-
 
 /** p 是否严格落在 dir 之下(路径分段判定,防 `G:\IHUI-AI-wt-sibling` 这类前缀误判)。 */
 function isUnderDir(p, dir) {
@@ -313,7 +311,7 @@ function currentWorktreePorcelain(root) {
  * 主审计:量每条派生检出的静默 + 账龄,做孤儿壳对账,返回 verdict + 逐条读数。
  * @param {{root?:string, repoRoot?:string, scratch?:string, nowMs?:number, porcelainText?:string}} [opts]
  */
-export function auditDerivedWorktreeAge(opts = {}) {
+function auditDerivedWorktreeAge(opts = {}) {
   const root = opts.root || resolveWorktree() || REPO_ROOT
   const repoRoot = opts.repoRoot || REPO_ROOT
   const scratch = opts.scratch || scratchRoot()

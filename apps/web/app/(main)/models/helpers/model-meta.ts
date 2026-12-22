@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { PresetPrompt } from '../types'
 import { FALLBACK_MODELS } from './fallback-models'
 
 export const HIGHLIGHT_MODEL_IDS = new Set<string>([
@@ -75,30 +74,6 @@ export const MODEL_DESCRIPTIONS: Record<string, { description: string; features:
     features: ['Long Context', 'Multimodal'],
   },
 }
-
-export const PRESET_PROMPTS: PresetPrompt[] = [
-  {
-    key: 'greet',
-    label: '打招呼',
-    content: '你好,请简单介绍一下你自己,以及你最擅长处理哪类任务?',
-  },
-  {
-    key: 'creative',
-    label: '创意写作',
-    content: '请用 200 字以内,写一段关于"清晨海边"的散文,要求意境优美,语言精炼。',
-  },
-  {
-    key: 'translate',
-    label: '中英翻译',
-    content: '请将下面这句中文翻译成英文:"科技的发展应当服务于人类福祉,而非取代人类的判断与情感。"',
-  },
-  {
-    key: 'code',
-    label: '编程示例',
-    content:
-      '请用 TypeScript 写一个函数 debounce,接受函数和等待时间,返回防抖后的函数。要求含类型注解。',
-  },
-]
 
 export const LIVE_2026_MODELS: Array<{
   id: string

@@ -27,10 +27,9 @@ import { hostname } from 'node:os'
 import { processStartEpoch, verifyHolder } from './proc-identity.mjs'
 
 /** 与三处读取方既有口径一致的过期窗(5 分钟)。 */
-export const PUSH_STATE_STALE_MS = 5 * 60 * 1000
+const PUSH_STATE_STALE_MS = 5 * 60 * 1000
 
 /** pid 存活探测(signal 0)。EPERM = 活着但不属于本会话。空 pid 一律判死(旧实现返回 true = fail-open)。 */
-
 
 /**
  * 写侧身份凭据:记「判活所问那个 pid」的启动时刻 + 主机名(不是当前进程)。
@@ -100,8 +99,7 @@ export function judgeRunningState(
   }
 }
 
-export const isPidAlive = isPidAliveShared
+const isPidAlive = isPidAliveShared
 
-export const __test__ = { isPidAlive, identityFieldsForPid, judgeRunningState }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

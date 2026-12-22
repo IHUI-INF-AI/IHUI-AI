@@ -43,7 +43,7 @@ import { log } from '@ihui/ui-native'
  * 账本行 → `mcp:status` 事件形(纯字段投影,缺失的键不补默认值)。
  * 词表映射的唯一持有者是共享层 `mcpStatusMessage`,它吃的入参是事件 —— 这里不另建 state→键 表。
  */
-export function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
+function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
   return mcpStatusEvent({
     server: row.server,
     state: row.state,
@@ -54,12 +54,12 @@ export function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
   })
 }
 
-export interface McpStatusLine {
+interface McpStatusLine {
   readonly server: string
   readonly text: string
 }
 
-export interface McpStatusView {
+interface McpStatusView {
   readonly lines: readonly McpStatusLine[]
   readonly undeterminedServers: readonly string[]
 }

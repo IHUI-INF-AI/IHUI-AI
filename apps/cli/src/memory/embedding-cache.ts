@@ -65,7 +65,7 @@ interface CacheLine {
   at: number
 }
 
-export interface CacheStats {
+interface CacheStats {
   hits: number
   misses: number
   writes: number

@@ -6,7 +6,7 @@
 
 export type SessionFormatRecord = Record<string, unknown>
 
-export interface SessionFormatStep {
+interface SessionFormatStep {
   /** 迁移后的版本号,必须恰好是当前版本 + 1 */
   readonly to: number
   /** 有损声明:true 表示这一步丢掉了旧字段语义,需在会话上留标 */
@@ -22,13 +22,13 @@ export interface SessionFormatCodec {
   readonly migrateToNext?: SessionFormatStep
 }
 
-export interface SessionFormatParseOk {
+interface SessionFormatParseOk {
   readonly ok: true
   readonly version: number
   readonly value: SessionFormatRecord
 }
 
-export interface SessionFormatParseFail {
+interface SessionFormatParseFail {
   readonly ok: false
   readonly code:
     'not-object' | 'invalid-version' | 'unknown-version' | 'invalid-session' | 'no-codecs'
@@ -38,7 +38,7 @@ export interface SessionFormatParseFail {
 
 export type SessionFormatParseResult = SessionFormatParseOk | SessionFormatParseFail
 
-export interface SessionFormatMigrateOk {
+interface SessionFormatMigrateOk {
   readonly ok: true
   readonly value: SessionFormatRecord
   readonly fromVersion: number
@@ -49,7 +49,7 @@ export interface SessionFormatMigrateOk {
   readonly steps: readonly string[]
 }
 
-export interface SessionFormatMigrateFail {
+interface SessionFormatMigrateFail {
   readonly ok: false
   readonly code:
     | SessionFormatParseFail['code']
@@ -64,7 +64,7 @@ export interface SessionFormatMigrateFail {
 
 export type SessionFormatMigrateResult = SessionFormatMigrateOk | SessionFormatMigrateFail
 
-export type SessionFormatRegistryErrorCode =
+type SessionFormatRegistryErrorCode =
   'duplicate-version' | 'invalid-version' | 'invalid-step' | 'no-codecs'
 
 export class SessionFormatRegistryError extends Error {

@@ -245,22 +245,6 @@ export function fmtDate(value: unknown): string {
   return createDateFormatter('zh-CN', 'yearMonthDayTime').format(d)
 }
 
-export function parseJsonObject(text: string): Record<string, string> {
-  const clean = text.trim()
-  if (!clean) return {}
-  try {
-    const parsed = JSON.parse(clean) as unknown
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    const out: Record<string, string> = {}
-    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
-      out[k] = typeof v === 'string' ? v : String(v ?? '')
-    }
-    return out
-  } catch {
-    return {}
-  }
-}
-
 const styles = StyleSheet.create({
   card: {
     borderRadius: rnRadiusFor.card,

@@ -53,11 +53,11 @@ import { resolveSecretsRoot } from './lib/key-dir.mjs'
 import { channelOf, loadBundle, resolveArtifact, buildDryRun, gateStates, resolveStoreLegalPrereqs, runSelfTest, unverifiedCall, vivoLegalPrereqsJson } from './lib/store-uploader-core.mjs'
 
 const VENDOR = STORE_VENDORS.find((v) => v.id === 'vivo')
-export const GATEWAY = 'https://developer-api.vivo.com.cn/router/rest'
+const GATEWAY = 'https://developer-api.vivo.com.cn/router/rest'
 const PACKAGE_NAME = 'zh.ai.sq'
 
 /** method 名与核实状态:**只有已在册的 method 才会被真正调用**。 */
-export const METHODS = Object.freeze({
+const METHODS = Object.freeze({
   queryDetails: { name: 'app.query.details', verified: true, use: 'status/回读' },
   uploadFile: { name: 'app.upload.apk.app.64', verified: true, use: '形态①文件直传取流水号(64 位包,doc/514 已证)' },
   updateVersion: { name: null, verified: false, use: '形态②提交公网直链由 vivo 侧下载(方法名未证)' },
@@ -67,18 +67,18 @@ export const METHODS = Object.freeze({
 })
 
 /** 官方文档里 vivo 独有的两条上传通道 —— 写死在这里,免得下一个人重新猜。 */
-export const UPLOAD_MODES = Object.freeze({
+const UPLOAD_MODES = Object.freeze({
   direct: { label: '文件直传', needs: ['method:上传附件', '流水号清单'], note: '上传成功后拿流水号,更新/创建时把**当次全部流水号**与非文件字段一并提交' },
   downloadUrl: { label: '文件下载方式', needs: ['HTTPS 无鉴权可直取的 APK 下载地址'], note: '本平台侧执行下载;本仓 site-apk 腿已有官网固定直链可复用' },
 })
 
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
     .filter((m) => m.length >= 2)
     .map((m) => ({ k: m[0].trim(), v: m.slice(1).join(':').trim() }))
-  
+
   const accessKey = pickPairValue(pairs, /access[_\s-]?key|应用\s*id|appid/i)
   const accessSecret = pickPairValue(pairs, /access[_\s-]?secret|密\s*钥|secret|private/i)
   return { accessKey, accessSecret, fields: pairs.map((p) => p.k), secretFp: fp(accessSecret) }
@@ -103,7 +103,7 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
  * 签算(doc/327 已证):除 sign 外按 key ASCII 升序拼 `k=v&`,HmacSHA256(accessSecret) 转 16 进制。
  * 不包裹 secret、不做 URL 编码 —— 旧版 TOP 的 `k+v`/md5 形态已废弃。
  */
-export function signTop({ params, secret, algo = 'sha256' } = {}) {
+function signTop({ params, secret, algo = 'sha256' } = {}) {
   if (!secret) return { status: STATUS.UNJUDGED, detail: 'access_secret 取不到 ⇒ 不签(不判"vivo 拒绝")', sign: null }
   const concatenated = Object.entries(params)
     .filter(([k]) => k !== 'sign')
@@ -118,7 +118,7 @@ export function signTop({ params, secret, algo = 'sha256' } = {}) {
   }
 }
 
-export function buildRequest({ method, creds, extra = {}, timestamp = Date.now() }) {
+function buildRequest({ method, creds, extra = {}, timestamp = Date.now() }) {
   // format 是 doc/327 公共必传参数,且必须进入签名串(官方示例第 3 步含 format=json);漏了必得 10001。
   const params = { method: method.name, access_key: creds.accessKey, timestamp: String(timestamp), format: 'json', v: '1.0', sign_method: 'hmac', target_app_key: 'developer', ...extra }
   const s = signTop({ params, secret: creds.accessSecret })
@@ -127,7 +127,7 @@ export function buildRequest({ method, creds, extra = {}, timestamp = Date.now()
 }
 
 /** vivo 回包三态:业务成功体 / error_response / 非结构化。 */
-export function classifyVivo(httpStatus, rawBody) {
+function classifyVivo(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -152,14 +152,14 @@ export function classifyVivo(httpStatus, rawBody) {
  * `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)` 并以 0xC0000409 退出,
  * 把"请求已成功"读成失败。改用 unref 的 AbortController,并显式 clearTimeout。
  */
-export function fetchWithTimeout(fetchImpl, url, opts = {}, timeoutMs = 20000) {
+function fetchWithTimeout(fetchImpl, url, opts = {}, timeoutMs = 20000) {
   const ac = new AbortController()
   const timer = setTimeout(() => ac.abort(new Error(`timeout ${timeoutMs}ms`)), timeoutMs)
   timer.unref?.()
   return Promise.resolve(fetchImpl(url, { ...opts, signal: ac.signal })).finally(() => clearTimeout(timer))
 }
 
-export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
+async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
   const m = METHODS.queryDetails
   if (!m.verified) return unverifiedCall({ phase: 'status', reason: '查询 method 未在册', doc: null })
   const req = buildRequest({ method: m, creds, extra: { packageName } })
@@ -176,7 +176,7 @@ export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACK
  * 官方文档形态的判定(code/subCode)。与 classifyVivo 的 *_response 形态并存:
  * doc/514 的响应示例就是顶层 `{code,msg,subCode,data}`,不能拿网关包裹形态套。
  */
-export function classifyVivoCode(httpStatus, rawBody) {
+function classifyVivoCode(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -196,7 +196,7 @@ export function classifyVivoCode(httpStatus, rawBody) {
 }
 
 /** 版本号:env STORE_VERSION_CODE 优先,其次产物旁的 output-metadata.json。取不到 ⇒ null(由调用方判 MISSING)。 */
-export function readVersionCode({ artifact = null, env = process.env, read = readFileSync } = {}) {
+function readVersionCode({ artifact = null, env = process.env, read = readFileSync } = {}) {
   const fromEnv = Number(env.STORE_VERSION_CODE ?? env.IHUI_VERSION_CODE ?? 0)
   if (Number.isFinite(fromEnv) && fromEnv > 0) return fromEnv
   const p = artifact?.value?.path
@@ -214,7 +214,7 @@ export function readVersionCode({ artifact = null, env = process.env, read = rea
  * 形态①文件直传(doc/514 已证):multipart 打网关,业务字段 packageName/fileMd5,
  * 成功判据 code=0 且 subCode=0 且 data.serialnumber 非空。
  */
-export async function phaseUpload({ fetchImpl = fetch, mode = 'direct', artifact = null, bundle = null, creds = null, timeoutMs = 600000, read = readFileSync } = {}) {
+async function phaseUpload({ fetchImpl = fetch, mode = 'direct', artifact = null, bundle = null, creds = null, timeoutMs = 600000, read = readFileSync } = {}) {
   if (mode !== 'direct') {
     return unverifiedCall({
       phase: 'upload',
@@ -257,7 +257,7 @@ export async function phaseUpload({ fetchImpl = fetch, mode = 'direct', artifact
  * 更新+提审(doc/343 已证):`app.sync.update.app`。vivo 没有独立提审 method —— 更新即提审;
  * onlineType=1 表示审核通过实时上架。缺上传流水号/版本号 ⇒ MISSING,绝不拿空值冒充提交。
  */
-export async function phaseSyncUpdate({ fetchImpl = fetch, creds = null, upload = null, bundle = null, artifact = null, onlineType = 1, updateDesc = null, timeoutMs = 60000, env = process.env } = {}) {
+async function phaseSyncUpdate({ fetchImpl = fetch, creds = null, upload = null, bundle = null, artifact = null, onlineType = 1, updateDesc = null, timeoutMs = 60000, env = process.env } = {}) {
   const m = METHODS.syncUpdate
   if (!m.verified || !m.name) return unverifiedCall({ phase: 'submit', reason: '更新/提审 method 未在册', doc: null })
   if (!creds?.accessKey || !creds?.accessSecret) return { phase: 'submit', status: STATUS.MISSING, verdict: 'no-credentials', detail: 'vivo access_key/access_secret 未成立 ⇒ 不发请求' }
@@ -295,7 +295,7 @@ export async function phaseSyncUpdate({ fetchImpl = fetch, creds = null, upload 
   }
 }
 
-export const HELP = `vivo 应用商店提交器(直传+更新提审已证;downloadUrl 形态仍零调用)
+const HELP = `vivo 应用商店提交器(直传+更新提审已证;downloadUrl 形态仍零调用)
 用法:
   node scripts/submit-store-vivo.mjs [--phase status|upload|submit|verify|all] [--mode direct|downloadUrl] [--file <apk>] [--execute] [--json]
   node scripts/submit-store-vivo.mjs --self-test
@@ -309,7 +309,7 @@ export const HELP = `vivo 应用商店提交器(直传+更新提审已证;downlo
   --help, -h     显示本帮助
 退出码:0 全绿 / 1 缺件 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { phase: 'status', file: null, execute: false, json: false, selfTest: false, help: false, mode: 'direct' }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

@@ -130,18 +130,18 @@ import { parseEnvText } from './check-env-drift.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 // ── 取材常量(全部是本仓既有事实的路径,不含任何凭据) ──
-export const MANIFEST_REL = 'packages/database/seed/legacy-video-courses.json'
-export const APP_ENV_REL = 'apps/api/.env'
-export const DSN_ENV_KEY = 'DATABASE_URL'
+const MANIFEST_REL = 'packages/database/seed/legacy-video-courses.json'
+const APP_ENV_REL = 'apps/api/.env'
+const DSN_ENV_KEY = 'DATABASE_URL'
 /** 公开入口基址默认值:与 `scripts/check-public-path-probe.mjs` 的现役公网靶同一站点(www 档)。 */
-export const DEFAULT_PUBLIC_BASE = 'https://www.aizhs.top'
+const DEFAULT_PUBLIC_BASE = 'https://www.aizhs.top'
 /** 公开列表端点(前缀 /api 的登记见 apps/api/src/routes/index.ts,谓词见 learn-queries.ts)。 */
-export const FEED_PATH = '/api/study/videos'
-export const LESSON_TABLES = Object.freeze(['lessons', 'lesson_chapters', 'lesson_chapter_sections'])
+const FEED_PATH = '/api/study/videos'
+const LESSON_TABLES = Object.freeze(['lessons', 'lesson_chapters', 'lesson_chapter_sections'])
 /** seed 每门课建一章('完整课程'),故"章数 ≥ 课数"是下限判据;上不封顶(存量课可能已有多章)。 */
-export const PSQL_TIMEOUT_MS = 20_000
-export const HTTP_TIMEOUT_MS = 25_000
-export const MAX_SQL_LEN = 64_000
+const PSQL_TIMEOUT_MS = 20_000
+const HTTP_TIMEOUT_MS = 25_000
+const MAX_SQL_LEN = 64_000
 
 // ══════════════════════════════ 纯判据层(镜像测试 import 的就是这些) ══════════════════════════════
 
@@ -161,7 +161,7 @@ function unjudged(id, why) {
  * 判死条件逐条点名:文件解析不出 / 形状不对 / 枚举到 0 门课或 0 小节 ⇒ unjudged(§0.3:
  * 枚举到 0 个候选判死不记绿 —— 一份空清单能"对账通过"是假绿最省事的造法)。
  */
-export function judgeManifest(parsed) {
+function judgeManifest(parsed) {
   if (!parsed || parsed.ok !== true) {
     return unjudged('M1-manifest', `manifest 取不到或解析不出:${parsed?.why ?? '(未给出)'}`)
   }
@@ -176,7 +176,7 @@ export function judgeManifest(parsed) {
 }
 
 /** 解析 manifest 文本 → 期望值。任何异常折成 {ok:false,why},不抛。 */
-export function parseManifest(text) {
+function parseManifest(text) {
   let data
   try {
     data = JSON.parse(String(text ?? ''))
@@ -197,7 +197,7 @@ export function parseManifest(text) {
 }
 
 /** SQL 字面量转义:单引号翻倍;含控制字符/NUL 一律拒绝(不把可疑输入拼进查询)。 */
-export function sqlLiteral(v) {
+function sqlLiteral(v) {
   const s = String(v)
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(s)) throw new Error('SQL 字面量含控制字符,拒绝拼接')
   return `'${s.replace(/'/g, "''")}'`
@@ -221,7 +221,7 @@ export function assertReadOnlySql(sql) {
 }
 
 /** 表存在性查询(三张表齐不齐 —— 连错库与没挂载必须分开,与 lib/db-probe-client 同型)。 */
-export function sqlTablePresence() {
+function sqlTablePresence() {
   return assertReadOnlySql(
     `SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN (${LESSON_TABLES.map(sqlLiteral).join(', ')})`,
   )
@@ -232,7 +232,7 @@ export function sqlTablePresence() {
  * 范围靠 `lessons.title IN (manifest 现读的标题集)` 锚定 —— 不靠 video_url 前缀,
  * 因为 `legacyAssetBaseUrl()` 可被 LEGACY_ASSET_BASE_URL 改写,前缀会把部署差异读成缺口。
  */
-export function sqlLegacyMountFacts(titles) {
+function sqlLegacyMountFacts(titles) {
   if (!Array.isArray(titles) || titles.length === 0) throw new Error('titles 清单为空,枚举到 0 判死不记绿')
   const inList = titles.map(sqlLiteral).join(', ')
   return assertReadOnlySql(`SELECT
@@ -249,7 +249,7 @@ WHERE l.title IN (${inList})`)
 }
 
 /** psql `-At` 单行 `a|b|c` → 六个整数;形态不对 ⇒ null(由调用方翻成未判定,不猜 0)。 */
-export function parseCountRow(text) {
+function parseCountRow(text) {
   const line = String(text ?? '').trim().split(/\r?\n/).filter(Boolean).pop()
   if (!line) return null
   const parts = line.split('|')
@@ -264,7 +264,7 @@ export function parseCountRow(text) {
  * M2:连接面。四格分开,绝不把上一格失败折进下一格:
  *   psql 客户端取不到 / DSN 取不到 / 子进程发不出去 / 三表不齐。
  */
-export function judgeDbTarget({ psqlFound, dsn, spawnError, tableCount }) {
+function judgeDbTarget({ psqlFound, dsn, spawnError, tableCount }) {
   if (!psqlFound) return unjudged('M2-db-target', 'psql 客户端定位失败 ⇒ 库侧四维(M2~M5)一并未判定')
   if (!dsn) return unjudged('M2-db-target', 'DSN 取不到(--dsn / apps/api/.env / process.env 三面皆空)⇒ 库侧未判定')
   if (spawnError) return unjudged('M2-db-target', `psql 无法执行:${spawnError}`)
@@ -276,7 +276,7 @@ export function judgeDbTarget({ psqlFound, dsn, spawnError, tableCount }) {
 }
 
 /** M3:三表行数 vs manifest 期望。课/节/带 url 的节三项都必须齐;章数只设下限。 */
-export function judgeRows(manifest, rows) {
+function judgeRows(manifest, rows) {
   if (!manifest || manifest.state !== 'ok') return unjudged('M3-db-rows', 'M1 未判定 ⇒ 无期望值可比')
   if (!rows) return unjudged('M3-db-rows', '主查询无返回 ⇒ 未判定')
   const want = { courses: manifest.reading.courses, sections: manifest.reading.sections }
@@ -294,7 +294,7 @@ export function judgeRows(manifest, rows) {
  * 判方向只有一个:该族里"已发布 ∧ status=1"的课数必须等于课数;部分发布也是 gap
  * (部分发布=一半观众看不到,与"一行都挂不上"是同族缺陷,不能因为"总比 0 好"就记绿)。
  */
-export function judgePublish(rows) {
+function judgePublish(rows) {
   if (!rows) return unjudged('M4-db-publish', 'M3 无读数 ⇒ 发布位无从对照')
   if (rows.courses === 0) return unjudged('M4-db-publish', '该族课程在库里 0 行 ⇒ 发布位判据落空(先修 M3)')
   if (rows.publishedCourses === 0) {
@@ -307,7 +307,7 @@ export function judgePublish(rows) {
 }
 
 /** M5:库侧按公开谓词应有的节数(与 findPublishedVideoFeed 等形的 join 计数)。 */
-export function judgeDbFeedTotal(rows) {
+function judgeDbFeedTotal(rows) {
   if (!rows) return unjudged('M5-db-feed-total', 'M3 无读数 ⇒ 库侧谓词节数未判定')
   if (rows.feedSections === 0) {
     return gap('M5-db-feed-total', rows, { feedSections: rows.sectionsWithUrl }, `公开谓词在库侧读到 0 节(带 url 的小节有 ${rows.sectionsWithUrl})⇒ 谓词/join 链断在 is_published/status 这一环`)
@@ -325,7 +325,7 @@ export function judgeDbFeedTotal(rows) {
  * M5 未判定时接口读到 0 **仍记 gap** —— 期望来自 M1(manifest 本地可读),
  * 而"库侧没量到"是另一维的未判定,两者都要报,不得因后者把前者洗绿。
  */
-export function judgeHttp({ baseUrl, fetchError, status, total, dbFeedRows, manifest }) {
+function judgeHttp({ baseUrl, fetchError, status, total, dbFeedRows, manifest }) {
   const url = `${String(baseUrl || '').replace(/\/$/, '')}${FEED_PATH}?page=1&pageSize=1`
   if (fetchError) return unjudged('M6-http-feed-total', `公开接口未取得:${fetchError}(${url})`)
   if (typeof status !== 'number') return unjudged('M6-http-feed-total', `公开接口状态码取不到(${url})`)
@@ -349,7 +349,7 @@ export function judgeHttp({ baseUrl, fetchError, status, total, dbFeedRows, mani
  * 汇总取向:gap 优先(量到的缺陷 > 缺失的输入),否则 unjudged,否则 ok。
  * 返回 { overall, exitCode, counts }。counts 逐态计数,供"到底几维没判"追责。
  */
-export function aggregate(dimensions) {
+function aggregate(dimensions) {
   const list = Array.isArray(dimensions) ? dimensions.filter(Boolean) : []
   const counts = { ok: 0, gap: 0, unjudged: 0 }
   for (const d of list) {
@@ -366,7 +366,7 @@ export function aggregate(dimensions) {
  * 目标分类(只做展示分类,**不构成任何闸** —— 闸在 collect() 的库侧入口:
  * `guardDbDsn` + CLI `--allow-prod-dsn`;本函数只把 classify 结果写进输出,拿它当闸是分层错位)。
  */
-export function classifyDsnTarget(dsn) {
+function classifyDsnTarget(dsn) {
   const m = /^postgres(?:ql)?:\/\/(?:[^/@:]+)?(?::[^@/]*)?@([^/:?]+)(?::(\d+))?\/[^\s?]*/.exec(String(dsn || ''))
   if (!m) return { shape: 'malformed', host: null, port: null, klass: 'unjudged' }
   const host = m[1]
@@ -381,7 +381,7 @@ export function classifyDsnTarget(dsn) {
  * 为什么 sanitizeDsn 不够:它只处理"DSN 自己"的展示形态;psql 的报错可能把 conninfo
  * 整条回声进 stderr,那时 sanitizeDsn 从未被调用到那段文本上。两半都必须做。
  */
-export function redactDsnInText(raw, dsn) {
+function redactDsnInText(raw, dsn) {
   let out = String(raw ?? '')
   const m = /^postgres(?:ql)?:\/\/(?:([^/@:]*))?(?::([^@/]*))?@/i.exec(String(dsn || ''))
   const secret = m?.[2]
@@ -419,9 +419,9 @@ export function resolveDsn({ argvDsn, envText, processEnv = process.env }) {
  *   本尺踩的是**入参方向**:正解 = 脚本走 stdin(Node 直写 UTF-8 缓冲,不过码页)
  *   + 会话首句 `SET client_encoding TO 'UTF8'` 把编码钉死 + `PGCLIENTENCODING` 兜一道。
  */
-export const SESSION_PREFIX = "SET client_encoding TO 'UTF8'; SET statement_timeout TO '15s';"
+const SESSION_PREFIX = "SET client_encoding TO 'UTF8'; SET statement_timeout TO '15s';"
 
-export function buildSessionScript(sql) {
+function buildSessionScript(sql) {
   const validated = assertReadOnlySql(sql)
   return `${SESSION_PREFIX} ${validated};`
 }
@@ -436,7 +436,7 @@ export function buildSessionScript(sql) {
  *    (镜像测试的哨兵锁判的就是这一格;本票写作当轮真的先写错过一次,被那条锁当场抓住)。
  *    登记里只留 `clientEncoding` 这一格标量,**不整份登记 env**(env 镜像里什么都有)。
  */
-export const spawnCallSites = []
+const spawnCallSites = []
 
 /**
  * 子进程结果归一(纯函数,镜像测试直刺 —— 这一格里真踩过雷):
@@ -445,7 +445,7 @@ export const spawnCallSites = []
  *    **成功**都被读成"psql 无法执行"(本票写作当轮实测踩过,暴露形态是 M2 假未判定 + M3~M5 连坐,
  *    而夹具因为手写了 `lost:''` 打不到这一格 —— 所以判据必须留成可被直接刺到的纯函数)。
  */
-export function normalizeChildResult(r, dsn) {
+function normalizeChildResult(r, dsn) {
   const lostRaw = r?.error ? String(r.error.message || r.error) : ''
   const errRaw = String(r?.stderr ?? '')
   return {
@@ -484,12 +484,12 @@ export function psqlSpawn(psql, dsn, sql) {
 }
 
 /** 运行档的 psql 执行器:唯一动作就是转调那个受闸的 spawn 位。 */
-export function makePsqlRunner() {
+function makePsqlRunner() {
   return (psql, dsn, sql) => psqlSpawn(psql, dsn, sql)
 }
 
 /** 公开接口取数:只回 {status,total},正文一律不外传(红线③)。 */
-export async function defaultHttpFetcher(url) {
+async function defaultHttpFetcher(url) {
   try {
     const res = await fetch(url, {
       method: 'GET',
@@ -517,7 +517,7 @@ export async function defaultHttpFetcher(url) {
  * "判本机有没有装 PostgreSQL",三态阳性对照当场失去可控性(与 §22c 的"判据 import 源脚本"同理)。
  * @returns {{dimensions:object[], target:object, overall:string, exitCode:number, counts:object}}
  */
-export async function collect({
+async function collect({
   env = process.env,
   argvDsn = null,
   baseUrl = DEFAULT_PUBLIC_BASE,
@@ -651,7 +651,7 @@ export async function collect({
 }
 
 /** 人读渲染:逐维一行 + 结论行。**任何一行都不含凭据**(镜像测试有哨兵锁)。 */
-export function render(report) {
+function render(report) {
   const ICON = { ok: '✅', gap: '✗', unjudged: '⚠' }
   const lines = [
     `历史课程视频挂载对账(G-921 同族)· 只读尺子 · 目标 ${report.target.klass}${report.target.dsnShape ? ` ← ${report.target.dsnShape}` : ''}`,

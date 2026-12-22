@@ -448,33 +448,6 @@ export async function parseByFile(filePath: string): Promise<ImportPreview> {
   return parseBySource(entry.source, input)
 }
 
-export type { ParserInput, ParserResult } from './parsers/types.js'
-export { parseCcSwitchSqlite } from './parsers/cc-switch-sqlite.js'
-export { parseCcSwitchJson } from './parsers/cc-switch-json.js'
-export { parseCodexPlus } from './parsers/codex-plus.js'
-export { parseClaudeCli } from './parsers/claude-cli.js'
-export { parseCodexCli } from './parsers/codex-cli.js'
-export { parseGeminiCli } from './parsers/gemini-cli.js'
-export { parseHermes } from './parsers/hermes.js'
-export { parseEnvFile } from './parsers/env-file.js'
-export { parseCursor } from './parsers/cursor.js'
-export { parseWindsurf } from './parsers/windsurf.js'
-export { parseCline } from './parsers/cline.js'
-export { parseAider } from './parsers/aider.js'
-export {
-  detectSources,
-  getExpectedPaths,
-  hasSourceInstalled,
-  fileExists,
-  checkFileMeta,
-} from './detector.js'
 export { savePreview, loadPreview, deletePreview } from './redis-cache.js'
-export {
-  inferProviderCode,
-  deduplicateName,
-  normalizeProvider,
-  sanitizeProviderName,
-  generatePreviewId,
-  inferSourceVersion,
-} from './mapper.js'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

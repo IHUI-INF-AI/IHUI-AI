@@ -45,7 +45,7 @@ const ROOT = resolve(HERE, '..', '..')
 // 与 evidence-audit.mjs 保持同一解析口径(v2 优先、旧链兜底),否则「审计读 v2、验锚读旧链」
 // 会让两者对同一条记录给出相反结论。
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
-export const resolveChainPath = makeChainPathResolver(STATE_DIR)
+const resolveChainPath = makeChainPathResolver(STATE_DIR)
 const CHAIN_PATH = resolveChainPath()
 const ANCHOR_PATH = process.env.IHUI_EVIDENCE_ANCHOR_PATH
   ? resolve(process.env.IHUI_EVIDENCE_ANCHOR_PATH)
@@ -327,14 +327,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exitCode = main()
 
-export const __test__ = {
-  anchorPayloadOf,
-  anchorHashOf,
-  shouldAnchor,
-  readAnchors,
-  verifyAnchors,
-  ANCHOR_STATE,
-  CHAIN_PATH,
-  ANCHOR_PATH,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

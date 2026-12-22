@@ -97,33 +97,22 @@ import {
 } from './lib/index-pending-ledger.mjs'
 import { toPosixPath as normalizePath } from './lib/script-utils.mjs'
 
-export {
-  INDEX_PENDING_LEDGER_REL,
-  INDEX_PENDING_LEDGER_VERSION,
-  firstSeenKeyOf,
-  indexPendingLedgerPath,
-  parseIndexPendingLedger,
-  pruneIndexPendingLedger,
-  readIndexPendingLedger,
-  serializeIndexPendingLedger,
-  writeIndexPendingLedger,
-}
 import { analyze as analyzeIndexRevert, resolveBlobs, MAX_FILES } from './check-stale-revert.mjs'
 import { flagValue, describeFlagToken } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const DEFAULT_THRESHOLD_MIN = 45
-export const THRESHOLD_ENV = 'IHUI_UNCOMMITTED_AGE_MIN'
+const DEFAULT_THRESHOLD_MIN = 45
+const THRESHOLD_ENV = 'IHUI_UNCOMMITTED_AGE_MIN'
 
 /** 参与「未提交工作丢失」判定的源码扩展名 */
-export const SOURCE_EXTS = new Set([
+const SOURCE_EXTS = new Set([
   '.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.py', '.css', '.sql',
 ])
 
 /** 本脚本特有的排除目录(在共享 EXCLUDE_DIRS 基础上追加) */
-export const EXCLUDED_DIRS = withExcludes(['.ihui-agent', 'generated', 'tmp'])
+const EXCLUDED_DIRS = withExcludes(['.ihui-agent', 'generated', 'tmp'])
 
 /** .env / .env.local / apps/api/.env.prod … —— 密钥载体,一律不参与判定也不输出内容 */
 const DOTENV_RE = /(^|\/)\.env(\.|$)/
@@ -167,7 +156,6 @@ function runGitResult(args) {
 // ─── 纯函数(§22c:测试直接 import,不复制实现) ────────────────────
 
 /** 反斜杠归一为 POSIX 分隔符(git 本身输出 /,防御式归一) */
-export { normalizePath }
 
 /**
  * 解析 `git status --porcelain -z` 输出。
@@ -191,7 +179,7 @@ export function parsePorcelainZ(raw) {
 }
 
 /** 是否源码文件(按扩展名) */
-export function isSourceFile(p) {
+function isSourceFile(p) {
   const norm = normalizePath(p)
   const base = norm.slice(norm.lastIndexOf('/') + 1)
   const dot = base.lastIndexOf('.')
@@ -200,7 +188,7 @@ export function isSourceFile(p) {
 }
 
 /** 是否命中豁免(目录段命中 EXCLUDED_DIRS / .env* / *.gen.*) */
-export function isExemptPath(p, excludedDirs = EXCLUDED_DIRS) {
+function isExemptPath(p, excludedDirs = EXCLUDED_DIRS) {
   const norm = normalizePath(p)
   if (DOTENV_RE.test(norm)) return true
   if (GENERATED_FILE_RE.test(norm)) return true
@@ -209,7 +197,7 @@ export function isExemptPath(p, excludedDirs = EXCLUDED_DIRS) {
 }
 
 /** 候选 = 源码文件 且 非豁免 且 非目录条目(目录条目以 / 结尾,由 walk 展开) */
-export function isCandidatePath(p) {
+function isCandidatePath(p) {
   const norm = normalizePath(p)
   if (norm.endsWith('/')) return false
   return isSourceFile(norm) && !isExemptPath(norm)
@@ -220,7 +208,7 @@ export function isCandidatePath(p) {
  * 未跟踪目录(`?? dir/`)在 porcelain 默认(-untracked-files=normal)下会被折叠,
  * 交由 listFilesInDir 展开;此处只保留文件条目并去重。
  */
-export function collectCandidatePaths(entries, listFilesInDir) {
+function collectCandidatePaths(entries, listFilesInDir) {
   const seen = new Set()
   for (const e of entries) {
     const norm = normalizePath(e.path)
@@ -240,7 +228,7 @@ export function collectCandidatePaths(entries, listFilesInDir) {
 }
 
 /** 阈值解析:CLI(--threshold-min n / --threshold-min=n)> env > 默认 */
-export function resolveThresholdMin(argv, env) {
+function resolveThresholdMin(argv, env) {
   const inline = argv.find((a) => a.startsWith('--threshold-min='))?.split('=')[1]
   const spacedIdx = argv.indexOf('--threshold-min')
   const spaced = spacedIdx >= 0 ? argv[spacedIdx + 1] : undefined
@@ -258,7 +246,7 @@ export function resolveThresholdMin(argv, env) {
  * 核心判定(纯函数):给定带 mtime 的条目,算出扫描数与超龄数。
  * @param {{path:string,mtimeMs:number}[]} statables
  */
-export function classifyByAge(statables, thresholdMin, now = Date.now()) {
+function classifyByAge(statables, thresholdMin, now = Date.now()) {
   const thresholdMs = thresholdMin * 60_000
   const risky = []
   for (const s of statables) {
@@ -271,7 +259,7 @@ export function classifyByAge(statables, thresholdMin, now = Date.now()) {
 }
 
 /** 人类可读年龄:<60min 用分钟,<48h 用小时,否则天 */
-export function formatAge(ms) {
+function formatAge(ms) {
   const min = ms / 60_000
   if (min < 60) return `${Math.max(1, Math.round(min))} 分钟`
   const h = min / 60
@@ -286,7 +274,7 @@ export function formatAge(ms) {
 // 因为 git 索引压根不记条目级 stage 时刻(文件头注已实测列明)。
 
 /** porcelain **第一列**(索引 vs HEAD)的这四个字母 = 该路径有一条目躺在索引里未提交 */
-export const STAGED_INDEX_LETTERS = new Set(['M', 'A', 'D', 'R', 'C'])
+const STAGED_INDEX_LETTERS = new Set(['M', 'A', 'D', 'R', 'C'])
 
 /** first-seen 台账(schema/读写/回收)整体住在 scripts/lib/index-pending-ledger.mjs —— 与
  *  lib/commit-attestation.mjs 同构:键名形状只由那一处解释,门体不复制第二份。抽出去的另一个
@@ -294,13 +282,13 @@ export const STAGED_INDEX_LETTERS = new Set(['M', 'A', 'D', 'R', 'C'])
  *  年龄与索引条目,本来就不是内容),而不是"引了取材层却自己读盘"那种半接线。 */
 
 /** 台账条目恒含三把 oracle 的字段名(顺序即报告顺序,测试按同一清单核形状) */
-export const STAGE_ORACLE_FIELDS = ['mtimeMs', 'attestMs', 'firstSeenMs']
+const STAGE_ORACLE_FIELDS = ['mtimeMs', 'attestMs', 'firstSeenMs']
 
 /**
  * 索引面条目 = porcelain 第一列为 M/A/D/R/C 且非 `??`。
  * 只看 `entry.untracked`(第一列不可能是 `?`)与 `entry.status[0]`,复用 parsePorcelainZ 的输出。
  */
-export function isStagedIndexEntry(entry) {
+function isStagedIndexEntry(entry) {
   if (!entry || typeof entry !== 'object') return false
   if (entry.untracked === true) return false
   const first = String(entry.status ?? '').slice(0, 1)
@@ -308,7 +296,7 @@ export function isStagedIndexEntry(entry) {
 }
 
 /** 索引面候选清单(与 ① 共用 isCandidatePath:扩展名 + 豁免目录/文件级豁免) */
-export function collectStagedCandidatePaths(entries) {
+function collectStagedCandidatePaths(entries) {
   const seen = new Set()
   for (const e of entries ?? []) {
     if (!isStagedIndexEntry(e)) continue
@@ -325,7 +313,7 @@ export function collectStagedCandidatePaths(entries) {
  * 无 headBefore = 连"哪一轮声明的"都绑不上 ⇒ 同样不构成证据。
  * @returns {Map<string,number>} 归一路径 → 最近一次在飞 ts(ms)
  */
-export function indexInflightAttestations(records) {
+function indexInflightAttestations(records) {
   const byPath = new Map()
   for (const r of records ?? []) {
     if (!r || typeof r !== 'object') continue
@@ -344,7 +332,7 @@ export function indexInflightAttestations(records) {
  * 纯函数:年龄下界的"起始时刻" = 三把尺子里**最晚**的那一个(取 max ⇒ 算出的年龄是"确证悬了这么久"
  * 的下界;宁可少报,不可凭空定罪)。三把全空 ⇒ null(⇒ 调用方必须按"未判定"处理,不得折成 0)。
  */
-export function resolveStageStartMs(oracle = {}) {
+function resolveStageStartMs(oracle = {}) {
   const picks = []
   for (const k of STAGE_ORACLE_FIELDS) if (Number.isFinite(oracle[k])) picks.push(oracle[k])
   if (picks.length === 0) return null
@@ -352,7 +340,7 @@ export function resolveStageStartMs(oracle = {}) {
 }
 
 /** 是哪把尺子给出了这个下界(报告里如实标来源;并列时全列) */
-export function describeAgeSource(startMs, oracle = {}) {
+function describeAgeSource(startMs, oracle = {}) {
   const hits = []
   if (oracle.mtimeMs === startMs) hits.push('工作区 mtime')
   if (oracle.attestMs === startMs) hits.push('在飞留痕 attestation')
@@ -365,7 +353,7 @@ export function describeAgeSource(startMs, oracle = {}) {
  * 年龄一刀仍走 classifyByAge(§22c) —— 这里只是把它的 mtimeMs 换成"确证下界"。
  * oracle 齐备却一条不超龄 = 绿;oracle 全空 = **未判定**,既不计绿也不计红。
  */
-export function evaluateIndexFace({ paths, oracles, thresholdMin, now = Date.now() }) {
+function evaluateIndexFace({ paths, oracles, thresholdMin, now = Date.now() }) {
   const statables = []
   const undetermined = []
   for (const raw of paths ?? []) {
@@ -415,7 +403,7 @@ export function evaluateIndexFace({ paths, oracles, thresholdMin, now = Date.now
  *   · `undetermined`(祖先比对没做成)⇒ 先复核再决定,不得默认"提交它"是安全的。
  * @returns {string[]} 逐行出口(第一行恒为动作,其余为取证/警告)
  */
-export function indexExitLines(item = {}) {
+function indexExitLines(item = {}) {
   const file = normalizePath(item.file ?? '?')
   const st = item.ancestorEqual?.state ?? 'undetermined'
   if (st === 'lagging-ancestor') {
@@ -450,7 +438,7 @@ export function indexExitLines(item = {}) {
 }
 
 /** 一条索引条目的取证行(措辞照 check-stale-stashes.mjs:时长 + 清单 + 逐条明细,不输出内容) */
-export function indexEvidenceLine(item = {}) {
+function indexEvidenceLine(item = {}) {
   const anc = item.ancestorEqual ?? {}
   const ancText =
     anc.state === 'lagging-ancestor'
@@ -472,7 +460,7 @@ export function indexEvidenceLine(item = {}) {
  * 绝不在真仓索引面上做写)。`entries` 由调用方把**同一次** `git status --porcelain -z` 的解析
  * 结果传进来 —— 两个来源必须同轮同清单,不得各读一次 status(那会拿到两面不一致的索引快照)。
  */
-export function runIndexFace({ root = ROOT, entries, thresholdMin, now = Date.now() } = {}) {
+function runIndexFace({ root = ROOT, entries, thresholdMin, now = Date.now() } = {}) {
   const stagedEntries = (entries ?? []).filter(isStagedIndexEntry)
   const paths = collectStagedCandidatePaths(stagedEntries)
   const ledger = readIndexPendingLedger(root)
@@ -616,7 +604,6 @@ export function runIndexFace({ root = ROOT, entries, thresholdMin, now = Date.no
   }
 }
 
-
 // ─── 文件系统侧(仅 CLI 路径使用) ────────────────────────────────
 
 /** 展开未跟踪目录里的候选源码文件(受限递归,防意外深/大目录) */
@@ -663,7 +650,7 @@ function mtimeMsOf(relPath, root = ROOT) {
 }
 
 // ─── 自检(§self-test:纯函数用例,不依赖 git / 文件系统) ──────────
-export function runSelfTest() {
+function runSelfTest() {
   // 登记侧走共用出口 scripts/lib/selftest-registrant.mjs(R-EXIST):thunk 族 + 消费循环求值。
   const { t: ok, report } = makeRegistrar()
   const now = 1_700_000_000_000

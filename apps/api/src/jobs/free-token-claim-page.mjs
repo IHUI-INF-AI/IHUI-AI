@@ -18,7 +18,7 @@
  */
 
 /** 官方域名白名单：与 services/free-tokens/rules.ts 的 OFFICIAL_VENDOR_HOSTS 同源。 */
-export const OFFICIAL_HOSTS = [
+const OFFICIAL_HOSTS = [
   'siliconflow.cn',
   'siliconflow.com',
   'cloud.tencent.com',
@@ -202,7 +202,7 @@ export async function detectSuccess(page, recipe, loginBlocked) {
 }
 
 /** 执行一步。click/fill 都按候选顺序试第一个可见的。 */
-export async function runStep(page, step) {
+async function runStep(page, step) {
   const timeout = step.timeoutMs ?? 15_000
   try {
     if (step.action === 'navigate') {

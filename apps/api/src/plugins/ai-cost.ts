@@ -199,7 +199,7 @@ export function clearPromptCache(): void {
  * 注: 流式对话暂不启用此包装器(缓存整段响应会破坏首 token 延迟, 与 streamToClient 的
  * 增量推送语义冲突), 供未来非流式端点(如批量翻译/嵌入/单轮问答)使用。
  */
-export async function cachedStreamWrapper<T>(
+async function cachedStreamWrapper<T>(
   prompt: string,
   upstreamFetch: () => Promise<T>,
   model?: string,
@@ -323,7 +323,7 @@ export async function checkBudget(
  * - 无预算记录返回 null(调用方视为放行, 不参与分档);
  * - tier 取用户当前生效 VIP 档位名(vipLevels.levelName), 查询失败/无 VIP 时省略, 不阻塞主链路。
  */
-export async function getUserBudgetUsage(
+async function getUserBudgetUsage(
   userId: string,
   model?: string,
 ): Promise<{ usedTokens: number; limitTokens: number; tier?: string } | null> {

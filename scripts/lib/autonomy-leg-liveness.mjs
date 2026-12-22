@@ -30,20 +30,20 @@ import { makeStateCounter } from './script-utils.mjs'
  */
 
 /** 名义节律之外再给的容忍倍数(覆盖守护重启窗 + "上一轮仍在跑⇒本轮静默退出"的让路趟)。 */
-export const SILENCE_MULTIPLIER = 4
+const SILENCE_MULTIPLIER = 4
 /** 容忍窗下限:5 分钟节律的腿静默 20 分钟常常只是守护抖了一下,不足够喊人。 */
-export const MIN_SILENCE_MS = 2 * 60 * 60 * 1000
+const MIN_SILENCE_MS = 2 * 60 * 60 * 1000
 /** 登记表条目的存活期:超了就要求复确认(照 §0.7 豁免会到期同型)。 */
-export const ROTATE_DAYS = 90
+const ROTATE_DAYS = 90
 /**
  * "新登记还没首跑"的宽限:实测一趟 tick 链要 7-12 分钟,而派发腿在链尾;
  * 给到 24h 足够跨过一个完整周期(含守护重启/提交窗口让路)。宽限按条目 verifiedAt 计,
  * 自己会过期 ⇒ 不会变成永久盲区(§0.10:豁免必须带终态)。
  */
-export const FIRST_RUN_GRACE_MS = 24 * 60 * 60 * 1000
+const FIRST_RUN_GRACE_MS = 24 * 60 * 60 * 1000
 
 /** 容忍窗 = max(名义节律 × 倍数, 下限)。名义节律坏 ⇒ null(调用方落 unjudged,不猜一个窗)。 */
-export function silenceWindowMs(nominalIntervalMs) {
+function silenceWindowMs(nominalIntervalMs) {
   if (!Number.isInteger(nominalIntervalMs) || nominalIntervalMs <= 0) return null
   return Math.max(nominalIntervalMs * SILENCE_MULTIPLIER, MIN_SILENCE_MS)
 }
@@ -161,7 +161,7 @@ export function actionableRows(res) {
  * 源里有而表里没有 ⇒ drift(与 unregistered 同档:谁在派它、多久动一次无人认领);
  * 表里有而源面没有 ⇒ 只作 note 点名(可能由变量拼装),不判红 —— 失效方向恒为"多要一次说明"。
  */
-export const DISPATCH_STAMP_LITERAL_RE = /["'`]([a-z0-9][a-z0-9-]*-dispatch-last\.json)["'`]/gi
+const DISPATCH_STAMP_LITERAL_RE = /["'`]([a-z0-9][a-z0-9-]*-dispatch-last\.json)["'`]/gi
 
 export function findDispatchStampsInSource(src) {
   const out = new Set()

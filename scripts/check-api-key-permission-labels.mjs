@@ -48,7 +48,7 @@ const MSG_DIR = 'packages/i18n/messages/web'
 const NS = 'apiKeyPerms'
 
 /** union 成员清单(只认 `API_KEY_PERMISSIONS = [...]` 这一块,先剥注释再取字面量) */
-export function unionOf(src) {
+function unionOf(src) {
   const m = String(src).match(/API_KEY_PERMISSIONS[^=]*=\s*\[([\s\S]*?)\n\]/)
   if (!m) return null
   const body = m[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
@@ -56,7 +56,7 @@ export function unionOf(src) {
 }
 
 /** 标签表的 `权限 → i18n 键名` 映射(同样先剥注释,免得注释里的示例被当消费点) */
-export function labelMapOf(src) {
+function labelMapOf(src) {
   const body = String(src).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   const out = new Map()
   for (const m of body.matchAll(/'([a-z]+:[a-z-]+)'\s*:\s*['"]([A-Za-z0-9_.]+)['"]/g)) {
@@ -70,7 +70,7 @@ export function labelMapOf(src) {
 }
 
 /** `apiKeyPerms.*` 在五语言包里的键集 */
-export function localeKeys(parsedJson) {
+function localeKeys(parsedJson) {
   return new Set(Object.keys(parsedJson?.[NS] ?? {}))
 }
 
@@ -78,7 +78,7 @@ export function localeKeys(parsedJson) {
  * 两维裁定。`faces` = { union, maps: {file: text}, messages: {locale: text} }
  * 返回 { undetermined:[…], violations:[…] }
  */
-export function judge({ unionSrc, mapSrcs, messageTexts }) {
+function judge({ unionSrc, mapSrcs, messageTexts }) {
   const undetermined = []
   const violations = []
   const perms = unionOf(unionSrc ?? '')

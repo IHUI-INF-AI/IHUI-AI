@@ -31,7 +31,7 @@ interface DiscoveredCapability {
   lastCheckedAt: Date | null
 }
 
-export interface ProviderHealth {
+interface ProviderHealth {
   provider: string
   reachable: boolean
   latencyMs: number | null

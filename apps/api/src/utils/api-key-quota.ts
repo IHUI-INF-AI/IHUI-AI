@@ -28,7 +28,7 @@ interface QuotaCheckResult {
 }
 
 /** 配额配置（可按 API Key 自定义）。 */
-export interface QuotaConfig {
+interface QuotaConfig {
   hourlyLimit?: number
   dailyLimit?: number
 }

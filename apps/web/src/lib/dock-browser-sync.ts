@@ -115,7 +115,7 @@ export function emptyMeta(): DockSyncMeta {
   }
 }
 
-export function normalizeDockColorScheme(value: unknown): DockColorScheme {
+function normalizeDockColorScheme(value: unknown): DockColorScheme {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 

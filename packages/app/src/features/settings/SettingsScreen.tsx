@@ -32,14 +32,14 @@ import { Avatar, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-nati
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
-export interface SettingsLanguageOption {
+interface SettingsLanguageOption {
   value: string
   label: string
   description?: string
 }
 
 /** 语言选择分段 props(两端显式传:RN 大设置页 / 小程序 pages/setting/language) */
-export interface SettingsLanguageSectionProps {
+interface SettingsLanguageSectionProps {
   title: string
   items: SettingsLanguageOption[]
   selected: string
@@ -48,7 +48,7 @@ export interface SettingsLanguageSectionProps {
 }
 
 /** 主题选项(小程序主题页多行首字形与副行说明;RN 不传即维持 label+✓) */
-export interface SettingsThemeOption {
+interface SettingsThemeOption {
   value: string
   label: string
   description?: string
@@ -56,7 +56,7 @@ export interface SettingsThemeOption {
 }
 
 /** 主题选择分段 props(两端显式传:RN 大设置页 / 小程序 pages/setting/theme) */
-export interface SettingsThemeSectionProps {
+interface SettingsThemeSectionProps {
   title: string
   items: SettingsThemeOption[]
   selected: string

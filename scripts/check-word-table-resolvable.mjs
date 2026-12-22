@@ -192,7 +192,7 @@ const CORPUS_SOURCES = ['shared', 'web', 'extension', 'miniapp-taro', 'mobile-rn
 
 /** exit 2 专用:输入取不到 / 清单为空 = "本门没能判定",与"判定为违规"(exit 1)严格分开。
  *  类本体就是共用层的 `Undetermined`(别名再导出,保持对外导出面与本门测试的 `instanceof` 不变)。 */
-export const UndeterminedError = Undetermined
+const UndeterminedError = Undetermined
 
 function treePaths(rev) {
   // -z 空字节分隔:中文/空格路径不能被换行分帧打断
@@ -342,7 +342,7 @@ function makeWorktreeReader() {
 }
 
 /** 单一取材入口。全量默认 HEAD;`--staged` 用索引;工作区只作逃生舱。 */
-export function makeFaceReader(face = 'head') {
+function makeFaceReader(face = 'head') {
   if (face === 'worktree') return makeWorktreeReader()
   if (face === 'head' || face === 'staged') return makeGitReader(face)
   throw new UndeterminedError(`未知判定面 "${face}"(允许 head / staged / worktree)`)
@@ -388,7 +388,7 @@ function matchBrace(s, open) {
 
 /** 剥注释:块注释与整行行注释(判据不得被注释里的示例骗到)。
  *  用**空格填充**而非删除 —— 行列偏移必须与原文件一致,报错才指得到真行号。 */
-export function stripComments(src) {
+function stripComments(src) {
   return blankJsComments(src)
 }
 
@@ -401,7 +401,7 @@ export function stripComments(src) {
  * @returns {{dotted:{path:string,key:string}[], plain:number, other:number}}
  *  plain = 不含点的字符串字面量(如 `title: '默认模式'`),other = 计算值/函数/数组等。
  */
-export function scanObjectLiterals(body) {
+function scanObjectLiterals(body) {
   const dotted = []
   let plain = 0
   let other = 0
@@ -439,7 +439,7 @@ const CONST_OBJECT_RE =
   /(?:^|\n)\s*(export\s+)?const\s+([A-Z][A-Za-z0-9_]*)\s*(?::\s*(?:[^=]|=>)*?)?=\s*\{/g
 
 /** 文件里的候选词表(纯函数:files = [{rel,text}],镜像测试由此注入假语料) */
-export function discoverWordTables(files) {
+function discoverWordTables(files) {
   const tables = []
   for (const { rel, text } of files) {
     const src = stripComments(text)
@@ -488,7 +488,7 @@ function readCorpus(reader, source, lang) {
 }
 
 /** 消息对象 → Map(叶子路径 → 值);数组与字符串都算叶子 */
-export function collectLeaves(obj, prefix = '', out = new Map()) {
+function collectLeaves(obj, prefix = '', out = new Map()) {
   for (const [k, v] of Object.entries(obj ?? {})) {
     const path = prefix ? `${prefix}.${k}` : k
     if (v && typeof v === 'object' && !Array.isArray(v)) collectLeaves(v, path, out)
@@ -498,7 +498,7 @@ export function collectLeaves(obj, prefix = '', out = new Map()) {
 }
 
 /** 每端合并视图(shared + 端 override,与 @ihui/i18n loader:mergeMessages 同语义) */
-export function buildMergedViews(reader = active()) {
+function buildMergedViews(reader = active()) {
   const views = {}
   for (const end of END_DIRS) {
     for (const lang of LANGS) {
@@ -511,7 +511,7 @@ export function buildMergedViews(reader = active()) {
 }
 
 /** 绝对路径是否存在于权威语料(任一源 × 任一语言)—— 只服务 W2 锚定 */
-export function corpusLeafSet(reader = active()) {
+function corpusLeafSet(reader = active()) {
   const set = new Set()
   for (const source of CORPUS_SOURCES) {
     for (const lang of LANGS)
@@ -521,7 +521,7 @@ export function corpusLeafSet(reader = active()) {
 }
 
 /** 可解析 = 有值 ∧ 是字符串 ∧ 非空 ∧ 不等于键名(等于键名就是静默回显) */
-export function resolvable(map, key) {
+function resolvable(map, key) {
   const value = map?.get(key)
   return typeof value === 'string' && value.trim() !== '' && value !== key
 }
@@ -545,7 +545,7 @@ export function resolvable(map, key) {
  *
  * @returns {{hit:string,value:string}|null}
  */
-export function namespaceSuffixHit(view, key) {
+function namespaceSuffixHit(view, key) {
   if (!view || typeof key !== 'string' || !key.includes('.')) return null
   const suffix = `.${key}`
   for (const [leaf, value] of view) {
@@ -557,7 +557,7 @@ export function namespaceSuffixHit(view, key) {
 }
 
 /** W3/W5 的取词可解析判定:先按绝对路径,再走命名空间相对出口 */
-export function keyResolvableInView(view, key) {
+function keyResolvableInView(view, key) {
   if (resolvable(view, key)) return { ok: true, via: 'absolute' }
   const rel = namespaceSuffixHit(view, key)
   return rel ? { ok: true, via: 'namespace', hit: rel.hit } : { ok: false, via: null, hit: null }
@@ -568,7 +568,7 @@ export function keyResolvableInView(view, key) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 各 packages 子目录 package.json 的 name → 目录(权威,不猜包名) */
-export function buildPackageMap(reader = active()) {
+function buildPackageMap(reader = active()) {
   const map = new Map()
   for (const rel of reader.listPackageDirs()) {
     const pj = `${rel}/package.json`
@@ -594,7 +594,7 @@ function fileFromBase(baseRel, reader = active()) {
  * 说明符 → 仓库内模块相对路径。支持相对路径、`@/<x>`(端内 src 别名)、`@ihui/<pkg>[/<sub>]`。
  * 解析不到(第三方包、未登记的 tsconfig 别名)返回 null —— 宁漏不误报。
  */
-export function resolveSpecifier(spec, fromRel, pkgMap, reader = active()) {
+function resolveSpecifier(spec, fromRel, pkgMap, reader = active()) {
   if (typeof spec !== 'string' || spec.length === 0) return null
   if (!spec.startsWith('.')) {
     if (spec.startsWith('@/')) {
@@ -626,7 +626,7 @@ const BARE_IMPORT_RE = /(?:^|[\s;}]|)\bimport\s+['"]([^'"]+)['"]/g
 const EXPORT_FROM_RE = /(?:^|[\s;}])export\s+(?:\*|\{[\s\S]*?\})\s+from\s*['"]([^'"]+)['"]/g
 
 /** 文件里所有 import / re-export 的说明符 */
-export function importSpecifiers(text) {
+function importSpecifiers(text) {
   const src = stripComments(text)
   const out = []
   for (const re of [IMPORT_RE, BARE_IMPORT_RE, EXPORT_FROM_RE]) {
@@ -638,7 +638,7 @@ export function importSpecifiers(text) {
 }
 
 /** 模块导出的符号名(判"是否真被用到",避免 barrel 顺路可达算成消费方) */
-export function exportedSymbols(text) {
+function exportedSymbols(text) {
   const src = stripComments(text)
   const out = new Set()
   for (const m of src.matchAll(
@@ -698,7 +698,7 @@ function exportAliases(src) {
 }
 
 /** 该表标识符在模块内**被谁读到**:从表名出发沿顶层声明块相互引用做传递闭包 */
-export function tableReachableNames(moduleText, tableName) {
+function tableReachableNames(moduleText, tableName) {
   return reachableFromBlocks(topLevelDeclBlocks(stripComments(moduleText)), tableName)
 }
 
@@ -743,7 +743,7 @@ function reachableFromBlocks(blocks, tableName) {
  *   permission-tier / AgentRuntimePanel / budget-note 三张表的真消费端)。
  * ② 收窄后为空(表只被模块内的非导出代码读)→ 同样退回全量。
  */
-export function tableScopedSymbols(moduleText, tableName) {
+function tableScopedSymbols(moduleText, tableName) {
   const src = stripComments(moduleText)
   const all = exportedSymbols(moduleText)
   const blocks = topLevelDeclBlocks(src)
@@ -760,7 +760,7 @@ export function tableScopedSymbols(moduleText, tableName) {
 
 const sourceCache = new Map()
 /** 本轮某面上的源码文本(取不到即「无法判定」,绝不静默当空文件 —— 那会把真违规洗成绿) */
-export function sourceFile(rel, reader = active()) {
+function sourceFile(rel, reader = active()) {
   const ck = `${reader.label}\u0000${rel}`
   if (sourceCache.has(ck)) return sourceCache.get(ck)
   const text = reader.read(rel)
@@ -769,12 +769,12 @@ export function sourceFile(rel, reader = active()) {
 }
 
 /** 扫描面内全部源码文件(相对路径,正斜杠)—— 清单一律来自当前判定面 */
-export function listSourceFiles(reader = active()) {
+function listSourceFiles(reader = active()) {
   return reader.listSourceFiles()
 }
 
 /** 反向 import 索引:模块 → 直接 import 它的文件(全仓一次构建,查多次) */
-export function buildReverseIndex(files, pkgMap, reader = active()) {
+function buildReverseIndex(files, pkgMap, reader = active()) {
   // 先一次 cat-file --batch 把整面读完:逐个 read() = 每个文件一次 git 派生,
   // 5000 个文件能把这道门拖到 5 分钟以上(实测镜像测试就是这么被咬住的)。
   reader.fetch([...new Set(files)])
@@ -791,7 +791,7 @@ export function buildReverseIndex(files, pkgMap, reader = active()) {
 }
 
 /** 谁(直接或间接,maxDepth 跳内)import 了 target */
-export function reverseClosure(targetRel, importers, maxDepth = 4) {
+function reverseClosure(targetRel, importers, maxDepth = 4) {
   const found = new Set()
   let frontier = new Set([targetRel])
   for (let d = 0; d < maxDepth && frontier.size; d++) {
@@ -809,7 +809,7 @@ export function reverseClosure(targetRel, importers, maxDepth = 4) {
 }
 
 /** 消费端:该端存在文件既经 import 图到词表模块、又提及该模块导出的符号 */
-export function consumerEnds(table, importers, symbols) {
+function consumerEnds(table, importers, symbols) {
   const hits = new Set()
   for (const rel of reverseClosure(table.file, importers)) {
     const seg = /^apps\/([^/]+)\//.exec(rel)
@@ -826,7 +826,7 @@ export function consumerEnds(table, importers, symbols) {
 }
 
 /** 各包/各端 package.json 的直接 @ihui 依赖 */
-export function buildDirectDeps(pkgMap, reader = active()) {
+function buildDirectDeps(pkgMap, reader = active()) {
   const direct = new Map()
   const load = (dir, fallbackName) => {
     const rel = `${dir}/package.json`
@@ -848,7 +848,7 @@ export function buildDirectDeps(pkgMap, reader = active()) {
 }
 
 /** 依赖(含传递)某个 packages/* 的端清单 */
-export function endsDependingOnPackage(pkgDir, pkgMap, deps) {
+function endsDependingOnPackage(pkgDir, pkgMap, deps) {
   const target = [...pkgMap.entries()].find(([, d]) => d === pkgDir)?.[0]
   if (!target) return []
   const out = []
@@ -872,7 +872,7 @@ export function endsDependingOnPackage(pkgDir, pkgMap, deps) {
 // W4 taro 离线生成物
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function taroBundleViews(genScriptText, genFileText) {
+function taroBundleViews(genScriptText, genFileText) {
   const parsed = remoteLocaleList(genScriptText)
   const remote = parsed ?? LANGS
   const decoded = decodeTaroBundle(genFileText, remote)
@@ -900,7 +900,7 @@ export function taroBundleViews(genScriptText, genFileText) {
  * @param taro       { views: Map<lang,Map>, remote:[lang], broken:[lang] } | null
  * @param isSharedTable  (table)=>boolean
  */
-export function evaluateWordTables({ tables, corpusLeaves, views, taro, isSharedTable }) {
+function evaluateWordTables({ tables, corpusLeaves, views, taro, isSharedTable }) {
   const checked = []
   const skipped = []
   const failures = []
@@ -1010,7 +1010,7 @@ export function evaluateWordTables({ tables, corpusLeaves, views, taro, isShared
 }
 
 /** 空输入不得静默变绿:全量模式一张表都没认出来 = 源码形状变了 */
-export function guardNoTables({ tablesFound, mode, scopedCount }) {
+function guardNoTables({ tablesFound, mode, scopedCount }) {
   if (tablesFound === 0) return '全仓扫出 0 张候选词表(源码形状变更或扫描面漂移),判据不可信'
   if (mode === 'full' && scopedCount === 0) return '全量模式下待检词表为 0,判据不可信'
   return null
@@ -1021,7 +1021,7 @@ export function guardNoTables({ tablesFound, mode, scopedCount }) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** 带点键(无引号版,判据与 DOTTED_KEY_RE 同一条:首段标识符形状 + ≥2 段) */
-export const DOTTED_KEY_BARE_RE = /^[A-Za-z][\w-]*(?:\.[\w$-]+)+$/
+const DOTTED_KEY_BARE_RE = /^[A-Za-z][\w-]*(?:\.[\w$-]+)+$/
 
 function dottedValue(raw) {
   if (typeof raw !== 'string' || !DOTTED_KEY_BARE_RE.test(raw)) return false
@@ -1041,7 +1041,7 @@ const SCATTER_CALL_RE =
  * 直接调用 `t('a.b')` / `` t(`a.b`) ``(带 `${}` 插值的动态键一律不收 —— 静态判据不猜运行时)。
  * @returns {{key:string, field:string, line:number, via:string}[]}
  */
-export function scanScatteredKeys(text) {
+function scanScatteredKeys(text) {
   const src = stripComments(text)
   const lineOf = (idx) => src.slice(0, idx).split('\n').length
   const out = []
@@ -1075,7 +1075,7 @@ export function scanScatteredKeys(text) {
 }
 
 /** 一条叶子路径贡献给后缀宇宙的所有 ≥2 段后缀(含它自己)。单一实现,自检与判据共用。 */
-export function keySuffixes(path) {
+function keySuffixes(path) {
   const segs = path.split('.')
   const out = []
   for (let i = 0; i + 2 <= segs.length; i++) out.push(segs.slice(i).join('.'))
@@ -1088,7 +1088,7 @@ export function keySuffixes(path) {
  * 后者连命名空间都可能在**另一个文件**里声明)。绝对口径实测产出 696 枚假红,
  * 后缀口径只留"这个键从来没被任何语言包收录过"这一条硬事实。
  */
-export function buildKeyUniverse(reader = active()) {
+function buildKeyUniverse(reader = active()) {
   const universe = new Set()
   for (const source of CORPUS_SOURCES) {
     for (const lang of LANGS) {
@@ -1104,7 +1104,7 @@ export function buildKeyUniverse(reader = active()) {
 }
 
 /** 单文件的 W6 违规(纯函数:universe 由调用方按同一判定面铺好) */
-export function evaluateScatteredKeys({ file, text, universe }) {
+function evaluateScatteredKeys({ file, text, universe }) {
   const first = new Map()
   for (const h of scanScatteredKeys(text)) if (!first.has(h.key)) first.set(h.key, h)
   const bad = []
@@ -1192,7 +1192,7 @@ function maybeHasScatteredKey(text) {
   return /Key\s*[:=]|\btt?\s*\(|\bi18n\.t\s*\(/.test(text)
 }
 
-export function run({ staged = false, json = false, quiet = false, worktree = false } = {}) {
+function run({ staged = false, json = false, quiet = false, worktree = false } = {}) {
   const log = (...a) => {
     if (!quiet) console.log(...a)
   }

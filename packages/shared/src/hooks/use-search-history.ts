@@ -19,7 +19,7 @@ import { createHistoryStorage, type CreateHistoryStorageOptions } from '../utils
 import { createUseHistoryStorage } from './use-storage'
 
 /** 两端共用同一 key 与同一上限 —— 换端、换设备看到的都是同一份口径。 */
-export const SEARCH_HISTORY_KEY = 'searchHistory'
+const SEARCH_HISTORY_KEY = 'searchHistory'
 const SEARCH_HISTORY_MAX_ITEMS = 10
 
 interface SearchHistorySpec {

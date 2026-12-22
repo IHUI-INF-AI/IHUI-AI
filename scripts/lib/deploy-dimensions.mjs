@@ -4,7 +4,7 @@
 
 import { scalarText } from './scalar-text.mjs'
 
-export const DEFAULT_DIMENSION_LIMIT = 12
+const DEFAULT_DIMENSION_LIMIT = 12
 
 /**
  * 部署维度串归一:兼容数组、逗号与历史加号分隔,去空白、去重并限制数量。

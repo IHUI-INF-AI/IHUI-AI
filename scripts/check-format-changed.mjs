@@ -49,25 +49,25 @@ const MAX_BATCH = 200
 const PRETTIER_BIN = join(ROOT, 'node_modules', 'prettier', 'bin', 'prettier.cjs')
 
 /** 与根 package.json 全量 format 命令逐字同口径(刻意不含 css/scss/mjs/cjs;理由见文件头量化登记)。 */
-export const FORMAT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.json', '.md', '.yml', '.yaml']
+const FORMAT_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.json', '.md', '.yml', '.yaml']
 /** 全量审计档的 glob,唯一一份:测试断言它与 package.json 的 format:check:all 同口径。 */
 export const FORMAT_GLOB = '**/*.{ts,tsx,js,jsx,json,md,yml,yaml}'
 const EXT_SET = new Set(FORMAT_EXTENSIONS)
 
 /** 取扩展名(小写,忽略大小写与反斜杠分隔)。 */
-export function extOf(file) {
+function extOf(file) {
   const normalized = String(file ?? '').replace(/\\/g, '/')
   const base = normalized.slice(normalized.lastIndexOf('/') + 1)
   const dot = base.lastIndexOf('.')
   return dot <= 0 ? '' : base.slice(dot).toLowerCase()
 }
 
-export function isFormatTarget(file) {
+function isFormatTarget(file) {
   return EXT_SET.has(extOf(file))
 }
 
 /** `git ... -z` 的 NUL 分隔输出 → 路径数组(丢空段与行尾 CR,路径内容原样保留)。 */
-export function parseNulList(text) {
+function parseNulList(text) {
   if (typeof text !== 'string' || text.length === 0) return []
   const out = []
   for (const raw of text.split('\0')) {
@@ -78,7 +78,7 @@ export function parseNulList(text) {
 }
 
 /** 归一化 + 扩展名过滤 + 去重 + 排序(确定性输出,供 --self-test 与测试断言)。 */
-export function filterFormatTargets(paths) {
+function filterFormatTargets(paths) {
   const uniq = new Set()
   for (const p of paths ?? []) {
     const s = typeof p === 'string' ? p.replace(/\\/g, '/').replace(/^\.\//, '') : ''
@@ -87,7 +87,7 @@ export function filterFormatTargets(paths) {
   return [...uniq].sort()
 }
 
-export function isZeroSha(ref) {
+function isZeroSha(ref) {
   return typeof ref === 'string' && /^0+$/.test(ref.trim())
 }
 
@@ -96,7 +96,7 @@ export function isZeroSha(ref) {
  * 全零 sha(新分支 push 的 before 占位)才回落 HEAD^,但带 degraded 标记供 main() 显式告警;
  * HEAD^ 也取不到 ⇒ 未判定。无 FORMAT_BASE_REF ⇒ 本地默认面(工作树 vs HEAD + 未跟踪)。
  */
-export function decideBaseRef({ envRef, canResolve }) {
+function decideBaseRef({ envRef, canResolve }) {
   const raw = typeof envRef === 'string' ? envRef.trim() : ''
   if (!raw) return { kind: 'worktree', ref: null }
   if (isZeroSha(raw)) {
@@ -121,14 +121,14 @@ export function decideBaseRef({ envRef, canResolve }) {
 }
 
 /** prettier 退出码 → 三态。0=全过;1=有不合格式;其他(含 2、null、被信号打死)=自身异常。 */
-export function mapPrettierExitCode(code) {
+function mapPrettierExitCode(code) {
   if (code === 0) return 'pass'
   if (code === 1) return 'unformatted'
   return 'error'
 }
 
 /** 从 prettier 输出里刮 `[warn] <path>`(prettier 3 写 stderr;汇总行不算文件)。 */
-export function parsePrettierWarnings(output) {
+function parsePrettierWarnings(output) {
   const hits = new Set()
   for (const line of String(output ?? '').split(/\r?\n/)) {
     const m = /^\[warn\]\s+(.+?)\s*$/.exec(line)
@@ -140,7 +140,7 @@ export function parsePrettierWarnings(output) {
   return [...hits].sort()
 }
 
-export function chunkList(list, size) {
+function chunkList(list, size) {
   const out = []
   if (!Array.isArray(list) || !(size > 0)) return out
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size))
@@ -148,7 +148,7 @@ export function chunkList(list, size) {
 }
 
 /** 结论单源:空集合 = 通过(打印 0 个,不空转);有失败 = 红。 */
-export function decideOutcome({ fileCount, failures }) {
+function decideOutcome({ fileCount, failures }) {
   const failed = failures ?? []
   if (!fileCount) return { code: 0, line: '0 个改动文件（未判定面=无改动，按通过）' }
   if (failed.length) return { code: 1, line: `红：${failed.length} 个改动文件不合格式` }

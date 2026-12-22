@@ -8,10 +8,8 @@ import {
   toProviderHealthStatus,
   EMPTY_PROVIDER_FORM,
   EMPTY_MODEL_FORM,
-  DEFAULT_MODEL_PARAMS,
 } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 import type {
-  PlatformTemplate,
   TestResult,
   UpstreamModel,
   ProviderHealthStatus,
@@ -19,9 +17,6 @@ import type {
   UserLlmProvider,
   ProviderGroup,
   ProviderListData,
-  PlatformProviderList,
-  PlatformProviderSummary,
-  GroupData,
   GroupListData,
   ProviderFormState,
   ModelDefaultParamsStructured,
@@ -30,15 +25,8 @@ import type {
   AutoConfigureProviderResult,
 } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 
-export {
-  PROVIDER_HEALTH_STATUSES,
-  toProviderHealthStatus,
-  EMPTY_PROVIDER_FORM,
-  EMPTY_MODEL_FORM,
-  DEFAULT_MODEL_PARAMS,
-}
+export { PROVIDER_HEALTH_STATUSES, toProviderHealthStatus, EMPTY_PROVIDER_FORM, EMPTY_MODEL_FORM }
 export type {
-  PlatformTemplate,
   TestResult,
   UpstreamModel,
   ProviderHealthStatus,
@@ -46,9 +34,6 @@ export type {
   UserLlmProvider,
   ProviderGroup,
   ProviderListData,
-  PlatformProviderList,
-  PlatformProviderSummary,
-  GroupData,
   GroupListData,
   ProviderFormState,
   ModelDefaultParamsStructured,

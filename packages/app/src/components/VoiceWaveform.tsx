@@ -24,7 +24,7 @@ import { getRnTokens, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 
 export type VoiceWaveformLevel = Animated.Value
 
-export interface VoiceWaveformProps {
+interface VoiceWaveformProps {
   /** 是否播放动画（默认 true；组件卸载时会自动停止） */
   active?: boolean
   /** 实时音量 0..1（可选；由录音 hook 的 Animated.Value 驱动，不走 React 状态） */

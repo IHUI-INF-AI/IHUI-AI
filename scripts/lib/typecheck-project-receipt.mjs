@@ -28,7 +28,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
-export const RECEIPT_REL = '.ihui-agent/state/typecheck-project-receipts.json'
+const RECEIPT_REL = '.ihui-agent/state/typecheck-project-receipts.json'
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 const isRel = (p) => p.startsWith('.ihui-agent/')

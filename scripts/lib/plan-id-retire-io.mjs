@@ -20,7 +20,7 @@ import { resolve } from 'node:path'
 import { git } from './bypass-git.mjs'
 import { collectRetiredIds, RETIRE_WINDOW_DAYS, PRIMARY_FAMILY } from './plan-id-face.mjs'
 
-export const RETIRE_IO_MAX_TITLES = 60000
+const RETIRE_IO_MAX_TITLES = 60000
 
 /**
  * @param root       被取数的仓根

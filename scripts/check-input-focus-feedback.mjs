@@ -115,14 +115,7 @@ import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  gitRaw,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
+import { selectFace } from './lib/face-reader.mjs'
 // 遮罩/分词只有一份:两面(注释抹掉 / 注释+串都抹掉)与串区间全部出自这一层,本门不自带词法器。
 import { maskFaces } from './lib/radius-roles.mjs'
 // 属性区 → 键/类名的取用一律走 jsx-scope 那一份(证据窗的语义只许有一把尺子,§0.6)
@@ -201,7 +194,7 @@ const INPUT_TAGS = {
   ]),
 }
 
-export function endOf(rel) {
+function endOf(rel) {
   const p = String(rel || '')
   if (!SCAN_ROOTS.some((d) => p.startsWith(d))) return null
   if (p.startsWith('apps/web/') && /\.css$/.test(p)) return 'css'
@@ -218,7 +211,7 @@ export function endOf(rel) {
 // ─── 判据的字面规则(三份尺子都在这里,便于逐条对照头注)─────────────────────
 
 /** Tailwind / weapp-tailwindcss 的常态描边工具类:不带变体前缀的 `border*`。 */
-export function isRestingBorderToken(t) {
+function isRestingBorderToken(t) {
   const s = String(t || '')
   if (!s || s.includes(':') || s.startsWith('-')) return false
   if (!/^border(-|$)/.test(s)) return false
@@ -229,7 +222,7 @@ export function isRestingBorderToken(t) {
 }
 
 /** 聚焦档工具类:`focus:` / `focus-visible:` / `group-focus:` 等前缀 + 可感知描边的一侧。 */
-export function isFocusClassToken(t) {
+function isFocusClassToken(t) {
   const s = String(t || '')
   if (!s.includes(':')) return false
   const parts = s.split(':')
@@ -239,11 +232,11 @@ export function isFocusClassToken(t) {
 }
 
 /** 聚焦态的**代码面**证据(props / hook / 唯一实现引用 / CSS 伪类)。只在抹掉串与注释的面上查。 */
-export const FOCUS_CODE =
+const FOCUS_CODE =
   /\b(?:onFocus|onFocusChange|useFieldFocus|FocusField|FocusInput|FocusTextarea|TextField|focusStyle|focusVisible)\b|\b[a-zA-Z_$][\w$]*[Ff]ocused\b|\bfocused\b|\bfocus\b|::?focus[\w-]*|\.\s*spread\b/
 
 /** `borderColor:` / `border-width:` / `borderBottomColor=` 这类声明;`borderRadius` 不是描边。 */
-export function borderDecls(text) {
+function borderDecls(text) {
   const src = String(text || '')
   const out = []
   const re = /\bborder[A-Za-z-]*/g
@@ -265,17 +258,17 @@ export function borderDecls(text) {
 }
 
 /** 样式键名本身是不是聚焦档(`inputFocused:` / `xxxFocus:`)—— 是则它自己就是反馈,不是常态描边。 */
-export function isFocusTierKey(key) {
+function isFocusTierKey(key) {
   return /focus/i.test(String(key || ''))
 }
 
 // ─── F2:RN focusedStyle 只准覆盖颜色(几何键禁令,TextField.tsx 文档明令)──────────
 
 /** F2 的测试路径豁免(tests / __tests__ 段与 .test. / .spec. 文件名 —— 夹具本来就要写坏形状)。 */
-export const TEST_PATH_RE = /(?:^|\/)(?:tests?|__tests__)(?:\/|$)|\.test\.|\.spec\./i
+const TEST_PATH_RE = /(?:^|\/)(?:tests?|__tests__)(?:\/|$)|\.test\.|\.spec\./i
 
 /** F2 的几何键表:聚焦差异化样式只准换色,动了这些键就是布局跳动(1px→2px 顶起文字)。 */
-export function isGeometryStyleKey(key) {
+function isGeometryStyleKey(key) {
   return /^(border(?:Top|Bottom|Left|Right)?Width|minWidth|maxWidth|width|minHeight|maxHeight|height|padding(?:Top|Bottom|Left|Right|Horizontal|Vertical)?|margin(?:Top|Bottom|Left|Right|Horizontal|Vertical)?|top|bottom|left|right)$/.test(
     String(key || ''),
   )
@@ -288,7 +281,7 @@ export function isGeometryStyleKey(key) {
  * 行中间,行级窗口会把同行的其他键并进体内。配不平(到 EOF 仍开著)⇒ null,交调用方落
  * "判不出",不猜 —— 与 objectScope 对截断的处理同一条规矩。
  */
-export function braceBody(code, openIdx) {
+function braceBody(code, openIdx) {
   if (code[openIdx] !== '{') return null
   let depth = 0
   for (let i = openIdx; i < code.length; i++) {
@@ -303,7 +296,7 @@ export function braceBody(code, openIdx) {
 }
 
 /** 对象体**深度 1** 的键名清单。值里的嵌套对象/数组自己成层,其中的键不参与(shadowOffset 同款)。 */
-export function topLevelKeys(body) {
+function topLevelKeys(body) {
   const out = []
   let depth = 0
   let from = -1
@@ -339,7 +332,7 @@ export function topLevelKeys(body) {
  * objectScope 的 400 行配平上限 ⇒ styleBlocks 收不到 ⇒ depth 1 判据对它整片失明)。声明在
  * 任意深度都认;同名键声明多份时逐份取证、任一份带几何键即命中(方向取"喊",不取"静默")。
  */
-export function styleKeyDeclBodies(code, key) {
+function styleKeyDeclBodies(code, key) {
   const esc = String(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(`(?:^|[\\n,{])\\s*${esc}\\s*:\\s*\\{`, 'g')
   const bodies = []
@@ -357,7 +350,7 @@ export function styleKeyDeclBodies(code, key) {
  * 不判红也不记绿 —— §0.3:"没判"绝不写成"判过"。取材面 = **code**(注释与字符串都遮),
  * 与 F1 的"聚焦代码证据看 code 面"同档;遮罩由 maskFaces 的等长词法保证,行号两面对齐。
  */
-export function judgeFocusedStyleGeometry(rel, code) {
+function judgeFocusedStyleGeometry(rel, code) {
   const sites = []
   const unresolved = []
   if (TEST_PATH_RE.test(String(rel || ''))) return { sites, unresolved }
@@ -424,7 +417,7 @@ export function judgeFocusedStyleGeometry(rel, code) {
  * 差值棘轮共用的比较器(F1/F2 同一把尺,§0.6):锚点 = 该文件 HEAD 自身违规数,
  * 只拦"本次改动把违规加回来",存量只报数。新文件无锚点(cap=0)⇒ 新增即红。
  */
-export function ratchetRed(counts, headCounts, sitesOf) {
+function ratchetRed(counts, headCounts, sitesOf) {
   const red = []
   for (const [f, n] of [...counts].sort()) {
     const cap = headCounts.get(f) ?? 0
@@ -442,7 +435,7 @@ const STYLE_BLOCK_ANCHOR =
  * 一个文件里的**样式块区间**(0 基行号)。只认真读到的块,读不到就是没有块 ⇒
  * 样式键解不到 ⇒ 计入射程外计数(不猜)。括号配平走 lib/box-geometry.objectScope(一份实现)。
  */
-export function styleBlocks(codeLines) {
+function styleBlocks(codeLines) {
   const blocks = []
   for (let i = 0; i < codeLines.length; i++) {
     if (!STYLE_BLOCK_ANCHOR.test(codeLines[i])) continue
@@ -455,7 +448,7 @@ export function styleBlocks(codeLines) {
 }
 
 /** 块内深度 1 的 `key: {` 声明 ⇒ 该键自己的对象体行区间。深度判据避免同名嵌套键互相冒充。 */
-export function styleKeyBody(codeLines, keptLines, blocks, key) {
+function styleKeyBody(codeLines, keptLines, blocks, key) {
   const bodies = []
   const esc = String(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   // 键名两侧可选引号(`'input': {` 与 `input: {` 同形),闭引号**必须**可选 —— 写成必选时
@@ -489,7 +482,7 @@ export function styleKeyBody(codeLines, keptLines, blocks, key) {
  *  ② 标签体外换行数触顶;③ 走到 EOF 仍未闭合。
  * `attrText` 只含属性区(不含标签名,也不含其后的子节点);键/类名取用交给 `attrNames`(一份实现)。
  */
-export function openTagRegion(text, strings, start, startLine, maxLines) {
+function openTagRegion(text, strings, start, startLine, maxLines) {
   const src = String(text || '')
   const nm = /^<([A-Za-z][\w.]*)/.exec(src.slice(start, start + 120))
   if (!nm) return null
@@ -551,7 +544,7 @@ export function openTagRegion(text, strings, start, startLine, maxLines) {
 /**
  * @returns {{hits:Array,passed:Array,undet:Array,unresolved:number,scanned:boolean}}
  */
-export function judgeJsx(rel, text, end) {
+function judgeJsx(rel, text, end) {
   const hits = []
   const passed = []
   const undet = []
@@ -749,7 +742,7 @@ const IMPORT_RE =
   /import\s+(?:type\s+)?(?:([\w$]+)\s*,\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g
 
 /** 从 kept 面(保留字符串、遮注释)取「标识符 → 模块说明符」 */
-export function parseImports(kept) {
+function parseImports(kept) {
   const map = new Map()
   IMPORT_RE.lastIndex = 0
   let m
@@ -768,7 +761,7 @@ export function parseImports(kept) {
 }
 
 /** barrel 里 `export { X } from './y'` → 取 './y';取不到返回 null(不猜) */
-export function followBarrelExport(kept, name) {
+function followBarrelExport(kept, name) {
   const re = /export\s*(?:type\s*)?\{[^}]*\}\s*from\s*['"]([^'"]+)['"]/g
   let m
   while ((m = re.exec(kept))) {
@@ -789,7 +782,7 @@ export function followBarrelExport(kept, name) {
 }
 
 /** 说明符的首段包名(`@scope/name` 取两段,其余取一段);相对/绝对路径返回 null */
-export function pkgNameOf(spec) {
+function pkgNameOf(spec) {
   const s = String(spec || '')
   if (!s || s.startsWith('.') || s.startsWith('/')) return null
   const segs = s.split('/')
@@ -806,7 +799,7 @@ export function pkgNameOf(spec) {
  *     不是主判据。
  *  ② 名册命中 ⇒ 一定走"沿说明符读到实现件"那一跳,读不到就落未判定(仓内确实有源,不能当没有)。
  */
-export function isExternalPkgSpec(spec, nameToDir) {
+function isExternalPkgSpec(spec, nameToDir) {
   const pkg = pkgNameOf(spec)
   if (!pkg) return false
   if (nameToDir && nameToDir.has(pkg)) return false
@@ -814,7 +807,7 @@ export function isExternalPkgSpec(spec, nameToDir) {
 }
 
 /** 说明符 → 被审面上的相对路径;解析不出返回 null(不回落磁盘、不猜 node_modules) */
-export function resolveSpecPath(spec, fromFile, nameToDir) {
+function resolveSpecPath(spec, fromFile, nameToDir) {
   const dir = fromFile.includes('/') ? fromFile.slice(0, fromFile.lastIndexOf('/') + 1) : ''
   const cands = []
   if (spec.startsWith('.')) {
@@ -860,7 +853,7 @@ function normalizeRel(p) {
  * 因此判序固定:名字之后先爬过参数区(圆括号配平,深度回到 0 才算完),再取第一个 `{` 做配平。
  * 切不出体 ⇒ 返回 null ⇒ 调用处落**未判定**,不猜。
  */
-export function componentBody(code, name) {
+function componentBody(code, name) {
   const m = new RegExp(`(?:function|const)\\s+${name}\\b`).exec(code)
   if (!m) return null
   let i = m.index + m[0].length
@@ -909,7 +902,7 @@ export function componentBody(code, name) {
 }
 
 /** 件内是否同时给出「聚焦条件」与「可见描边」——两半缺一都不算证据 */
-export function bodyProvidesFocus(body) {
+function bodyProvidesFocus(body) {
   if (!body) return null
   const { kept, code } = maskFaces(body)
   if (!FOCUS_CODE.test(code)) return null
@@ -926,7 +919,7 @@ export function bodyProvidesFocus(body) {
 /** 本仓 workspace 包目录的形态(两层:packages/<pkg> 与 apps/<pkg>,后者也是 @ihui/* 名) */
 const PKG_JSON_RE = /^(?:packages|apps)\/[^/]+\/package\.json$/
 
-export function reclassifyHits(hits, face, facePaths, baseText) {
+function reclassifyHits(hits, face, facePaths, baseText) {
   const cache = new Map()
   const nameToDir = new Map()
   for (const p of facePaths) {
@@ -1067,7 +1060,7 @@ const CSS_EDGE_UTIL =
   /(^|[\s;:]|\})\s*(border|ring|outline|shadow)[\w-]*\s*[:=]|@apply[^;]*\b(border|ring|outline|shadow)\b/
 
 /** 规则清单:`{sel, body, line}`(0 基行号)。花括号配平到 EOF 仍开着的规则 ⇒ 交调用方判未判定。 */
-export function cssRules(src) {
+function cssRules(src) {
   const text = String(src || '')
   const nl = []
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') nl.push(i)
@@ -1099,7 +1092,7 @@ export function cssRules(src) {
 }
 
 /** 选择器去掉聚焦伪类后的**基底**:常态规则与它的聚焦对照规则必须归到同一个基底。 */
-export function cssBaseSelector(sel) {
+function cssBaseSelector(sel) {
   return String(sel || '')
     .replace(/::?focus(-visible|-within)?(?:\([^\)]*\))?/g, '')
     .replace(/\s+/g, ' ')
@@ -1117,7 +1110,7 @@ export function cssBaseSelector(sel) {
  * 放宽到普通连字符就会让子元素的聚焦规则替父元素免检(那是把红写成绿)。
  * 元素型选择器(`textarea` / `input`)没有类名 ⇒ 返回 null,只走逐字基底那条。
  */
-export function cssModifierFamily(sel) {
+function cssModifierFamily(sel) {
   const toks = cssBaseSelector(sel).match(/\.[\w-]+/g)
   if (!toks || !toks.length) return null
   const last = toks[toks.length - 1].slice(1)
@@ -1125,7 +1118,7 @@ export function cssModifierFamily(sel) {
   return fam ? `.${fam}` : null
 }
 
-export function judgeCss(rel, text) {
+function judgeCss(rel, text) {
   const hits = []
   const passed = []
   const undet = []
@@ -1180,7 +1173,7 @@ export function judgeCss(rel, text) {
   return { hits, passed, undet, unresolved: 0, scanned: rules.length > 0 }
 }
 
-export function judgeText(rel, text) {
+function judgeText(rel, text) {
   const end = endOf(rel)
   if (!end || typeof text !== 'string')
     return { end: end || null, hits: [], passed: [], undet: [], unresolved: 0, scanned: false }
@@ -1192,8 +1185,7 @@ export function judgeText(rel, text) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-
-export function analyze(face) {
+function analyze(face) {
   const all = listFacePaths(face)
   const facePaths = new Set(all)
   const files = all.filter((p) => endOf(p) && SCAN_EXT.test(p))

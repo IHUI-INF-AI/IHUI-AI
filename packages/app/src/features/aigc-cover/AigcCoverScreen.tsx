@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../../types'
+import type { AigcCoverFilter, AigcCoverScreenProps } from '../../types'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
@@ -24,7 +24,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, AppImage, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
 
 const FILTERS: { key: AigcCoverFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'aigcCover.filterAll' },

@@ -67,7 +67,7 @@ function lineCounts(text) {
  * 行级增删清单(顺序不敏感,按多重集差额)。
  * @returns {{added:string[], removed:string[]}}
  */
-export function diffLines(expected, actual) {
+function diffLines(expected, actual) {
   const exp = lineCounts(expected)
   const act = lineCounts(actual)
   const added = []

@@ -21,7 +21,6 @@ import {
   fetchGroupsV2,
   fetchModelsV2,
   fetchProviderBalanceV2,
-  fetchProviderV2,
   fetchProvidersV2,
   fetchTemplatesV2,
   fetchUpstreamModelsV2,
@@ -30,22 +29,10 @@ import {
   testModelV2,
   testProviderV2,
   toggleProviderV2,
-  updateGroupV2,
   updateModelV2,
   updateProviderV2,
 } from '@ihui/api-client'
-import type {
-  AutoConfigureProviderResult,
-  UserLlmProvider,
-  UserLlmModel,
-  ProviderBalanceInfo,
-  ProviderFormState,
-  ModelFormState,
-  ProviderListData,
-  GroupListData,
-  TestResult,
-  UpstreamModel,
-} from './types-v2'
+import type { ProviderBalanceInfo } from './types-v2'
 import type { PlatformTemplate } from './types'
 
 /** 面向新手的平台顺序：国内可直连、易注册取密钥的平台排前面，其余保持原序。 */
@@ -82,7 +69,6 @@ export {
   fetchGroupsV2,
   fetchModelsV2,
   fetchProviderBalanceV2,
-  fetchProviderV2,
   fetchProvidersV2,
   fetchTemplatesV2,
   fetchUpstreamModelsV2,
@@ -91,20 +77,6 @@ export {
   testModelV2,
   testProviderV2,
   toggleProviderV2,
-  updateGroupV2,
   updateModelV2,
   updateProviderV2,
-}
-
-export type {
-  AutoConfigureProviderResult,
-  UserLlmProvider,
-  UserLlmModel,
-  ProviderBalanceInfo,
-  ProviderFormState,
-  ModelFormState,
-  ProviderListData,
-  GroupListData,
-  TestResult,
-  UpstreamModel,
 }

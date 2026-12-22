@@ -19,7 +19,7 @@ import type {
 export { api, selectClass }
 
 export type Member = AdminMember
-export type MembersData = AdminMembersData
+type MembersData = AdminMembersData
 export type MemberStatistics = AdminMemberStatistics
 export type MemberLevel = AdminMemberLevel
 export type CompaniesData = AdminCompaniesData

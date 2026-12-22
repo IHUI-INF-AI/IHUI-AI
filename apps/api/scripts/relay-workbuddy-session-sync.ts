@@ -42,7 +42,7 @@ const { db } = await import('../src/db/index.js')
 const { chooseSyncTargetRow } = await import('../src/services/relay-session-sync-target.js')
 
 /** 未判定:环境/数据没就绪 ⇒ 不写库、不算失败(退出码 2) */
-export class UndeterminedError extends Error {
+class UndeterminedError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'UndeterminedError'
@@ -127,7 +127,7 @@ async function collectTemplate(): Promise<WorkbuddyTemplatePayload> {
   }
 }
 
-export async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
+async function runSync(dryRun: boolean): Promise<WorkbuddySyncSummary> {
   const tpl = await collectTemplate()
   // 候选不带 owner 过滤:本机号可能已归属某个用户个人池(2026-11-01 实测本机 uid 只有
   // 个人池一行)。仍沿用"池内没有就报未判定、不建行"的口径 —— 建行会灌进无票幽灵号。
@@ -197,7 +197,7 @@ function parseArgs(argv: string[]): { dryRun: boolean; json: boolean; error: str
   return options
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const options = parseArgs(argv)
   if (options.error) {
     process.stderr.write(`❌ ${options.error}\n`)
@@ -234,5 +234,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { parseArgs, parseSealedPaths, mergeWorkbuddyTemplate }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

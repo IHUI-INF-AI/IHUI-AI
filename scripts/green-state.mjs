@@ -32,17 +32,17 @@ import { flagArgReader } from './lib/flag-value.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const STATE_PATH = join(ROOT, '.ihui-agent', 'state', 'last-green.json')
-export const DEPLOY_LOG_PATH = join(ROOT, 'deploy', 'win', 'deploy-loop.log')
-export const ROLLBACK_SCRIPT = join(ROOT, 'deploy', 'win', 'ihui-deploy.ps1')
-export const EXIT_OK = 0
-export const EXIT_REFUSED = 1
-export const EXIT_UNKNOWN = 2
+const STATE_PATH = join(ROOT, '.ihui-agent', 'state', 'last-green.json')
+const DEPLOY_LOG_PATH = join(ROOT, 'deploy', 'win', 'deploy-loop.log')
+const ROLLBACK_SCRIPT = join(ROOT, 'deploy', 'win', 'ihui-deploy.ps1')
+
+const EXIT_REFUSED = 1
+const EXIT_UNKNOWN = 2
 
 const SHA_RE = /^[a-f0-9]{7,40}$/
 
 /** 记号形状锁:sha 必须是 7~40 位十六进制、at 可解析;坏形状抛(调用方落 exit 2)。 */
-export function parseState(rawText) {
+function parseState(rawText) {
   let doc
   try {
     doc = JSON.parse(rawText)
@@ -62,7 +62,7 @@ export function parseState(rawText) {
  *  - HEAD == 记号 sha ⇒ refused(已经在绿色态,回退无意义且会重启一次 web)
  *  - 其余 ⇒ allowed,并带上源码面差距
  */
-export function decideRollback({ state, headSha }) {
+function decideRollback({ state, headSha }) {
   if (!state) return { action: 'refused', why: '没有 green 记号:先由部署环成功一轮触发 --mark' }
   if (!headSha || !SHA_RE.test(String(headSha)))
     return { action: 'unknown', why: '读不到当前 HEAD' }
@@ -103,7 +103,7 @@ function headSha() {
  * 它才是真正完成切流的版本(并发提交让实时 HEAD 超前时不会误记未部署版本);
  * 日志里没有(首次/被截断)才回退实时 HEAD。
  */
-export function resolveMarkSha({ explicitSha = null, logText = '', head = '' } = {}) {
+function resolveMarkSha({ explicitSha = null, logText = '', head = '' } = {}) {
   if (explicitSha !== null && explicitSha !== undefined) {
     const s = String(explicitSha).trim()
     return { sha: SHA_RE.test(s) ? s : '', source: 'explicit' }

@@ -51,10 +51,10 @@ const DEFAULT_MAX_COMMITS = 2000
 const DEFAULT_LIST_LIMIT = 20
 const MAX_TEXT = 200
 
-export class InputError extends Error {}
+class InputError extends Error {}
 
 /** 单行截断(报告用,不做判据)。 */
-export function clip(v, max = MAX_TEXT) {
+function clip(v, max = MAX_TEXT) {
   const s = String(v ?? '').replace(/\s+/g, ' ').trim()
   return countChars(s) > max ? `${Array.from(s).slice(0, max).join('')}…` : s
 }
@@ -68,7 +68,7 @@ export function clip(v, max = MAX_TEXT) {
  * 而层内 gitRaw 取不到面即抛 Undetermined(本文件的四型审计要把 rc 当结论而非异常);另外
  * commitFile 需要 env 覆写 GIT_AUTHOR_DATE/GIT_COMMITTER_DATE,层的 opts 无 env 形态。
  */
-export function gitRaw(args, { cwd, input } = {}) {
+function gitRaw(args, { cwd, input } = {}) {
   const stdio = input === undefined ? ['ignore', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe']
   const r = spawnSync(gitBinary(), args, {
     cwd,
@@ -87,7 +87,7 @@ export function gitRaw(args, { cwd, input } = {}) {
 }
 
 /** 解析带值旗标:`--flag value`;没给 ⇒ null;给了没值 ⇒ InputError(§flag-value 同一口径,不回落默认)。 */
-export function parseFlag(argv, flag) {
+function parseFlag(argv, flag) {
   const i = argv.indexOf(flag)
   if (i < 0) return null
   const v = argv[i + 1]
@@ -98,13 +98,13 @@ export function parseFlag(argv, flag) {
 }
 
 /** 时间旗标:ISO 日期/时刻都收;解不出 ⇒ InputError(不猜)。 */
-export function parseTimeArg(raw, flag) {
+function parseTimeArg(raw, flag) {
   const iso = normalizeAt(raw)
   if (!iso) throw new InputError(`${flag} 解不出时刻:「${raw}」`)
   return iso
 }
 
-export function parseIntArg(raw, flag, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
+function parseIntArg(raw, flag, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
   if (!/^\d+$/.test(String(raw ?? ''))) throw new InputError(`${flag} 必须是非负整数:「${raw}」`)
   const n = Number(raw)
   if (!Number.isSafeInteger(n) || n < min || n > max) throw new InputError(`${flag} 超出范围 [${min}, ${max}]:${raw}`)
@@ -114,7 +114,7 @@ export function parseIntArg(raw, flag, { min = 0, max = Number.MAX_SAFE_INTEGER 
 /**
  * 提交面:窗口内提交。超过 `maxCommits` ⇒ `truncated:true`(调用方判未判定,不得把截断面当全量,§0.3)。
  */
-export function listCommits({ root, sinceIso, untilIso, maxCommits = DEFAULT_MAX_COMMITS }) {
+function listCommits({ root, sinceIso, untilIso, maxCommits = DEFAULT_MAX_COMMITS }) {
   const args = ['log', '--format=%H%x09%cI%x09%s', `--since=${sinceIso}`, `--until=${untilIso}`, '-n', String(maxCommits + 1), '--no-color']
   const r = gitRaw(args, { cwd: root })
   if (r.status !== 0) {
@@ -130,7 +130,7 @@ export function listCommits({ root, sinceIso, untilIso, maxCommits = DEFAULT_MAX
 }
 
 /** 批量判提交存在性(一次 batch 问类型,不逐条 spawn)。取不到 ⇒ `ok:false`。 */
-export function probeCommits(root, shas) {
+function probeCommits(root, shas) {
   const uniq = Array.from(new Set(shas.filter((s) => isFullSha(s))))
   const exists = new Map()
   if (uniq.length === 0) return { ok: true, exists, why: '' }
@@ -149,7 +149,7 @@ export function probeCommits(root, shas) {
 }
 
 /** A 型:窗口内有提交、但当批决策里没有任何一条绑到它(全量决策集,不受 --seat 影响)。 */
-export function findCommitWithoutDecision(commits, allRecords) {
+function findCommitWithoutDecision(commits, allRecords) {
   const bound = new Set()
   for (const { validation } of allRecords) {
     if (!validation.ok || !validation.entry.commit) continue
@@ -164,7 +164,7 @@ export function findCommitWithoutDecision(commits, allRecords) {
  * B 型:决策声明了提交但仓里没有(`dangling`),或干脆没绑提交(`unbound`)。
  * `exists` = `Map<sha, boolean>`,由 `probeCommits()` 一次批量问出;取不到时调用方已判未判定,不会走到这里。
  */
-export function findDecisionWithoutCommit(records, exists = new Map()) {
+function findDecisionWithoutCommit(records, exists = new Map()) {
   const out = []
   for (const { line, validation } of records) {
     if (!validation.ok) continue
@@ -181,7 +181,7 @@ export function findDecisionWithoutCommit(records, exists = new Map()) {
 }
 
 /** C 型:台账里 why 少于 MIN_WHY_CHARS 的记录(写入侧本应拒收,此处抓历史脏数据/外部写入)。 */
-export function findWhyTooShort(invalidRecords) {
+function findWhyTooShort(invalidRecords) {
   const out = []
   for (const { line, raw, validation } of invalidRecords) {
     const whyErr = validation.errors.find((e) => e.field === 'why' && /少于/.test(e.why))
@@ -198,7 +198,7 @@ export function findWhyTooShort(invalidRecords) {
 }
 
 /** D 型:同一席位的决策序列按**文件物理顺序**读,`at` 必须非递减;倒退即点名(跨席位交错不算)。 */
-export function findTimeOutOfOrder(records) {
+function findTimeOutOfOrder(records) {
   const last = new Map()
   const out = []
   for (const { line, validation } of records) {
@@ -219,7 +219,7 @@ export function findTimeOutOfOrder(records) {
 }
 
 /** 坏行(JSON 解不出 / 非对象)与"结构坏但非 why 过短"的条目,一律单独点名,不得吞掉。 */
-export function findStructurallyBad(rd) {
+function findStructurallyBad(rd) {
   const out = []
   for (const b of rd.badLines) out.push({ line: b.line, kind: 'bad-json', why: b.why, raw: b.raw })
   for (const { line, raw, validation } of rd.invalidRecords) {
@@ -239,7 +239,7 @@ export function findStructurallyBad(rd) {
  * 汇总报告。`--seat` 只缩小 B/C/D 的判定集;A 型用**全量**决策集 ——
  * "某枚提交有没有任何决策"与"查哪个席位"无关,按席位缩 A 会把别人的决策当成没有。
  */
-export function buildReport({ root = ROOT, ledger = null, sinceIso, untilIso, seat = null, maxCommits = DEFAULT_MAX_COMMITS, listLimit = DEFAULT_LIST_LIMIT }) {
+function buildReport({ root = ROOT, ledger = null, sinceIso, untilIso, seat = null, maxCommits = DEFAULT_MAX_COMMITS, listLimit = DEFAULT_LIST_LIMIT }) {
   const baseFilter = { since: sinceIso, until: untilIso }
   const rdAll = readDecisions(baseFilter, { root, ledger })
   if (!rdAll.ok) {
@@ -314,7 +314,7 @@ export function buildReport({ root = ROOT, ledger = null, sinceIso, untilIso, se
 }
 
 /** 人读渲染:四型各一节,每节先报总数再逐条点名(截断只影响列表长度,不影响总数)。 */
-export function renderHuman(report) {
+function renderHuman(report) {
   const L = []
   if (!report.ok) {
     L.push(`DECISION-LOG-AUDIT state=undetermined`)
@@ -349,7 +349,7 @@ export function renderHuman(report) {
  * 入口(纯参数 → 退出码)。`--self-test` 例外:它自己造夹具。
  * 返回 Promise<number>:0 / 1 / 2。
  */
-export async function runCli(argv, { root = ROOT, ledger = null, now = null } = {}) {
+async function runCli(argv, { root = ROOT, ledger = null, now = null } = {}) {
   if (argv.includes('--self-test')) return selfTest(argv)
   let sinceIso
   let untilIso
@@ -421,7 +421,7 @@ function commitFile(cwd, file, content, msg, iso) {
   return gitOrThrow(['rev-parse', 'HEAD'], cwd).stdout.trim()
 }
 
-export async function selfTest() {
+async function selfTest() {
   const checks = []
   const t = async (name, fn) => {
     try {

@@ -14,7 +14,6 @@ import { PageShell } from '../../components/PageShell'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
-export type { TeamDetailScreenProps }
 
 /**
  * 团队成员详情共享屏 — props 注入式跨端组件

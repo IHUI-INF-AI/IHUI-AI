@@ -36,8 +36,8 @@ import assert from 'node:assert/strict'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const CONFIG_PATH = join(HERE, '..', 'data', 'mobile-download-leg.json')
-export const EXIT = Object.freeze({ ok: 0, fail: 1, undetermined: 2 })
-export const PROBE_TIMEOUT_MS = 15_000
+const EXIT = Object.freeze({ ok: 0, fail: 1, undetermined: 2 })
+const PROBE_TIMEOUT_MS = 15_000
 
 /** `bytes 0-0/87559925` → 87559925;认不出一律 null(未判定,不是 0)。 */
 export function parseTotalFromContentRange(value) {
@@ -74,7 +74,7 @@ export function judgeCnLegParity(cnBytes, siteBytes, minBytes) {
 }
 
 /** 真探一条腿;读完响应头立刻 cancel body,绝不把 85MB 拉进内存。 */
-export async function probeTotal(url, fetchImpl = globalThis.fetch, timeoutMs = PROBE_TIMEOUT_MS) {
+async function probeTotal(url, fetchImpl = globalThis.fetch, timeoutMs = PROBE_TIMEOUT_MS) {
   if (typeof fetchImpl !== 'function') return null
   try {
     const res = await fetchImpl(url, {
@@ -99,7 +99,7 @@ export async function probeTotal(url, fetchImpl = globalThis.fetch, timeoutMs = 
   }
 }
 
-export function selfTest() {
+function selfTest() {
   assert.equal(parseTotalFromContentRange('bytes 0-0/87559925'), 87559925)
   assert.equal(parseTotalFromContentRange('bytes 0-0/*'), null)
   assert.equal(parseTotalFromContentRange(null), null)
@@ -111,7 +111,7 @@ export function selfTest() {
   console.log('[self-test] Content-Range 解析 / 三态判据 / 体积对账 —— 全过')
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) {
     selfTest()
     return EXIT.ok

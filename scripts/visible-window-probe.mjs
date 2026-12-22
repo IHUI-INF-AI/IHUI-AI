@@ -51,7 +51,7 @@ import { existsSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 /** 唯一被派生的执行体候选:先 PowerShell 7(§27),再系统 5.1(本机实测两者同引擎)。 */
-export const PWSH_CANDIDATES = [
+const PWSH_CANDIDATES = [
   'C:/Program Files/PowerShell/7/pwsh.exe',
   'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
 ]
@@ -63,15 +63,15 @@ const PROC_FIELDS = ['pid', 'ppid', 'name']
 /** 默认档要能覆盖"一次守门链"(实测 130+ 道门 ≈ 数十秒到几分钟)。 */
 const DEFAULT_WATCH_MS = 120_000
 /** 一次守门链跑完再等它结束用不上,但采样窗口本身不得长过这个数(否则输出体积无界)。 */
-export const MAX_WATCH_MS = 600_000
+const MAX_WATCH_MS = 600_000
 const DEFAULT_INTERVAL_MS = 15
 /** 进程表用 Toolhelp 快照(本机实测一次全量 15ms),所以可以每帧都取,归属不会"事后查不到"。 */
 const PROC_SNAPSHOT_MIN_MS = 10
 /** 父链回溯上限:超过就如实报"链条截断",不当"已经到根"。 */
-export const CHAIN_MAX_DEPTH = 32
+const CHAIN_MAX_DEPTH = 32
 /** 控制台形态表:命中即计入 consoleForm;**未命中只报数**,不得据此判成不是控制台(这是正例表,不是全集)。 */
-export const CONSOLE_CLASSES = ['ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS', 'Console']
-export const CONSOLE_IMAGES = ['cmd.exe', 'conhost.exe', 'powershell.exe', 'pwsh.exe', 'wt.exe', 'node.exe', 'git.exe']
+const CONSOLE_CLASSES = ['ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS', 'Console']
+const CONSOLE_IMAGES = ['cmd.exe', 'conhost.exe', 'powershell.exe', 'pwsh.exe', 'wt.exe', 'node.exe', 'git.exe']
 /** 宽限要给足:探针每次启动都要过一次 Add-Type(C# 编译),本机满载时这一步实测要几十秒。
  *  只给 30s 会把"慢"报成"派生失败" —— 把没量到的原因写错,比不报更难查(实测踩过一次)。 */
 const EXEC_TIMEOUT_GRACE_MS = 180_000
@@ -87,7 +87,7 @@ const int = (v, dflt) => {
  * 生成 PowerShell 探针脚本。所有插值都先过 `int()`(数字归一),
  * 因此脚本文本里没有"把用户输入当代码拼进去"的那条路。
  */
-export function buildPowerShellScript({ intervalMs, durationMs, minArea, procSnapshotMs, wantWmi }) {
+function buildPowerShellScript({ intervalMs, durationMs, minArea, procSnapshotMs, wantWmi }) {
   const n = (v) => String(int(v, 0))
   // C# 侧刻意用 (char)0x1E / (char)0x1F 而不是转义字面量:模板字符串与 PS here-string 两层
   // 转义规则不同,写反斜杠必有其一被吃掉(本文件注释也不写那两个序列的字面形态)。
@@ -241,7 +241,7 @@ export function buildPowerShellScript({ intervalMs, durationMs, minArea, procSna
 }
 
 /** stdout 必须是 UTF-8(脚本里已设 OutputEncoding);这里只做形态识别与拆行。 */
-export function splitJsonLines(text) {
+function splitJsonLines(text) {
   const lines = String(text ?? '').split(/\r?\n/).filter((l) => l.trim() !== '')
   const parsed = []
   const bad = []
@@ -256,7 +256,7 @@ export function splitJsonLines(text) {
 }
 
 /** schema 与两侧字段表逐字对账 —— 形态不认识就判"未判定",绝不按猜测计数。 */
-export function checkSchema(obj) {
+function checkSchema(obj) {
   if (!obj || obj.kind !== 'schema') return { ok: false, why: '输出里没有 schema 首行 ⇒ 输出形态不认识' }
   if (Array.from(obj.fields || []).join(',') !== WINDOW_FIELDS.join(','))
     return { ok: false, why: `schema.fields 与本工具预期不等:${JSON.stringify(obj.fields)}` }
@@ -265,7 +265,7 @@ export function checkSchema(obj) {
   return { ok: true, why: null }
 }
 
-export function buildProcMap(parsed, { source = 'toolhelp' } = {}) {
+function buildProcMap(parsed, { source = 'toolhelp' } = {}) {
   const map = new Map()
   let badRows = 0
   for (const obj of parsed) {
@@ -296,7 +296,7 @@ export function buildProcMap(parsed, { source = 'toolhelp' } = {}) {
  *   broken        链条中途断开(父 pid 表里没有)—— 如实标出断点,不假装到根
  *   unknown       起点 pid 本身不在表里 ⇒ 归属**未判定**,不得写成"无父进程"
  */
-export function deriveChain(pid, procMap) {
+function deriveChain(pid, procMap) {
   const start = procMap.get(Number(pid))
   if (!start) return { kind: 'unknown', chain: [], why: `pid ${pid} 不在任何一次进程快照里(启停于采样窗口之外,或权限不足看不到)` }
   const chain = [{ pid: start.pid, name: start.name || '(无名)' }]
@@ -333,7 +333,7 @@ export function deriveChain(pid, procMap) {
   return { kind, chain, why: kind === 'ok' ? null : `父链在第 ${chain.length} 环处${kind === 'cycle' ? '成环' : '断开'}` }
 }
 
-export function classifyWindow(win) {
+function classifyWindow(win) {
   const cls = String(win.class || '')
   return CONSOLE_CLASSES.includes(cls) || CONSOLE_IMAGES.includes(String(win.image || '').toLowerCase())
 }
@@ -342,7 +342,7 @@ export function classifyWindow(win) {
  * 汇总:每个"不同的窗口"(按 hwnd)一条记录 + 按镜像名/父链根的归属计数。
  * `undetermined` 单列 —— 这些是**没量到归属**的窗口,不得被折进任何一张归属表。
  */
-export function summarize({ parsed, procMap, schemaOk }) {
+function summarize({ parsed, procMap, schemaOk }) {
   const frames = parsed.filter((o) => o && o.kind === 'sample')
   const byHwnd = new Map()
   let sightings = 0
@@ -427,7 +427,7 @@ export function summarize({ parsed, procMap, schemaOk }) {
   }
 }
 
-export function resolvePwsh({ candidates = PWSH_CANDIDATES, platform = process.platform, exists = existsSync } = {}) {
+function resolvePwsh({ candidates = PWSH_CANDIDATES, platform = process.platform, exists = existsSync } = {}) {
   if (platform !== 'win32') return { path: null, why: `本平台为 ${platform},可见窗口是 Windows 概念 ⇒ 未判定(不是"没有窗口")` }
   for (const c of candidates) {
     try {
@@ -440,7 +440,7 @@ export function resolvePwsh({ candidates = PWSH_CANDIDATES, platform = process.p
 }
 
 /** 真实派生:走不带 shell 的 execFile,配 windowsHide / timeout / maxBuffer / stdio 全 pipe。 */
-export function runPwshDefault({ pwsh, script, timeoutMs }) {
+function runPwshDefault({ pwsh, script, timeoutMs }) {
   return new Promise((resolve) => {
     execFile(
       pwsh,
@@ -466,7 +466,7 @@ export function runPwshDefault({ pwsh, script, timeoutMs }) {
   })
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = { mode: null, watchMs: DEFAULT_WATCH_MS, intervalMs: DEFAULT_INTERVAL_MS, minArea: 0, json: false, wmi: true, help: false, unknown: [] }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
@@ -486,7 +486,7 @@ export function parseArgs(argv) {
   return out
 }
 
-export async function main({ argv = process.argv.slice(2), deps = {} } = {}) {
+async function main({ argv = process.argv.slice(2), deps = {} } = {}) {
   const log = deps.log ?? ((s) => process.stdout.write(s + '\n'))
   const opts = parseArgs(argv)
   if (opts.help) {
@@ -620,7 +620,7 @@ export async function main({ argv = process.argv.slice(2), deps = {} } = {}) {
 }
 
 /** 人读面:先给结论与三态,再逐条列实扫样本 —— 只给合计数字就是本仓记过的那种假小量级。 */
-export function renderText(meta) {
+function renderText(meta) {
   const L = []
   L.push(`可见窗口量算器 —— 模式 ${meta.mode}${meta.mode === 'watch' ? ` ${meta.durationMs}ms / 间隔 ${meta.intervalMs}ms` : ''}`)
   L.push(`执行体:${meta.pwsh ?? '(未解析到)'}${meta.pwshVersion ? ` (pwsh ${meta.pwshVersion})` : ''}${meta.machine ? ` @${meta.machine}` : ''}`)
@@ -679,21 +679,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  buildPowerShellScript,
-  splitJsonLines,
-  checkSchema,
-  buildProcMap,
-  deriveChain,
-  classifyWindow,
-  summarize,
-  resolvePwsh,
-  runPwshDefault,
-  parseArgs,
-  main,
-  renderText,
-  WINDOW_FIELDS,
-  PROC_FIELDS,
-  PWSH_CANDIDATES,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

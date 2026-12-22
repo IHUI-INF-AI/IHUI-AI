@@ -89,7 +89,7 @@ const BACKUP_REL = join('.ihui-agent', 'env-backup')
  *   认成根 .env 的对照面。后果不是崩,而是**读错基准**;因此输出里一律点名"所用备份文件名 + mtime",
  *   让人一眼验得出。要根除这一格,得让写侧把目标标识落进备份名或旁挂清单 —— 那是写侧的改动。
  */
-export const MANAGED_TARGETS = [
+const MANAGED_TARGETS = [
   {
     id: 'apps/api/.env',
     rel: join('apps', 'api', '.env'),
@@ -128,7 +128,7 @@ export const MANAGED_TARGETS = [
  * 与守门 107 对 `RN_ONLY_BRAND_KEYS` 的教训同一条:豁免清单会腐烂 —— 所以自检 ⑨ 判"每条都带证据 +
  * 登记日期 + 合规到期日",空表仍然合法(零豁免是首选状态)。
  */
-export const RETIRED_KEYS = {
+const RETIRED_KEYS = {
   'apps/api/.env': [
     {
       key: 'TURNSTILE_SECRET_KEY',
@@ -151,7 +151,7 @@ export const RETIRED_KEYS = {
 }
 
 /** 值判空:仅空白视为空(与 §5d 回填脚本"只写值为空的键"同一条口径,不得比它更宽) */
-export function isBlankValue(v) {
+function isBlankValue(v) {
   return !/[^\s]/.test(String(v ?? ''))
 }
 
@@ -188,7 +188,7 @@ function stripQuotes(raw) {
  * E1 对照面:取"该目标最新一份同目标备份"。mtime 最新;同 mtime 按文件名倒序。
  * 目录不存在 / 无匹配 / 是目录不是文件 ⇒ 一律 null(由 judgeTarget 翻成"未判定",不冒充绿)。
  */
-export function pickLatestBackup(
+function pickLatestBackup(
   dirPath,
   patterns,
   fsImpl = { existsSync, readdirSync, statSync },
@@ -227,7 +227,7 @@ export function pickLatestBackup(
  * E2 判据本体(纯函数):备份非空 ∧ 现值为空或整键缺失 ⇒ 记一条。
  * `backupLen` 只服务 --verbose 渲染;默认输出与默认 JSON 都会把它抹掉(见 stripLens)。
  */
-export function diffAgainstBackup({ backupValues, currentValues, retired = [] }) {
+function diffAgainstBackup({ backupValues, currentValues, retired = [] }) {
   const retiredSet = new Set(retired)
   const drift = []
   for (const [key, bv] of backupValues) {
@@ -249,12 +249,12 @@ function currentPathOf(target, root) {
 }
 
 /** 备份目录的绝对路径 */
-export function backupDirOf(root) {
+function backupDirOf(root) {
   return join(root || STATE_ROOT, BACKUP_REL)
 }
 
 /** 今日 YYYY-MM-DD(本地时区,形态与 retiredAt/expires 逐字同形,可直接做字符串比较) */
-export function todayStr(d = new Date()) {
+function todayStr(d = new Date()) {
   return localDayKey(d)
 }
 
@@ -267,7 +267,7 @@ export function todayStr(d = new Date()) {
  * 失效方向刻意偏保守:`expires` 缺失/形态不正/字符串旧形态 ⇒ 一律按"已到期"处理(宁可多喊一次,
  * 绝不把"没写到期"读成"永久有效")。自检 ⑨ 同批把"必须带合规 expires"钉成形状判据。
  */
-export function retiredKeysOf(targetId, { today = todayStr() } = {}) {
+function retiredKeysOf(targetId, { today = todayStr() } = {}) {
   return (RETIRED_KEYS[targetId] || [])
     .filter((e) => {
       if (typeof e === 'string') return false
@@ -283,7 +283,7 @@ export function retiredKeysOf(targetId, { today = todayStr() } = {}) {
  * @returns {{id:string, state:'clean'|'drift'|'undetermined'|'registered-only', reason:string,
  *            currentPath:string, backup?:{name:string,mtimeMs:number}, drift:Array, counts:Object}}
  */
-export function judgeTarget(target, io) {
+function judgeTarget(target, io) {
   const { currentText, currentExists, backup, backupText, root } = io
   const retiredCount = retiredKeysOf(target.id).length
   if (!target.judge) {
@@ -353,7 +353,7 @@ export function judgeTarget(target, io) {
  * 真 IO 编排:逐目标读盘(只读)→ judgeTarget → 聚合。fsImpl 是取证注入缝
  * (自检走 mkScratch 的真临时盘 + 默认实现,不造 mock)。
  */
-export function analyze({
+function analyze({
   root = STATE_ROOT,
   targets = MANAGED_TARGETS,
   fsImpl = { existsSync, readFileSync },
@@ -422,7 +422,7 @@ function undetermined(target, path, reason) {
 }
 
 /** 聚合(纯函数):未判定与漂移**分开**计数,谁都不许顶掉谁;红优先于未判定。 */
-export function aggregate(verdicts) {
+function aggregate(verdicts) {
   const counts = {
     targets: verdicts.length,
     clean: 0,
@@ -445,7 +445,7 @@ export function aggregate(verdicts) {
 }
 
 /** 非 verbose 档把长度整字段抹掉(默认输出连"某个键的值有多长"都不给)。 */
-export function stripLens(out) {
+function stripLens(out) {
   return {
     ...out,
     verdicts: out.verdicts.map((v) => ({
@@ -456,7 +456,7 @@ export function stripLens(out) {
 }
 
 /** 人读输出(默认不含任何值,也不含长度;--verbose 才追加长度)。 */
-export function render(out, { verbose = false } = {}) {
+function render(out, { verbose = false } = {}) {
   const lines = []
   lines.push(`判定面:${out.face}`)
   lines.push(`备份目录:${out.backupDir}`)
@@ -499,7 +499,7 @@ export function render(out, { verbose = false } = {}) {
  * "守护有没有在 `!CHECK_ONLY` 分支里调我,并且判红时走 notifyGuardRed"。
  * 入参是纯文本 ⇒ 真仓现读与"摘线变异构造面"跑的是同一条判据,这正是有牙证明需要的形状。
  */
-export function verifyGuardianWiring(sourceText) {
+function verifyGuardianWiring(sourceText) {
   const src = String(sourceText ?? '')
   const checks = {
     referencesTool: /check-env-drift\.mjs/.test(src),
@@ -518,7 +518,7 @@ export function verifyGuardianWiring(sourceText) {
 }
 
 // ─── 自检(§26:临时夹具唯一落点 = scripts/lib/scratch-dir.mjs;禁 os.tmpdir / 裸 mkdtempSync)──
-export function selfTest() {
+function selfTest() {
   // 登记器走共用出口 scripts/lib/selftest-registrant.mjs(ticket-X):本地自造的
   // `cases.push({ name, ok: !!cond })` 收到 `() =>` 用例时 `!!fn` 恒真 ⇒ 自检打印的
   // 通过数与真实判定脱钩;出口把求值点收进 report(),函数形态用例必被真判,

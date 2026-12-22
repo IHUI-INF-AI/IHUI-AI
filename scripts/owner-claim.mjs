@@ -58,7 +58,7 @@ const SELF_TEST = argv.includes('--self-test')
 
 /** 仓库根由**本文件自身位置**推导。硬编码盘符在另一台机上会解析到不存在的路径(AGENTS §15/§26)。 */
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(HERE, '..')
+const REPO_ROOT = resolve(HERE, '..')
 const SERVICE_DIR = join(REPO_ROOT, 'apps', 'ai-service')
 /** 属主键名的**唯一定义处** —— 跨语言,JS 侧 import 不到,所以现读源码而不是抄第二份字面量。 */
 const OWNER_KEY_SOURCE = join(SERVICE_DIR, 'app', 'services', 'connector_store.py')
@@ -89,7 +89,7 @@ const LEDGERS = [
 ]
 
 /** 属主键名:从 connector_store.py 现读 `OWNER_FIELD = "..."`,不在 JS 侧抄第二份。 */
-export function parseOwnerField(pyText) {
+function parseOwnerField(pyText) {
   const m = /\bOWNER_FIELD\s*=\s*["']([^"'\n]+)["']/.exec(String(pyText ?? ''))
   return m ? m[1] : null
 }
@@ -103,7 +103,7 @@ function describeShape(value) {
 }
 
 /** 三态判定的唯一入口:missing / undetermined / ok —— 后两态永远不并桶。 */
-export function classifyBlob(rawText) {
+function classifyBlob(rawText) {
   const text = String(rawText)
   if (text.charCodeAt(0) === 0xfeff) {
     return {
@@ -124,7 +124,7 @@ export function classifyBlob(rawText) {
 }
 
 /** 只读地取一份 store。任何 IO 异常 ⇒ undetermined(带原因),**绝不**降成「0 条」。 */
-export function inspectStoreFile(absPath) {
+function inspectStoreFile(absPath) {
   const base = { path: absPath }
   if (!existsSync(absPath)) return { ...base, state: 'missing' }
   let st = null
@@ -147,7 +147,7 @@ export function inspectStoreFile(absPath) {
 }
 
 /** 纯函数:按属主键名把一份记录列表分成四堆,并顺手量出重复 key。 */
-export function classifyRecords(records, ownerField) {
+function classifyRecords(records, ownerField) {
   const out = {
     total: records.length,
     owned: [],
@@ -184,7 +184,7 @@ export function classifyRecords(records, ownerField) {
 }
 
 /** 能被安全粘进 shell 的 key:含引号/反引号/`$()` 一律不出行,改走 --claims JSON 台账。 */
-export function isShellSafeKey(key) {
+function isShellSafeKey(key) {
   return /^[A-Za-z0-9_.:@/+~-]+$/.test(String(key ?? ''))
 }
 
@@ -192,7 +192,7 @@ export function isShellSafeKey(key) {
  * 生成**可复制执行**的那一行。返回 null = 本工具拒绝生成(调用方必须把它渲染成点名文字,
  * 不得为了「每行都有出口」去猜一条可能改写别人记录的命令)。
  */
-export function buildClaimLine({ storeFlag, key, duplicated }) {
+function buildClaimLine({ storeFlag, key, duplicated }) {
   if (!key || duplicated || !isShellSafeKey(key)) return null
   const parts = [CLAIM_BASE]
   if (storeFlag) parts.push(storeFlag)
@@ -276,7 +276,7 @@ function renderLedger(ledger, inspected, ownerField) {
   return lines
 }
 
-export function renderReport(report) {
+function renderReport(report) {
   const L = []
   L.push('📋 无主记录认领巡检(只读:不写任何文件、不改任何数据)')
   L.push(`   主机 ${report.host} | 仓库根 ${report.repoRoot}`)
@@ -625,16 +625,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  parseOwnerField,
-  classifyBlob,
-  inspectStoreFile,
-  classifyRecords,
-  isShellSafeKey,
-  buildClaimLine,
-  renderReport,
-  LEDGERS,
-  CLAIM_BASE,
-  REPO_ROOT,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -52,7 +52,7 @@ import {
 import { makeJudgementItem } from './lib/script-utils.mjs'
 
 /** 站点腿基址与固定地址取自 `scripts/data/mobile-download-leg.json` 单源。 */
-export const DEFAULT_BASE_URL = SITE_LEG_PUBLIC_BASE
+const DEFAULT_BASE_URL = SITE_LEG_PUBLIC_BASE
 
 const siteLegUrl = (key) => `${SITE_LEG_PUBLIC_BASE}${SITE_LEG_URL_PREFIX}/${key}`
 /** iOS 固定文件名不在 Android 下载腿单源内;基址与路径前缀仍走单源,只有文件名是 iOS 自有。 */
@@ -90,13 +90,13 @@ function probePrefix(platform) {
 }
 const probeId = (platform) => `${probePrefix(platform)}-downloadable`
 const versionId = (platform) => `${probePrefix(platform)}-matches-row`
-export const EXPECTED_PLATFORM = 'android'
+const EXPECTED_PLATFORM = 'android'
 /** 自有站点腿(与 publish-mobile-apk.mjs 的 SITE_LEG.PublicBase 同源) */
 const OWN_LEG_HOSTNAME = new URL(SITE_LEG_PUBLIC_BASE).hostname
-export const OWN_LEG_HOSTS = [...new Set([OWN_LEG_HOSTNAME, OWN_LEG_HOSTNAME.replace(/^www\./, '')])]
-export const OWN_LEG_PATH_PREFIX = `${SITE_LEG_URL_PREFIX}/`
+const OWN_LEG_HOSTS = [...new Set([OWN_LEG_HOSTNAME, OWN_LEG_HOSTNAME.replace(/^www\./, '')])]
+const OWN_LEG_PATH_PREFIX = `${SITE_LEG_URL_PREFIX}/`
 /** 旧前缀:历史 latest 行仍在用,CDN 已保留别名 ⇒ 只读尺子接受,新发布不再写 */
-export const LEGACY_OWN_LEG_PATH_PREFIX = `${LEGACY_SITE_LEG_URL_PREFIX}/`
+const LEGACY_OWN_LEG_PATH_PREFIX = `${LEGACY_SITE_LEG_URL_PREFIX}/`
 const OWN_LEG_PATH_PREFIXES = [OWN_LEG_PATH_PREFIX, LEGACY_OWN_LEG_PATH_PREFIX].filter(
   (prefix) => prefix !== '/',
 )
@@ -108,7 +108,7 @@ export const PINNED_DOWNLOAD_URL = PLATFORM_PROFILES.android.pinned
 // =============================================================================
 
 /** 结果项:pass / fail / undetermined 三元,不允许第四态。 */
-export const item = makeJudgementItem
+const item = makeJudgementItem
 
 /**
  * 解析 /latest 的响应体。
@@ -306,7 +306,7 @@ export function summarize(items) {
  * 派发侧(git-guardian)给的 execFileSync 上限是 120s,超了会**连结论一起被杀**,
  * 那一轮就只剩"未判定"而没有红/绿 —— 预算闸把"跑不完"变成点名"预算用尽"的未判定。
  */
-export const DEFAULT_BUDGET_MS = 90_000
+const DEFAULT_BUDGET_MS = 90_000
 /** 剩余预算不足这个数就别再开新请求(开了一定超时,徒增一轮未判定)。 */
 const MIN_REMAINING_MS = 2000
 
@@ -322,7 +322,7 @@ function budgetLeft(deadlineAt, timeoutMs) {
  * 会把整端读成未判定;一条天天量不出结论的尺子等于没有尺子(§0.9),但重试**绝不**把红洗成绿
  * —— 两次都不通照旧 undetermined,并把每次的失败原因逐条写进 detail。
  */
-export async function readJson(
+async function readJson(
   url,
   { fetchImpl = fetch, timeoutMs = 20000, token, retries = 1, deadlineAt = null } = {},
 ) {
@@ -375,7 +375,7 @@ export async function readJson(
  * 与 readJson 同一档纪律 —— 现读 apk 指针三连测 9.0s / 0.6s / 4.6s,20s 预算下第一档就贴边,
  * 偶发挂死会把一条能判的腿读成未判定。两次都不通 ⇒ 照旧 undetermined,并写明共试了几次。
  */
-export async function probeDownload(
+async function probeDownload(
   url,
   { fetchImpl = fetch, timeoutMs = 20000, maxHops = 3, retries = 1, deadlineAt = null } = {},
 ) {
@@ -479,7 +479,7 @@ async function probeDownloadOnce(
 }
 
 /** 公开端点:不带 platform 查一次,用来区分"只有该平台缺"还是"全平台都没有 latest"。 */
-export async function probeCrossPlatformLatest({
+async function probeCrossPlatformLatest({
   baseUrl = DEFAULT_BASE_URL,
   fetchImpl = fetch,
   timeoutMs = 20000,

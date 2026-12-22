@@ -46,16 +46,16 @@ import { sanitizeHexRuns } from './lib/triage-doc-line.mjs'
 import { localDayKey } from './lib/today.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-export const DEFAULT_CONFIG = join(ROOT, 'scripts', 'data', 'triage-sources.json')
-export const DEFAULT_STATE_DIR = join(ROOT, '.ihui-agent', 'state')
-export const RESULT_PREFIX = 'TRIAGE-DISCOVERY'
-export const DEFAULT_QUOTA = 5
-export const TRIAGE_CLASSES = Object.freeze(['fix-now', 'dispatchable', 'observe'])
+const DEFAULT_CONFIG = join(ROOT, 'scripts', 'data', 'triage-sources.json')
+const DEFAULT_STATE_DIR = join(ROOT, '.ihui-agent', 'state')
+const RESULT_PREFIX = 'TRIAGE-DISCOVERY'
+const DEFAULT_QUOTA = 5
+const TRIAGE_CLASSES = Object.freeze(['fix-now', 'dispatchable', 'observe'])
 const SUMMARY_MAX = 160
 const LINE_MAX = 400
 
 /** 配置/状态面形状坏 —— 调用方必须落「未判定」,不得当空集处理(§0.3)。 */
-export class DiscoveryShapeError extends Error {
+class DiscoveryShapeError extends Error {
   constructor(message) {
     super(message)
     this.name = 'DiscoveryShapeError'
@@ -63,7 +63,7 @@ export class DiscoveryShapeError extends Error {
 }
 
 /** 白名单配置形状锁:非空 sources、名字唯一、defaultTriage 在闭集内、配额正整数。 */
-export function loadSourcesConfig(text) {
+function loadSourcesConfig(text) {
   let g
   try {
     g = JSON.parse(text)
@@ -95,7 +95,7 @@ export function loadSourcesConfig(text) {
  * 输入清单解析:JSON 数组 → JSONL → 竖线行文本 `source|fingerprint|summary` 三形都吃。
  * 坏行单列(line + reason),不连坐好行(与 triage-incidents 同口径)。
  */
-export function parseFindings(text) {
+function parseFindings(text) {
   const rows = []
   const bad = []
   const s = String(text ?? '').trim()
@@ -156,12 +156,12 @@ export function parseFindings(text) {
 }
 
 /** 去重键:同源同指纹才算同一件事(跨源同指纹不并档,防一个源的登记吞掉另一源的真发现)。 */
-export function dedupKeyOf(source, fingerprint) {
+function dedupKeyOf(source, fingerprint) {
   return `${source}|${fingerprint}`
 }
 
 /** 去重面解析:JSON 坏 ⇒ throw(去重面不可信时不能保证幂等,必须落未判定)。 */
-export function readDedupText(text) {
+function readDedupText(text) {
   let g
   try {
     g = JSON.parse(text)
@@ -175,7 +175,7 @@ export function readDedupText(text) {
 }
 
 /** 当日配额面解析:JSON 坏 ⇒ throw(配额面不可信时超限照登的噪音事故就拦不住)。 */
-export function readDailyStateText(text) {
+function readDailyStateText(text) {
   let g
   try {
     g = JSON.parse(text)
@@ -189,13 +189,13 @@ export function readDailyStateText(text) {
 }
 
 /** 本地日切(auto-triage 同口径:不用 UTC 串直接比本地日)。 */
-export const localDay = localDayKey
+const localDay = localDayKey
 
 /**
  * 登记行(新鲜日期交代三选一之「登记@日」档)。
  * 指纹**不进文档**:hex 串会被守门 117 判短 sha,身份只住 state;整行再兜一次 sanitizeHexRuns。
  */
-export function buildRegistrationLine({ source, summary, day }) {
+function buildRegistrationLine({ source, summary, day }) {
   const s = String(summary ?? '').replace(/\s+/g, ' ').trim()
   const line = `- [ ] {{NEXT_ID:G}} [triage-discovery] ${s}(登记@${day}/triage-discovery;来源:${source};证据:${source} 尺子产出,指纹见 state 台账)`
   return sanitizeHexRuns(line).slice(0, LINE_MAX)
@@ -207,7 +207,7 @@ export function buildRegistrationLine({ source, summary, day }) {
  * 本器不读台账、不猜锚点 —— 占位串永不命中,live-doc-edit 会按"0 命中"拒落(失败方向安全),
  * 由登记人现读台账后填锚点行,或改走插入档(LIVE_BLOCK_FILE)落同一行。
  */
-export function buildReplaceTemplate({ source, summary, fingerprint, day }) {
+function buildReplaceTemplate({ source, summary, fingerprint, day }) {
   const after = buildRegistrationLine({ source, summary, day })
   return {
     v: 1,
@@ -231,7 +231,7 @@ export function buildReplaceTemplate({ source, summary, fingerprint, day }) {
  * 分诊主判据(纯函数,零盘零网络):白名单 → 去重 → 三分类 → 配额。
  * `dedupKeys` = 去重面已登记键集合(Set 或数组);`usedToday` = 当日配额面现读已用数。
  */
-export function planTriage({ config, rows, dedupKeys = new Set(), usedToday = 0, quota, now = new Date() }) {
+function planTriage({ config, rows, dedupKeys = new Set(), usedToday = 0, quota, now = new Date() }) {
   const q = Number.isInteger(quota) && quota > 0 ? quota : config.dailyQuota ?? DEFAULT_QUOTA
   const byName = new Map(config.sources.map((s) => [s.name, s]))
   const seen = dedupKeys instanceof Set ? dedupKeys : new Set(dedupKeys)
@@ -289,7 +289,7 @@ export function planTriage({ config, rows, dedupKeys = new Set(), usedToday = 0,
 const KNOWN_FLAGS = new Set(['--in', '--config', '--state-dir', '--quota', '--dry-run', '--json'])
 
 /** CLI 参数解析:未知旗标/吞值/非正整数一律 usage 错(调用方据此 exit 2)。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   for (const t of argv) {
     if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t)) errors.push(`未知旗标 ${t}`)
@@ -325,7 +325,7 @@ function readOpt(path) {
   }
 }
 
-export function main(argv = []) {
+function main(argv = []) {
   const args = parseArgs(argv)
   if (args.errors.length > 0) {
     for (const e of args.errors) console.error(`❌ ${e}`)

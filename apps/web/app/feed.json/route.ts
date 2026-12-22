@@ -28,7 +28,7 @@ export const dynamic = 'force-static'
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://www.aizhs.top'
 
 const SUPPORTED_LANGS = UI_LOCALES
-export type Lang = Locale
+type Lang = Locale
 
 const LANGUAGE_MAP: Record<Lang, string> = {
   'zh-CN': 'zh-cn',

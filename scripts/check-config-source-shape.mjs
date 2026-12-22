@@ -93,7 +93,7 @@ const PROBE_SUB = '__g663_probe__'
  * 三键形状判读(纯函数):对象、含 path 键、triedCandidates 是数组、winnerIndex 是整数。
  * 类型按 A19 原文(path 可为 null,tried 为候选全路径列表,winnerIndex 为候选表下标,-1 亦合法)。
  */
-export function hasSourcesShape(v) {
+function hasSourcesShape(v) {
   return (
     v !== null &&
     typeof v === 'object' &&
@@ -109,7 +109,7 @@ export function hasSourcesShape(v) {
  * 态二:建出探针子目录 ⇒ path 命中该构造路径。
  * fn 抛错不算"形状破损",由调用方折成无法判定(探针跑不起来 ≠ 判据判红)。
  */
-export function probeSourcesExit(fn, { tmpRoot, env, sub }) {
+function probeSourcesExit(fn, { tmpRoot, env, sub }) {
   const first = fn(sub, env)
   if (!hasSourcesShape(first))
     return { ok: false, why: `态一(子目录不存在)返回值缺出处三键: ${safeJson(first)}` }
@@ -151,7 +151,7 @@ function fnSource(fn) {
  * @param baselineMap 首锚台账(键 = `${relPath}|${出口名}`,值 = 登记理由)
  * @returns {{covered:Map, findings:Array, warnings:Array, undetermined:Array, consumedBaseline:Set}}
  */
-export function judgeModuleExports({ relPath, ns, baselineMap, probeEnv, tmpRoot, probeSub }) {
+function judgeModuleExports({ relPath, ns, baselineMap, probeEnv, tmpRoot, probeSub }) {
   const findings = []
   const warnings = []
   const undetermined = []
@@ -251,7 +251,7 @@ export function judgeModuleExports({ relPath, ns, baselineMap, probeEnv, tmpRoot
  * 首锚残项:台账里有、这一面已见不到的条目(存量清零或模块已删)—— 好方向,但要报数请人工复锚,
  * 不静默吞掉(台账与被审面的差值必须可见)。
  */
-export function residualBaseline(baselineMap, consumed) {
+function residualBaseline(baselineMap, consumed) {
   return Object.keys(baselineMap)
     .filter((k) => !consumed.has(k))
     .map((k) => ({
@@ -269,7 +269,7 @@ export function residualBaseline(baselineMap, consumed) {
  * @param faces [{relPath, source}] 顶层 scripts/*.mjs(不含 lib 一层)
  * @param provenanceModuleNames 拥有出处出口的模块文件名(如 ['key-dir.mjs'])
  */
-export function judgeCliFaces({ faces, provenanceModuleNames }) {
+function judgeCliFaces({ faces, provenanceModuleNames }) {
   const findings = []
   const undetermined = []
   const importing = faces.filter((f) =>
@@ -298,7 +298,7 @@ export function judgeCliFaces({ faces, provenanceModuleNames }) {
 }
 
 /** 结论 → 退出码:无法判定优先于红(不把"跑不起来"洗成判红,更不洗成绿)。 */
-export function decideExit({ findings, undetermined }) {
+function decideExit({ findings, undetermined }) {
   if (undetermined.length > 0) return 2
   if (findings.length > 0) return 1
   return 0
@@ -698,14 +698,4 @@ async function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(await main())
 
-export const __test__ = {
-  SOURCES_KEYS,
-  RE_ENV_READ,
-  hasSourcesShape,
-  probeSourcesExit,
-  judgeModuleExports,
-  judgeCliFaces,
-  residualBaseline,
-  decideExit,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

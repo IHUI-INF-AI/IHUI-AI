@@ -215,4 +215,3 @@ export async function compactUsageFeed(feedPath: string, now = Date.now()): Prom
   return state.tombstones.length
 }
 
-export const __test__ = { parseLines }

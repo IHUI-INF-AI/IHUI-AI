@@ -13,14 +13,14 @@ interface ShortcutItem {
   i18nKey: string
 }
 
-export interface ShortcutGroup {
+interface ShortcutGroup {
   /** i18n key */
   i18nKey: string
   items: ShortcutItem[]
 }
 
 /** 快捷键分组(模块级 const 避免每次 render 重新创建) */
-export const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
+const SHORTCUT_GROUPS: ReadonlyArray<ShortcutGroup> = [
   {
     i18nKey: 'shortcutsGroupNav',
     items: [

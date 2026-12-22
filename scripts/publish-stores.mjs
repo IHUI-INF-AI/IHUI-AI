@@ -81,7 +81,7 @@ const OUTPUT_DIR = join(RN_DIR, 'android', 'app', 'build', 'outputs')
  * `capability` 才是能力判据:只有 `upload-verified` / `mail-verified` 的腿才会进 ready/execute;
  * `unverified` 的腿在 plan 阶段就落 scaffold,执行阶段零调用。
  */
-export const STORES = Object.freeze([
+const STORES = Object.freeze([
   { id: 'google-play', label: 'Google Play', mode: 'auto', artifact: 'aab', capability: 'direct', cli: null },
   { id: 'apkpure', label: 'APKPure', mode: 'auto', artifact: 'apk', capability: 'mail-verified', cli: 'scripts/submit-store-apkpure.mjs', success: 'submitted' },
   { id: 'huawei', label: '华为 AppGallery', mode: 'auto', artifact: 'apk', capability: 'upload-verified', cli: 'scripts/submit-store-huawei.mjs', success: 'submitted' },
@@ -92,10 +92,10 @@ export const STORES = Object.freeze([
   { id: 'honor', label: '荣耀应用市场', mode: 'auto', artifact: 'apk', capability: 'unverified', cli: 'scripts/submit-store-honor.mjs', success: null },
 ])
 
-export const STORE_IDS = Object.freeze(STORES.map((s) => s.id))
+const STORE_IDS = Object.freeze(STORES.map((s) => s.id))
 
 /** 每家执行后**能诚实到达的天花板**(逐条写清,plan 与 execute 共用同一句)。 */
-export const CEILING = Object.freeze({
+const CEILING = Object.freeze({
   'google-play': 'androidpublisher commit 成功 = 进 alpha 轨道草稿;draft≠过审/上线',
   huawei: 'status+upload+app-submit 全链已核实;ret.code=0 只代表 AGC 受理(Android 是否开放提审以实测为准),审核/上架仍由 AGC 控制台决定',
   xiaomi: 'dev/push 已核实;synchroType=1 更新包,三种都进审核 ⇒ 提交≠此刻已上架',
@@ -132,7 +132,7 @@ const tail = (text, n = 6) =>
 const fmtBytes = (n) => (n >= 1 << 20 ? `${(n / (1 << 20)).toFixed(1)} MB` : `${n} B`)
 
 /** 结论脱敏:任何已知秘密串在文本里一律换成 *** (子进程报错可能回显 env)。 */
-export function redact(text, secrets = []) {
+function redact(text, secrets = []) {
   let out = String(text ?? '')
   for (const s of secrets) {
     const v = String(s ?? '')
@@ -142,7 +142,7 @@ export function redact(text, secrets = []) {
 }
 
 /** 产物解析(显式覆盖优先;显式给了但不存在 ⇒ 带 missing 标记,不静默回退到默认路径)。 */
-export function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = existsSync, sizeOf = (p) => statSync(p).size } = {}) {
+function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = existsSync, sizeOf = (p) => statSync(p).size } = {}) {
   const one = (override, rels, kind) => {
     if (override) {
       const p = String(override).replace(/\\/g, '/')
@@ -164,7 +164,7 @@ export function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exi
 }
 
 /** 版本读数:AGP 的 output-metadata.json 优先(它记的是**产物自己的**版本,不是配置的期望值)。 */
-export function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {}) {
+function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {}) {
   let versionName = null
   let versionCode = null
   for (const rel of ['apk/release/output-metadata.json', 'bundle/release/output-metadata.json']) {
@@ -194,7 +194,7 @@ export function readReleaseVersion({ rnDir = RN_DIR, read = readFileSync } = {})
  * 现场采集:凭据三态 + 产物 + 版本。全部只读,不发请求。
  * 各家凭据一律走各自客户端的 resolveCredentials(单一出口),本器不复制解析逻辑。
  */
-export function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = RN_DIR, apk = null, aab = null, read = readFileSync, track = 'alpha', releaseStatus = 'draft' } = {}) {
+function gatherFacts({ env = process.env, root = resolveSecretsRoot(), rnDir = RN_DIR, apk = null, aab = null, read = readFileSync, track = 'alpha', releaseStatus = 'draft' } = {}) {
   const huawei = resolveHuaweiCredentials({ env, root })
   let apkpureDownloadUrl = String(env.APKPURE_DOWNLOAD_URL ?? '').trim() || null
   if (!apkpureDownloadUrl) {
@@ -305,7 +305,7 @@ function planDomestic(store, facts) {
 }
 
 /** 纯规划(不发请求、不写盘):八家逐条给状态。 */
-export function planStores(facts) {
+function planStores(facts) {
   return STORES.map((store) => {
     if (store.id === 'google-play') return planGooglePlay(store, facts)
     if (store.id === 'apkpure') return planApkpure(store, facts)
@@ -315,7 +315,7 @@ export function planStores(facts) {
 }
 
 /** 退出码:只有被点名商店判红/判未判定;`unjudged` 压过 `blocked`(2 比 1 更"没判成")。 */
-export function foldExit(results, required = [], { execute = false, inputError = null } = {}) {
+function foldExit(results, required = [], { execute = false, inputError = null } = {}) {
   if (inputError) return 2
   const req = results.filter((r) => required.includes(r.id))
   if (req.some((r) => r.status === 'unjudged')) return 2
@@ -325,7 +325,7 @@ export function foldExit(results, required = [], { execute = false, inputError =
 }
 
 /** 国内客户端 argv 单源:所有腿同形,只有 huawei/yyb 各多一枚显式声明位。 */
-export function buildStoreArgv(store, { file, appId = null } = {}) {
+function buildStoreArgv(store, { file, appId = null } = {}) {
   const args = [store.cli, '--phase', 'all', '--file', file, '--execute']
   if (store.id === 'huawei' && appId) args.push('--app-id', String(appId))
   if (store.id === 'yyb') args.push('--assume-first-published')
@@ -333,7 +333,7 @@ export function buildStoreArgv(store, { file, appId = null } = {}) {
 }
 
 /** APKPure 邮件腿 argv:--send 与 --execute 必须同现(缺一即回落 dry-run);直链/联系/说明按 env 缺省。 */
-export function buildApkpureArgv({ cli = 'scripts/submit-store-apkpure.mjs', downloadUrl, contact = null, notes = null } = {}) {
+function buildApkpureArgv({ cli = 'scripts/submit-store-apkpure.mjs', downloadUrl, contact = null, notes = null } = {}) {
   const args = [cli, '--send', '--execute', '--url', String(downloadUrl ?? '')]
   if (contact) args.push('--contact', String(contact))
   if (notes) args.push('--notes', String(notes))
@@ -393,7 +393,7 @@ function executeApkpure(store, facts, { env = process.env, root = ROOT, run = sh
 }
 
 /** 执行(只对 `ready` 的腿):返回**新**结果数组,失败原样保留其余腿。 */
-export async function executeStores(results, facts, { env = process.env, root = ROOT, run = sh, fetchImpl = fetch } = {}) {
+async function executeStores(results, facts, { env = process.env, root = ROOT, run = sh, fetchImpl = fetch } = {}) {
   const out = []
   for (const r of results) {
     if (r.status !== 'ready') {
@@ -418,7 +418,7 @@ export async function executeStores(results, facts, { env = process.env, root = 
  * 一律 = 对外版本号 app-version.json 按位换算(scripts/app-version-code.mjs,1.33.4 → 103304000)。
  * 商店只认「每次发布单调递增」,而我们的版本号末位个位数规则保证换算号严格单调。
  */
-export function derivedVersionCode(root = ROOT) {
+function derivedVersionCode(root = ROOT) {
   return versionToCode(readAppVersion(root))
 }
 
@@ -426,7 +426,7 @@ export function derivedVersionCode(root = ROOT) {
  * 本机一条命令兜底:Windows 上先走正式出包链(单 ABI 以对齐体积基线)。
  * versionCode 缺省走 UTC 时间码 —— 出包脚本自己的缺省是"机上已装版本+1",那可能低于商店已收的号。
  */
-export function runBuild({ versionCode = null, versionName = null, root = ROOT, run = sh, platform = process.platform } = {}) {
+function runBuild({ versionCode = null, versionName = null, root = ROOT, run = sh, platform = process.platform } = {}) {
   if (platform !== 'win32') {
     return { ok: false, status: 'unjudged', detail: '--build 只实现在 Windows(本机出包链要求 PowerShell 7);CI 侧由 workflow 的 gradle 步骤出包' }
   }
@@ -462,7 +462,7 @@ const STATUS_LABEL = Object.freeze({
   unjudged: '未判定',
 })
 
-export function renderHuman(results, { execute = false } = {}) {
+function renderHuman(results, { execute = false } = {}) {
   const lines = []
   for (const r of results) {
     const ok = r.status === (execute ? 'submitted' : 'ready')
@@ -472,7 +472,7 @@ export function renderHuman(results, { execute = false } = {}) {
 }
 
 /** GitHub Step Summary:一张表,逐店点名状态与缺项;detail 里的 `|` 与换行压平,不破表格。 */
-export function renderStepSummary({ results, required = [], execute = false, version = null, build = null }) {
+function renderStepSummary({ results, required = [], execute = false, version = null, build = null }) {
   const cell = (s) => String(s ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '/')
   const ver = version ? `${version.versionName ?? '?'}${version.versionCode ? ` (${version.versionCode})` : ''}` : '未判定'
   const out = [
@@ -500,7 +500,7 @@ function usage() {
 }
 
 /** CLI 参数解析(纯函数,便于镜像测试;拼错开关一律抛错,不静默回落)。 */
-export function parseArgv(argv = []) {
+function parseArgv(argv = []) {
   const out = { execute: false, json: false, build: false, required: [], apk: null, aab: null, versionCode: null, versionName: null, track: 'alpha', releaseStatus: 'draft', help: false }
   for (const state = { i: 0 }; state.i < argv.length; state.i++) {
     const a = argv[state.i]

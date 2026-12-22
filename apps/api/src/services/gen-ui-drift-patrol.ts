@@ -47,7 +47,7 @@ const MAX_PERSISTED_ITEMS = 50
 
 type DriftPatrolTrigger = 'scheduler' | 'manual'
 
-export interface DriftPatrolItem {
+interface DriftPatrolItem {
   specId: string
   table: string | null
   status: DriftStatus
@@ -60,7 +60,7 @@ export interface DriftPatrolItem {
   message: string
 }
 
-export interface DriftPatrolState {
+interface DriftPatrolState {
   version: 1
   checkedAt: string
   durationMs: number
@@ -82,7 +82,7 @@ interface DriftPatrolSettings {
   intervalMs: number
 }
 
-export interface DriftPatrolStatus extends DriftPatrolSettings {
+interface DriftPatrolStatus extends DriftPatrolSettings {
   last: DriftPatrolState | null
 }
 

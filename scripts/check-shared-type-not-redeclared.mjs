@@ -46,7 +46,7 @@
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitFaceSpec as specOf } from './lib/script-utils.mjs'
 import { dirname, join } from 'node:path'
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFaceMap } from './lib/face-reader.mjs'
+import { gitRaw, selectFace, readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SHARED_SRC = 'packages/types/src'
@@ -74,7 +74,7 @@ function gitZ(args) {
  * `--staged` 档仍枚举 HEAD 树上的共享文件再按索引取正文:索引里没人改的共享文件与 HEAD 同形,
  * 而 `:` 前缀取的就是索引那份,两侧同面同轮。
  */
-export function listSharedPaths(face) {
+function listSharedPaths(face) {
   const args =
     face === 'worktree'
       ? ['ls-files', '-z', '--', SHARED_SRC]
@@ -83,7 +83,7 @@ export function listSharedPaths(face) {
 }
 
 /** 端内面:`--staged` 只咬本次变更(同守门 34/134 口径),其余档扫全树。 */
-export function listConsumerPaths(face) {
+function listConsumerPaths(face) {
   const args =
     face === 'staged'
       ? ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...CONSUMER_DIRS]
@@ -94,7 +94,7 @@ export function listConsumerPaths(face) {
 }
 
 /** 共享包导出的对外类型名。纯函数,构造面可证。 */
-export function sharedTypeNames(text) {
+function sharedTypeNames(text) {
   const names = new Set()
   for (const src of Object.values(text)) {
     if (typeof src !== 'string') continue
@@ -108,7 +108,7 @@ export function sharedTypeNames(text) {
   return names
 }
 
-export function importedNames(src) {
+function importedNames(src) {
   const out = new Set()
   for (const m of src.matchAll(IMPORT_RE)) {
     for (const piece of m[1].split(',')) {
@@ -123,7 +123,7 @@ export function importedNames(src) {
 }
 
 /** 顶层声明清单(带别名右值,判放过 A 用)。 */
-export function declarations(src) {
+function declarations(src) {
   const out = []
   for (const line of src.split(/\r?\n/)) {
     const m = TOP_DECL_RE.exec(line)
@@ -262,7 +262,7 @@ const normType = (t) =>
  * 一条声明 → 可比对的形态。object 取"成员名 + 是否可选 + 类型文本"，
  * union 取字面量集合；其余一律 unknown(继承、交叉、工具类型、引用别的命名类型、数组/元组、函数体)。
  */
-export function shapeOf(src, name) {
+function shapeOf(src, name) {
   const lines = src.split(/\r?\n/)
   let at = -1
   let head = null
@@ -314,7 +314,7 @@ export function shapeOf(src, name) {
 }
 
 /** 两个形态比出三态；unknown 永远优先于"不等"(判不出 ≠ 不同物)。 */
-export function compareShapes(a, b) {
+function compareShapes(a, b) {
   if (!a || a.kind === 'unknown')
     return { sameShape: 'undetermined', why: a ? a.why : '端内形态未取得' }
   if (!b || b.kind === 'unknown')
@@ -345,7 +345,7 @@ export function compareShapes(a, b) {
 }
 
 /** 命中条目上的三态判定；调用方没给共享形态表 ⇒ 这一维显式判不出，不默认成"等"。 */
-export function shapeVerdict(src, name, sharedShapes) {
+function shapeVerdict(src, name, sharedShapes) {
   if (!sharedShapes) return { sameShape: 'undetermined', why: '调用方未提供共享形态表 ⇒ 该维没判' }
   const sharedShape = sharedShapes.get(name)
   if (!sharedShape) return { sameShape: 'undetermined', why: '共享侧形态未取得' }
@@ -353,7 +353,7 @@ export function shapeVerdict(src, name, sharedShapes) {
 }
 
 /** 共享包 name → 形态；同名在两处声明而形态不同 ⇒ 标 unknown(让清账方去读，不让门猜)。 */
-export function buildSharedShapes(sharedTexts, sharedNameSet) {
+function buildSharedShapes(sharedTexts, sharedNameSet) {
   const map = new Map()
   const seen = new Map()
   for (const [path, src] of Object.entries(sharedTexts)) {
@@ -418,7 +418,7 @@ const exportedNamesOf = (src) => {
 }
 
 /** 从入口图求可达名集；取不到入口文件 ⇒ 返回 null(该维显式判不出，不默认成"全都可达")。 */
-export function buildSharedReach(sharedTexts, entryPath, subpathFiles) {
+function buildSharedReach(sharedTexts, entryPath, subpathFiles) {
   const entry = sharedTexts[entryPath]
   if (typeof entry !== 'string') return null
   const reachable = new Set()
@@ -463,7 +463,7 @@ export function buildSharedReach(sharedTexts, entryPath, subpathFiles) {
 }
 
 /** package.json 的 exports 子路径 → src 文件清单(`"./user": {types:"./dist/user.d.ts"}` ⇒ src/user.ts)。 */
-export function subpathsToFiles(pkgJsonText, srcDir) {
+function subpathsToFiles(pkgJsonText, srcDir) {
   let pkg
   try {
     pkg = JSON.parse(pkgJsonText)
@@ -488,11 +488,16 @@ export function subpathsToFiles(pkgJsonText, srcDir) {
  * 形态指纹 —— 把 shapeOf 的结果压成一个可分组的字符串。unknown 一律无指纹(不参与分组)。
  * 刻意**不含名字**:这一维要回答的正是"名字不同而契约相同"。
  */
-export function shapeKey(shape) {
+function shapeKey(shape) {
   if (!shape || shape.kind === 'unknown') return null
-  if (shape.kind === 'union')
-    return 'union:' + [...shape.literals].sort().join('|')
-  return 'obj:' + [...shape.fields.entries()].sort().map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`).join(',')
+  if (shape.kind === 'union') return 'union:' + [...shape.literals].sort().join('|')
+  return (
+    'obj:' +
+    [...shape.fields.entries()]
+      .sort()
+      .map(([k, v]) => `${k}${v.optional ? '?' : ''}:${v.type}`)
+      .join(',')
+  )
 }
 
 const END_OF_PATH = (p) => (p.startsWith('apps/') ? p.split('/')[1] : p.split('/')[0])
@@ -505,7 +510,7 @@ const END_OF_PATH = (p) => (p.startsWith('apps/') ? p.split('/')[1] : p.split('/
  * 同样会撞车(两条 `{id:string,name:string}` 可以是两件东西)—— 所以这一维只交清单，不替人做决定。
  * 噪音护栏：成员 <2 的形状不报(空壳/单字段 everywhere)，同指纹组 >8 份不报(那是通用形状，不是同一件事)。
  */
-export function crossNameQueue(files, sharedShapes, sharedNames) {
+function crossNameQueue(files, sharedShapes, sharedNames) {
   const sharedByKey = new Map()
   for (const [name, shape] of sharedShapes ?? []) {
     const k = shapeKey(shape)
@@ -555,7 +560,7 @@ export function crossNameQueue(files, sharedShapes, sharedNames) {
 }
 
 /** 三态计数唯一出口(json 档与人读档共用一份,避免两个口径互相打脸)。 */
-export function countShapes(hits) {
+function countShapes(hits) {
   const c = { yes: 0, no: 0, undetermined: 0 }
   for (const h of hits) {
     // 认不出的取值一律归 undetermined(而不是加出一个 NaN 桶把计数砸穿)
@@ -566,7 +571,7 @@ export function countShapes(hits) {
 }
 
 /** 判据本体:端内文件 × 共享名集合 → 命中 / 放过 / 未判定。三态绝不并桶。 */
-export function judge(files, shared, sharedShapes, sharedReach) {
+function judge(files, shared, sharedShapes, sharedReach) {
   const hits = []
   const passed = []
   const undetermined = []
@@ -1023,7 +1028,7 @@ function main() {
     )
     const sameNameGroups = queue.crossEnd.filter((g) => g.tier === 'sameName')
     console.log(
-      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${(queue.crossEnd.length - sameNameGroups.length)} 组(后者只是形状撞车,不得当"同一件事")`,
+      `  跨名同契约(只开队列,不判红):端内同形于共享名 ${queue.vsShared.length} 条 · 跨端同契约 同名片段 ${sameNameGroups.length} 组 / 异名同形 ${queue.crossEnd.length - sameNameGroups.length} 组(后者只是形状撞车,不得当"同一件事")`,
     )
     for (const q of sameNameGroups.slice(0, 6))
       console.log(

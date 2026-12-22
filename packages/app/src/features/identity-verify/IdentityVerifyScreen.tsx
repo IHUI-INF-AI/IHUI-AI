@@ -12,7 +12,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
-export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
 const STATUS_KEY: Record<IdentityVerifyStatus, string> = {
   unverified: 'identityVerify.status_unverified',

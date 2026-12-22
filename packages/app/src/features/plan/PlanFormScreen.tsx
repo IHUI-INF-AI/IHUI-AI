@@ -24,7 +24,7 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button, KeyboardAware, OptionChip } from '@ihui/ui-native'
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
-export interface PlanStepDraft {
+interface PlanStepDraft {
   title: string
   description: string
   status: PlanStepStatus
@@ -42,7 +42,7 @@ export interface PlanFormValues {
   steps: PlanStepDraft[]
 }
 
-export interface PlanFormScreenProps {
+interface PlanFormScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

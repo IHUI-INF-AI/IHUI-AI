@@ -23,7 +23,6 @@ import { cardSurface, Button, OptionChip, Tappable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
-export type { WithdrawScreenProps }
 
 /**
  * 提现余额可选注入 props(接入点):

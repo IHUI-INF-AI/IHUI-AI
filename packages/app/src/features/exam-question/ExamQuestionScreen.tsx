@@ -5,12 +5,7 @@
 import { useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type {
-  ExamQuestionItem,
-  ExamQuestionPaper,
-  ExamQuestionScreenProps,
-  TFunction,
-} from '../../types'
+import type { ExamQuestionItem, ExamQuestionScreenProps, TFunction } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -27,8 +22,6 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Button, Input, Tappable, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
-
-export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
 /**
  * 考试答题共享屏 — props 注入式跨端组件

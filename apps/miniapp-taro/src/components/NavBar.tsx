@@ -32,7 +32,6 @@ import BackChevron from '@/components/BackChevron';
 
 import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics';
 
-
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 
 /// 2026-12-14 整条顶栏改为纯色停靠面(constants/bar-surface.ts,与底部 tabBar 同一枚):
@@ -134,7 +133,7 @@ function CoreText({ style, className, children }: NavBarCoreTextProps<CSSPropert
 
 const NAVBAR_PLATFORM = { Box: CoreBox, Text: CoreText }
 
-export interface NavBarNotification {
+interface NavBarNotification {
   text: string
   onClose?: () => void
 }
@@ -142,7 +141,7 @@ export interface NavBarNotification {
 /// 对齐 RN 端 `NavBarAction`(apps/mobile-rn/src/components/NavBar.tsx)。
 /// 门 285 存量收敛(B3 块):原本 mini 端用离散 prop(rightText/onRightClick/onMenuClick...)
 /// 表达右侧行为,现补数组式 actions 接口以对齐 RN 的 leftActions/rightActions。
-export interface NavBarAction {
+interface NavBarAction {
   /** emoji 字符 / 图片 URL(http:// / / 开头)/ lucide 图标组件引用(统一图标) */
   icon: AppIcon | string
   label?: string
@@ -162,7 +161,7 @@ export interface NavBarAction {
  * 玻璃只铺在导航行,左右留边与底栏同线;状态栏占位区为不透明页面底。标题/返回键/侧按钮直接坐
  * 在玻璃上;仅当调用方显式传 bgColor 时才覆盖承载容器底色(特殊沉浸页用,常规页面不要再传)。
  */
-export interface NavBarProps {
+interface NavBarProps {
   title?: string
   /** 副标题(与 RN 端同语义:标题下方第二行,单行截断) */
   subtitle?: string

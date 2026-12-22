@@ -25,9 +25,9 @@ import { createApprovalStyles } from './master-approvals-styles'
 import type { MasterApprovalSummary } from './master-approvals-meta'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export type { MasterApprovalFinding, MasterApprovalSummary } from './master-approvals-meta'
+export type { MasterApprovalSummary } from './master-approvals-meta'
 
-export interface MasterApprovalsScreenProps {
+interface MasterApprovalsScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
   items: MasterApprovalSummary[]

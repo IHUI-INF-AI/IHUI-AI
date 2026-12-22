@@ -74,8 +74,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   catBatch,
   gitRaw,
-  readWorktreeFile,
-  selectFace,
   readFace as readFaceShared,
   listFacePathsFor,
 } from './lib/face-reader.mjs'
@@ -96,7 +94,7 @@ const TESTISH = /(?:\.test\.|\.spec\.|__tests__|[/\\]tests[/\\])/
 /* ----------------------------- 判据常量 ----------------------------- */
 
 /** 本门行内出口的族名(镜像测试的跨文件锁从 `const EXEMPT_RE = /…/` 结构读出,不手抄)。 */
-export const EXEMPT_FAMILY = 'csrf-exempt'
+const EXEMPT_FAMILY = 'csrf-exempt'
 const EXEMPT_RE = /csrf-exempt:\s*(\S.*)$/
 /**
  * 守门 157(check-credential-presence-bypass.mjs)的行内出口。**必须一并认**:那一族裁的
@@ -159,7 +157,7 @@ const CSRF_EXIT_REF_RE =
 const HOOK_RE = /addHook\s*\(\s*['"](?:preHandler|onRequest)['"]/
 
 /** 判据②的出口表:**契约**。改名/搬迁必须同笔改这里(见头注已知不判 4)。 */
-export const EXIT_DEFS = [
+const EXIT_DEFS = [
   {
     file: 'apps/api/src/utils/internal-principal.ts',
     name: 'isVerifiedInternalMachineCall',
@@ -193,7 +191,7 @@ const PROBE_IP_FILE = 'apps/api/src/utils/internal-principal.ts'
 
 /* ------------------------------- 纯函数:① ------------------------------- */
 
-export function namesOfRef(ref) {
+function namesOfRef(ref) {
   const out = []
   for (const m of String(ref).matchAll(NAME_PIECES_RE)) {
     const v = m[1] ?? m[2]
@@ -216,7 +214,7 @@ export function namesOfRef(ref) {
  * fetch 块会把配平窗口撑爆,落成"判不出",而它第一句就不是放行);是,才配平块尾逐句核。
  * 算不出返回 null ⇒ 未判定。
  */
-export function bodyIsBarePass(lines, endLine, endCol, structure = null) {
+function bodyIsBarePass(lines, endLine, endCol, structure = null) {
   const maxLine = Math.min(lines.length - 1, endLine + 3)
   let i = endLine
   let j = endCol + 1
@@ -282,7 +280,7 @@ export function bodyIsBarePass(lines, endLine, endCol, structure = null) {
  * 里的示例文本"用 maskCommentsAndStrings;配平用 maskCommentsStringsAndRegex。
  * @returns {{findings,passed,exempted,undetermined}}
  */
-export function scanSource(rel, src) {
+function scanSource(rel, src) {
   const findings = []
   const passed = []
   const exempted = []
@@ -414,7 +412,7 @@ export function scanSource(rel, src) {
 }
 
 /** 判据①的射程:CSRF 豁免决策面(三取其一)。加面必须同批改注释。 */
-export function inCsrfSurface(rel, code) {
+function inCsrfSurface(rel, code) {
   if (typeof rel !== 'string' || !rel) return false
   if (/csrf/i.test(rel)) return true
   if (CSRF_EXIT_REF_RE.test(code)) return true
@@ -430,7 +428,7 @@ export function inCsrfSurface(rel, code) {
  * "调用"含定义文件**内部**调用(子出口被复合出口调用即在线 —— 否则 HEAD 面的
  * isVerifiedInternalServiceCall 会被误判成摘线,而它正是 #23 的两族凭据之一)。
  */
-export function judgeExits(files) {
+function judgeExits(files) {
   const out = []
   const map = files instanceof Map ? files : new Map()
   for (const def of EXIT_DEFS) {
@@ -474,7 +472,7 @@ export function judgeExits(files) {
  * 按行号做锚点会把"位置移动"读成"新增违规"(假红);按内容键,"同一处改写"才会算新增
  * (保守方向:收敛到 secretsEqual 的动作永远只减不增)。
  */
-export function timingSafeEqualSites(files) {
+function timingSafeEqualSites(files) {
   const sites = []
   const map = files instanceof Map ? files : new Map()
   for (const [rel, src] of map) {
@@ -499,13 +497,13 @@ export function timingSafeEqualSites(files) {
 }
 
 /** 差值棘轮:当前站点里键不在锚点集里的 ⇒ 新增(本次改动把违规加回来了)。 */
-export function newSitesOf(current, anchor) {
+function newSitesOf(current, anchor) {
   const anchorKeys = new Set((anchor ?? []).map((s) => s.key))
   return (current ?? []).filter((s) => !anchorKeys.has(s.key))
 }
 
 /** ①的差值棘轮:当前 findings 里键不在锚点集里的 ⇒ 新增。 */
-export function newFindingsOf(current, anchor) {
+function newFindingsOf(current, anchor) {
   const anchorKeys = new Set((anchor ?? []).map((f) => `${f.file}::${f.ref}::${f.cond}`))
   return (current ?? []).filter((f) => !anchorKeys.has(`${f.file}::${f.ref}::${f.cond}`))
 }
@@ -537,13 +535,13 @@ function readFace(paths, face, root = ROOT, stagedSet = null) {
 }
 
 /** 与守门 108/135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退 HEAD 全量,不判"无法判定"。 */
-export function shouldRetreatToHead({ face, stagedInScopeCount }) {
+function shouldRetreatToHead({ face, stagedInScopeCount }) {
   return face === 'staged' && stagedInScopeCount === 0
 }
 
 /* ------------------------------- 汇总判定 ------------------------------- */
 
-export function analyze({ face, root = ROOT, strict = false }) {
+function analyze({ face, root = ROOT, strict = false }) {
   const stagedPaths = face === 'staged' ? new Set(listFacePaths('staged', root)) : null
   if (shouldRetreatToHead({ face, stagedInScopeCount: stagedPaths ? stagedPaths.size : -1 })) {
     return analyze({ face: 'head', root, strict })
@@ -649,7 +647,7 @@ export function analyze({ face, root = ROOT, strict = false }) {
  * 不钉 HEAD:账还清那天起 HEAD 上量不到存量是正当结果,把它当"失明"就成了永红自检
  * (守门 157/131/150 的 PROBE_REF 同一条路子)。
  */
-export function probeHistorical(root = ROOT) {
+function probeHistorical(root = ROOT) {
   const specs = [`${PROBE_REV_BEFORE}:${PROBE_FILE}`, `${PROBE_REV_AFTER}:${PROBE_FILE}`]
   const m = catBatch(root, specs, { maxBuffer: 1 << 27, timeout: GIT_TIMEOUT_MS })
   const missing = specs.filter((s) => !m.get(s))
@@ -669,7 +667,7 @@ export function probeHistorical(root = ROOT) {
  * ②的历史阳性对照:#23 之前 internal-principal.ts **不存在** ⇒ 四条出口全部 file-missing
  * ("没有出路"可达的实证);#23 之后文件在、export 在、csrf 钩子调用在 ⇒ alive。
  */
-export function probeExitsHistorical(root = ROOT) {
+function probeExitsHistorical(root = ROOT) {
   const specs = [
     `${PROBE_REV_BEFORE}:${PROBE_IP_FILE}`,
     `${PROBE_REV_AFTER}:${PROBE_IP_FILE}`,

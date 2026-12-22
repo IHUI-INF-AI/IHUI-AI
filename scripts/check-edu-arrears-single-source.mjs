@@ -44,13 +44,7 @@
  */
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  readFace as readFaceShared,
-  listFaceFiles,
-} from './lib/face-reader.mjs'
+import { gitRaw, readFace as readFaceShared, listFaceFiles } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -90,7 +84,7 @@ const ARITH_RE = /\.totalFee\b[^\n]{0,60}?[-+*<>]|[-+*<>][^\n]{0,60}?\.paidAmoun
 /** 同行必须两列同时出现,才算"在这一行重写了欠费" */
 const BOTH_ON_LINE = /\.totalFee\b[\s\S]*?\.paidAmount\b|\.paidAmount\b[\s\S]*?\.totalFee\b/
 
-export function isScanTarget(p) {
+function isScanTarget(p) {
   if (!SCAN_EXT.test(p)) return false
   if (!SCAN_ROOTS.some((d) => p.startsWith(d))) return false
   if (TEST_NOISE.test(p)) return false
@@ -133,7 +127,7 @@ function exemptionReason(rawLines, idx) {
  * 输入/输出对证明,"门源码里有没有某个字符串"那种形状锁证明不了任何事。
  * 返回 violations(判红)/ exempted(带原因豁免)/ undetermined(看见形态却判不出)。
  */
-export function scanSource(text) {
+function scanSource(text) {
   const out = { violations: [], exempted: [], undetermined: 0 }
   if (typeof text !== 'string') return { ...out, unreadable: true }
   const rawLines = text.split('\n')
@@ -221,11 +215,11 @@ function readFace(paths, face) {
  * 一次只改文档/语言包的提交,其暂存集里结构上不会有 .ts —— 把这当空扫判死,
  * 本门就替每一次无关提交挡路,而恒挡的唯一结局是各会话走应急跳门(AGENTS §12e)。
  */
-export function shouldRetreatToHead({ face, hasExplicitFiles, stagedInScopeCount }) {
+function shouldRetreatToHead({ face, hasExplicitFiles, stagedInScopeCount }) {
   return face === 'staged' && !hasExplicitFiles && stagedInScopeCount === 0
 }
 
-export function runCheck({ face, onlyFiles = null }) {
+function runCheck({ face, onlyFiles = null }) {
   const listed = onlyFiles ? { paths: onlyFiles } : listFacePaths(face)
   if (listed.err) return { status: 'undetermined', reason: `清单取不到:${listed.err}` }
   const candidates = listed.paths.filter(isScanTarget)
@@ -294,7 +288,7 @@ export function runCheck({ face, onlyFiles = null }) {
  * 每型一条正例(必须红)配一条反例(必须绿)。断言一律**立即求值后再传给登记函数** ——
  * 把箭头函数当条件传进去会因 truthy 而恒绿(本仓门 150 量到 8 条这种假断言)。
  */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = (name, ok, got) => cases.push({ name, ok: ok === true, got: String(got) })
   const A = scanSource

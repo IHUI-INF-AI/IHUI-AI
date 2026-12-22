@@ -223,7 +223,6 @@ import {
   MALFORMED_ID_RE,
   MALFORMED_BODY_RE,
   findMalformedIds,
-  findMalformedRows,
   newMalformed,
   malformedLine,
   DISPOSITIONS,
@@ -344,7 +343,7 @@ const oneLine = makeErrorFirstLine(200)
  * `windowsHide` 与绝对路径 git 候选由 `lib/bypass-git.mjs` 的 `git()` 负责 —— 它复用的解析链与
  * `lib/face-reader.mjs` 的 `gitBinary` 同出一份(`lib/gitdir.mjs` 的 `resolveGitBin`),**不再抄第三份候选表**。
  */
-export const REMOTE_ID_TRANSPORT = {
+const REMOTE_ID_TRANSPORT = {
   tipSha({ root, remote = remoteTarget().remote, ref = remoteTarget().ref } = {}) {
     const out = git(['ls-remote', remote, ref], { root, timeout: LS_REMOTE_TIMEOUT_MS })
     const sha = String(out ?? '')
@@ -467,7 +466,7 @@ export function readRemoteIdBasis({ root, doc, families, transport = REMOTE_ID_T
  * 形状取自与取号同一个出口 `usedIdsOfPrefix(...).template`,不在这里第二次定义"什么算一个编号";
  * 只取每行**第一个**命中(= 声明位),行内引用的别的号不算让位(否则"承 D131 取证"会把 D131 判成禁区)。
  */
-export function vacatedIdsOf(replacements, baseContent, families) {
+function vacatedIdsOf(replacements, baseContent, families) {
   const out = []
   for (const f of families ?? []) {
     const u = usedIdsOfPrefix(baseContent, f)
@@ -484,7 +483,7 @@ export function vacatedIdsOf(replacements, baseContent, families) {
 }
 
 /** 正文里出现了哪些取号族(按出现顺序去重)—— 族集合由正文推得,不在别处硬写清单。 */
-export function idTokenFamilies(lines) {
+function idTokenFamilies(lines) {
   const found = []
   for (const l of lines)
     for (const m of String(l).matchAll(ID_TOKEN_RE)) {
@@ -501,7 +500,7 @@ export function idTokenFamilies(lines) {
  * 但池只认 1..LEASE_POOL_MAX —— 远端 max 在池外(>LEASE_POOL_MAX)必须点名"池式不追池外大号",
  * 否则读报告的人会以为号要跳到那边。
  */
-export function describeIdBasis(b, remote) {
+function describeIdBasis(b, remote) {
   const head = `   号段基准:${b.family}=${b.chosenMax}(本地 HEAD 该族 max=${b.localMax}`
   if (b.remoteMax === null) return `${head} / 远端未参与:原因见上一行 ⇒ 未与远端对齐)`
   if (b.remoteMax > LEASE_POOL_MAX)
@@ -572,7 +571,7 @@ export function idBasisGate({ families = [], remote = null, allowUnaligned = fal
  * "什么算声明位编号"取台账层那一份 `keyOfRow`(`compositeKeyOf`/F9 共用),本器不写第二把尺;
  * 带令牌的行不在射程(其号由现算产出);租约行不在射程(机器记账,不是作者手写)。
  */
-export function manualIdDemandOf(lines) {
+function manualIdDemandOf(lines) {
   const out = []
   // P3(2026-10-25 修):`ID_TOKEN_RE` 带 `/g`,`test()` 会推进 `lastIndex` —— 连续两行都用同一份
   // 全局正则时,第二行的令牌若落在上一次匹配末尾之前就会被**漏认**,该行被错当成手填行送进改判。
@@ -605,7 +604,7 @@ export function manualIdDemandOf(lines) {
  * `rep = { family, skipped:[{ id, sites:[{line,snippet}], fromWorktree }] }`;无明细 ⇒ 空数组(不产噪声,
  * `plan-id-allocator-collision` ③ 的反向对照依赖这一条)。
  */
-export function skippedIdNoteLines(rep) {
+function skippedIdNoteLines(rep) {
   const out = []
   if (!rep || !Array.isArray(rep.skipped) || rep.skipped.length === 0) return out
   const labels = rep.skipped.map((s) => s.id)
@@ -635,7 +634,7 @@ export function skippedIdNoteLines(rep) {
  * 只交读数,成因句仍住 lib(`describeExhaustion` 按 `stage` 分档渲染);本器不在此断言池的状态。
  * `pool` 取不到该族 ⇒ `freeTotal` 为 undefined ⇒ lib 落"未量到",不冒称量过(§0.3)。
  */
-export function overClaimIdReadings(family, pool, scanReport) {
+function overClaimIdReadings(family, pool, scanReport) {
   return {
     exhaustion: {
       stage: EXHAUST_STAGE.overClaim,
@@ -1198,7 +1197,7 @@ const RESIDUAL_ID_TOKEN_RE_G = new RegExp(RESIDUAL_ID_TOKEN_RE.source, 'g')
  * 退出,依此类推;游程本身不算内容。未配对(奇数枚游程)时末段按"在段内"处理,方向取"宁放引述、
  * 不误杀落地"(见上档注释)。返回 [start,end) 数组(左闭右开,指向反引号之间的正文字符)。
  */
-export function inlineCodeSpansOf(line) {
+function inlineCodeSpansOf(line) {
   const parts = String(line).split(/(`+)/)
   const spans = []
   let pos = 0
@@ -1253,7 +1252,7 @@ function residualHitsOf(line) {
  * 连判定输入都取不到(entries 非数组、或逐条读不出 after 字符串)—— 未判定不得记绿也不得冒红,
  * 调用方按用法错档 exit 2 并点名原因。
  */
-export function judgeResidualIdTokens(entries) {
+function judgeResidualIdTokens(entries) {
   const res = { status: 'ok', violations: [], carriedOver: [], undetermined: [] }
   if (!Array.isArray(entries) || entries.length === 0) {
     res.status = 'undetermined'
@@ -1297,7 +1296,7 @@ export function judgeResidualIdTokens(entries) {
  * 三条出路必须真做得到(§0.8):①带族令牌由本器现算取号;②具名编号(照同族现行行的形状填,
  * 形状判据住 lib/plan-task-index.mjs,本器不另立);③确属引述 ⇒ 反引号包起即为放过形态。
  */
-export function residualIdTokenReport(v) {
+function residualIdTokenReport(v) {
   const lines = []
   for (const h of v.violations.slice(0, 8))
     lines.push({
@@ -1341,9 +1340,8 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 const MAX_CAS_ATTEMPTS = 12
 
-
 /** 读 env + 输入文件并判用法;不合法 ⇒ {error}(调用方折 exit 2)。 */
-export function readInputs(env = process.env) {
+function readInputs(env = process.env) {
   const doc = env.LIVE_DOC ?? ''
   const blockFile = env.LIVE_BLOCK_FILE ?? ''
   const anchorFile = env.LIVE_ANCHOR_FILE ?? ''
@@ -1504,7 +1502,7 @@ export function readInputs(env = process.env) {
 }
 
 /** 锚点命中数与末位命中起点(恰好 1 才可继续;0 / >1 一律交调用方拒绝)。 */
-export function locateAnchor(baseLines, anchorLines) {
+function locateAnchor(baseLines, anchorLines) {
   let hits = 0
   let idx = -1
   for (let i = 0; i + anchorLines.length <= baseLines.length; i++) {
@@ -1529,7 +1527,7 @@ export function locateAnchor(baseLines, anchorLines) {
  * 无令牌的块 ⇒ 匹配式就是逐字面 ⇒ 等价于票面 ① 原文那句"逐行等值"(这是缺省形态,不是特例)。
  * 编不出形状 ⇒ `ok:false`(调用方拒绝落地,不退化成"逐字等值再判一次"——那会把这一型洗成"未在位")。
  */
-export function compileBlockMatchers(templateLines, baseContent) {
+function compileBlockMatchers(templateLines, baseContent) {
   const shapes = {}
   for (const f of idTokenFamilies(templateLines)) {
     const used = usedIdsOfPrefix(baseContent, f)
@@ -1565,7 +1563,7 @@ export function compileBlockMatchers(templateLines, baseContent) {
  * EOF 追加档(`anchorLines` 缺省)⇒ 一律 `no-anchor`,原因写在头注"已知边界"那一格(N4 的既有断言依赖
  * EOF 档可重复追加),不是"忘了做"。
  */
-export function blockInPlaceCheck({ baseLines, anchorLines, matchers }) {
+function blockInPlaceCheck({ baseLines, anchorLines, matchers }) {
   const n = Array.isArray(matchers) ? matchers.length : 0
   if (!anchorLines) return { inPlace: false, verdict: 'no-anchor', need: n }
   if (n === 0) return { inPlace: false, verdict: 'no-matcher' }
@@ -1601,7 +1599,7 @@ export function blockInPlaceCheck({ baseLines, anchorLines, matchers }) {
  * "已在位"那一档的唯一措辞出口(纯函数,便于镜像测试把依据逐字钉住)。
  * 必须点名:锚点(第几行 + 原文前缀)、块行数、落点行号、编号位这一维怎么判的 —— 让读的人知道为什么没动。
  */
-export function describeInPlace({ chk, anchorLines, head, families }) {
+function describeInPlace({ chk, anchorLines, head, families }) {
   const where = anchorLines
     ? `锚点 = 被审面第 ${chk.anchorAt} 行「${String(anchorLines[0]).slice(0, 60)}」`
     : '锚点 = 无'
@@ -1624,14 +1622,7 @@ export function describeInPlace({ chk, anchorLines, head, families }) {
  * (`LDE.MALFORMED_ID_RE === LIB.MALFORMED_ID_RE` 比"两条正则长得像"强:改一处必然两把尺子同时动)。
  * 为什么这一族必须在生产侧兑现:防丢门(守门 71)结构上只查"行消失",对编号形态完全失明。
  */
-export {
-  MALFORMED_ID_RE,
-  MALFORMED_BODY_RE,
-  findMalformedIds,
-  findMalformedRows,
-  newMalformed,
-  malformedLine,
-}
+export { MALFORMED_ID_RE }
 
 /**
  * 索引对齐这一步的结论 ⇒ 退出码与措辞的唯一出口(纯函数 —— 这类"两个方向"的行为只能在构造面上钉,
@@ -1642,7 +1633,7 @@ export {
  *    的唯一反应就是重跑 —— 重跑正是 G-321 那次造出重复段落的一步。同时把"重跑不会补对齐"与后果写清楚。
  *  ③ 已对齐 ⇒ 沿用改动前那行措辞**逐字不变**(既有断言 T4/T13 钉着它,漂了就等于放宽既有判据)。
  */
-export function alignOutcome({ landedSha = '', doc = '', align = {}, detail = '' } = {}) {
+function alignOutcome({ landedSha = '', doc = '', align = {}, detail = '' } = {}) {
   if (!landedSha)
     return {
       code: 1,
@@ -1685,7 +1676,7 @@ export function alignOutcome({ landedSha = '', doc = '', align = {}, detail = ''
  *  eof    模式:next == base(剥尾部空行) ⊕ [''] ⊕ block ⊕ ['']
  * 返回 { ok, next, insertAt, blockLen } —— ok=false 表示组装后前后缀不再逐字相等(内部错位)。
  */
-export function assemble(baseLinesIn, block, anchorLines) {
+function assemble(baseLinesIn, block, anchorLines) {
   const baseLines = baseLinesIn.slice()
   if (anchorLines) {
     const { hits, idx } = locateAnchor(baseLines, anchorLines)
@@ -1780,7 +1771,7 @@ export function applyReplacements(baseLines, pairs) {
  * 侧车记录按同一面(HEAD)读取;取不到面时回落散文口径,但必须打印一行"未含侧车"。
  * `baseLines` 只用来给违规点名行号;不改动任何判据输入。
  */
-export function judgeRowRewriteConservation({
+function judgeRowRewriteConservation({
   baseLines = [],
   pairs = [],
   fields = null,
@@ -1891,7 +1882,7 @@ const SHA_PROBE_MAX_BUFFER = 8 << 20
 const SHA_PROBE_MAX = 40
 
 /** 探测用的 transport:与 `REMOTE_ID_TRANSPORT` 同一套注入形态,测试换它而不换判据。 */
-export const SHA_PROBE_TRANSPORT = {
+const SHA_PROBE_TRANSPORT = {
   ask: (args, root, opts) => gitRaw(args, root, opts),
 }
 
@@ -1899,7 +1890,7 @@ export const SHA_PROBE_TRANSPORT = {
  * 判据命令文本(打印给人看的那一行)。**必须与 `makeShaProber` 真跑的 args 同形** ——
  * 报告里写一条跑不通的命令,就等于让下一个人照着一条不存在的路子查(本仓"文档不得写跑不通的出路")。
  */
-export function shaProbeCommand(token) {
+function shaProbeCommand(token) {
   return `git rev-parse --verify ${token}^{commit}`
 }
 
@@ -1969,13 +1960,13 @@ export function makeShaProber({
  * 措辞侧的排除只是把同一枚 token 换个皮再判一次,或者干脆永远判不到。
  * 三条都刻意窄到"不可能盖住 `提交 \`abc1234\`` / `落地 abc1234` / 反引号裸写`这三型目标形态"。
  */
-export const SHA_PASS_CONFIG_PREFIX_RE =
+const SHA_PASS_CONFIG_PREFIX_RE =
   /(?:integrity|content-?hash|digest|checksum|md5|sha\d+|revision|serial(?:no|number)?|keyid|kid|version|ver|build-id|buildid)[\s"'`:=_./-]{0,6}$/i
-export const SHA_PASS_FILE_EXT_RE = /^\.[A-Za-z0-9]{1,8}/
-export const SHA_PASS_REF_PATH_RE = /(?:^|[\s"'`(])((?:refs|remotes|heads|tags|origin|upstream)\/)/i
-export const SHA_PASS_ATTACHED_RE = /[-.]$/
+const SHA_PASS_FILE_EXT_RE = /^\.[A-Za-z0-9]{1,8}/
+const SHA_PASS_REF_PATH_RE = /(?:^|[\s"'`(])((?:refs|remotes|heads|tags|origin|upstream)\/)/i
+const SHA_PASS_ATTACHED_RE = /[-.]$/
 
-export function shaPassReason({ before = '', after = '' } = {}) {
+function shaPassReason({ before = '', after = '' } = {}) {
   const tail = String(before).slice(-60)
   const head = String(after).slice(0, 20)
   const seg = tail.slice(Math.max(tail.lastIndexOf(' '), tail.lastIndexOf('\t')) + 1)
@@ -2176,12 +2167,12 @@ export function shaGateReport(v) {
  * 与 sha 闸同一条差值语义:只判本次带进来的行,别人历史留下的存量副本只报数,
  * 否则每一次翻勾都被别人欠的账钉红(§12e 恒挡同罪,唯一结局是绕开本器改用 pathspec 硬交)。
  */
-export const OPEN_ROW_RE = /^- \[ \]/
+const OPEN_ROW_RE = /^- \[ \]/
 /** 作者自己承认"这是同一件事的副本"的形态 ⇒ 放过并计数(归并器 F4 的产物同形,不得被本闸禁掉)。 */
-export const DUP_ACK_RE = /【归并】重复登记副本|\[归并\]/
+const DUP_ACK_RE = /【归并】重复登记副本|\[归并\]/
 
 /** 多重集差:next 里相对 base 多出来的行(重复行按次数配平,不靠"这行在不在"判)。 */
-export function linesIntroducedBy(baseLines, nextLines) {
+function linesIntroducedBy(baseLines, nextLines) {
   const left = new Map()
   for (const l of baseLines) left.set(l, (left.get(l) || 0) + 1)
   const addedRows = []
@@ -2194,7 +2185,7 @@ export function linesIntroducedBy(baseLines, nextLines) {
 }
 
 /** 应急出口只有这一条:`LIVE_LEDGER_DUP_OK=<复合主键>=<一句话原因>`(; 分隔多条)。无原因的声明不算。 */
-export function parseDupAllow(raw = '') {
+function parseDupAllow(raw = '') {
   const m = new Map()
   for (const part of String(raw)
     .split(';')
@@ -2247,7 +2238,7 @@ export function parseDupAllow(raw = '') {
  * 同号**且同题**也不归本闸(那是"同一件事被抄了两遍",F1 与守门 194 负责)—— F9 按标题成组,
  * 同题自动不成组,所以这一条让界同样不需要本器自己写判据。
  */
-export function judgeNewIdCollisions({ baseText, nextText } = {}) {
+function judgeNewIdCollisions({ baseText, nextText } = {}) {
   // 输入取不到 ⇒ 未判定:把"没读到内容"读成"没有撞号"就是假绿(§0.3)。
   // 底稿空串是合法输入(全新文档 ⇒ 本次写的每一组都是新增),故只认类型不认空。
   if (typeof baseText !== 'string' || typeof nextText !== 'string' || nextText.trim() === '')
@@ -2267,7 +2258,7 @@ export function judgeNewIdCollisions({ baseText, nextText } = {}) {
  * 三态:面取不到 ⇒ undetermined(调用方只喊不判红 —— 内容已入库,把"没判成"写成"没落地"是
  * G-321② 明令禁的那一型)。命中 ⇒ 调用方走同一令牌出口自动让号并留痕(G-725)。
  */
-export function judgeLandedIdRecheck({ landedText, ourLines = [], families = [] } = {}) {
+function judgeLandedIdRecheck({ landedText, ourLines = [], families = [] } = {}) {
   if (typeof landedText !== 'string' || landedText.trim() === '')
     return { collisions: [], undetermined: true }
   const ours = new Set((ourLines ?? []).map((l) => String(l).trim()))
@@ -2303,7 +2294,7 @@ export function judgeLandedIdRecheck({ landedText, ourLines = [], families = [] 
  * `gitFn` 是镜像测试的注入点(缺省就是生产那一份 `git`,行为一字不变):测试用桩模拟"旧实现没给
  * allowFail ⇒ 抛错"这一形态,钉住"不抛、不判红"。
  */
-export function readLandedDocText({ root, head, doc, gitFn = git } = {}) {
+function readLandedDocText({ root, head, doc, gitFn = git } = {}) {
   let out
   try {
     out = gitFn(['show', `${head}:${doc}`], { root, raw: true, allowFail: true })
@@ -2326,7 +2317,7 @@ export function readLandedDocText({ root, head, doc, gitFn = git } = {}) {
  * 返回 `{ kept: 保留行下标集, ourLines: 只含非保留行 }`;让号改写循环复用同一个 `kept` 集,
  * 两处口径因此不可能再分叉。下标基准 = `effBlock` 的行序(= 输入块行序,resolveIdTokens 逐行映射不改序)。
  */
-export function landedRecheckScope(lines, manualKept = []) {
+function landedRecheckScope(lines, manualKept = []) {
   const kept = new Set()
   for (const k of manualKept ?? []) {
     const i = Number(k?.line)
@@ -2344,7 +2335,7 @@ export function landedRecheckScope(lines, manualKept = []) {
  * 同一枚重复出现只记第一条(绝不静默 —— 违反项逐条交回),父链断开只喊不改退出码(记录的是事实,
  * 不是门禁;并发他席提交插在中间时"断开"是真实形态)。
  */
-export function planBypassAttestations({ landing = null, heals = [] } = {}) {
+function planBypassAttestations({ landing = null, heals = [] } = {}) {
   const violations = []
   const seq = []
   if (landing && landing.sha)
@@ -2390,13 +2381,7 @@ export function planBypassAttestations({ landing = null, heals = [] } = {}) {
  * 按计划逐条落账(P1b 的装车点):`record` 可注入 —— 镜像测试用桩钉"每枚提交恰一条、父链首尾相接"。
  * `record` 抛错也只降级成一条失败结果,绝不改变落地结论(留痕记的是账,不是门禁)。
  */
-export function recordBypassChain({
-  root,
-  doc,
-  landing,
-  heals = [],
-  record = recordBypassLanding,
-} = {}) {
+function recordBypassChain({ root, doc, landing, heals = [], record = recordBypassLanding } = {}) {
   const plan = planBypassAttestations({ landing, heals })
   const results = []
   for (const e of plan.entries) {
@@ -2418,7 +2403,7 @@ export function recordBypassChain({
   return { entries: plan.entries, violations: plan.violations, results }
 }
 
-export function judgeNewLineDupes({
+function judgeNewLineDupes({
   baseLines = [],
   newLines = [],
   removedLines = [],
@@ -2518,7 +2503,7 @@ export function judgeNewLineDupes({
   return { blocked, allowed, acknowledged, undetermined, rewritten, passed, openBase }
 }
 
-export function dupGateReport(v) {
+function dupGateReport(v) {
   const lines = []
   for (const a of v.allowed)
     lines.push({
@@ -3295,7 +3280,9 @@ async function main() {
   }
   const finalCode = landingExitWithHeal(verdict.code, ledgerHeal)
   if (finalCode === 2 && verdict.code === 0)
-    console.error('❌ [RP-71] 台账自愈跑而未成/未派生成功 ⇒ exit 2 未判定;落地内容已在 HEAD(不回滚、不判红),但拒绝报绿;请手工补跑 node scripts/check-plan-line-loss.mjs --heal --commit')
+    console.error(
+      '❌ [RP-71] 台账自愈跑而未成/未派生成功 ⇒ exit 2 未判定;落地内容已在 HEAD(不回滚、不判红),但拒绝报绿;请手工补跑 node scripts/check-plan-line-loss.mjs --heal --commit',
+    )
   process.exit(finalCode)
 }
 

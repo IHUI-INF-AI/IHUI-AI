@@ -20,7 +20,6 @@
 import type { GenField, GenInput, GenResult, GenType } from '@ihui/types'
 
 export { GEN_TYPES } from '@ihui/types'
-export type { GenField, GenInput, GenResult, GenType }
 
 const DEFAULT_OPTIONS: Required<NonNullable<GenInput['options']>> = {
   withSearch: true,

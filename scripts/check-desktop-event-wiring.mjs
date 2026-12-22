@@ -112,7 +112,7 @@ import { fileURLToPath } from 'node:url'
 
 // 取材只走这一层:绝对路径 git + safe.directory + quotepath + windowsHide + maxBuffer +
 // "输出被截断 ⇒ 无法判定" —— 这五处易错点各门自己写一遍就会各漏一遍(AGENTS 守门 118)。
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -231,7 +231,7 @@ const GIT_LS_TIMEOUT = 60000
  * 纯函数:argv → 判定面(默认 **head**)。导出并单列自检,是为了"默认不再是磁盘"这一格
  * 能被构造面证明,而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_SEL = faceFromArgv(process.argv.slice(2))
 const FACE_TXT = {
@@ -268,7 +268,7 @@ function keepListed(p, exts) {
  * 三条都只回答"哪些路径在这个面上",正文另一次批量读满 —— 但**同一个面**,
  * 否则就是"清单来自磁盘 + 内容来自 git"那把自洽却基准错位的尺子(守门 98 记过同型)。
  */
-export function listFaceDir(repoRoot, face, dir, exts) {
+function listFaceDir(repoRoot, face, dir, exts) {
   if (face === 'worktree') return walkRel(dir, exts).filter((p) => keepListed(p, exts))
   const rows =
     face === 'staged'
@@ -287,7 +287,7 @@ export function listFaceDir(repoRoot, face, dir, exts) {
  * 清单里有、正文取不到 ⇒ **抛 Undetermined**(调用方折成 exit 2 并点名路径):
  * 静默少扫一道文件正是一道假绿,而"少扫"在输出上和"没问题"长得一模一样。
  */
-export function readFaceBlobs(repoRoot, face, relPaths) {
+function readFaceBlobs(repoRoot, face, relPaths) {
   const map = new Map()
   const paths = [...new Set(relPaths)]
   if (paths.length === 0) return map
@@ -323,7 +323,7 @@ export function readFaceBlobs(repoRoot, face, relPaths) {
  * 单点文件**不在清单里**时不算失败:那是"文件被移动/改名"的正当红,旧实现也是这么报的
  * (errors.push "桥接端被移动/改名"),交给后面的判据去点名,免得把业务结论伪装成取材故障。
  */
-export function buildFaceContents(repoRoot, face) {
+function buildFaceContents(repoRoot, face) {
   const dirSpecs = [
     { key: 'rust', dir: RUST_SRC_DIR, exts: ['.rs'] },
     { key: 'web', dir: WEB_SRC_DIR, exts: ['.ts', '.tsx'] },
@@ -524,7 +524,7 @@ const PAGE_NAV_RUST_API_RE = /\b(?:webview|webview_window|window|w)\s*\.\s*(?:re
  * @param {{rust?: boolean}} opts  rust=true 时认 Tauri API 形态,并要求 eval 载荷同行
  * @returns {{line:number, text:string}[]} 行号 1 基
  */
-export function collectPageNavSites(maskedText, { rust = false } = {}) {
+function collectPageNavSites(maskedText, { rust = false } = {}) {
   const hits = []
   String(maskedText)
     .split(/\r?\n/)
@@ -565,7 +565,7 @@ const NOT_A_REASON_RE = /[\s*/})\]>$#.,;:、，。；：!\-]+/g
  * @param {string} maskedText 遮噪后的被审文本
  * @param {string} rawText 原文(豁免标记住在注释里,必须看原文)
  */
-export function auditPageNavExit(rel, maskedText, rawText) {
+function auditPageNavExit(rel, maskedText, rawText) {
   const rust = /\.rs$/.test(rel)
   const sites = collectPageNavSites(maskedText, { rust })
   const maskedLines = String(maskedText).split(/\r?\n/)
@@ -609,7 +609,7 @@ export function auditPageNavExit(rel, maskedText, rawText) {
  * 前置未满足期间,两侧计数都必须打印出来 —— 覆盖面边界要报名,不得只报数(守门 128 同一条)。
  * @returns {'host'|'renderer'}
  */
-export function pageNavScopeOf(rel) {
+function pageNavScopeOf(rel) {
   return /\.rs$/.test(rel) ? 'host' : 'renderer'
 }
 
@@ -624,7 +624,7 @@ export function pageNavScopeOf(rel) {
  *    变成跳门理由(与本仓"把没判写成判过了"是同一条禁令的两个方向,两边都禁)。
  * @returns {{reds:Array, unanchored:string[]}}
  */
-export function decidePageNavReds(judged, anchors) {
+function decidePageNavReds(judged, anchors) {
   const reds = []
   const unanchored = []
   for (const info of judged) {
@@ -970,7 +970,7 @@ const TRAY_ARM_NATIVE_RE =
  * 实收条目数 ≠ 声明的 N)⇒ null,调用方必须把它读成**判据失明**而不是"没有菜单项"。
  * 数量对账是防"清单腐烂成第二份假账":改表忘改 `[; N]`(编译会红,但门不能等编译)。
  */
-export function extractTrayRegistryItems(prefsText) {
+function extractTrayRegistryItems(prefsText) {
   const raw = blankComments(prefsText ?? '', { apostropheIsStringDelimiter: false })
   const decl = /pub const TRAY_MENU_ITEMS\s*:\s*\[\s*TrayMenuItem\s*;\s*(\d+)\s*\]\s*=\s*\[/.exec(
     raw,

@@ -48,7 +48,7 @@ const LEDGER = join(STATE_DIR, 'account-drift.jsonl')
 const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 
 /** 两处 SSH 授权文件。系统级那份对管理员组全员生效,用户级那份只对本人。 */
-export const KEY_FILES = Object.freeze([
+const KEY_FILES = Object.freeze([
   'C:\\ProgramData\\ssh\\administrators_authorized_keys',
   'C:\\Users\\Administrator\\.ssh\\authorized_keys',
 ])
@@ -57,7 +57,7 @@ export const KEY_FILES = Object.freeze([
  * 一次采完三个面。
  * 输出必须是「最后一行是 JSON」—— schtasks/net 之类的工具会往 stdout 掺杂行。
  */
-export function collectPs() {
+function collectPs() {
   const parts = [
     'chcp 65001 >$null',
     '$users = @(Get-CimInstance Win32_UserAccount -Filter "LocalAccount=True" | ForEach-Object { "$($_.SID)|$($_.Name)|$($_.Disabled)" } | Sort-Object)',

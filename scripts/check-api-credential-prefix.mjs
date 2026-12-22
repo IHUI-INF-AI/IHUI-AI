@@ -51,16 +51,7 @@
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  listFacePathsFor,
-  readFaceMap,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, listFacePathsFor, readFaceMap } from './lib/face-reader.mjs'
 import { COLORS as C } from './lib/logger.mjs'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 
@@ -147,7 +138,7 @@ const LINE_ALLOW = [/sk-\*{2,}/, /\bsk-\*\*\*/, /X-Api-Secret/i]
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再判磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看结论行 —— 结论行会被人改,函数不会。
  */
-export function faceFromArgv(list) {
+function faceFromArgv(list) {
   return faceFromArgvOf(list)
 }
 
@@ -158,12 +149,12 @@ export function faceFromArgv(list) {
  * 或未合并冲突态,那一格由调用方判"无法判定",不静默跳过。(旧实现是 `--diff-filter=ACM`:改名条目
  * 不进面 ⇒ 一次"重命名 + 顺手改内容"的暂存会整条躲过本门。ACMR 是**收紧**,不是放宽判据。)
  */
-export function listFacePaths(root, face) {
+function listFacePaths(root, face) {
   return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT })
 }
 
 /** 清单与内容**同面同轮**:一次 `cat-file --batch` 读满整批正文;取不到 ⇒ null(调用方判"无法判定")。 */
-export const readFaceContents = (root, paths, face) =>
+const readFaceContents = (root, paths, face) =>
   readFaceMap(root, face, paths, { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
 
 /** 该文件是否属于扫描面。 */
@@ -177,7 +168,7 @@ function isExcluded(file) {
 }
 
 /** 与旧 `walk()` / `listStagedFiles()` 出口同形的选取判据(扩展名 + 扫描面 + 排除段)。 */
-export function selectCandidate(file) {
+function selectCandidate(file) {
   return SCAN_EXTS.some((e) => file.endsWith(e)) && inScope(file) && !isExcluded(file)
 }
 
@@ -192,7 +183,7 @@ const BYOK_CONTEXT = /["']?provider["']?\s*[:=]|create_user_model|CreateUserMode
  * 于是"清单来自索引、内容来自磁盘"—— 本门只换取材来源,下面的六条规则与三档豁免一行都没动)。
  * `text` 不是字符串 ⇒ 交给调用方判"无法判定",这里绝不返回 `[]`(空数组会被读成"扫过且干净")。
  */
-export function scanFile(file, text) {
+function scanFile(file, text) {
   // 契约:正文必须是调用方从**判定面**取到的字符串。传进来不是字符串 ⇒ 抛,而不是 `return []` ——
   // 旧实现在这里 `readFileSync` 失败就返回空数组,把"读不到"洗成"扫过且干净"(守门 118 要防的那一型)。
   if (typeof text !== 'string')
@@ -269,7 +260,7 @@ function selfTest() {
  *  - 新增的只有"无法判定"这一档:被审面取不到正文 ⇒ 2(不静默跳过,不回落另一个面)、
  *    全量面/磁盘面枚举到 0 个候选 ⇒ 2(空转不是通过)、暂存档零候选 ⇒ 0(见头注那条口径边界)。
  */
-export function decideExit({ face, files, unreadable, findings }) {
+function decideExit({ face, files, unreadable, findings }) {
   if (unreadable.length > 0) return 2
   if (files.length === 0 && face !== 'staged') return 2
   if (findings.length === 0) return 0
@@ -280,7 +271,7 @@ export function decideExit({ face, files, unreadable, findings }) {
  * 一次审计(root/face 都是入参:镜像与自检因此能在临时 git 仓里造"索引≠磁盘"的现场,
  * 不依赖真仓瞬时状态)。取材面不是仓库根 ⇒ assertRepoRoot 抛,由调用方折成 2。
  */
-export function runGate(root, face) {
+function runGate(root, face) {
   assertRepoRoot(root, 'credential-prefix 的 ROOT')
   const files = listFacePaths(root, face).filter(selectCandidate)
   const contents = readFaceContents(root, files, face)
@@ -368,21 +359,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main())
 
-export const __test__ = {
-  RULES,
-  LINE_ALLOW,
-  SUPPRESS,
-  BYOK_CONTEXT,
-  SCAN_ROOTS,
-  SCAN_EXTS,
-  inScope,
-  isExcluded,
-  selectCandidate,
-  scanFile,
-  faceFromArgv,
-  listFacePaths,
-  readFaceContents,
-  runGate,
-  decideExit,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

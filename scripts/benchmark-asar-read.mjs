@@ -115,7 +115,7 @@ function grepTargets(all) {
  * DATA_START + entry.offset)以及本器自检的"文件总字节数 === 数据区起点 + 数据区总长"两把
  * 物理量尺复核 —— 两者都只读字节,不调用解析判据。
  */
-export function buildAsarFixture(file, entries) {
+function buildAsarFixture(file, entries) {
   const root = { files: {} }
   const data = []
   let offset = 0

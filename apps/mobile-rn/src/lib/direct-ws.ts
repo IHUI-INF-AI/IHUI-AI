@@ -22,7 +22,7 @@ import {
 } from './direct-transport'
 
 /** 直连 WS 握手超时：国内直连握手正常 60ms 级，2.5s 足够；卡住则尽快切回隧道域名。 */
-export const DIRECT_WS_HANDSHAKE_TIMEOUT_MS = 2_500
+const DIRECT_WS_HANDSHAKE_TIMEOUT_MS = 2_500
 
 function toWebSocketBase(base: string): string {
   if (typeof base !== 'string' || !base) return ''

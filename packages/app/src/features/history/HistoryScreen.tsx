@@ -31,8 +31,6 @@ import { Button, AppImage, Refreshable, BUTTON_DISABLED_OPACITY } from '@ihui/ui
  * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
 
-export type { HistoryItem, HistoryScreenProps, HistoryTargetType }
-
 export function HistoryScreen({
   t,
   items,

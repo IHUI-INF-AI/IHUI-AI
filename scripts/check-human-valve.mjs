@@ -37,7 +37,7 @@ import {
 } from './lib/human-valve.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const DATA_PATH = join(HERE, 'data', 'human-valve-list.json')
+const DATA_PATH = join(HERE, 'data', 'human-valve-list.json')
 
 const HELP_TEXT = `check-human-valve — 人工阀判定(自决 / 安全停机)
 
@@ -53,7 +53,7 @@ const HELP_TEXT = `check-human-valve — 人工阀判定(自决 / 安全停机)
 
 退出码:0 判定完成 / 1 用法错或自检不通过 / 2 取不到输入(未判定)`
 
-export const SELF_TEST_CASES = Object.freeze([
+const SELF_TEST_CASES = Object.freeze([
   {
     name: 'stop:换 API key',
     text: '把 DEEPSEEK_API_KEY 换成新的密钥',
@@ -190,7 +190,7 @@ function parseArgs(argv) {
 }
 
 /** 自检把「判据 + 数据 + 到期 + 反向牙」一起量一遍;任一不过都返回非空 failures。 */
-export function runSelfTest({ data, now = new Date() } = {}) {
+function runSelfTest({ data, now = new Date() } = {}) {
   const failures = []
   const results = []
   let rules

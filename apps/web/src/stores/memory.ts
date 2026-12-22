@@ -20,7 +20,7 @@ import { createPrefixedClientId } from '@/lib/client-id'
 
 export type MemoryCategory = 'rule' | 'fact' | 'preference' | 'project'
 
-export interface MemoryEntry {
+interface MemoryEntry {
   id: string
   category: MemoryCategory
   content: string

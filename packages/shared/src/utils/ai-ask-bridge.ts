@@ -17,7 +17,7 @@
  * 不可渲染一个点了没反应的死按钮（AGENTS §0b 禁死胡同）。
  */
 
-export type AiAskOpener = (prompt: string) => boolean | void
+type AiAskOpener = (prompt: string) => boolean | void
 
 /** 兜底按钮文案（共享层无 i18n 上下文；三端均已接受中文兜底先例） */
 export const AI_ASK_FALLBACK_LABEL = '问 AI'

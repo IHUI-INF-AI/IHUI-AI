@@ -9,7 +9,7 @@ import { Pencil } from 'lucide-react'
 import { TapTarget } from '@ihui/ui-react'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
-export interface FileContextMenuProps {
+interface FileContextMenuProps {
   x: number
   y: number
   onRename: () => void

@@ -9,7 +9,7 @@
  * 契约与执行器单一真相源 = @ihui/types/ai-assist。
  */
 import { StyleSheet, Text, View } from 'react-native'
-import { Check, Sparkles, ArrowRight, RotateCw } from 'lucide-react-native'
+import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import {
   STROKE_WIDTH,
@@ -22,13 +22,12 @@ import {
 } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
-import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
 
 import { Button, Loading } from '@ihui/ui-native'
-import { ScreenSkeleton } from '../../components/ScreenStates'
-export type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
-export interface AiAssistButtonProps {
+type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
+
+interface AiAssistButtonProps {
   label: string
   sentLabel: string
   draftedLabel: string
@@ -40,7 +39,7 @@ export interface AiAssistButtonProps {
 }
 
 /** 「交给 AI」按钮:与 web 端 data-state 语义一致(idle/pending/sent/drafted)。 */
-export function AiAssistButton({
+function AiAssistButton({
   label,
   sentLabel,
   draftedLabel,
@@ -82,7 +81,7 @@ export function AiAssistButton({
   )
 }
 
-export interface AiDiagnosisCardLabels {
+interface AiDiagnosisCardLabels {
   title: string
   causeLabel: string
   stepsLabel: string
@@ -109,9 +108,9 @@ export interface AiDiagnosisCardLabels {
   planCancel: string
 }
 
-export type AiDiagnosisCardState = 'anonymous' | 'loading' | 'ready' | 'failed'
+type AiDiagnosisCardState = 'anonymous' | 'loading' | 'ready' | 'failed'
 
-export interface AiDiagnosisCardProps {
+interface AiDiagnosisCardProps {
   ctx: AiAssistContext
   labels: AiDiagnosisCardLabels
   state: AiDiagnosisCardState
@@ -130,149 +129,6 @@ export interface AiDiagnosisCardProps {
 }
 
 /** 页内 AI 诊断卡:能诊断什么、下一步做什么,由宿主算好传进来,组件只负责呈现。 */
-export function AiDiagnosisCard({
-  ctx,
-  labels,
-  state,
-  diagnosis,
-  causeText,
-  stepText,
-  plan,
-  onRetry,
-  onLogin,
-  onAssist,
-  assistState = 'idle',
-  colorScheme = 'light',
-  testID = 'ai-diagnosis-card',
-}: AiDiagnosisCardProps) {
-  const tk = getTokens(colorScheme)
-  const styles = createStyles(tk)
-  const steps = (diagnosis?.stepIds ?? [])
-    .map((id) => stepText?.(id))
-    .filter((s): s is string => Boolean(s))
-
-  if (state === 'loading') {
-    return (
-      <View style={[styles.card, styles.loadingRow]} testID={testID}>
-        <ScreenSkeleton variant="list" count={1} colorScheme={colorScheme} />
-      </View>
-    )
-  }
-
-  if (state === 'anonymous') {
-    return (
-      <View style={styles.card} testID={testID}>
-        <Text style={styles.cardTitle}>{labels.title}</Text>
-        <Text style={styles.hintText}>{labels.anonymousHint}</Text>
-        <View style={styles.actionRow}>
-          {onLogin ? (
-            <Button variant="outline" size="sm" onPress={onLogin}>
-              {labels.loginAction}
-            </Button>
-          ) : null}
-          <AiAssistButton
-            label={labels.assistAction}
-            sentLabel={labels.assistSent}
-            draftedLabel={labels.assistDrafted}
-            state={assistState}
-            onPress={onAssist}
-            colorScheme={colorScheme}
-          />
-        </View>
-      </View>
-    )
-  }
-
-  if (state === 'failed' || !diagnosis) {
-    return (
-      <View style={styles.card} testID={testID}>
-        <Text style={styles.mutedText}>{labels.failedLabel}</Text>
-        <View style={styles.actionRow}>
-          {onRetry ? (
-            <Button variant="outline" size="sm" onPress={onRetry}>
-              <RotateCw size={ICON_SIZES.md} color={tk.text.primary} />
-              {labels.retry}
-            </Button>
-          ) : null}
-          <AiAssistButton
-            label={labels.assistAction}
-            sentLabel={labels.assistSent}
-            draftedLabel={labels.assistDrafted}
-            state={assistState}
-            onPress={onAssist}
-            colorScheme={colorScheme}
-          />
-        </View>
-      </View>
-    )
-  }
-
-  const planLabels: AiPlanCardLabels = {
-    run: labels.planRun,
-    running: labels.planRunning,
-    stepRead: labels.planStepRead,
-    stepWrite: labels.planStepWrite,
-    done: labels.planDone,
-    rolledBack: labels.planRolledBack,
-    rollbackFailed: labels.planRollbackFailed,
-    confirmTitle: labels.planConfirmTitle,
-    confirmDesc: labels.planConfirmDesc,
-    confirmOk: labels.planConfirmOk,
-    cancel: labels.planCancel,
-  }
-
-  return (
-    <View style={styles.card} testID={testID}>
-      <View style={styles.titleRow}>
-        <Text style={styles.cardTitle}>{labels.title}</Text>
-        <Text style={styles.sourceText}>
-          {diagnosis.source === 'ai' ? labels.sourceAi : labels.sourceRules}
-        </Text>
-      </View>
-
-      <Text style={styles.fieldLabel}>{labels.causeLabel}</Text>
-      <Text style={styles.bodyText}>{causeText ?? diagnosis.causeCode}</Text>
-
-      {diagnosis.aiSummary ? <Text style={styles.summaryBox}>{diagnosis.aiSummary}</Text> : null}
-
-      {steps.length > 0 ? (
-        <View>
-          <Text style={styles.fieldLabel}>{labels.stepsLabel}</Text>
-          {steps.map((step, index) => (
-            <Text key={`${step}-${index}`} style={styles.bodyText}>
-              {String(index + 1).padStart(2, '0')} {step}
-            </Text>
-          ))}
-        </View>
-      ) : null}
-
-      <View style={styles.actionRow}>
-        <AiAssistButton
-          label={labels.assistAction}
-          sentLabel={labels.assistSent}
-          draftedLabel={labels.assistDrafted}
-          state={assistState}
-          onPress={onAssist}
-          colorScheme={colorScheme}
-        />
-        {diagnosis.retryable && onRetry ? (
-          <Button variant="outline" size="sm" onPress={onRetry}>
-            <RotateCw size={ICON_SIZES.md} color={tk.text.primary} />
-            {labels.retry}
-          </Button>
-        ) : null}
-      </View>
-
-      {plan && plan.steps.length > 0 ? (
-        <AiPlanCard plan={plan} labels={planLabels} colorScheme={colorScheme} />
-      ) : null}
-
-      <Text style={styles.srOnly} accessibilityElementsHidden>
-        {ctx.channel}
-      </Text>
-    </View>
-  )
-}
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

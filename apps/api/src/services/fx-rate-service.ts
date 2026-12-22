@@ -22,9 +22,7 @@
  */
 import { logger } from '../utils/logger.js'
 import { usdToCny } from './model-price-resolver.js'
-import { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES, normalizeFxCode } from './fx-currencies.js'
-
-export { FX_FIAT_CURRENCIES, SUPPORTED_FX_CURRENCIES }
+import { FX_FIAT_CURRENCIES, normalizeFxCode } from './fx-currencies.js'
 
 type FxMarketStatus = 'open' | 'closed_weekend' | 'unknown'
 type FxStaleReason = 'source_fallback' | 'source_divergence' | 'rate_aged' | 'refresh_failed'
@@ -62,7 +60,7 @@ interface FxSnapshot {
   ttlSeconds: number
 }
 
-export interface FxQuote {
+interface FxQuote {
   base: string
   quote: string
   /** 1 base = rate quote */

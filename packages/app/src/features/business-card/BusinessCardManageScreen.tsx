@@ -22,7 +22,7 @@ export interface BusinessCardManageItem {
   createdAt?: string | null
 }
 
-export interface BusinessCardManageScreenProps {
+interface BusinessCardManageScreenProps {
   t: TFunction
   cards: BusinessCardManageItem[]
   favorites: BusinessCardManageItem[]

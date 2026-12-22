@@ -92,12 +92,12 @@ function listFacePy(face) {
 const IMPORT_RE = /^[ \t]*(?:from|import)[ \t]+([a-zA-Z_][\w.]*)[ \t]*(?:import|,|$)/gm
 
 /** 把一个 `app.a.b` 形式的 import 映射成候选文件路径(模块 or 包 __init__)。 */
-export function candidatesFor(modName) {
+function candidatesFor(modName) {
   const rel = modName.split('.').join('/')
   return [`${PKG}/${rel}.py`, `${PKG}/${rel}/__init__.py`]
 }
 
-export function collectLocalImports(src) {
+function collectLocalImports(src) {
   const out = new Set()
   for (const m of src.matchAll(IMPORT_RE)) {
     const name = m[1] ?? ''
@@ -114,7 +114,7 @@ export function collectLocalImports(src) {
  *  ② **测试面不在射程**:用例常故意 import 一个不存在的模块名去 monkeypatch 桩(`app.ghost`),
  *     那不是交付缺陷。本工具判的是"会上生产的那份代码有没有引用没入库的模块"。
  */
-export function judgeImports({ fileContents, trackedSet, trackedDirs }) {
+function judgeImports({ fileContents, trackedSet, trackedDirs }) {
   const unresolvable = []
   const undetermined = []
   for (const [file, src] of fileContents) {
@@ -138,11 +138,11 @@ export function judgeImports({ fileContents, trackedSet, trackedDirs }) {
 }
 
 /** 测试/夹具路径(不在本工具射程内,见上)。 */
-export function isTestPath(p) {
+function isTestPath(p) {
   return /(^|\/)(tests|__tests__|e2e)(\/|$)/.test(p) || /\.(test|spec)\.[a-z]+$/.test(p)
 }
 
-export function run({ staged = false, strict = false } = {}) {
+function run({ staged = false, strict = false } = {}) {
   const picked = selectFace({ staged, worktree: argvWorktree(), def: 'head' })
   if (picked.error) {
     console.error('❌ ' + picked.error)
@@ -226,8 +226,6 @@ function selfTest() {
   for (const f of fail) console.log(`   ❌ ${f}`)
   return fail.length === 0 ? 0 : 1
 }
-
-export const __test__ = { collectLocalImports, candidatesFor, judgeImports, selfTest, LOCAL_PREFIXES, PKG }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) {

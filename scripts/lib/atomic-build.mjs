@@ -311,4 +311,3 @@ const isDirectRun =
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isDirectRun) main(process.argv.slice(2))
 
-export { main as runAtomicBuild }

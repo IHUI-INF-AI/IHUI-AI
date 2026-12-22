@@ -65,13 +65,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, listFaceFiles, readWorktreeFile } from './lib/face-reader.mjs'
 import { parseAlertRules, metricRefsFromExpr } from './check-ops-patrol.mjs'
 import { makeStagedHeadSpecResolver } from './lib/face-rel-paths.mjs'
 
@@ -111,12 +105,12 @@ const SKIP_DIR_RE =
  * 仓内各门的 `readFace(face)` 都是自己按下面几行组合出来的 helper(见 check-agents-doc-size.mjs)。
  * 这里沿用同一口径,不另造一层取数实现。
  */
-export function readFace(face, rel) {
+function readFace(face, rel) {
   return readFaceBatch(face, [rel]).get(rel) ?? null
 }
 
 /** 批量版:`head`/`staged` 一次 `catBatch` 读完,`worktree` 走 `readWorktreeFile`。 */
-export function readFaceBatch(face, rels) {
+function readFaceBatch(face, rels) {
   const list = [...rels]
   if (!list.length) return new Map()
   if (face === 'worktree') {
@@ -134,7 +128,7 @@ export function readFaceBatch(face, rels) {
 }
 
 /** 仓库面上某子树下的全部 yml/yaml(清单与内容同一面、同一轮)。 */
-export function listFaceYamlFiles(face, dir = RULES_DIR) {
+function listFaceYamlFiles(face, dir = RULES_DIR) {
   let rels
   try {
     rels = listFaceFiles(ROOT, face, { paths: [dir] })
@@ -147,7 +141,7 @@ export function listFaceYamlFiles(face, dir = RULES_DIR) {
 // ─── 规则文件与引用 ───────────────────────────────────────────────
 
 /** 递归列**临时夹具目录**下全部 yml/yaml(只给 `--rules-dir` 用;仓库面走 listFaceYamlFiles)。 */
-export function listYamlFiles(dir) {
+function listYamlFiles(dir) {
   const out = []
   const walk = (d) => {
     if (!existsSync(d)) return
@@ -171,7 +165,7 @@ export function listYamlFiles(dir) {
  * 两种取材:给 `face` ⇒ 仓库面(listFaceFiles + catBatch/readWorktreeFile);
  * 不给 ⇒ `--rules-dir` 临时夹具(磁盘面,读的不是仓库内容)。
  */
-export function collectRuleRefs(dir = RULES_DIR, { face = null } = {}) {
+function collectRuleRefs(dir = RULES_DIR, { face = null } = {}) {
   const entries = face
     ? listFaceYamlFiles(face, dir).map((rel) => ({ rel, read: rel }))
     : listYamlFiles(dir).map((abs) => ({
@@ -253,7 +247,7 @@ function scanEmissionDeclarations(face) {
 }
 
 /** exporter 侧静态前缀台账(带 until 的条目才算数;过期条目不是通行证)。 */
-export function readExternalPrefixes({ file = EXTERNAL_LEDGER, face = 'head' } = {}) {
+function readExternalPrefixes({ file = EXTERNAL_LEDGER, face = 'head' } = {}) {
   const text = readFace(face, file)
   if (text === null) return []
   const parsed = JSON.parse(text)
@@ -266,7 +260,7 @@ export function readExternalPrefixes({ file = EXTERNAL_LEDGER, face = 'head' } =
 // ─── 例外台账(合法零样本的唯一通道) ──────────────────────────────
 
 /** 读具名台账。台账坏了返回 error(调用方 exit 2),不把"坏台账"读成"没有例外"。 */
-export function readExemptions({ file = EXEMPTIONS_FILE, face = 'head' } = {}) {
+function readExemptions({ file = EXEMPTIONS_FILE, face = 'head' } = {}) {
   const text = readFace(face, file)
   if (text === null) return { entries: [], error: null }
   try {
@@ -279,7 +273,7 @@ export function readExemptions({ file = EXEMPTIONS_FILE, face = 'head' } = {}) {
 }
 
 /** 台账条目的唯一键:同一规则同一条指标只许一条例外。 */
-export function exemptionKey(e) {
+function exemptionKey(e) {
   return `${e?.ruleFile ?? ''}\u0000${e?.ruleName ?? ''}\u0000${e?.metric ?? ''}`
 }
 
@@ -292,7 +286,7 @@ const EXEMPTION_REQUIRED = ['metric', 'ruleFile', 'ruleName', 'job', 'emitter', 
  *   ③ 采集 —— up{job} == 1(目标掉线不是"合法空闲")。
  * scrapeUp=null 只代表整次运行拿不到 Prometheus(离线回退),此时只验 ①② 并在 why 里标明未验采集。
  */
-export function evaluateExemptions(
+function evaluateExemptions(
   entries,
   { readFile, scrapeUp = null, nowIso = new Date().toISOString() } = {},
 ) {
@@ -332,7 +326,7 @@ export function evaluateExemptions(
 }
 
 /** 台账空挂:条目指向的规则/指标已不在被审面(删规则/改名后必须摘掉,否则例外会永久漂移)。 */
-export function findDanglingExemptions(entries, refs) {
+function findDanglingExemptions(entries, refs) {
   const referenced = new Set()
   for (const r of refs) {
     for (const m of r.metrics) {
@@ -352,7 +346,7 @@ export function findDanglingExemptions(entries, refs) {
 // ─── 判据(纯函数,自检/测试的构造面) ─────────────────────────────
 
 /** 标准 Levenshtein(指标名很短,不加阈值优化)。 */
-export function levenshtein(a, b) {
+function levenshtein(a, b) {
   const s = String(a)
   const t = String(b)
   const prev = new Array(t.length + 1)
@@ -395,7 +389,7 @@ function isSystemName(name) {
  *   exemptionChecks evaluateExemptions(...) 的结果
  * 返回 `{ violations, checked, derivedBroken, exempted }`。
  */
-export function classifyRules({
+function classifyRules({
   refs,
   liveNames = null,
   freshNames = null,
@@ -547,7 +541,7 @@ async function getJson(url, timeoutMs = 8000) {
  * 多个指标塞进同一条查询时直接 `vector cannot contain metrics with the same labelset`(422)。
  * `/api/v1/series` 按时间范围返回序列元数据,`__name__` 仍在 ⇒ 一次拿到名字 + 新鲜度。
  */
-export async function fetchFreshNames(base, names, window = FRESH_WINDOW) {
+async function fetchFreshNames(base, names, window = FRESH_WINDOW) {
   const fresh = new Set()
   const chunks = []
   for (let i = 0; i < names.length; i += 80) chunks.push(names.slice(i, i + 80))
@@ -573,7 +567,7 @@ export async function fetchFreshNames(base, names, window = FRESH_WINDOW) {
  * 取 `up{job=~"..."}` 的当前健康态:Map(job → bool)。
  * 查不到对应 job 的 up 序列按 false(目标已不在采集面也是"采集不健康"),例外因此失效 —— fail-closed。
  */
-export async function fetchUpByJob(base, jobs) {
+async function fetchUpByJob(base, jobs) {
   const out = new Map(jobs.map((j) => [j, false]))
   if (!jobs.length) return out
   const pattern = jobs.map((j) => String(j).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
@@ -588,7 +582,7 @@ export async function fetchUpByJob(base, jobs) {
 }
 
 /** `24h` / `1d` / `6h30m` → 秒;认不出就按 24h(并保留原文给输出)。 */
-export function windowToSeconds(window) {
+function windowToSeconds(window) {
   const m = String(window || '')
     .trim()
     .match(/^(\d+(?:\.\d+)?)([smhdw])$/)
@@ -599,7 +593,7 @@ export function windowToSeconds(window) {
 }
 
 /** 依次探测候选 base,拿到名字全集与新鲜度;返回错误链而不是假装成功。 */
-export async function loadPrometheus({ bases = PROM_BASES, names, window = FRESH_WINDOW } = {}) {
+async function loadPrometheus({ bases = PROM_BASES, names, window = FRESH_WINDOW } = {}) {
   const errors = []
   for (const base of bases) {
     try {

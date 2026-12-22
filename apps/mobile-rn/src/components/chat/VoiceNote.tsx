@@ -89,7 +89,7 @@ const STT_LANGUAGE: Record<string, string> = {
   ko: 'ko',
 }
 
-export interface VoiceNoteProps {
+interface VoiceNoteProps {
   /** 所属会话(随笔记落库;无会话上下文传 null,与 web 组件默认一致) */
   conversationId?: string | null
   /** 转写端点开关:false = 显式降级(转写占位相可达但停留 pending,不崩) */

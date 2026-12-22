@@ -15,7 +15,6 @@ import { PageShell } from '../../components/PageShell'
 import { badgeBox, cardSurface, Button, Refreshable, badgeTextStyle } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 课程报名共享屏 — props 注入式跨端组件 */
-export type { CourseEnrollItem, CourseEnrollScreenProps }
 
 function formatPrice(item: CourseEnrollItem): string {
   if (item.isFree || item.price === 0) return ''

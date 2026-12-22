@@ -29,7 +29,7 @@ export interface LetterConversationRow {
   unread: boolean
 }
 
-export interface LettersScreenProps {
+interface LettersScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void

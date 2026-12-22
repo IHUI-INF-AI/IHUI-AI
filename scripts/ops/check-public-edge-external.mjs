@@ -20,21 +20,21 @@
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 
-export const HOST = 'fast.aizhs.top'
-export const PORT = Number(process.env.IHUI_EDGE_EXTERNAL_PORT || 8443)
-export const PROBE_PATH = '/api/health'
-export const GLOBALPING_API = 'https://api.globalping.io/v1/measurements'
-export const DEFAULT_LOCATIONS = [{ magic: 'China', limit: 3 }, { magic: 'World', limit: 3 }]
-export const CHINA_ONLY_LOCATIONS = [{ magic: 'China', limit: 4 }]
+const HOST = 'fast.aizhs.top'
+const PORT = Number(process.env.IHUI_EDGE_EXTERNAL_PORT || 8443)
+const PROBE_PATH = '/api/health'
+const GLOBALPING_API = 'https://api.globalping.io/v1/measurements'
+const DEFAULT_LOCATIONS = [{ magic: 'China', limit: 3 }, { magic: 'World', limit: 3 }]
+const CHINA_ONLY_LOCATIONS = [{ magic: 'China', limit: 4 }]
 
 /** 单个探点算不算「拿到 HTTP 响应」：status=finished 且 2xx~4xx（4xx 也说明网络通了） */
-export function isProbeOk(r) {
+function isProbeOk(r) {
   const code = Number(r?.statusCode || 0)
   return r?.status === 'finished' && code >= 200 && code < 500
 }
 
 /** 汇总探点结果（纯函数）：ok=至少一个探点拿到响应；unreachable=探点都跑完但全失败。 */
-export function summarizeProbes(results) {
+function summarizeProbes(results) {
   const perLocation = {}
   const probes = []
   let anyOk = false
@@ -69,7 +69,7 @@ export function summarizeProbes(results) {
  * 返回 { verdict: 'ok' | 'unreachable' | 'undetermined', ipVersion, id, error?, perLocation, probes, anyOk? }
  * 探点服务自身请求失败/测量超时 ⇒ undetermined（未判定，不当作不可达）。
  */
-export async function runExternalProbe({
+async function runExternalProbe({
   host = HOST,
   port = PORT,
   path = PROBE_PATH,

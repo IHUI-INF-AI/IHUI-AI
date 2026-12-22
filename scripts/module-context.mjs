@@ -34,8 +34,14 @@ import { makeGitRaw } from './lib/scan-utils.mjs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { __test__ as gate, declarationContext, moduleContractArtifacts, resolveEntrypoint, auditDeclarations } from './check-architecture-policy.mjs'
-import { catBatch, gitRaw } from './lib/face-reader.mjs'
+import {
+  __test__ as gate,
+  declarationContext,
+  moduleContractArtifacts,
+  resolveEntrypoint,
+  auditDeclarations,
+} from './check-architecture-policy.mjs'
+import { catBatch } from './lib/face-reader.mjs'
 import { flagLookupRaw } from './lib/flag-value.mjs'
 
 const ROOT = pResolve(pDirname(fileURLToPath(import.meta.url)), '..')
@@ -47,17 +53,23 @@ const revOf = (face) => (face === 'head' ? 'HEAD' : face === 'index' ? '' : null
 
 /** 路径清单:恒取 HEAD(工作树档只把**内容**换成磁盘,清单跟着 HEAD 走才不会漏判失踪文件) */
 function facePaths(face) {
-  return face === 'index' ? git(['ls-files', '-z']).split('\0').filter(Boolean) : git(['ls-tree', '-r', '--name-only', 'HEAD', '-z']).split('\0').filter(Boolean)
+  return face === 'index'
+    ? git(['ls-files', '-z']).split('\0').filter(Boolean)
+    : git(['ls-tree', '-r', '--name-only', 'HEAD', '-z']).split('\0').filter(Boolean)
 }
 
 function readPolicyFromFace(face, policyPath) {
   const rel = policyPath || gate.POLICY_REL
-  if (policyPath && !policyPath.startsWith('/') && !/^[A-Za-z]:/.test(policyPath)) throw new Error(`--policy 必须是绝对路径(相对路径会被按仓库根解释,而自检夹具在仓库外):${policyPath}`)
+  if (policyPath && !policyPath.startsWith('/') && !/^[A-Za-z]:/.test(policyPath))
+    throw new Error(
+      `--policy 必须是绝对路径(相对路径会被按仓库根解释,而自检夹具在仓库外):${policyPath}`,
+    )
   const rev = revOf(face)
   const spec = `${rev}:${gate.POLICY_REL}`
   const got = catBatch(ROOT, policyPath ? [] : [spec], { maxBuffer: 1 << 29, timeout: GIT_TIMEOUT })
   const text = policyPath ? readFileSync(rel, 'utf8') : got.get(spec)
-  if (typeof text !== 'string' || !text.trim()) throw new Error(`取材面 ${rev || '索引'} 取不到 ${rel}`)
+  if (typeof text !== 'string' || !text.trim())
+    throw new Error(`取材面 ${rev || '索引'} 取不到 ${rel}`)
   return { label: `${rev || '索引'}:${rel}`, text }
 }
 
@@ -69,13 +81,39 @@ function collect(P, ctx, id) {
     const t = P.modules.get(d)
     if (!t) return { module: d, managed: null, note: '策略表里没有这一格(T1 会点名)', files: [] }
     const a = moduleContractArtifacts(t, ctx, P)
-    return { module: d, managed: t.managed, exported: t.exported, layer: t.layer, entrypoints: t.entrypoints.map((ep) => ({ ep, ...resolveEntrypoint(t, ep, ctx) })), files: a.all.map((x) => x.path) }
+    return {
+      module: d,
+      managed: t.managed,
+      exported: t.exported,
+      layer: t.layer,
+      entrypoints: t.entrypoints.map((ep) => ({ ep, ...resolveEntrypoint(t, ep, ctx) })),
+      files: a.all.map((x) => x.path),
+    }
   })
-  const judged = auditDeclarations(P, ctx, { trialModules: [id] }).violations.filter((v) => v.module === id)
+  const judged = auditDeclarations(P, ctx, { trialModules: [id] }).violations.filter(
+    (v) => v.module === id,
+  )
   const accountable = judged.filter((v) => !v.soft)
   const reportedOnly = judged.filter((v) => v.soft)
-  const files = [...new Set([...own.all.map((x) => x.path), ...entries.map((e) => e.path).filter((p) => typeof p === 'string'), ...deps.flatMap((d) => [...d.files, ...d.entrypoints.map((e) => e.path).filter((p) => typeof p === 'string')])])]
-  return { m, own, entries, deps, missing: accountable.map((v) => `${v.rule}:${v.file}`), reported: reportedOnly.map((v) => `${v.rule}:${v.file}`), files }
+  const files = [
+    ...new Set([
+      ...own.all.map((x) => x.path),
+      ...entries.map((e) => e.path).filter((p) => typeof p === 'string'),
+      ...deps.flatMap((d) => [
+        ...d.files,
+        ...d.entrypoints.map((e) => e.path).filter((p) => typeof p === 'string'),
+      ]),
+    ]),
+  ]
+  return {
+    m,
+    own,
+    entries,
+    deps,
+    missing: accountable.map((v) => `${v.rule}:${v.file}`),
+    reported: reportedOnly.map((v) => `${v.rule}:${v.file}`),
+    files,
+  }
 }
 
 function main(argv) {
@@ -83,8 +121,15 @@ function main(argv) {
   const filesOnly = argv.includes('--files')
   const listOnly = argv.includes('--list')
   const strict = argv.includes('--strict')
-  const badFlag = argv.find((a) => a.startsWith('--') && !['--json', '--files', '--list', '--strict', '--face', '--policy'].includes(a))
-  if (badFlag) return fail(`未知开关「${badFlag}」:只认 --json / --files / --list / --strict / --face <head|index> / --policy <绝对路径>`)
+  const badFlag = argv.find(
+    (a) =>
+      a.startsWith('--') &&
+      !['--json', '--files', '--list', '--strict', '--face', '--policy'].includes(a),
+  )
+  if (badFlag)
+    return fail(
+      `未知开关「${badFlag}」:只认 --json / --files / --list / --strict / --face <head|index> / --policy <绝对路径>`,
+    )
   const at = flagLookupRaw(argv)
   // G-322:--face / --policy 给了旗标却没收到合法值(被下一旗标顶掉/结尾无值/空串)
   // ⇒ 用法错,不得把缺值读成"没给"落默认面/默认策略表。
@@ -98,7 +143,8 @@ function main(argv) {
     }
   }
   const face = at('--face') || 'head'
-  if (!FACES.includes(face)) return fail(`未知 --face「${face}」(只认 ${FACES.join('/')})—— 拼错不得静默走默认档`)
+  if (!FACES.includes(face))
+    return fail(`未知 --face「${face}」(只认 ${FACES.join('/')})—— 拼错不得静默走默认档`)
   const policyArg = at('--policy')
   const taken = new Set()
   if (at('--face')) taken.add(argv.indexOf('--face') + 1)
@@ -116,14 +162,36 @@ function main(argv) {
     return fail(`取/解析策略表失败 ⇒ 无法判定:${e.message}`)
   }
   if (listOnly) {
-    if (json) console.log(JSON.stringify({ modules: [...P.modules.values()].map((m) => ({ id: m.id, package: m.pkg, layer: m.layer, managed: m.managed, exported: m.exported })) }, null, 2))
-    else for (const m of [...P.modules.values()].sort((a, b) => a.id.localeCompare(b.id))) console.log(`${m.managed ? 'managed ' : 'unmanaged'} ${m.id}${m.pkg ? `\t${m.pkg}` : ''}`)
+    if (json)
+      console.log(
+        JSON.stringify(
+          {
+            modules: [...P.modules.values()].map((m) => ({
+              id: m.id,
+              package: m.pkg,
+              layer: m.layer,
+              managed: m.managed,
+              exported: m.exported,
+            })),
+          },
+          null,
+          2,
+        ),
+      )
+    else
+      for (const m of [...P.modules.values()].sort((a, b) => a.id.localeCompare(b.id)))
+        console.log(`${m.managed ? 'managed ' : 'unmanaged'} ${m.id}${m.pkg ? `\t${m.pkg}` : ''}`)
     return 0
   }
-  if (!id) return fail('缺少模块 id —— 用法:node scripts/module-context.mjs <模块 id> [--json|--files];全部 id 见 --list')
+  if (!id)
+    return fail(
+      '缺少模块 id —— 用法:node scripts/module-context.mjs <模块 id> [--json|--files];全部 id 见 --list',
+    )
   if (!P.modules.has(id)) {
     const near = [...P.modules.keys()].filter((k) => k.includes(id)).slice(0, 6)
-    return fail(`未知模块 id「${id}」:策略表里没有这一格。相近:${near.length ? near.join(', ') : '(无)'};全部 id 见 node scripts/module-context.mjs --list`)
+    return fail(
+      `未知模块 id「${id}」:策略表里没有这一格。相近:${near.length ? near.join(', ') : '(无)'};全部 id 见 node scripts/module-context.mjs --list`,
+    )
   }
   const paths = facePaths(face)
   const ctx = declarationContext(P, paths, revOf(face))
@@ -135,46 +203,96 @@ function main(argv) {
     return bad ? 1 : 0
   }
   if (json) {
-    console.log(JSON.stringify({ policyFace: label, moduleId: r.m.id, package: r.m.pkg, layer: r.m.layer, managed: r.m.managed, exported: r.m.exported, requires: [...r.m.requires], contractFiles: r.own.all, entries: r.entries, dependencyContracts: r.deps, files: r.files, missing: r.missing, reported: r.reported, unparsedManifests: ctx.unparsed }, null, 2))
+    console.log(
+      JSON.stringify(
+        {
+          policyFace: label,
+          moduleId: r.m.id,
+          package: r.m.pkg,
+          layer: r.m.layer,
+          managed: r.m.managed,
+          exported: r.m.exported,
+          requires: [...r.m.requires],
+          contractFiles: r.own.all,
+          entries: r.entries,
+          dependencyContracts: r.deps,
+          files: r.files,
+          missing: r.missing,
+          reported: r.reported,
+          unparsedManifests: ctx.unparsed,
+        },
+        null,
+        2,
+      ),
+    )
     return bad ? 1 : 0
   }
   const yn = (b) => (b === true ? 'yes' : b === false ? 'no' : 'unknown')
   console.log(`# 模块阅读包 ${r.m.id}${r.m.pkg ? ` (${r.m.pkg})` : ''}`)
-  console.log(`策略表面: ${label} | 纳管 managed: ${yn(r.m.managed)}${r.m.managed ? '(契约违规按判红口径问责)' : '(只报数)'} | 层: ${r.m.layer} | 对外 exported: ${yn(r.m.exported)}`)
-  console.log('边界条款: 跨模块只能经「已声明的 requires + public_entrypoints」进入;按路径穿透别的包内部 = 守门 103 的 D3;未声明就 import = D1。')
-  console.log('           行内豁免注释(族名 arch-exempt，须带原因)只对 D 判据生效;不得为消红改 managed / 阈值 / exported。')
+  console.log(
+    `策略表面: ${label} | 纳管 managed: ${yn(r.m.managed)}${r.m.managed ? '(契约违规按判红口径问责)' : '(只报数)'} | 层: ${r.m.layer} | 对外 exported: ${yn(r.m.exported)}`,
+  )
+  console.log(
+    '边界条款: 跨模块只能经「已声明的 requires + public_entrypoints」进入;按路径穿透别的包内部 = 守门 103 的 D3;未声明就 import = D1。',
+  )
+  console.log(
+    '           行内豁免注释(族名 arch-exempt，须带原因)只对 D 判据生效;不得为消红改 managed / 阈值 / exported。',
+  )
   console.log(`\n## 声明依赖 requires(${r.m.requires.size})`)
-  for (const d of r.deps) console.log(`- ${d.module}  managed=${yn(d.managed)} exported=${yn(d.exported)}${d.note ? `  ← ${d.note}` : ''}`)
+  for (const d of r.deps)
+    console.log(
+      `- ${d.module}  managed=${yn(d.managed)} exported=${yn(d.exported)}${d.note ? `  ← ${d.note}` : ''}`,
+    )
   if (!r.deps.length) console.log('- (无:本模块声明为零依赖)')
   console.log(`\n## 本模块契约文件(${r.own.all.length})`)
-  if (!r.own.all.length) console.log('- missing  (一块都没有:未声明 contract_files、不命中 contract_file_patterns、根下也无 README/AGENTS/CONTEXT)')
-  for (const x of r.own.all) console.log(`- ${x.exists ? 'present' : 'missing'}  ${x.path}  [${x.source}]`)
+  if (!r.own.all.length)
+    console.log(
+      '- missing  (一块都没有:未声明 contract_files、不命中 contract_file_patterns、根下也无 README/AGENTS/CONTEXT)',
+    )
+  for (const x of r.own.all)
+    console.log(`- ${x.exists ? 'present' : 'missing'}  ${x.path}  [${x.source}]`)
   console.log('\n## 公开入口 public_entrypoints(' + r.entries.length + ')')
   if (!r.entries.length) console.log('- (无:本模块声明为不对外,任何 import 它都算 D3)')
-  for (const e of r.entries) console.log(`- ${e.state === 'ok' ? 'present' : 'missing'}  ${e.ep}  ${e.state === 'ok' ? `→ ${e.path}` : `→ (${e.how})`}`)
+  for (const e of r.entries)
+    console.log(
+      `- ${e.state === 'ok' ? 'present' : 'missing'}  ${e.ep}  ${e.state === 'ok' ? `→ ${e.path}` : `→ (${e.how})`}`,
+    )
   console.log('\n## 依赖模块的契约文件')
   for (const d of r.deps) {
     console.log(`- ${d.module}(${d.files.length} 份${d.files.length > 10 ? ',只列前 10' : ''})`)
     for (const f of d.files.slice(0, 10)) console.log(`    present ${f}`)
-    for (const e of d.entrypoints.slice(0, 10)) console.log(`    ${e.state === 'ok' ? 'present' : 'missing'}  入口 ${e.ep}${e.state === 'ok' ? ` → ${e.path}` : ''}`)
+    for (const e of d.entrypoints.slice(0, 10))
+      console.log(
+        `    ${e.state === 'ok' ? 'present' : 'missing'}  入口 ${e.ep}${e.state === 'ok' ? ` → ${e.path}` : ''}`,
+      )
   }
   if (!r.deps.length) console.log('- (无声明依赖)')
-  if (ctx.unparsed.length) console.log(`\n⚠️ 这些包清单 JSON.parse 失败,入口判定会退化:${ctx.unparsed.join(', ')}`)
-  if (r.reported.length) console.log(`\n· 报数(${strict ? '已按 --strict 升成问责,计入退出码' : '未收口档,不计退出码;--strict 升成问责'}):${r.reported.join(' ; ')}`)
+  if (ctx.unparsed.length)
+    console.log(`\n⚠️ 这些包清单 JSON.parse 失败,入口判定会退化:${ctx.unparsed.join(', ')}`)
+  if (r.reported.length)
+    console.log(
+      `\n· 报数(${strict ? '已按 --strict 升成问责,计入退出码' : '未收口档,不计退出码;--strict 升成问责'}):${r.reported.join(' ; ')}`,
+    )
   if (r.missing.length) {
     console.log(`\n❌ 本模块有 ${r.missing.length} 处声明与现实脱节:${r.missing.join(' ; ')}`)
-    console.log(`   判据面复现:node scripts/check-architecture-policy.mjs${strict ? ' --strict' : ''}`)
+    console.log(
+      `   判据面复现:node scripts/check-architecture-policy.mjs${strict ? ' --strict' : ''}`,
+    )
     return 1
   }
   // 人读档的退出码必须跟 --json / --files 用同一把尺(就是上面那个 bad)。
   // 三个面各算各的会产出"同一份阅读包 --json 判 1、人读判 0":调用方拿到什么结论
   // 完全取决于它碰巧用了哪个开关,而 --strict 的问责语义会在人读这一路上静默失效。
   if (bad) {
-    console.log(`\n❌ --strict 问责:本模块有 ${r.reported.length} 处契约工件缺项计入退出码:${r.reported.join(' ; ')}`)
+    console.log(
+      `\n❌ --strict 问责:本模块有 ${r.reported.length} 处契约工件缺项计入退出码:${r.reported.join(' ; ')}`,
+    )
     console.log(`   判据面复现:node scripts/check-architecture-policy.mjs --strict`)
     return 1
   }
-  console.log(`\n✅ 本模块声明齐备(入口与已声明契约工件都在取材面里)${r.reported.length ? ';仍有报数档缺项,见上' : ''}`)
+  console.log(
+    `\n✅ 本模块声明齐备(入口与已声明契约工件都在取材面里)${r.reported.length ? ';仍有报数档缺项,见上' : ''}`,
+  )
   return 0
 }
 
@@ -193,5 +311,5 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { main, collect, FACES }
+const __test__ = { main, collect, FACES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

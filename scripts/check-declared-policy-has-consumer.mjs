@@ -218,25 +218,17 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_DECLARED_POLICY_CONSUMER'
+const SELF_SKIP = 'HUSKY_SKIP_DECLARED_POLICY_CONSUMER'
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
-export const FACE_NAME = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
+const readFace = makeFaceReader(GIT_TIMEOUT)
+const FACE_NAME = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
 /**
  * 声明候选与消费者共用的扫描根:各端/各包的 src 面 + Next.js App Router 的 app 目录
@@ -253,7 +245,7 @@ const SRC_EXT_RE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/
 /** 测试面:消费判定与候选判定整面排除 */
 const TEST_FACE_RE = /(?:^|\/)(?:tests?|__tests__|spec|e2e)\/|\.test\.[^/]+$|\.spec\.[^/]+$/
 
-export function inScanRoot(p) {
+function inScanRoot(p) {
   return SCAN_ROOT_RE.test(p) && SRC_EXT_RE.test(p) && !TEST_FACE_RE.test(p)
 }
 
@@ -276,26 +268,26 @@ const I18N_SCAN_ROOT_RE =
   /^(?:(?:apps|packages)\/[^/]+\/(?:src|app)\/|apps\/extension\/(?:entrypoints|lib)\/)/
 
 /** i18n 发射点入面判定(与 inScanRoot 同排除规则,只换根目录那一段)。 */
-export function inI18nScanRoot(p) {
+function inI18nScanRoot(p) {
   return I18N_SCAN_ROOT_RE.test(p) && SRC_EXT_RE.test(p) && !TEST_FACE_RE.test(p)
 }
 
 // ==================== 候选声明的形态(C1~C5 + C7,宁窄不误报)====================
 
 /** C1 策略常量:大写-下划线族的 MAX_AGE / MAXAGE / TTL / RETENTION */
-export function isPolicyConstName(name) {
+function isPolicyConstName(name) {
   return /(?:^|_)(?:MAX_AGE|MAXAGE|TTL|RETENTION)(?:_|$)/.test(name)
 }
 /** C2 名字含 BudgetContract 的任何顶层声明 */
-export function isBudgetContractName(name) {
+function isBudgetContractName(name) {
   return name.includes('BudgetContract')
 }
 /** C3 packages/types 里以 Contract/Contracts 结尾的导出类型 */
-export function isContractTypeName(name, rel, exported) {
+function isContractTypeName(name, rel, exported) {
   return exported && rel.startsWith('packages/types/src/') && /Contracts?$/.test(name)
 }
 /** C4 packages/types 里情态动词开头的导出谓词函数 */
-export function isPredicateFnName(name, rel, exported) {
+function isPredicateFnName(name, rel, exported) {
   return (
     exported &&
     rel.startsWith('packages/types/src/') &&
@@ -303,7 +295,7 @@ export function isPredicateFnName(name, rel, exported) {
   )
 }
 /** C5 任意扫描根里清理族导出函数(prune/cleanup/purge/expire/sweep 前缀 + 紧跟大写/下划线/结尾) */
-export function isCleanupFnName(name, exported) {
+function isCleanupFnName(name, exported) {
   return exported && /^(?:prune|cleanup|purge|expire|sweep)(?:[A-Z_]|$)/.test(name)
 }
 /**
@@ -312,7 +304,7 @@ export function isCleanupFnName(name, exported) {
  * Handler/Transport(故 `createHandlerFactory`、复数 `…Handlers` 都不命中 —— 复数更像集合而非工厂)。
  * 名字只是**第一道**,第二道是 declShape(见下):同词不同义不得按名字一律算候选。
  */
-export function isHandlerFactoryName(name, exported) {
+function isHandlerFactoryName(name, exported) {
   return exported && /^create(?![a-z])[A-Za-z0-9_$]*(?:Handler|Transport)$/.test(name)
 }
 
@@ -323,7 +315,7 @@ export function isHandlerFactoryName(name, exported) {
 // 落子规则:not-factory **不立案**(宁窄,失误方向是漏报)、unknown **报数并逐条点名但不立案**
 // (判不了 ≠ 判没有,也 ≠ 判红 —— 与本门 C6 的"动态拼键/歧义绑定只报数"同口径),
 // factory 才进候选集。
-export const DECL_SHAPES = ['factory', 'not-factory', 'unknown']
+const DECL_SHAPES = ['factory', 'not-factory', 'unknown']
 /** 变量初值写成 function / 箭头才算工厂(`: T` 返回类型标注可以夹在参数与 `=>` 之间) */
 const FACTORY_INIT_RE =
   /=\s*(?:async\s+)?(?:function\b|[A-Za-z0-9_$]+\s*=>|\([^)]*\)\s*(?::[^=]*)?=>)/
@@ -332,7 +324,7 @@ const FACTORY_INIT_RE =
  * 声明行 ⇒ 工厂形态三态。`kind` 是 TOP_DECL_RES 命中的规则号
  * (0=function / 1=const|let|var / 2=class / 3=interface|type|enum)。
  */
-export function declShape(line, kind) {
+function declShape(line, kind) {
   const l = String(line ?? '')
   if (kind === 0) return 'factory'
   if (kind === 2 || kind === 3) return 'not-factory'
@@ -341,7 +333,7 @@ export function declShape(line, kind) {
   return l.includes('=') ? 'not-factory' : 'unknown'
 }
 
-export function candidateKinds(name, rel, exported, shape = 'unknown') {
+function candidateKinds(name, rel, exported, shape = 'unknown') {
   const kinds = []
   if (isPolicyConstName(name)) kinds.push(exported ? 'policy-const' : 'policy-const-module-private')
   if (isBudgetContractName(name)) kinds.push('budget-contract')
@@ -356,16 +348,16 @@ export function candidateKinds(name, rel, exported, shape = 'unknown') {
 // ==================== C6 维:i18n 码表键 ⇒ 反查生产点(G-816043)====================
 
 /** 词表路径:packages/i18n/messages/<面板>/<lang>.json(7 面板 × 5 语言) */
-export const LEXICON_RE = /^packages\/i18n\/messages\/([^/]+)\/([^/]+)\.json$/
+const LEXICON_RE = /^packages\/i18n\/messages\/([^/]+)\/([^/]+)\.json$/
 /** 「有值」口径 = 票面五语言全有(宁窄:翻译不全的半成品键不立案,防误报) */
-export const LEX_LANGS = ['en', 'ja', 'ko', 'zh-CN', 'zh-TW']
+const LEX_LANGS = ['en', 'ja', 'ko', 'zh-CN', 'zh-TW']
 
-export function isLexiconPath(p) {
+function isLexiconPath(p) {
   return LEXICON_RE.test(p)
 }
 
 /** 词表嵌套 JSON ⇒ 点路径叶子集合(标量/数组/null 都算叶子;空对象不出路径) */
-export function flattenLexicon(value, prefix = '', out = new Set()) {
+function flattenLexicon(value, prefix = '', out = new Set()) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     if (prefix) out.add(prefix)
     return out
@@ -480,7 +472,7 @@ function evalStaticExpr(src, from, consts) {
  * 同时记下「数据区」区间(字符串内容 + 模板静态段)—— 调用匹配只认落在**代码区**的
  * 发射点,字符串字面量里的 `"t('key')"` 伪调用因此不可见(方向:宁漏报不假绿)。
  */
-export function extractI18nUsages(text, opts = {}) {
+function extractI18nUsages(text, opts = {}) {
   const allowConcat = opts.noStaticConcat !== true
   const out = text.split('')
   const dataStart = []
@@ -928,7 +920,7 @@ export function extractI18nUsages(text, opts = {}) {
  * @param opts { noStaticConcat?: boolean } —— 变异对照专用:关掉第四族(静态前缀+变量拼接)识别
  * 未接线键按面板归 `packages/i18n/messages/<面板>/en.json` 计数 ⇒ 并入 perFile 走同一棘轮。
  */
-export function judgeI18n(files, lexicon, opts = {}) {
+function judgeI18n(files, lexicon, opts = {}) {
   const emittedFull = new Set()
   const emittedPrefixes = []
   let dynamic = 0
@@ -1008,7 +1000,7 @@ export function judgeI18n(files, lexicon, opts = {}) {
  * "从模板里长出 import 语句"必是伪引用,必须让它不可见(方向:只会少判引用,
  * 而本门最怕的恰是"错判已接线"的假绿)。
  */
-export function maskCommentsKeepStrings(text) {
+function maskCommentsKeepStrings(text) {
   const out = text.split('')
   const blank = makeBlankSpan(out)
   let i = 0
@@ -1070,7 +1062,7 @@ export function maskCommentsKeepStrings(text) {
 }
 
 /** 第二层:遮掉字符串/模板**内容**(保留引号与行结构)。用于标识符取用统计与行级声明扫描。 */
-export function blankStringContents(text) {
+function blankStringContents(text) {
   const out = text.split('')
   const blank = makeBlankSpan(out)
   let i = 0
@@ -1130,7 +1122,7 @@ const CLAUSE_RE =
  * default 槽位的**虚拟宿主名**(2026-11-01)。`default` 是保留字,既不可能被 TOP_DECL_RES
  * 认成顶层声明标识符,也不可能成为候选声明名 ⇒ 它只存在于 edges 里,与既有具名判序零相撞。
  */
-export const DEFAULT_SLOT = 'default'
+const DEFAULT_SLOT = 'default'
 /** 模块的 default 导出语句起始行(遮噪后的代码面上判,注释与字符串里的"export default"不可见) */
 const DEFAULT_EXPORT_RE = /^\s*export\s+default\b/
 /** `export { X as default }`(无 from 的那一侧才是本模块自己的槽位;带 from 的已被 CLAUSE_RE 抹掉) */
@@ -1193,7 +1185,7 @@ function defaultStatementRefs(lines, start, declNames) {
  *            所以既不会被立案成候选、也不参与"同名不同物"比对。
  *  - hasDefault / defaultRefs:default 槽位是否存在、以及它指向哪些顶层声明。
  */
-export function parseFile(rel, text) {
+function parseFile(rel, text) {
   const noComments = maskCommentsKeepStrings(text)
   const imports = []
   const reExports = []
@@ -1303,7 +1295,7 @@ function parentDir(p) {
  * 判不出 ⇒ 不兼容。失误方向是把"已接线"错判成"未接线"(更严),由棘轮锚点与全量档只报数
  * 兜住 —— 绝不反向:让注释/伪链当消费者,才是本门要拦的那一型。
  */
-export function specCompat(spec, declFile) {
+function specCompat(spec, declFile) {
   if (!spec) return false
   const pkg = /^packages\/([^/]+)\//.exec(declFile)
   if (pkg && (spec === `@ihui/${pkg[1]}` || spec.startsWith(`@ihui/${pkg[1]}/`))) return true
@@ -1330,7 +1322,7 @@ export function specCompat(spec, declFile) {
  *   此时再走一次既有 specCompat(包名/基名/父目录三条链形原样复用,不新写一套)。
  * 判不出 ⇒ 不兼容。失误方向仍是"把已接线判成未接线"(比具名那把更严),由棘轮与全量档兜住。
  */
-export function specResolvesToModule(spec, declFile) {
+function specResolvesToModule(spec, declFile) {
   if (!spec) return false
   const seg = (spec.split('/').filter(Boolean).pop() || '').replace(/\.[^.]+$/, '')
   const base = basenameNoExt(declFile)
@@ -1349,7 +1341,7 @@ export function specResolvesToModule(spec, declFile) {
  *   - `unreadable` **只报数**:并进 undetermined 会让一种合法写法成为与任何提交无关的恒红门(§12e),
  *     故沿用本门 C6 对"判不了"的既有口径(动态拼键/歧义绑定 = 报数,不接线也不判红)。
  */
-export function factoryFace(candidates, unwired, unreadable = []) {
+function factoryFace(candidates, unwired, unreadable = []) {
   const isF = (c) => c.kinds.includes('handler-factory')
   return {
     candidates: candidates.filter(isF).length,
@@ -1365,7 +1357,7 @@ export function factoryFace(candidates, unwired, unreadable = []) {
  *   判据,已接线夹具必须退回未接线,证明两支判据都不是恒真摆设。
  *   'no-concat-prefix' 只关 C6 第四族(静态前缀+变量拼接)识别(2026-11-01 立)。
  */
-export function judge(files, opts = {}) {
+function judge(files, opts = {}) {
   const mutate = opts.mutate || null
   const parsed = new Map()
   const undetermined = []
@@ -1552,7 +1544,7 @@ export function judge(files, opts = {}) {
  *  - mode 'staged':某文件索引面未接线数 > 其 HEAD 面自身未接线数 ⇒ 红(新增即拦,存量不追);
  *  - mode 'full':只报数;`strict` 档把"存在任何未接线"记红(CI 问责面,提交链不用它)。
  */
-export function decide({
+function decide({
   stagedCounts = {},
   headCounts = {},
   mode = 'full',
@@ -1574,7 +1566,7 @@ export function decide({
   return { exit: reds.length ? 1 : 0, reds, undetermined, mode }
 }
 
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head')
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
       .split('\0')
@@ -1584,7 +1576,7 @@ export function listFace(root, face) {
 
 /** 一次 `cat-file --batch` 预取整个面;worktree 面逐盘读(仅逃生舱)。 */
 
-export function analyze(root, face, opts = {}) {
+function analyze(root, face, opts = {}) {
   let effFace = face
   let fellBack = false
   if (face === 'staged') {
@@ -1645,7 +1637,7 @@ function unwiredNamesByFile(judged) {
   return m
 }
 
-export function main(argv) {
+function main(argv) {
   // G-322:给了 --root 却没收到合法值 ⇒ 点名拒绝,不得静默落 ROOT 出"通过"。
   const rootArg = requireFlagValue(argv, '--root', { noun: '目录参数', fallback: ROOT })
   if (rootArg.error) {

@@ -46,7 +46,6 @@ export { sleep }
 const INSPECTOR_PORT = 9229
 const INSPECTOR_BASE = `http://127.0.0.1:${INSPECTOR_PORT}`
 
-
 /** 客户端主进程在跑吗(取唯一带 user-data-dir 的那个) */
 export function findClientMain() {
   const mains = listWorkbuddyMainProcesses()
@@ -54,7 +53,7 @@ export function findClientMain() {
 }
 
 /** CDP 求值(主进程 inspector 通道) */
-export async function cdpEval(target, expression, { timeoutMs = 60000 } = {}) {
+async function cdpEval(target, expression, { timeoutMs = 60000 } = {}) {
   const ws = new WebSocket(target.webSocketDebuggerUrl)
   await new Promise((resolve, reject) => {
     ws.addEventListener('open', resolve, { once: true })
@@ -100,10 +99,6 @@ export async function cdpEval(target, expression, { timeoutMs = 60000 } = {}) {
 }
 
 /** 主进程求值(可 await Promise) */
-export async function mainEval(target, expr) {
-  const prelude = `const r=(typeof require==='function')?require:(process.mainModule&&process.mainModule.require);`
-  return cdpEval(target, `(async()=>{ ${prelude} return (${expr}) })()`)
-}
 
 /**
  * 渲染进程求值:经主进程 BrowserWindow.webContents.executeJavaScript。
@@ -197,20 +192,6 @@ export async function detachClient(target, { timeoutMs = 1500, pollMs = 150 } = 
 }
 
 /** 渲染进程快照:当前账号昵称/uid(取自启动 URL 的 accountSnapshot;未登录时为空) */
-export async function readClientIdentity(target, winIndex = 0) {
-  const hrefRes = await winEval(target, winIndex, 'location.href')
-  const href = String(hrefRes?.v ?? '')
-  const enc = href.includes('accountSnapshot=')
-    ? href.split('accountSnapshot=')[1].split('&')[0]
-    : ''
-  if (!enc) return { nickname: '', uid: '' }
-  try {
-    const snap = JSON.parse(decodeURIComponent(decodeURIComponent(enc)))
-    return { nickname: String(snap.nickname ?? ''), uid: String(snap.uid ?? '') }
-  } catch {
-    return { nickname: '', uid: '' }
-  }
-}
 
 /** 页面正文(压成单行,便于包含判断) */
 export async function readBodyText(target, winIndex = 0) {
@@ -226,7 +207,7 @@ export async function readBodyText(target, winIndex = 0) {
  * 切到「专家·技能·连接器」面板的专家 tab。
  * 实测次序:先点侧栏「专家·技能·连接器」⇒ 等面板展开 ⇒ 再点面板内「专家」tab。
  */
-export async function openExpertCenter(target, winIndex = 0) {
+async function openExpertCenter(target, winIndex = 0) {
   await winEval(
     target,
     winIndex,
@@ -254,7 +235,7 @@ export async function openExpertCenter(target, winIndex = 0) {
  * 搜的是**关键字**,不是完整专家名 —— 官方专家会被搜索过滤掉(实测搜「轻量云」列表里
  * 没有「腾讯轻量云专家」),所以搜完还要靠召唤按钮做二次定位。
  */
-export async function searchExperts(target, keyword, winIndex = 0) {
+async function searchExperts(target, keyword, winIndex = 0) {
   const res = await winEval(
     target,
     winIndex,
@@ -286,7 +267,7 @@ export async function searchExperts(target, keyword, winIndex = 0) {
  *   ① 市场卡片:`button[aria-label="召唤{专家名}"]`;
  *   ② 「我的专家」区:专家名本身是按钮/文本(祖先里有召唤按钮)。
  */
-export function locateExpertScript(expertName) {
+function locateExpertScript(expertName) {
   return `(() => {
     const name=${JSON.stringify(expertName)}
     const vis=(e)=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0}
@@ -309,7 +290,7 @@ export function locateExpertScript(expertName) {
  * 判据(严格三要素之①):召唤后页面正文必须出现目标专家名 ⇒ 才算进对对话。
  * 确认失败 ⇒ 返回 {ok:false, reason},调用方**绝不可**发消息。
  */
-export async function summonExpert(target, expertName, winIndex = 0) {
+async function summonExpert(target, expertName, winIndex = 0) {
   const res = await winEval(
     target,
     winIndex,
@@ -347,7 +328,7 @@ export async function summonExpert(target, expertName, winIndex = 0) {
  * 在对话页输入并回车发送一条消息(React 受控 contenteditable:原生 setter + input + keydown)。
  * 只负责"发出";**发出后是否真在页面上**由 `waitForMessageEcho` 判。
  */
-export async function sendMessage(target, message, winIndex = 0) {
+async function sendMessage(target, message, winIndex = 0) {
   const res = await winEval(
     target,
     winIndex,
@@ -371,7 +352,7 @@ export async function sendMessage(target, message, winIndex = 0) {
 }
 
 /** 对话页是否就绪(有可编辑输入框) */
-export async function isConversationReady(target, winIndex = 0) {
+async function isConversationReady(target, winIndex = 0) {
   const res = await winEval(
     target,
     winIndex,
@@ -384,7 +365,7 @@ export async function isConversationReady(target, winIndex = 0) {
  * 等消息文本回显在页面上(严格三要素之③)。
  * 回显才算"真发出去了";只调了发送动作但没回显 ⇒ 不算。
  */
-export async function waitForMessageEcho(
+async function waitForMessageEcho(
   target,
   message,
   { winIndex = 0, attempts = 8, intervalMs = 1500 } = {},
@@ -408,35 +389,5 @@ export async function waitForMessageEcho(
  *
  * 本函数负责**断开 inspector**(finally),否则主进程会被调试通道占住导致关不掉。
  */
-export async function driveExpert(target, expertName, message, { winIndex = 0, keyword } = {}) {
-  const log = []
-  const detached = { ok: false }
-  try {
-    await openExpertCenter(target, winIndex)
-    if (keyword) {
-      const s = await searchExperts(target, keyword, winIndex)
-      log.push({ step: 'search', ok: s?.ok === true, count: s?.结果按钮?.length ?? 0 })
-    }
-    const summoned = await summonExpert(target, expertName, winIndex)
-    log.push({ step: 'summon', ok: summoned?.ok === true, via: summoned?.via })
-    if (!summoned?.ok) return { ok: false, reason: summoned?.reason ?? '召唤失败', log }
 
-    if (!(await isConversationReady(target, winIndex))) {
-      return { ok: false, reason: '对话页无输入框(可能进了错误对象)', log }
-    }
-    const sent = await sendMessage(target, message, winIndex)
-    if (!sent?.ok) return { ok: false, reason: `发消息失败:${sent?.reason ?? '未知'}`, log }
-    const echo = await waitForMessageEcho(target, message, { winIndex })
-    log.push({ step: 'echo', ok: echo.ok })
-    if (!echo.ok) return { ok: false, reason: '消息未在页面回显', log }
-    return { ok: true, log }
-  } finally {
-    detached.ok = (await detachClient(target)).ok
-  }
-}
-
-export const __test__ = {
-  locateExpertScript,
-  findClientMain,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

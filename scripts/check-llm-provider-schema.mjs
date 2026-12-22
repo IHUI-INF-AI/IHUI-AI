@@ -63,7 +63,7 @@ const GATE_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT_FROM_GATE = resolve(GATE_DIR, '..')
 
 /** 从 free_provider_registry.py 源码抽 `provider_code="X"` 条目(单引号/双引号都认)。 */
-export function parseRegistryProviderCodes(src) {
+function parseRegistryProviderCodes(src) {
   const out = new Set()
   for (const m of String(src ?? '').matchAll(/provider_code\s*[:=]\s*["']([a-z0-9_]+)["']/g))
     out.add(m[1])
@@ -71,7 +71,7 @@ export function parseRegistryProviderCodes(src) {
 }
 
 /** 从 model_availability.py 抽 `_PROVIDER_CODE_TO_LLM_PROVIDERS_NAME` 映射块。 */
-export function parseCodeToNameMapping(src) {
+function parseCodeToNameMapping(src) {
   const out = {}
   const block = String(src ?? '').match(
     /_PROVIDER_CODE_TO_LLM_PROVIDERS_NAME[^=]*=\s*\{([\s\S]*?)\}/,
@@ -83,7 +83,7 @@ export function parseCodeToNameMapping(src) {
 }
 
 /** 从 llm_gateway.py 抽 `_FREE_PROVIDER_ENDPOINT_RESOLVERS` 每行值元组的 provider_code。 */
-export function parseResolverCodes(src) {
+function parseResolverCodes(src) {
   const out = new Set()
   for (const line of String(src ?? '').split(/\r?\n/)) {
     const m = /^\s*"[^"]+"\s*:\s*\(\s*["']([a-z0-9_]+)["']/.exec(line)
@@ -93,7 +93,7 @@ export function parseResolverCodes(src) {
 }
 
 /** 从 Python 源码抽字面 `get_provider_config('<name>')` 读取点(只收单实参字符串字面量)。 */
-export function parseLiteralReadNames(src) {
+function parseLiteralReadNames(src) {
   const out = new Set()
   for (const m of String(src ?? '').matchAll(/get_provider_config\(\s*["']([a-z0-9_]+)["']/g))
     out.add(m[1])
@@ -122,7 +122,7 @@ function collectPyFiles(dir, out = []) {
  * 三源并集投影。入参全部可注入(镜像测试喂构造源,CLI 运行时读真文件)。
  * 返回 { set, notes:[{source, kind, detail}] }:kind ∈ 'ok'|'missing'|'empty'。
  */
-export function projectProviderWhitelist({
+function projectProviderWhitelist({
   registrySrc = '',
   availabilitySrc = '',
   gatewaySrc = '',
@@ -164,7 +164,7 @@ export function projectProviderWhitelist({
 
 let whitelistCache = null
 /** CLI 运行时入口:读真机器源投影,缓存一次。 */
-export function getProviderWhitelist() {
+function getProviderWhitelist() {
   if (whitelistCache) return whitelistCache
   const readSrc = (rel) => {
     try {
@@ -616,7 +616,6 @@ async function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun) {
   main()

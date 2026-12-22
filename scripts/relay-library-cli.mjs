@@ -154,7 +154,7 @@ function printUnapply(result) {
   process.stdout.write(`${lines.join('\n')}\n`)
 }
 
-export async function runLibraryCli(argv = process.argv.slice(2)) {
+async function runLibraryCli(argv = process.argv.slice(2)) {
   let parsed
   try {
     parsed = parseArgs({

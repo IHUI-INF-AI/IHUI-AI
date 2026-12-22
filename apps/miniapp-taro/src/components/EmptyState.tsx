@@ -6,7 +6,7 @@ import Taro from '@tarojs/taro'
 import { t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   text?: string
   className?: string
   /**

@@ -70,7 +70,7 @@ import { stopScheduledTask } from './scheduled-task-control'
  */
 const MAX_AUTO_RETIRE_PER_RUN = 20
 
-export type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
+type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
 
 export interface FetchedItem {
   kind: ItemKind
@@ -970,7 +970,6 @@ async function getCategoryIdBySlug(slug: string): Promise<string | null> {
 }
 
 // 保留导出供未来扩展使用(如按分类聚合 items)
-export { getCategoryIdBySlug }
 
 /**
  * 标题归一化去重键。

@@ -50,9 +50,9 @@ const PID_FILE = path.join(STATE_DIR, 'web-preview-live-reload.pid')
 
 // 与 @expo/cli build/src/start/server/metro/dev-server/utils/socketMessages.js 对齐:
 // 该服务器只转发 JSON 里 version===2 的消息(parseRawMessage),不带 version 会被静默丢弃(实测 NO-ECHO)。
-export const PROTOCOL_VERSION = 2
+const PROTOCOL_VERSION = 2
 export const RELOAD_MSG = JSON.stringify({ version: PROTOCOL_VERSION, method: 'reload' })
-export const HEARTBEAT_MS = 15_000
+const HEARTBEAT_MS = 15_000
 /** 状态文件算"陈旧"的界限:心跳丢三拍。判据与门共用这一份,不得在别处再写字面量。 */
 export const STATUS_STALE_AFTER_MS = 3 * HEARTBEAT_MS
 
@@ -100,7 +100,7 @@ export function classifyHotMessage(raw, { registered = true } = {}) {
 }
 
 /** 命令行解析(纯函数)。 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = { port: 8806, debounceMs: 350, verbose: false, status: false, ping: false }
   for (const a of argv) {
     const m = /^--(port|debounce)=(\d+)$/.exec(a)
@@ -413,14 +413,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  extractBundleUrl,
-  classifyHotMessage,
-  parseArgs,
-  decideStatus,
-  RELOAD_MSG,
-  PROTOCOL_VERSION,
-  STATUS_FILE,
-  PID_FILE,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

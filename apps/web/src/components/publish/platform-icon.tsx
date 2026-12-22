@@ -74,7 +74,7 @@ const PNG_ICONS: Record<string, PngPlatformIcon> = {
   hupu: { src: '/publish-icons/hupu.png', alt: '虎扑社区' },
 }
 
-export interface PlatformIconProps {
+interface PlatformIconProps {
   /** platform id(如 'wechat'、'zhihu') */
   platform: string
   /** 平台显示名(兜底首字符用) */

@@ -2,27 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { unwrapApi as api } from '@/lib/api-helpers'
-import { textareaClass } from '@/lib/form-styles'
 import type { CsMessage } from '@/components/customer-service/MessageBubble'
-import type {
-  CsAgent,
-  CsAgentStatus as AgentStatus,
-  CsCategory,
-  CsStats,
-  CsTicket,
-  CsTicketComment,
-  CsTicketPriority as TicketPriority,
-  CsTicketStatus as TicketStatus,
-} from '@ihui/types'
+import type { CsStats } from '@ihui/types'
 
-export { api, textareaClass }
-
-export type { TicketStatus, TicketPriority, AgentStatus }
-export type Category = CsCategory
-export type Ticket = CsTicket
-export type Comment = CsTicketComment
-export type Agent = CsAgent
 export type { CsStats }
 
 export interface CsSession {
@@ -41,41 +23,4 @@ export interface CsSession {
 // 运行时后端返回的 messages 即为 CsMessage[],此处类型断言由调用方 fetchApi<SessionsData> 承载。
 export type SessionsData = { list: CsSession[] } | CsSession[]
 
-export const STATUS_LABEL: Record<TicketStatus, string> = {
-  pending: '待处理',
-  open: '处理中',
-  resolved: '已解决',
-  closed: '已关闭',
-  rejected: '已驳回',
-}
-
-export const STATUS_BADGE: Record<TicketStatus, string> = {
-  pending: 'bg-muted text-muted-foreground',
-  open: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  closed: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
-}
-
-export const PRIORITY_LABEL: Record<TicketPriority, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-  urgent: '紧急',
-}
-
-export const PRIORITY_BADGE: Record<TicketPriority, string> = {
-  low: 'bg-muted text-muted-foreground',
-  medium: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  high: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  urgent: 'bg-red-500/10 text-red-600 dark:text-red-400',
-}
-
-export const TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
-  pending: ['open', 'rejected', 'closed'],
-  open: ['resolved', 'closed', 'rejected'],
-  resolved: ['closed', 'open'],
-  rejected: ['open', 'closed'],
-  closed: ['open'],
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

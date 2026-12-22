@@ -115,7 +115,7 @@ export interface UsageRow {
 }
 
 /** 单次候选尝试（脱敏：只保留匿名账号引用、模型、状态、耗时与错误摘要）。 */
-export interface UsageAttempt {
+interface UsageAttempt {
   provider_code: string
   account_ref?: string
   model?: string

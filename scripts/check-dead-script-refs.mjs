@@ -82,7 +82,7 @@ const DYNAMIC_RE = /(?<![\w.-])(?:\.{1,2}\/)?(?:[A-Za-z0-9_@.+-]+\/)*scripts\/[A
 const DYNAMIC_CHARS = /[$*?%{}]/
 
 // ─── 注释遮蔽 ───────────────────────────────────────────────────
-export function commentStyleFor(file) {
+function commentStyleFor(file) {
   const base = posix.basename(String(file)).toLowerCase()
   if (base.startsWith('dockerfile') || base.endsWith('.dockerfile')) return 'dockerfile'
   const dot = base.lastIndexOf('.')
@@ -108,7 +108,7 @@ function endOfLine(chars, from) {
  * 遮蔽注释,返回与原文等长的文本(注释字符换成空格,换行原样保留)。
  * 保守优先:'#' 只在「行首或前有空白」且不在引号里时才算注释;`${x#y}` / `$#` 不吃。
  */
-export function maskComments(text, style) {
+function maskComments(text, style) {
   const src = String(text ?? '')
   if (style === 'none') return src
   if (style === 'dockerfile') {
@@ -168,7 +168,7 @@ export function maskComments(text, style) {
 
 // ─── 引用抽取 ───────────────────────────────────────────────────
 /** 在(已遮注释的)文本上抽取引用;行号/列号与原文件对齐(遮蔽是等长替换)。 */
-export function scanRefs(text, file) {
+function scanRefs(text, file) {
   const lines = String(text ?? '').split(/\r?\n/)
   const out = []
   // GHA 的 `paths:` / `paths-ignore:` 是**触发器通配过滤器**,不是脚本引用:
@@ -203,7 +203,7 @@ export function scanRefs(text, file) {
 }
 
 /** 注释遮蔽后再抽取(注释内的引用不算引用)。 */
-export function extractRefs(text, file) {
+function extractRefs(text, file) {
   return scanRefs(maskComments(text, commentStyleFor(file)), file)
 }
 
@@ -229,7 +229,7 @@ function insideRepo(p) {
 }
 
 /** 同一行里出现在引用列之前的最后一个 literal cd 目标。 */
-export function cdBefore(line, endCol) {
+function cdBefore(line, endCol) {
   const seg = String(line ?? '').slice(0, endCol)
   const re = /(?:^|&&|;|\|\||\bthen\b|\bdo\b|[({])\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|)]+))/g
   let last = null
@@ -239,7 +239,7 @@ export function cdBefore(line, endCol) {
 }
 
 /** `pnpm --filter <pkg> … exec` 的包名(支持 `--filter=x` 与引号)。 */
-export function pnpmFilterPkg(line) {
+function pnpmFilterPkg(line) {
   const m = String(line ?? '').match(/pnpm(?:\s+--filter(?:=|\s+)(?:"([^"]+)"|'([^']+)'|([^\s]+)))+[^\n]*?\bexec\b/)
   if (!m) return null
   return m[1] ?? m[2] ?? m[3] ?? null
@@ -250,7 +250,7 @@ export function pnpmFilterPkg(line) {
  * 步骤级 working-directory > job 级 defaults.run.working-directory > 仓根(Actions 默认)。
  * 返回 [{cwd, reason}|null] 与行号对齐。
  */
-export function buildGhaHints(text) {
+function buildGhaHints(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const hints = new Array(lines.length).fill(null)
   let jobDefault = null
@@ -312,7 +312,7 @@ export function buildGhaHints(text) {
   return hints
 }
 
-export function buildShellHints(text) {
+function buildShellHints(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const hints = new Array(lines.length).fill(null)
   let cwd = null
@@ -325,7 +325,7 @@ export function buildShellHints(text) {
   return hints
 }
 
-export function buildDockerHints(text) {
+function buildDockerHints(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const hints = new Array(lines.length).fill(null)
   let workdir = null
@@ -345,7 +345,7 @@ export function buildDockerHints(text) {
 }
 
 /** 文件类别决定「解析不出来时算真死还是未判定」。 */
-export function kindOf(file) {
+function kindOf(file) {
   const f = String(file)
   if (/^\.github\/workflows\/.+\.ya?ml$/.test(f)) return 'gha'
   const base = posix.basename(f).toLowerCase()
@@ -356,7 +356,7 @@ export function kindOf(file) {
   return 'doc'
 }
 
-export function buildHints(text, file, kind) {
+function buildHints(text, file, kind) {
   if (kind === 'gha') return buildGhaHints(text)
   if (kind === 'dockerfile') return buildDockerHints(text)
   if (kind === 'shell') return buildShellHints(text)
@@ -364,7 +364,7 @@ export function buildHints(text, file, kind) {
 }
 
 /** 解析候选(按可信度排序)。输出里保留 reason,便于人复核「凭什么这样解析」。 */
-export function candidatesFor({ ref, file, lineText, col, lineHint, pkgDirs }) {
+function candidatesFor({ ref, file, lineText, col, lineHint, pkgDirs }) {
   const out = []
   const push = (cwd, reason) => {
     const target = joinPosix(cwd, ref.replace(/^\.\//, ''))
@@ -398,7 +398,7 @@ export function candidatesFor({ ref, file, lineText, col, lineHint, pkgDirs }) {
  * 单条引用判定。`headSet` / `indexSet` = 路径存在集合;`worktreeExists(p)` = 磁盘判定。
  * 返回 {verdict:'exists'|'rollback'|'dead'|'undetermined', path, reason, tried, why}
  */
-export function resolveRef({ ref, file, lineText, col, lineHint, pkgDirs, headSet, indexSet, worktreeExists }) {
+function resolveRef({ ref, file, lineText, col, lineHint, pkgDirs, headSet, indexSet, worktreeExists }) {
   const kind = kindOf(file)
   // 宿主机绝对路径(D:/DevEnv/... 、\\host\share):部署清单里的机器事实,不是仓内引用。
   // 之前这类行落进「cwd 语境取不到」的未判定桶,让整道门长期 exit 2(§0.3 未判定 ≠ 通过);
@@ -518,7 +518,7 @@ function readIndexMany(paths) {
 }
 
 /** 汇总三档 → 进程退出码。未判定优先(§0.3:既不记绿也不折红)。 */
-export function judgeReport(counts) {
+function judgeReport(counts) {
   if ((counts.undetermined ?? 0) > 0) return 2
   if ((counts.dead ?? 0) > 0) return 1
   return 0

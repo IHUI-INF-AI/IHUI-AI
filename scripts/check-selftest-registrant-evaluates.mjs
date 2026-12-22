@@ -116,15 +116,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { flagValue } from './lib/flag-value.mjs'
 import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 
@@ -132,23 +124,22 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符)。 */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_SELFTEST_REGISTRANT'
-export const EXEMPT_MARK = 'selftest-registrant-exempt'
+const SELF_SKIP = 'HUSKY_SKIP_SELFTEST_REGISTRANT'
+const EXEMPT_MARK = 'selftest-registrant-exempt'
 /**
  * R-EXIST 的**唯一出路**:自检用例登记器的共用出口模块。
  * 逐字给出是为了让本门与它的镜像测试都指着同一个字符串(§22c:两处实现必漂移是本仓记过最多次的失败型)。
  */
-export const SELF_ROUTE = 'scripts/lib/selftest-registrant.mjs'
+const SELF_ROUTE = 'scripts/lib/selftest-registrant.mjs'
 /** 射程:仓库根一级 `scripts/*.mjs`。见头注"射程边界"①。 */
-export const SCOPE_RE = /^scripts\/[^/]+\.mjs$/
+const SCOPE_RE = /^scripts\/[^/]+\.mjs$/
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 const DELIMS = { '(': ')', '[': ']', '{': '}' }
 
-
 /** 从 `text[i]`(必须是开括号)走到配对闭括号,返回其**后一位**;配不平返回 -1。 */
-export function matchDelim(text, i) {
+function matchDelim(text, i) {
   const open = text[i]
   const close = DELIMS[open]
   if (!close) return -1
@@ -179,7 +170,7 @@ function takeExpr(text, from) {
 }
 
 /** 顶层切分(尊重 ()[]{} 深度):形参表与实参表共用这一份。 */
-export function splitTop(text, sep = ',') {
+function splitTop(text, sep = ',') {
   const out = []
   let d = 0
   let cur = ''
@@ -198,7 +189,7 @@ export function splitTop(text, sep = ',') {
 }
 
 /** 某个标识符在文本里的整词出现位置(前后都不是标识符字符;前也不允许是 `.`)。 */
-export function occurrences(text, word) {
+function occurrences(text, word) {
   const out = []
   let from = 0
   for (;;) {
@@ -219,7 +210,7 @@ function hasWord(text, word) {
 /** 偏移 → 1 起算行号(遮罩等长 ⇒ 同一套行号对原文同样成立)。 */
 
 /** 对象字面量文本 → 顶层条目 [{key, expr}];含 `...` 展开 ⇒ null(键名看不见)。 */
-export function objectEntries(objText) {
+function objectEntries(objText) {
   const inner = objText.slice(1, -1)
   const entries = []
   for (const raw of splitTop(inner)) {
@@ -238,7 +229,7 @@ export function objectEntries(objText) {
  * 形参是否出现在**别的调用的实参位**里。刻意是近似判据(只看"某个 callee 的括号内含该词"),
  * 因为这一型本门结构上判不出"那层是不是求值" —— 判不出就走未判定,不猜成求值也不猜成潜伏。
  */
-export function paramInCallArgs(expr, word) {
+function paramInCallArgs(expr, word) {
   // callee 的 `(` 本身就算"形参前面的那个非标识符字符",所以这里用后顾而不是再吃一个字符:
   // 写成 `[^)]*(?:[\s(,]|^)word` 时,`runCase(fn)` 里那个 `(` 已被 `\(` 消耗,整条永不命中。
   const re = new RegExp(`[A-Za-z_$][\\w$.]*\\s*\\([^)]*(?<![\\w$.])${escIdent(word)}(?![\\w$])`)
@@ -267,7 +258,7 @@ function bareComparisonOfParams(expr, valueParam, allParams) {
  *   `undetermined`   形参被喂进别的调用等判不出的形态 ⇒ 报名,不猜
  *   null             不是候选(没 push 对象 / 对象里没有第二形参)
  */
-export function classifyRegistrar({ name, valueParam, allParams, body, whole }) {
+function classifyRegistrar({ name, valueParam, allParams, body, whole }) {
   const callRe = new RegExp(`(?:^|[^.\\w$])${escIdent(valueParam)}\\s*(?:\\?\\.)?\\(`)
   if (callRe.test(body)) return { kind: 'evaluates', why: '函数体内直接调用该形参' }
   const pushes = []
@@ -337,7 +328,7 @@ export function classifyRegistrar({ name, valueParam, allParams, body, whole }) 
  * 被算成潜伏登记,其中 `route(method, handler)` 这类"合法登记回调"只要有人传箭头函数就是假红。
  * 代价如实登记(已知漏报):宿主另取它名(如 `auditSelf` / `verifyInternals`)的文件不进射程。
  */
-export const HOST_NAME_RE = /self[-_ ]?(?:test|check)/i
+const HOST_NAME_RE = /self[-_ ]?(?:test|check)/i
 const HOST_DECL_RES = [
   new RegExp(
     `(?:^|[^.\\w$])(?:async\\s+)?function\\s+([A-Za-z_$][\\w$]*)\\s*\\((?:[^()]|\\([^()]*\\))*\\)`,
@@ -350,7 +341,7 @@ const HOST_DECL_RES = [
 ]
 
 /** 找出全部自检宿主函数的体区间 [start, end)。 */
-export function findSelfTestHosts(code) {
+function findSelfTestHosts(code) {
   const out = []
   for (const re of HOST_DECL_RES) {
     for (const m of code.matchAll(re)) {
@@ -372,7 +363,7 @@ function hostFor(hosts, offset) {
 }
 
 /** 全文找登记函数的候选声明(箭头 / function 声明 / 具名函数表达式三种)。 */
-export function findRegistrars(code) {
+function findRegistrars(code) {
   const out = []
   const PARAMS = '((?:[^()]|\\([^()]*\\))*)'
   const RES = [
@@ -440,7 +431,7 @@ export function findRegistrars(code) {
  * 第二实参的形态。只把**裸箭头函数 / 裸 function** 算作"函数形态用例"。
  * 先判"括号整体随后被调用"(IIFE / 派生),否则 `(() => {…})()` 会被裸箭头的形状误接。
  */
-export function secondArgForm(rawArg) {
+function secondArgForm(rawArg) {
   const s = String(rawArg ?? '').trim()
   if (s === '') return { form: 'empty', why: '实参为空(尾逗号)' }
   if (/^await\b/.test(s)) return { form: 'expr', why: 'await 现算 ⇒ 即算即得' }
@@ -460,7 +451,7 @@ export function secondArgForm(rawArg) {
 }
 
 /** 行内豁免:必须带原因,只救本行;原因不得由注释闭合符冒充。 */
-export function exemptOnLine(line) {
+function exemptOnLine(line) {
   const m = new RegExp(`\\b${EXEMPT_MARK}\\s*:\\s*([\\s\\S]*)$`).exec(line)
   if (!m) {
     const bare = new RegExp(`\\b${EXEMPT_MARK}\\b`).test(line)
@@ -481,7 +472,7 @@ export function exemptOnLine(line) {
 }
 
 /** 找某个登记函数的调用点及其第二实参形态(遮罩后的代码面上判,豁免看原文行)。 */
-export function findCaseCalls(code, name, rawLines, from = 0, to = code.length) {
+function findCaseCalls(code, name, rawLines, from = 0, to = code.length) {
   const out = []
   const re = new RegExp(`(?:^|[^.\\w$])${escIdent(name)}\\s*\\(`, 'g')
   for (const m of code.matchAll(re)) {
@@ -516,7 +507,7 @@ export function findCaseCalls(code, name, rawLines, from = 0, to = code.length) 
  *   registrars = 落在自检宿主内、且被成功定性的**用例登记函数**数
  *   selfMade   = 上述登记函数逐条点名(R-EXIST:出路归属,不是覆盖面)
  */
-export function analyzeSource({ rel, raw }) {
+function analyzeSource({ rel, raw }) {
   const res = {
     file: rel,
     decls: 0,
@@ -613,7 +604,7 @@ export function analyzeSource({ rel, raw }) {
  * 聚合。**空枚举不记绿**;`--strict` 另在两格拒绝出合格证(有未判定 / 整仓一处登记函数都没看见)。
  * 优先级:取不到 > 空枚举 > 配对红 > strict 下的"没看清"。
  */
-export function decide({ verdicts, enumerated, strict = false }) {
+function decide({ verdicts, enumerated, strict = false }) {
   const red = []
   const undetermined = []
   const latent = []
@@ -668,7 +659,7 @@ export function decide({ verdicts, enumerated, strict = false }) {
 }
 
 /** 在射程文件清单:全量走 HEAD 树,`--staged`/`--worktree` 走索引。 */
-export function listScopeFiles(root, face) {
+function listScopeFiles(root, face) {
   const args = face === 'head' ? ['ls-tree', '-r', '--name-only', 'HEAD', '-z'] : ['ls-files', '-z']
   const out = gitRaw(args, root, { timeout: GIT_TIMEOUT })
   return out
@@ -679,7 +670,7 @@ export function listScopeFiles(root, face) {
 
 /** 取材:全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 仅人工(经 face-reader,不散写 git)。 */
 
-export function analyze(root, face) {
+function analyze(root, face) {
   const files = listScopeFiles(root, face)
   const texts = readFace(root, face, files)
   const verdicts = files.map((p) => analyzeSource({ rel: p, raw: texts.get(p) }))
@@ -687,9 +678,8 @@ export function analyze(root, face) {
 }
 
 /** 带值旗标的取值(口径照抄本仓既有门:紧邻 token 必须存在、非空且不以 `-` 开头)。 */
-export { flagValue }
 
-export function resolveRootArg(argv) {
+function resolveRootArg(argv) {
   const f = flagValue(argv, '--root')
   if (f.present && !f.valid) {
     const got = f.token === null ? '(其后没有任何参数)' : JSON.stringify(f.token)
@@ -1317,6 +1307,6 @@ export const __test__ = {
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export function lineOf(text, offset) {
+function lineOf(text, offset) {
   return lineNumberAt(text, offset)
 }

@@ -34,7 +34,7 @@ import { loadAlertDeliveryPolicy, matchAlertDeliveryPolicy } from './alert-deliv
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 /** 默认族窗口状态:仓库根下运行态目录(与 git-guardian 的 notify 状态同址)。 */
-export const ALERT_FAMILY_STATE_FILE = resolve(
+const ALERT_FAMILY_STATE_FILE = resolve(
   HERE,
   '..',
   '..',
@@ -44,7 +44,7 @@ export const ALERT_FAMILY_STATE_FILE = resolve(
 )
 
 /** 默认策略表:与 alert-delivery-policy.mjs 的单一真相源同一份文件。 */
-export const ALERT_FAMILY_POLICY_FILE = resolve(HERE, '..', 'data', 'alert-delivery-policy.json')
+const ALERT_FAMILY_POLICY_FILE = resolve(HERE, '..', 'data', 'alert-delivery-policy.json')
 
 /** 状态条目最多留 7 天,防止按 path 分槽后无限增长。 */
 const PRUNE_AFTER_MS = 7 * 24 * 60 * 60 * 1000

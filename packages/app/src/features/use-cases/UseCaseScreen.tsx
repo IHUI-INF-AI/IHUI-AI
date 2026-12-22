@@ -25,7 +25,7 @@ import { iconOfUseCase } from './use-case-icons'
 import { createUseCaseStyles } from './use-case-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export interface UseCaseScreenProps {
+interface UseCaseScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

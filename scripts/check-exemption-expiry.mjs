@@ -67,11 +67,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   Undetermined,
   assertRepoRoot,
-  catBatch,
   gitBinary,
   gitErrText,
   gitRaw,
-  readWorktreeFile,
   selectFace,
   readFaceMap,
 } from './lib/face-reader.mjs'
@@ -442,13 +440,13 @@ function isPast(iso, today) {
  * (文件,族) → 账键的**唯一**算法。analyze / writeBaseline / HEAD 锚点三处都要算它,
  * 各写一份字符串拼接必漂移(本仓最高频的那类失效)。
  */
-export function undatedKey(e) {
+function undatedKey(e) {
   return `${e.file}::${e.family}`
 }
 
 /** 一组账条目 → 无日期账键的**多重集**(不含工具面/存档面/带到期日的)。
  *  undatedCountsOf / 锚点多重集两处共用它,免得"观测一套过滤、锚点另一套过滤"漂移。 */
-export function undatedKeysOf(entries) {
+function undatedKeysOf(entries) {
   const out = []
   for (const e of entries) {
     if (e.expiry || e.toolFace || e.archiveFace) continue
@@ -460,19 +458,18 @@ export function undatedKeysOf(entries) {
 /** 一组账条目 → 每 (文件,族) 的无日期计数。E1 的观测面与 HEAD 锚点面共用它。
  *  工具面(`scripts/**`,见 TOOL_FACE_RE)不入账 —— 观测侧与锚点侧走同一个函数,所以这一条
  *  改动对 E1 是**对称**的:不会出现在"锚点按新口径算、观测按旧口径算"的错位假红。 */
-export function undatedCountsOf(entries) {
+function undatedCountsOf(entries) {
   const out = {}
   for (const k of undatedKeysOf(entries)) out[k] = (out[k] || 0) + 1
   return out
 }
-
 
 /**
  * 多父锚点:每个键的有效锚点 = `结果读数 − 本次真正新增数`(merge-delta 的计数型出口)。
  * 于是 `读数 > 锚点 ⇔ 本次新增 > 0`,门原判据一个字不动。
  * 非合并只有 HEAD 一枚父,`newOccurrences` 的新增数 = 结果 \ HEAD,锚点即 HEAD 读数。
  */
-export function anchorCountsFor(resultKeys, parentKeyLists) {
+function anchorCountsFor(resultKeys, parentKeyLists) {
   const res = multiplicityOf(resultKeys)
   const parents = (parentKeyLists || []).map(multiplicityOf)
   const out = {}
@@ -488,7 +485,7 @@ export function anchorCountsFor(resultKeys, parentKeyLists) {
 }
 
 /** 单个键的有效锚点(计数型门的通用形;导出供单测直接钉)。 */
-export function effectiveAnchorFromParents(currentCount, parentCounts) {
+function effectiveAnchorFromParents(currentCount, parentCounts) {
   const n = Number(currentCount || 0)
   if (!parentCounts || parentCounts.length === 0) return n
   const fresh = newOccurrences(
@@ -503,7 +500,7 @@ export function effectiveAnchorFromParents(currentCount, parentCounts) {
  * scanFile 的 `registered` 标记与 E4 的集合判据都走它:两处各写一次 `hasOwnProperty` 早晚会漂,
  * 而漂了的后果是"门给自己发合格证"(观测侧认为已登记、E4 侧认为没有,或反过来)。
  */
-export function isFamilyRegistered(family) {
+function isFamilyRegistered(family) {
   return Object.prototype.hasOwnProperty.call(FAMILY_LIFETIME_DAYS, family)
 }
 
@@ -516,7 +513,7 @@ export function isFamilyRegistered(family) {
  * 刻意排除工具面:`scripts/**` 里的标记字面量是门在描述自己的出口(判据正则 / 头注 / 自检夹具),
  * 新立一道带豁免出口的门必然先在那一面写出族名,把它算成"用了一次未登记豁免"就等于没有合法出口。
  */
-export function unregisteredUsedFamiliesOf(entries) {
+function unregisteredUsedFamiliesOf(entries) {
   const out = new Set()
   for (const e of entries) {
     if (e.toolFace || e.archiveFace || isFamilyRegistered(e.family)) continue
@@ -539,7 +536,7 @@ export function unregisteredUsedFamiliesOf(entries) {
  *    不再记本次新增。
  *  - **父面取不到**:返回 null ⇒ analyze 退回"只看基线",调用方必须把这次退化喊出来。
  */
-export function resolveAnchor({ face, entries, headEntries, parentEntryLists }) {
+function resolveAnchor({ face, entries, headEntries, parentEntryLists }) {
   if (face === 'head') return undatedCountsOf(entries)
   const lists = parentEntryLists || (headEntries ? [headEntries] : null)
   if (!lists) return null
@@ -554,7 +551,7 @@ export function resolveAnchor({ face, entries, headEntries, parentEntryLists }) 
  * 刻意**不做工具面排除**:lint 抑制的既有报数账(suppressions)是全仓口径,head 注写得明白;
  * 本门自己与镜像测试的夹具由 SELF_EXEMPT_RE 在取材层整文件豁免,不靠这里放水。
  */
-export function suppressionUndatedCountsOf(byFile) {
+function suppressionUndatedCountsOf(byFile) {
   const out = {}
   for (const [file, per] of Object.entries(byFile || {})) {
     for (const [kind, n] of Object.entries(per || {})) {
@@ -570,7 +567,7 @@ export function suppressionUndatedCountsOf(byFile) {
  *  - 父面取不到:返回 null ⇒ analyze 退回"只报数不判红"(基线可能还没有
  *    suppressionUndatedCounts 字段,拿 0 当锚点 = 上线当场恒红 342 处);
  *  - 否则取各父提交现测计数(合并未收口时 HEAD ∪ MERGE_HEAD 逐键取大),analyze 内与基线取大。 */
-export function resolveSuppressionAnchor({
+function resolveSuppressionAnchor({
   face,
   undatedByFile,
   headUndatedByFile,
@@ -591,7 +588,7 @@ export function resolveSuppressionAnchor({
   return anchorCountsFor(expand(suppressionUndatedCountsOf(undatedByFile)), counts.map(expand))
 }
 
-export function analyze({
+function analyze({
   entries,
   suppressionsByFile,
   suppressionUndatedByFile,
@@ -820,7 +817,7 @@ function readFace(root, face, rels) {
   return readFaceMap(root, face, rels, { maxBuffer: 256 << 20, timeout: 180000 })
 }
 
-export function loadBaseline(root) {
+function loadBaseline(root) {
   const abs = path.join(root, BASELINE_REL)
   if (!existsSync(abs)) {
     throw new Undetermined(`基线文件缺失:${BASELINE_REL}(无基线即无法区分存量与新增)`)
@@ -839,7 +836,7 @@ export function loadBaseline(root) {
 }
 
 /** 并集 + 只下调:未被本轮观测到的键一律保留(整表重写会冲掉并行会话的条目)。 */
-export function mergeBaseline(old, observed) {
+function mergeBaseline(old, observed) {
   const next = { ...old, undatedCounts: { ...(old.undatedCounts || {}) } }
   // G-666:第二类账(无到期豁免的 lint 抑制)独立键空间,并集 + 只下调。
   // **不参与**下面的工具面/族清除:它的 `::` 后段是 kind(eslint-disable/ts-ignore),
@@ -1465,7 +1462,6 @@ function runGate(gatePath, dir, extraArgs) {
 }
 
 // ------------------------------------------------------------ CLI
-
 
 function parseArgs(argv) {
   // G-322:给了 --root 就必须给值,漏值/被顶值 exit 2 点名,不静默折回当前工作目录

@@ -29,9 +29,9 @@ import { flagArgReader } from './lib/flag-value.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const GATES_PATH = join(ROOT, 'scripts', 'data', 'human-gates.json')
 
-export const EXIT_AUTONOMOUS = 0
-export const EXIT_UNKNOWN = 1
-export const EXIT_STOP = 2
+const EXIT_AUTONOMOUS = 0
+const EXIT_UNKNOWN = 1
+const EXIT_STOP = 2
 
 /** 形状锁:autonomous 与 gates 必须是非空、id 唯一的对象数组;坏形状抛。 */
 export function loadHumanGates(rawText) {
@@ -68,7 +68,7 @@ export function loadHumanGates(rawText) {
  * 判定。未知 action ⇒ 'unknown'(不猜成自决面,也不猜成人工阀)。
  * 返回 { verdict:'autonomous'|'stop'|'unknown', entry }。
  */
-export function classify(doc, action) {
+function classify(doc, action) {
   const a = String(action ?? '').trim()
   if (!a) return { verdict: 'unknown', entry: null, why: 'action 为空' }
   const g = doc.gates.find((x) => x.id === a)
@@ -78,7 +78,7 @@ export function classify(doc, action) {
   return { verdict: 'unknown', entry: null, why: `action 不在闭集(${a})` }
 }
 
-export function exitCodeOf(verdict) {
+function exitCodeOf(verdict) {
   return verdict === 'autonomous' ? EXIT_AUTONOMOUS : verdict === 'stop' ? EXIT_STOP : EXIT_UNKNOWN
 }
 

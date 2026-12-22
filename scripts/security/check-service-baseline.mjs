@@ -50,10 +50,10 @@ const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 const NSSM = 'C:\\Windows\\System32\\nssm.exe'
 
 /** 受管服务。新增服务不在此表时不进 env 面(由 host-triage 的 service 面单独盯)。 */
-export const SERVICES = Object.freeze(['IHUI-WEB-ROUTER', 'IHUI-API-ROUTER', 'IHUI-GIT-GUARD'])
+const SERVICES = Object.freeze(['IHUI-WEB-ROUTER', 'IHUI-API-ROUTER', 'IHUI-GIT-GUARD'])
 
 /** 每个服务上看哪几个策略键。 */
-export const START_KEYS = Object.freeze(['Start', 'AppExit Default', 'AppRestartDelay', 'AppThrottle'])
+const START_KEYS = Object.freeze(['Start', 'AppExit Default', 'AppRestartDelay', 'AppThrottle'])
 
 function nssm(args, timeoutMs = 15000) {
   return execFileSync(NSSM, args, {

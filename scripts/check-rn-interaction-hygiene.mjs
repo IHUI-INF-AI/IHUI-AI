@@ -74,17 +74,11 @@
  *       --strict 才问责存量(治理专用,默认不拦,免得成为恒红门)
  * 紧急跳过:HUSKY_SKIP_RN_INTERACTION_HYGIENE=1 git commit ...(须留痕,§0.10)
  */
-import { existsSync, readdirSync, statSync } from 'node:fs'
-import { listScopedSourceFiles, makeRootScopedLister } from './lib/scan-utils.mjs'
-import { dirname, join, sep } from 'node:path'
+
+import { makeRootScopedLister } from './lib/scan-utils.mjs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  FACE_LABEL,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { FACE_LABEL, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { makeFaceTextAccessor } from './lib/face-rel-paths.mjs'
 import { makeCountedAssert } from './lib/selftest-registrant.mjs'
@@ -219,7 +213,8 @@ function topColors(body) {
     if (depth > 0) continue
     if (ch === ',') {
       // 收两种形态：带引号的字面量，以及 rnCssLight.black20 / tk.overlay.modal 这样的裸标识符链
-      const m = /^\s*backgroundColor\s*:\s*(["'`][^"'`]*["'`]|[A-Za-z_$][\w$]*(?:\.[\w$]+)*)\s*$/.exec(line)
+      const m =
+        /^\s*backgroundColor\s*:\s*(["'`][^"'`]*["'`]|[A-Za-z_$][\w$]*(?:\.[\w$]+)*)\s*$/.exec(line)
       if (m) out.push(m[1].replace(/^["'`]|["'`]$/g, ''))
       line = ''
       continue
@@ -444,7 +439,7 @@ const FEEDBACK_RE = /onPressIn\s*=|onPressOut\s*=|active:\w/
  * 读不到 rn-tokens 时不会静默放过任何元素。
  */
 let SCRIM_TOKENS = new Set()
-export function setScrimTokens(names) {
+function setScrimTokens(names) {
   SCRIM_TOKENS = names instanceof Set ? names : new Set(names || [])
   return SCRIM_TOKENS.size
 }
@@ -493,10 +488,16 @@ function isScrim(props) {
  * 现在认"以 styles/style 结尾(任意大小写)的对象名 + 表内确有该键";查不到键照旧落空(不猜)。
  */
 function scrimByStyle(props, table) {
-  for (const m of props.matchAll(/(?<![0-9A-Za-z_$])[0-9A-Za-z_$]*[Ss]tyles?\.[0-9A-Za-z_$][0-9A-Za-z_$]*/g)) {
+  for (const m of props.matchAll(
+    /(?<![0-9A-Za-z_$])[0-9A-Za-z_$]*[Ss]tyles?\.[0-9A-Za-z_$][0-9A-Za-z_$]*/g,
+  )) {
     const key = m[0].slice(m[0].lastIndexOf('.') + 1)
     const e = table.get(key)
-    if (e && Array.isArray(e.bg) && e.bg.some((v) => isTranslucentBlack(v) || isScrimToken(v, SCRIM_TOKENS)))
+    if (
+      e &&
+      Array.isArray(e.bg) &&
+      e.bg.some((v) => isTranslucentBlack(v) || isScrimToken(v, SCRIM_TOKENS))
+    )
       return true
   }
   return false
@@ -510,8 +511,8 @@ function scrimByStyle(props, table) {
  * 逼人在遮罩上叠 active 变体，那正是"点空白全屏闪一下"的观感缺陷。
  * 名单必须现读，不许把颜色表抄进本门（§0.6：抄一份必然与源头漂开）。
  */
-export function scrimTokenNames(text) {
-  if (typeof text !== "string") return new Set()
+function scrimTokenNames(text) {
+  if (typeof text !== 'string') return new Set()
   const names = new Set()
   const re = /(\w+)\s*:\s*['"]([^'"]+)['"]/g
   for (const m of text.matchAll(re)) {
@@ -544,7 +545,9 @@ function isFillEvidence(props, table) {
   if (/style=\{\s*StyleSheet\.absoluteFill(?:Object)?\s*\}/.test(props)) return true
   const styleEq = /style=\{([^}]*)\}/.exec(props)
   if (styleEq && /flex\s*:\s*1\b/.test(styleEq[1])) return true
-  for (const m of props.matchAll(/(?<![0-9A-Za-z_$])[0-9A-Za-z_$]*[Ss]tyles?\.[0-9A-Za-z_$][0-9A-Za-z_$]*/g)) {
+  for (const m of props.matchAll(
+    /(?<![0-9A-Za-z_$])[0-9A-Za-z_$]*[Ss]tyles?\.[0-9A-Za-z_$][0-9A-Za-z_$]*/g,
+  )) {
     const key = m[0].slice(m[0].lastIndexOf('.') + 1)
     const e = table.get(key)
     if (e && typeof e.raw === 'string' && /flex\s*:\s*1\b/.test(e.raw)) return true
@@ -647,7 +650,8 @@ function isFillLayer(props, selfClosing, childrenRegion, table) {
  * 只认这两种字面形态;`onPress={() => doIt(id)}` 那种真实动作照判。
  */
 function isInertPress(props) {
-  if (/onPress=\{\s*\(\s*\)\s*=>\s*(?:undefined|null|void\s+undefined|\{\s*\})\s*\}/.test(props)) return true
+  if (/onPress=\{\s*\(\s*\)\s*=>\s*(?:undefined|null|void\s+undefined|\{\s*\})\s*\}/.test(props))
+    return true
   return /onPress=\{\s*\(\s*[\w$]+\s*\)\s*=>\s*[\w$]+\.stopPropagation\(\s*\)\s*\}/.test(props)
 }
 
@@ -693,7 +697,8 @@ function pressedOpacityDrift(props) {
       return { channel: 'activeOpacity', value: v }
   }
   const cls = /active:opacity-(\d+(?:\.\d+)?)/.exec(props)
-  if (cls && Number(cls[1]) / 100 !== PRESSED_OPACITY) return { channel: 'className', value: cls[1] }
+  if (cls && Number(cls[1]) / 100 !== PRESSED_OPACITY)
+    return { channel: 'className', value: cls[1] }
   return null
 }
 
@@ -776,7 +781,8 @@ function scanText(text, minTap, rel = '') {
       par && !par.selfClosing && par.closed
         ? stripped.slice(end, Math.max(end, par.end - (tag.length + 3)))
         : ''
-    const scrimSelf = isScrim(props) || scrimByStyle(props, table) || isScrimToken(props, SCRIM_TOKENS)
+    const scrimSelf =
+      isScrim(props) || scrimByStyle(props, table) || isScrimToken(props, SCRIM_TOKENS)
     const scrimKid = !scrimSelf && scrimByChild(tag, childrenInner, table, SCRIM_TOKENS)
     const scrim = scrimSelf || scrimKid
     // 自闭合的信号在标签闭合处(props 区不含 `/`),所以按 stripped 的 end-2 取
@@ -784,7 +790,8 @@ function scanText(text, minTap, rel = '') {
     const fillLayer = !scrim && isFillLayer(props, selfClosing, childrenInner, table)
     const inert = !scrim && !fillLayer && isInertPress(props)
     if (scrimKid) childScrims.push({ line, tag })
-    if (fillLayer) fillLayers.push({ line, tag, kind: selfClosing ? 'absoluteFill' : 'transparentHitLayer' })
+    if (fillLayer)
+      fillLayers.push({ line, tag, kind: selfClosing ? 'absoluteFill' : 'transparentHitLayer' })
     if (inert) inertPresses.push({ line, tag })
     // H5:非豁免元素的按压档位必须落在 PRESSED_OPACITY;遮罩/承接层/吞点击容器同 H2 豁免。
     if (!scrim && !fillLayer && !inert) {
@@ -913,7 +920,8 @@ function elementRange(text, start, tag) {
   const propsEnd = findPropsEnd(nameEnd)
   if (propsEnd < 0) return null
   const props = text.slice(start, propsEnd + 1)
-  if (text[propsEnd - 1] === '/') return { props, end: propsEnd + 1, selfClosing: true, closed: true }
+  if (text[propsEnd - 1] === '/')
+    return { props, end: propsEnd + 1, selfClosing: true, closed: true }
   let depth = 1
   openRe.lastIndex = propsEnd + 1
   let m
@@ -922,7 +930,7 @@ function elementRange(text, start, tag) {
       depth--
       if (depth <= 0) {
         const gt = text.indexOf('>', m.index)
-        return { props, end: (gt < 0 ? text.length : gt + 1), selfClosing: false, closed: true }
+        return { props, end: gt < 0 ? text.length : gt + 1, selfClosing: false, closed: true }
       }
       continue
     }
@@ -935,7 +943,6 @@ function elementRange(text, start, tag) {
 }
 
 const LIST_SCROLLER_RE = /<(ScrollView|FlatList|SectionList|KeyboardAwareScrollView)(?![\w-])/g
-
 
 /**
  * H3:滚动容器里会出现输入框时,必须写 `keyboardShouldPersistTaps`。
@@ -996,12 +1003,13 @@ function scanFontLock(text) {
     const win = code.slice(Math.max(0, m.index - 420), m.index + 320)
     const scaled = /fontScale|maxFontSizeMultiplier|scaleText\(/.test(win)
     const bare = inner.replace(/^\{\s*|\s*\}$/g, '').trim()
-    const decoded = bare.startsWith("'") || bare.startsWith('"') || bare.startsWith('`')
-      ? bare
-          .slice(1, -1)
-          .replace(/\\u([\da-fA-F]{4})/g, (_, h) => String.fromCharCode(Number.parseInt(h, 16)))
-          .replace(/\\./g, (c) => c[1])
-      : bare
+    const decoded =
+      bare.startsWith("'") || bare.startsWith('"') || bare.startsWith('`')
+        ? bare
+            .slice(1, -1)
+            .replace(/\\u([\da-fA-F]{4})/g, (_, h) => String.fromCharCode(Number.parseInt(h, 16)))
+            .replace(/\\./g, (c) => c[1])
+        : bare
     const isGlyph =
       inner === '' ||
       (decoded.length > 0 && decoded.length <= 2 && bare !== decoded) ||
@@ -1081,26 +1089,46 @@ function runSelfTest() {
   ok(cls.h2.length === 0, 'H2 误报:className active: 变体算有反馈')
 
   // —— H5 按压档位漂移:反馈深浅必须落 PRESSED_OPACITY;杂值档判红,本档/遮罩/静态键放行。
-  const driftLit = scan('<TouchableOpacity activeOpacity={0.85} style={{ width: 44, height: 44 }} onPress={go} />')
+  const driftLit = scan(
+    '<TouchableOpacity activeOpacity={0.85} style={{ width: 44, height: 44 }} onPress={go} />',
+  )
   ok(driftLit.h5.length === 1, 'H5 失效:activeOpacity=0.85 是档位漂移,必须点名')
-  const okLit = scan('<TouchableOpacity activeOpacity={0.6} style={{ width: 44, height: 44 }} onPress={go} />')
+  const okLit = scan(
+    '<TouchableOpacity activeOpacity={0.6} style={{ width: 44, height: 44 }} onPress={go} />',
+  )
   ok(okLit.h5.length === 0, 'H5 过头:activeOpacity=0.6 是本档,不该判')
-  const driftCls = scan('<TouchableOpacity className="active:opacity-80" style={{ width: 44, height: 44 }} onPress={go} />')
+  const driftCls = scan(
+    '<TouchableOpacity className="active:opacity-80" style={{ width: 44, height: 44 }} onPress={go} />',
+  )
   ok(driftCls.h5.length === 1, 'H5 失效:className active:opacity-80 是档位漂移')
-  const okCls = scan('<TouchableOpacity className="active:opacity-60" style={{ width: 44, height: 44 }} onPress={go} />')
+  const okCls = scan(
+    '<TouchableOpacity className="active:opacity-60" style={{ width: 44, height: 44 }} onPress={go} />',
+  )
   ok(okCls.h5.length === 0, 'H5 过头:active:opacity-60 本档放行')
-  const driftTri = scan('<TouchableOpacity activeOpacity={on ? 0.85 : 1} style={{ width: 44, height: 44 }} onPress={go} />')
+  const driftTri = scan(
+    '<TouchableOpacity activeOpacity={on ? 0.85 : 1} style={{ width: 44, height: 44 }} onPress={go} />',
+  )
   ok(driftTri.h5.length === 1, 'H5 失效:三元按压臂 0.85 是漂移(不可点臂 1 不取)')
-  const ao1 = scan('<TouchableOpacity activeOpacity={1} style={{ width: 44, height: 44, backgroundColor: "#fff" }} onPress={go} />')
+  const ao1 = scan(
+    '<TouchableOpacity activeOpacity={1} style={{ width: 44, height: 44, backgroundColor: "#fff" }} onPress={go} />',
+  )
   ok(ao1.h5.length === 0, 'H5 重复:activeOpacity=1 归 H2 关反馈射程,H5 不重复判')
-  const driftScrim = scan('<TouchableOpacity className="flex-1 bg-black/20" activeOpacity={0.85} onPress={close} />')
+  const driftScrim = scan(
+    '<TouchableOpacity className="flex-1 bg-black/20" activeOpacity={0.85} onPress={close} />',
+  )
   ok(driftScrim.h5.length === 0, 'H5 过头:半透黑遮罩同 H2 豁免,档位不判')
   const driftSheet = scan(
     'const styles = StyleSheet.create({ cardPressed: { opacity: 0.7 }, countBadge: { opacity: 0.5 } })\n' +
       '<TouchableOpacity style={styles.cardPressed} onPress={go} />',
   )
-  ok(driftSheet.h5.length === 1 && driftSheet.h5[0].value === '0.7', 'H5 失效:表键 cardPressed 的 0.7 必须点名')
-  ok(!driftSheet.h5.some((v) => /countBadge/.test(v.tag)), 'H5 过头:静态计数键 countBadge 不含 press,不进这一维')
+  ok(
+    driftSheet.h5.length === 1 && driftSheet.h5[0].value === '0.7',
+    'H5 失效:表键 cardPressed 的 0.7 必须点名',
+  )
+  ok(
+    !driftSheet.h5.some((v) => /countBadge/.test(v.tag)),
+    'H5 过头:静态计数键 countBadge 不含 press,不进这一维',
+  )
 
   // 2026-11-13 断言方向再次反转(这次是纠错,不是放宽):
   // 旧断言要求"函数形态 style 不得算已有反馈",把一个**正确写法**锁成了缺陷 ——
@@ -1119,13 +1147,9 @@ function runSelfTest() {
     '<Pressable style={({ pressed }) => [{ width: 44, height: 44 }]} onPress={go} />',
   )
   ok(fnNoUse.h2.length === 1, 'H2 失守:解构了 pressed 却没用,仍是没反馈')
-  const fnNullArm = scan(
-    '<Pressable style={({ pressed }) => [pressed && null]} onPress={go} />',
-  )
+  const fnNullArm = scan('<Pressable style={({ pressed }) => [pressed && null]} onPress={go} />')
   ok(fnNullArm.h2.length === 1, 'H2 失守:pressed && null 条件成立也没有样式')
-  const fnNoParam = scan(
-    '<Pressable style={() => ({ width: 44, height: 44 })} onPress={go} />',
-  )
+  const fnNoParam = scan('<Pressable style={() => ({ width: 44, height: 44 })} onPress={go} />')
   ok(fnNoParam.h2.length === 1, 'H2 失守:箭头函数没有 pressed 形参就是静态样式')
 
   // StyleSheet 表驱动:命中尺寸藏在同文件的 create 块里
@@ -1149,7 +1173,9 @@ function runSelfTest() {
   ok(shadow.h1.length === 0, 'H1 误报:shadowOffset 里的 width/height 不是命中尺寸')
 
   // props 区不得越界到兄弟节点(否则后一个元素的窄尺寸会算到前一个头上)
-  const spill = scan('<Pressable onPress={go} onPressIn={p} />\n<View style={{ width: 20, height: 20 }} />')
+  const spill = scan(
+    '<Pressable onPress={go} onPressIn={p} />\n<View style={{ width: 20, height: 20 }} />',
+  )
   ok(spill.h1.length === 0, 'H1 误报:props 区越界把兄弟 View 的尺寸算给了 Pressable')
 
   // 箭头函数里的 `>` 不能提前结束 props 区
@@ -1163,21 +1189,28 @@ function runSelfTest() {
   ok(oneDim.h1.length === 0, 'H1 过头:只显式 width 时高度未知,静态判不了就不判')
 
   // 跨文件/未知键 ⇒ 盲区
-  const unknown = scan(
-    '<TouchableOpacity style={styles.remote} onPress={go} onPressIn={p} />',
-  )
+  const unknown = scan('<TouchableOpacity style={styles.remote} onPress={go} onPressIn={p} />')
   ok(unknown.h1.length === 0, 'H1 过头:样式表里没有这个键时必须落盲区,不得猜值')
 
   // 注释里的字形/标签不算
-  const commented = scan('// <TouchableOpacity style={{ width: 8, height: 8 }} />\n<Pressable style={{ width: 48, height: 48 }} onPress={go} onPressIn={p} />')
+  const commented = scan(
+    '// <TouchableOpacity style={{ width: 8, height: 8 }} />\n<Pressable style={{ width: 48, height: 48 }} onPress={go} onPressIn={p} />',
+  )
   ok(commented.h1.length === 0 && commented.h2.length === 0, '注释里的可点元素被当成了代码')
 
   // slopOnly 普查:跨端源里只靠 hitSlop 过关的,小程序腿(Taro 无该机制)没被补上 ⇒ 点名不判红
-  const badge = '<TouchableOpacity hitSlop={8} style={{ width: 20, height: 20 }} onPress={go} onPressIn={p} />'
+  const badge =
+    '<TouchableOpacity hitSlop={8} style={{ width: 20, height: 20 }} onPress={go} onPressIn={p} />'
   const cross = scanText(badge, T, 'packages/app/src/features/x/Screen.tsx')
   const rnOnly = scanText(badge, T, 'apps/mobile-rn/src/components/X.tsx')
-  ok(cross.h1.length === 0 && cross.slopOnly.length === 1, 'slopOnly 失效:跨端源靠 hitSlop 过关必须进普查(不得读成两端都过关)')
-  ok(rnOnly.h1.length === 0 && rnOnly.slopOnly.length === 0, 'slopOnly 过头:RN 独占源里 hitSlop 是真补上了,不该进普查')
+  ok(
+    cross.h1.length === 0 && cross.slopOnly.length === 1,
+    'slopOnly 失效:跨端源靠 hitSlop 过关必须进普查(不得读成两端都过关)',
+  )
+  ok(
+    rnOnly.h1.length === 0 && rnOnly.slopOnly.length === 0,
+    'slopOnly 过头:RN 独占源里 hitSlop 是真补上了,不该进普查',
+  )
 
   ok(T === tierFromSource(GEO_FIXTURE), `档位解析失效(夹具):${tierFromSource(GEO_FIXTURE)}`)
   ok(tierFromSource('export const X = 1') === null, '档位解析必须"读不出⇒null",不得给默认值冒绿')
@@ -1193,46 +1226,53 @@ function runSelfTest() {
   )
   ok(scrimCls.h2.length === 0, 'H2 过头:半透黑遮罩按下去就是关层,让全屏变暗反而是闪屏')
   const scrimSheet = scan(
-    'const styles = StyleSheet.create({\n  pickerOverlay: { flex: 1, backgroundColor: \'rgba(0,0,0,0.4)\' },\n})\n' +
+    "const styles = StyleSheet.create({\n  pickerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },\n})\n" +
       '<Pressable style={styles.pickerOverlay} activeOpacity={1} onPress={close} />',
   )
   ok(scrimSheet.h2.length === 0, 'H2 过头:遮罩证据写在同文件样式键里也要认')
   // 表键值写成命名 token 的那一跳也要认（旧版只认 rgba 字面量，16 枚因此被计入）。
   setScrimTokens(new Set(['black20']))
   const scrimViaTableToken = scan(
-    'const styles = StyleSheet.create({\n  mask: { position: \'absolute\', backgroundColor: rnCssLight.black20 },\n})\n' +
+    "const styles = StyleSheet.create({\n  mask: { position: 'absolute', backgroundColor: rnCssLight.black20 },\n})\n" +
       '<Pressable style={styles.mask} onPress={close} />',
   )
-  ok(scrimViaTableToken.h2.length === 0, 'H2 过头：表键里的遮罩色是现读确认的 token，也算自己写的证据')
+  ok(
+    scrimViaTableToken.h2.length === 0,
+    'H2 过头：表键里的遮罩色是现读确认的 token，也算自己写的证据',
+  )
   const tableTokenUnknown = scan(
-    'const styles = StyleSheet.create({\n  card: { position: \'absolute\', backgroundColor: rnCssLight.brandBg },\n})\n' +
+    "const styles = StyleSheet.create({\n  card: { position: 'absolute', backgroundColor: rnCssLight.brandBg },\n})\n" +
       '<Pressable style={styles.card} onPress={go} />',
   )
   ok(tableTokenUnknown.h2.length === 1, 'H2 失守：表键值是名单外 token 时不得当遮罩')
   setScrimTokens(new Set())
 
-  const scrimHex = scan(
-    '<Pressable style={{ backgroundColor: \'#00000080\' }} onPress={close} />',
-  )
+  const scrimHex = scan("<Pressable style={{ backgroundColor: '#00000080' }} onPress={close} />")
   ok(scrimHex.h2.length === 0, 'H2 过头:8 位 hex 带 alpha 的半透黑也是遮罩')
-  const solidBlack = scan('<Pressable style={{ backgroundColor: \'#000000\' }} onPress={go} />')
+  const solidBlack = scan("<Pressable style={{ backgroundColor: '#000000' }} onPress={go} />")
   ok(solidBlack.h2.length === 1, 'H2 失守:不透明黑底不是遮罩(拿它当遮罩就等于给任何黑钮发免检)')
 
   // 满屏可点面 / 吞点击容器:这两档都是"按下去没有东西可看"的形态,要反馈方向是反的。
   // 反向例与放行例必须同钉 —— 带 children、追加实底、真实动作的照判,否则这两档就是消红通道。
   // 遮罩色写在命名 token 里：名单由 rn-tokens 现读；认得出才算遮罩，认不出照判（更严方向）。
-  setScrimTokens(new Set([
-    'black20',
-    'modal',
-  ]))
+  setScrimTokens(new Set(['black20', 'modal']))
   const scrimToken = scan('<Pressable style={rnCssLight.black20} onPress={close} />')
-  ok(scrimToken.h2.length === 0, 'H2 过头：遮罩色在现读确认的 token 里，证据仍写在元素自己的 props 上')
+  ok(
+    scrimToken.h2.length === 0,
+    'H2 过头：遮罩色在现读确认的 token 里，证据仍写在元素自己的 props 上',
+  )
   const unknownToken = scan('<Pressable style={rnCssLight.brandBg} onPress={go} />')
-  ok(unknownToken.h2.length === 1, 'H2 失守：名单外的 token 不得当遮罩（否则任何命名样式都成了免检）')
+  ok(
+    unknownToken.h2.length === 1,
+    'H2 失守：名单外的 token 不得当遮罩（否则任何命名样式都成了免检）',
+  )
   setScrimTokens(new Set())
   const fillLayer = scan('<Pressable style={StyleSheet.absoluteFill} onPress={close} />')
   ok(fillLayer.h2.length === 0, 'H2 过头:absoluteFill 满屏可点面自身没有视觉,叠透明度量不到变化')
-  ok(fillLayer.fillLayers.length === 1, '放过必须可计数:absoluteFill 档要能报出放过几处(静默放过=没量到)')
+  ok(
+    fillLayer.fillLayers.length === 1,
+    '放过必须可计数:absoluteFill 档要能报出放过几处(静默放过=没量到)',
+  )
 
   // 2026-11-13 补:同一件事的**样式键载体**。项目里大量 Modal 遮罩写成
   // `const styles = StyleSheet.create({ mask: { position:'absolute', top/right/bottom/left: 0 } })`,
@@ -1272,42 +1312,54 @@ function runSelfTest() {
     '<Pressable style={styles.card} onPress={(e) => e.stopPropagation()}><View /></Pressable>',
   )
   ok(inertStop.h2.length === 0, 'H2 过头:只做 stopPropagation 的是吞点击容器,按下去本来就不该有事')
-  const inertEmpty = scan('<Pressable style={styles.card} onPress={() => undefined}><View /></Pressable>')
+  const inertEmpty = scan(
+    '<Pressable style={styles.card} onPress={() => undefined}><View /></Pressable>',
+  )
   ok(inertEmpty.h2.length === 0, 'H2 过头:空实现 onPress 同样是吞点击,不是控件')
-  const realPress = scan('<Pressable style={styles.card} onPress={() => open(id)}><View /></Pressable>')
+  const realPress = scan(
+    '<Pressable style={styles.card} onPress={() => open(id)}><View /></Pressable>',
+  )
   ok(realPress.h2.length === 1, 'H2 失守:真实动作的 onPress 不得被吞点击档放过')
 
   // —— 2026-11-01 三格遮罩补档,正反成对(每格一条"该放过的必须放过"、一条"不该放过的必须照判")。
   // ① 改名失配:同一张表、同一个键,引用面写成 newStyles. 也要查到(旧版只认字面 styles. —— G-211 同型)。
-  const sheetTok = 'const newStyles = StyleSheet.create({\n  modalOverlay: { flex: 1, backgroundColor: rk.black50 },\n})\n'
+  const sheetTok =
+    'const newStyles = StyleSheet.create({\n  modalOverlay: { flex: 1, backgroundColor: rk.black50 },\n})\n'
   setScrimTokens(new Set(['black50']))
   const renamScrim = scan(
-    sheetTok + '<TouchableOpacity style={newStyles.modalOverlay} activeOpacity={1} onPress={close}><Text>卡片</Text></TouchableOpacity>',
-  )
-  ok(renamScrim.h2.length === 0, 'H2 过头:遮罩表键被改名成 newStyles. 就不认了(表键与 const 名无关)')
-  const renamSolid = scan(
-    'const newStyles = StyleSheet.create({\n  modalOverlay: { flex: 1, backgroundColor: \'#000000\' },\n})\n' +
+    sheetTok +
       '<TouchableOpacity style={newStyles.modalOverlay} activeOpacity={1} onPress={close}><Text>卡片</Text></TouchableOpacity>',
   )
-  ok(renamSolid.h2.length === 1, 'H2 失守:改名档反例 —— 表键是不透明实底仍须判(泛化引用名不得泛化黑底尺)')
+  ok(
+    renamScrim.h2.length === 0,
+    'H2 过头:遮罩表键被改名成 newStyles. 就不认了(表键与 const 名无关)',
+  )
+  const renamSolid = scan(
+    "const newStyles = StyleSheet.create({\n  modalOverlay: { flex: 1, backgroundColor: '#000000' },\n})\n" +
+      '<TouchableOpacity style={newStyles.modalOverlay} activeOpacity={1} onPress={close}><Text>卡片</Text></TouchableOpacity>',
+  )
+  ok(
+    renamSolid.h2.length === 1,
+    'H2 失守:改名档反例 —— 表键是不透明实底仍须判(泛化引用名不得泛化黑底尺)',
+  )
   // 反例二:整档放过 activeOpacity={1} 是消红通道(现读 12 枚里 7 枚坐真按钮上),必须仍判。
   const ao1Button = scan(
-    '<TouchableOpacity activeOpacity={1} style={{ width: 60, height: 40, backgroundColor: \'#fff\' }} onPress={submit}><Text>提交</Text></TouchableOpacity>',
+    "<TouchableOpacity activeOpacity={1} style={{ width: 60, height: 40, backgroundColor: '#fff' }} onPress={submit}><Text>提交</Text></TouchableOpacity>",
   )
   ok(ao1Button.h2.length === 1, 'H2 失守:activeOpacity={1} 的真按钮不得因遮罩补档被整档放过')
   // ② 证据在唯一子元素上的 TWF(RN 契约: TWF 不接 style,证据只能在子 View 上)。
   const twfScrim = scan(
-    'const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: \'rgba(0,0,0,0.92)\' },\n})\n' +
+    "const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },\n})\n" +
       '<TouchableWithoutFeedback onPress={close}><View style={styles.videoModalOverlay}><Text>弹层内容</Text></View></TouchableWithoutFeedback>',
   )
   ok(twfScrim.h2.length === 0, 'H2 过头:TWF 结构上挂不了 style,遮罩证据在唯一子 View 上必须认')
   const twfTwoKids = scan(
-    'const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: \'rgba(0,0,0,0.92)\' },\n})\n' +
+    "const styles = StyleSheet.create({\n  videoModalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },\n})\n" +
       '<TouchableWithoutFeedback onPress={close}><View style={styles.videoModalOverlay} /><View /></TouchableWithoutFeedback>',
   )
   ok(twfTwoKids.h2.length === 1, 'H2 失守:TWF 子树多于恰一枚元素 ⇒ 不认(收窄条件 ④ 的反例)')
   const twfNoBlack = scan(
-    'const styles = StyleSheet.create({\n  sheetCard: { flex: 1, backgroundColor: \'#ffffff\' },\n})\n' +
+    "const styles = StyleSheet.create({\n  sheetCard: { flex: 1, backgroundColor: '#ffffff' },\n})\n" +
       '<TouchableWithoutFeedback onPress={close}><View style={styles.sheetCard} /></TouchableWithoutFeedback>',
   )
   ok(twfNoBlack.h2.length === 1, 'H2 失守:子元素是白底整屏容器不是遮罩,照判')
@@ -1331,13 +1383,20 @@ function runSelfTest() {
   const voidDeepPointer = scan(
     '<Pressable className="flex-1" onPress={go}><View><Text>提交</Text><View pointerEvents="none">装饰</View></View></Pressable>',
   )
-  ok(voidDeepPointer.h2.length === 1, 'H2 失守:pointerEvents 藏在子树深处(根子元素正常接触摸)⇒ 不算承接层')
-  const voidPlainBox = scan('<Pressable className="flex-1" onPress={go}><Text>提交</Text></Pressable>')
+  ok(
+    voidDeepPointer.h2.length === 1,
+    'H2 失守:pointerEvents 藏在子树深处(根子元素正常接触摸)⇒ 不算承接层',
+  )
+  const voidPlainBox = scan(
+    '<Pressable className="flex-1" onPress={go}><Text>提交</Text></Pressable>',
+  )
   ok(voidPlainBox.h2.length === 1, 'H2 失守:直接子是 Text(内容坐在这层上)照判')
   setScrimTokens(new Set())
 
   // Tappable 进可点原语表后,两个方向都要钉:自带反馈要放行,命中尺寸这一维不得对它失明。
-  const tappable = scan('<Tappable style={{ width: 40, height: 40 }} onPress={go}><Text>a</Text></Tappable>')
+  const tappable = scan(
+    '<Tappable style={{ width: 40, height: 40 }} onPress={go}><Text>a</Text></Tappable>',
+  )
   ok(tappable.h2.length === 0, 'H2 过头:Tappable 自己持有 pressed,结构上就有反馈')
   ok(tappable.h1.length === 0, 'H1 误报:Tappable 的 40×40 该被解析到(它已在射程内)')
   const tappableTiny = scan('<Tappable style={{ width: 20, height: 20 }} onPress={go} />')
@@ -1349,7 +1408,10 @@ function runSelfTest() {
   const carrier = scanKeyboard(
     '<Modal visible><KeyboardAvoidingView><ScrollView style={a}>{children}</ScrollView></KeyboardAvoidingView></Modal>',
   )
-  ok(carrier.length === 1 && carrier[0].why === '承载 children', 'H3 失效:承载 children 的滚动区内容看不见,必须默认安全')
+  ok(
+    carrier.length === 1 && carrier[0].why === '承载 children',
+    'H3 失效:承载 children 的滚动区内容看不见,必须默认安全',
+  )
   const withInput = scanKeyboard(
     '<ScrollView horizontal><View><TextInput value={v} /></View></ScrollView>',
   )
@@ -1385,7 +1447,14 @@ function runSelfTest() {
   // —— 判序方向锁。立因:2026-10-31 那次改稿把 `if (r.h2.length > base.h2.length)` 吃成语句 `NaN`
   // (ASI 合法 ⇒ 不报语法错),H2 于是**无条件报项**,任何触碰带 H2 存量文件的提交都会红,
   // 而当时 41 组自检全绿没抓到 —— 判序住在主流程里,自检走不到。抽成纯函数后这一族断言就是接线锁。
-  const R = (o) => ({ h1: [], h2: [], h3: [], h5: [], h4: { glyph: [], content: [], scaled: [] }, ...o })
+  const R = (o) => ({
+    h1: [],
+    h2: [],
+    h3: [],
+    h5: [],
+    h4: { glyph: [], content: [], scaled: [] },
+    ...o,
+  })
   const V = (r, base) => stagedVerdict('x.tsx', r, base)
   const many = (n) => Array.from({ length: n }, (_, i) => ({ line: i + 1, tag: 'Pressable' }))
   ok(V(R({}), R({})).length === 0, '判序失效:四维全空的改动必须放行')
@@ -1399,7 +1468,8 @@ function runSelfTest() {
   )
   ok(V(R({ h2: many(6) }), R({ h2: many(5) })).length === 1, 'H2 新增必须拦(棘轮的另一半)')
   ok(
-    V(R({ h1: [{ line: 3, tag: 'TouchableOpacity', size: '24×24', eff: 24 }] }), R({})).length === 1,
+    V(R({ h1: [{ line: 3, tag: 'TouchableOpacity', size: '24×24', eff: 24 }] }), R({})).length ===
+      1,
     'H1 绝对零容忍失效',
   )
   ok(
@@ -1413,8 +1483,8 @@ function runSelfTest() {
     'H4 字形桶不得判红:×/✓ 坐定宽盒里,放大即破版',
   )
   ok(
-    V(R({ h4: { glyph: [], content: [{ line: 2, sample: '标题' }], scaled: [] } }), R({})).length ===
-      1,
+    V(R({ h4: { glyph: [], content: [{ line: 2, sample: '标题' }], scaled: [] } }), R({}))
+      .length === 1,
     'H4 内容桶必须判红',
   )
   ok(
@@ -1507,11 +1577,11 @@ function main() {
       face === 'worktree'
         ? readWorktreeFile(ROOT, TOKENS_REL)
         : (catBatch(ROOT, [tspec], { maxBuffer: 1 << 26, timeout: 120000 }).get(tspec) ?? null)
-    if (typeof tokenSrc !== "string") throw new Error("取不到被审面的 rn-tokens")
+    if (typeof tokenSrc !== 'string') throw new Error('取不到被审面的 rn-tokens')
     const n = setScrimTokens(scrimTokenNames(tokenSrc))
     if (!quiet && n === 0)
       console.log(
-        "ℹ️ rn-tokens 里没现读到半透明黑 token ⇒ 遮罩 token 档不生效（判据更严方向，安全）",
+        'ℹ️ rn-tokens 里没现读到半透明黑 token ⇒ 遮罩 token 档不生效（判据更严方向，安全）',
       )
   } catch {
     if (!quiet) console.log('ℹ️ rn-tokens 取不到 ⇒ 遮罩 token 档不生效（判据更严方向，安全）')
@@ -1552,7 +1622,10 @@ function main() {
       for (const [rel, r] of perFile)
         for (const v of r.h2) console.log(`   H2 ${rel}:${v.line} <${v.tag}> 无按压反馈`)
       for (const [rel, r] of perFile)
-        for (const v of r.h5) console.log(`   H5 ${rel}:${v.line} <${v.tag}> ${v.channel}=${v.value}(应 ${PRESSED_OPACITY})`)
+        for (const v of r.h5)
+          console.log(
+            `   H5 ${rel}:${v.line} <${v.tag}> ${v.channel}=${v.value}(应 ${PRESSED_OPACITY})`,
+          )
       for (const [rel, r] of perFile)
         for (const v of r.h3)
           console.log(`   H3 ${rel}:${v.line} <${v.tag}> ${v.why} ⇒ 缺 keyboardShouldPersistTaps`)
@@ -1584,10 +1657,14 @@ function main() {
   // staged 档:与 HEAD 面逐文件比,新增才红(锚点 = 该文件 HEAD 自身违规数,§0.5)
   let headTexts
   try {
-    headTexts = catBatch(ROOT, files.map((r) => `HEAD:${r}`), {
-      maxBuffer: 1 << 29,
-      timeout: 180000,
-    })
+    headTexts = catBatch(
+      ROOT,
+      files.map((r) => `HEAD:${r}`),
+      {
+        maxBuffer: 1 << 29,
+        timeout: 180000,
+      },
+    )
   } catch (e) {
     console.error(`❌ 无法判定(HEAD 面对账取不到):${e?.message ?? e}`)
     return 2

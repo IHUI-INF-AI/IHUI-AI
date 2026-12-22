@@ -11,7 +11,7 @@ import { PromptTemplates } from '@/components/ai/prompt-templates'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { Xiaofang } from '@/components/brand/Xiaofang'
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   isLoading?: boolean
   loadingLabel?: string
   emptyTitle: string

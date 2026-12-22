@@ -83,26 +83,26 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15/守门 70,禁 process.cwd) */
 const ROOT = resolve(SCRIPT_DIR, '..')
 
-export const BACKUP_DIR = join(ROOT, '.ihui-agent', 'state')
-export const REPORT_DIR = join(ROOT, '.ihui-agent', 'tmp', 'scrub-doc-numbers')
-export const MANUAL_LIST = join(REPORT_DIR, 'manual-list.jsonl')
+const BACKUP_DIR = join(ROOT, '.ihui-agent', 'state')
+const REPORT_DIR = join(ROOT, '.ihui-agent', 'tmp', 'scrub-doc-numbers')
+const MANUAL_LIST = join(REPORT_DIR, 'manual-list.jsonl')
 
 /** 分桶特征(纯文本判据,全部可被 --self-test 成对证明;不含"找数字"的逻辑) */
-export const BOX_RE = /[│｜┌┐└┘├┤─]/
+const BOX_RE = /[│｜┌┐└┘├┤─]/
 /**
  * 口径迁移叙述的形态:**数字 → 数字**(旧值被新值替换的记录,如 "176 llms → 101 llms")。
  * 刻意不认"行内任意一处 →"——README 的 FAQ 答案行有 1229 行以 "→" 起头(它只是答案标记,
  * 句中的 "176 大模型" 是**没过期的当前总量声明**,该 replace);裸箭头会把它们错埋进 exempt,
  * 等于用豁免掩违规。数字两侧距离收窄到 20 字符,堵掉"上一句结尾数字 … 下一句开头数字"的假配对。
  */
-export const ARROW_MIGRATION_RE = /\d[\d,]*(?:[^\d\n]{0,20}→[^\n]{0,20}?\d[\d,]*)/
-export const RETROSPECT_RE = /当年|当时|曾经|已被|原为|漏网口径/
-export const BULLET_RE = /^[ \t]*[-*+][ \t]/
-export const SHA_PAREN_RE = /[(（]\s*[0-9a-f]{7,40}\s*[)）]/
-export const UPDATES_HEADING_RE = /最近更新|更新日志|变更日志|Changelog|CHANGELOG|Recent\s+Updates/i
+const ARROW_MIGRATION_RE = /\d[\d,]*(?:[^\d\n]{0,20}→[^\n]{0,20}?\d[\d,]*)/
+const RETROSPECT_RE = /当年|当时|曾经|已被|原为|漏网口径/
+const BULLET_RE = /^[ \t]*[-*+][ \t]/
+const SHA_PAREN_RE = /[(（]\s*[0-9a-f]{7,40}\s*[)）]/
+const UPDATES_HEADING_RE = /最近更新|更新日志|变更日志|Changelog|CHANGELOG|Recent\s+Updates/i
 
 /** 行尾豁免标记的唯一写法(必须带原因,门 173 的 S20 才认)。 */
-export function exemptMarker(features) {
+function exemptMarker(features) {
   return `<!-- doc-num-exempt: 自动判定为历史叙述（${features.join('、')}），非当前总量声明 -->`
 }
 
@@ -112,7 +112,7 @@ export function exemptMarker(features) {
  * 这里逐字复用它,不另造标记识别)。`active` 是它的互补区(该标记**之前**)。
  * @returns {Set<number>|null} 1-based 行号集合;null = 不启用维护档
  */
-export function scopeLines(text, scope, violations) {
+function scopeLines(text, scope, violations) {
   if (scope === 'all') return new Set(violations.map((v) => v.line))
   if (scope !== 'archive' && scope !== 'active') return null
   const lines = text.split(/\r?\n/)
@@ -127,7 +127,7 @@ export function scopeLines(text, scope, violations) {
 }
 
 /** 最近的上级标题是否点名"最近更新/Changelog"类区块。 */
-export function headingSaysUpdates(lines, idx0, lookback = 80) {
+function headingSaysUpdates(lines, idx0, lookback = 80) {
   for (let i = idx0 - 1; i >= 0 && idx0 - i <= lookback; i -= 1) {
     const h = /^#{1,6}\s+(.*)$/.exec(lines[i] ?? '')
     if (h) return UPDATES_HEADING_RE.test(h[1])
@@ -136,7 +136,7 @@ export function headingSaysUpdates(lines, idx0, lookback = 80) {
 }
 
 /** 历史叙述特征集(空数组 = 不是叙述句)。 */
-export function detectNarrative(body, lines, idx0) {
+function detectNarrative(body, lines, idx0) {
   const feats = []
   const am = ARROW_MIGRATION_RE.exec(body)
   if (am) feats.push(`口径迁移叙述(数字→数字:"${am[0].slice(0, 30)}")`)
@@ -148,7 +148,7 @@ export function detectNarrative(body, lines, idx0) {
 }
 
 /** 带千位逗号写法则新值同形带逗号(展示层格式化,不涉判据)。 */
-export function formatLike(digits, want) {
+function formatLike(digits, want) {
   return String(digits).includes(',') ? want.toLocaleString('en-US') : String(want)
 }
 
@@ -157,7 +157,7 @@ export function formatLike(digits, want) {
  * 任一 (key,found) 的命中数与门报违规数不等、span 重叠、命中 0 处 ⇒ 返回 null(交 manual)。
  * @returns {{newLine:string}|null} newLine 不含行尾 \r(调用方自行接回)
  */
-export function applySpansToLine(body, vios, numbers) {
+function applySpansToLine(body, vios, numbers) {
   const byKey = new Map()
   for (const v of vios) {
     if (!byKey.has(v.key)) byKey.set(v.key, [])
@@ -222,7 +222,7 @@ function countFound(list, found) {
  * 缺省(不传)⇒ 全量分桶(纯函数层的既有行为不变,镜像测试 T1/T2/T3 依赖它)。
  * @returns {{rel:string, edits:{index:number,from:string,newLine:string}[], buckets:{replace:object[],exempt:object[],manual:object[]}, checked:number, danglingBlock:boolean, total:number, inScope:number}}
  */
-export function planDoc(rel, text, numbers, opts = {}) {
+function planDoc(rel, text, numbers, opts = {}) {
   const onlyLines = opts.onlyLines instanceof Set ? opts.onlyLines : null
   const lines = text.split('\n')
   const scan = findStaleClaims(text, numbers)
@@ -288,7 +288,7 @@ export function planDoc(rel, text, numbers, opts = {}) {
 }
 
 /** 行级写回 + 双向守恒断言:改动行集合必须恰等于规划行集合(不增行、不删行、不碰别的行)。 */
-export function applyPlan(text, edits) {
+function applyPlan(text, edits) {
   const lines = text.split('\n')
   const out = [...lines]
   const planned = new Set()
@@ -303,7 +303,7 @@ export function applyPlan(text, edits) {
   return out.join('\n')
 }
 
-export function bucketCounts(plans) {
+function bucketCounts(plans) {
   const c = { replace: 0, exempt: 0, manual: 0, total: 0 }
   for (const p of plans) {
     c.replace += p.buckets.replace.length
@@ -320,7 +320,7 @@ export function bucketCounts(plans) {
  *   applied 且写回后剩余 replace 桶 > 0 ⇒ 1(点名)
  *   其余 ⇒ 0(dry-run 只报分析结论;门是否仍红由文案显式说,不由本器代判绿)
  */
-export function decideExitCode({ undetermined, applied, postApplyRemainingReplace }) {
+function decideExitCode({ undetermined, applied, postApplyRemainingReplace }) {
   if (undetermined) return 2
   if (applied && postApplyRemainingReplace > 0) return 1
   return 0
@@ -331,7 +331,7 @@ function manualKeyOf(e) {
 }
 
 /** --apply 后自证:剩余 replace 必须 0;manual 集只许是本轮已点名的那些。 */
-export function verifyAfterApply(textsBefore, plansBefore, textsAfter) {
+function verifyAfterApply(textsBefore, plansBefore, textsAfter) {
   const problems = []
   const knownManual = new Set()
   for (const p of plansBefore) for (const e of p.buckets.manual) knownManual.add(manualKeyOf(e))
@@ -678,22 +678,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  planDoc,
-  scopeLines,
-  applyPlan,
-  applySpansToLine,
-  detectNarrative,
-  headingSaysUpdates,
-  exemptMarker,
-  formatLike,
-  bucketCounts,
-  decideExitCode,
-  verifyAfterApply,
-  BOX_RE,
-  ARROW_MIGRATION_RE,
-  RETROSPECT_RE,
-  SHA_PAREN_RE,
-  UPDATES_HEADING_RE,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

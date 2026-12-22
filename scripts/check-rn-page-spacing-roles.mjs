@@ -301,11 +301,11 @@ function braceDelta(s) {
   return n
 }
 
-export function pageLevelSpacingViolations(source) {
+function pageLevelSpacingViolations(source) {
   return scanPageLevelPadding(source, DRIFT_PROP).map((h) => h.line)
 }
 /** R5(2026-12-16 第五轮):页面级留白写死数字(0 除外)/字符串字面量的违规行号。 */
-export function pageLevelNumericPaddingViolations(source) {
+function pageLevelNumericPaddingViolations(source) {
   return scanPageLevelPadding(source, NUM_PROP, (m) => {
     const v = m[2]
     return v === '0' || v === "'0'" || v === '"0"' || v.startsWith('${')
@@ -313,17 +313,17 @@ export function pageLevelNumericPaddingViolations(source) {
 }
 /** R8(2026-12-16 第八轮):页面级容器/内联 contentContainerStyle 的留白仍用 rpx(…) 写死的违规行号;
  *  行内 `spacing-role-exempt:` 豁免。 */
-export function pageLevelRpxPaddingViolations(source) {
+function pageLevelRpxPaddingViolations(source) {
   return scanPageLevelPadding(source, RPX_PROP).map((h) => h.line)
 }
 /** R6(2026-12-16 第七轮):页面级容器/内联 contentContainerStyle 写 `paddingHorizontal: rnSpacingFor.pagePadX`
  *  (与 PageFrame gut 叠成 32dp)的违规行号;行内 `spacing-role-exempt:` 豁免;`screenPad` 等局部名不在页面级名单内。 */
-export function pageLevelHorizontalPaddingRoleViolations(source) {
+function pageLevelHorizontalPaddingRoleViolations(source) {
   return scanPageLevelPadding(source, HORIZ_ROLE_PAD).map((h) => h.line)
 }
 /** R7(2026-12-16 第七轮):Screen 里页面级区块写 `marginHorizontal: rnSpacing.*` 的违规行号;
  *  行内 `spacing-role-exempt:` 豁免;注释行不判。 */
-export function pageLevelHorizontalMarginViolations(source) {
+function pageLevelHorizontalMarginViolations(source) {
   const hits = []
   const lines = source.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
@@ -342,7 +342,7 @@ export function pageLevelHorizontalMarginViolations(source) {
  *  既不是角色也不是 rpx/档位)的违规行号 —— 这是"改 token 一处、全屏不跟着变"的漏网形态,
  *  只能靠人肉记住数值。判据:水平六属性 + 纯数字字面量,`0`(设计归零)放行,
  *  `rpx(…)`/`rnSpacing.*`/`rnSpacingFor.*`/变量都不算裸数字,注释行与行内 `spacing-role-exempt:` 豁免。 */
-export function inlineNumericHorizontalViolations(source) {
+function inlineNumericHorizontalViolations(source) {
   const hits = []
   const lines = source.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
@@ -421,7 +421,7 @@ function styleBlockOf(lines, name) {
 /** R10:固定顶部区带水平内边距(会与骨架 gut 叠成 24~32dp)的行号;行内 `spacing-role-exempt:` 豁免。
  *  2026-12-16 第十二轮(真机「排行榜前三甲卡片左右比列表窄一档」):名单之外再走 JSX 区扫描 ——
  *  主滚动体之前挂的 `<View style={styles.X}>` 不看名字逐个判,名单漏登的新容器(如 podiumRow)同样拦得住。 */
-export function fixedTopHorizontalPaddingViolations(source) {
+function fixedTopHorizontalPaddingViolations(source) {
   const lines = source.split(/\r?\n/)
   const hits = new Set()
   const judged = new Set()
@@ -525,13 +525,12 @@ function scanPageLevelPadding(source, propRe, allowMatch) {
   return hits
 }
 /** 旧名保留:第二轮判据名,外部若仍 import 走同一实现(单一真相源)。 */
-export const pageLevel3xlViolations = pageLevelSpacingViolations
 
 /* ===== R16-R21(2026-12-19 李总「顶部标题栏到底部第一个容器间距必须所有页都统一 做好守门」) ===== */
 
 /** R16 PageFrame 顶部呼吸锁死:有页头时必须等于 effectiveHeaderHeight + rnSpacingFor.pagePadTop,
  *  不得再用 max(baseTop, headerGap) 让屏内 paddingTop 放大顶部间距。 */
-export function pageHeaderGapLockViolations(source) {
+function pageHeaderGapLockViolations(source) {
   const out = []
   if (!/rnSpacingFor\.pagePadTop/.test(source)) {
     out.push('PageFrame 未消费 rnSpacingFor.pagePadTop(顶部呼吸必须走唯一角色)')
@@ -551,7 +550,7 @@ export function pageHeaderGapLockViolations(source) {
 
 /** R17 悬浮顶栏让位常量契约:NAV_CHROME_BAR_HEIGHT = 顶栏壳高;
  *  NAV_CHROME_OVERLAY_HEIGHT = 顶栏壳高 + rnSpacingFor.pagePadTop;禁再用 TAB_BAR_GAP_TOP_PX 参与让位。 */
-export function navChromeOverlayContractViolations(source) {
+function navChromeOverlayContractViolations(source) {
   const out = []
   if (!/NAV_CHROME_BAR_HEIGHT\s*=\s*HEADER_HEIGHT_PX\b/.test(source)) {
     out.push('NavChrome 未定义 NAV_CHROME_BAR_HEIGHT = HEADER_HEIGHT_PX(共享屏自消费 pagePadTop 的宿主只让出壳高)')
@@ -571,7 +570,7 @@ export function navChromeOverlayContractViolations(source) {
 
 /** R17 悬浮顶栏屏:必须使用 NAV_CHROME_OVERLAY_HEIGHT / NAV_CHROME_BAR_HEIGHT 统一让位;
  *  使用 BAR_HEIGHT 的宿主所渲染共享屏必须自带 rnSpacingFor.pagePadTop(否则顶部间距会变 0)。 */
-export function overlayScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
+function overlayScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
   const out = []
   const hasFull = /NAV_CHROME_OVERLAY_HEIGHT/.test(source)
   const hasBar = /NAV_CHROME_BAR_HEIGHT/.test(source)
@@ -589,7 +588,7 @@ export function overlayScreenTopGapViolations(source, { sharedHasPagePadTop = fa
 
 /** R18 进流 NavChrome 屏:自身或所渲染共享屏必须消费 rnSpacingFor.pagePadTop;
  *  </NavChrome> 后首个 JSX 容器不得用 className 的 pt-N 硬编码顶部间距。 */
-export function navFlowScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
+function navFlowScreenTopGapViolations(source, { sharedHasPagePadTop = false } = {}) {
   const out = []
   if (!/rnSpacingFor\.pagePadTop/.test(source) && !sharedHasPagePadTop) {
     out.push('进流 NavChrome 屏标题栏下沿到首块未消费 rnSpacingFor.pagePadTop(自身与共享屏源文件都未命中)')
@@ -609,7 +608,7 @@ export function navFlowScreenTopGapViolations(source, { sharedHasPagePadTop = fa
 }
 
 /** R19 嵌入式 PageShell/PageFrame:宿主只让出页头高度,内层共享屏/子组件必须消费 pagePadTop。 */
-export function embeddedPageShellTopGapViolations(source, { childHasPagePadTop = false } = {}) {
+function embeddedPageShellTopGapViolations(source, { childHasPagePadTop = false } = {}) {
   const hasEmbedded = /<(?:PageShell|PageFrame)\b[^>]*\bembedded\b/.test(source)
   if (!hasEmbedded) return []
   if (/rnSpacingFor\.pagePadTop/.test(source) || childHasPagePadTop) return []
@@ -617,7 +616,7 @@ export function embeddedPageShellTopGapViolations(source, { childHasPagePadTop =
 }
 
 /** R20 自带页头的共享独立屏(未走 PageShell/NavChrome):文件或其独立样式模块必须消费 pagePadTop。 */
-export function customHeaderScreenTopGapViolations(source, { sideSources = [] } = {}) {
+function customHeaderScreenTopGapViolations(source, { sideSources = [] } = {}) {
   const looksCustomHeader =
     !/<(?:PageShell|PageFrame|NavChrome)\b/.test(source) &&
     (/BackChevron/.test(source) || /<MasterTasksHeader\b/.test(source))
@@ -631,7 +630,7 @@ export function customHeaderScreenTopGapViolations(source, { sideSources = [] } 
 /** R21 Metro 实际打包读 packages/design-tokens/dist(工作树 dist 不入库)。只改 src 不重建 dist 时,
  *  App 仍会渲染旧档间距(2026-12-19 真机实测:src 已改 12dp,dist 仍为 xl=20dp,首卡间距仍 20dp)。
  *  本地 dist 存在时,其 pagePadTop 必须与 src 同档;dist 不存在则跳过(CI 干净检出无 dist)。 */
-export function designTokensDistParityViolations(srcSpacing, distSpacing) {
+function designTokensDistParityViolations(srcSpacing, distSpacing) {
   if (!distSpacing) return []
   const srcRole = srcSpacing?.match(/pagePadTop\s*:\s*'([^']+)'/)?.[1]
   const distRole = distSpacing.match(/pagePadTop\s*:\s*'([^']+)'/)?.[1]
@@ -641,7 +640,6 @@ export function designTokensDistParityViolations(srcSpacing, distSpacing) {
     `packages/design-tokens/src/spacing.ts 的 pagePadTop='${srcRole}' 与 dist/spacing.js 的 '${distRole}' 不一致(Metro 打包读 dist,真机会渲染旧值;请重建 packages/design-tokens)`,
   ]
 }
-
 
 function tryReadRel(relPath) {
   if (!relPath || relPath.startsWith('..')) return null

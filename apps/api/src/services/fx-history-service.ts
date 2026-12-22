@@ -16,13 +16,13 @@
 import { logger } from '../utils/logger.js'
 import { FX_FIAT_CURRENCIES, normalizeFxCode } from './fx-currencies.js'
 
-export interface FxHistoryPoint {
+interface FxHistoryPoint {
   /** YYYY-MM-DD（UTC 交易日） */
   date: string
   rate: number
 }
 
-export interface FxHistoryResult {
+interface FxHistoryResult {
   base: string
   quote: string
   /** 请求的天数（已夹到 7~365） */

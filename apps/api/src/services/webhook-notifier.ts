@@ -19,7 +19,7 @@ import type { ChannelConfig, DingtalkMessage, FeishuMessage, WechatWorkMessage }
 const REQUEST_TIMEOUT_MS = 10_000
 
 /** 统一返回结果 */
-export type WebhookResult = { ok: boolean; error?: string }
+type WebhookResult = { ok: boolean; error?: string }
 
 /**
  * 发送 HTTP 请求并解析 JSON 响应,带 10s 超时

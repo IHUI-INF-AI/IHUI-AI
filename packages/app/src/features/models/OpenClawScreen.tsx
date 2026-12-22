@@ -22,7 +22,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 
-export interface OpenClawScreenProps {
+interface OpenClawScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

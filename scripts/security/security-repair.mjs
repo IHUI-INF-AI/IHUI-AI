@@ -31,7 +31,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 
-export const STEPS = Object.freeze([
+const STEPS = Object.freeze([
   {
     id: 'firewall-allow',
     label: '入口放行规则幂等补齐（8801 唯一的对外放行）',
@@ -46,7 +46,7 @@ export const STEPS = Object.freeze([
   },
 ])
 
-export function runStep(step, root = ROOT, dryRun = false) {
+function runStep(step, root = ROOT, dryRun = false) {
   const args = dryRun ? ['--check'] : step.args
   const r = spawnSync(process.execPath, [join(HERE, step.script), ...args], {
     cwd: root,
@@ -98,5 +98,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('security-repair.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { STEPS, runStep }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

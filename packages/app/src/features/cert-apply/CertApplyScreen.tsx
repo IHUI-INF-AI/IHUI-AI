@@ -22,7 +22,6 @@ import { TextField } from '../../components/TextField'
 import { Button } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 证书申请共享屏 — props 注入式跨端组件(wrapper 负责 POST /certificates) */
-export type { CertApplyScreenProps }
 
 export function CertApplyScreen({
   t,

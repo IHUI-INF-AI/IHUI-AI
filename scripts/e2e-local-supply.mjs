@@ -139,7 +139,7 @@ const SUPPLY_FACE = [
 ]
 
 /** 口令只报"有无 + 长度",永不报前缀(前缀也算凭据面) */
-export function maskSecret(value) {
+function maskSecret(value) {
   if (value === undefined || value === null || value === '') return '<absent>'
   return `<set len=${String(value).length}>`
 }
@@ -149,7 +149,7 @@ export function maskSecret(value) {
  * 2026-10-28 补:此前只判 /PASSWORD/,而 E2E_DATABASE_URL 的口令是嵌在 URL 里的
  * ⇒ `--check` 曾把整串含口令打到 stdout,与本文件头注「永不回显 DSN 口令段」正面冲突。
  */
-export function shownValueOf(key, value) {
+function shownValueOf(key, value) {
   if (value === undefined || value === null || value === '') return '<absent>'
   if (/PASSWORD/.test(key)) return maskSecret(value)
   if (/(_URL|_DSN|_URI)$/.test(key)) return sanitizeDsn(value)
@@ -157,7 +157,7 @@ export function shownValueOf(key, value) {
 }
 
 /** 单键取值序:process.env > 本机供给面文件 > 仓内默认值 ⇒ 附出处 */
-export function resolveValue(key, env, fileValues) {
+function resolveValue(key, env, fileValues) {
   const fromEnv = env[key]
   if (fromEnv !== undefined && fromEnv !== '') return { value: fromEnv, source: 'process.env' }
   const fromFile = fileValues.get(key)
@@ -170,7 +170,7 @@ export function resolveValue(key, env, fileValues) {
 }
 
 /** 读供给面文件;不存在 ⇒ 空表 + exists=false(不是错误,是"这台机还没供给") */
-export function readSupplyFile(file = SUPPLY_FILE) {
+function readSupplyFile(file = SUPPLY_FILE) {
   if (!existsSync(file)) return { exists: false, values: new Map() }
   return { exists: true, values: parseEnvText(readFileSync(file, 'utf8')).values }
 }
@@ -179,7 +179,7 @@ export function readSupplyFile(file = SUPPLY_FILE) {
  * 把"落一行 KEY=VALUE 到供给面文件"收成唯一出口:同名键就地替换,不追加第二份
  * (dotenv last-wins 会把前一份静默吃掉,留下看不见的双写)。
  */
-export function writeSupplyLine(text, key, value) {
+function writeSupplyLine(text, key, value) {
   const line = `${key}=${value}`
   const re = new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=.*$`, 'm')
   if (re.test(text)) return text.replace(re, line)
@@ -188,7 +188,7 @@ export function writeSupplyLine(text, key, value) {
 }
 
 /** playwright CLI 入口:按包名解析,不硬编码 .pnpm 版本号目录(版本号一升就悬空) */
-export function resolvePlaywrightCli(webDir = WEB_DIR) {
+function resolvePlaywrightCli(webDir = WEB_DIR) {
   const require = createRequire(path.join(webDir, 'package.json'))
   let entry
   try {
@@ -201,7 +201,7 @@ export function resolvePlaywrightCli(webDir = WEB_DIR) {
 }
 
 /** 探一台 web 是否应答;网络不可达 ≠ 配错,单列 unjudged 态不冒充任何一种结论 */
-export async function probeHttp(url, timeoutMs = 6000) {
+async function probeHttp(url, timeoutMs = 6000) {
   try {
     const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) })
     return { state: 'answered', status: res.status }
@@ -218,7 +218,7 @@ export async function probeHttp(url, timeoutMs = 6000) {
  * 打印「必须显式给 --base-url」并 exit 2。文档里跑不通的出路比不写更坏(§0.8),
  * 故两种写法同源解析:先 `=` 形态,再取旗标后紧跟的那一格(不以 `--` 开头才算值)。
  */
-export function flagValue(argv, name) {
+function flagValue(argv, name) {
   const eq = argv.find((a) => a.startsWith(`${name}=`))
   if (eq) return eq.slice(name.length + 1)
   const i = argv.indexOf(name)
@@ -227,7 +227,7 @@ export function flagValue(argv, name) {
   return next && !next.startsWith('--') ? next : null
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const KNOWN = new Set([
     '--check',
     '--run',
@@ -289,7 +289,7 @@ export function parseArgs(argv) {
 }
 
 /** 组装注入给子进程的环境:供给面 + 强制的本机安全默认值 */
-export function buildChildEnv(env, fileValues, baseUrl) {
+function buildChildEnv(env, fileValues, baseUrl) {
   const out = { ...env }
   for (const spec of SUPPLY_FACE) {
     if (spec.tier === 'seed-leg') continue
@@ -411,14 +411,14 @@ function readApiEnvDsn() {
 }
 
 /** 只换库名,口令/host/参数原样保留(不把 DSN 拆开再拼,拼错就是另一个库) */
-export function swapDbName(dsn, db) {
+function swapDbName(dsn, db) {
   const u = new URL(dsn)
   u.pathname = `/${db}`
   return u.toString()
 }
 
 /** 取 DSN 里的库名(与 swapDbName 同一套 URL 解析;解析不出返回空串,不猜) */
-export function dbNameFromDsn(dsn) {
+function dbNameFromDsn(dsn) {
   try {
     return new URL(dsn).pathname.replace(/^\//, '')
   } catch {
@@ -799,7 +799,7 @@ async function modeProvision(env) {
   return 0
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv)
   if (!opts.mode) {
     console.error(

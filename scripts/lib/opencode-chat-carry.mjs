@@ -31,7 +31,7 @@ import { pickExisting as firstExisting, tableCols } from './chat-carry/local-sto
 const require = createRequire(import.meta.url)
 
 /** 数据根候选：XDG 优先（本机 2.2.6 实际落点），再兼容 POSIX/Windows 默认 */
-export function opencodeDataDirs(env = process.env) {
+function opencodeDataDirs(env = process.env) {
   const home = String(env.USERPROFILE || env.HOME || '').trim()
   const xdg = String(env.XDG_DATA_HOME || '').trim()
   const localAppData = String(env.LOCALAPPDATA || '').trim()
@@ -42,7 +42,7 @@ export function opencodeDataDirs(env = process.env) {
   ].filter(Boolean)
 }
 
-export function opencodeDbCandidates(env = process.env) {
+function opencodeDbCandidates(env = process.env) {
   return opencodeDataDirs(env).map((dir) => path.join(dir, 'opencode.db'))
 }
 
@@ -65,7 +65,7 @@ export function findOpenCodeInstall(env = process.env) {
  * 只读凭证面：只报条数/启用集成/账号表状态，不输出 token / refresh / 邮箱明文。
  * OpenCode 的 `credential.value` 是 JSON 明文，但本模块刻意不读它。
  */
-export function readOpenCodeCredentialState(dbFile) {
+function readOpenCodeCredentialState(dbFile) {
   const out = {
     present: false,
     path: dbFile,
@@ -247,10 +247,4 @@ export function probeOpenCode({ env = process.env } = {}) {
   }
 }
 
-export const __test__ = {
-  opencodeDataDirs,
-  opencodeDbCandidates,
-  findOpenCodeInstall,
-  readOpenCodeCredentialState,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

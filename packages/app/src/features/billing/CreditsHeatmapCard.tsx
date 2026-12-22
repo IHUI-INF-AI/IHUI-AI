@@ -34,7 +34,7 @@ import { cardSurface, Tappable } from '@ihui/ui-native'
  * 本组件不取数、无数据直接返回 null,不渲染空壳。桶级判定复用 `@ihui/shared/chat/element-pack`,
  * 端内只做语义色档 → 主题色的样式映射。
  */
-export interface CreditsHeatmapCardProps {
+interface CreditsHeatmapCardProps {
   t: TFunction
   colorScheme: AppThemeMode
   /** dateKey → 当日消耗次数;缺省/空 ⇒ 整卡不渲染 */

@@ -38,7 +38,7 @@ import {
  *   - 两者互补:阶段 1 提供"预览",阶段 2 提供"按需读/写"
  */
 
-export interface ToolExecutionResult {
+interface ToolExecutionResult {
   result: string | null
   error: string | null
 }
@@ -593,14 +593,14 @@ export const ADMIN_CONTENT_TOOL_NAMES: readonly string[] = [
 ]
 
 /** 运营内容工具的执行结果(端侧执行器注入形态)。 */
-export interface AdminContentOpOutcome {
+interface AdminContentOpOutcome {
   ok: boolean
   data?: unknown
   message?: string
 }
 
 /** 运营内容工具的执行面:由具备管理员会话的端注入。 */
-export interface AdminContentOps {
+interface AdminContentOps {
   listAnnouncements(query?: Record<string, unknown>): Promise<AdminContentOpOutcome>
   createAnnouncement(body: Record<string, unknown>): Promise<AdminContentOpOutcome>
   updateAnnouncement(id: string, body: Record<string, unknown>): Promise<AdminContentOpOutcome>

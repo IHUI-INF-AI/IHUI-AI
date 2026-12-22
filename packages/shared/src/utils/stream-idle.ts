@@ -13,7 +13,6 @@ import {
   raceStreamRead,
   resolveStreamIdleMs,
 } from '@ihui/api-client/stream-idle'
-import type { StreamRaceOutcome, RaceStreamOptions } from '@ihui/api-client/stream-idle'
 
 export {
   DEFAULT_STREAM_IDLE_MS,
@@ -24,4 +23,3 @@ export {
   raceStreamRead,
   resolveStreamIdleMs,
 }
-export type { StreamRaceOutcome, RaceStreamOptions }

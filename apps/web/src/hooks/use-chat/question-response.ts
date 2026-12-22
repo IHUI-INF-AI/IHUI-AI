@@ -23,9 +23,11 @@ import {
   type QuestionResponseOutcome,
 } from '@ihui/shared/chat/question-response'
 
-export { interpretQuestionResponse, questionResponsePath, toggleOptionSelection } from '@ihui/shared/chat/question-response'
-export type { QuestionResponseAction, QuestionResponseStatus, QuestionSubAnswer } from '@ihui/shared/chat/question-response'
-export type { QuestionAnswerPayload, QuestionResponseData, QuestionResponseOutcome }
+export type {
+  QuestionResponseAction,
+  QuestionResponseStatus,
+} from '@ihui/shared/chat/question-response'
+export type { QuestionAnswerPayload }
 
 /** 旧链路的答复文本(多题批按子题顺序拼,判据在 shared,本处只做类型窄化) */
 export function buildLegacyAnswerText(

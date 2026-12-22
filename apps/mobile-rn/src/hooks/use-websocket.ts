@@ -16,8 +16,6 @@ import { getToken } from '../lib/token'
 import { WS_BASE_URL } from '../lib/config'
 import { rnDirectWsOptions } from '../lib/direct-ws'
 
-export type { UseWebSocketReturn }
-
 export function useNotificationWebSocket(token: string | null): UseWebSocketReturn {
   return useNotificationWebSocketShared(token, {
     // WS 与 REST 分域:www 臂实测握不了手(见 src/lib/config 的 WS_BASE_URL 注释)

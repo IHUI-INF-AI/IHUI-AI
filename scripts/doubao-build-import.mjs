@@ -30,7 +30,7 @@ import {
 // 对外再导出:CLI 与切号腿都从单一真相源 lib 取,测试可直接从 CLI 导入
 export { buildStoreZip, zipPathFor }
 
-export function argValue(argv, name) {
+function argValue(argv, name) {
   const i = argv.indexOf(name)
   if (i < 0) return undefined
   const v = argv[i + 1]
@@ -38,7 +38,7 @@ export function argValue(argv, name) {
 }
 
 /** 归档 index.json + 逐会话正文 → ChatGPT conversations.json（纯本地,注入式 fs） */
-export function readArchiveBodies(dir, fsImpl = fs) {
+function readArchiveBodies(dir, fsImpl = fs) {
   let index
   try {
     index = JSON.parse(fsImpl.readFileSync(path.join(dir, 'index.json'), 'utf8'))
@@ -120,4 +120,3 @@ function main() {
 const isDirect = typeof process.argv[1] === 'string' && /doubao-build-import\.mjs$/.test(process.argv[1])
 if (isDirect) main()
 
-export const __test__ = { readArchiveBodies, buildStoreZip, zipPathFor, run }

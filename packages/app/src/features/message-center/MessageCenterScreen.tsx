@@ -35,7 +35,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { PageShell } from '../../components/PageShell'
 
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
-export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
 
 const TABS: MessageTab[] = ['system', 'order', 'course', 'social']
 

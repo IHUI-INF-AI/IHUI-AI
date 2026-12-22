@@ -74,12 +74,12 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const APP_ENV = join(ROOT, 'apps', 'api', '.env')
 
-export const EXPORT_LIMIT_DEFAULT = 500
-export const EXPORT_LIMIT_MAX = 5000
+const EXPORT_LIMIT_DEFAULT = 500
+const EXPORT_LIMIT_MAX = 5000
 /** 单字段预算:适配器只用人读原文做证据(evidence 截 120 字),正文不必整段搬。 */
-export const FIELD_CAP = 2000
+const FIELD_CAP = 2000
 
-export class ExportShapeError extends Error {}
+class ExportShapeError extends Error {}
 
 /**
  * 只读单语句(过 `assertReadOnlySql` 的闸:SELECT 起手、无分号、无写/DDL 关键字)。
@@ -88,7 +88,7 @@ export class ExportShapeError extends Error {}
  *  ② `|` 转 `%7C` —— `-At` 的字段分隔符就是 `|`(与 `buildApiLogsSql` 同一手,不另立编码);
  *  ③ `left(..., 2000)` —— 单行长度可预期,导出件不会因一条长正文膨胀。
  */
-export function buildFeedbackExportSql(limit = EXPORT_LIMIT_DEFAULT) {
+function buildFeedbackExportSql(limit = EXPORT_LIMIT_DEFAULT) {
   const n = Number.isInteger(limit) && limit > 0 && limit <= EXPORT_LIMIT_MAX ? limit : EXPORT_LIMIT_DEFAULT
   return [
     'SELECT id,',
@@ -109,7 +109,7 @@ export function buildFeedbackExportSql(limit = EXPORT_LIMIT_DEFAULT) {
  * 末尾字段(时刻)取 `pop()`、中间字段按 `join('|')` 归并:即使某条正文漏了转义,也不会把
  * 后续字段整体错位读成别的列(错位比丢行更难查)。
  */
-export function parseFeedbackRows(stdout) {
+function parseFeedbackRows(stdout) {
   const out = []
   for (const line of String(stdout ?? '').split(/\r?\n/)) {
     if (!line) continue
@@ -135,7 +135,7 @@ export function parseFeedbackRows(stdout) {
 }
 
 /** 导出件正文:一行一对象;0 行 ⇒ 空串(空文件也是"判过"的证据,不是缺件)。 */
-export function renderExport(rows) {
+function renderExport(rows) {
   const list = Array.isArray(rows) ? rows : []
   if (list.length === 0) return ''
   return `${list.map((r) => JSON.stringify(r)).join('\n')}\n`
@@ -143,7 +143,7 @@ export function renderExport(rows) {
 
 /** 落盘路径:显式 `--jsonl` 优先;分诊配置的 `userFeedback.jsonl` 已于 2026-11-04 随源退役移除,
  * 两者皆空 ⇒ 形状坏(手动档必须点明落点,不猜默认路径)。 */
-export function resolveExportPath(cfg, override) {
+function resolveExportPath(cfg, override) {
   const raw = String(override ?? '').trim() || String(cfg?.userFeedback?.jsonl ?? '').trim()
   if (!raw) {
     throw new ExportShapeError(
@@ -154,7 +154,7 @@ export function resolveExportPath(cfg, override) {
 }
 
 /** 原子写:先写同目录临时件再 rename,免得消费方读到半截 JSONL。 */
-export function writeExportFile(path, rows, { dryRun = false } = {}) {
+function writeExportFile(path, rows, { dryRun = false } = {}) {
   const body = renderExport(rows)
   if (dryRun) return { written: false, dryRun: true, bytes: Buffer.byteLength(body, 'utf8') }
   mkdirSync(dirname(path), { recursive: true })
@@ -168,7 +168,7 @@ export function writeExportFile(path, rows, { dryRun = false } = {}) {
  * 取数(注入面齐全:locate / spawn / readFile / argvDsn 皆可替身,自查与测试都不碰真库)。
  * 任一面取不到 ⇒ `undetermined` + 点名理由,绝不回落成 0 行。
  */
-export function collectFeedback({
+function collectFeedback({
   limit = EXPORT_LIMIT_DEFAULT,
   readFile = (p) => readFileSync(p, 'utf8'),
   locate = locatePsqlClient,
@@ -214,7 +214,7 @@ export function collectFeedback({
 }
 
 /** 陈旧导出件的处置:未判定时清掉(派生件,可重生成),否则消费方会拿旧读数当好读数。 */
-export function quarantineStale(path, { keepStale = false } = {}) {
+function quarantineStale(path, { keepStale = false } = {}) {
   if (keepStale) return { removed: false, why: '--keep-stale:保留陈旧导出件' }
   if (!existsSync(path)) return { removed: false, why: '无陈旧导出件' }
   let size = 0
@@ -235,7 +235,7 @@ export function quarantineStale(path, { keepStale = false } = {}) {
  * 一次完整导出。返回 { rc, status, path, rows, lines } —— CLI 只管打印与 process.exitCode。
  * rc 口径:0 判定完成(含 0 行)/ 1 形状坏 / 2 未判定。
  */
-export function runExport({
+function runExport({
   argv = [],
   dryRun = false,
   readFile = (p) => readFileSync(p, 'utf8'),
@@ -282,7 +282,7 @@ export function runExport({
 }
 
 /** 自检:九条判据,零真库、零网络、零对盘上既有导出件的改动。 */
-export function selfTest() {
+function selfTest() {
   const { t, report } = makeRegistrar()
   const scratch = mkScratch('export-user-feedback')
   const dsnEnv = 'DATABASE_URL=postgresql://u:p@localhost:5432/ihui\n'

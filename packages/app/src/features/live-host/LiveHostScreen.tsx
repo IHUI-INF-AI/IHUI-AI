@@ -6,12 +6,7 @@ import { badgeTextStyle } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type {
-  LiveHostProduct,
-  LiveHostStatus,
-  LiveHostStreamData,
-  LiveHostScreenProps,
-} from '../../types'
+import type { LiveHostStatus, LiveHostScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -30,7 +25,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { badgeBox, Button, Tappable } from '@ihui/ui-native'
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
-export type { LiveHostProduct, LiveHostStatus, LiveHostStreamData, LiveHostScreenProps }
 
 /** 状态徽章颜色:idle=灰 / active=绿 / inactive=深灰 */
 function statusBadgeColor(status: LiveHostStatus, tk: AppThemeTokens): string {

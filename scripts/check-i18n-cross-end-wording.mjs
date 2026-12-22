@@ -57,7 +57,7 @@ const END_A = 'miniapp-taro'
 const END_B = 'mobile-rn'
 const MIN_REASON = 20
 /** 变坏方向表(判据原文):漂移/未裁/形态坏/过期/腐烂净增都算恶化;已裁净减也算恶化 */
-export const WORDING_GATE_DIRECTIONS = [
+const WORDING_GATE_DIRECTIONS = [
   ['driftTotal', 'up', '同名键漂移总数'],
   ['cleared', 'down', '已裁定漂移数'],
   ['uncleared', 'up', '未裁定漂移数'],
@@ -67,7 +67,7 @@ export const WORDING_GATE_DIRECTIONS = [
 ]
 
 /** 允许作为裁定的类别。刻意不含"同屏两套字"——那是待修项,不是可豁免项。 */
-export const LEGAL_KINDS = new Set([
+const LEGAL_KINDS = new Set([
   'platform-adaptation', // 平台措辞差异(微信里给不出本机路径这类)
   'different-screen', // 同名键在两端服务**不同界面**(如 aiGroup.*:一端是广场列表、一端是群聊屏)
   'form-difference', // 渲染形态差异(标签+值合并 ↔ 纯标签)
@@ -101,7 +101,7 @@ function readFace(face, rel) {
 }
 
 /** 分层 JSON 摊平成 `a.b.c` → 字符串值。数组不参与(本仓词包无数组值)。 */
-export function flatten(obj, pre = '', out = {}) {
+function flatten(obj, pre = '', out = {}) {
   for (const [k, v] of Object.entries(obj || {})) {
     const key = pre ? `${pre}.${k}` : k
     if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, key, out)
@@ -111,7 +111,7 @@ export function flatten(obj, pre = '', out = {}) {
 }
 
 /** 取两端的漂移集:同名键(任一端有、另一端也有)而值不等。 */
-export function driftSet({ aFlat, bFlat }) {
+function driftSet({ aFlat, bFlat }) {
   const out = []
   for (const [k, av] of Object.entries(aFlat))
     if (Object.prototype.hasOwnProperty.call(bFlat, k) && bFlat[k] !== av)
@@ -120,7 +120,7 @@ export function driftSet({ aFlat, bFlat }) {
 }
 
 /** 单条裁定的形态问题;返回 null 表示合格。 */
-export function waiverProblem(w) {
+function waiverProblem(w) {
   if (!w || typeof w !== 'object') return '非对象行'
   if (typeof w.key !== 'string' || !w.key) return '缺 key'
   if (typeof w.kind !== 'string' || !w.kind) return '缺 kind'
@@ -133,7 +133,7 @@ export function waiverProblem(w) {
   return null
 }
 
-export function isExpired(expires, today) {
+function isExpired(expires, today) {
   return String(expires) < String(today)
 }
 
@@ -141,7 +141,7 @@ export function isExpired(expires, today) {
  * 对账纯函数:漂移集 ↔ 台账。三态分桶,缺输入由调用方处理。
  * `liveKeys` 用于判"清单腐烂":台账点了名而该键已不在漂移集 ⇒ 腐烂。
  */
-export function reconcile({ drift, waivers, liveKeys, today }) {
+function reconcile({ drift, waivers, liveKeys, today }) {
   const byKey = new Map(waivers.map((w) => [w.key, w]))
   const cleared = []
   const uncleared = []
@@ -169,9 +169,9 @@ export function reconcile({ drift, waivers, liveKeys, today }) {
 }
 
 /** 从被审面算全部结论。取不到词包 ⇒ 抛 Undetermined,由 run 折成 exit 2。 */
-export class Undetermined extends Error {}
+class Undetermined extends Error {}
 
-export function measure(face = 'HEAD', today = new Date().toISOString().slice(0, 10)) {
+function measure(face = 'HEAD', today = new Date().toISOString().slice(0, 10)) {
   const waiverText = readFace(face, WAIVER_REL)
   if (waiverText === null) throw new Undetermined(`台账 ${WAIVER_REL} 在 ${face} 面取不到`)
   const waivers = waiverText
@@ -223,7 +223,7 @@ export function measure(face = 'HEAD', today = new Date().toISOString().slice(0,
   }
 }
 
-export function run(argv = [], io = console) {
+function run(argv = [], io = console) {
   if (argv.includes('--self-test')) return selfTest(io)
   const face = argv.includes('--worktree') ? 'worktree' : 'HEAD'
   let m

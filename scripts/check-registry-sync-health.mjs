@@ -54,7 +54,7 @@ const SETTLED = new Set(['success', 'fail', 'skipped'])
  *      也不冒充"健康"(§0.3)。
  * skipped(上游整轮空手)不是成功证据 —— 目录停更时它看起来和成功一样"安静"。
  */
-export function judgeSyncHealth({ rows, nowMs, staleHours = DEFAULT_STALE_HOURS }) {
+function judgeSyncHealth({ rows, nowMs, staleHours = DEFAULT_STALE_HOURS }) {
   if (!Array.isArray(rows) || rows.length === 0) {
     return {
       state: 'undetermined',
@@ -115,7 +115,7 @@ export function judgeSyncHealth({ rows, nowMs, staleHours = DEFAULT_STALE_HOURS 
   }
 }
 
-export function runPsql(psql, dsn, extra, { timeout = 60_000 } = {}) {
+function runPsql(psql, dsn, extra, { timeout = 60_000 } = {}) {
   const p = psqlArgsFromDsn(dsn)
   if (!p.ok) return { ok: false, why: p.why }
   const r = spawnSync(psql, [...p.args, ...extra], {
@@ -137,14 +137,14 @@ export function runPsql(psql, dsn, extra, { timeout = 60_000 } = {}) {
   return { ok: true, stdout: String(r.stdout ?? '') }
 }
 
-export function buildSql(limit = DEFAULT_LIMIT) {
+function buildSql(limit = DEFAULT_LIMIT) {
   const n = Number.isFinite(limit) && limit > 0 && limit <= 200 ? Math.trunc(limit) : DEFAULT_LIMIT
   // 聚合后取"已定局的全量轮":每轮 cron 写一行(source_name='all');errorMessage 用 MAX 顺带捞最近一条,
   // 供到人正文指路。列宽按现读 schema(varchar status),值域在代码侧再过滤。
   return `select status, started_at::text, coalesce(error_message,'') as err from registry_sync_logs where source_name='all' order by started_at desc limit ${n};`
 }
 
-export function parseRows(stdout) {
+function parseRows(stdout) {
   return String(stdout ?? '')
     .split('\n')
     .map((s) => s.trim())

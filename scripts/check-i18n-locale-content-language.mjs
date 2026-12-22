@@ -127,11 +127,11 @@
  *     本头注不声称已接线)" —— 保留作历史,当时的接线确实是空的。)
  */
 import { faceFromArgvOf, describeScanError as known, readFaceBig } from './lib/scan-utils.mjs'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace, readFaceStrict } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
   FAMILY_NAMES,
@@ -194,7 +194,7 @@ const C = {
  * 该洞是真的:`check-i18n-broken-en.mjs` 只接了 7 面中的 3 面(web/extension/shared),
  * api / cli / miniapp-taro / mobile-rn 的 en.json 无门可管。合法的那 2 处汉字由 **E4** 放过。
  */
-export const LOCALE_MATRIX = {
+const LOCALE_MATRIX = {
   'zh-CN': { foreign: ['kana', 'hangul'] },
   'zh-TW': { foreign: ['kana', 'hangul'] },
   ja: { foreign: ['hangul'] },
@@ -202,7 +202,7 @@ export const LOCALE_MATRIX = {
   en: { foreign: ['kana', 'hangul', 'han'] },
 }
 /** 标记全集:矩阵里出现的名字必须落在这里,拼错就等于那条判据永不命中 */
-export const MARK_NAMES = ['kana', 'hangul', 'han']
+const MARK_NAMES = ['kana', 'hangul', 'han']
 /** 汉字在某 locale 属"他门射程":不判但计数(见文件头 L1a 第二条边界) */
 const HAN_ELSEWHERE_OWNED = new Set(['ko'])
 /** 码位族 → L1a 标记(kana = hira ∪ kata;latin 不参与跨族矛盾判定) */
@@ -215,10 +215,10 @@ const FACE_TXT = {
 }
 
 /** 纯函数:argv → 判定面(口径与守门 36/56/60/124 逐字同形) */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 /** `--root <dir>` 只作测试夹具通道;缺参数值不得静默退回仓库根(取值判据 = flag-value.mjs 单源) */
-export function rootFromArgv(argv, def = ROOT) {
+function rootFromArgv(argv, def = ROOT) {
   const rq = requireFlagValue(argv, '--root', { noun: '目录参数' })
   if (rq.present)
     return rq.error ? { root: null, error: rq.error } : { root: resolve(rq.value), error: null }
@@ -233,7 +233,7 @@ export function rootFromArgv(argv, def = ROOT) {
 /** 语言包路径形态:messages/<target>/<locale>.json;不匹配的计入 skippedPathShapes。
  *  locale 段必须是 `ja` / `zh-CN` 这种 BCP-47 形状 —— 于是 `ja.bak.json`、`sub/ja.json`
  *  一律 null 并被如实计数,而不是"当成一个叫 ja.bak 的语言"闷声扫。 */
-export function parseLocalePath(rel) {
+function parseLocalePath(rel) {
   const m = /^packages\/i18n\/messages\/([^/]+)\/([^/.]+)\.json$/.exec(rel)
   if (!m) return null
   if (!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,4})?$/.test(m[2])) return null
@@ -245,7 +245,7 @@ export function parseLocalePath(rel) {
  * `cat-file --batch` 里读满 —— 枚举与内容必须同面同轮。
  * @returns {{rels:string[],unparsed:number}|null} null = 该面取不到(调用方判死,不回落)
  */
-export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
+function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
   let all
   if (face === 'worktree') {
     const dir = join(root, messagesRel)
@@ -265,14 +265,14 @@ export function listLocaleRels(root, face, messagesRel = MESSAGES_REL) {
 }
 
 /** 同面同轮读满:任一文件取不到 ⇒ 抛 Undetermined(调用方折成 exit 2,不回落磁盘也不回落另一个面) */
-export const readFaceTexts = readFaceBig
+const readFaceTexts = readFaceBig
 
 /**
  * L2 棘轮锚点:该文件在 **HEAD** 的 L2 存量数。
  * 单文件在 HEAD 不存在(本次新增)⇒ 锚点 0,于是新增内容一律判红 —— 这是"新增即拦"的正确形态。
  * git 整体取不到 ⇒ 抛给调用方,由它**如实喊出**"锚点取不到,按 0 计"(那会让本门更严,不是更松)。
  */
-export function readL2Anchors(root, rels) {
+function readL2Anchors(root, rels) {
   const specs = rels.map((r) => `HEAD:${r}`)
   const got = catBatch(root, specs, { maxBuffer: 1 << 28 })
   const anchors = new Map()
@@ -300,10 +300,15 @@ export function readL2Anchors(root, rels) {
  *  于是结论行打成 `未判定(null)` —— 一句让人无法行动的诊断,与 §5d"读不到被下游报成失效"同族。
  *  专名字集合(`properNouns`)走**同一个 raw / 同一个面**:表与专名集同源,分开读就会出现
  *  "表已更新、专名集还是旧的"这种口径漂移,而漂移的表现是门变绿 —— 最坏的方向。 */
-export function loadJoyo(root, face) {
+function loadJoyo(root, face) {
   const finish = (raw, source, missingText) => {
     if (raw === null || raw === undefined)
-      return { set: null, proper: null, source: null, error: missingText || `${JOYO_REL} 在该面取不到` }
+      return {
+        set: null,
+        proper: null,
+        source: null,
+        error: missingText || `${JOYO_REL} 在该面取不到`,
+      }
     const set = joyoSetFromRaw(raw)
     if (!set)
       return {
@@ -331,7 +336,7 @@ export function loadJoyo(root, face) {
 }
 
 /** E2:叶子键名是否点名某种语言(locale 码从被审目录的文件名推出,没有手工清单) */
-export function isEndonymKey(lastSegment, localeCodes) {
+function isEndonymKey(lastSegment, localeCodes) {
   const norm = String(lastSegment)
     .toLowerCase()
     .replace(/[^a-z]/g, '')
@@ -348,7 +353,7 @@ export function isEndonymKey(lastSegment, localeCodes) {
 }
 
 /** E1:与同 target 的 zh-CN **同键路径逐字相同**(审的文件就是 zh-CN 时调用方已挡住,见文件头) */
-export function sameAsZhCn(zhObj, segs, value) {
+function sameAsZhCn(zhObj, segs, value) {
   if (!zhObj || typeof zhObj !== 'object') return false
   let cur = zhObj
   for (const seg of segs) {
@@ -382,7 +387,7 @@ export function sameAsZhCn(zhObj, segs, value) {
  * @param {Set<string>|null} joyo 常用汉字表;null ⇒ false
  * @returns {{ok:boolean, chars:string}} chars = 落在专名集合内的那些表外字(报数用)
  */
-export function properNounLeaf(value, proper, joyo) {
+function properNounLeaf(value, proper, joyo) {
   if (!proper || proper.size === 0) return { ok: false, chars: '' }
   const suspects = nonJoyoHan(value, joyo)
   if (!suspects) return { ok: false, chars: '' }
@@ -392,7 +397,7 @@ export function properNounLeaf(value, proper, joyo) {
 }
 
 /** 值里出现的 L1a 族标记集合(kana / hangul / han);纯拉丁/数字/标点 ⇒ 空 */
-export function marksOfValue(v) {
+function marksOfValue(v) {
   const hit = new Set()
   for (const f of familiesIn(v)) {
     const m = MARK_OF_FAMILY[f]
@@ -422,7 +427,7 @@ export function marksOfValue(v) {
  * @param {string} value 叶子值
  * @returns {{ok:boolean, chars:string}} chars = 括号内命中的那些汉字(报数用)
  */
-export function bilingualAnnotationLeaf(value) {
+function bilingualAnnotationLeaf(value) {
   const s = String(value)
   if (!hasHan(s)) return { ok: false, chars: '' }
   let depth = 0
@@ -464,7 +469,7 @@ export function bilingualAnnotationLeaf(value) {
  * 所以这里**删掉参数**而不是删掉阈值:能力唯一(全量),误用面消失。块的大小仍然可见
  * (`scanLocaleContent` 单列打印 `maxBlockLeaves`),所以"块变大了"不会变成静默少扫。
  */
-export function collectLeaves(node, segs, out, path = '') {
+function collectLeaves(node, segs, out, path = '') {
   if (!node || typeof node !== 'object') return out
   if (Array.isArray(node)) {
     for (let i = 0; i < node.length; i++) {
@@ -486,7 +491,7 @@ export function collectLeaves(node, segs, out, path = '') {
 }
 
 /** 该叶子的人读路径是否"点名某种语言"(E2):取最后一个**字符串**段(数组下标不算键名) */
-export function leafKeyName(segs) {
+function leafKeyName(segs) {
   for (let i = segs.length - 1; i >= 0; i--) if (typeof segs[i] === 'string') return segs[i]
   return ''
 }
@@ -495,7 +500,7 @@ export function leafKeyName(segs) {
  * L2:同名自套一层。
  * @returns {{sole:{path:string}[], notSole:{path:string}[]}} sole = 判据;notSole = 只报数
  */
-export function findSelfNesting(node, prefix = '', sole = [], notSole = []) {
+function findSelfNesting(node, prefix = '', sole = [], notSole = []) {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return { sole, notSole }
   for (const [k, v] of Object.entries(node)) {
     const p = prefix ? `${prefix}.${k}` : k
@@ -514,7 +519,7 @@ export function findSelfNesting(node, prefix = '', sole = [], notSole = []) {
  * @param obj 已 JSON.parse 的语言包对象;null = 解析失败(⇒ 计入未判定)
  * @param opts {{locale,localeCodes,zhCnObj,zhCnMissing,joyo,proper}}
  */
-export function scanLocaleContent(rel, obj, opts) {
+function scanLocaleContent(rel, obj, opts) {
   const { locale, localeCodes, zhCnObj, zhCnMissing, joyo, proper } = opts
   const res = {
     rel,
@@ -559,7 +564,7 @@ export function scanLocaleContent(rel, obj, opts) {
     res.undetermined.push(
       foreign === null
         ? `${rel}:locale「${locale}」在 LOCALE_MATRIX 里被显式声明为 L1 整门不判(逃生舱);L2 仍判。` +
-          `若这是有意的设计决策,应改走 E1~E4 豁免(只报数)而不是留在未判定清单里`
+            `若这是有意的设计决策,应改走 E1~E4 豁免(只报数)而不是留在未判定清单里`
         : `${rel}:locale「${locale}」不在 LOCALE_MATRIX 里 ⇒ 本门对它一条判据都没有,判死而不记绿`,
     )
     return res
@@ -681,7 +686,7 @@ export function scanLocaleContent(rel, obj, opts) {
 }
 
 /** 汇总(纯函数) */
-export function summarize(results, anchors) {
+function summarize(results, anchors) {
   const s = {
     files: results.length,
     leaves: 0,
@@ -739,7 +744,7 @@ export function summarize(results, anchors) {
  * 纯函数:由结论算退出码。**本门定级的唯一落点**,所以每条分支都能被自检构造证明。
  * 优先级:判红 > 未判定(strict 才拦) > 通过。
  */
-export function decide(s, { strict } = {}) {
+function decide(s, { strict } = {}) {
   const reds = []
   if (s.l2.length)
     reds.push(
@@ -757,7 +762,6 @@ export function decide(s, { strict } = {}) {
 }
 
 const clip = (t, n = 80) => String(t).replace(/\s+/g, ' ').slice(0, n)
-
 
 function printList(label, arr, fmt, showAll) {
   if (!arr.length) return
@@ -1308,7 +1312,13 @@ function runSelfTest() {
   // 唯一区别是一个是专名正字形、一个是没翻译的专名 ⇒ 分派不生效时这两个读数必须一模一样。
   const pnOk = mk(
     'ja',
-    { aboutIcprecord: { r1: '吉ICP備2025027274号', r2: '吉林省愛智匯人工智能科技有限公司', p1: '吉ICP備2025027274号-7A' } },
+    {
+      aboutIcprecord: {
+        r1: '吉ICP備2025027274号',
+        r2: '吉林省愛智匯人工智能科技有限公司',
+        p1: '吉ICP備2025027274号-7A',
+      },
+    },
     { joyo: REAL_JOYO, proper: REAL_PROPER },
   )
   A(
@@ -1425,7 +1435,11 @@ function runSelfTest() {
     ['AI （智汇）', true, '全角括号内的中文标注'],
     ['(unclosed 智汇', false, '括号没合上 ⇒ 不猜'],
     ['会话 (organize) 整理', false, '括号内外都有汉字'],
-    ['IHUI AI (智汇 AI) 出品', false, '⚠️括号外还有汉字 ⇒ 不是"英文句子夹一句中文对照"(写夹具时踩过)'],
+    [
+      'IHUI AI (智汇 AI) 出品',
+      false,
+      '⚠️括号外还有汉字 ⇒ 不是"英文句子夹一句中文对照"(写夹具时踩过)',
+    ],
   ]
   const e4Miss = E4_CASES.filter(([v, want]) => e4(v) !== want).map(
     ([v, want]) => `${JSON.stringify(v)}⇒${e4(v)}(期望${want})`,

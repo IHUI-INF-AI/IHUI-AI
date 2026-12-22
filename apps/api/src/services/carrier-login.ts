@@ -23,8 +23,6 @@
 import { env } from 'node:process'
 import { createHmac, createHash, createDecipheriv } from 'node:crypto'
 
-export type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
-
 interface CarrierVerifyOptions {
   /** 运营商标识（flashverify | cmcc | cucc | ctcc），仅 flashverify 当前可用。 */
   operator: string

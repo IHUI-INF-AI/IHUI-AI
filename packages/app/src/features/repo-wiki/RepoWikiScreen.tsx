@@ -62,7 +62,7 @@ export interface RepoWikiConfirmOptions {
   destructive?: boolean
 }
 
-export interface RepoWikiScreenProps {
+interface RepoWikiScreenProps {
   /** 宿主注入的翻译函数(键族统一为 repoWiki.*) */
   t: TFunction
   colorScheme?: 'light' | 'dark'

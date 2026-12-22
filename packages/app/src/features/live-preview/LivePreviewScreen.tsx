@@ -5,7 +5,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { LivePreviewItem, LivePreviewScreenProps } from '../../types'
+import type { LivePreviewScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -13,7 +13,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
-export type { LivePreviewItem, LivePreviewScreenProps }
 
 export function LivePreviewScreen({
   t,

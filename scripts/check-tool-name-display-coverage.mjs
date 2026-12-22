@@ -38,7 +38,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" 都由层兜住 —— 各门自己写一遍就会各漏一遍(AGENTS §4/守门 118)。
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { extractToolDisplayKeyMap } from './lib/tool-display-keys.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -84,7 +84,7 @@ export function readFaceInputs(repoRoot, face) {
 }
 
 /** 从 mcp_server.py 的 _TOOLS 字面量里提取注册工具名(方括号配平,避开 list[MCPTool] 的假锚点) */
-export function extractRegisteredToolNames(pyText) {
+function extractRegisteredToolNames(pyText) {
   const start = pyText.indexOf('_TOOLS: list[MCPTool] = [')
   if (start === -1) throw new Error('找不到 _TOOLS 注册表锚点(mcp_server.py 结构变更?)')
   const open = pyText.indexOf('= [', start)
@@ -107,7 +107,7 @@ export function extractRegisteredToolNames(pyText) {
 }
 
 /** 从 tool-display.ts 取 工具名 → display key 映射(只认对象字面量里的 `name: 'key',` 行) */
-export const extractDisplayKeyMap = extractToolDisplayKeyMap
+const extractDisplayKeyMap = extractToolDisplayKeyMap
 
 async function main() {
   const argv = process.argv.slice(2)

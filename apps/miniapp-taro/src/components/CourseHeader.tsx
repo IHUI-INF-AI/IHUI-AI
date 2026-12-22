@@ -7,7 +7,7 @@ import { View, Text, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { bspappUrl } from '@/constants/icon-urls'
 
-export interface CourseHeaderData {
+interface CourseHeaderData {
   title: string
   cover?: string
   teacher?: string

@@ -21,7 +21,7 @@ import {
 
 import type { MasterRequest } from './master-chat-types'
 
-export interface UseMasterLedgerResult {
+interface UseMasterLedgerResult {
   ledger: MasterLedger
   loading: boolean
   refresh: () => void

@@ -42,7 +42,7 @@ const ROOT = join(HERE, '..')
 const DATA_REL = 'scripts/data/autonomy-invariants.json'
 
 /** 读清单并解析;坏/空一律进 problems(调用方据此落未判定,不猜)。 */
-export function parseInvariants(text) {
+function parseInvariants(text) {
   const problems = []
   if (typeof text !== 'string' || text.trim() === '')
     return { entries: [], problems: [{ code: 'list-missing', message: '清单文本取不到' }] }
@@ -99,7 +99,7 @@ export function parseInvariants(text) {
  * @param {Array<{path:string,anchors:string[],why:string}>} entries
  * @param {Map<string,{ok:boolean,text?:string,why?:string}>} faces 每份文件的取面结果
  */
-export function decideInvariants(entries, faces) {
+function decideInvariants(entries, faces) {
   const lost = []
   const unreadable = []
   let checked = 0
@@ -142,7 +142,7 @@ function readFaceText(root, face, rel, rev) {
   }
 }
 
-export function runAudit(root = ROOT, { face = 'head', rev = 'HEAD' } = {}) {
+function runAudit(root = ROOT, { face = 'head', rev = 'HEAD' } = {}) {
   const base = {
     face,
     rev,
@@ -189,7 +189,7 @@ export function runAudit(root = ROOT, { face = 'head', rev = 'HEAD' } = {}) {
   }
 }
 
-export function printResult(r) {
+function printResult(r) {
   if (r.code === 'list-missing' || r.code === 'list-bad' || r.code === 'list-empty') {
     console.error(`❌ 自主环不变量守卫【未判定】:清单问题 —— ${r.detail}`)
     return

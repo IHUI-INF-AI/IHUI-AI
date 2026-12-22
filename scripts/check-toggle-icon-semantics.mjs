@@ -45,11 +45,7 @@ import { readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
+import { assertRepoRoot, gitRaw, readFaceMap } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -117,7 +113,7 @@ check-toggle-icon-semantics.mjs — toggle 图标语义守门(常驻开关禁用
  * 取 <button …> 的子内容(跳过起始标签的属性区,引号/括号感知),并剥掉
  * 标签、JSX 注释、字符串与表达式 —— 只剩"真正会渲染成文字"的部分。
  */
-export function visibleTextOf(fragment) {
+function visibleTextOf(fragment) {
   const bodyStart = openingTagEnd(fragment)
   if (bodyStart < 0) return ''
   const body = fragment.slice(bodyStart + 1, fragment.lastIndexOf('</button>'))
@@ -183,13 +179,9 @@ function stripToText(input) {
 }
 
 /** 起始标签片段(从 `<button` 到其 `>`),供属性级判定。 */
-export function openingTagOf(fragment) {
-  const bodyStart = openingTagEnd(fragment)
-  return bodyStart < 0 ? fragment : fragment.slice(0, bodyStart + 1)
-}
 
 /** 从片段里取所有图标三元 `cond ? <A/> : <B/>`(兼容括号形态与无括号形态)。 */
-export function iconTernariesOf(fragment) {
+function iconTernariesOf(fragment) {
   const out = []
   const patterns = [
     /\?\s*\(\s*<([A-Za-z0-9_]+)\b[^()]*?\/>\s*\)\s*:\s*\(\s*<([A-Za-z0-9_]+)\b/g,
@@ -207,7 +199,7 @@ export function iconTernariesOf(fragment) {
  * 判据主体:给定源码文本,返回命中列表 [{ line, trueIcon, falseIcon, cond }]。
  * 纯函数、零 IO,self-test 与真扫共用同一份(§0.6 单一真相源)。
  */
-export function findViolations(src) {
+function findViolations(src) {
   const hits = []
   let idx = 0
   while (true) {
@@ -346,7 +338,11 @@ function main() {
     return
   }
 
-  const face = args.includes('--staged') ? 'staged' : args.includes('--worktree') ? 'worktree' : 'head'
+  const face = args.includes('--staged')
+    ? 'staged'
+    : args.includes('--worktree')
+      ? 'worktree'
+      : 'head'
 
   let files
   try {
@@ -354,7 +350,12 @@ function main() {
       const acc = []
       for (const r of SCAN_ROOTS) walkWorktree(resolve(ROOT, r), acc)
       files = acc
-        .map((p) => p.replace(ROOT, '').replace(/^[\\/]/, '').replace(/\\/g, '/'))
+        .map((p) =>
+          p
+            .replace(ROOT, '')
+            .replace(/^[\\/]/, '')
+            .replace(/\\/g, '/'),
+        )
         .filter((p) => SCAN_EXTS.some((ext) => p.endsWith(ext)))
     } else {
       assertRepoRoot(ROOT, 'check-toggle-icon-semantics')
@@ -385,7 +386,9 @@ function main() {
     if (hits.length === 0) continue
     total += hits.length
     for (const h of hits) {
-      reported.push(`  ${rel}:${h.line}  ${h.cond || 'data-state'} ? <${h.trueIcon}/> : <${h.falseIcon}/>`)
+      reported.push(
+        `  ${rel}:${h.line}  ${h.cond || 'data-state'} ? <${h.trueIcon}/> : <${h.falseIcon}/>`,
+      )
     }
   }
 
@@ -397,9 +400,13 @@ function main() {
   console.error(`❌ toggle 图标语义守门命中 ${total} 处(${face} 面):`)
   for (const r of reported) console.error(r)
   console.error('')
-  console.error('   含义:常驻开关(aria-pressed + 高亮)的真值态画了"解除型"图标,视觉上与开启态相反。')
+  console.error(
+    '   含义:常驻开关(aria-pressed + 高亮)的真值态画了"解除型"图标,视觉上与开启态相反。',
+  )
   console.error('   修法:真值支改用开启态图标 —— {pressed ? <Pin/> : <PinOff/>},')
-  console.error('        或直接复用 @/components/common/pin-toggle-icon 的 <PinToggleIcon pressed={...}/>')
+  console.error(
+    '        或直接复用 @/components/common/pin-toggle-icon 的 <PinToggleIcon pressed={...}/>',
+  )
   console.error(`   紧急跳过:${SKIP_ENV}=1 git commit ...`)
   process.exit(1)
 }

@@ -219,7 +219,7 @@ function scriptFiles(dir, out = []) {
   }
   return out
 }
-export function systemBinCandidate() {
+function systemBinCandidate() {
   // 已有同类在飞票时不再造第二张(一张票一个文件,串行推进)
   if (hasOpen('裸 cmd.exe')) return null
   const found = []

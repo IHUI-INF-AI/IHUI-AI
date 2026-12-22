@@ -6,12 +6,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { ChevronDown } from 'lucide-react-native'
-import type {
-  ChatScreenMessage,
-  ChatScreenModel,
-  ChatScreenNavItem,
-  ChatScreenProps,
-} from '../../types'
+import type { ChatScreenMessage, ChatScreenProps } from '../../types'
 import { MessageInput } from './MessageInput'
 import { ContextUsagePanel } from './ContextUsagePanel'
 import { ChatHeader } from './ChatHeader'
@@ -31,8 +26,6 @@ import {
 } from '@ihui/design-tokens'
 import { AppModal, Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-
-export type { ChatScreenMessage, ChatScreenModel, ChatScreenNavItem, ChatScreenProps }
 
 /**
  * 浮动箭头的水平居中锚点(左 50% + 负半宽)。数字与结构唯一来自 scroll-jump-spec,

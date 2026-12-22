@@ -38,14 +38,14 @@ import { badgeTextStyle, badgeBox, cardSurface, Tappable } from '@ihui/ui-native
  */
 
 /** 规格模板展示项(结构对齐 @ihui/api-client SpecTemplate,wrapper 直接传入) */
-export interface SpecTemplateItem {
+interface SpecTemplateItem {
   id: string
   name: string
   description: string
   sections: string[]
 }
 
-export interface SpecScreenProps {
+interface SpecScreenProps {
   t: TFunction
   templates: SpecTemplateItem[]
   loading: boolean

@@ -43,7 +43,7 @@
  * 退出码:0 同步 / 1 判红 / 2 未判定。
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { catBatch, gitRaw, Undetermined } from './lib/face-reader.mjs'
@@ -68,22 +68,28 @@ const IO_OPTS = { maxBuffer: 64 * 1024 * 1024, timeout: 120_000 }
 
 /* ============================== 纯判据(可被夹具直接喂构造面) ============================== */
 
-const norm = (p) => String(p ?? '').replace(/\\/g, '/').replace(/^\.\//, '')
+const norm = (p) =>
+  String(p ?? '')
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
 const base = (p) => norm(p).split('/').pop()
 
 /** page.tsx → 登记表 web 键(与 parity.collectWebRoutes 同一形态:剥 route group、剔语言镜像)。
  * 不是 page.tsx / 落在语言镜像段 ⇒ null(调用侧区分"镜像页合法跳过"与"推不出键 ⇒ 未判定")。 */
-export function routeKeyOfPage(rel) {
+function routeKeyOfPage(rel) {
   const p = norm(rel)
   if (p !== `${WEB_APP_DIR}/page.tsx` && !p.endsWith('/page.tsx')) return null
   if (!p.startsWith(`${WEB_APP_DIR}/`)) return null
-  const segs = p.slice(WEB_APP_DIR.length + 1, -'/page.tsx'.length).split('/').filter(Boolean)
+  const segs = p
+    .slice(WEB_APP_DIR.length + 1, -'/page.tsx'.length)
+    .split('/')
+    .filter(Boolean)
   if (segs.some((s) => LANG_SEGS.has(s))) return null
   return segs.filter((s) => !/^\([a-z-]+\)$/.test(s)).join('/') || '(root)'
 }
 
 /** 语言镜像页是同一路由的五语复制品,不是独立屏(parity 同一口径),合法跳过 */
-export function isLangMirrorPage(rel) {
+function isLangMirrorPage(rel) {
   const p = norm(rel)
   if (!p.startsWith(`${WEB_APP_DIR}/`) || !p.endsWith('/page.tsx')) return false
   return p
@@ -93,7 +99,7 @@ export function isLangMirrorPage(rel) {
 }
 
 /** 登记表是否覆盖该路由:逐条键精确相等,或 `x/**` 段级豁免的射程内(单源 prefixScopeOf/routeInScope) */
-export function mapCoversRoute(route, mapRows) {
+function mapCoversRoute(route, mapRows) {
   for (const r of mapRows || []) {
     if (!r || typeof r.web !== 'string') continue
     if (r.web === route) return true
@@ -103,7 +109,7 @@ export function mapCoversRoute(route, mapRows) {
 }
 
 /** RN/共享屏是否被登记表认领:行内 `rn` 路径精确相等,或同文件名(台账允许指向共享屏或薄壳任一层) */
-export function mapClaimsScreen(rel, mapRows) {
+function mapClaimsScreen(rel, mapRows) {
   const p = norm(rel)
   return (mapRows || []).some(
     (r) => r && typeof r.rn === 'string' && r.rn && (norm(r.rn) === p || base(r.rn) === base(p)),
@@ -111,7 +117,7 @@ export function mapClaimsScreen(rel, mapRows) {
 }
 
 /** 新加的登记表键是否有来源:精确键要有同名路由;`x/**` 段级键射程内至少一条路由 */
-export function mapKeyHasSource(key, webRoutes) {
+function mapKeyHasSource(key, webRoutes) {
   const routes = (webRoutes || []).map((r) => (typeof r === 'string' ? r : r.route))
   if (String(key).endsWith('/**')) {
     const scope = prefixScopeOf(key)
@@ -121,7 +127,7 @@ export function mapKeyHasSource(key, webRoutes) {
 }
 
 /** app.config.ts → 在册页面路由(pages + subPackages;与 coverage.collectMiniapp 同一解析式) */
-export function parseMiniappRoutes(txt) {
+function parseMiniappRoutes(txt) {
   const text = String(txt ?? '')
   const start = text.indexOf('pages: [')
   const end = text.indexOf('subPackages')
@@ -137,7 +143,7 @@ export function parseMiniappRoutes(txt) {
 }
 
 /** 小程序页面文件 → 在册路由形态(只认 `index.tsx|jsx` 与 `pages/<name>.tsx`;组件目录不算页面) */
-export function miniappPageRouteOfFile(rel) {
+function miniappPageRouteOfFile(rel) {
   const p = norm(rel)
   if (!p.startsWith(`${MP_SRC}/`)) return null
   const t = p.slice(MP_SRC.length + 1)
@@ -149,10 +155,12 @@ export function miniappPageRouteOfFile(rel) {
 }
 
 /** 登记表文本 → {rows, badLines};空表/坏行由调用侧判未判定 */
-export function parseMapText(text) {
+function parseMapText(text) {
   const rows = []
   let badLines = 0
-  for (const [i, raw] of String(text ?? '').split('\n').entries()) {
+  for (const [i, raw] of String(text ?? '')
+    .split('\n')
+    .entries()) {
     const line = raw.trim()
     if (!line) continue
     try {
@@ -170,7 +178,7 @@ export function parseMapText(text) {
  * 三面同步判据(纯函数)。
  * @returns {{state:'ok'|'regressed'|'undetermined', problems:{dim:string,detail:string,kind:string}[]}}
  */
-export function judgeRegistrationSync({
+function judgeRegistrationSync({
   changed = [],
   webRoutes = [],
   mapRows = null,
@@ -239,7 +247,10 @@ export function judgeRegistrationSync({
       continue
     }
     if (!mpRoutes.has(route)) {
-      red('unregistered-miniapp-page', `小程序页面 ${route} 未出现在 ${MP_CONFIG} 的 pages/subPackages`)
+      red(
+        'unregistered-miniapp-page',
+        `小程序页面 ${route} 未出现在 ${MP_CONFIG} 的 pages/subPackages`,
+      )
     }
   }
   for (const route of addedMiniappRoutes || []) {
@@ -321,7 +332,10 @@ function faceRead(face, rel, root) {
 
 /** 本笔改动(只取 A/M/R;删除由 302p 的登记腐烂维管,不在本门重复判) */
 function changedOf(face, root) {
-  const args = face === 'staged' ? ['diff', '--cached', '--name-status', '-M'] : ['diff', '--name-status', '-M']
+  const args =
+    face === 'staged'
+      ? ['diff', '--cached', '--name-status', '-M']
+      : ['diff', '--name-status', '-M']
   let out
   try {
     out = gitRaw(args, root, IO_OPTS)
@@ -355,7 +369,11 @@ function collectFace(face, root) {
 
 function resolveMiniappFiles(routes, face, root) {
   return routes.map((route) => {
-    const cands = [`${MP_SRC}/${route}.tsx`, `${MP_SRC}/${route}/index.tsx`, `${MP_SRC}/${route}/index.jsx`]
+    const cands = [
+      `${MP_SRC}/${route}.tsx`,
+      `${MP_SRC}/${route}/index.tsx`,
+      `${MP_SRC}/${route}/index.jsx`,
+    ]
     const file = cands.find((c) => {
       try {
         return faceRead(face, c, root) !== null
@@ -408,7 +426,8 @@ function runGate({ root, face, json }) {
       addedMapKeys = []
     } else {
       const before = parseMapText(headText)
-      if (before.badLines > 0) throw new Undetermined(`HEAD 面 ${MAP_PATH} 有 ${before.badLines} 行坏 JSON`)
+      if (before.badLines > 0)
+        throw new Undetermined(`HEAD 面 ${MAP_PATH} 有 ${before.badLines} 行坏 JSON`)
       const beforeKeys = new Set(before.rows.map((r) => r.web).filter((k) => typeof k === 'string'))
       addedMapKeys = (faceData.mapRows || [])
         .map((r) => r.web)
@@ -422,7 +441,8 @@ function runGate({ root, face, json }) {
     const headText = faceRead('head', MP_CONFIG, root)
     if (headText === null) throw new Undetermined(`HEAD 面 ${MP_CONFIG} 取不到 ⇒ 算不出新增在册页`)
     const headRoutes = parseMiniappRoutes(headText)
-    if (headRoutes === null) throw new Undetermined(`HEAD 面 ${MP_CONFIG} 解析失败 ⇒ 算不出新增在册页`)
+    if (headRoutes === null)
+      throw new Undetermined(`HEAD 面 ${MP_CONFIG} 解析失败 ⇒ 算不出新增在册页`)
     const before = new Set(headRoutes)
     addedMiniappRoutes = faceData.miniappRoutes.map((r) => r.route).filter((r) => !before.has(r))
   }
@@ -483,7 +503,11 @@ function selfTest() {
       mapRows: MAP,
     })
     eq(r.state, 'regressed')
-    assert(r.problems.some((p) => p.dim === 'unregistered-web-route' && p.detail.includes('new-feature')))
+    assert(
+      r.problems.some(
+        (p) => p.dim === 'unregistered-web-route' && p.detail.includes('new-feature'),
+      ),
+    )
   })
   t('S2 加屏且登记 ⇒ ok', () => {
     const r = judgeRegistrationSync({
@@ -586,7 +610,8 @@ function selfTest() {
     eq(r.problems[0].dim, 'map-head-unreadable')
   })
   t('S14 路由键推导与尺子同源(HEAD 面逐条比对 collectWebRoutes)', () => {
-    for (const { route, rel } of parity.collectWebRoutes('head')) eq(routeKeyOfPage(rel), route, `${rel} 桶`)
+    for (const { route, rel } of parity.collectWebRoutes('head'))
+      eq(routeKeyOfPage(rel), route, `${rel} 桶`)
   })
   t('S15 小程序 pages 解析与 coverage 同源(HEAD 面)', () => {
     const text = cov.faceRead('head', MP_CONFIG)
@@ -602,7 +627,11 @@ function selfTest() {
     const mine = parseMapText(text)
     eq(mine.badLines, 0, '坏行')
     const theirs = parity.loadMapDetailed('head')
-    eq(JSON.stringify(mine.rows.map((r) => r.web)), JSON.stringify(theirs.rows.map((r) => r.web)), '键序')
+    eq(
+      JSON.stringify(mine.rows.map((r) => r.web)),
+      JSON.stringify(theirs.rows.map((r) => r.web)),
+      '键序',
+    )
   })
 
   console.log(`SELF-TEST ${pass}/16${pass === 16 ? ' PASS' : ' FAIL'}`)

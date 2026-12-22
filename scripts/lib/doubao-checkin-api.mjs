@@ -25,10 +25,10 @@ import path from 'node:path'
 import os from 'node:os'
 import crypto from 'node:crypto'
 
-export const CAMPAIGN_GROUP = 'pc_incentive_task_mvp_v3'
-export const DETAIL_PATH = '/alice/ug/campaign/v3/detail/'
-export const CHECKIN_PATH = '/alice/ug/campaign/landing/checkin'
-export const BASE = 'https://www.doubao.com'
+const CAMPAIGN_GROUP = 'pc_incentive_task_mvp_v3'
+const DETAIL_PATH = '/alice/ug/campaign/v3/detail/'
+const CHECKIN_PATH = '/alice/ug/campaign/landing/checkin'
+const BASE = 'https://www.doubao.com'
 
 /** web 指纹(detail 实测 code:0;字段按 CreditDaddy issue#32 形状 + 当前客户端版本号) */
 export const CHECKIN_COMMON_PARAMS = Object.freeze({
@@ -115,7 +115,7 @@ export function findCheckinTask(detailJson) {
  * @returns {Promise<{code:string, checkedIn?:boolean, continuousDays?:number, rewardAmount?:number,
  *   totalAmount?:number, raw?:object, message?:string}>}
  */
-export async function getCheckinStatus({ cookieHeader, uid = '744846990510748', fetchImpl } = {}) {
+async function getCheckinStatus({ cookieHeader, uid = '744846990510748', fetchImpl } = {}) {
   let session = { cookieHeader }
   if (!session.cookieHeader) {
     const r = await loadSession()
@@ -145,7 +145,7 @@ export async function getCheckinStatus({ cookieHeader, uid = '744846990510748', 
  * 每日签到:先查状态,未签才领取;服务端幂等(idempotent:true 归已签)。
  * @returns {Promise<{code:string, message:string, rewardAmount?:number, raw?:object}>}
  */
-export async function dailyCheckin({ cookieHeader, uid = '744846990510748', fetchImpl } = {}) {
+async function dailyCheckin({ cookieHeader, uid = '744846990510748', fetchImpl } = {}) {
   const st = await getCheckinStatus({ cookieHeader, uid, fetchImpl })
   if (st.code !== 'ok') return { code: st.code, message: st.message ?? '状态查询失败', raw: st.raw }
   if (st.checkedIn) return { code: 'checked-in', message: '今天已签到', rewardAmount: st.rewardAmount }

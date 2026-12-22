@@ -32,13 +32,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -47,13 +41,11 @@ const ROOT = resolve(HERE, '..')
 
 const GIT_TIMEOUT = 20_000
 
-export const SELF_SKIP_ENV = 'HUSKY_SKIP_LIST_POSITIVE_PROOF'
-
 /**
  * 登记表面向「名单驱动」的判据。加条目的唯一正当理由:该判据的裁决确实由一张表决定。
  * 不得为"让本门看起来有覆盖面"去凑条目 —— 表腐烂正是本门要防的东西。
  */
-export const REGISTRY = [
+const REGISTRY = [
   {
     id: 'gate-52-console-executables',
     title: '守门 52 控制台程序白名单',
@@ -107,7 +99,7 @@ const ITERATION_TEMPLATE =
   '|\\[\\.\\.\\.__LIST__\\s*\\])'
 
 /** 由名单标识符构造遍历正则;占位符没被替换掉就直接抛 —— 宁可炸也不静默失效。 */
-export function iterationRegex(listName) {
+function iterationRegex(listName) {
   if (!ITERATION_TEMPLATE.includes('__LIST__')) {
     throw new Error('遍历模板占位符丢失:判据已失效,拒绝冒绿')
   }
@@ -119,7 +111,7 @@ export function iterationRegex(listName) {
  * 并回报声明块的起止偏移(取证面要按它剥)。
  * 解析不出即返回 null —— 由调用方判「无法判定」,绝不当成「名单是空的所以没人用」。
  */
-export function extractJsList(text, name) {
+function extractJsList(text, name) {
   const declRe = new RegExp(
     `\\b(?:export\\s+)?const\\s+${name}\\s*(?::[^=]+)?=\\s*(?:new\\s+Set\\s*\\(\\s*)?\\[`,
     'g',
@@ -164,13 +156,13 @@ function matchClosingBracket(text, open) {
 }
 
 /** 把名单自身的声明块换成等长空白(保持行号,便于报告指回原位)。 */
-export function stripDeclaration(text, declStart, declEnd) {
+function stripDeclaration(text, declStart, declEnd) {
   const slice = text.slice(declStart, declEnd)
   return text.slice(0, declStart) + slice.replace(/[^\n]/g, ' ') + text.slice(declEnd)
 }
 
 /** JSON 台账里的 roots 汇总(守门 107)。解析失败返回 null,不返回空数组。 */
-export function extractJsonRoots(parsed, pick) {
+function extractJsonRoots(parsed, pick) {
   if (!parsed || typeof parsed !== 'object') return null
   const entries = Array.isArray(parsed.entries) ? parsed.entries : null
   if (!entries) return null
@@ -183,7 +175,7 @@ export function extractJsonRoots(parsed, pick) {
 }
 
 /** 本档里这张名单是否被当过输入。返回用到的成员 + 是否靠遍历证据。 */
-export function findProof(members, listName, proofTexts) {
+function findProof(members, listName, proofTexts) {
   const used = []
   let viaIteration = false
   for (const { path, text } of proofTexts) {
@@ -203,7 +195,7 @@ export function findProof(members, listName, proofTexts) {
  * 逐条判定。
  * 返回 status: 'proven' | 'unproven'(=红) | 'undetermined'(=只报数,永不判红)
  */
-export function judgeEntry(entry, readText, readJson) {
+function judgeEntry(entry, readText, readJson) {
   let members = []
   let decl = null
   if (entry.list.kind === 'js') {
@@ -276,7 +268,7 @@ export function judgeEntry(entry, readText, readJson) {
 }
 
 /** 主判定:对给定取材函数跑完整张登记表。纯函数,取证与 self-test 共用。 */
-export function judgeAll(registry, readText, readJson) {
+function judgeAll(registry, readText, readJson) {
   const rows = []
   for (const entry of registry) {
     rows.push({ id: entry.id, title: entry.title, ...judgeEntry(entry, readText, readJson) })
@@ -323,7 +315,7 @@ function registryPaths(registry) {
   return [...paths]
 }
 
-export async function main(argv) {
+async function main(argv) {
   if (argv.includes('--self-test')) return runSelfTest()
 
   const { face, error } = faceFromArgvOf(argv, { def: 'head' })

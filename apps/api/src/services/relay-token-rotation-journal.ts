@@ -48,7 +48,7 @@ type RotationResultPayload = {
   accountId: string
 }
 
-export type RotationPhase = 'inflight' | 'result' | 'applied'
+type RotationPhase = 'inflight' | 'result' | 'applied'
 
 type JournalState = {
   key: string
@@ -106,12 +106,12 @@ function atomicWrite(path: string, payload: unknown): void {
   renameSync(tmp, path)
 }
 
-export function tokenFingerprint(token: string | null | undefined): string {
+function tokenFingerprint(token: string | null | undefined): string {
   if (!token) return '-'
   return `${token.slice(0, 12)}#${token.length}`
 }
 
-export function readState(key: string): JournalState | null {
+function readState(key: string): JournalState | null {
   const p = statePath(key)
   if (!existsSync(p)) return null
   try {
@@ -126,7 +126,7 @@ export function readState(key: string): JournalState | null {
  * 开始一次轮换。返回 false = 上一轮结果未入账（不能覆盖），或已重放过一次仍未知。
  * 宁可少换一次，绝不拿二手旧票去换 —— 重放 = 上游吊销整条 grant。
  */
-export function beginRotation(args: {
+function beginRotation(args: {
   key: string
   providerCode: string
   accountId: string
@@ -190,9 +190,6 @@ export function markApplied(key: string): void {
 }
 
 /** 未消费的换票结果（已落盘、未写库），供启动/周期恢复补写。 */
-export function pendingRotations(): RotationResultPayload[] {
-  return pendingRotationEntries().map((e) => e.result)
-}
 
 /** 带日志键的待补写结果：恢复腿用它 markApplied 同一把 key。 */
 export function pendingRotationEntries(): { key: string; result: RotationResultPayload }[] {
@@ -254,8 +251,5 @@ export function rotationGate(args: {
 }
 
 /** 该凭据是否停在「结果未知且已重放过一次」—— 调用方必须放弃重放。 */
-export function isUnknown(key: string): boolean {
-  const st = readState(key)
-  return st?.phase === 'inflight' && (st.attempts ?? 0) >= 2
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

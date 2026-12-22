@@ -37,13 +37,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-  probeFaceSpec,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile, probeFaceSpec } from './lib/face-reader.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -78,7 +72,7 @@ function unquote(v) {
 }
 
 /** font-weight 值 → [lo, hi];normal=400 / bold=700 / "600 700"=[600,700];解析不出给 null */
-export function parseWeightRange(raw) {
+function parseWeightRange(raw) {
   const t = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -95,7 +89,7 @@ export function parseWeightRange(raw) {
 }
 
 /** globals.css 文本 → [{ family, range, srcs }] */
-export function parseFontFaces(css) {
+function parseFontFaces(css) {
   const faces = []
   for (const m of css.matchAll(FACE_BLOCK_RE)) {
     const decls = {}
@@ -117,7 +111,7 @@ export function parseFontFaces(css) {
 }
 
 /** 档位表请求的字重集合 = FONT_WEIGHTS 值 ∪ TYPE_STEPS 的 weight ∪ tokens.css 的 --text-*--font-weight */
-export function collectRequestedWeights(typoSrc, tokensCss) {
+function collectRequestedWeights(typoSrc, tokensCss) {
   const set = new Set()
   const fw = typoSrc.match(/FONT_WEIGHTS\s*=\s*\{([^}]*)\}/)
   if (fw) for (const n of fw[1].matchAll(/:\s*(\d{3})/g)) set.add(Number(n[1]))
@@ -128,13 +122,13 @@ export function collectRequestedWeights(typoSrc, tokensCss) {
 }
 
 /** T1:被请求字重必须有显式区间覆盖;返回未覆盖清单 */
-export function findUncoveredWeights(faces, family, requested) {
+function findUncoveredWeights(faces, family, requested) {
   const mine = faces.filter((f) => f.family === family && f.range)
   return requested.filter((w) => !mine.some((f) => f.range[0] <= w && w <= f.range[1]))
 }
 
 /** T3a:--font-sans 里中文黑体族必须存在且排在拉丁通用族之前 */
-export function checkFallbackChain(tokensCss) {
+function checkFallbackChain(tokensCss) {
   const m = tokensCss.match(/--font-sans:\s*([\s\S]*?);/)
   if (!m) return { ok: false, reason: 'tokens.css 找不到 --font-sans 声明' }
   const value = m[1].replace(/\/\*[\s\S]*?\*\//g, '')
@@ -151,7 +145,7 @@ export function checkFallbackChain(tokensCss) {
 }
 
 /** T3b:单面 display 家族必须声明字重区间,否则加粗请求走合成假粗 */
-export function checkDisplaySynthesis(faces) {
+function checkDisplaySynthesis(faces) {
   const byFamily = new Map()
   for (const f of faces) {
     if (!byFamily.has(f.family)) byFamily.set(f.family, [])
@@ -169,7 +163,7 @@ export function checkDisplaySynthesis(faces) {
 }
 
 /** T2:manifest 各档汉字数对基线做防回退棘轮 + 哨兵必须过 */
-export function checkSubsetRatchet(manifest, baseline) {
+function checkSubsetRatchet(manifest, baseline) {
   const findings = []
   for (const [tier, min] of Object.entries(baseline.minCjk ?? {})) {
     const cur = manifest?.tiers?.[tier]?.cjk
@@ -187,7 +181,7 @@ export function checkSubsetRatchet(manifest, baseline) {
 }
 
 /** globals.css 引用的本地字体相对路径(去 query) */
-export function referencedFontPaths(faces) {
+function referencedFontPaths(faces) {
   const out = new Set()
   for (const f of faces) {
     for (const s of f.srcs)
@@ -196,9 +190,9 @@ export function referencedFontPaths(faces) {
   return [...out].sort()
 }
 
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   if (face === 'worktree') {
     const out = {}
     for (const rel of RELS) {
@@ -223,7 +217,7 @@ export function readFaceInputs(repoRoot, face) {
 }
 
 /** 字体二进制只问"本面上存不存在",不读内容 */
-export function findMissingFontFiles(repoRoot, face, rels) {
+function findMissingFontFiles(repoRoot, face, rels) {
   const missing = []
   for (const rel of rels) {
     if (face === 'worktree') {
@@ -240,14 +234,7 @@ export function findMissingFontFiles(repoRoot, face, rels) {
   return missing
 }
 
-export function judge({
-  globalsCss,
-  tokensCss,
-  typoSrc,
-  manifestText,
-  baselineText,
-  missingFonts,
-}) {
+function judge({ globalsCss, tokensCss, typoSrc, manifestText, baselineText, missingFonts }) {
   const findings = []
   const faces = parseFontFaces(globalsCss)
   const requested = collectRequestedWeights(typoSrc, tokensCss)

@@ -27,13 +27,13 @@
  */
 
 /** 同平台多产物时的择优优先级(数值大者优先)。darwin 为单产物平台,保留首个。 */
-export const PLATFORM_PRIORITY = {
+const PLATFORM_PRIORITY = {
   'windows-x86_64': { exe: 10, msi: 5 },
   'linux-x86_64': { AppImage: 10, deb: 7, rpm: 5 },
 }
 
 /** feed 输出的稳定键序(与 GitHub latest.json 四键形态一致,保证快照 diff 可读) */
-export const UPDATER_PLATFORM_ORDER = [
+const UPDATER_PLATFORM_ORDER = [
   'windows-x86_64',
   'linux-x86_64',
   'darwin-x86_64',
@@ -109,7 +109,7 @@ export function inferPlatformForPackage(name) {
  * @param {string} assetName
  * @returns {string | null}
  */
-export function extractVersion(assetName) {
+function extractVersion(assetName) {
   const m = assetName.match(/(\d+\.\d+\.\d+)/)
   return m ? m[1] : null
 }
@@ -126,7 +126,7 @@ export function extractVersion(assetName) {
  * @param {boolean | undefined} existingVerMatch
  * @returns {boolean}
  */
-export function shouldReplacePlatform(platform, newKind, newVerMatch, existingKind, existingVerMatch) {
+function shouldReplacePlatform(platform, newKind, newVerMatch, existingKind, existingVerMatch) {
   if (!existingKind) return true
   if (newVerMatch !== existingVerMatch) return newVerMatch
   const priority = PLATFORM_PRIORITY[platform]

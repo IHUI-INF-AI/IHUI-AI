@@ -20,8 +20,8 @@ import { dirname, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
-export const NATIVE_HOST_NAME = 'ai.ihui.bridge'
-export const EXTENSION_ID_RE = /^[a-p]{32}$/
+const NATIVE_HOST_NAME = 'ai.ihui.bridge'
+const EXTENSION_ID_RE = /^[a-p]{32}$/
 export const BROWSER_REGISTRY_ROOTS = Object.freeze({
   chrome: 'HKCU\\Software\\Google\\Chrome\\NativeMessagingHosts',
   edge: 'HKCU\\Software\\Microsoft\\Edge\\NativeMessagingHosts',

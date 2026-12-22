@@ -55,7 +55,7 @@ interface ParsedExtraction {
   confidence: number
 }
 
-export interface WithdrawalReceiptAiExtraction extends ParsedExtraction {
+interface WithdrawalReceiptAiExtraction extends ParsedExtraction {
   model: string
 }
 

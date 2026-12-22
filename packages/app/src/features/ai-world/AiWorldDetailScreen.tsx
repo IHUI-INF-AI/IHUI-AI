@@ -41,7 +41,7 @@ export interface AiWorldDetailData {
   updatedAt: string
 }
 
-export interface AiWorldDetailScreenProps {
+interface AiWorldDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

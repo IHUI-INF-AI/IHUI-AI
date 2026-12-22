@@ -2,7 +2,6 @@ import { eq, and, or, inArray, desc, sql, gt } from 'drizzle-orm';
 import { db } from './index.js';
 import { teams, teamMembers, teamInvitations, teamKnowledgeSpaceMembers, teamKnowledgeSpaces, users, type Team, type TeamMember, type TeamInvitation } from '@ihui/database';
 
-
 // =============================================================================
 // Teams
 // =============================================================================
@@ -153,7 +152,7 @@ export async function deleteTeam(id: string): Promise<string[]> {
 // Team Members
 // =============================================================================
 
-export interface TeamMemberRow {
+interface TeamMemberRow {
   id: string
   teamId: string
   userId: string
@@ -256,7 +255,7 @@ export async function updateTeamMemberRole(
 // Team Invitations
 // =============================================================================
 
-export interface CreateInvitationInput {
+interface CreateInvitationInput {
   teamId: string
   inviterId: string
   inviteeId?: string

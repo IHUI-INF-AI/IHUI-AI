@@ -59,13 +59,13 @@ const KNOWN_FLAGS = new Set(['--help', '-h', '--force'])
  * 失败方向:留痕写不进 ⇒ 只报警不阻断删除(tag 已打,内容已保活;台账是第二层)。
  * 若反过来"留痕失败就拒删",会把一次台账故障升级成无法收口的分支。
  */
-export const BRANCH_DELETE_LEDGER = '.ihui-agent/state/branch-delete-ledger.jsonl'
+const BRANCH_DELETE_LEDGER = '.ihui-agent/state/branch-delete-ledger.jsonl'
 
 /**
  * 追加一条删除留痕。永不抛(留痕是第二层保障,不得反向阻断删除)。
  * @returns {boolean} true = 已写入
  */
-export function recordBranchDeletion(entry, opts = {}) {
+function recordBranchDeletion(entry, opts = {}) {
   const root = opts.root ?? process.cwd()
   try {
     const abs = resolve(root, BRANCH_DELETE_LEDGER)
@@ -94,7 +94,7 @@ export function recordBranchDeletion(entry, opts = {}) {
 }
 
 /** 分支名 → tag 名里的安全段:git ref 名不允许的字符全部换成 `-`,并截短防超长 ref。 */
-export function sanitizeBranchForTag(branch) {
+function sanitizeBranchForTag(branch) {
   return (
     String(branch ?? '')
       .replace(/[^A-Za-z0-9._-]+/g, '-')
@@ -104,7 +104,7 @@ export function sanitizeBranchForTag(branch) {
 }
 
 /** 备份 tag 名(短 sha 进名字 ⇒ 唯一、幂等、可审计;lost-commit/* 命名空间由 30a 与 §22 链覆盖)。 */
-export function buildBackupTagName(branch, sha) {
+function buildBackupTagName(branch, sha) {
   return `lost-commit/branch-${sanitizeBranchForTag(branch)}-${String(sha).slice(0, 7)}`
 }
 
@@ -125,7 +125,7 @@ function printHelp() {
   )
 }
 
-export function run(argv) {
+function run(argv) {
   const args = argv.filter((a) => a !== '--')
   const unknown = args.filter((a) => a.startsWith('-') && !KNOWN_FLAGS.has(a))
   if (unknown.length) {

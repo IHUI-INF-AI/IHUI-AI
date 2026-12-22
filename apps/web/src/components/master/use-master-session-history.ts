@@ -9,7 +9,7 @@ import { apiOrThrow } from '@ihui/api-client'
 import type { MasterSessionSummary } from './master-chat-panel-types'
 
 /** 每次加载多少条历史会话；用户滚到底可继续读更早的，不再只看最近 30 条。 */
-export const SESSION_PAGE_SIZE = 30
+const SESSION_PAGE_SIZE = 30
 
 /**
  * 总管历史会话分页（2026-12-19 拆分自 master-session-bar）。

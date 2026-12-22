@@ -38,13 +38,13 @@ const ROOT = resolve(HERE, '..', '..')
 // ——那不是告警，是拿一条已作废的链当标准答案。改为「v2 存在即用 v2，否则回退旧链」，
 // 显式环境变量仍最优先（测试与人工取证要用）。
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
-export const resolveChainPath = makeChainPathResolver(STATE_DIR)
+const resolveChainPath = makeChainPathResolver(STATE_DIR)
 const CHAIN_PATH = resolveChainPath()
 
 export const AUDIT_STATE = Object.freeze({ OK: 'ok', BREACH: 'breach', STALE: 'stale', UNDETERMINED: 'undetermined' })
-export const AUDIT_DEFAULT_INTERVAL_MIN = 360
-export const AUDIT_DEFAULT_MAX_LAG = 2000
-export const AUDIT_STALE_FACTOR = 2
+const AUDIT_DEFAULT_INTERVAL_MIN = 360
+const AUDIT_DEFAULT_MAX_LAG = 2000
+const AUDIT_STALE_FACTOR = 2
 
 /**
  * 三态判定。取不到输入一律 undetermined —— 不拿"没锚过"当绿,也不拿"读不出"当红。
@@ -187,5 +187,4 @@ function main() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exitCode = main()
 
-export const __test__ = { judgeAudit, buildMailBody }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

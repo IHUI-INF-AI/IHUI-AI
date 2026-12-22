@@ -74,7 +74,7 @@ interface TabBarItemConfig {
   tone: TabBarAccentTone
 }
 
-export interface TabBarProps {
+interface TabBarProps {
   /** 当前激活 Tab;不传或 undefined 表示无高亮(用于课程/直播等非主 Tab 内容页,TabBar 常驻可切换) */
   activeTab?: TabBarKey
   onChange: (tab: TabBarKey) => void

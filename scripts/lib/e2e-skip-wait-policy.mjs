@@ -19,54 +19,27 @@ import { lineNumberAt as lineOf } from './script-utils.mjs'
 import { maskCommentsStringsAndRegex, scanLiterals } from './code-mask.mjs'
 import { localDayKey } from './today.mjs'
 
-export const SKIP_ID_RE = /^SKIP-\d{4,}$/
-export const TIMING_ID_RE = /^TIMING-\d{4,}$/
-export const DEFECT_ID_RE = /^E2E-[A-Z0-9]+-\d{4,}$/
-export const MIN_REASON = 8
-
-export const SKIP_RULES = Object.freeze([
-  'skip-bare',
-  'skip-no-reason',
-  'skip-no-ref',
-  'skip-multi-ref',
-  'skip-unknown-ref',
-  'skip-category',
-  'skip-env-ref-missing',
-  'skip-defect-missing',
-  'skip-defect-closed',
-  'skip-expired',
-])
-
-export const WAIT_RULES = Object.freeze([
-  'wait-no-annotation',
-  'wait-no-reason',
-  'wait-unknown-ref',
-  'wait-expired',
-])
-
-export const ORPHAN_RULES = Object.freeze([
-  'orphan-skip',
-  'orphan-timing',
-  'orphan-defect',
-  'orphan-env-ref',
-])
+const SKIP_ID_RE = /^SKIP-\d{4,}$/
+const TIMING_ID_RE = /^TIMING-\d{4,}$/
+const DEFECT_ID_RE = /^E2E-[A-Z0-9]+-\d{4,}$/
+const MIN_REASON = 8
 
 /** 本地日期(Asia/Shanghai 或宿主本地)——复审日期比较用,避免 UTC 跨日误判。 */
 export function localIsoDate(now = new Date()) {
   return localDayKey(now)
 }
 
-export function isIsoDate(v) {
+function isIsoDate(v) {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
   const t = Date.parse(`${v}T00:00:00Z`)
   return Number.isFinite(t)
 }
 
-export function isValidText(v, min = MIN_REASON) {
+function isValidText(v, min = MIN_REASON) {
   return typeof v === 'string' && v.trim().length >= min
 }
 
-export function isExpired(reviewBy, today) {
+function isExpired(reviewBy, today) {
   if (!isIsoDate(reviewBy)) return true
   return reviewBy < today
 }
@@ -93,7 +66,7 @@ function lineInfo(text, index) {
 }
 
 /** 调用参数里的可读理由:取去掉 `[SKIP:...]` 后最长的字面量串,且 ≥8 字。 */
-export function reasonFromArgs(argsRaw) {
+function reasonFromArgs(argsRaw) {
   const strings = scanLiterals(argsRaw).strings
   let best = null
   for (const s of strings) {
@@ -111,7 +84,7 @@ export function reasonFromArgs(argsRaw) {
  * 抽取 skip / fixme 调用。
  * 返回 [{line, index, callee, argsRaw, tokens, reason, open, close}]
  */
-export function extractSkipCalls(text) {
+function extractSkipCalls(text) {
   const src = String(text ?? '')
   const masked = maskCommentsStringsAndRegex(src)
   const re = /(?<![.\w])(?:setupTest|authTest|test)\s*\.\s*(?:skip|fixme)\s*\(/g
@@ -165,7 +138,7 @@ function cleanAnnotationReason(v) {
 }
 
 /** 同一行内、调用之前;否则紧邻的上一个非空行。lineIdx 从 0 起,col 为行内列。 */
-export function findWaitAnnotation(lines, lineIdx, col) {
+function findWaitAnnotation(lines, lineIdx, col) {
   const rawLine = lines[lineIdx] ?? ''
   const prefix = rawLine.slice(0, col)
   const same = prefix.match(LINE_ANNOTATION_RE)
@@ -185,7 +158,7 @@ export function findWaitAnnotation(lines, lineIdx, col) {
  * 抽取固定等待。
  * 返回 [{line, index, annotation}]。annotation 为 null = 没有紧邻注解。
  */
-export function extractWaitCalls(text) {
+function extractWaitCalls(text) {
   const src = String(text ?? '')
   const lines = src.split(/\r?\n/)
   const masked = maskCommentsStringsAndRegex(src)
@@ -207,7 +180,7 @@ export function extractWaitCalls(text) {
  * 台账结构校验。结构性坏 ⇒ undetermined(exit 2),不判红。
  * 返回 {ok, problems:[{code,detail}]}
  */
-export function validateRegisterShape(doc) {
+function validateRegisterShape(doc) {
   const problems = []
   const bad = (code, detail) => problems.push({ code, detail })
   if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {

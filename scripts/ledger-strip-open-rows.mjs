@@ -103,7 +103,7 @@ function stripOnce(text) {
 }
 
 /** 迭代到不动点(摘行会改块边界,可能暴露新块;一次过会把"还剩几个"报成假 0)。 */
-export function stripToFixpoint(text) {
+function stripToFixpoint(text) {
   let cur = text
   const moved = []
   let rounds = 0
@@ -122,7 +122,7 @@ export function stripToFixpoint(text) {
  * "看起来搬干净了"而实际吞了行,比不搬严重得多。
  * @returns {{ok:boolean, fails:string[], readout:object}}
  */
-export function verifyStrip({ parentText, newText, moved }) {
+function verifyStrip({ parentText, newText, moved }) {
   const fails = []
   const pl = String(parentText).split('\n')
   const nl = String(newText).split('\n')
@@ -326,5 +326,4 @@ if (isDirectRun) {
   process.exitCode = main()
 }
 
-export const __test__ = { stripOnce, stripToFixpoint, verifyStrip, placeZone, openCount, doneCount, ZONE_TITLE, ZONE_NOTES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

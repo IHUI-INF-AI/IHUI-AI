@@ -76,7 +76,7 @@ function releaseNote({ seq }, seat, asOf) {
 }
 
 /** 留痕条目的唯一键清单:器物自产与补写都必须走它,否则一本账里会出现两种形状。 */
-export const LEDGER_KEYS = [
+const LEDGER_KEYS = [
   'seq',
   'at',
   'seat',
@@ -103,7 +103,7 @@ function shapeEntry(e) {
 }
 
 /** 留痕条目:每条等于判据在摘那一刻的读数,逐字段可复算,不是另写一份叙事。 */
-export function buildEntries(plan, { stamp, at, seat, planSha }) {
+function buildEntries(plan, { stamp, at, seat, planSha }) {
   return plan.leases.map((r, i) =>
     shapeEntry({
       seq: `${stamp}-${i}`,
@@ -128,18 +128,18 @@ export function buildEntries(plan, { stamp, at, seat, planSha }) {
 }
 
 /** 收敛器补写历史注记时用的同一构造口(字段清单只有 `LEDGER_KEYS` 一份)。 */
-export function backfillEntry(f) {
+function backfillEntry(f) {
   return shapeEntry({ ...f, file: FILE, source: 'backfill' })
 }
 
 /** 落地后回填 rowAfter 与 landedSha(留痕必须能指回那枚提交,否则只是自述)。 */
-export function sealEntries(entries, { landedSha, plan }) {
+function sealEntries(entries, { landedSha, plan }) {
   const afterByLine = new Map(plan.linesAfter.entries())
   return entries.map((e) => ({ ...e, landedSha, rowAfter: afterByLine.get(e.line) ?? null }))
 }
 
 /** 留痕读数(只判形状,不据此判红)。空文件 ⇒ undetermined,绝不用 0 冒充"没摘过"(§0.3)。 */
-export function reportLedger(text) {
+function reportLedger(text) {
   const s = String(text ?? '')
   if (s.trim() === '') return { undetermined: true, why: '留痕文件为空或读不到', lines: 0, malformed: 0, forms: {} }
   let lines = 0
@@ -166,7 +166,7 @@ export function reportLedger(text) {
 }
 
 /** 老化:只按窗口裁,且**必须报出被裁条数**(静默删等于没有记录;§"工作队列必须有死亡机制")。 */
-export function pruneLedger(text, { nowMs, keepDays = 90 }) {
+function pruneLedger(text, { nowMs, keepDays = 90 }) {
   const cut = nowMs - keepDays * 86400000
   const kept = []
   let pruned = 0
@@ -317,7 +317,7 @@ export function planSweep(
  * (UTC 差 8 小时),结果按日期收敛时整批 58 枚被漏掉 —— 日期对不上账,比写错更难查。
  * 留痕的 `at` 字段仍是 ISO 时刻(可排序、可比年龄),两者各有各的用途。
  */
-export function localDay(ms) {
+function localDay(ms) {
   return localDayKey(ms)
 }
 
@@ -328,7 +328,7 @@ const LEDGER_FILE = () => path.join(ROOT, '.ihui-agent', 'state', 'stale-claim-s
  * 写在 `.ihui-agent/state/`(gitignored、活文档归并射程外):台账行内的注记会被别席的清偿提交洗掉
  * (实测一轮 64 枚只剩 6 枚),所以可追责性的真相源只能是这里 + 提交信息。
  */
-export function appendLedger(entries, { file = LEDGER_FILE(), nowMs = Date.now(), keepDays = 90 } = {}) {
+function appendLedger(entries, { file = LEDGER_FILE(), nowMs = Date.now(), keepDays = 90 } = {}) {
   mkdirSync(path.dirname(file), { recursive: true })
   const prior = existsSync(file) ? readFileSync(file, 'utf8') : ''
   const pr = pruneLedger(prior, { nowMs, keepDays })
@@ -343,7 +343,7 @@ export function appendLedger(entries, { file = LEDGER_FILE(), nowMs = Date.now()
  * 而 `git rev-parse HEAD` 取到的还是别席刚顶上来那枚 ⇒ 留痕会指向一枚不是自己的提交。
  * ok 要求两条同时成立:被摘的原行一条都不在面上,且面上挂牌总数等于本轮跳过数。
  */
-export function verifyLanded(headText, plan) {
+function verifyLanded(headText, plan) {
   const lines = String(headText).split('\n')
   const staleLeft = plan.removed.filter((raw) => lines.includes(raw)).length
   const held = lines.filter((l) => /^\s*- \[ \]/.test(l) && claimMarkOf(l)).length
@@ -351,7 +351,7 @@ export function verifyLanded(headText, plan) {
 }
 
 /** 留痕读数 CLI 出口:取不到文件一律判未判定,不得用 0 冒充"没摘过"(§0.3)。 */
-export function readLedgerReport({ file = LEDGER_FILE() } = {}) {
+function readLedgerReport({ file = LEDGER_FILE() } = {}) {
   if (!existsSync(file)) return { undetermined: true, why: `留痕文件不在位:${path.relative(ROOT, file)}` }
   return reportLedger(readFileSync(file, 'utf8'))
 }
@@ -488,7 +488,7 @@ function planFaceBlockedBy(leases = [], { root = ROOT } = {}) {
  * 照完整租约的模板印就会产出 `原牌 null/null 超龄 nullh` 这种数学上不成立的断言,
  * 让下一个人以为超龄维坏了(§0.8:文案不许说错话)。
  */
-export function leaseReportLine(r) {
+function leaseReportLine(r) {
   const bare = r.mark?.form !== 'lease' || !r.mark?.date
   if (bare)
     return (
@@ -498,7 +498,7 @@ export function leaseReportLine(r) {
   return `  ▸ 待摘 L${r.line} 原牌 ${r.mark.date}/${r.mark.holder} 超龄 ${r.ageH}h`
 }
 
-export function run({
+function run({
   apply = false,
   dryRun = false,
   ttlHours,
@@ -687,7 +687,7 @@ export function run({
 }
 
 /** 夹具:一枚超龄租约 + 一枚新鲜租约 + 一枚裸标记 + 一行叙述 + 一枚行尾租约。 */
-export const FIXTURE = [
+const FIXTURE = [
   '- [ ]（进行中@2026-01-01/甲席） G-1 超龄租约,必须摘',
   '- [ ]（进行中@2026-10-20/乙席） G-2 新鲜租约,不许碰',
   '- [ ]（进行中） G-3 裸标记无日期,不可判龄 ⇒ 不许碰',

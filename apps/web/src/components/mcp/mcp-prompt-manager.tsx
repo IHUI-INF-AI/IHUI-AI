@@ -27,13 +27,13 @@ import { McpResultPreview } from './mcp-result-preview'
 import { type McpToolParameter, McpToolParameterForm } from './mcp-tool-parameter-form'
 import { McpViewFailure } from './mcp-view-failure'
 
-export interface McpPromptArgument {
+interface McpPromptArgument {
   name: string
   description?: string
   required?: boolean
 }
 
-export interface McpPrompt {
+interface McpPrompt {
   name: string
   description?: string
   arguments?: McpPromptArgument[]

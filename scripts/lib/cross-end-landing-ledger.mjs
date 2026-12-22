@@ -35,7 +35,7 @@ import { catBatch, catBatchOids, gitRaw } from './face-reader.mjs'
 import { writeLedgerSeal } from './ledger-seal.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..', '..')
+const ROOT = resolve(HERE, '..', '..')
 
 const LEDGER_SEGMENTS = ['.ihui-agent', 'state', 'cross-end-landing.jsonl']
 /** 账本唯一路径(仓库根口径);scrub/测试注入别的 root 时走 ledgerPathFor(root)。 */
@@ -85,7 +85,7 @@ export function legsCover(rowLegs, needLegs) {
 }
 
 /** 单行解析(纯函数):空行/非对象/非法 JSON ⇒ null,由调用方归 unreadable。 */
-export function parseLine(text) {
+function parseLine(text) {
   const s = String(text ?? '').trim()
   if (!s) return null
   let obj
@@ -99,7 +99,7 @@ export function parseLine(text) {
 }
 
 /** 必填键缺失清单(纯函数):非空字符串才算齐备。 */
-export function missingFieldsOf(row) {
+function missingFieldsOf(row) {
   const missing = []
   for (const f of REQUIRED_FIELDS) {
     const v = row?.[f]
@@ -113,7 +113,7 @@ export function isRowComplete(row) {
 }
 
 /** 行龄(毫秒);时刻解析不出 ⇒ null(调用方必须点名,不得当 0 用)。 */
-export function ageMs(row, nowMs) {
+function ageMs(row, nowMs) {
   const t = Date.parse(String(row?.at ?? ''))
   if (!Number.isFinite(t)) return null
   return Number(nowMs) - t
@@ -123,7 +123,7 @@ export function ageMs(row, nowMs) {
  * 路径形状判据(纯函数):必须是仓内相对路径、正斜杠、不含 `\`、`:`、`..`、
  * 空段、以 `-` 或 `/` 开头(防被 git 当旗标)。不成立 ⇒ 该行进 incomplete 点名。
  */
-export function pathShapeOk(p) {
+function pathShapeOk(p) {
   if (typeof p !== 'string' || p === '') return false
   if (p.includes('\\') || p.includes(':') || p.startsWith('/')) return false
   const segs = p.split('/')
@@ -133,7 +133,7 @@ export function pathShapeOk(p) {
 }
 
 /** 规范 ISO 时刻;解析不出 ⇒ null。 */
-export function canonicalIso(at) {
+function canonicalIso(at) {
   const t = Date.parse(String(at ?? ''))
   return Number.isFinite(t) ? new Date(t).toISOString() : null
 }
@@ -212,7 +212,7 @@ export function readLanding({ face = 'worktree', root = ROOT } = {}) {
  * @param {string} leg 批次自称名(生成器各自的 CROSS_END_LEG)
  * @returns {{ok:boolean, reason:string|null, map:Map<string,string>}}
  */
-export function landedOidMapFor(root, leg) {
+function landedOidMapFor(root, leg) {
   const rd = readLanding({ root })
   if (!rd.ok) return { ok: false, reason: rd.reason, map: new Map() }
   const map = new Map()
@@ -233,7 +233,7 @@ export function worktreeBlobOidFor(rel, root = ROOT) {
 }
 
 /** 「本 leg 已登记 ∧ 工作树 blob 仍等于登记 oid」的路径 ⇒ 本轮视为已完成。 */
-export function landedSkipsFor(paths, root, leg) {
+function landedSkipsFor(paths, root, leg) {
   const rd = landedOidMapFor(root, leg)
   if (!rd.ok) return { skip: [], ledger: 'unjudged', reason: rd.reason }
   const skip = []
@@ -245,7 +245,7 @@ export function landedSkipsFor(paths, root, leg) {
 }
 
 /** 批末申报:写了盘的文件逐枚实测 oid 进账本。写了盘没登记上 ⇒ landingError 点名,不冒成功。 */
-export function registerLandingsFor(paths, root, leg, at) {
+function registerLandingsFor(paths, root, leg, at) {
   const list = [...new Set(paths || [])]
   if (list.length === 0) return { landing: 0, appended: 0, deduped: 0, rejected: [] }
   const entries = []

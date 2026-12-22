@@ -9,7 +9,7 @@ import * as React from 'react'
 import { toast } from 'sonner'
 import { apiOrThrow as api } from '@/lib/api'
 
-export interface StepLike {
+interface StepLike {
   type: string
   url?: string
   selector?: string
@@ -26,7 +26,7 @@ export interface StepLike {
   commit?: boolean
 }
 
-export const CAPTURE_LABELS: Record<string, string> = {
+const CAPTURE_LABELS: Record<string, string> = {
   officialRef: '官方编号',
   summary: '页面摘要',
   certificateUrl: '凭据下载地址',

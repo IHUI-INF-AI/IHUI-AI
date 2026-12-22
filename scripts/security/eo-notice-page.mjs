@@ -44,7 +44,7 @@ const ZONE = process.env.IHUI_EO_ZONE_NAME || 'aizhs.top'
  * 精简版正文(HTML,含 {{ EO_REQ_ID }})。**必须 ≤2KB** —— 下方 build 里会断言。
  * 中文与英文并列给(扫器多数不带 Accept-Language,只给一种等于对一半对手失语)。
  */
-export function buildPageContent(_ref) {
+function buildPageContent(_ref) {
   const body = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>403 · IHUI AI</title>
 <style>body{margin:0;background:#0b0d10;color:#e6e8ea;font:14px/1.7 system-ui,sans-serif}
 .w{max-width:720px;margin:0 auto;padding:44px 20px}h1{font-size:17px;margin:0 0 18px;color:#fff}
@@ -67,8 +67,6 @@ p{margin:6px 0}ul{margin:6px 0 0;padding-left:18px}.p{font-size:15px;color:#fff;
 </div></body></html>`
   return body
 }
-
-export const __test__ = { buildPageContent, PAGE_NAME }
 
 const LIMIT_BYTES = 2048
 
@@ -190,7 +188,7 @@ async function tryAttach(cred, zone, pageId) {
 }
 
 /** 自证:从公网打一枪带明显特征的请求,看响应里到底有没有那句话。 */
-export async function verifyEdge(domain = 'www.aizhs.top') {
+async function verifyEdge(domain = 'www.aizhs.top') {
   const url = `https://${domain}/?q=1%20union%20select%201,2`
   const res = await fetch(url, {
     headers: { 'user-agent': 'sqlmap/1.8.4#stable (https://sqlmap.org)', accept: 'text/html' },

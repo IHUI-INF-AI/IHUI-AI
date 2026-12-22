@@ -46,7 +46,7 @@ const REPO_PROVISIONING = join(ROOT, 'monitoring', 'panel-defs', 'provisioning')
 const SRC = join(REPO_PROVISIONING, 'datasources', 'datasources.yml')
 
 // 运行副本落点(装载方目录)。2026-10-20 现读:外部看板程序(已退役)在本机的运行副本已不存在,
- // 这一格因此是"将来有装载方才用得上"的候选;不在位时本器如实报"尚不存在",不猜别的盘符。
+// 这一格因此是"将来有装载方才用得上"的候选;不在位时本器如实报"尚不存在",不猜别的盘符。
 const CANDIDATE_LIVE_DIRS = [join(devEnvRoot(), 'monitor', 'board', 'provisioning')]
 
 // 逻辑服务 → 本机候选端口(按当次实测逐个探活,取第一个真有响应的)。
@@ -91,10 +91,13 @@ const probeCache = new Map()
 async function resolveService(service) {
   if (probeCache.has(service)) return probeCache.get(service)
   const candidates = SERVICE_PORT_CANDIDATES[service]
-  const result = { service, port: null, detail: candidates ? 'all-candidates-dead' : 'unknown-service' }
+  const result = {
+    service,
+    port: null,
+    detail: candidates ? 'all-candidates-dead' : 'unknown-service',
+  }
   if (candidates) {
     for (const port of candidates) {
-       
       const r = await probePort(port)
       if (r.ok) {
         result.port = port
@@ -120,7 +123,10 @@ function splitBlocks(text) {
   let cur = null
   for (const line of lines) {
     if (/^ {2}- name:\s*/.test(line)) {
-      cur = { name: line.match(/^\s*-\s+name:\s*(.+?)\s*$/)[1].replace(/^['"]|['"]$/g, ''), lines: [line] }
+      cur = {
+        name: line.match(/^\s*-\s+name:\s*(.+?)\s*$/)[1].replace(/^['"]|['"]$/g, ''),
+        lines: [line],
+      }
       blocks.push(cur)
     } else if (cur) {
       cur.lines.push(line)
@@ -159,7 +165,11 @@ async function buildLiveYaml(srcText) {
     const resolved = service ? await resolveService(service) : null
 
     if (!resolved || !resolved.port) {
-      dropped.push({ name: block.name, url: rawUrl, reason: resolved ? resolved.detail : 'url 无法解析出服务名' })
+      dropped.push({
+        name: block.name,
+        url: rawUrl,
+        reason: resolved ? resolved.detail : 'url 无法解析出服务名',
+      })
       continue
     }
 
@@ -196,7 +206,9 @@ async function buildLiveYaml(srcText) {
 async function main() {
   const args = parseArgs(process.argv.slice(2))
   if (args.help) {
-    console.info('用法: node scripts/sync-panel-live-provisioning.mjs [--check] [--live-dir <目录>]')
+    console.info(
+      '用法: node scripts/sync-panel-live-provisioning.mjs [--check] [--live-dir <目录>]',
+    )
     process.exit(0)
   }
   if (!existsSync(SRC)) {
@@ -204,7 +216,8 @@ async function main() {
     process.exit(2)
   }
 
-  const liveDir = args.liveDir || CANDIDATE_LIVE_DIRS.find((d) => existsSync(d)) || CANDIDATE_LIVE_DIRS[0]
+  const liveDir =
+    args.liveDir || CANDIDATE_LIVE_DIRS.find((d) => existsSync(d)) || CANDIDATE_LIVE_DIRS[0]
   const target = join(liveDir, 'datasources', 'datasources.yml')
 
   const srcText = readFileSync(SRC, 'utf8')
@@ -212,8 +225,10 @@ async function main() {
 
   console.info('仓库源: ' + SRC)
   console.info('运行副本: ' + target)
-  for (const r of rewritten) console.info(`  ↳ URL 改写 ${r.name}: ${r.from} → ${r.to}(本机实测端口)`)
-  for (const d of dropped) console.info(`  ⏭ 跳过 ${d.name}(${d.url}):${d.reason} —— 连不上的源不写进运行副本`)
+  for (const r of rewritten)
+    console.info(`  ↳ URL 改写 ${r.name}: ${r.from} → ${r.to}(本机实测端口)`)
+  for (const d of dropped)
+    console.info(`  ⏭ 跳过 ${d.name}(${d.url}):${d.reason} —— 连不上的源不写进运行副本`)
   console.info(`  ✅ 落 ${kept.length} 个数据源: ${kept.map((b) => b.name).join(', ')}`)
 
   if (!existsSync(target)) {
@@ -241,7 +256,9 @@ async function main() {
   renameSync(target, join(liveDir, 'pre-sync-backups', `datasources.yml.${stamp}`))
   writeFileSync(target, yaml, 'utf8')
   console.info(`✅ 已按仓库源重写运行副本(旧副本存于 pre-sync-backups/datasources.yml.${stamp})`)
-  console.info('ℹ️  装载方需在重启后加载新数据源(本机外部看板程序已退役,现读无该服务 ⇒ 这一步按装载方实际形态执行)')
+  console.info(
+    'ℹ️  装载方需在重启后加载新数据源(本机外部看板程序已退役,现读无该服务 ⇒ 这一步按装载方实际形态执行)',
+  )
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
@@ -252,5 +269,5 @@ if (isDirectRun) {
   })
 }
 
-export { buildLiveYaml, splitBlocks, resolveService }
+export { splitBlocks }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

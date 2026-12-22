@@ -42,32 +42,24 @@ import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolvePath(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_SHARED_NONDE_PURITY'
-export const SHARED_ROOT = 'packages/shared'
-export const SHARED_SRC = 'packages/shared/src'
-export const SHARED_ENTRY = 'packages/shared/src/index.ts'
-export const SHARED_MANIFEST = 'packages/shared/package.json'
+const SELF_SKIP = 'HUSKY_SKIP_SHARED_NONDE_PURITY'
+const SHARED_ROOT = 'packages/shared'
+const SHARED_SRC = 'packages/shared/src'
+const SHARED_ENTRY = 'packages/shared/src/index.ts'
+const SHARED_MANIFEST = 'packages/shared/package.json'
 /**
  * 非 Node 宿主清单(R2 的射程)。**这条清单就是判据本身** —— 把它写空就等于关掉 R2,
  * 所以 `--self-test` 里有一条断言钉住"清单非空且五个宿主逐个在位"(门 120 的教训:
  * 名单可以是张死表,而名单被清空必须是红的)。
  */
-export const HOST_DIRS = [
+const HOST_DIRS = [
   'apps/miniapp-taro/src',
   'apps/mobile-rn/src',
   'packages/app/src',
@@ -75,7 +67,7 @@ export const HOST_DIRS = [
   'apps/extension',
 ]
 /** 裸内建模块名(规格点名的那一组);带 `/` 的子路径按首段判 */
-export const BARE_BUILTINS = [
+const BARE_BUILTINS = [
   'fs',
   'path',
   'os',
@@ -102,9 +94,9 @@ const RESOLVE_CANDIDATES = (base) => [
   `${base}/index.tsx`,
 ]
 /** 预筛:宿主侧至少要提到这两个前缀之一才可能构成 R2(全量 git grep,再逐文件精判) */
-export const HOST_PREFILTER_PATTERNS = ['@ihui/shared', 'packages/shared/']
+const HOST_PREFILTER_PATTERNS = ['@ihui/shared', 'packages/shared/']
 const GIT_TIMEOUT = 180000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 const GIT_MAX_BUFFER = 1 << 29
 
 // ---------------------------------------------------------------- 文本遮噪
@@ -114,7 +106,7 @@ const GIT_MAX_BUFFER = 1 << 29
  * 与守门 118 的 `maskComments` 同一职责,但那里没导出可复用的入口,本门自带一份实现,
  * 行为差异都由 `--self-test` 的成对例钉住。
  */
-export function maskComments(src) {
+function maskComments(src) {
   const out = []
   let i = 0
   let inBlock = false
@@ -177,7 +169,7 @@ const DYN_OPAQUE_RE = /\b(?:import|require)\s*\(\s*(?!['"])[^)]{0,120}\)/g
 const EXEMPT_RE = /nonde-purity-exempt:\s*(\S.*)$/
 
 /** specifier 是否为 Node 内建(`node:` 前缀,或裸名在名单内) */
-export function isBuiltinSpec(spec) {
+function isBuiltinSpec(spec) {
   if (typeof spec !== 'string') return false
   if (spec.startsWith('node:')) return true
   if (spec.startsWith('@') || spec.startsWith('.') || spec.startsWith('/')) return false
@@ -188,7 +180,7 @@ export function isBuiltinSpec(spec) {
  * 一张文件的导入边清单(纯函数:输入是已遮注释的源码文本)。
  * @returns {{edges:Array<{spec:string,line:number,typeOnly:boolean,builtin:boolean}>, opaque:number}}
  */
-export function extractEdges(code) {
+function extractEdges(code) {
   const edges = []
   const push = (spec, typeOnly, index) => {
     if (typeof spec !== 'string' || !spec) return
@@ -217,7 +209,7 @@ export function extractEdges(code) {
 }
 
 /** 行内豁免:标记在命中行**或紧邻上一行**,且必须带原因(裸标记不算放行) */
-export function hasExemption(rawLines, line) {
+function hasExemption(rawLines, line) {
   for (const candidate of [line, line - 1]) {
     const text = rawLines[candidate - 1]
     if (!text) continue
@@ -241,7 +233,7 @@ function posixJoin(fromDir, spec) {
 }
 
 /** 这个 specifier 是否**明显**想摸进 packages/shared(用于把"解析不到"算成未判定,而不是把所有相对路径都算) */
-export function aimsAtShared(spec, fromRel) {
+function aimsAtShared(spec, fromRel) {
   if (typeof spec !== 'string' || !spec) return false
   if (spec === '@ihui/shared' || spec.startsWith('@ihui/shared/')) return true
   if (spec.startsWith(`${SHARED_ROOT}/`)) return true
@@ -250,7 +242,7 @@ export function aimsAtShared(spec, fromRel) {
 }
 
 /** 把一个 specifier 归到 packages/shared 内的某个源文件(解析不到返回 null) */
-export function resolveIntoShared(spec, fromRel, knownFiles) {
+function resolveIntoShared(spec, fromRel, knownFiles) {
   const has = (p) => knownFiles.has(p)
   const tryBase = (base) => {
     for (const c of RESOLVE_CANDIDATES(base)) if (has(c)) return c
@@ -274,7 +266,7 @@ export function resolveIntoShared(spec, fromRel, knownFiles) {
 }
 
 /** 包外 specifier(其他 @ihui 包 / npm / Node) —— 本门不追,但如实计数 */
-export function isExternalSpec(spec) {
+function isExternalSpec(spec) {
   return (
     typeof spec === 'string' &&
     !spec.startsWith('.') &&
@@ -289,7 +281,7 @@ export function isExternalSpec(spec) {
  * 图的输入:`Map<relPath, 源码文本>`。全部判据在这一个纯函数里算完,
  * 于是自检/镜像能用**构造面**证明有牙,不依赖真仓瞬时状态(§103 的教训)。
  */
-export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
+function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
   const masked = new Map()
   const rawLinesByFile = new Map()
   const edgesByFile = new Map()
@@ -493,7 +485,7 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
 }
 
 /** 公开入口种子:src/index.ts + package.json 里**非通配**的 exports 目标 */
-export function entrySeeds({ sharedFiles, masked }) {
+function entrySeeds({ sharedFiles, masked }) {
   const seeds = []
   if (sharedFiles.has(SHARED_ENTRY)) seeds.push(SHARED_ENTRY)
   const manifest = sharedFiles.get(SHARED_MANIFEST)
@@ -573,8 +565,7 @@ function listHostPaths(root, face) {
   return { paths: kept, tests: hits.length - kept.length }
 }
 
-
-export function analyze(root, face) {
+function analyze(root, face) {
   const { paths: sharedPaths, tests: sharedTests } = listSharedPaths(root, face)
   const { paths: hostPaths, tests: hostTests } = listHostPaths(root, face)
   // 候选为 0 ⇒ 判死:空扫绝不等于通过
@@ -967,18 +958,4 @@ if (isDirectRun) {
   else process.exit(main(process.argv.slice(2)))
 }
 
-export const __test__ = {
-  analyzeCore,
-  entrySeeds,
-  extractEdges,
-  isBuiltinSpec,
-  resolveIntoShared,
-  hasExemption,
-  maskComments,
-  HOST_DIRS,
-  BARE_BUILTINS,
-  SHARED_ENTRY,
-  SHARED_MANIFEST,
-  SELF_SKIP,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

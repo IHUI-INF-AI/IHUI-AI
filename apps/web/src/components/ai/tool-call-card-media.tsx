@@ -53,7 +53,7 @@ const UniversalFilePreview = dynamic(
   },
 )
 
-export const CITATION_URL_RE = /https?:\/\/[^\s<>"')\]]+/
+const CITATION_URL_RE = /https?:\/\/[^\s<>"')\]]+/
 
 /** 引用溯源标签组:展示 knowledge_lookup 等返回的图谱实体/关系来源 */
 export function CitationsBlock({ citations }: { citations: string[] }) {
@@ -104,7 +104,7 @@ export function CitationsBlock({ citations }: { citations: string[] }) {
 
 /** 图表 Artifact 路径卡片:文件名 + 路径(一键复制)+ 打开说明,引导用户本机浏览器打开。
  *  iframe 预览不可用(无 relative_path / 换 token 失败)时的降级视图(P1-1)。 */
-export function ArtifactPathCard({
+function ArtifactPathCard({
   filePath,
   fileName,
   failed,
@@ -238,7 +238,7 @@ export function pickStr(args: Record<string, unknown> | undefined, keys: string[
 }
 
 /** D134 两族结构化摘要视图模型:kind 区分命令族 / 删除族 */
-export type ToolEffectSummary =
+type ToolEffectSummary =
   { kind: 'command'; command: string } | { kind: 'delete'; paths: string[]; recursive: boolean }
 
 /**
@@ -309,7 +309,7 @@ export function deriveDiffInfo(
 }
 
 /** present_files 的交付条目(服务端已去重/裁剪;前端只做展示与打开)。 */
-export interface PresentedFileEntry {
+interface PresentedFileEntry {
   path: string
   description?: string
 }
@@ -779,4 +779,3 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
   )
 }
 
-export { parseJsonSafe as safeJsonParse }

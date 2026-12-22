@@ -43,19 +43,6 @@ import type {
   UserLlmProvider,
 } from './llm-settings-types-v2.js'
 
-export type {
-  AutoConfigureProviderResult,
-  ModelFormState,
-  ProviderBalanceInfo,
-  ProviderFormState,
-  ProviderListData,
-  GroupListData,
-  TestResult,
-  UpstreamModel,
-  UserLlmModel,
-  UserLlmProvider,
-} from './llm-settings-types-v2.js'
-
 export { EMPTY_PROVIDER_FORM, EMPTY_MODEL_FORM } from './llm-settings-types-v2.js'
 
 /** 共享 client 返回 ApiResult;本模块保持既有"失败即抛"契约,不外泄 success 判别 */

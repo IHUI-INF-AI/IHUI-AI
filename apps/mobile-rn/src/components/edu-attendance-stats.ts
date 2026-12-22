@@ -27,8 +27,8 @@ import { padNumber } from '@ihui/shared/utils/pad'
 import { attendanceStatusTone, type AttendanceBadgeTone } from './attendance-status'
 
 /** 考勤状态协议码(与后端 eduAttendanceRecord.status 逐字一致;新增码归 other,不在此列)。 */
-export const ATTENDANCE_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
-export type AttendanceStatusCode = (typeof ATTENDANCE_STATUS_CODES)[number]
+const ATTENDANCE_STATUS_CODES = EDU_ATTENDANCE_STATUS_CODES
+type AttendanceStatusCode = (typeof ATTENDANCE_STATUS_CODES)[number]
 
 /** 协议外状态码的收口段键(与 web 侧 AttendanceTrendSegmentKey 的 'other' 同一语义)。 */
 export const OTHER_SEGMENT = 'other'
@@ -37,7 +37,7 @@ export const OTHER_SEGMENT = 'other'
 export type AttendanceTrendSegmentKey = AttendanceStatusCode | typeof OTHER_SEGMENT
 
 /** 段序:词表顺序在前,other 恒在末位(读数与色块都按这一序排,两处不会各排一遍)。 */
-export const TREND_SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [
+const TREND_SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [
   ...ATTENDANCE_STATUS_CODES,
   OTHER_SEGMENT,
 ]
@@ -46,19 +46,19 @@ export const TREND_SEGMENT_ORDER: readonly AttendanceTrendSegmentKey[] = [
 const ATTENDANCE_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 /** 时段粒度:与 web statsPeriod 的默认档、小程序 STATS_PERIOD 同字面值(后端 z.enum 三档)。 */
-export const STATS_PERIOD = 'daily'
+const STATS_PERIOD = 'daily'
 
 /** 趋势窗口天数:与小程序侧 TREND_WINDOW_DAYS 同档 —— 「截至业务日的 N 天」,端内固定不带区间选择器。 */
 export const TREND_WINDOW_DAYS = 14
 
 /** GET /attendance/stats 的 statusBreakdown 行(服务端已按 status 聚合过一轮)。 */
-export interface AttendanceStatusCountRow {
+interface AttendanceStatusCountRow {
   status: string
   count: number
 }
 
 /** GET /attendance/stats 的 periodBreakdown 行(服务端已按 (时段, 状态) 聚合过一轮)。 */
-export interface AttendancePeriodCountRow {
+interface AttendancePeriodCountRow {
   period: string
   status: string
   count: number
@@ -88,7 +88,7 @@ export interface AttendanceTrendSegment {
 }
 
 /** 一个时段的读数:分母 total = 该时段有考勤记录的人次(不是班级在册人数)。 */
-export interface AttendanceTrendPoint {
+interface AttendanceTrendPoint {
   /** 时段键:日 YYYY-MM-DD / 周 IYYY-IW / 月 YYYY-MM,服务端下发,客户端只排序不重算 */
   period: string
   /** 非零段,按 TREND_SEGMENT_ORDER 顺序 */
@@ -102,7 +102,7 @@ export interface AttendanceTrendPoint {
  * stats 响应 → 统计区读数(一次算完,面板只管渲染,不在视图层做算术)。
  * `attendanceRate` 直接用服务端下发值,客户端不重算(两个分母必须同一枚)。
  */
-export interface AttendanceStatsReadout {
+interface AttendanceStatsReadout {
   /** 分母:该窗口内有考勤记录的人次 */
   total: number
   /** 出勤率(%),服务端值原样呈现;取不到 ⇒ null(不拿 0 冒充「没出勤」) */
@@ -299,22 +299,5 @@ export function attendanceStatsParams(input: {
 }
 
 // AGENTS §22c:镜像测试直接 import 本出口,不得复制判据。本文件是纯 lib(无 CLI 入口),按 §22d 免守卫。
-export const __test__ = {
-  ATTENDANCE_STATUS_CODES,
-  OTHER_SEGMENT,
-  TREND_SEGMENT_ORDER,
-  ATTENDANCE_DATE_RE,
-  STATS_PERIOD,
-  TREND_WINDOW_DAYS,
-  toAttendanceCount,
-  attendanceShareOf,
-  attendanceRateOf,
-  countOfAttendanceStatus,
-  buildAttendanceSegments,
-  buildAttendanceTrendSeries,
-  readAttendanceStats,
-  shiftAttendanceDayKey,
-  firstAttendanceClassId,
-  attendanceStatsParams,
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

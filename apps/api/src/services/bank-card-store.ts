@@ -53,7 +53,7 @@ export interface StoredBankCard {
   createdAt: string
 }
 
-export interface BankCardInput {
+interface BankCardInput {
   number: string
   holder: string
   bankName: string

@@ -55,7 +55,7 @@ const ALERT_TYPE = 'BUDGET_ALERT'
 // 类型定义
 // ---------------------------------------------------------------------------
 
-export type AlertSeverity = 'warning' | 'critical'
+type AlertSeverity = 'warning' | 'critical'
 
 interface BudgetAlertCheckResult {
   scanned: number

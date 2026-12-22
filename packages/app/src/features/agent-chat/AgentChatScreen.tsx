@@ -28,7 +28,6 @@ import { buttonForeground, Loading, Button } from '@ihui/ui-native'
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
 
 /** Agent 聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
-export type { AgentChatScreenProps }
 
 export function AgentChatScreen({
   t,

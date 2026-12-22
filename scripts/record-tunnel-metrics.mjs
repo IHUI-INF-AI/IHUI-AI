@@ -70,7 +70,7 @@ function runCapture(cmd, args, timeoutMs = SPAWN_TIMEOUT_MS) {
  * metrics 文本 → 结构化读数。只认白名单标量 + `response_by_code` 分档 + 当前落点。
  * 一行都抽不出 ⇒ 返回 null(上层判"不可测",绝不折成全 0)。
  */
-export function parseMetrics(text) {
+function parseMetrics(text) {
   const scalars = {}
   const byCode = {}
   let matched = 0
@@ -119,7 +119,7 @@ export function parseMetrics(text) {
  * 与上一轮的差分。**进程重启过 ⇒ 计数器归零重来**,此时的差分为 null(不能拿两个不同
  * 进程的累计值相减,那会得出负数或天量,是最经典的台账污染)。
  */
-export function diffRounds(prev, cur) {
+function diffRounds(prev, cur) {
   if (!prev || !cur) return { requestsDelta: null, errorsDelta: null, restarted: null, popChanged: null, note: '缺少上一轮读数 ⇒ 差分不判定' }
   const restarted =
     Number.isFinite(prev.processStartSeconds) && Number.isFinite(cur.processStartSeconds)
@@ -142,7 +142,7 @@ export function diffRounds(prev, cur) {
 }
 
 /** 台账最后一行(追加写之前读)。文件不存在 / 末行坏 JSON ⇒ null(不折成空账)。 */
-export function readLastRound(file) {
+function readLastRound(file) {
   try {
     if (!existsSync(file)) return null
     const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim())
@@ -282,5 +282,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = { parseMetrics, diffRounds, readLastRound, SCALAR_KEYS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

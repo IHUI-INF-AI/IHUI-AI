@@ -11,7 +11,7 @@
  */
 
 /** 引擎状态。`unsupported` = 设备/系统不达门槛;`no_model` = 引擎可用但没有模型文件。 */
-export type OnDeviceEngineState =
+type OnDeviceEngineState =
   | 'unsupported'
   | 'no_engine'
   | 'no_model'
@@ -28,13 +28,6 @@ export type OnDeviceIntentLabel = 'none' | 'ui' | 'api' | 'both'
 export interface OnDeviceIntentSignals {
   ui: boolean
   api: boolean
-}
-
-export interface OnDeviceIntentVerdict {
-  signals: OnDeviceIntentSignals
-  /** keyword = 关键词命中(零延迟,主判据);model = 端侧模型补漏;fallback = 无模型可用。 */
-  source: 'keyword' | 'model' | 'fallback'
-  latencyMs: number
 }
 
 export type RedactionKind = 'id_card' | 'bank_card' | 'phone' | 'email'

@@ -42,12 +42,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { makeEmojiResultCollector } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
-import {
-  Undetermined,
-  catBatch,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import {
   checkChrome,
   classifyFailures,
@@ -67,7 +62,7 @@ const quiet = args.includes('--quiet')
  * 改这条的起因:本门立项时写的是"默认判磁盘",而共享工作树常年滞后 HEAD ⇒ 同一份 HEAD 代码
  * 会在恒红与假绿之间来回跳(门 83 的 R3 登记一天内被整文件回退三次即此型)。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_SEL = faceFromArgv(args)
 const FACE_TXT = {
@@ -82,7 +77,7 @@ const FACE_TXT = {
  * (调用方折成 exit 2),**不回落**到另一个面 —— 回落就是把"没判"写成"判过了"。
  * root/face 都是入参:镜像测试因此能在临时 git 仓里造"索引≠磁盘"的现场。
  */
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   const rels = [TOKENS_SOURCE_REL, THEME_JSON_REL, THEME_TS_REL]
   if (face === 'worktree') {
     const out = {}
@@ -118,15 +113,26 @@ function selfTest() {
   const ok = makeEmojiResultCollector(results)
   const mk = (kind) => ({ kind, target: 'x', where: 'light.y', value: '#000000' })
   const v1 = verdictOf({
-    failures: [mk('drifted'), mk('thirdValue'), mk('rot'), mk('unregistered'), mk('undeterminedInfo')],
+    failures: [
+      mk('drifted'),
+      mk('thirdValue'),
+      mk('rot'),
+      mk('unregistered'),
+      mk('undeterminedInfo'),
+    ],
   })
-  ok('X1 四类红 + 未判定混合输入 ⇒ red 恰 4 / undetermined 恰 1 / rot 计数 1',
+  ok(
+    'X1 四类红 + 未判定混合输入 ⇒ red 恰 4 / undetermined 恰 1 / rot 计数 1',
     v1.red.length === 4 && v1.undetermined.length === 1 && v1.rotCount === 1,
-    JSON.stringify({ red: v1.red.length, und: v1.undetermined.length, rot: v1.rotCount }))
+    JSON.stringify({ red: v1.red.length, und: v1.undetermined.length, rot: v1.rotCount }),
+  )
   const v2 = verdictOf({ failures: [] })
   ok('X2 空清单 ⇒ 双零(绿)', v2.red.length === 0 && v2.undetermined.length === 0)
   const v3 = verdictOf({ failures: [mk('undeterminedInfo')] })
-  ok('X3 只有未判定 ⇒ 不记红(红绿都不能冒,exit 2 语义)', v3.red.length === 0 && v3.undetermined.length === 1)
+  ok(
+    'X3 只有未判定 ⇒ 不记红(红绿都不能冒,exit 2 语义)',
+    v3.red.length === 0 && v3.undetermined.length === 1,
+  )
   for (const r of results) console.log(r)
   const failed = results.filter((r) => r.startsWith('❌')).length
   console.log(failed ? `self-test 失败 ${failed} 条` : `✅ self-test 全通过(${results.length} 条)`)
@@ -161,14 +167,16 @@ function main() {
   const { red, undetermined } = verdictOf(verdict)
   if (undetermined.length) {
     for (const f of undetermined)
-      console.error(`[check-miniapp-chrome] ⚠️ 无法判定 ${f.target} ${f.where}: ${f.why ?? '源头档缺失'}`)
+      console.error(
+        `[check-miniapp-chrome] ⚠️ 无法判定 ${f.target} ${f.where}: ${f.why ?? '源头档缺失'}`,
+      )
     console.error('[check-miniapp-chrome] 既不冒红也不记绿 —— 先修源头档或映射表。')
     process.exit(2)
   }
   if (red.length === 0) {
     if (!quiet)
       console.log(
-        `[check-miniapp-chrome] ✅ 两份 chrome 副本与 tokens.css 同形(派生 ${verdict.counts.derived} / 登记 ${verdict.counts.registered};另有 ${verdict.counts.nonColor} 个非色字段不属本门;取材面:${FACE_TXT[face]})`
+        `[check-miniapp-chrome] ✅ 两份 chrome 副本与 tokens.css 同形(派生 ${verdict.counts.derived} / 登记 ${verdict.counts.registered};另有 ${verdict.counts.nonColor} 个非色字段不属本门;取材面:${FACE_TXT[face]})`,
       )
     process.exit(0)
   }
@@ -176,14 +184,18 @@ function main() {
     console.error(
       `  ❌ ${f.kind} ${f.target} ${f.where}: 现值 ${f.value}` +
         (f.want ? ` ≠ 源头 ${f.want}(${f.token})` : '') +
-        (f.registered ? `(登记值 ${f.registered}${f.nearToken ? `,nearToken ${f.nearToken}` : ''})` : '') +
-        (f.why ? ` —— ${f.why}` : '')
+        (f.registered
+          ? `(登记值 ${f.registered}${f.nearToken ? `,nearToken ${f.nearToken}` : ''})`
+          : '') +
+        (f.why ? ` —— ${f.why}` : ''),
     )
+  console.error(`[check-miniapp-chrome] Found ${red.length} 处红(取材面:${FACE_TXT[face]})`)
   console.error(
-    `[check-miniapp-chrome] Found ${red.length} 处红(取材面:${FACE_TXT[face]})`,
+    '  漂移类修复:node scripts/sync-miniapp-chrome.mjs(原位写回,幂等;thirdValue 会写回登记值)',
   )
-  console.error('  漂移类修复:node scripts/sync-miniapp-chrome.mjs(原位写回,幂等;thirdValue 会写回登记值)')
-  console.error('  rot/unregistered:归表必须显式 —— 见 scripts/sync-miniapp-chrome.mjs 的两张表与依据。')
+  console.error(
+    '  rot/unregistered:归表必须显式 —— 见 scripts/sync-miniapp-chrome.mjs 的两张表与依据。',
+  )
   process.exit(1)
 }
 

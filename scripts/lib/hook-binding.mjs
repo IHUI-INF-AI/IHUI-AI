@@ -7,7 +7,7 @@
  * 阶段不认识或 matcher 没量到都不运行，不得默认套到全部工具上。
  */
 
-export const HOOK_PHASES = Object.freeze(['PreToolUse', 'PostToolUse', 'PostToolUseFailure'])
+const HOOK_PHASES = Object.freeze(['PreToolUse', 'PostToolUse', 'PostToolUseFailure'])
 
 export function admitHookBinding(input) {
   const phase = input?.phase

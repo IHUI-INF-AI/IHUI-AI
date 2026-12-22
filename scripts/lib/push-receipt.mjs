@@ -13,30 +13,22 @@
  */
 
 import { sha256Hex as sha256HexShared } from './script-utils.mjs'
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { catBatchOids, gitRaw, resolveRemoteHead } from './face-reader.mjs'
 
 export const RECEIPT_VERSION = 'ihui-push-receipt/v1'
 export const RUNNER_VERSION = 'push-receipt-runner/v1'
 export const RECEIPT_TTL_MS = 60 * 60 * 1000
-export const RECEIPT_CLOCK_SKEW_MS = 5 * 60 * 1000
-export const RECEIPT_DIR_REL = '.ihui-agent/state/push-receipts'
-export const RECEIPT_KEY_ENV = 'IHUI_PUSH_RECEIPT_KEY'
-export const RECEIPT_KEY_FILE_ENV = 'IHUI_PUSH_RECEIPT_KEY_FILE'
-export const RECEIPT_KEY_CONFIG = 'ihui.pushReceiptKeyPath'
-export const MIN_KEY_CHARS = 32
-export const RECEIPT_WAIT_ENV = 'IHUI_PUSH_RECEIPT_WAIT_MS'
-export const DEFAULT_RECEIPT_WAIT_MS = 240 * 1000
+const RECEIPT_CLOCK_SKEW_MS = 5 * 60 * 1000
+const RECEIPT_DIR_REL = '.ihui-agent/state/push-receipts'
+const RECEIPT_KEY_ENV = 'IHUI_PUSH_RECEIPT_KEY'
+const RECEIPT_KEY_FILE_ENV = 'IHUI_PUSH_RECEIPT_KEY_FILE'
+const RECEIPT_KEY_CONFIG = 'ihui.pushReceiptKeyPath'
+const MIN_KEY_CHARS = 32
+const RECEIPT_WAIT_ENV = 'IHUI_PUSH_RECEIPT_WAIT_MS'
+const DEFAULT_RECEIPT_WAIT_MS = 240 * 1000
 export const PUSHED_TREE_POLICY = 'full-head-face'
 
 // 凭据必须钉住的 runner 闭包：runner 本体 + 批量执行器。
@@ -242,7 +234,7 @@ const RECEIPT_KEY_SOURCES = [
  * 解析凭据签名钥，并强制与 IG 提交钥 / IG ack 钥不同（复用了同一把钥等于把
  * 「凭据签发权」与「不可变守卫豁免权」绑死，任何一边泄露都会同时污染另一边）。
  */
-export function loadReceiptKey(root) {
+function loadReceiptKey(root) {
   const key = readKeyFromSources(root, RECEIPT_KEY_SOURCES)
   if (!key) return { ok: false, code: 'key-unavailable' }
   const igKey = readKeyFromSources(root, IG_KEY_SOURCES)
@@ -252,7 +244,7 @@ export function loadReceiptKey(root) {
   return { ok: true, key, keyId: sha256Hex(key).slice(0, 16) }
 }
 
-export function parsePushRefs(raw) {
+function parsePushRefs(raw) {
   const lines = String(raw || '')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -271,7 +263,7 @@ export function parsePushRefs(raw) {
  * 只接受「全部是分支引用、全部指向同一个本地 commit、无删除」的推送。
  * 标签/混合/删除/多 tip 一律回落真跑门（判据不变，只是不省这一步）。
  */
-export function evaluateRefs(refs, headSha) {
+function evaluateRefs(refs, headSha) {
   const bad = (code, detail = '') => ({ ok: false, code, detail })
   for (const r of refs) {
     if (!r.remoteRef.startsWith('refs/heads/')) return bad('refs-not-branch', r.remoteRef)
@@ -432,7 +424,7 @@ function sleepSync(ms) {
   }
 }
 
-export function receiptWaitMs() {
+function receiptWaitMs() {
   const raw = process.env[RECEIPT_WAIT_ENV]
   const n = Number(raw)
   if (Number.isFinite(n) && n >= 0) return n
@@ -567,20 +559,6 @@ export function issueReceipt({ root, ctx, gateRows, now = Date.now() }) {
   writeFileSync(tmp, JSON.stringify(receipt, null, 2) + '\n', 'utf8')
   renameSync(tmp, dest)
   return { ok: true, receipt, path: dest }
-}
-
-export function cleanupStaleLock(root, maxAgeMs = 30 * 60 * 1000) {
-  const p = lockPath(root)
-  try {
-    const st = statSync(p)
-    if (Date.now() - st.mtimeMs > maxAgeMs) {
-      unlinkSync(p)
-      return true
-    }
-  } catch {
-    /* 不存在即无需清理 */
-  }
-  return false
 }
 
 export function removeFileQuietly(p) {

@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * OS 级安全沙箱门面 — 遵循统一工程规范。
  *
@@ -18,37 +17,22 @@
  */
 
 // 策略层全量透出(类型与纯函数,便于上层与测试直接引用)
-export type {
-  SandboxPolicy,
-  SandboxExecOptions,
-  SandboxExecResult,
-  PolicyDecision,
-  PolicyViolation,
-  PolicyViolationKind,
-} from './policy.js';
+export type { SandboxPolicy } from './policy.js'
 export {
   DANGEROUS_SANDBOX_PATTERNS,
-  NETWORK_COMMAND_BASENAMES,
-  evaluateCommand,
   extractCommandName,
-  extractPathTokens,
   isCommandAllowed,
   isWithinPath,
   normalizeAbsPath,
   validatePolicy,
-} from './policy.js';
+} from './policy.js'
 
 // 平台能力探测透出
-export {
-  detectPlatformCapabilities,
-  resetCapabilityCache,
-} from './platform/detect.js';
-export type { PlatformCapabilities, SandboxBackend } from './platform/detect.js';
 
-import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from './policy.js';
-import { evaluateCommand, validatePolicy } from './policy.js';
-import { runSandboxedWindows } from './platform/windows.js';
-import { runSandboxedUnix } from './platform/unix.js';
+import type { SandboxExecOptions, SandboxExecResult, SandboxPolicy } from './policy.js'
+import { evaluateCommand, validatePolicy } from './policy.js'
+import { runSandboxedWindows } from './platform/windows.js'
+import { runSandboxedUnix } from './platform/unix.js'
 
 /**
  * 在沙箱内执行命令(统一入口)。
@@ -62,7 +46,7 @@ export async function execSandboxed(
   options: SandboxExecOptions = {},
 ): Promise<SandboxExecResult> {
   // 1. 策略合法性校验(结构性错误直接拒绝)
-  const policyErrors = validatePolicy(policy);
+  const policyErrors = validatePolicy(policy)
   if (policyErrors.length > 0) {
     return {
       backend: process.platform === 'win32' ? 'restricted-token' : 'plain',
@@ -73,11 +57,11 @@ export async function execSandboxed(
       timedOut: false,
       truncated: false,
       refused: true,
-    };
+    }
   }
 
   // 2. 命令策略评估(白名单优先 + 黑名单 + 网络 + 路径逃逸 + denyPaths)
-  const decision = evaluateCommand(policy, commandLine);
+  const decision = evaluateCommand(policy, commandLine)
   if (!decision.allowed) {
     return {
       backend: process.platform === 'win32' ? 'restricted-token' : 'plain',
@@ -89,17 +73,17 @@ export async function execSandboxed(
       truncated: false,
       refused: true,
       violations: decision.violations,
-    };
+    }
   }
 
   // 3. 平台分派
   if (process.platform === 'win32') {
-    return runSandboxedWindows(policy, commandLine, options);
+    return runSandboxedWindows(policy, commandLine, options)
   }
-  return runSandboxedUnix(policy, commandLine, options);
+  return runSandboxedUnix(policy, commandLine, options)
 }
 
 /** 预检命令是否会命中沙箱策略(不执行,供 UI 提前预警) */
 export function precheckSandboxedCommand(policy: SandboxPolicy, commandLine: string) {
-  return evaluateCommand(policy, commandLine);
+  return evaluateCommand(policy, commandLine)
 }

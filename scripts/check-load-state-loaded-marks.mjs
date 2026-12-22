@@ -105,16 +105,16 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 本门在 runner 条目里注册的应急跳过名(现值以 scripts/guardian-runner.mjs 为准)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_LOAD_STATE_LOADED_MARKS'
+const SELF_SKIP = 'HUSKY_SKIP_LOAD_STATE_LOADED_MARKS'
 
 /** 判据本体的**唯一**实现文件(单份实现纪律的锚;改名必须与本门同笔,否则判未判定)。 */
-export const LIFECYCLE_FILE = 'apps/ai-service/app/services/_load_lifecycle.py'
+const LIFECYCLE_FILE = 'apps/ai-service/app/services/_load_lifecycle.py'
 /** 判据符号名(同上:硬命名,各模块可以别名,门只认这个)。 */
-export const CRITERION_SYMBOL = 'find_unsafe_loaded_marks'
+const CRITERION_SYMBOL = 'find_unsafe_loaded_marks'
 
 /** 扫描面:`app/**` 下全部 .py。刻意**不含** `tests/**`(见头注「覆盖边界」)。 */
-export const SCAN_PREFIX = 'apps/ai-service/app'
-export const SCAN_EXT = '.py'
+const SCAN_PREFIX = 'apps/ai-service/app'
+const SCAN_EXT = '.py'
 
 /**
  * Python 侧的**驱动器**。它只做三件事:① 从给定路径 import 判据符号;② 逐个调它;
@@ -161,7 +161,7 @@ print(json.dumps({'results': results, 'undetermined': undetermined}, ensure_asci
  *  它们是**被审面的样本**,不是判据 —— 判据在 `_load_lifecycle.py`,这里一个字都不判。
  *  ⚠️ 刻意只覆盖四形态的**正例**;合法形态的反例由 pytest 那道形状锁负责
  *  (它与本门分工:pytest 证"不误伤",本门证"抓得住")。 */
-export const FIX_FINALLY_SET = `class A:
+const FIX_FINALLY_SET = `class A:
     def _load(self):
         try:
             self._data = read()
@@ -171,7 +171,7 @@ export const FIX_FINALLY_SET = `class A:
             self._loaded = True
 `
 
-export const FIX_TAIL_SET = `class B:
+const FIX_TAIL_SET = `class B:
     def _load(self):
         try:
             self._data = read()
@@ -180,7 +180,7 @@ export const FIX_TAIL_SET = `class B:
         self._loaded = True
 `
 
-export const FIX_EXCEPT_SET = `class C:
+const FIX_EXCEPT_SET = `class C:
     def _load(self):
         try:
             self._data = read()
@@ -188,13 +188,13 @@ export const FIX_EXCEPT_SET = `class C:
             self._loaded = True
 `
 
-export const FIX_SET_ADD = `class D:
+const FIX_SET_ADD = `class D:
     def _mark(self, user_id):
         self._loaded_users.add(user_id)
 `
 
 /** 构造面:该形态刻意**不**命中(证明判据不是"见 loaded 就红")。 */
-export const FIX_SUCCESS_PATH = `class E:
+const FIX_SUCCESS_PATH = `class E:
     def _load(self):
         try:
             self._data = read()
@@ -205,14 +205,14 @@ export const FIX_SUCCESS_PATH = `class E:
 `
 
 /** 判据符号缺席时的面(单份实现被删/改名的形态)—— 门必须报**未判定**,不得兜底判。 */
-export const CRITERION_ABSENT_SRC = `# 判据本体被搬走了:本门没有第二份,只能未判定。
+const CRITERION_ABSENT_SRC = `# 判据本体被搬走了:本门没有第二份,只能未判定。
 VALUE = 1
 `
 
 // ── Python 派生 ─────────────────────────────────────────────────────────
 
 /** 找 ai-service 的 venv python(先例:守门 `check-egress-facts.mjs` 同一份形状)。 */
-export function findPython(root = ROOT) {
+function findPython(root = ROOT) {
   const candidates = [
     path.join(root, 'apps', 'ai-service', '.venv', 'Scripts', 'python.exe'),
     path.join(root, 'apps', 'ai-service', '.venv', 'bin', 'python'),
@@ -232,7 +232,7 @@ export function findPython(root = ROOT) {
  * @param {{root?:string, python?:string|null, criterionSrc:string, cases:Array<{path:string,src:string}>}} o
  * @returns {{fatal:string|null, results:Array<{path:string,marks:Array<object>}>, undetermined:Array<{path:string,why:string}>}}
  */
-export function judgeSources({ root = ROOT, python, criterionSrc, cases }) {
+function judgeSources({ root = ROOT, python, criterionSrc, cases }) {
   const py = python === undefined ? findPython(root) : python
   if (!py) return { fatal: 'ai-service 的 .venv python 找不到', results: [], undetermined: [] }
   if (typeof criterionSrc !== 'string' || criterionSrc.length === 0)
@@ -305,7 +305,7 @@ export function judgeSources({ root = ROOT, python, criterionSrc, cases }) {
 // ── 判定面枚举与取材 ────────────────────────────────────────────────────
 
 /** 列出扫描面内全部 .py 的仓内相对路径(按面枚举;缺面 ⇒ 抛未判定)。 */
-export function listScanPaths({ root = ROOT, face }) {
+function listScanPaths({ root = ROOT, face }) {
   let out
   if (face === 'worktree') return listWorktreePaths(root)
   try {
@@ -365,7 +365,7 @@ const readContents = readContentsOf
  * 把判据回传的 findings 折成违规条目(纯函数;**不新增任何判定** —— 门只排版)。
  * 一条 finding = 一处"没读到被记成已加载",逐条点名 `path:line` 与形态名。
  */
-export function judgeFindings(findings) {
+function judgeFindings(findings) {
   const violations = []
   for (const f of findings)
     violations.push(
@@ -377,14 +377,14 @@ export function judgeFindings(findings) {
 
 /** 四个形态的**说明文字**。⚠️ 这里只有"怎么改"的散文,没有"怎么判"的逻辑 ——
  *  判定完全来自 Python 侧回传的 `kind`;门从不自己产出 kind。 */
-export const KINDS = {
+const KINDS = {
   'finally-set': 'finally 块里无条件置真(读失败也被记成已加载)',
   'except-set': 'except 体内置真(异常分支被折成"已加载"哨兵,与成功路径不可判别)',
   'tail-set': 'try/except 同块尾随置真(异常兜底之后无条件固化)',
   'set-add': '集合 add 记"已加载"(集合表达不了"试过了但没读到")',
 }
 
-export function runAudit({ root = ROOT, face } = {}) {
+function runAudit({ root = ROOT, face } = {}) {
   const sel = face
     ? { face, error: null }
     : selectFace({ staged: false, worktree: false, def: 'head' })

@@ -53,7 +53,7 @@ function readCardGapPx() {
 const CARD_GAP_PX = readCardGapPx()
 
 /** 全部间距盒属性(含简写/单边/行距列距)。 */
-export const SPACING_TOKEN_PROPS = new Set([
+const SPACING_TOKEN_PROPS = new Set([
   'padding',
   'paddingTop',
   'paddingBottom',

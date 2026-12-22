@@ -46,7 +46,7 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-minimax-session-sync.ts')
 const EXTRACTOR = path.join(ROOT, 'scripts', 'lib', 'minimax-auth-extract.mjs')
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = { dryRun: false, json: false, help: false, uid: '', error: null }
   // 第一个错就停(报最后一个会把「--uid 没支持」念成「auto:aaaa 没支持」,把人引偏)
   const bad = makeOptionErrorSetter(options)
@@ -65,9 +65,8 @@ export function parseArgs(argv) {
   return options
 }
 
-
 /** 本机 mcode 客户端映像名(单源派生自 CLIENT_IMAGES.minimax,本层不另立清单) */
-export const MINIMAX_PRODUCTS = Object.freeze([...(CLIENT_IMAGES.minimax ?? [])])
+const MINIMAX_PRODUCTS = Object.freeze([...(CLIENT_IMAGES.minimax ?? [])])
 
 /**
  * 客户端此刻在不在跑 —— 进程腿(三态绝不并桶,§0.3):true=任一在跑;false=都不在;
@@ -100,7 +99,7 @@ function probeProcessRunning(env) {
  * @param {true|false|null} running 进程腿三态
  * @param {{status?: string|null, hasRecords?: boolean|null}} state 登录态腿
  */
-export function minimaxClientVerdict(running, state) {
+function minimaxClientVerdict(running, state) {
   const status = typeof state?.status === 'string' && state.status ? state.status : null
   const hasRecords =
     state?.hasRecords === true || state?.hasRecords === false ? state.hasRecords : null
@@ -122,7 +121,7 @@ export function probeMinimaxClientActive(env = process.env, authState) {
 }
 
 /** 记录键的人读短名(leveldb 键分隔符后的账号哈希尾 8 位;非凭据) */
-export function recordKeyLabel(recordKey) {
+function recordKeyLabel(recordKey) {
   const key = str(recordKey)
   if (!key) return '(无 recordKey)'
   const tail = key.split('\u0000').pop() ?? key
@@ -138,7 +137,7 @@ export function recordKeyLabel(recordKey) {
  * recordKey 认到的是「槽」不是「账号」⇒ 只有恰有一条会话时才允许点名;多条会话
  * 点一行无法判定这条会话属于谁,一律落到 meta.uidError 由调用方拒(§0.3 不猜)。
  */
-export function buildPayload(extracted, uid = '', heartbeatAt = null, clientAuthStatus = null) {
+function buildPayload(extracted, uid = '', heartbeatAt = null, clientAuthStatus = null) {
   const accounts = (Array.isArray(extracted?.accounts) ? extracted.accounts : [])
     .map((a) => {
       const accessToken = str(a?.accessToken)
@@ -197,8 +196,6 @@ export function buildPayload(extracted, uid = '', heartbeatAt = null, clientAuth
     },
   }
 }
-
-
 
 async function main(argv) {
   const parsed = parseArgs(argv)

@@ -188,7 +188,7 @@ export function mergeRowLinesToBlocks(lines, gap = 12) {
 }
 
 /** 纯解析(不碰 git,可用构造面直接证明)。 */
-export function parseBlame(text) {
+function parseBlame(text) {
   const map = new Map()
   let finalLine = null
   let ts = null
@@ -213,7 +213,7 @@ export function parseBlame(text) {
 }
 
 /** 行内最新日期(ms)。提取住这里,判定住在调用方 —— 别在两处各算一份。 */
-export function latestDateMsInRow(raw) {
+function latestDateMsInRow(raw) {
   const re = /20\d{2}-\d{2}-\d{2}/g
   let last = null
   for (let m = re.exec(String(raw)); m !== null; m = re.exec(String(raw))) {
@@ -229,7 +229,7 @@ export function latestDateMsInRow(raw) {
  * @param times   blameLineTimes 的结果(索引面请**不要**调本函数,见头注纪律 2)
  * @param nowMs   今天(注入式,自检要确定性)
  */
-export function openRowAges({ content, times, nowMs, useStatedDates = true }) {
+function openRowAges({ content, times, nowMs, useStatedDates = true }) {
   const out = []
   for (const r of parseTaskRows(content)) {
     if (r.state !== 'open') continue // 已完成行会被归档搬走,判它年龄无意义

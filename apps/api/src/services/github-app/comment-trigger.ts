@@ -137,7 +137,7 @@ const createdCommentSchema = z.object({ id: z.number().int().optional() })
 /** GitHub 单条评论内容上限 65536,留余量截断 */
 const MAX_COMMENT_BODY_CHARS = 60_000
 
-export async function postIssueComment(
+async function postIssueComment(
   transport: GithubTransport,
   coord: PrCoordinates,
   body: string,

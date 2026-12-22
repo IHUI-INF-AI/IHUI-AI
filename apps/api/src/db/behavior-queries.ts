@@ -142,7 +142,7 @@ export async function clearAllWatch(userId: string): Promise<number> {
 // 管理端统计
 // =============================================================================
 
-export interface BehaviorStatistics {
+interface BehaviorStatistics {
   watchTotal: number
   userTotal: number
 }

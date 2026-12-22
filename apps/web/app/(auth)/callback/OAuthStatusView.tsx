@@ -20,7 +20,7 @@ import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 
-export type OAuthStatus = 'loading' | 'success' | 'error'
+type OAuthStatus = 'loading' | 'success' | 'error'
 
 interface OAuthStatusViewProps {
   status: OAuthStatus

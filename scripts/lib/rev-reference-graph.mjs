@@ -35,13 +35,13 @@ function firstLine(e) {
 }
 
 /** rev 下全部文件(按路径);取不到即抛,交调用方记未判定。 */
-export function revFileList({ root, rev, timeout = DEFAULT_TIMEOUT_MS }) {
+function revFileList({ root, rev, timeout = DEFAULT_TIMEOUT_MS }) {
   const out = gitRaw(['ls-tree', '-r', '--name-only', '-z', rev], root, { timeout })
   return out.split('\0').filter(Boolean)
 }
 
 /** rev 下 `git grep` 宽预筛;rc=1(无命中)是有效空集,>=2 交调用方记未判定。 */
-export function grepInRev({ root, rev, stems, timeout = DEFAULT_TIMEOUT_MS }) {
+function grepInRev({ root, rev, stems, timeout = DEFAULT_TIMEOUT_MS }) {
   const args = ['grep', '-I', '-l', '-F']
   for (const s of stems) args.push('-e', s)
   args.push(rev, '--')
@@ -135,7 +135,7 @@ export function findReferencersInRev({ root, rev, paths, timeout = DEFAULT_TIMEO
 }
 
 /** 便捷判据:某路径在 rev 里是否仍有引用。未判定时不冒充 `false`。 */
-export function isReferencedInRev({ root, rev, path, timeout = DEFAULT_TIMEOUT_MS }) {
+function isReferencedInRev({ root, rev, path, timeout = DEFAULT_TIMEOUT_MS }) {
   const r = findReferencersInRev({ root, rev, paths: [path], timeout })
   const hits = r.hits.get(path) || []
   return {
@@ -145,5 +145,4 @@ export function isReferencedInRev({ root, rev, path, timeout = DEFAULT_TIMEOUT_M
         }
 }
 
-export const __test__ = { SCAN_EXT, revFileList, grepInRev, findReferencersInRev, isReferencedInRev }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

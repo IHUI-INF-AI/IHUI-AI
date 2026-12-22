@@ -34,7 +34,6 @@ import { rpx, toUnit } from '@/utils/rpx';
 // (handlers 留 Textarea,focusStyle 铺容器);取色只有 use-field-focus 那一处。
 import { useFieldFocus } from '@/hooks/use-field-focus';
 
-
 /**
  * 几何档 → 本平台数值的唯一换算点(形状同 `components/IntelligentAssistant.tsx`):
  * spec 只存逻辑 px,2 倍 rpx 换算只发生在这一处。
@@ -47,7 +46,7 @@ export interface InputFileItem {
   video_url?: string
 }
 
-export interface InputAreaProps {
+interface InputAreaProps {
   /** 受控值(必填,父组件管理) */
   value: string
   /** 输入回调(替代内部 text state) */

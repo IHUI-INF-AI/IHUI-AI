@@ -73,7 +73,7 @@ function reviewKeyOf(status: string): string {
   return 'mcpStore.reviewRejected'
 }
 
-export interface McpStoreScreenProps {
+interface McpStoreScreenProps {
   t: TFunction
   items: McpStoreItem[]
   filter: McpStoreFilterKey

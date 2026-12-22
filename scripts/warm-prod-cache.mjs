@@ -100,7 +100,7 @@ const S_MAXAGE_RE = /s-maxage=/
  * 窗口口径：右边界 = 下一条 `source:` 的起点（该对象自己的 value 必然落在它自己
  * 的 source 之后，不会被算进前一条）。
  */
-export function extractEdgeCachedSources(text) {
+function extractEdgeCachedSources(text) {
   const src = maskComments(String(text ?? ''))
   const hits = []
   const re = new RegExp(SOURCE_RE.source, 'g')
@@ -118,7 +118,7 @@ export function extractEdgeCachedSources(text) {
 }
 
 /** 可否直接 GET：必须是 `/` 开头的静态字面量，含 `:` `(` `*` `?` 的是路由模式，没法当 URL 打。 */
-export function isWarmablePath(p) {
+function isWarmablePath(p) {
   return typeof p === 'string' && p.startsWith('/') && !/[:*?()]/.test(p)
 }
 
@@ -191,7 +191,7 @@ function parseArgs(argv) {
  * state 四档:ok = 全部成功;partial = 有成功但也有失败/被预算截断;
  * failed = 一个都没成功(且确实跑过);undetermined = 清单取不到,根本没发请求(§0.3)。
  */
-export function buildConclusion(v) {
+function buildConclusion(v) {
   const ascii = (s) => String(s ?? '-').replace(/[^\x20-\x7E]/g, '_')
   const host = (() => {
     try {
@@ -217,7 +217,7 @@ export function buildConclusion(v) {
 }
 
 /** 退出码:0 全绿 / 1 有失败或被截断 / 2 未判定(没跑到任何一次请求)。 */
-export function exitCodeFor(state) {
+function exitCodeFor(state) {
   if (state === 'ok') return 0
   if (state === 'undetermined') return 2
   return 1

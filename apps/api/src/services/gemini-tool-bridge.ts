@@ -632,7 +632,7 @@ interface StreamToolDelta {
   function?: { name?: string; arguments?: string }
 }
 
-export interface AccumulatedToolCall {
+interface AccumulatedToolCall {
   index: number
   id: string
   name: string

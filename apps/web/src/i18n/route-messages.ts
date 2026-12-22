@@ -4,8 +4,6 @@
 
 import type { AbstractIntlMessages } from 'next-intl';
 
-
-
 import { mergeNamespace } from './merge-namespace';
 
 // 路由 → 首屏客户端词库命名空间映射（scripts/gen-route-i18n-map.mjs 机械生成：
@@ -13,7 +11,6 @@ import { mergeNamespace } from './merge-namespace';
 import routeNsMap from './route-ns-map.json';
 
 import shellNs from './shell-ns.json';
-
 
 /**
  * 首屏词库裁剪（2026-12-13）。
@@ -88,8 +85,6 @@ const WEB_SHELL_KEYS = [
   'fileMention',
 ] as const
 
-
-
 /**
  * shared 与 web 两本词库里**同名但子键不同**的命名空间（2026-12-15 立）。
  *
@@ -102,8 +97,6 @@ const WEB_SHELL_KEYS = [
  * 口径：这些命名空间在两本之间必须**并集**（web 覆盖同名子键，shared 独有子键保留）。
  */
 export const DUAL_SOURCE_KEYS = ['businessLicense'] as const
-
-export { mergeNamespace } from './merge-namespace'
 
 /** 只保留顶层命名空间；嵌套结构原样复用，避免深拷贝破坏 next-intl 的类型/引用。 */
 function pickMessages(
@@ -181,8 +174,6 @@ export function pickHomeMessages(
   }
   return picked
 }
-
-
 
 /**
  * 全路由首屏词库瘦身（2026-12-14）。

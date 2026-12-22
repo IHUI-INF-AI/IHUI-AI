@@ -11,7 +11,7 @@
  * Provider 与自定义主题卡片共用这一份实现(§0.6 单一真相源)。
  */
 
-export function hexToRgb(hex: string): [number, number, number] {
+function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace('#', '')
   return [
     Number.parseInt(value.slice(0, 2), 16),

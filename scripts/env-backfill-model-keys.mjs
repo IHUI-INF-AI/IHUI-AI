@@ -878,7 +878,7 @@ if (isDirectRun) {
  * 是"只有鉴通过才算有效"。返回函数形式即不解释任何 `$` 模式。
  * 只填空值、绝不覆盖既有值(与巡检档同一口径)。
  */
-export function fillEmptyKeyLine({ out, key, value }) {
+function fillEmptyKeyLine({ out, key, value }) {
   const re = new RegExp(`^${key}=(.*)$`, 'm')
   const m = out.match(re)
   if (!m) return { ok: false, why: 'no-such-key', out }
@@ -895,7 +895,7 @@ export function fillEmptyKeyLine({ out, key, value }) {
  * 用拼接而不是 String.replace,值里的 `$` 不会被当成替换模式。
  * 换行跟目标文本:含 CRLF 就补 CRLF,否则补 LF。
  */
-export function appendMissingKeyLine({ out, key, value }) {
+function appendMissingKeyLine({ out, key, value }) {
   if (typeof key !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
     return { ok: false, why: 'bad-key', out }
   }

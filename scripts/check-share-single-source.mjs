@@ -45,14 +45,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { judgeForRules, readBaselineJson } from './lib/single-source-ratchet.mjs'
 import { writeFileSync } from 'node:fs'
 
-import {
-  Undetermined,
-  catBatch,
-  hideComments,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, hideComments, readWorktreeFile } from './lib/face-reader.mjs'
 import { repoRoot } from './lib/repo-root.mjs'
 import { isWebOrExtensionPath as isWeb } from './lib/script-utils.mjs'
 
@@ -131,7 +124,6 @@ const SHARE_ICON_FILES = new Set([
 const EXEMPT_RE = /share-single-source-exempt:\s*(\S.{3,})/
 const CODE_RE = /\.(tsx?|jsx?)$/
 
-
 function isRnOrShared(p) {
   return (
     p.startsWith('apps/mobile-rn/') ||
@@ -184,7 +176,7 @@ function countRe(text, re) {
 }
 
 /** 判据单源:返回 { S1: n, ... } */
-export function countShareViolations(text, file) {
+function countShareViolations(text, file) {
   const out = Object.fromEntries(RULES.map((r) => [r.id, 0]))
   if (EXEMPT_RE.test(text)) return out
   const code = hideComments(text)

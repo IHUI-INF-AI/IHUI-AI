@@ -19,7 +19,7 @@ import { db } from '../../db/index.js'
 import { systemConfigs } from '@ihui/database'
 import type { AttendanceSyncJobResult } from '../attendance-sync-job.js'
 
-export const LAST_RUN_KEY = 'sync:attendance:last-run'
+const LAST_RUN_KEY = 'sync:attendance:last-run'
 
 /** 最近一次同步运行的运维快照(字段可能随版本增减,读取侧按需取) */
 type SyncLastRunStatus = Partial<AttendanceSyncJobResult> & { finishedAt: string }

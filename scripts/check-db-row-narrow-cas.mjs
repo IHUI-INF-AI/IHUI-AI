@@ -105,7 +105,7 @@ function readFiles(face, files) {
  * 面 → 候选文件及其缺项。取不到任何候选内容 ⇒ 抛(由调用方判"无法判定",绝不折成绿)。
  * @returns {Map<string,string[]>} file -> missing(⊆ TEMPLATE_PARTS)
  */
-export function collectFace(face) {
+function collectFace(face) {
   const files = listFiles(face)
   const texts = readFiles(face, files)
   const out = new Map()
@@ -151,7 +151,7 @@ function writeBaseline(candidates, { narrowOnly = true, prev = null } = {}) {
 }
 
 /** 判定层(自测与主判定共用):新候选带缺项 / 已有文件缺项变多 ⇒ 红;缺项变少 ⇒ 清偿。 */
-export function judgeAgainstBaseline(candidates, base) {
+function judgeAgainstBaseline(candidates, base) {
   const prev = base?.perFile ?? {}
   const red = []
   const cleared = []
@@ -174,7 +174,7 @@ function totalMissing(candidates) {
   return n
 }
 
-export function selfTestRun(asJson) {
+function selfTestRun(asJson) {
   const cases = [
     {
       name: '走模板的调用方**不进射程**(它自己不写 SQL,没有可判的写面)',
@@ -529,6 +529,5 @@ export const __test__ = {
   BASELINE_REL,
   ROOT,
 }
-export { judgeTemplate }
 
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -329,7 +329,7 @@ function buildRows(json, waivers = {}, today = new Date().toISOString().slice(0,
  * 永远在需要它的时候是瞎的(2026-10-25 实测:门 --json stdout 37,679 字节完好、stderr 0 字节、rc=1)。
  * 真·未判定的形态只有一个:stdout 里解析不出 JSON(崩、超时被杀、ENOENT、口径改了)。
  */
-export function parseGateOutput(stdout, rc) {
+function parseGateOutput(stdout, rc) {
   const text = typeof stdout === 'string' ? stdout : ''
   const start = text.indexOf('{')
   if (start < 0) {

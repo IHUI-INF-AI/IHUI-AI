@@ -71,7 +71,7 @@ export const FAILURE_ACTIONS = Object.freeze([
   'pass-unproven',
 ])
 
-export class RetroShapeError extends Error {}
+class RetroShapeError extends Error {}
 
 function asText(v) {
   return typeof v === 'string' ? v.trim() : v === null || v === undefined ? '' : String(v).trim()
@@ -89,7 +89,7 @@ export function bucketKeyOf(decision) {
 }
 
 /** 单条决策 → 台账口径的归因样本(与纯函数共用,自检/镜像测试同源)。 */
-export function sampleOf(decision) {
+function sampleOf(decision) {
   const reason = asText(decision?.reason).replace(/\s+/g, ' ')
   return {
     ts: asText(decision?.ts),
@@ -163,7 +163,7 @@ export function readRetroLedger(
 }
 
 /** 同桶 24h 内已派过 ⇒ 本轮不再派(去重窗口与归因窗口同长,两把尺子同源)。 */
-export function recentlyDispatched(
+function recentlyDispatched(
   ledger,
   bucketKey,
   { now = Date.now(), windowHours = DEFAULT_WINDOW_HOURS } = {},
@@ -252,10 +252,10 @@ export function appendRetro(ledgerPath, item) {
 // 护栏纪律:只写 `.ihui-agent` 沙箱内的 state 台账与人读 digest;AGENTS.md 铁律段受 root-guard
 // 哈希锁(mode=section),本腿一条都不写 —— 要改非铁律段也只能人工另行 --unlock/--seal。
 
-export class LessonPolicyError extends Error {}
+class LessonPolicyError extends Error {}
 
 /** 归一化:去 BOM、CRLF→LF、空白折叠、首尾裁剪、小写。指纹只认这一份口径。 */
-export function normalizeLessonText(raw) {
+function normalizeLessonText(raw) {
   let s = String(raw ?? '')
   if (s.charCodeAt(0) === 0xfeff) s = s.slice(1)
   s = s.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\s+/g, ' ')
@@ -308,7 +308,7 @@ function repoRelative(p, root = ROOT) {
  * 目标白名单判定(纯函数):必须落在沙箱根内、不在禁写名单、不是 AGENTS.md。
  * 返回绝对路径;任一不成立 ⇒ 抛 LessonPolicyError(调用方落 exit 2)。
  */
-export function assertWritableTarget({ kind, override, policy, root = ROOT } = {}) {
+function assertWritableTarget({ kind, override, policy, root = ROOT } = {}) {
   const declared = policy?.targets?.[kind]
   if (typeof declared !== 'string' || !declared.trim())
     throw new LessonPolicyError(`策略缺 targets.${String(kind)}`)
@@ -366,7 +366,7 @@ export function loadLessonPolicy(rawText) {
 }
 
 /** 派单项 → 教训候选(字段:at/fingerprint/kind/lesson/evidence/ticket/commit)。 */
-export function lessonCandidateOf(
+function lessonCandidateOf(
   item,
   { now = Date.now(), ticket = '', commit = '', policy } = {},
 ) {
@@ -394,7 +394,7 @@ export function lessonCandidateOf(
 }
 
 /** 读教训台账:文件不存在 ⇒ 空库(首次运行);存在但读不了 ⇒ ok:false(不冒绿)。 */
-export function readLessons({
+function readLessons({
   lessonsPath,
   readFile = (p) => readFileSync(p, 'utf8'),
   exists = existsSync,
@@ -473,7 +473,7 @@ function mergeEvidence(a, b) {
  * 按键合并(纯函数):同指纹 ⇒ 只增计数/更新最后发生,不新增行;新指纹 ⇒ 追加。
  * 超过 limits.maxLessons 时从最旧一端淘汰(淘汰名单进 evicted,便于机器行报数)。
  */
-export function mergeLessons(records, candidates, policy) {
+function mergeLessons(records, candidates, policy) {
   const max = Number(policy?.limits?.maxLessons)
   if (!Number.isInteger(max) || max <= 0)
     throw new LessonPolicyError('策略 limits.maxLessons 必须是正整数')
@@ -532,7 +532,7 @@ function evidenceText(record) {
 }
 
 /** digest 人读摘要(纯函数,确定性排序:计数降序 → 最近降序 → 指纹序)。 */
-export function formatLessonsDigest(
+function formatLessonsDigest(
   records,
   policy,
   { generatedAt = new Date().toISOString() } = {},
@@ -580,7 +580,7 @@ function atomicWrite(target, text) {
 }
 
 /** 落盘腿:仅在有变化时写(新增/合并/淘汰),lessons 键控单行 + digest 派生重写。 */
-export function applyLessonWriteback({
+function applyLessonWriteback({
   policy,
   plan,
   lessonsPath,

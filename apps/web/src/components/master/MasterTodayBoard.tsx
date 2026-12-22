@@ -31,7 +31,7 @@ import { MASTER_FOCUS_RING } from './master-form-fields'
 
 export { countTodaySchedules } from '@ihui/shared'
 
-export interface MasterTodayBoardProps {
+interface MasterTodayBoardProps {
   className?: string
 }
 

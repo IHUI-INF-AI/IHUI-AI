@@ -34,7 +34,7 @@ import { readFaceBatch, readFaceOne } from './gate-face.mjs'
 import { __test__ as coverage } from '../check-cross-end-screen-coverage.mjs'
 import { isRetiredRecord } from './ledger-retirement.mjs'
 
-export const REGISTRY = 'scripts/data/cross-end-screen-registry.json'
+const REGISTRY = 'scripts/data/cross-end-screen-registry.json'
 export const LEDGER = 'scripts/data/miniapp-shell-copy-ledger.jsonl'
 
 /** 委托入口识别(只认 import/require 语句) */
@@ -178,7 +178,7 @@ function sharedLocalNames(sf, specs) {
  * @param {string[]} declaredSpecs 声明共享屏 spec
  * @returns {{count:number,segments:object[],injected:string[],invoked:boolean,sharedNames:string[]}}
  */
-export function analyzePageForm(text, declaredSpecs = []) {
+function analyzePageForm(text, declaredSpecs = []) {
   const empty = { count: 0, segments: [], injected: [], invoked: false, sharedNames: [] }
   if (typeof text !== 'string') return empty
   let sf
@@ -332,7 +332,7 @@ function sharedFingerprints(sharedText) {
  * 与共享屏零重复 UI 段。
  * @returns {boolean|null} true=有重复段;false=零重复;null=共享屏正文读不到(不可判绿)
  */
-export function hasDuplicatedUi(info, sharedText) {
+function hasDuplicatedUi(info, sharedText) {
   if (!info || info.segments.length === 0) return false
   if (sharedText === undefined) return false // 单测合成夹具:未提供共享屏正文
   if (sharedText === null) return null
@@ -349,7 +349,7 @@ export function hasDuplicatedUi(info, sharedText) {
  * 单端消费 prop 判定。
  * @returns {string[]|null} 命中的 prop 名;null=RN 对照缺失(不可判绿)
  */
-export function singleEndProps(info, rnText) {
+function singleEndProps(info, rnText) {
   if (!info || info.injected.length === 0) return []
   if (rnText === undefined) return [] // 单测合成夹具:未提供 RN 正文
   if (rnText === null) return null

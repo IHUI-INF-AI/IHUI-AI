@@ -94,7 +94,7 @@ function pickExportsEntry(value: unknown): string | null {
 }
 
 /** 解析 npm/Bun 插件包入口：magpie.entry / magpie / module / main / exports / index。 */
-export function resolvePluginPackageEntry(pkgDir: string): string | null {
+function resolvePluginPackageEntry(pkgDir: string): string | null {
   const pkg = readPackageJson(pkgDir)
   const magpie = pkg?.['magpie']
   const candidates: Array<string | null | undefined> = []
@@ -122,7 +122,7 @@ function isMagpiePluginPackage(pkg: Record<string, unknown> | null): boolean {
   return name.startsWith('magpie-plugin-') || name.startsWith('@magpie-community/')
 }
 
-export function listInstalledPluginPackages(dir: string): string[] {
+function listInstalledPluginPackages(dir: string): string[] {
   const nm = path.join(dir, 'node_modules')
   if (!existsSync(nm)) return []
   const out: string[] = []
@@ -151,7 +151,7 @@ export function listInstalledPluginPackages(dir: string): string[] {
   return out
 }
 
-export interface PluginModuleEntry {
+interface PluginModuleEntry {
   file: string
   fallbackName: string
 }

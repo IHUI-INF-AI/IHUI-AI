@@ -21,7 +21,7 @@ interface RemoteAccess {
   admin: boolean
 }
 
-export interface RemoteAccessState {
+interface RemoteAccessState {
   access: RemoteAccess | null
   checked: boolean
   error: string | null

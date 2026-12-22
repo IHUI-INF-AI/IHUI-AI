@@ -14,7 +14,7 @@
  */
 
 /** 官方名映射表:键为小写形式,值为官方要求的标准写法 */
-export const OFFICIAL_MODEL_NAMES = {
+const OFFICIAL_MODEL_NAMES = {
   'auto-model': 'Auto-Model',
   'minimax-m1': 'MiniMax-M1',
   'minimax-m2': 'MiniMax-M2',

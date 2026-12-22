@@ -37,7 +37,7 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-doubao-session-sync.ts')
 const DOUBAO_PRODUCT = (CLIENT_IMAGES.doubao ?? ['Doubao'])[0]
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const options = {
     dryRun: false,
     json: false,
@@ -65,7 +65,7 @@ export function parseArgs(argv) {
 }
 
 /** 启动进入哪个 Chromium profile:读 Local State.profile.last_used,读不到回落 Default */
-export function readLastUsedProfile(userDataDirs = candidateUserDataDirs(), env = process.env) {
+function readLastUsedProfile(userDataDirs = candidateUserDataDirs(), env = process.env) {
   const dirs = Array.isArray(userDataDirs) ? userDataDirs : [userDataDirs]
   for (const dir of dirs) {
     try {
@@ -83,7 +83,7 @@ export function readLastUsedProfile(userDataDirs = candidateUserDataDirs(), env 
  * 客户端此刻是否持有会话:三态 true/false/null(进程腿)。
  * 验票已单独做,这里只回答「此刻有没有客户端在轮换」用于心跳,不用进程在跑冒充票有效。
  */
-export function probeDoubaoClientActive(env = process.env, pids = listProductPids(DOUBAO_PRODUCT, env)) {
+function probeDoubaoClientActive(env = process.env, pids = listProductPids(DOUBAO_PRODUCT, env)) {
   if (pids === null) return null
   return pids.length > 0
 }
@@ -92,7 +92,7 @@ export function probeDoubaoClientActive(env = process.env, pids = listProductPid
  * 提取结果 + 验票结果 → 落库 stdin 载荷(纯函数,测试零真 cookie 零真网络)。
  * verifications:Map<uid, {verdict, reason, mobile}>;只有 accepted 能进写库载荷。
  */
-export function buildPayload(extracted, verifications, uid = '', heartbeatAt = null) {
+function buildPayload(extracted, verifications, uid = '', heartbeatAt = null) {
   const named = String(uid ?? '').trim()
   const accounts = []
   const rejected = []

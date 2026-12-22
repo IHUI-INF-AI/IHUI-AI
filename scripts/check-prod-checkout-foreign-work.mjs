@@ -124,7 +124,7 @@ const ROOT_WALK_UP = 12
 const REPO_ROOT = resolveAbs(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 路径归一(Windows 大小写不敏感 + 分隔符两形):用于"是不是同一个根"的等值判断。 */
-export function normPath(p) {
+function normPath(p) {
   if (typeof p !== 'string') return ''
   let s = p.trim().replace(/[\\/]+/g, '/')
   if (s.length > 1 && s.endsWith('/')) s = s.slice(0, -1)
@@ -163,7 +163,7 @@ const GIT_BASE = ['-c', 'safe.directory=*']
  *      System32、也不在 PATH,旧写法把"nssm 不在位"和"没有这个服务"揉成同一条结论。
  *   ② 服务名由调用方传入(通道 A 的枚举结果),不再是本器顶上的单一常量。
  *  两级都落空 ⇒ 返回 unjudged 并把**逐型原因**列进 why,绝不回落默认目录。 */
-export function resolveProdCheckout({ exists = existsSync, isDirectory, nssmGet, service = PROD_SERVICE, nssmBin } = {}) {
+function resolveProdCheckout({ exists = existsSync, isDirectory, nssmGet, service = PROD_SERVICE, nssmBin } = {}) {
   const dirProbe = (p) => {
     try {
       if (!exists(p) || !(isDirectory ? isDirectory(p) : statSync(p).isDirectory())) return false
@@ -228,20 +228,20 @@ function nssmGetRaw(param, { service = PROD_SERVICE, nssmBin, exists = existsSyn
 
 /** reg.exe 定位:`%SystemRoot%` 现读 ⇒ System32 / SysWOW64 两个形态;都取不到返回 null(归因码
  *  `reg-not-located`),**不**回落硬编码 `C:\Windows`。 */
-export function resolveRegBin(env = process.env, exists = existsSync) {
+function resolveRegBin(env = process.env, exists = existsSync) {
   const sys = env.SystemRoot || env.windir || ''
   if (!sys) return null
   return [join(sys, 'System32', 'reg.exe'), join(sys, 'SysWOW64', 'reg.exe')].find((p) => exists(p)) ?? null
 }
 
 /** `HKLM\SYSTEM\CurrentControlSet\Services` ⇒ `HKLM:\SYSTEM\CurrentControlSet\Services`(PSDrive 形态)。 */
-export function regKeyToPsPath(key) {
+function regKeyToPsPath(key) {
   return String(key ?? '').replace(/^(HK[A-Z_]+)\\/i, '$1:\\')
 }
 
 /** PowerShell 侧的输出行 = `值名\t类型\t值`。类型不动 golden:reg.exe 侧写死的那些解析器
  *  只看 `.value`;这里补一手 REG_ 前缀只是为了让两侧 `values` 的形态同构,方便对账。 */
-export function parsePsRegValues(text) {
+function parsePsRegValues(text) {
   const values = new Map()
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const line = raw.replace(/\r$/, '')
@@ -281,7 +281,7 @@ function runPs(script, timeoutMs = REG_TIMEOUT_MS) {
  * 服务枚举的 PowerShell 通道(替代 `reg query HKLM\SYSTEM\CurrentControlSet\Services`)。
  * 取不到 ⇒ null,由调用方落到下一条通道 —— 绝不当"服务列表为空"。
  */
-export function psServiceNames(key = REG_SERVICES_KEY, timeoutMs = REG_TIMEOUT_MS) {
+function psServiceNames(key = REG_SERVICES_KEY, timeoutMs = REG_TIMEOUT_MS) {
   const script = `Get-ChildItem -Path '${regKeyToPsPath(key)}' -ErrorAction Stop | Select-Object -ExpandProperty PSChildName`
   const out = runPs(script, timeoutMs)
   if (!out) return null
@@ -293,7 +293,7 @@ export function psServiceNames(key = REG_SERVICES_KEY, timeoutMs = REG_TIMEOUT_M
 }
 
 /** 单个服务键的值表(Map ⇒ `{TYPE, value}`,键大写,与 `parseRegQuery().values` 同形)。 */
-export function psRegValues(key, timeoutMs = REG_TIMEOUT_MS) {
+function psRegValues(key, timeoutMs = REG_TIMEOUT_MS) {
   // `__PSREG_ABSENT__` 标记是必须的:一个"存在但没有值"的键在 PS 侧输出为空,而"键不存在"与
   // "通道不可用"在 reg.exe 侧是两种东西(code 1 vs 命令起不来)—— 合并不加区分就会把
   // Parameters 子键的正常缺失记成通道故障,或反过来把通道故障当成"这个服务没有在那当mkdir"。
@@ -320,7 +320,7 @@ export function psRegValues(key, timeoutMs = REG_TIMEOUT_MS) {
 
 /** `reg query <key>` 的输出解析:`HKEY_…` 行是子键,4 空格缩进的 `名 REG_型 值` 行是值。
  *  REG_MULTI_SZ/换行续行的后续行(8 空格缩进)一律忽略 —— 本器只取路径型单行值。 */
-export function parseRegQuery(text) {
+function parseRegQuery(text) {
   const subkeys = []
   const values = new Map()
   for (const raw of String(text ?? '').split(/\r?\n/)) {
@@ -339,7 +339,7 @@ export function parseRegQuery(text) {
 /** 目录 → 最近的"带 `.git` 的祖先"= checkout 根;找不到返回 null。
  *  必须向上折:部署环的 AppDirectory 实测写成 `<root>` **或** `<root>\deploy\prod-bundle`
  *  (ihui-monitor.ps1:121-122 注释即后一形),直接当根用会漏判整格。 */
-export function nearestCheckoutRoot(p, { exists = existsSync, upLimit = ROOT_WALK_UP } = {}) {
+function nearestCheckoutRoot(p, { exists = existsSync, upLimit = ROOT_WALK_UP } = {}) {
   if (typeof p !== 'string' || p.trim() === '') return null
   let cur = p.trim().replace(/[\\/]+$/, '')
   for (let i = 0; i <= upLimit; i++) {
@@ -354,7 +354,7 @@ export function nearestCheckoutRoot(p, { exists = existsSync, upLimit = ROOT_WAL
 /** 一枚服务键的值 ⇒ 候选 checkout 根集合 + (nssm 托管时)那枚 nssm.exe 的位置。
  *  三种承载形态都覆盖:① nssm 的 AppDirectory/AppParameters;② `cmd.exe /c "cd /d <dir> && …"`
  *  (2026-10-24 本机三枚 IHUI 服务全是这形);③ AppParameters 里 `<root>\deploy\…` 的旧截断规则。 */
-export function rootsFromServiceValues(values, { exists = existsSync } = {}) {
+function rootsFromServiceValues(values, { exists = existsSync } = {}) {
   const roots = []
   const unusable = []
   let nssmBin = null
@@ -398,7 +398,7 @@ export function rootsFromServiceValues(values, { exists = existsSync } = {}) {
  *    unjudged 至少一条通道量不到 ⇒ 逐型点名到 causes,绝不与 absent 同形(§0.3)
  *  依赖全部可注入(regQuery/listServiceNames/exists/env/repoRoot/overrideRoot),镜像测试用假
  *  注册表跑同一条判据,不在测试里复制判据(§22c)。 */
-export function surveyProdCheckouts(deps = {}) {
+function surveyProdCheckouts(deps = {}) {
   const exists = deps.exists ?? existsSync
   const env = deps.env ?? process.env
   const repoRoot = deps.repoRoot ?? REPO_ROOT
@@ -562,7 +562,7 @@ export function surveyProdCheckouts(deps = {}) {
 /** 注册表根缩写 → `reg query` 实际回显的全名(2026-10-24 实测踩点:传 `HKLM\…` 进去,stdout 里
  *  打印的是 `HKEY_LOCAL_MACHINE\…`;拿缩写去 startsWith 过滤 ⇒ 枚举恒 0 枚,而"0 枚"既可能是
  *  "真没服务"也可能是"解析没接上",按 §0.3 只能落 svc-enum-empty 未判定 —— 归因码把这一发抓了出来)。 */
-export function expandRegRoot(key) {
+function expandRegRoot(key) {
   const map = { HKLM: 'HKEY_LOCAL_MACHINE', HKCU: 'HKEY_CURRENT_USER', HKCR: 'HKEY_CLASSES_ROOT', HKU: 'HKEY_USERS', HKCC: 'HKEY_CURRENT_CONFIG' }
   const m = /^([A-Za-z]+)[:\\]([\s\S]*)$/.exec(String(key ?? '').trim())
   if (!m) return String(key ?? '')
@@ -572,7 +572,7 @@ export function expandRegRoot(key) {
 
 /** 枚举服务子键名(reg query 不带 `/v` ⇒ 避开 MSYS 把 `/v` 改写成盘符路径那一坑;
  *  只取**直属**子键,孙键不当服务名)。 */
-export function listServiceNamesFromQuery(text, parentKey = REG_SERVICES_KEY) {
+function listServiceNamesFromQuery(text, parentKey = REG_SERVICES_KEY) {
   const full = expandRegRoot(parentKey).toUpperCase().replace(/[\\/]+/g, '\\') + '\\'
   const names = []
   for (const raw of parseRegQuery(text).subkeys) {
@@ -602,7 +602,7 @@ export function conventionalProdRoots(repoRoot, { exists = existsSync, env = pro
 }
 
 /** `git status --porcelain=v1 -z` 解析(含重命名的双 NUL 段;目的路径为准)。 */
-export function parsePorcelainZ(text) {
+function parsePorcelainZ(text) {
   const parts = String(text ?? '').split('\0')
   const out = []
   for (let i = 0; i < parts.length; i++) {
@@ -644,7 +644,7 @@ function lsTreeMap(git, root, commitish, paths) {
  * 工作区 blob 与两侧的等值;"索引 blob == 远端 tip"在有未暂存改动时恒真,拿它判 duplicate
  * 会把每一处未暂存改动都读成安全(实测推演后废弃的写法,留注防回潮)。
  */
-export function classifyEntry(e) {
+function classifyEntry(e) {
   if (e.idxBlob && e.idxExists === false) return { bucket: 'unjudged', why: '索引 blob 不在对象库(cat-file -e 非零)' }
   if (!e.workBlob) return { bucket: 'unjudged', why: `工作区 blob 取不到(status=${e.status})` }
   if (e.workBlob === e.originBlob || e.workBlob === e.headBlob) return { bucket: 'duplicate' }
@@ -653,7 +653,7 @@ export function classifyEntry(e) {
 }
 
 /** 退出码映射(测试 import 钉;main 用同一份,不抄第二份):unjudged=2 / dirty=1 / 其余=0。 */
-export function exitFor(result) {
+function exitFor(result) {
   if (!result || result.state === 'unjudged') return 2
   return result.state === 'dirty' ? 1 : 0
 }
@@ -676,7 +676,7 @@ function lineDiffFor(git, root, e) {
 }
 
 /** 主探测(同步,只读):返回 {state,counts,...,line}。 */
-export function probeProdCheckout(root, { git = resolveGitBin() || 'git' } = {}) {
+function probeProdCheckout(root, { git = resolveGitBin() || 'git' } = {}) {
   const line = (state, c) =>
     `PROBE-RESULT state=${state} foreign=${c.foreign} duplicate=${c.duplicate} staged=${c.staged} untracked=${c.untracked} unjudged=${c.unjudged}`
   const empty = { foreign: 0, duplicate: 0, staged: 0, unjudged: 0, untracked: 0 }
@@ -770,7 +770,7 @@ export function probeProdCheckout(root, { git = resolveGitBin() || 'git' } = {})
 
 /** 结论行的唯一拼装处(镜像测试 import 同一份,§22c)。`undet=` 是归因码位:空格折成 `_`
  *  以保持"结论行恒纯 ASCII、可被机器按空格切词"的口径,原文一律进 JSON 的 `undet` 数组。 */
-export function verdictLine(state, c, { surface = 'none', undet = [] } = {}) {
+function verdictLine(state, c, { surface = 'none', undet = [] } = {}) {
   // 结论行恒纯 ASCII(头注承诺,派发侧按空格切词):非 ASCII 段折 `_`,原文在 JSON `undet`。
   const tok = (s) => String(s).replace(/[^\x20-\x7E]/g, '_').replace(/\s+/g, '_')
   const codes = undet.length > 0 ? undet.map(tok).join('+') : 'na'
@@ -790,7 +790,7 @@ export function verdictLine(state, c, { surface = 'none', undet = [] } = {}) {
  * 让一个与本仓无关的目录获得"每轮都能喊人"的权力;而"判据过紧 ⇒ 真签出被静默跳过"这一格
  * 由镜像测试的反向对照兜住(带两个标记的根必须入面,入面后问不到 origin/main 仍是未判定)。
  */
-export function isProjectCheckout(root, { exists = existsSync } = {}) {
+function isProjectCheckout(root, { exists = existsSync } = {}) {
   const markers = ['apps/api/package.json', 'packages/database/package.json']
   try {
     return markers.every((m) => exists(join(root, m)))
@@ -805,7 +805,7 @@ export function isProjectCheckout(root, { exists = existsSync } = {}) {
  *    否则任一根整轮判不出(git 侧失败)或有逐项 unjudged ⇒ 整轮 unjudged(不冒绿也不冒红);
  *    只有全部根都判得出且无脏项 ⇒ clean/duplicate。
  *  每根的逐根结论行留在 `roots[].line`,根因点名留在 `causes`。 */
-export function probeAllRoots(roots, opts = {}) {
+function probeAllRoots(roots, opts = {}) {
   const empty = { foreign: 0, duplicate: 0, staged: 0, unjudged: 0, untracked: 0 }
   const counts = { ...empty }
   const merged = { state: 'clean', counts, foreign: [], staged: [], duplicates: [], unjudged: [], causes: [], roots: [], notProject: [] }
@@ -840,7 +840,7 @@ export function probeAllRoots(roots, opts = {}) {
 
 /** 整轮结论(含"判定面为空"那一档)⇒ {state, counts, surface, undet, line, ...},供 main 打印、
  *  也供镜像测试直接断言。发现器给 unjudged 时逐型点名;给 absent 时**必须**带实测证据。 */
-export function verdictFromSurvey(survey, opts = {}) {
+function verdictFromSurvey(survey, opts = {}) {
   const empty = { foreign: 0, duplicate: 0, staged: 0, unjudged: 0, untracked: 0 }
   if (survey.state === 'unjudged') {
     return {
@@ -890,7 +890,7 @@ export function verdictFromSurvey(survey, opts = {}) {
 }
 
 /** 本器认识的旗标（唯一清单；头注「用法:」行与之同源，§0.6 不得两处各写）。 */
-export const PROD_FOREIGN_KNOWN_FLAGS = Object.freeze(['--json', '--prod-root', '--self-test'])
+const PROD_FOREIGN_KNOWN_FLAGS = Object.freeze(['--json', '--prod-root', '--self-test'])
 
 /**
  * 纯校验：第一枚不认识的旗（字符串），全合法 ⇒ null。不 exit，好被镜像测试直接问。
@@ -903,7 +903,7 @@ export const PROD_FOREIGN_KNOWN_FLAGS = Object.freeze(['--json', '--prod-root', 
  * `git-sync-converge.mjs` 的 arg guard（RP-79）。失效方向 = 多要一次定向说明（§0.10），
  * 绝不"不认识就当没问"进而静默执行默认档动作。
  */
-export function findUnknownFlag(argvList = []) {
+function findUnknownFlag(argvList = []) {
   const list = Array.isArray(argvList) ? argvList : []
   for (let i = 0; i < list.length; i++) {
     const a = String(list[i])
@@ -923,7 +923,7 @@ export function findUnknownFlag(argvList = []) {
  * 只读纪律：发现器全部走注入通道(reg/listServiceNames/conventionalRoots/exists)，
  * 不派生 git、不读本机注册表、不扫任何真实生产签出 —— 自检本身零副作用。
  */
-export function selfTest() {
+function selfTest() {
   const fail = []
   const t = (name, ok, got) => {
     if (!ok) fail.push(`${name}${got === undefined ? '' : `（实得:${String(got)}）`}`)

@@ -12,7 +12,6 @@ import { masterApi as api } from './master-api'
 import { HIDDEN_RUNS_KEY } from './shared-master-tasks-texts'
 
 // 2026-12-16：层级父任务挑选已上收到 @ihui/shared，旧导入路径继续可用。
-export { latestHierarchyParent } from '@ihui/shared'
 
 export function readHidden(): Set<string> {
   if (typeof window === 'undefined') return new Set()

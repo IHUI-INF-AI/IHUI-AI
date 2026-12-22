@@ -36,7 +36,7 @@ interface SecretHit {
   masked: string
 }
 
-export interface RedactionResult {
+interface RedactionResult {
   text: string
   hits: SecretHit[]
 }

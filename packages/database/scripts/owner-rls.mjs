@@ -44,7 +44,7 @@ const REPO_ROOT = resolve(PKG_DIR, '..', '..')
 
 /** 与迁移 specs 一一对应。漂移由 tests/app-role-privileges.test.ts 机械挡住(§22c 思路)。 */
 const APP_ROLE = 'ihui_app'
-export const MIGRATION_TAG = '20260921160000_scoped_app_role_owner_rls'
+const MIGRATION_TAG = '20260921160000_scoped_app_role_owner_rls'
 
 /**
  * 开放面 dbScoped()/dbReadScoped() 实际触达的表 —— 归属谓词与迁移里那份**必须逐字一致**。
@@ -52,7 +52,7 @@ export const MIGRATION_TAG = '20260921160000_scoped_app_role_owner_rls'
  * 与尚未接到受控出口的 compute 白名单表,为什么不在这里,见迁移头注释。
  * @type {ReadonlyArray<{ table: string, privs: readonly string[], ownerPredicate: string }>}
  */
-export const OWNER_TABLES = Object.freeze([
+const OWNER_TABLES = Object.freeze([
   {
     table: 'content_generation_tasks',
     privs: Object.freeze(['select', 'insert']),
@@ -77,26 +77,26 @@ export const OWNER_TABLES = Object.freeze([
 ])
 
 /** 策略命名与迁移保持一致:<表>_owner_<dml>。 */
-export function policyNameOf(table, kind) {
+function policyNameOf(table, kind) {
   return `${table}_owner_${kind}`
 }
 
 /** 生成的 SQL 一律先打印再执行;每条自带 IF EXISTS,重复执行等价(幂等)。 */
-export function enableSqlOf(table) {
+function enableSqlOf(table) {
   return `ALTER TABLE "${table}" ENABLE ROW LEVEL SECURITY`
 }
-export function disableSqlOf(table) {
+function disableSqlOf(table) {
   return `ALTER TABLE "${table}" DISABLE ROW LEVEL SECURITY`
 }
 function dropPolicySqlOf(table, kind) {
   return `DROP POLICY IF EXISTS "${policyNameOf(table, kind)}" ON "${table}"`
 }
-export function dropPoliciesOf(table, privs) {
+function dropPoliciesOf(table, privs) {
   return privs.map((kind) => dropPolicySqlOf(table, kind))
 }
 
 /** catalog 侧断言用的常量 SQL(表名/角色名一律走参数,不拼进语句文本)。 */
-export const CATALOG_SQL = Object.freeze({
+const CATALOG_SQL = Object.freeze({
   /** 角色属性:超级用户 / BYPASSRLS / 可登录 / 继承 —— 这四条决定 RLS 到底作不作数 */
   role: `SELECT rolname, rolsuper, rolbypassrls, rolcanlogin, rolinherit
            FROM pg_roles WHERE rolname = $1`,

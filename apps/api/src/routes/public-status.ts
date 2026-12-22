@@ -66,7 +66,7 @@ interface ModelStatus {
   lastIncidentAt: string | null
 }
 
-export interface Incident {
+interface Incident {
   id: string
   providerCode: string
   modelId: string | null

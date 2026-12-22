@@ -75,7 +75,7 @@ const PREFILTER = '.next-'
  * 索引面里这一笔要提交的路径(ACMR:新增/复制/修改/改名;删除无需判内容)。
  * 用 -z 输出,避免文件名里的空格/Unicode 被拆行。
  */
-export function stagedPaths(root = ROOT) {
+function stagedPaths(root = ROOT) {
   try {
     return String(gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root))
       .split('\0')
@@ -92,7 +92,7 @@ export function stagedPaths(root = ROOT) {
  * 面 = git 自己给的:HEAD tree 或索引;本函数不读磁盘正文,也不做"磁盘有没有这个目录"的判断。
  * 返回 null = HEAD 面取不到(仓里还没有任何提交):调用方必须报"未判定",不得写成"无违规"。
  */
-export function scanFace(face = FACE_HEAD, root = ROOT) {
+function scanFace(face = FACE_HEAD, root = ROOT) {
   if (face === FACE_INDEX) {
     const paths = stagedPaths(root)
     if (!paths.length) return ''
@@ -131,7 +131,7 @@ export function scanFace(face = FACE_HEAD, root = ROOT) {
  * 输出行:HEAD 面为 `HEAD:<path>:<line>:<content>`,索引面为 `<path>:<line>:<content>`。
  * 输出行解析只认"路径:行号:正文"三段(仓内路径不含冒号);解析不了的行跳过,不猜。
  */
-export function judgeLines(raw, face = FACE_HEAD) {
+function judgeLines(raw, face = FACE_HEAD) {
   const violations = []
   if (raw === null || raw === undefined) return violations
   for (const line of String(raw).split(/\r?\n/)) {
@@ -151,7 +151,7 @@ export function judgeLines(raw, face = FACE_HEAD) {
  * 本文件自身也是 tracked blob,所以下面构造污染样例一律**拼接**给出 ——
  * 直写一行会被本门自己的全量档判成违规(2026-11-04 写头注时实测命中过一次)。
  */
-export function selfTest() {
+function selfTest() {
   const rows = []
   const push = (name, ok, detail = '') => rows.push({ name, ok, detail })
   const IMP = ['im', 'port '].join('')

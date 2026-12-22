@@ -24,7 +24,7 @@ const val = flagLookup(argv)
 
 const COMMENT = (t) => t.startsWith('//') || t.startsWith('/*') || t.startsWith('*') || t.startsWith('*/')
 
-export function inspectText(text) {
+function inspectText(text) {
   const lines = text.split(/\r?\n/)
   const limit = Math.min(lines.length, 80)
   let di = -1

@@ -72,7 +72,7 @@ const MP_SRC = 'apps/miniapp-taro/src'
  * 活性闸:declared>0 而 carried=0 ⇒ 判「未判定」而不是"69 枚假声明" ——
  * 一把读不到正例的尺没有资格出否定结论(本仓实测过两次把形状错读成"该端缺失")。
  */
-export function judge(face) {
+function judge(face) {
   const cfg = FACE_ARGS[face]
   if (!cfg) return { error: `未知判定面 ${face}` }
   // registry 与被审页必须同面:统一取材层按面拼 spec(head=`HEAD:<path>` / staged=`:<path>` /
@@ -144,7 +144,7 @@ export function judge(face) {
   return { ...out, face }
 }
 
-export function screenOf(pathLike) {
+function screenOf(pathLike) {
   return String(pathLike || '')
     .split('/')
     .pop()
@@ -152,14 +152,14 @@ export function screenOf(pathLike) {
 }
 
 /** 一页是否**真的**把那枚壳当值 import 进来。 */
-export function pageCarriesShell(pageText, screenName) {
+function pageCarriesShell(pageText, screenName) {
   if (typeof pageText !== 'string' || !screenName) return false
   for (const m of pageText.matchAll(SHELL_IMPORT_RE)) if (m[1] === screenName) return true
   return false
 }
 
 /** registry 文本 → 声明三元组清单(只收同时有 miniapp 与 shared/rn 的行)。 */
-export function declaredPairs(registryText) {
+function declaredPairs(registryText) {
   let parsed
   try {
     parsed = JSON.parse(registryText)
@@ -182,7 +182,7 @@ export function declaredPairs(registryText) {
  * 纯判定核(零 git、零磁盘 ⇒ 自检直接打):声明三元组 + 存在集 + 引用集 → 两桶 + 真承载计数。
  * 身份键 = `miniapp 路由 → 声明承载的屏名`,与行文本无关(改写注释/换行都不改变判定)。
  */
-export function classify(pairs, present, importsByPath) {
+function classify(pairs, present, importsByPath) {
   const falseDeclared = []
   const missingPage = []
   let carried = 0
@@ -202,7 +202,7 @@ export function classify(pairs, present, importsByPath) {
  * 差值棘轮:审面条数 vs 基线(HEAD)条数,逐**身份键**比集合 —— 只把"基线没有而审面新增"的枚数判红。
  * 基线取不到 ⇒ 未判定(不拿 0 冒充"基线干净",§0.3)。
  */
-export function ratchet(current, baseline) {
+function ratchet(current, baseline) {
   if (baseline.error) return { ok: false, state: 'unjudged', why: baseline.error }
   const bSet = new Set([...baseline.falseDeclared, ...baseline.missingPage])
   const grown = [...current.falseDeclared, ...current.missingPage].filter((k) => !bSet.has(k))

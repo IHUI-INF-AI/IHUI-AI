@@ -3,22 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** v1 用户级 LLM 配置类型再导出入口，实现单一真相源位于 @ihui/api-client/endpoints/llm-settings-types。 */
-import { EMPTY_FORM } from '@ihui/api-client/endpoints/llm-settings-types'
-import type {
-  PlatformTemplate,
-  UserLlmConfig,
-  UpstreamModel,
-  TestResult,
-  FetchModelsResult,
-  FormState,
-} from '@ihui/api-client/endpoints/llm-settings-types'
 
-export { EMPTY_FORM }
-export type {
-  PlatformTemplate,
-  UserLlmConfig,
-  UpstreamModel,
-  TestResult,
-  FetchModelsResult,
-  FormState,
-}
+import type { PlatformTemplate, UpstreamModel } from '@ihui/api-client/endpoints/llm-settings-types'
+
+export type { PlatformTemplate, UpstreamModel }

@@ -195,7 +195,7 @@ function normalizeEffort(raw: string | number | null | undefined): string {
   return ''
 }
 
-export function effortRank(raw: string | null | undefined): number {
+function effortRank(raw: string | null | undefined): number {
   const idx = (EFFORT_LEVELS as readonly string[]).indexOf(String(raw ?? '').toLowerCase())
   return idx < 0 ? -1 : idx
 }
@@ -684,7 +684,7 @@ export function parseClassifierAnswer(content: string, intentCount: number): num
   return n
 }
 
-export interface RuleMatchResult {
+interface RuleMatchResult {
   /** 命中的规则下标（0 起；-1 = 没命中） */
   ruleIndex: number
   /** 命中规则指定的模型（空 = 没命中） */

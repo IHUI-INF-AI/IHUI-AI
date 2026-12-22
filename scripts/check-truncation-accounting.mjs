@@ -69,46 +69,38 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const GATE = 'check-truncation-accounting'
+const GATE = 'check-truncation-accounting'
 /** TS 判据射程:前端消费的 DTO/类型声明面(票面建议落点域的对账面)。 */
-export const TS_ROOTS = ['packages/', 'apps/api/src/']
+const TS_ROOTS = ['packages/', 'apps/api/src/']
 /** Python 普查面(只报数,不判)。 */
-export const PY_ROOT = 'apps/ai-service/app/'
+const PY_ROOT = 'apps/ai-service/app/'
 const TS_FILE_RE = /\.(ts|mts|cts)$/
 const PY_FILE_RE = /\.py$/
 const TEST_RE = /(^|\/)(?:tests?|__tests__|e2e|test)\//
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** 计数/总量型兄弟键词表(G-998101 (a)):名字以这些词结尾 + 数值型才算"伴随计数"。 */
-export const COUNT_NAME_RE =
+const COUNT_NAME_RE =
   /(?:total|count|unlisted|omitted|dropped|excluded|hidden|appliedlimit|bytes|chars|items|entries)$/i
-export const NUMERIC_TYPE_RE = /\bnumber\b|\bbigint\b|(^|[^.\w])z\s*\.\s*number/
-export const ARRAY_TYPE_RE = /\[\s*\]|\bArray<|\bReadonlyArray<|\bz\s*\.\s*array\b/
+const NUMERIC_TYPE_RE = /\bnumber\b|\bbigint\b|(^|[^.\w])z\s*\.\s*number/
+const ARRAY_TYPE_RE = /\[\s*\]|\bArray<|\bReadonlyArray<|\bz\s*\.\s*array\b/
 /** 声明块头(interface / type alias / z.object / object({)—— 函数体与 if 块不在射程。 */
-export const BLOCK_HEADER_RE =
+const BLOCK_HEADER_RE =
   /(?:\binterface\s+[A-Za-z_$][\w$]*|\btype\s+[A-Za-z_$][\w$]*\s*=|\bz\s*\.\s*object\s*\(\s*|\bobject\s*\(\s*\{\s*)$/
 /** 成员声明:`name?: type`(TS 与 zod 两型同吃)。 */
 const MEMBER_RE = /(?:^|[;,{\n])\s*(?:readonly\s+)?([A-Za-z_$][\w$]*)\s*\??\s*:\s*([^,;\n}]+)/g
 /** G-998100 绊线词表:投递档位/流过滤形态(原文含注释,设计意图先出现在注释里)。 */
-export const PROFILE_TIER_RE =
+const PROFILE_TIER_RE =
   /\b(?:deliveryProfile|deliveryTier|streamProfile|streamTier|sseProfile|profileFilter|replayProfile|liveProfile|bandwidthTier)\b/
 /** 合成读点:`.length + <计数名>`(G-998101 (c),只报数)。 */
-export const SYNTH_RE = /\.length\s*\+\s*([A-Za-z_$][\w$]*)/g
+const SYNTH_RE = /\.length\s*\+\s*([A-Za-z_$][\w$]*)/g
 const SYNTH_NAME_RE = /(?:unlisted|count|total|omitted|dropped|hidden|excluded)/i
 
 /** 行号(1 起)。两视图等长 ⇒ 直通原文件行号。 */
@@ -118,7 +110,7 @@ const SYNTH_NAME_RE = /(?:unlisted|count|total|omitted|dropped|hidden|excluded)/
  * 返回 { sites, unbalanced, synthesis, tripwire, tripwireMentions };
  * tripwire 咬**代码标识符**(viewA),tripwireMentions 在**原文**(含注释/字符串)上扫、只报数。
  */
-export function judgeSource(src) {
+function judgeSource(src) {
   if (typeof src !== 'string')
     return { sites: [], unbalanced: false, synthesis: [], tripwire: [], tripwireMentions: [] }
   const viewA = maskCommentsAndStrings(src)
@@ -179,20 +171,20 @@ export function judgeSource(src) {
 }
 
 /** Python 面裸计数(纯函数,只报数):`truncated` 出现次数。 */
-export function countTruncatedPy(src) {
+function countTruncatedPy(src) {
   if (typeof src !== 'string') return 0
   return (String(src).match(/\btruncated\b/g) || []).length
 }
 
-export function inTsRoots(p) {
+function inTsRoots(p) {
   return TS_ROOTS.some((r) => p.startsWith(r)) && TS_FILE_RE.test(p) && !TEST_RE.test(p)
 }
-export function inPyRoots(p) {
+function inPyRoots(p) {
   return p.startsWith(PY_ROOT) && PY_FILE_RE.test(p) && !TEST_RE.test(p)
 }
 
 /** 各面的文件清单(head=ls-tree / staged=ls-files;内容一律 catBatch)。 */
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head')
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
       .split('\0')
@@ -202,9 +194,8 @@ export function listFace(root, face) {
     .filter((p) => inTsRoots(p) || inPyRoots(p))
 }
 
-
 /** 汇总判定:--staged 咬到的文件里有站点/绊线 ⇒ 1;未判定 ⇒ 2;全量只报数 ⇒ 0。 */
-export function decide({ perFile, undetermined, mode, filesScanned }) {
+function decide({ perFile, undetermined, mode, filesScanned }) {
   const sites = []
   const tripwire = []
   const mentions = []
@@ -232,7 +223,7 @@ export function decide({ perFile, undetermined, mode, filesScanned }) {
   return { exit, sites, tripwire, mentions, undetermined, mode, counts }
 }
 
-export function analyze(root, face) {
+function analyze(root, face) {
   let effFace = face
   let targets = null
   let fellBack = false

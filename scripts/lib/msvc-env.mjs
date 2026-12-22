@@ -121,7 +121,7 @@ function envGet(env, name) {
  * @param {string} text
  * @returns {Record<string, string>}
  */
-export function parseVsEnv(text) {
+function parseVsEnv(text) {
   /** @type {Record<string, string>} */
   const out = {}
   if (typeof text !== 'string' || text === '') return out
@@ -195,7 +195,7 @@ function enumerateVcvarsCandidates(env) {
  * @param {{ env: Record<string, string | undefined>, existsSync: (p: string) => boolean }} args
  * @returns {string[]}
  */
-export function findVcvarsCandidates({ env, existsSync }) {
+function findVcvarsCandidates({ env, existsSync }) {
   if (typeof existsSync !== 'function') throw new TypeError('findVcvarsCandidates 需要注入 existsSync')
   return enumerateVcvarsCandidates(env).filter((c) => existsSync(c))
 }
@@ -211,7 +211,7 @@ export function findVcvarsCandidates({ env, existsSync }) {
  * @param {string} [msvcBinDir] 要前插的 MSVC 链接器目录
  * @returns {string} 拼好的 PATH
  */
-export function sanitizePathForMsvc(pathStr, msvcBinDir) {
+function sanitizePathForMsvc(pathStr, msvcBinDir) {
   /** @type {string[]} */
   const kept = []
   const seen = new Set()

@@ -99,14 +99,13 @@ const ROOT = resolve(HERE, '..')
 export const UPDATES_BEGIN = '<!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->'
 export const UPDATES_END = '<!-- END RECENT UPDATES -->'
 
-export const SELF_SKIP = 'HUSKY_SKIP_DOC_NUMBERS'
 /** 带对外数字、必须被审的文档(新增一份就加一行,别在别处再抄清单) */
 export const AUDITED_DOCS = ['README.md', 'README.en.md']
 /**
  * staged 档的基准快照 ref(2026-11-05):本地 remote-tracking ref,不依赖分支 upstream、不联网。
  * 取不到它(= 仓库没有 origin)⇒ `pickStagedBaselineRef` 落 undetermined,退回今日全判口径。
  */
-export const STAGED_BASELINE_REF = 'origin/main'
+const STAGED_BASELINE_REF = 'origin/main'
 
 /**
  * DN2 的措辞表:**封闭集**,每条都带 `pick` 从捕获组里挑那个数字。
@@ -135,7 +134,7 @@ export const STAGED_BASELINE_REF = 'origin/main'
  *   · `\d{min,max}` —— 原样保留位数下限,所以 1 位数仍然不会被当成总量声明(零假阳扩面);
  *   · `\d{1,3}(?:,\d{3})+` —— **至少一个**逗号组才走这一支,没有分组文字的位数判据不受影响。
  */
-export function NUM(min, max) {
+function NUM(min, max) {
   return `(?:\\d{${min},${max}}|\\d{1,3}(?:,\\d{3})+)`
 }
 
@@ -144,13 +143,13 @@ export function NUM(min, max) {
  * S23 自检与镜像测试 T9 必须喂同一把锁,判"不是 NUM 的产物" —— 夹具只许这一份,
  * 测试侧另抄一份字面量就是第二真相(G-1117442)。
  */
-export const LEGACY_GROUP_RE = new RegExp(`(\\d{2,6}(?:,\\d{3})*)x`, 'gi')
+const LEGACY_GROUP_RE = new RegExp(`(\\d{2,6}(?:,\\d{3})*)x`, 'gi')
 
 /**
  * 分组形态是否逐字由 NUM 产出(判据吃进 RegExp 的**那一串**,不比对源码/注释 ——
  * 注释里提到该片段是正当的,按文本数会把自己判红)。S23 自检与镜像测试 T9 共用这一份实现。
  */
-export function usesNumFabric(src) {
+function usesNumFabric(src) {
   if (!src.includes(',\\d{3}')) return true // 不含分组形态 ⇒ 与本锁无关
   return [1, 2, 3, 4, 5, 6].some((max) => [1, 2, 3].some((min) => src.includes(NUM(min, max))))
 }
@@ -297,7 +296,7 @@ const INLINE_PAIRS = INLINE_TAGS.filter((t) => t !== 'br').map((tag) => ({
  * 换**空格**不是空串:空串会把两段文本粘成一段(`<code>5</code><code>4393</code>` 被读成
  * `54393`),归一瞬间自己造出新数字 = 假阳,比漏报贵。
  */
-export function normalizeInlineTags(line) {
+function normalizeInlineTags(line) {
   let out = String(line)
   out = out.replace(INLINE_VOID_TAG, ' ')
   for (const { open, close } of INLINE_PAIRS) {
@@ -396,7 +395,7 @@ export function findStaleClaims(text, numbers, { blockBegin = BLOCK_BEGIN, block
  * @param {string[]|null} baselineTexts 多快照正文(2026-11-05:staged 档 = origin/main ∪ HEAD);
  *   给了它就以它为准(并集),否则退回单面 `baselineText`(旧调用/自检口径不变)
  */
-export function splitArchiveStock(violations, text, baselineText, { archiveMarker = UPDATES_END, baselineTexts = null } = {}) {
+function splitArchiveStock(violations, text, baselineText, { archiveMarker = UPDATES_END, baselineTexts = null } = {}) {
   const lines = text.split(/\r?\n/)
   let archiveStart = -1
   for (let i = 0; i < lines.length; i += 1) if (lines[i].includes(archiveMarker)) archiveStart = i
@@ -467,7 +466,7 @@ export function parseChangedLines(diffText) {
  * 生成块在正文里的行区间(1-based,含两端)。纯函数。
  * 块标记缺失或未闭合 ⇒ `{begin:null,end:null}`(调用方据此判"不可分档 ⇒ 全判")。
  */
-export function blockLineRange(text, { blockBegin = BLOCK_BEGIN, blockEnd = BLOCK_END } = {}) {
+function blockLineRange(text, { blockBegin = BLOCK_BEGIN, blockEnd = BLOCK_END } = {}) {
   const lines = String(text ?? '').split(/\r?\n/)
   let begin = -1
   let end = -1
@@ -490,7 +489,7 @@ export function blockLineRange(text, { blockBegin = BLOCK_BEGIN, blockEnd = BLOC
  *
  * 取不到改动行清单(`changedLines` 为 null)⇒ 视作**触及**(全判),失效方向恒为"多要一次定向说明"。
  */
-export function blockTouchedByRound(text, changedLines, { blockBegin = BLOCK_BEGIN, blockEnd = BLOCK_END } = {}) {
+function blockTouchedByRound(text, changedLines, { blockBegin = BLOCK_BEGIN, blockEnd = BLOCK_END } = {}) {
   if (changedLines === null || changedLines === undefined) return true
   const range = blockLineRange(text, { blockBegin, blockEnd })
   if (range.begin === null || range.end === null) return true // 块标记缺失/未闭合 ⇒ 不可分档 ⇒ 全判
@@ -561,7 +560,7 @@ export function splitStagedRatchet(violations, { text, baselineText, baselineTex
  * @param {{ tip?: string|null }} opts tip = `git rev-parse --verify origin/main^{commit}` 的读数
  * @returns {{ ref: string|null, mode: 'remote-tracking'|'undetermined', why: string|null }}
  */
-export function pickStagedBaselineRef({ tip = null } = {}) {
+function pickStagedBaselineRef({ tip = null } = {}) {
   if (typeof tip === 'string' && tip.trim())
     return { ref: STAGED_BASELINE_REF, mode: 'remote-tracking', why: null }
   return {
@@ -577,7 +576,7 @@ export function pickStagedBaselineRef({ tip = null } = {}) {
  * 若候选只从散文里数,它会被 `decide` 判成"尺子失明"(exit 2),那是把合规当成故障。
  * @returns {{ok:boolean, problems:string[], checked:number}}
  */
-export function checkGeneratedBlock(text, numbers) {
+function checkGeneratedBlock(text, numbers) {
   const problems = []
   const b = text.indexOf(BLOCK_BEGIN)
   const e = text.indexOf(BLOCK_END)
@@ -602,7 +601,7 @@ export function checkGeneratedBlock(text, numbers) {
 }
 
 /** DN3:仓库简介里出现的数字与现算值逐条判等。纯函数。 */
-export function checkDescription(text, numbers) {
+function checkDescription(text, numbers) {
   const problems = []
   let checked = 0
   for (const claim of CLAIMS) {
@@ -635,7 +634,7 @@ export function checkDescription(text, numbers) {
  *   否则点名并给出重跑命令。本轮清单未变 ⇒ 只报数(否则每次普通提交都在与内容无关处恒红,§12e)。
  *   配套把注册条目的 `stagedTriggers` 放宽到全路径通配,让门在**任何**提交上都有机会看见清单变化。
  */
-export function inventoryChanged(root, face) {
+function inventoryChanged(root, face) {
   if (face === 'worktree') return null
   const args =
     face === 'staged'
@@ -658,7 +657,7 @@ export function inventoryChanged(root, face) {
 }
 
 /** 从 README 生成块里取 `trackedFiles` 的登记值;块缺失/该行缺失 ⇒ null(不猜)。 */
-export function readBlockTrackedFiles(text) {
+function readBlockTrackedFiles(text) {
   if (typeof text !== 'string') return null
   const b = text.indexOf(BLOCK_BEGIN)
   const e = text.indexOf(BLOCK_END)
@@ -671,7 +670,7 @@ export function readBlockTrackedFiles(text) {
  * 纯函数:清单变化轮次的 trackedFiles 对账。applicable=false ⇒ 本轮不涉清单,只报数。
  * 无 README 块或块里没有该行 ⇒ 红(清单变了却无对账对象,不能当"一致")。
  */
-export function judgeTrackedInventory({ docText, numbers, inventory }) {
+function judgeTrackedInventory({ docText, numbers, inventory }) {
   if (!inventory) return { applicable: false, ok: true, problems: [], note: 'worktree 面不判清单不变式(人工面全判已含 DN1)' }
   if (inventory.changed.length === 0)
     return { applicable: false, ok: true, problems: [], note: '本轮文件清单未变化(A/D/R/C=0)⇒ trackedFiles 不单独判' }
@@ -700,7 +699,7 @@ export function judgeTrackedInventory({ docText, numbers, inventory }) {
  *   PUSH_SCOPE_MANIFEST → 清单文件路径(>300 个文件时钩子落盘传路径)
  * 两处都取不到 ⇒ files=null ⇒ 调用侧 fail-closed(维持硬拦),绝不把"取不到面"读成"没有改动"。
  */
-export function readPushScope(root, env = process.env) {
+function readPushScope(root, env = process.env) {
   const fromEnv = String(env.PUSH_SCOPE_FILES ?? '')
     .split(/\r?\n/)
     .map((l) => l.trim().replaceAll('\\', '/'))
@@ -733,7 +732,7 @@ const BLOCK_DOC_RE = /^README(\.[\w-]+)?\.md$/i
  * 推送面取不到 ⇒ 维持硬拦(fail-closed:宁可多要一次定向说明,不多放一次)。
  * 非 push 档(提交链 staged/head / 人工 worktree 面)行为一字不变。
  */
-export function classifyDn5({ pushMode, problems, scope }) {
+function classifyDn5({ pushMode, problems, scope }) {
   const list = Array.isArray(problems) ? problems : []
   if (list.length === 0) return { blocking: [], stock: [], reason: '无 DN5 问题' }
   if (!pushMode) return { blocking: list, stock: [], reason: '非 push 档 ⇒ 维持原判' }
@@ -750,7 +749,7 @@ export function classifyDn5({ pushMode, problems, scope }) {
  *   head   :HEAD vs HEAD^(merge 比第一父即可);HEAD^ 取不到(根提交)⇒ 全算被触及。
  * git 以 status 1 说"没有这个对象"是答案;其余非零 ⇒ 抛 Undetermined(无法判定,不猜)。
  */
-export function touchedAuditedDocs(root, face) {
+function touchedAuditedDocs(root, face) {
   const q = (args) =>
     gitRaw(args, root, { timeout: 60000 })
       .split(/\r?\n/)
@@ -775,7 +774,7 @@ export function touchedAuditedDocs(root, face) {
  *   · 改 README 的那枚 ⇒ 全量判等(块与散文一起);
  *   · `--strict`(问责档)与 `--worktree`(人工面)⇒ 无条件全判。
  */
-export function planAccountability({ face, touched, strict }) {
+function planAccountability({ face, touched, strict }) {
   if (face === 'worktree') return { enforce: true, why: '人工面(worktree)⇒ 全判' }
   if (strict) return { enforce: true, why: '--strict 问责档 ⇒ 全判(未触及也要求合格证)' }
   if (!touched || touched.length === 0)
@@ -794,7 +793,7 @@ export function planAccountability({ face, touched, strict }) {
  *   undetermined(strict 时也算红)⇒ 2(无法判定,不出具合格证)
  *   其余 ⇒ 0
  */
-export function decide({ violations, blockProblems, descProblems, undetermined, strict, candidates, scopeApplicable = true }) {
+function decide({ violations, blockProblems, descProblems, undetermined, strict, candidates, scopeApplicable = true }) {
   if (!scopeApplicable) return { code: 0, why: '本轮未触及被审文档 ⇒ 不问责(漂移只报数)' }
   if (candidates === 0)
     return { code: 2, why: '一条候选都没枚举到 ⇒ 判据失明,不记为通过(检查被审文档清单与取材面)' }
@@ -812,12 +811,12 @@ function readArg(argv, name) {
 }
 
 /** push 档不联网取简介 ⇒ 未给 --description 时不记"简介未判定"(否则内容全对的推送也 exit 2)。 */
-export function shouldRecordDescUndetermined(argv) {
+function shouldRecordDescUndetermined(argv) {
   return !argv.includes('--push') && readArg(argv, '--description') === null
 }
 
 /** 自检:构造面(不依赖真仓),正反成对。 */
-export function selfTest() {
+function selfTest() {
   const numbers = { dbTables: 583, apiRoutes: 4363, llmModels: 118, testFiles: 2103, i18nLanguages: 5, guardianGates: 187, appPackages: 9, aiServiceRoutes: 548, wsEndpoints: 25, publishPlatforms: 38, ciWorkflows: 46 }
   let pass = 0
   let fail = 0
@@ -1488,5 +1487,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.exit(main(process.argv.slice(2)))
 }
 /** §22c 镜像测试出口:行内标签归一单独暴露,测试直接 import 生产实现,不复制判据。 */
-export const __test__ = { normalizeInlineTags }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

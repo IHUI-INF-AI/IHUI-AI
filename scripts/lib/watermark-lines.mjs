@@ -21,7 +21,7 @@
 
 // 版权行必须带品牌段,否则说明性文字里的一句 `// © 2026 IHUI AI · 某自检` 会被整行删掉
 // (2026-09-22 实测 apps/api/scripts/verify-carrier.ts 即此型误删)。
-export const BANNER_TEXT_RE =
+const BANNER_TEXT_RE =
   /^(?:©\s*\d{4}\s+IHUI\s+AI\s*\(智汇AI\)|Provenance-watermarked(?:\.|\s)|\[IHUI-AI-PROVENANCE\]\s*:)/
 
 /** 行首注释前缀(斜杠斜杠 / 井号 / 双横线) */
@@ -29,7 +29,7 @@ const COMMENT_PREFIX_RE = /^\s*(\/\/|#|--)\s*/
 
 /** 零宽字符族:ZWSP / ZWNJ / ZWJ / WORD JOINER */
 const ZW_FAMILY = String.fromCodePoint(0x2060, 0x200b, 0x200c, 0x200d) // 哨兵 + ZWSP/ZWNJ/ZWJ
-export const ZW_ONLY_RE = new RegExp('^[' + ZW_FAMILY + ']+$')
+const ZW_ONLY_RE = new RegExp('^[' + ZW_FAMILY + ']+$')
 
 /**
  * 剥掉零宽族字符(留下可见文字)。
@@ -53,7 +53,7 @@ export function isBannerLine(line) {
  * 剥掉注释的**包裹**(行首前缀与行尾闭合符),露出这一行真正的内容。
  * 闭合符必须一起去剥,否则 `<!-- <零宽> -->` 这种尾部水印形态会被判成"还有内容"。
  */
-export function unwrapComment(line) {
+function unwrapComment(line) {
   return String(line ?? '')
     .trim()
     .replace(/^(?:\/\/|#|--|\/\*|\*|<!--)\s*/, '')
@@ -83,7 +83,7 @@ export const CANONICAL_BANNER_LINES = [
 const COPYRIGHT_LINE_RE = /^(?:©\s*\d{4}\s+IHUI\s+AI\s*\(智汇AI\)|Provenance-watermarked(?:\.|\s))/
 
 /** 这一行是不是**给人看的**版权主张行(剥掉注释前缀后按行首锚定) */
-export function isCopyrightLine(line) {
+function isCopyrightLine(line) {
   return COPYRIGHT_LINE_RE.test(
     String(line ?? '')
       .trim()

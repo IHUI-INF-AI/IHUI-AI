@@ -5,7 +5,7 @@
 // 构建期 ESM loader：补齐 Expo SDK 57 产物里按 Metro 规则省略的扩展名，
 // 并为 node_modules 下的 .ts/.tsx 提供 ESM 侧的类型剥离（Node 22 默认拒绝）。
 import { existsSync, readdirSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -48,19 +48,27 @@ function guess(base) {
   for (const suffix of SUFFIXES) {
     const candidate = base + suffix
     if (existsSync(candidate)) {
-      return { url: pathToFileURL(candidate).href, shortCircuit: true, format: suffix === '.json' ? 'json' : undefined }
+      return {
+        url: pathToFileURL(candidate).href,
+        shortCircuit: true,
+        format: suffix === '.json' ? 'json' : undefined,
+      }
     }
   }
   for (const suffix of SUFFIXES) {
     const candidate = path.join(base, 'index' + suffix)
     if (existsSync(candidate)) {
-      return { url: pathToFileURL(candidate).href, shortCircuit: true, format: suffix === '.json' ? 'json' : undefined }
+      return {
+        url: pathToFileURL(candidate).href,
+        shortCircuit: true,
+        format: suffix === '.json' ? 'json' : undefined,
+      }
     }
   }
   return null
 }
 
-export async function resolve(specifier, context, nextResolve) {
+async function resolve(specifier, context, nextResolve) {
   try {
     return await nextResolve(specifier, context)
   } catch (err) {
@@ -92,22 +100,4 @@ export async function resolve(specifier, context, nextResolve) {
   }
 }
 
-export async function load(url, context, nextLoad) {
-  const isTs = url.endsWith('.ts') || url.endsWith('.tsx')
-  if (!isTs || !url.includes('/node_modules/')) {
-    return nextLoad(url, context)
-  }
-  const filename = fileURLToPath(url)
-  const source = await readFile(filename, 'utf8')
-  ensureBabel()
-  const isTsx = url.endsWith('.tsx')
-  const result = babelCore.transformSync(source, {
-    filename,
-    babelrc: false,
-    configFile: false,
-    sourceType: 'module',
-    presets: [[presetTypescript, { allExtensions: true, isTSX: isTsx, allowDeclareFields: true }]],
-  })
-  return { format: 'module', source: result.code, shortCircuit: true }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

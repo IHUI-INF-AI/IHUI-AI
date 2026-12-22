@@ -92,7 +92,7 @@ function extOf(rel) {
  * 在字符串内,不能当注释起点。长度保持不变是为了让"在遮罩文本上匹配、在原文上取值"
  * 的偏移量可直接复用。
  */
-export function maskComments(src) {
+function maskComments(src) {
   const out = src.split('')
   const n = src.length
   let i = 0
@@ -141,7 +141,7 @@ export function maskComments(src) {
 }
 
 /** 从已遮罩的源码里抽出全部模块说明符(去重、保序) */
-export function extractSpecs(masked) {
+function extractSpecs(masked) {
   const found = []
   const patterns = [
     /\bfrom\s*['"]([^'"\n]+)['"]/g,
@@ -159,7 +159,7 @@ export function extractSpecs(masked) {
 }
 
 /** 该说明符是不是"本地路径"(相对路径或工作区别名) */
-export function isLocalSpec(spec) {
+function isLocalSpec(spec) {
   return spec.startsWith('.') || spec.startsWith('@/') || spec.startsWith('~/')
 }
 
@@ -168,7 +168,7 @@ export function isLocalSpec(spec) {
  * `@/x` 与 `~/x` 一律映射到**本文件所属包**的 `src/x` —— 本仓两个端
  * (apps/web、apps/miniapp-taro)与 packages/* 的别名都指向自己的 src。
  */
-export function candidatePaths(rel, spec) {
+function candidatePaths(rel, spec) {
   // 打包器加载器查询串(`?raw` / `?url` / `?inline`)不是路径的一部分
   const clean = spec.split('?')[0].split('#')[0]
   let base
@@ -192,7 +192,7 @@ export function candidatePaths(rel, spec) {
 }
 
 /** 在给定文件集上解析;返回 null 表示"本地说明符但目标不存在" */
-export function resolveLocalSpec(rel, spec, fileSet) {
+function resolveLocalSpec(rel, spec, fileSet) {
   if (!isLocalSpec(spec)) return { local: false }
   const cands = candidatePaths(rel, spec)
   for (const c of cands) if (fileSet.has(c)) return { local: true, resolved: c }
@@ -200,7 +200,7 @@ export function resolveLocalSpec(rel, spec, fileSet) {
 }
 
 /** 判定一份源码:返回悬空的说明符列表 */
-export function judgeSource(rel, src, fileSet) {
+function judgeSource(rel, src, fileSet) {
   const specs = extractSpecs(maskComments(src))
   const missing = []
   for (const spec of specs) {

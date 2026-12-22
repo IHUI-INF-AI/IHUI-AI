@@ -99,7 +99,7 @@ const LOCAL_HOSTS = new Set([
 ])
 
 /** 该 DSN 主机是否算"本机"(私网 10/172.16-31/192.168 也算,本机 dev 常挂内网段)。 */
-export function isLocalHost(hostname) {
+function isLocalHost(hostname) {
   const h = String(hostname ?? '')
     .toLowerCase()
     .replace(/^\[|\]$/g, '')
@@ -116,7 +116,7 @@ export function isLocalHost(hostname) {
  * 字符串('、"、`)与两种注释里的括号一律不算(注释里有中文括号是常态)。
  * 配不上 ⇒ -1(调用方据此落未判定,绝不"凑一段能跑的")。
  */
-export function sliceTopLevelFunction(src, startIdx) {
+function sliceTopLevelFunction(src, startIdx) {
   const text = String(src ?? '')
   if (startIdx < 0 || startIdx >= text.length) return -1
   let i = text.indexOf('(', startIdx)
@@ -173,7 +173,7 @@ export function sliceTopLevelFunction(src, startIdx) {
  * **调用点**当成声明,于是从错误的一段里"抽出"一个恰好能跑的函数 —— 那种绿是假的(§12f)。
  * @returns {{index:number,exported:boolean}|null}
  */
-export function findTopLevelDeclaration(src, name) {
+function findTopLevelDeclaration(src, name) {
   const text = String(src ?? '')
   const esc = String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const re = new RegExp(`^(?:(export)[ \\t]+)?function[ \\t]+${esc}(?![\\w$])`, 'm')
@@ -188,7 +188,7 @@ export function findTopLevelDeclaration(src, name) {
  * 装载生产判据(读源文件 → 逐函数取段 → typescript 剥类型 → data URL 求值)。
  * 任何一步不成立都返回 `{ ok:false, why }` ⇒ 调用方落 unjudged。
  */
-export async function loadPoolJudges({ repo = REPO } = {}) {
+async function loadPoolJudges({ repo = REPO } = {}) {
   let src
   try {
     src = readFileSync(join(repo, STATS_TS_REL), 'utf8')
@@ -271,7 +271,7 @@ export async function loadStoreProviderCodes({ repo = REPO } = {}) {
  * @param {readonly string[]} [excludeAccountProviders] 账号池要排除的 provider(商店号);
  *   与生产 `loadRelayPoolRows` 同源。传空 ⇒ 不排除,仅用于自测对照。
  */
-export function buildSql(excludeAccountProviders = []) {
+function buildSql(excludeAccountProviders = []) {
   const ex = [...new Set((excludeAccountProviders ?? []).filter((c) => typeof c === 'string' && c.trim()))]
   // provider code 来自常量源(受控),仍做一次单引号转义兜底,绝不把外部串直接拼进 SQL。
   const accountWhere = ex.length > 0 ? ` where provider_code not in (${ex.map(sqlLit).join(',')})` : ''
@@ -295,7 +295,7 @@ export function buildSql(excludeAccountProviders = []) {
  * (本文件写完第一次真跑就撞上这一脚,已按两种拼法收口并在自检里钉住)。
  * 未识别的行一律忽略(不猜);哨兵行缺失由调用方判未判定。
  */
-export function parsePoolRows(stdout) {
+function parsePoolRows(stdout) {
   const toBool = (raw) => {
     const v = String(raw ?? '')
       .trim()
@@ -331,7 +331,7 @@ export function parsePoolRows(stdout) {
   return out
 }
 
-export function runPsql(psql, dsn, extra, { timeout = 60_000 } = {}) {
+function runPsql(psql, dsn, extra, { timeout = 60_000 } = {}) {
   const p = psqlArgsFromDsn(dsn)
   if (!p.ok) return { ok: false, why: p.why }
   const r = spawnSync(psql, [...p.args, ...extra], {
@@ -368,7 +368,7 @@ function fmtCap(cap) {
  * 纯判据(镜像测试与 --self-test 直接调它,输入全由调用方注入)。
  * `judges` / `rows` / `sentinel` 任一取不到 ⇒ unjudged;绝不返回 ok。
  */
-export function judgeCapacity({ judges, accountRows, keyRows, sentinel, allowEmptyReason }) {
+function judgeCapacity({ judges, accountRows, keyRows, sentinel, allowEmptyReason }) {
   if (!judges || judges.ok !== true) {
     return {
       state: 'unjudged',
@@ -541,7 +541,7 @@ export function judgeCapacity({ judges, accountRows, keyRows, sentinel, allowEmp
   }
 }
 
-export function exitCodeFor(state) {
+function exitCodeFor(state) {
   return state === 'ok' ? 0 : state === 'breach' ? 1 : 2
 }
 
@@ -549,12 +549,12 @@ export function exitCodeFor(state) {
  * breach 的稳定身份 = 型别 + provider。刻意不含 detail/读数/时刻:那几样每次重扫都会抖,
  * 进身份就变成"每次都算新增"(照 check-gate-rot 的 rotKeyOf 同一把尺子)。
  */
-export function breachKeyOf(b) {
+function breachKeyOf(b) {
   return `${b?.kind ?? '?'}|${b?.providerCode ?? '?'}`
 }
 
 /** 与基线做集合差:新增(要喊)/ 已修(基线有、本轮没有)分开报,存量只报数。 */
-export function ratchetOf(breaches, baselineKeys) {
+function ratchetOf(breaches, baselineKeys) {
   const base = new Set(Array.isArray(baselineKeys) ? baselineKeys : [])
   const current = new Set(breaches.map(breachKeyOf))
   return {
@@ -568,7 +568,7 @@ export function ratchetOf(breaches, baselineKeys) {
  * 读基线。读不到/形状坏 ⇒ status='undetermined' 且 keys=[] —— 调用方据此把当下每条都算
  * 新增(方向:多喊一次),**绝不**回落成"空基线 ⇒ 全 known ⇒ 静默放行"。
  */
-export function readBaseline(file, readFile = (p) => readFileSync(p, 'utf8')) {
+function readBaseline(file, readFile = (p) => readFileSync(p, 'utf8')) {
   let doc
   try {
     doc = JSON.parse(readFile(file))
@@ -590,7 +590,7 @@ export function readBaseline(file, readFile = (p) => readFileSync(p, 'utf8')) {
 }
 
 /** 写基线(只有人显式 --write-baseline 才走这里;自动追认会把新增 breach 吞掉)。 */
-export function writeBaseline(file, keys, { now = new Date() } = {}) {
+function writeBaseline(file, keys, { now = new Date() } = {}) {
   const dir = dirname(file)
   if (dir && !existsSync(dir)) mkdirSync(dir, { recursive: true })
   const uniq = [...new Set(keys.map(String))].sort()
@@ -603,7 +603,7 @@ export function writeBaseline(file, keys, { now = new Date() } = {}) {
 }
 
 // ─────────────────────────── 自检(不落库、不派子进程)───────────────────────────
-export async function runSelfTest() {
+async function runSelfTest() {
   const { t, report } = makeRegistrar()
   const nowMs = Date.now()
 

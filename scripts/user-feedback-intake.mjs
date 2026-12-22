@@ -41,13 +41,12 @@ import { readFileSync, statSync } from 'node:fs'
 import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { requireFlagValue, intFlag, pathFlag } from './lib/flag-value.mjs'
-import { identityOf, loadContract } from './lib/incident-cluster.mjs'
+import { intFlag, pathFlag } from './lib/flag-value.mjs'
+import { loadContract } from './lib/incident-cluster.mjs'
 import { loadConfig, readUserFeedback } from './auto-triage.mjs'
 import {
   DEFAULT_MINUTES,
   DEFAULT_OUT,
-  SOURCE_PLAN,
   appendSignals,
   parseExistingSignals,
   planIntake,
@@ -57,18 +56,16 @@ import {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 本器只负责这一源;`deploy_outcome` 归 deploy-outcome-intake,其余监控源归 monitor-signal-intake。 */
-export const SOURCE = 'user_feedback'
-export const RESULT_PREFIX = 'USER-FEEDBACK-INTAKE'
+const SOURCE = 'user_feedback'
+const RESULT_PREFIX = 'USER-FEEDBACK-INTAKE'
 /**
  * 导出件新鲜度阈值(小时)。默认 24h 与去重窗口同档:guardian 每 20 分钟派发导出器,
  * 超过一整天没刷新只可能是导出腿停摆 —— 那时的 0 字节不是"本库零条反馈"。
  */
-export const DEFAULT_STALE_HOURS = 24
-
-export { DEFAULT_MINUTES, DEFAULT_OUT, SOURCE_PLAN, identityOf, recordToSignal }
+const DEFAULT_STALE_HOURS = 24
 
 /** 契约 / 记录 / 参数形状坏 —— 调用方必须落「未判定」,不得当空集处理(§0.3)。 */
-export class FeedbackIntakeShapeError extends Error {
+class FeedbackIntakeShapeError extends Error {
   constructor(message) {
     super(message)
     this.name = 'FeedbackIntakeShapeError'
@@ -87,7 +84,7 @@ export class FeedbackIntakeShapeError extends Error {
  * 边界:文件不存在 ⇒ `missing`(由调用方落未判定,不在这里判"没反馈");
  * 元信息读不到 ⇒ `undetermined`(不猜);`staleHours <= 0` ⇒ 关闭该维(显式关掉,不是默认)。
  */
-export function judgeFreshness(
+function judgeFreshness(
   filePath,
   { now = Date.now(), staleHours = DEFAULT_STALE_HOURS, stat = (p) => statSync(p) } = {},
 ) {
@@ -101,7 +98,10 @@ export function judgeFreshness(
     if (e?.code === 'ENOENT') {
       return { status: 'missing', why: `导出件不存在(${filePath})—— 取数面未判定,不拿不存在当空集` }
     }
-    return { status: 'undetermined', why: `导出件元信息读不到(${filePath}):${e?.code ?? e?.message ?? e}` }
+    return {
+      status: 'undetermined',
+      why: `导出件元信息读不到(${filePath}):${e?.code ?? e?.message ?? e}`,
+    }
   }
   const mtimeMs = Number(st?.mtimeMs)
   if (!Number.isFinite(mtimeMs)) {
@@ -117,32 +117,48 @@ export function judgeFreshness(
         ' —— 0 字节既可能是「判过 0 行」也可能是「导出器停摆」,陈旧件不猜',
     }
   }
-  return { status: 'fresh', ageHours, bytes: Number(st?.size ?? 0), mtime: new Date(mtimeMs).toISOString() }
+  return {
+    status: 'fresh',
+    ageHours,
+    bytes: Number(st?.size ?? 0),
+    mtime: new Date(mtimeMs).toISOString(),
+  }
 }
 
 /**
  * 单源判定:把已取到的记录交给 `monitor-signal-intake.planIntake` 的同一条判据
  * (它只遍历 `SOURCES`,传单源对象即只跑这一源,行为与三源合一入口逐字一致)。
  */
-export function planForFeedback({ records, contract, minutes = DEFAULT_MINUTES, existing = [] } = {}) {
+function planForFeedback({ records, contract, minutes = DEFAULT_MINUTES, existing = [] } = {}) {
   if (!Array.isArray(records)) throw new FeedbackIntakeShapeError('records 必须是数组')
   return planIntake({ bySource: { [SOURCE]: records }, contract, minutes, existing })
 }
 
-const KNOWN_FLAGS = new Set(['--in', '--out', '--minutes', '--stale-hours', '--apply', '--json', '--self-test'])
+const KNOWN_FLAGS = new Set([
+  '--in',
+  '--out',
+  '--minutes',
+  '--stale-hours',
+  '--apply',
+  '--json',
+  '--self-test',
+])
 
 /** 带值旗标一律走 `requireFlagValue`(G-322):给了旗标却吞掉值 ⇒ 用法错,绝不回落默认。 */
 /** 解析 CLI 参数:未知旗标、吞值、非正整数一律记 usage 错(调用方据此 exit 2)。 */
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const errors = []
   for (const t of argv) {
-    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t)) errors.push(`未知旗标 ${t}`)
+    if (typeof t === 'string' && t.startsWith('-') && !KNOWN_FLAGS.has(t))
+      errors.push(`未知旗标 ${t}`)
   }
   return {
     input: pathFlag(argv, '--in', errors),
     out: pathFlag(argv, '--out', errors),
     minutes: intFlag(argv, '--minutes', '窗口分钟数', DEFAULT_MINUTES, errors),
-    staleHours: intFlag(argv, '--stale-hours', '新鲜度阈值小时', DEFAULT_STALE_HOURS, errors, { allowZero: true }),
+    staleHours: intFlag(argv, '--stale-hours', '新鲜度阈值小时', DEFAULT_STALE_HOURS, errors, {
+      allowZero: true,
+    }),
     apply: argv.includes('--apply'),
     json: argv.includes('--json'),
     selfTest: argv.includes('--self-test'),
@@ -151,7 +167,7 @@ export function parseArgs(argv = []) {
 }
 
 /** 取数面路径:显式 `--in` 优先,否则与 auto-triage 同一份配置的同一路径(§0.6)。 */
-export function resolveInputPath(args, cfg) {
+function resolveInputPath(args, cfg) {
   if (args?.input) return resolve(args.input)
   const raw = String(cfg?.userFeedback?.jsonl ?? '').trim()
   if (!raw) return ''
@@ -159,7 +175,7 @@ export function resolveInputPath(args, cfg) {
 }
 
 /** 自检:契约 / 映射 / 身份同源 / 新鲜度 / 去重 —— 全部走生产判据(零网络、零真库)。 */
-export function runSelfTest() {
+function runSelfTest() {
   const checks = []
   const ok = makeCheckCollector(checks)
   let contract
@@ -178,10 +194,16 @@ export function runSelfTest() {
     evidence: 'type=bug status=pending title=导出失败',
   }
   const one = recordToSignal(SOURCE, rec, contract)
-  ok('映射:user_feedback → user_report/warn', one.produce && one.signal.kind === 'user_report' && one.signal.severity === 'warn')
+  ok(
+    '映射:user_feedback → user_report/warn',
+    one.produce && one.signal.kind === 'user_report' && one.signal.severity === 'warn',
+  )
   ok('映射:route 留空(退 msg 归一身份)', one.signal.route === undefined)
 
-  const p1 = planForFeedback({ records: [rec, { ...rec, at: '2026-10-28T11:00:00.000Z' }], contract })
+  const p1 = planForFeedback({
+    records: [rec, { ...rec, at: '2026-10-28T11:00:00.000Z' }],
+    contract,
+  })
   ok('同身份 24h 内只产一次', p1.signals.length === 1 && p1.skipped === 1, JSON.stringify(p1))
   const p2 = planForFeedback({ records: [{ ...rec, at: '2026-10-29T12:00:00.000Z' }], contract })
   ok('超 24h 同身份可再产', p2.signals.length === 1, JSON.stringify(p2))
@@ -192,14 +214,37 @@ export function runSelfTest() {
   ok('缺时区的记录 ⇒ 单列坏行(不猜)', bad.undetermined === 1 && bad.signals.length === 0)
 
   const NOW = Date.parse('2026-10-28T12:00:00.000Z')
-  const statOf = (mtimeMs, size = 0) => () => ({ mtimeMs, size })
-  ok('新鲜度:刚写 ⇒ fresh', judgeFreshness('x', { now: NOW, stat: statOf(NOW - 60_000) }).status === 'fresh')
-  ok('新鲜度:超 24h ⇒ stale', judgeFreshness('x', { now: NOW, stat: statOf(NOW - 25 * 3_600_000) }).status === 'stale')
-  ok('新鲜度:缺件 ⇒ missing', judgeFreshness('x', { now: NOW, stat: () => { const e = new Error('nope'); e.code = 'ENOENT'; throw e } }).status === 'missing')
-  ok('新鲜度:staleHours=0 关闭该维', judgeFreshness('x', { now: NOW, staleHours: 0, stat: statOf(NOW - 999 * 3_600_000) }).status === 'fresh')
+  const statOf =
+    (mtimeMs, size = 0) =>
+    () => ({ mtimeMs, size })
+  ok(
+    '新鲜度:刚写 ⇒ fresh',
+    judgeFreshness('x', { now: NOW, stat: statOf(NOW - 60_000) }).status === 'fresh',
+  )
+  ok(
+    '新鲜度:超 24h ⇒ stale',
+    judgeFreshness('x', { now: NOW, stat: statOf(NOW - 25 * 3_600_000) }).status === 'stale',
+  )
+  ok(
+    '新鲜度:缺件 ⇒ missing',
+    judgeFreshness('x', {
+      now: NOW,
+      stat: () => {
+        const e = new Error('nope')
+        e.code = 'ENOENT'
+        throw e
+      },
+    }).status === 'missing',
+  )
+  ok(
+    '新鲜度:staleHours=0 关闭该维',
+    judgeFreshness('x', { now: NOW, staleHours: 0, stat: statOf(NOW - 999 * 3_600_000) }).status ===
+      'fresh',
+  )
 
   const failed = checks.filter((c) => !c.ok)
-  for (const c of checks) console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
+  for (const c of checks)
+    console.log(`${c.ok ? 'PASS' : 'FAIL'}  ${c.name}${c.ok ? '' : ` — ${c.why}`}`)
   console.log(`# user-feedback-intake self-test ${checks.length - failed.length}/${checks.length}`)
   return failed.length === 0 ? 0 : 1
 }
@@ -232,7 +277,9 @@ function main(argv) {
 
   const inPath = resolveInputPath(args, cfg)
   if (!inPath) {
-    console.error('未判定:导出件路径为空(--in 与 auto-triage-config.json 的 userFeedback.jsonl 皆空)')
+    console.error(
+      '未判定:导出件路径为空(--in 与 auto-triage-config.json 的 userFeedback.jsonl 皆空)',
+    )
     console.log(`${RESULT_PREFIX} judged=0 undetermined=1`)
     return 2
   }
@@ -287,7 +334,13 @@ function main(argv) {
     console.log(
       JSON.stringify({
         contract: { version: contract.version, reviewBy: contract.reviewBy },
-        params: { minutes: args.minutes, staleHours: args.staleHours, input: inPath, out: outPath, apply: args.apply },
+        params: {
+          minutes: args.minutes,
+          staleHours: args.staleHours,
+          input: inPath,
+          out: outPath,
+          apply: args.apply,
+        },
         freshness: fresh,
         judged: true,
         records: read.records.length,
@@ -321,20 +374,4 @@ function main(argv) {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exitCode = main(process.argv.slice(2))
 
-export const __test__ = {
-  DEFAULT_OUT,
-  DEFAULT_MINUTES,
-  DEFAULT_STALE_HOURS,
-  RESULT_PREFIX,
-  SOURCE,
-  FeedbackIntakeShapeError,
-  judgeFreshness,
-  parseArgs,
-  planForFeedback,
-  resolveInputPath,
-  runSelfTest,
-  identityOf,
-  recordToSignal,
-  SOURCE_PLAN,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

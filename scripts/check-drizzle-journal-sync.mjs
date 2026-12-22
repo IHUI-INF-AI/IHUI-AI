@@ -48,21 +48,21 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { catBatch, gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..')
-export const GATE = 'check-drizzle-journal-sync.mjs'
+const GATE = 'check-drizzle-journal-sync.mjs'
 
 /** 被审目录与 journal 相对路径(默认档;自检夹具覆写为 scratch 相对路径)。 */
-export const MIGRATIONS_DIR_REL = join('packages', 'database', 'drizzle')
-export const JOURNAL_SUBPATH = join('meta', '_journal.json')
+const MIGRATIONS_DIR_REL = join('packages', 'database', 'drizzle')
+const JOURNAL_SUBPATH = join('meta', '_journal.json')
 
 /** 未判定专用异常:调用方折成 exit 2,不记绿也不冒红(§0.3)。 */
-export class Unjudged extends Error {}
+class Unjudged extends Error {}
 
 /**
  * 纯函数:核心判据。输入显式给出(entries 数组或 null、sqlTags 字符串数组或 null),
  * 任何一路缺失/空集 ⇒ unjudged(枚举到 0 判死不记绿)。
  * @returns {{state:'ok'|'drift'|'unjudged', problems:string[], unjudgedReasons:string[], counts:object}}
  */
-export function judgeJournalSync({ entries, sqlTags }) {
+function judgeJournalSync({ entries, sqlTags }) {
   const unjudgedReasons = []
   if (!Array.isArray(entries)) {
     unjudgedReasons.push('journal entries 不是数组(取不到/形状坏)')
@@ -131,7 +131,7 @@ function countsOf(entries, sqlTags) {
  * 从盘面读两路输入。journal 读不到/解不开/entries 不是数组、目录枚举失败 ⇒ 抛 Unjudged。
  * 只读,绝不写任何被审路径。
  */
-export function readMigrationState({ repoRoot = ROOT, dirRel = MIGRATIONS_DIR_REL } = {}) {
+function readMigrationState({ repoRoot = ROOT, dirRel = MIGRATIONS_DIR_REL } = {}) {
   const dir = join(repoRoot, dirRel)
   let sqlTags
   try {
@@ -158,7 +158,7 @@ export function readMigrationState({ repoRoot = ROOT, dirRel = MIGRATIONS_DIR_RE
  * HEAD blob 面读取(缺陷面)。任何一步取不到 ⇒ 抛 Unjudged,**不回落工作树面**。
  * §12g:派生 git 必须显式接管 stdio(不写稳定 EBUSY)。
  */
-export function readHeadMigrationState({ repoRoot = ROOT, ref = 'HEAD' } = {}) {
+function readHeadMigrationState({ repoRoot = ROOT, ref = 'HEAD' } = {}) {
   const git = (args) => {
     try {
       return {
@@ -210,7 +210,7 @@ export function readHeadMigrationState({ repoRoot = ROOT, ref = 'HEAD' } = {}) {
  * @returns {{state:'ok'|'drift'|'unjudged', problems:string[], unjudgedReasons:string[],
  *            diskLag:string[], counts:object}}
  */
-export function composeFaceVerdict(head, disk) {
+function composeFaceVerdict(head, disk) {
   if (head.state === 'unjudged') {
     return {
       state: 'unjudged',
@@ -242,7 +242,7 @@ export function composeFaceVerdict(head, disk) {
 }
 
 /** 结论行(守护派发的稳定解析出口):三态 + 各维计数,单行不折行。 */
-export function formatStateLine(r) {
+function formatStateLine(r) {
   const c = r.counts
   return (
     `DRIZZLE-JOURNAL state=${r.state} entries=${c.entries ?? '-'} sqlFiles=${c.sqlFiles ?? '-'} ` +
@@ -252,7 +252,7 @@ export function formatStateLine(r) {
 }
 
 /** 门内自检:纯判据各枝 + 盘面 IO 各失败枝,夹具一律落 mkScratch(§15b,禁 os.tmpdir、禁仓库树内)。 */
-export function selfTest() {
+function selfTest() {
   const rows = []
   const t = (name, cond, got) => rows.push({ name, ok: cond === true, got: got === undefined ? '' : String(got) })
   const mk = (tags, idxStart = 1) => tags.map((tag, i) => ({ idx: idxStart + i, tag, version: '7', when: 1, breakpoints: true }))

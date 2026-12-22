@@ -17,7 +17,7 @@ import { useNotificationStore } from '@/stores/notification'
 /** 单次请求上限,与后端 stateQuerySchema 同限;本地 ids 更多时分片循环 */
 const STATE_QUERY_LIMIT = 500
 
-export interface NotificationStateSnapshot {
+interface NotificationStateSnapshot {
   readIds: string[]
   archivedIds: string[]
   deletedIds: string[]

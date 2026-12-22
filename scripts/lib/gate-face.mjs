@@ -18,8 +18,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { Undetermined, catBatch, gitRaw } from './face-reader.mjs'
 
-export const FACES = ['head', 'staged', 'worktree']
-export const FACE_LABEL = {
+const FACE_LABEL = {
   head: 'HEAD blob(git ls-tree + cat-file --batch)',
   staged: '索引 blob(git ls-files + :<path>)',
   worktree: '工作树(磁盘,人工逃生舱)',

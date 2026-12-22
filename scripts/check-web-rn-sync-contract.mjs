@@ -66,7 +66,7 @@ function normalizeRoute(v) {
 }
 
 /** page.tsx 相对路径 → 路由形态(与 parity.collectWebRoutes 同口径:剥路由组、剥语言镜像段) */
-export function routeFromPagePath(p) {
+function routeFromPagePath(p) {
   const rel = String(p ?? '').replace(/\\/g, '/')
   if (!rel.startsWith(WEB_PREFIX) || !rel.endsWith('/page.tsx')) return null
   const segs = rel
@@ -78,7 +78,7 @@ export function routeFromPagePath(p) {
 }
 
 /** 纯函数:本次索引面删除 / 改名离开的 web 路由(仅 --staged 用) */
-export function deletedRoutesFromNameStatus(text) {
+function deletedRoutesFromNameStatus(text) {
   const routes = []
   const unreadable = []
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -94,7 +94,7 @@ export function deletedRoutesFromNameStatus(text) {
 }
 
 /** RN 源码里 navigate('WebView') 直连 ${WEB_BASE_URL}/<path> 的路由键(仅本仓 web 片段)。 */
-export function collectDirectWebviewRoutes(face) {
+function collectDirectWebviewRoutes(face) {
   const dir = 'apps/mobile-rn/src'
   let files
   try {
@@ -126,7 +126,7 @@ export function collectDirectWebviewRoutes(face) {
  * 纯函数:五条规则一次判完。入参全部是现读集合,不做二次取数。
  * 返回 violations[];空数组 = 五条全过。
  */
-export function evaluateContract({
+function evaluateContract({
   unmapped = [],
   portalSet = new Set(),
   portalRowCount = null,
@@ -551,7 +551,7 @@ if (isDirectRun) {
   process.exit(r.state === 'pass' ? 0 : r.state === 'violated' ? 1 : 2)
 }
 
-export const __test__ = {
+const __test__ = {
   routeFromPagePath,
   deletedRoutesFromNameStatus,
   evaluateContract,

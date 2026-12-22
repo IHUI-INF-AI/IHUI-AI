@@ -57,7 +57,7 @@ function normalizePath(file) {
 }
 
 /** 判断文件是否属于面向用户的 Web 功能代码, 返回业务域标识(非用户面返回 null) */
-export function webDomainOf(rawFile) {
+function webDomainOf(rawFile) {
   const file = normalizePath(rawFile)
   const p = file.toLowerCase()
   if (!/\.(ts|tsx)$/.test(p) || isTestFile(p)) return null
@@ -79,7 +79,7 @@ export function webDomainOf(rawFile) {
 }
 
 /** 判断文件是否为 RN 移动端实现代码(非测试 .ts/.tsx) */
-export function isRnImplementation(rawFile) {
+function isRnImplementation(rawFile) {
   const file = normalizePath(rawFile)
   const p = file.toLowerCase()
   if (!/\.(ts|tsx)$/.test(p) || isTestFile(p)) return false
@@ -96,7 +96,7 @@ function tokenMatchesDomain(file, domain) {
 }
 
 /** 纯函数判据: 返回 { ok, violations, webFiles, rnFiles } */
-export function evaluate(files) {
+function evaluate(files) {
   const list = (Array.isArray(files) ? files : []).map(normalizePath).filter(Boolean)
   const webByDomain = new Map()
   for (const file of list) {

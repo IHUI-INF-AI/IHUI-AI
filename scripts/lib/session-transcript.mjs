@@ -32,14 +32,14 @@ import { padNumber as p } from './pad.mjs'
 export const TRANSCRIPT_DIR = '.ihui-agent/state/session-transcripts'
 
 /** 轮转默认值:14 天 / 500 份 / 单份 4 MiB。三者任一超限即清理,但最新一份永久豁免。 */
-export const RETENTION_DEFAULT = Object.freeze({
+const RETENTION_DEFAULT = Object.freeze({
   keepDays: 14,
   keepMax: 500,
   maxBytesPerFile: 4 * 1024 * 1024,
 })
 
 /** 文件名/目录名用的 slug:只留安全字符,过长的截断(票键 16 位十六进制本来就不会被截)。 */
-export function sanitizeSlug(raw, { max = 40, fallback = 'na' } = {}) {
+function sanitizeSlug(raw, { max = 40, fallback = 'na' } = {}) {
   const s = String(raw ?? '')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -48,7 +48,7 @@ export function sanitizeSlug(raw, { max = 40, fallback = 'na' } = {}) {
 }
 
 /** UTC 紧凑时间戳 `YYYYMMDDTHHmmssSSS`:无冒号/无点号(Windows 文件名安全),字典序 = 时间序。 */
-export function compactStamp(at) {
+function compactStamp(at) {
   const d = at instanceof Date ? at : new Date(at)
   if (!Number.isFinite(d.getTime())) return null
   return (
@@ -118,7 +118,7 @@ const REDACT_RULES = [
  * 脱敏。返回 `{ text, hits }`,`hits` 只记**次数**不记原文(连脱敏前的片段都不留)。
  * `hits` 要进头部:`命中 0 次` 是"这份输出里没有凭据"的证据,不是"没跑脱敏"。
  */
-export function redactSecrets(text) {
+function redactSecrets(text) {
   let out = String(text ?? '')
   const hits = {}
   for (const rule of REDACT_RULES) {
@@ -277,15 +277,4 @@ export function decideRetention(entries, { now = Date.now(), keepDays = RETENTIO
   return { keep, drop, undetermined, cutoff, keepDays: days, keepMax: max }
 }
 
-export const __test__ = {
-  sanitizeSlug,
-  compactStamp,
-  transcriptRelPathOf,
-  isTranscriptName,
-  redactSecrets,
-  capTranscript,
-  buildTranscript,
-  decideRetention,
-  REDACT_RULES,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

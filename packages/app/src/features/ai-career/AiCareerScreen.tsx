@@ -33,7 +33,6 @@ const REPORT_FORMATS: ReadonlyArray<{ value: AiCareerReportFormat; label: string
 ]
 
 /** AI 生涯指导 — 孩子学业问卷共享屏(props 注入式跨端组件,纯 UI,不依赖平台 API) */
-export type { AiCareerScreenProps }
 
 export function AiCareerScreen({
   t,

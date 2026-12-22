@@ -25,7 +25,7 @@ export interface MyAgentRow {
   priceText: string
 }
 
-export interface MyAgentsScreenProps {
+interface MyAgentsScreenProps {
   t: (key: string, vars?: Record<string, string | number>) => string
   items: MyAgentRow[]
   loading: boolean

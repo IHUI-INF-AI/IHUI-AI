@@ -228,7 +228,7 @@ function classifySpread(expr) {
  * 判一个文件(纯函数,不碰 git、不碰盘)—— 自检与生产档共用**这同一个入口**,
  * 因为"函数会答"与"有人问它"是两件事(AGENTS 门 150 ㊵ 那一课)。
  */
-export function analyzeSource(rel, src) {
+function analyzeSource(rel, src) {
   const findings = { file: rel, hits: [], passed: [], undetermined: [] }
   if (typeof src !== 'string' || src.length === 0) {
     findings.undetermined.push({ line: 0, label: null, why: 'content-unreadable' })
@@ -321,14 +321,14 @@ function readFace(face, rels) {
 }
 
 /** 退出码决策(纯函数,自检直接判它,不依赖仓库瞬时状态)。 */
-export function decideExit({ enumerated, hits, undetermined, strict }) {
+function decideExit({ enumerated, hits, undetermined, strict }) {
   if (enumerated === 0) return 2 // 空枚举判死:不得读成"全仓干净"
   if (hits > 0) return 1
   if (strict && undetermined > 0) return 2 // 拒绝出具合格证
   return 0
 }
 
-export function run({ staged = false, worktree = false, strict = false, json = false } = {}) {
+function run({ staged = false, worktree = false, strict = false, json = false } = {}) {
   // 两面旗同给 = 自相矛盾:取哪一面都会让另一面成为假绿 ⇒ 判死,不回落(层把这一格统一成 error)
   const picked = selectFace({ staged, worktree })
   if (picked.error) return { rc: 2, error: picked.error }
@@ -398,7 +398,7 @@ export function run({ staged = false, worktree = false, strict = false, json = f
 }
 
 // ─── 自检(构造面成对正反例;不碰仓库、不派生 git)───────────────────────────
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = (name, cond) => cases.push({ name, ok: cond === true })
 
@@ -583,16 +583,4 @@ if (isDirectRun) {
   process.exitCode = main()
 }
 
-export const __test__ = {
-  analyzeSource,
-  decideExit,
-  classifySpread,
-  findAnchors,
-  regionOf,
-  run,
-  selfTest,
-  BASELINE_LABELS,
-  PRIOR_STATE_NAMES,
-  PREFILTER_TOKENS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

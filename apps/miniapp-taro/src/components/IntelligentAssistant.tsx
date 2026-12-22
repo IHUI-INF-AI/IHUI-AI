@@ -65,7 +65,7 @@ const RECHARGE_LABEL_STYLE: CSSProperties = {
   fontWeight: IA_HEADING_FONT_WEIGHT,
 }
 
-export interface IntelligentAssistantProps {
+interface IntelligentAssistantProps {
   /** Token 余额(智汇值),由父组件传入 */
   tokenBalance?: number
   /** 是否已登录 */

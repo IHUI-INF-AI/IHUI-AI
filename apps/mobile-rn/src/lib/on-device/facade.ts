@@ -207,7 +207,7 @@ export async function warmIntent(text: string): Promise<void> {
  * 发送时同步读判据:关键词 → 缓存 → 关键词(空)。
  * 绝不能在这里 await:ChatScreen / AgentChatScreen 的 send 是首字延迟的起点。
  */
-export function peekIntentSignals(text: string): OnDeviceIntentSignals {
+function peekIntentSignals(text: string): OnDeviceIntentSignals {
   const keyword = detectAppControlIntent(text)
   if (keyword.ui || keyword.api) return keyword
   return cacheGet(text) ?? keyword

@@ -51,13 +51,13 @@ export interface SkillInvokeResult {
 }
 
 /** 评分汇总(与 api-client 的 RatingStats 结构兼容) */
-export interface SkillRatingStats {
+interface SkillRatingStats {
   average: number
   total: number
 }
 
 /** AiSkillDetailScreen AI 技能详情(共享层)props — 数据/回调/t 由 wrapper 注入 */
-export interface AiSkillDetailScreenProps {
+interface AiSkillDetailScreenProps {
   t: TFunction
   /** 顶部标题(原屏取路由参数 name,非接口返回) */
   title: string

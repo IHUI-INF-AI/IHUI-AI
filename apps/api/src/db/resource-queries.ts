@@ -317,7 +317,7 @@ export async function deleteResource(id: string): Promise<void> {
 }
 
 /** 用户侧「我的资源」行(web /student/my-resources 与 RN/共享屏 MyResourcesScreen 消费同一形状)。 */
-export interface MyResourceRow {
+interface MyResourceRow {
   id: string
   title: string
   description: string | null
@@ -565,7 +565,7 @@ export async function findTagById(id: string): Promise<ResourceTag | undefined> 
   return rows[0]
 }
 
-export interface CreateTagInput {
+interface CreateTagInput {
   name: string
   pid?: string | null
   sort?: number
@@ -582,7 +582,7 @@ export async function createTag(data: CreateTagInput): Promise<ResourceTag> {
   return row
 }
 
-export interface UpdateTagInput {
+interface UpdateTagInput {
   name?: string
   pid?: string | null
   sort?: number

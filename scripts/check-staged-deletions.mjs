@@ -117,14 +117,14 @@ const KNOWN_EXT =
   /\.(ts|tsx|js|jsx|mjs|cjs|json|css|scss|less|html|vue|svelte|svg|png|jpe?g|gif|webp|md)$/i
 
 // ── 纯函数:路径解析(不依赖 ROOT / git,测试可直接调用) ────────────────────────────
-export function stemOf(p) {
+function stemOf(p) {
   const b = String(p).split('/').pop() || ''
   const i = b.lastIndexOf('.')
   return i > 0 ? b.slice(0, i) : b
 }
-export { dirOf }
+
 /** posix 风格的相对路径拼接(不能用 node:path#resolve:Windows 会换成反斜杠 + 盘符) */
-export function joinRel(fromDir, spec) {
+function joinRel(fromDir, spec) {
   const raw = spec.startsWith('.') && fromDir !== '' ? `${fromDir}/${spec}` : spec
   const out = []
   for (const seg of raw.split('/')) {
@@ -139,7 +139,7 @@ export function joinRel(fromDir, spec) {
   return out.join('/')
 }
 /** 一个模块说明符可能解析到的候选路径(tsc / Metro 的解析顺序) */
-export function moduleCandidates(rel) {
+function moduleCandidates(rel) {
   const clean = rel.split('?')[0]
   if (!clean) return []
   const out = []
@@ -155,7 +155,7 @@ export function moduleCandidates(rel) {
   return [...new Set(out)]
 }
 /** 剥整行注释:JSDoc 示例、被注掉的旧导入都不是引用。`#` 只对脚本类语言剥(避免吃掉 JS 私有字段行)。 */
-export function codeLines(text, file) {
+function codeLines(text, file) {
   const hashComment = /\.(py|sh|ya?ml|toml|rb)$/i.test(file)
   return text
     .split('\n')
@@ -166,7 +166,7 @@ export function codeLines(text, file) {
     .join('\n')
 }
 /** 逐行抽取引号内的字符串(带行号,便于报告点名) */
-export function extractStrings(text, file) {
+function extractStrings(text, file) {
   const out = []
   for (const line of codeLines(text, file).split('\n')) {
     const tab = line.indexOf('\t')
@@ -185,7 +185,7 @@ export function extractStrings(text, file) {
  * 别名/路径字面量这两个形态原先缺这一层判据,于是门 99 会把门 98 规定的正确修法拦下来(两道门互咬)。
  * 代价如实登记(与相对形态同一条已知取舍):若同目录那份同 stem 文件其实是**无关模块**,本门会放过。
  */
-export function altSiblingsAlive(p, liveSet) {
+function altSiblingsAlive(p, liveSet) {
   if (!liveSet) return false
   const dir = dirOf(p)
   const stem = stemOf(p)
@@ -198,7 +198,7 @@ export function altSiblingsAlive(p, liveSet) {
  * 说明符形态判定(见文件头 E1 三种形态)。`liveSet` 供歧义判据用。
  * 歧义一律放过:相对说明符的候选集里还有**别的**现存文件 ⇒ 它未必指向 P。
  */
-export function classifySpecifier(spec, file, p, liveSet) {
+function classifySpecifier(spec, file, p, liveSet) {
   if (!spec || spec.length > 300) return null
   if (/^[a-z][a-z0-9+.-]*:\/\//i.test(spec) || spec.startsWith('//')) return null // URL / 协议相对
   const bare = spec.split('?')[0].split('#')[0]
@@ -278,11 +278,11 @@ export function collectHits(deletedPaths, candidates, readFile, liveSet, candSet
   return hits
 }
 /** 单路径版(与 collectHits 同一条判据,不自成一派) */
-export function referencesFor(p, candidates, readFile, liveSet) {
+function referencesFor(p, candidates, readFile, liveSet) {
   return collectHits([p], candidates, readFile, liveSet).get(p) || []
 }
 /** 豁免条目匹配:整路径精确 / 目录前缀 `x/**` / 目录前缀 `x/`。 */
-export function matchAllowlist(p, entries) {
+function matchAllowlist(p, entries) {
   for (const e of entries) {
     if (!e.pattern) continue
     if (e.pattern.endsWith('/**') && p.startsWith(e.pattern.slice(0, -3))) return e
@@ -291,9 +291,9 @@ export function matchAllowlist(p, entries) {
   }
   return null
 }
-export { normEntry }
+
 /** 豁免清单解析。raw 为 null = 文件不存在(合法);坏 JSON **绝不**当作空清单静默放过,必须带出错误。 */
-export function parseAllowlist(raw, sourceName) {
+function parseAllowlist(raw, sourceName) {
   if (raw === null || raw === undefined) return { entries: [], parseError: null, missing: true }
   let obj
   try {
@@ -338,7 +338,7 @@ export function parseAllowlist(raw, sourceName) {
  * allow          : parseAllowlist().entries
  * pendingRemoval : --all 模式下"自己也待删"的路径集合(引用方一起消失 ⇒ 放过)
  */
-export function auditDeletions(
+function auditDeletions(
   deleted,
   { livePaths, readFile, getCandidates, allow = [], pendingRemoval = new Set() },
 ) {
@@ -422,7 +422,7 @@ export function auditDeletions(
 
 // ── E3:测试文件删除的意向声明(纯函数,CLI 与自检共用同一条判据) ──────────────────
 /** 路径是否落在测试件射程内(`tests/` `test/` `__tests__/`、`*.test.*`、`*.spec.*`)。 */
-export function isTestPath(p) {
+function isTestPath(p) {
   return TEST_FILE_RE.test(String(p).replace(/\\/g, '/'))
 }
 
@@ -432,7 +432,7 @@ export function isTestPath(p) {
  * (`expect(x).toBe('./foo')`),把它们当成依赖会让每一次正当删除都判红(§0.2 误报方向)。
  * 注释行先由 `codeLines` 剥掉(与 E1 同一条实现),于是"被注释掉的旧导入"不算数。
  */
-export function extractModuleSpecifiers(text, file) {
+function extractModuleSpecifiers(text, file) {
   const out = []
   const seen = new Set()
   for (const line of codeLines(text, file).split('\n')) {
@@ -455,7 +455,7 @@ export function extractModuleSpecifiers(text, file) {
 }
 
 /** 名字 → 索引面路径(别名解析用;别名不带父目录线索,只能按末段名字反查)。 */
-export function buildStemIndex(paths) {
+function buildStemIndex(paths) {
   const m = new Map()
   for (const p of paths) {
     const s = stemOf(p)
@@ -470,7 +470,7 @@ export function buildStemIndex(paths) {
  * 只在**唯一命中**时返回:E3 的红是"这一步之后没有任何通道",模糊命中就判红等于拿猜测当证据,
  * 与文件头"宁漏不误报"的取向相悖(解析不出来就跳过,报告里如实计入"未解析")。
  */
-export function resolveAliasSpec(spec, stemIndex) {
+function resolveAliasSpec(spec, stemIndex) {
   const s = String(spec)
   let body = s
   if (body.startsWith('@ihui/')) body = body.slice(6)
@@ -493,7 +493,7 @@ export function resolveAliasSpec(spec, stemIndex) {
 }
 
 /** E3 的豁免匹配:`until` 过期 / 写坏 ⇒ 不认(豁免会到期,§0.7)。 */
-export function matchAllowlistLive(p, entries, today) {
+function matchAllowlistLive(p, entries, today) {
   const e = matchAllowlist(p, entries)
   if (!e) return { entry: null, expired: false, note: '' }
   if (e.untilRaw !== null && e.until === null)
@@ -520,7 +520,7 @@ export function matchAllowlistLive(p, entries, today) {
  * 而这类红的唯一结局是 `--no-verify`(§12e)。故只认**非测试件**的模块,且沿用 E1 的
  * `REF_EXCLUDE`(夹具/产物目录不是仓库对它的依赖)。
  */
-export function auditTestDeletions(deleted, opts = {}) {
+function auditTestDeletions(deleted, opts = {}) {
   const {
     livePaths = [],
     readBlob = () => null,
@@ -619,7 +619,7 @@ export function auditTestDeletions(deleted, opts = {}) {
  *   · E1 判红 ⇒ 红(E1 的证据是"索引里还有别的文件引用它",比 E3 强,不被 E3 的记账结论盖掉);
  *   · 其余 ⇒ 取 E3 的记账结论(它比"no-reference"更能说清为什么放过)。
  */
-export function mergeE3Results(baseResults, e3Results) {
+function mergeE3Results(baseResults, e3Results) {
   if (!e3Results || !e3Results.length) return baseResults
   const byPath = new Map(e3Results.map((r) => [r.path, r]))
   return baseResults.map((r) => {

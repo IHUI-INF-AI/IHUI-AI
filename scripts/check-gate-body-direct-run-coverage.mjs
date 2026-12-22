@@ -27,7 +27,7 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
-import { listFaceFiles, selectFace } from './lib/face-reader.mjs'
+import { listFaceFiles } from './lib/face-reader.mjs'
 import {
   blobsAtFace,
   closureFromTexts,
@@ -139,7 +139,7 @@ function validateLedger(ledger, rel) {
  * 审计主体。返回 { code, lines }:code=0/1 可答;code=2 表示本门没有资格作答。
  * @param {{root:string, face:string, allowlistRel?:string, baseline?:string[]}} args
  */
-export function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = BASELINE_PATHS }) {
+function runAudit({ root, face, allowlistRel = ALLOWLIST_REL, baseline = BASELINE_PATHS }) {
   const label = faceLabel(face)
   const { readText: readBlob, preload } = makeFaceReader(root, face)
   // 判面文件清单先取一次:候选路径「在不在这个面」用纯内存 Set 判,避免为不存在的

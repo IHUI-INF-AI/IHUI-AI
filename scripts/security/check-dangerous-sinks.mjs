@@ -36,7 +36,7 @@ const ROOT = join(HERE, '..', '..')
 const JS = ['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']
 const PY = ['.py']
 
-export const SINKS_RULES = Object.freeze([
+const SINKS_RULES = Object.freeze([
   // ── JS / TS ────────────────────────────────────────────────
   { id: 'eval', severity: 'critical', exts: JS, re: /(?<![.\w])eval\s*\(/, message: 'eval 执行动态代码', ignore: /eval\s*\([^)]*\)\s*:\s*(?:Promise|unknown|void)/ },
   { id: 'new-function', severity: 'critical', exts: JS, re: /\bnew\s+Function\s*\(/, message: 'Function 构造器执行动态代码' },
@@ -100,5 +100,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('check-dangerous-sinks.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { SINKS_RULES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

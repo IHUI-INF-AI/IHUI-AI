@@ -21,7 +21,7 @@ export interface DistillEntry {
   kind: string;
 }
 
-export interface DistillOptions {
+interface DistillOptions {
   /** 字符预算,默认按 MEMORY.md 的 256KB 字节上限折算(见 DISTILL_CHAR_BUDGET 注释) */
   charBudget?: number;
   /** 近似合并的 token Jaccard 阈值,默认 DISTILL_JACCARD_THRESHOLD */

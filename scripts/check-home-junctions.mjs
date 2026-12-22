@@ -102,7 +102,7 @@ export function findStashes(srcPath) {
  * 按类型分流(link / dir / file),**只判类型不看内容** —— 内容级"有没有独有数据"是
  * 修复器的删除前置(它才需要逐文件指纹),判据这里只负责"让隐形变可见"。
  */
-export function classifyStash(path) {
+function classifyStash(path) {
   try {
     const st = lstatSync(path)
     if (st.isSymbolicLink()) return 'link'
@@ -113,7 +113,7 @@ export function classifyStash(path) {
 }
 
 /** 全量登记项的 stash 清单(带所属登记路径,修复器据此定位目标)。 */
-export function staleStashes(registry = registryOf()) {
+function staleStashes(registry = registryOf()) {
   const out = []
   const seen = new Set()
   for (const e of registry) {
@@ -146,7 +146,7 @@ export function isInteractiveUserHome(home) {
 }
 
 /** 从 fsutil fsinfo drives 的输出里解析盘符列表,去重并大写(如 ['C:','D:'])。 */
-export function parseDriveLetters(output) {
+function parseDriveLetters(output) {
   const seen = new Set()
   for (const m of String(output || '').matchAll(/([A-Za-z]):\\/g)) {
     seen.add(m[1].toUpperCase() + ':')
@@ -161,7 +161,7 @@ export function parseDriveLetters(output) {
  * 而不是把 C 盘上的正常数据误报成违规。仅接受 fsutil 判定为 Fixed(固定)的盘,避免拿光驱/
  * 可移动盘/网络盘当改道目标。探测失败时保守返回 true(照常执行旧判据,不静默放绿)。
  */
-export function hasRelocationDrive() {
+function hasRelocationDrive() {
   if (platform() !== 'win32') return false
   let letters = []
   try {
@@ -245,7 +245,7 @@ export function registryOf(env = process.env, home = homedir()) {
 }
 
 /** 目录体积,访问条目设上限:这是提交链上的门,不得变成性能门。 */
-export function sizeOf(path, cap = 8000) {
+function sizeOf(path, cap = 8000) {
   let bytes = 0
   let visited = 0
   let capped = false
@@ -283,7 +283,7 @@ export function sizeOf(path, cap = 8000) {
  * 这条对 junction 也成立;再用 fsutil 兜一层,防未来 Node 行为变化把 junction 读成实体目录
  * (那会让整道门静默失去覆盖面 —— 判据失效必须比判红更贵)。
  */
-export function isLink(path) {
+function isLink(path) {
   try {
     if (lstatSync(path).isSymbolicLink()) return true
   } catch {
@@ -303,7 +303,7 @@ export function isLink(path) {
   }
 }
 
-export function audit(registry = registryOf()) {
+function audit(registry = registryOf()) {
   const violations = []
   const ok = []
   const absent = []

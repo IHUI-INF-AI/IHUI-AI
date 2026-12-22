@@ -20,7 +20,7 @@ export interface DiffLine {
   eol: string
 }
 
-export type DiffOp = 'equal' | 'insert' | 'delete'
+type DiffOp = 'equal' | 'insert' | 'delete'
 
 export interface DiffRow {
   op: DiffOp

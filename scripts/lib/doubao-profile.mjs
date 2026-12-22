@@ -25,9 +25,9 @@ import path from 'node:path'
 
 import { candidateUserDataDirs, listDoubaoProfiles } from './doubao-auth-extract.mjs'
 
-export const DOUBAO_PROFILE_RE = /^(Default|Profile \d+)$/
+const DOUBAO_PROFILE_RE = /^(Default|Profile \d+)$/
 /** 显式“当前活跃号”别名:大小写不敏感 */
-export const DOUBAO_ACTIVE_PROFILE_ALIASES = Object.freeze(['active', 'current', 'last-used'])
+const DOUBAO_ACTIVE_PROFILE_ALIASES = Object.freeze(['active', 'current', 'last-used'])
 
 /** profile 名是否合法(只认 Chromium 目录名,不认路径) */
 export function isDoubaoProfileName(value) {
@@ -177,7 +177,7 @@ export function resolveDoubaoProfile(opts = {}) {
 }
 
 /** 解析失败抛错版(给必须拿到目录的老调用方;错误码保留在 message 里) */
-export function requireDoubaoProfile(opts = {}) {
+function requireDoubaoProfile(opts = {}) {
   const r = resolveDoubaoProfile(opts)
   if (r.ok) return r
   throw Object.assign(new Error(r.message), { code: r.code })
@@ -208,11 +208,4 @@ export function describeDoubaoProfileDir(profileDir) {
   }
 }
 
-export const __test__ = {
-  isDoubaoProfileName,
-  readDoubaoProfileState,
-  resolveDoubaoProfile,
-  requireDoubaoProfile,
-  describeDoubaoProfileDir,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

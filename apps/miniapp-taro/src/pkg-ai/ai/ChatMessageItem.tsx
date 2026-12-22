@@ -25,7 +25,7 @@ const copyIcon = aizhsUrl('remote-images/copy.png')
 const reuseBtnPng = aizhsUrl('remote-images/fuyong_btn.png')
 const agentsharePng = aizhsUrl('remote-images/agentshare.png')
 
-export interface ChatMessageItemProps {
+interface ChatMessageItemProps {
   msg: ChatMessage
   onReuse?: (question: string) => void
   /** 票59:必须把"点的是哪一条"原样传下去 —— 只接 `() => void` 时宿主拿不到目标行,

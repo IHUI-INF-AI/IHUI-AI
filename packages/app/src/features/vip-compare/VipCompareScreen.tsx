@@ -18,7 +18,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
 /** VIP 对比共享屏 — props 注入式跨端组件 */
-export type { VipCompareScreenProps }
 
 export function VipCompareScreen({
   t,

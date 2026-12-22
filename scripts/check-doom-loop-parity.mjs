@@ -32,12 +32,7 @@
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  readWorktreeFile,
-  selectFace, readFaceMap } from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, selectFace, readFaceMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/outbound-route-facts.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeCondRecorder } from './lib/selftest-registrant.mjs'
@@ -45,7 +40,7 @@ import { makeCondRecorder } from './lib/selftest-registrant.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 被审面(全部必须在场;少一份 = 无法判定,不是通过)。 */
-export const FILES = {
+const FILES = {
   tsShared: 'packages/shared/src/agent/doom-loop-detector.ts',
   tsBridge: 'packages/shared/src/utils/doom-loop-detector.ts',
   cliAdapter: 'apps/cli/src/doom-loop-detector.ts',
@@ -61,7 +56,7 @@ export const FILES = {
 }
 
 /** 必须逐项等值的标量(数值/字符串)。 */
-export const POLICY_NUMBERS = [
+const POLICY_NUMBERS = [
   'DOOM_LOOP_WINDOW_SIZE',
   'DOOM_LOOP_REPEAT_THRESHOLD',
   'DOOM_LOOP_COOLDOWN_MS',
@@ -73,9 +68,9 @@ export const POLICY_NUMBERS = [
 // b76-14(2026-09-30):两侧注释互相声称同值的字符串常量必须进本清单 ——
 // SERIALIZE_FALLBACK(doom_loop.py:60 注释原文「与 TS SERIALIZE_FALLBACK 同值」)
 // 此前只有散文担保(private whitelist 形态),现在进表,由 P1 两侧逐项等值判据看守。
-export const POLICY_STRINGS = ['DOOM_LOOP_HASH_ALGORITHM', 'SERIALIZE_FALLBACK']
+const POLICY_STRINGS = ['DOOM_LOOP_HASH_ALGORITHM', 'SERIALIZE_FALLBACK']
 /** 必须逐项等值(含长度 = "状态数/动作数")的清单。 */
-export const POLICY_LISTS = ['DOOM_LOOP_STATES', 'DOOM_LOOP_STRATEGY_ACTIONS']
+const POLICY_LISTS = ['DOOM_LOOP_STATES', 'DOOM_LOOP_STRATEGY_ACTIONS']
 
 // ---------------------------------------------------------------------------
 // D144 P4:主循环轮次上限 —— 逐档现读 + 差异登记表(带理由与到期日)
@@ -87,7 +82,7 @@ export const POLICY_LISTS = ['DOOM_LOOP_STATES', 'DOOM_LOOP_STRATEGY_ACTIONS']
  * 站点枚举到 0 个值 ⇒ 判红(不是"没找到就没问题"):正则跟不上被审代码的新写法,
  * 表现永远是"0 处",而账面读起来像全绿(本仓"扫到 0 先怀疑尺子"记过多次)。
  */
-export const ROUND_LIMIT_SITES = [
+const ROUND_LIMIT_SITES = [
   {
     id: 'engine-ctor',
     file: 'apps/ai-service/app/services/agent_loop_v2.py',
@@ -139,7 +134,7 @@ export const ROUND_LIMIT_SITES = [
  *      做出"这一档还需要特殊解释"的判断,比没有表更糟)。
  * 键不含行号(行号在任何一次 append 后都会挪位,AGENTS §1 复核通过率 0/27 那一课)。
  */
-export const MAX_ITERATION_DIVERGENCE = [
+const MAX_ITERATION_DIVERGENCE = [
   {
     site: 'py-config',
     value: 8,
@@ -187,7 +182,7 @@ export const MAX_ITERATION_DIVERGENCE = [
 ]
 
 /** 引擎规范默认档所在文件与常量名(parity 的另一半:P4 的基准值从这里现读)。 */
-export const ROUND_LIMIT_ANCHOR = {
+const ROUND_LIMIT_ANCHOR = {
   file: 'apps/ai-service/app/core/doom_loop.py',
   name: 'AGENT_MAX_ITERATIONS',
 }
@@ -200,7 +195,7 @@ export const ROUND_LIMIT_ANCHOR = {
  * TS 侧:`export const NAME = 42` / `= 'sha256'` / `= [...] as const`。
  * 解析不到某键不在此处判红 —— decide 统一按"缺失 ⇒ 红"处理(判据与解析分层)。
  */
-export function parseTsPolicy(maskedSrc) {
+function parseTsPolicy(maskedSrc) {
   /** @type {Record<string, number|string|Array<string>>} */
   const out = {}
   for (const name of POLICY_NUMBERS) {
@@ -209,7 +204,9 @@ export function parseTsPolicy(maskedSrc) {
   }
   for (const name of POLICY_STRINGS) {
     // b76-14:`export` 可省(TS 侧 SERIALIZE_FALLBACK 真形是模块内 const,不导出)。
-    const m = new RegExp(`^(?:export\\s+)?const\\s+${name}\\s*=\\s*'([^']*)'\\s*;?\\s*$`, 'm').exec(maskedSrc)
+    const m = new RegExp(`^(?:export\\s+)?const\\s+${name}\\s*=\\s*'([^']*)'\\s*;?\\s*$`, 'm').exec(
+      maskedSrc,
+    )
     if (m) out[name] = m[1]
   }
   for (const name of POLICY_LISTS) {
@@ -222,7 +219,7 @@ export function parseTsPolicy(maskedSrc) {
 }
 
 /** Python 侧:`NAME = 42` / `NAME = 'x'` / `NAME = ['a', 'b']`(单行清单)。 */
-export function parsePyPolicy(maskedSrc) {
+function parsePyPolicy(maskedSrc) {
   /** @type {Record<string, number|string|Array<string>>} */
   const out = {}
   for (const name of POLICY_NUMBERS) {
@@ -252,7 +249,7 @@ export function parsePyPolicy(maskedSrc) {
  *   否则过期那一支永远不会被跑到(只在真到期那天红一次,没人会看见)。
  * @returns {{problems:string[],notes:string[],values:Record<string,number[]>,anchor:number|null}}
  */
-export function decideRoundLimits(contents, opts = {}) {
+function decideRoundLimits(contents, opts = {}) {
   const ledger = opts.ledger ?? MAX_ITERATION_DIVERGENCE
   const today = opts.today ?? new Date().toISOString().slice(0, 10)
   /** @type {string[]} */
@@ -309,7 +306,9 @@ export function decideRoundLimits(contents, opts = {}) {
       continue
     }
     const re = new RegExp(site.pattern.source, 'gm')
-    const nums = [...masked.matchAll(re)].map((x) => Number(x[1])).filter((n) => Number.isInteger(n))
+    const nums = [...masked.matchAll(re)]
+      .map((x) => Number(x[1]))
+      .filter((n) => Number.isInteger(n))
     if (nums.length === 0) {
       problems.push(
         `P4 站点枚举到 0 个值:${site.id}(${site.file})—— 取值规则跟不上被审代码就是判据失明,` +
@@ -329,7 +328,9 @@ export function decideRoundLimits(contents, opts = {}) {
         continue
       }
       if (!ent.reason || !String(ent.reason).trim()) {
-        problems.push(`P4 登记条目缺 reason:${site.id}=${v}(裸标记不构成交代,AGENTS §4 豁免同一条禁令)`)
+        problems.push(
+          `P4 登记条目缺 reason:${site.id}=${v}(裸标记不构成交代,AGENTS §4 豁免同一条禁令)`,
+        )
       }
       if (typeof ent.anchor !== 'number') {
         problems.push(
@@ -374,9 +375,13 @@ export function decideRoundLimits(contents, opts = {}) {
         .map(([k, v]) => `${k}=${v.join('/')}`)
         .join(' '),
   )
-  const declared = ledger.filter((e) => values[e.site] && values[e.site].includes(e.value) && e.value !== anchor)
+  const declared = ledger.filter(
+    (e) => values[e.site] && values[e.site].includes(e.value) && e.value !== anchor,
+  )
   if (declared.length > 0) {
-    notes.push(`已声明差异 ${declared.length} 条:${declared.map((e) => `${e.site}=${e.value}(until ${e.until})`).join('、')}`)
+    notes.push(
+      `已声明差异 ${declared.length} 条:${declared.map((e) => `${e.site}=${e.value}(until ${e.until})`).join('、')}`,
+    )
   }
   return { problems, notes, values, anchor }
 }
@@ -389,7 +394,7 @@ export function decideRoundLimits(contents, opts = {}) {
  * @param {{[k in keyof typeof FILES]: string|null}} contents 被审面内容(null=取不到)
  * @returns {{problems:string[], notes:string[], undetermined:string[], policy:Record<string, [unknown, unknown]>|null}}
  */
-export function decide(contents) {
+function decide(contents) {
   const problems = []
   const notes = []
   const undetermined = Object.values(FILES).filter((f) => {
@@ -531,13 +536,13 @@ export function decide(contents) {
  * @param {string} root
  * @param {'head'|'staged'|'worktree'} face
  */
-export const readFace = readFaceMap
+const readFace = readFaceMap
 
 /**
  * @param {string} root
  * @param {'head'|'staged'|'worktree'} face
  */
-export function runAudit(root, face) {
+function runAudit(root, face) {
   assertRepoRoot(root, 'doom-loop parity 对账')
   const files = Object.values(FILES)
   const contents = readFace(root, face, files)
@@ -567,7 +572,9 @@ function report(res) {
   console.log(
     `✅ TS 共享层 / CLI 适配器 / agent.ts / Python 等价实现 / agent_loop_v2 五面成套:` +
       `策略键 ${keys} 项逐格等值,主链路两侧均消费(动作集合非装饰品),无第二份数字。` +
-      (rl && rl.anchor !== null ? ` 轮次上限 ${Object.keys(rl.values).length} 档现读齐备(差异均已登记并交代)。` : ''),
+      (rl && rl.anchor !== null
+        ? ` 轮次上限 ${Object.keys(rl.values).length} 档现读齐备(差异均已登记并交代)。`
+        : ''),
   )
   for (const n of res.notes) console.log(`   · ${n}`)
   return 0
@@ -632,7 +639,11 @@ function fixtureContents(overrides = {}) {
     `if "inject_reflection" in actions: inject()`,
   ].join('\n')
   // D144 P4 的四个站点夹具(与真仓 HEAD 现读同形:引擎 10 / 其余四档 8、8、8、25)
-  const pyConfig = [`class Settings:`, `    max_agent_iterations: int = 8`, `    # 注释不参与判定`].join('\n')
+  const pyConfig = [
+    `class Settings:`,
+    `    max_agent_iterations: int = 8`,
+    `    # 注释不参与判定`,
+  ].join('\n')
   const pyRouter = [
     `loop = await _new_v2_loop(`,
     `    max_iterations=max_iterations or 8,`,
@@ -659,7 +670,7 @@ function fixtureContents(overrides = {}) {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   let pass = 0
   let fail = 0
   const ok = makeCondRecorder({ onPass: () => pass++, onFail: () => fail++, indent: '  ' })
@@ -681,16 +692,20 @@ export function selfTest() {
     'DOOM_LOOP_REPEAT_THRESHOLD = 4',
   )
   r = decide(driftPy)
-  ok('02 Python 侧阈值 3→4 ⇒ P1 点名 DOOM_LOOP_REPEAT_THRESHOLD',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_REPEAT_THRESHOLD')))
+  ok(
+    '02 Python 侧阈值 3→4 ⇒ P1 点名 DOOM_LOOP_REPEAT_THRESHOLD',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_REPEAT_THRESHOLD')),
+  )
   const driftTs = fixtureContents()
   driftTs[FILES.tsShared] = driftTs[FILES.tsShared].replace(
     'export const STUCK_CONSECUTIVE_THRESHOLD = 3;',
     'export const STUCK_CONSECUTIVE_THRESHOLD = 5;',
   )
   r = decide(driftTs)
-  ok('03 TS 侧阈值 3→5 ⇒ P1 点名 STUCK_CONSECUTIVE_THRESHOLD(两侧对称)',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('STUCK_CONSECUTIVE_THRESHOLD')))
+  ok(
+    '03 TS 侧阈值 3→5 ⇒ P1 点名 STUCK_CONSECUTIVE_THRESHOLD(两侧对称)',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('STUCK_CONSECUTIVE_THRESHOLD')),
+  )
   // 4 状态数漂移(清单长度)+ 动作漂移
   const driftStates = fixtureContents()
   driftStates[FILES.pyModule] = driftStates[FILES.pyModule].replace(
@@ -698,16 +713,20 @@ export function selfTest() {
     "DOOM_LOOP_STATES = ['observing', 'reflecting']",
   )
   r = decide(driftStates)
-  ok('04 状态数 3→2 ⇒ P1 点名 DOOM_LOOP_STATES',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_STATES')))
+  ok(
+    '04 状态数 3→2 ⇒ P1 点名 DOOM_LOOP_STATES',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_STATES')),
+  )
   const driftActions = fixtureContents()
   driftActions[FILES.pyModule] = driftActions[FILES.pyModule].replace(
     "DOOM_LOOP_STRATEGY_ACTIONS = ['inject_reflection', 'skip_tool_execution', 'terminate_loop']",
     "DOOM_LOOP_STRATEGY_ACTIONS = ['inject_reflection', 'terminate_loop']",
   )
   r = decide(driftActions)
-  ok('05 动作数漂移 ⇒ P1 点名 DOOM_LOOP_STRATEGY_ACTIONS',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_STRATEGY_ACTIONS')))
+  ok(
+    '05 动作数漂移 ⇒ P1 点名 DOOM_LOOP_STRATEGY_ACTIONS',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('DOOM_LOOP_STRATEGY_ACTIONS')),
+  )
   // 5b/5c b76-14:SERIALIZE_FALLBACK 的正反成对 —— 单侧漂移/单侧缺失都必须点名
   const driftSerializeTs = fixtureContents()
   driftSerializeTs[FILES.tsShared] = driftSerializeTs[FILES.tsShared].replace(
@@ -715,28 +734,36 @@ export function selfTest() {
     `const SERIALIZE_FALLBACK = '{"__doom_loop_unserializable__":  true}';`, // 只差空白:等值判据必须认得出
   )
   r = decide(driftSerializeTs)
-  ok('05b TS 侧 SERIALIZE_FALLBACK 值漂移 ⇒ P1 点名(b76-14)',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('SERIALIZE_FALLBACK')))
+  ok(
+    '05b TS 侧 SERIALIZE_FALLBACK 值漂移 ⇒ P1 点名(b76-14)',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('SERIALIZE_FALLBACK')),
+  )
   const dropSerializePy = fixtureContents()
   dropSerializePy[FILES.pyModule] = dropSerializePy[FILES.pyModule].replace(
     `_SERIALIZE_FALLBACK = '{"__doom_loop_unserializable__":true}'`,
     `# 序列化兜底占位串被删了`,
   )
   r = decide(dropSerializePy)
-  ok('05c Python 侧 SERIALIZE_FALLBACK 缺失 ⇒ P1 点名"缺失/形态漂移"(b76-14)',
-    r.problems.some((p) => p.startsWith('P1') && p.includes('SERIALIZE_FALLBACK')))
+  ok(
+    '05c Python 侧 SERIALIZE_FALLBACK 缺失 ⇒ P1 点名"缺失/形态漂移"(b76-14)',
+    r.problems.some((p) => p.startsWith('P1') && p.includes('SERIALIZE_FALLBACK')),
+  )
   // 6 CLI 二次抄数字 ⇒ 红(回归锁:本地阈值声明不得回来)
   const copyCli = fixtureContents()
   copyCli[FILES.cliLoop] += '\nconst SAMPLER_DOOM_LOOP_THRESHOLD = 3;'
   r = decide(copyCli)
-  ok('06 CLI 抄回本地阈值 ⇒ P2 点名二次抄写',
-    r.problems.some((p) => p.startsWith('P2') && p.includes('二次抄写')))
+  ok(
+    '06 CLI 抄回本地阈值 ⇒ P2 点名二次抄写',
+    r.problems.some((p) => p.startsWith('P2') && p.includes('二次抄写')),
+  )
   // 7 Python 主链路摘线(去掉 observe_results 调用)⇒ 红
   const unwire = fixtureContents()
   unwire[FILES.pyLoop] = unwire[FILES.pyLoop].replace('observe_results(', 'legacy_noop_(')
   r = decide(unwire)
-  ok('07 主链路摘掉 observe_results ⇒ P2 点名"等价实现存在但无人调用"',
-    r.problems.some((p) => p.startsWith('P2') && p.includes('observe_results(')))
+  ok(
+    '07 主链路摘掉 observe_results ⇒ P2 点名"等价实现存在但无人调用"',
+    r.problems.some((p) => p.startsWith('P2') && p.includes('observe_results(')),
+  )
   // 8 动作无消费点 ⇒ P3 红
   const noConsume = fixtureContents()
   noConsume[FILES.cliLoop] = noConsume[FILES.cliLoop].replace(
@@ -744,18 +771,25 @@ export function selfTest() {
     `// consumer removed`,
   )
   r = decide(noConsume)
-  ok('08 CLI 不再处理 skip_tool_execution ⇒ P3 点名装饰品动作',
-    r.problems.some((p) => p.startsWith('P3') && p.includes('skip_tool_execution')))
+  ok(
+    '08 CLI 不再处理 skip_tool_execution ⇒ P3 点名装饰品动作',
+    r.problems.some((p) => p.startsWith('P3') && p.includes('skip_tool_execution')),
+  )
   // 9 共享层混入平台依赖 ⇒ 红
   const dirtyShared = fixtureContents()
-  dirtyShared[FILES.tsShared] = `import { createHash } from 'node:crypto'\n` + dirtyShared[FILES.tsShared]
+  dirtyShared[FILES.tsShared] =
+    `import { createHash } from 'node:crypto'\n` + dirtyShared[FILES.tsShared]
   r = decide(dirtyShared)
-  ok('09 共享层 import node:crypto ⇒ P2 点名平台依赖',
-    r.problems.some((p) => p.startsWith('P2') && p.includes('平台依赖')))
+  ok(
+    '09 共享层 import node:crypto ⇒ P2 点名平台依赖',
+    r.problems.some((p) => p.startsWith('P2') && p.includes('平台依赖')),
+  )
   // 10 面缺文件 ⇒ 未判定(既不红也不绿)
   r = decide({ ...fixtureContents(), [FILES.pyModule]: null })
-  ok('10 面缺 Python 文件 ⇒ undetermined 点名,problems=0',
-    r.problems.length === 0 && r.undetermined.length === 1)
+  ok(
+    '10 面缺 Python 文件 ⇒ undetermined 点名,problems=0',
+    r.problems.length === 0 && r.undetermined.length === 1,
+  )
   // 11 注释里的漂移数字不得判红(掩码:注释不算代码面)
   const commented = fixtureContents()
   commented[FILES.pyModule] = '# DOOM_LOOP_REPEAT_THRESHOLD = 99\n' + commented[FILES.pyModule]
@@ -765,13 +799,17 @@ export function selfTest() {
   const strCopy = fixtureContents()
   strCopy[FILES.cliLoop] = '\nconst FAILURE_REFLECTION_THRESHOLD = 2;'
   r = decide(strCopy)
-  ok('12 FAILURE_REFLECTION_THRESHOLD 回升 ⇒ P2 点名',
-    r.problems.some((p) => p.startsWith('P2') && p.includes('FAILURE_REFLECTION_THRESHOLD')))
+  ok(
+    '12 FAILURE_REFLECTION_THRESHOLD 回升 ⇒ P2 点名',
+    r.problems.some((p) => p.startsWith('P2') && p.includes('FAILURE_REFLECTION_THRESHOLD')),
+  )
   // 13 解析器形状锁:等值两侧解析结果一致
   const tp = parseTsPolicy(maskComments(fixtureContents()[FILES.tsShared], 'js'))
   const pp = parsePyPolicy(maskComments(fixtureContents()[FILES.pyModule], 'py'))
-  ok('13 TS/Py 解析器对成套夹具解析出的键集合相同',
-    JSON.stringify(Object.keys(tp).sort()) === JSON.stringify(Object.keys(pp).sort()))
+  ok(
+    '13 TS/Py 解析器对成套夹具解析出的键集合相同',
+    JSON.stringify(Object.keys(tp).sort()) === JSON.stringify(Object.keys(pp).sort()),
+  )
   // 14 selectFace 两面旗同给 ⇒ 判死
   const both = selectFace({ staged: true, worktree: true })
   ok('14 --staged 与 --worktree 同给 ⇒ error(不取任一面)', both.error !== null)
@@ -789,7 +827,10 @@ export function selfTest() {
   )
   // 16 变异例(票面验收①):py 基准档 10→99 且登记表无对应条目 ⇒ 判红
   const drift99 = fixtureContents()
-  drift99[FILES.pyModule] = drift99[FILES.pyModule].replace('AGENT_MAX_ITERATIONS = 10', 'AGENT_MAX_ITERATIONS = 99')
+  drift99[FILES.pyModule] = drift99[FILES.pyModule].replace(
+    'AGENT_MAX_ITERATIONS = 10',
+    'AGENT_MAX_ITERATIONS = 99',
+  )
   const p16 = decideRoundLimits(drift99, { ledger: [], today: TODAY })
   ok(
     '16 基准档 10→99 + 空白名单 ⇒ P4 点名未登记差异(阳性对照)',
@@ -803,10 +844,16 @@ export function selfTest() {
   )
   // 18 到期 ⇒ 红(照 check-exemption-expiry 的 E2 语义)
   const p18 = decideRoundLimits(base, { today: '2027-01-01' })
-  ok('18 登记条目到期 ⇒ P4 点名已过期', p18.problems.some((p) => p.startsWith('P4') && p.includes('已过期或缺到期日')))
+  ok(
+    '18 登记条目到期 ⇒ P4 点名已过期',
+    p18.problems.some((p) => p.startsWith('P4') && p.includes('已过期或缺到期日')),
+  )
   // 19 站点已改齐基准而登记还挂着 ⇒ 清单腐烂红
   const paidOff = fixtureContents()
-  paidOff[FILES.cliDefaults] = paidOff[FILES.cliDefaults].replace('maxIterations: 25', 'maxIterations: 10')
+  paidOff[FILES.cliDefaults] = paidOff[FILES.cliDefaults].replace(
+    'maxIterations: 25',
+    'maxIterations: 10',
+  )
   const p19 = decideRoundLimits(paidOff, { today: TODAY })
   ok(
     '19 站点值已等于基准却仍挂登记 ⇒ P4 判"登记表腐烂"(不是"少一条差异")',
@@ -827,7 +874,10 @@ export function selfTest() {
   const movedSite = fixtureContents()
   movedSite[FILES.cliDefaults] = 'export const DEFAULTS = { maxTurns: 25 }'
   const p21 = decideRoundLimits(movedSite, { today: TODAY })
-  ok('21 站点枚举到 0 个值 ⇒ P4 点名判据失明', p21.problems.some((p) => p.startsWith('P4') && p.includes('枚举到 0 个值')))
+  ok(
+    '21 站点枚举到 0 个值 ⇒ P4 点名判据失明',
+    p21.problems.some((p) => p.startsWith('P4') && p.includes('枚举到 0 个值')),
+  )
   // 22 装车证明:P4 必须挂在主判据 decide() 上(只住在导出函数里 = 提交链上一路绿灯)
   const wired = decide(drift99)
   ok(
@@ -837,7 +887,8 @@ export function selfTest() {
   )
   // 23 注释里的轮次数字不得被读成一个站点(掩码面:判据看的是代码)
   const commentedSite = fixtureContents()
-  commentedSite[FILES.cliDefaults] = '// 历史草稿:maxIterations: 99\n' + commentedSite[FILES.cliDefaults]
+  commentedSite[FILES.cliDefaults] =
+    '// 历史草稿:maxIterations: 99\n' + commentedSite[FILES.cliDefaults]
   const p23 = decideRoundLimits(commentedSite, { today: TODAY })
   ok(
     '23 注释里的 maxIterations 不得计成站点值',
@@ -846,17 +897,26 @@ export function selfTest() {
   // 24 登记条目缺 reason ⇒ 红(半个交代不构成交代)
   const p24 = decideRoundLimits(base, {
     today: TODAY,
-    ledger: MAX_ITERATION_DIVERGENCE.map((e) => (e.site === 'cli-default' ? { ...e, reason: '  ' } : e)),
+    ledger: MAX_ITERATION_DIVERGENCE.map((e) =>
+      e.site === 'cli-default' ? { ...e, reason: '  ' } : e,
+    ),
   })
-  ok('24 登记条目缺 reason ⇒ P4 点名裸标记', p24.problems.some((p) => p.startsWith('P4') && p.includes('缺 reason')))
+  ok(
+    '24 登记条目缺 reason ⇒ P4 点名裸标记',
+    p24.problems.some((p) => p.startsWith('P4') && p.includes('缺 reason')),
+  )
 
-  console.log(`\ndoom-loop parity 对账 --self-test:${pass} 通过 / ${fail} 失败(共 ${pass + fail} 条)`)
+  console.log(
+    `\ndoom-loop parity 对账 --self-test:${pass} 通过 / ${fail} 失败(共 ${pass + fail} 条)`,
+  )
   return fail === 0 ? 0 : 1
 }
 
 function main(argv) {
   if (process.env.HUSKY_SKIP_DOOM_LOOP_PARITY === '1') {
-    console.log('⏭️ HUSKY_SKIP_DOOM_LOOP_PARITY=1 ⇒ 跳过 doom-loop parity 对账(应急,须在提交说明写明原因)')
+    console.log(
+      '⏭️ HUSKY_SKIP_DOOM_LOOP_PARITY=1 ⇒ 跳过 doom-loop parity 对账(应急,须在提交说明写明原因)',
+    )
     return 0
   }
   if (argv.includes('--self-test')) return selfTest()
@@ -867,7 +927,10 @@ function main(argv) {
     return 2
   }
   const root = rootArg.value !== null ? path.resolve(rootArg.value) : ROOT
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+  })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2
@@ -909,8 +972,7 @@ export const __test__ = {
 }
 
 // §22d isDirectRun:被 import(镜像测试)时不得触发 main()。
-const isDirectRun =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) {
   try {

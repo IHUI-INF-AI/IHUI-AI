@@ -19,17 +19,17 @@ interface RichUseCaseCapability {
   desc: string
 }
 
-export interface RichUseCaseCase {
+interface RichUseCaseCase {
   title: string
   desc: string
 }
 
-export interface RichUseCaseTool {
+interface RichUseCaseTool {
   name: string
   purpose: string
 }
 
-export interface RichUseCaseContact {
+interface RichUseCaseContact {
   icon: LucideIcon
   label: string
 }

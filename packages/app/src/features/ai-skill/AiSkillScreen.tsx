@@ -29,7 +29,7 @@ export interface AiSkillListItem {
 }
 
 /** AiSkillScreen AI 技能市场(共享层)props — 数据/回调/t 由 wrapper 注入 */
-export interface AiSkillScreenProps {
+interface AiSkillScreenProps {
   t: TFunction
   items: AiSkillListItem[]
   loading: boolean

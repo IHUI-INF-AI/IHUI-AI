@@ -109,18 +109,18 @@ const SELF_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(dirname(SELF_DIR))
 
 /** runner 注册表(唯一一份,按路径点名)。 */
-export const RUNNER_PATH = 'scripts/guardian-runner.mjs'
+const RUNNER_PATH = 'scripts/guardian-runner.mjs'
 /**
  * 有意删除的唯一出口,住在**候选面**上 —— 因此它必须受版本控制。
  * 旧值住在 `.ihui-agent/` 下,被 `.gitignore` 的 `.ihui-agent/*` 整条吞掉:干净签出拿不到 ⇒
  * 豁免只在作者机上生效,门换机变红且红无出处(2026-10-06 收口,见文件头"台账五型判据")。
  */
-export const EXEMPT_LEDGER = 'scripts/data/registry-superset-exemptions.json'
+const EXEMPT_LEDGER = 'scripts/data/registry-superset-exemptions.json'
 /** 台账必填字段:path+entry 定"免哪一条",reason 定"替谁免检",reviewBy 定"这笔债何时必须重裁"。 */
-export const LEDGER_FIELDS = ['path', 'entry', 'reason', 'reviewBy']
+const LEDGER_FIELDS = ['path', 'entry', 'reason', 'reviewBy']
 
 /** 射程枚举:各级 package.json(排除 node_modules)与 runner 注册表。 */
-export function isRegistryPath(p) {
+function isRegistryPath(p) {
   const s = String(p ?? '').replace(/\\/g, '/')
   if (s === RUNNER_PATH) return true
   if (s.includes('node_modules/')) return false
@@ -128,7 +128,7 @@ export function isRegistryPath(p) {
 }
 
 /** 枚举过滤(唯一入口;`collect` 只把它作用在 **HEAD 面**清单上 ⇒ 未被跟踪的文件不参与)。 */
-export function filterRegistry(paths) {
+function filterRegistry(paths) {
   return [...paths].filter(isRegistryPath)
 }
 
@@ -140,7 +140,7 @@ const splitLines = (t) => String(t ?? '').split(/\r?\n/)
  * 行组靠"同级键行定界"取,所以多行值也会整段落进同一条目;解析失败只报 error,不返回空表
  * (空表会被下游读成"没有条目"= 通过)。
  */
-export function extractPkgEntries(text) {
+function extractPkgEntries(text) {
   const lines = splitLines(text)
   let parsed = null
   let parseError = ''
@@ -206,7 +206,7 @@ export function extractPkgEntries(text) {
  * 结构性比较读**遮注释后**的文本(注释漂开不该算改写),逐字行仍取原文 —— 报告里要点名的是原文。
  * 缩进众数过滤:嵌套对象里的 `id:` 不是注册块,众数之外的一律记"定位失败"而不是悄悄丢掉。
  */
-export function extractRunnerEntries(text) {
+function extractRunnerEntries(text) {
   const raw = splitLines(text)
   const masked = splitLines(maskComments(text))
   const idRe = /^\s*id:\s*['"]([^'"]+)['"]\s*,?\s*$/
@@ -275,7 +275,7 @@ export function extractRunnerEntries(text) {
 }
 
 /** 注册块的语义指纹:剥注释、并空白、统一引号 ⇒ 只有真改了字段值才会变。 */
-export function normalizeBlock(lines) {
+function normalizeBlock(lines) {
   return lines
     .map((l) =>
       String(l)
@@ -288,7 +288,7 @@ export function normalizeBlock(lines) {
     .join(' ')
 }
 
-export function extract(path, text) {
+function extract(path, text) {
   return path === RUNNER_PATH ? extractRunnerEntries(text) : extractPkgEntries(text)
 }
 
@@ -300,7 +300,7 @@ export function extract(path, text) {
  * 为什么改成 JSON 而不是留着逐行式:一行一个对象的格式里坏一行只让那一行失去凭据,其余豁免
  * 照样生效 —— 那正是"没人发现自己台账已经烂了一半"的形状;JSON 坏了整份读不出,只能报"无法判定"。
  */
-export function parseLedger(text) {
+function parseLedger(text) {
   if (text === null || text === undefined)
     return { ok: new Map(), bad: [], present: false, broken: null }
   let parsed = null
@@ -363,7 +363,7 @@ export function parseLedger(text) {
 }
 
 /** 复核日是否还活着(判据②:过期即失效,不再放行任何写回)。纯函数 ⇒ 镜像与自检都直接调它。 */
-export function entryLive(rec, today) {
+function entryLive(rec, today) {
   return String(rec?.reviewBy ?? '') >= String(today)
 }
 
@@ -373,7 +373,7 @@ export function entryLive(rec, today) {
  * 条目判;`scopePaths` = 本轮真被审到的文件 ⇒ 路径没进射程时判不出腐烂,落未判定(不把"没看"写成
  * "看了没命中")。返回 { defects(红), unjudged(未判定), broken(无法判定), absent }。
  */
-export function judgeLedger({ ledger, p1Keys, scopePaths, today, presentOnBase }) {
+function judgeLedger({ ledger, p1Keys, scopePaths, today, presentOnBase }) {
   const defects = []
   const unjudged = []
   if (!ledger.present) {
@@ -417,7 +417,7 @@ export function judgeLedger({ ledger, p1Keys, scopePaths, today, presentOnBase }
 }
 
 /** 台账维的问责档(见文件头"升 blocking 的前置")。改这一行就是升档,别在调用处各写一份。 */
-export function ledgerBlocking(res) {
+function ledgerBlocking(res) {
   return !!res.strict
 }
 
@@ -425,7 +425,7 @@ export function ledgerBlocking(res) {
  * 单文件判定核心(纯函数,与取材分开 ⇒ 自检能构造)。
  * 三态严格分开:p1 / p2 / und;pass 只统计"逐字等值"的条目,绝不与 und 合并。
  */
-export function judgeFile({ path, headText, candText, candAbsent, ledger, extraParentTexts = [] }) {
+function judgeFile({ path, headText, candText, candAbsent, ledger, extraParentTexts = [] }) {
   const r = {
     path,
     p1: [],
@@ -584,7 +584,7 @@ export function judgeFile({ path, headText, candText, candAbsent, ledger, extraP
 }
 
 /** 清单(基准面=HEAD 树)+ 存在性按候选面核验 + 两侧正文各一次批量读满。 */
-export function collect({ root, face }) {
+function collect({ root, face }) {
   const headPaths = String(
     gitRaw(['ls-tree', '-r', '--name-only', 'HEAD'], root, { timeout: 60000 }) ?? '',
   )
@@ -650,7 +650,7 @@ export function collect({ root, face }) {
 }
 
 /** 一次完整审计(纯口径 + 取材 + 台账判据都在此,镜像测试与自检都走它)。 */
-export function run({ root = REPO_ROOT, face = 'worktree', strict = false, today = null } = {}) {
+function run({ root = REPO_ROOT, face = 'worktree', strict = false, today = null } = {}) {
   const res = {
     face,
     strict,
@@ -747,7 +747,7 @@ export function run({ root = REPO_ROOT, face = 'worktree', strict = false, today
 }
 
 /** 结论行(永远最后打印,一行读完五个维度)。 */
-export function conclusion(res, { blocking }) {
+function conclusion(res, { blocking }) {
   const faceLabel = res.face === 'staged' ? '候选=索引 blob' : '候选=工作树磁盘'
   const tier = blocking ? '问责(判红)' : '只报数(不判红)'
   const ledTier = ledgerBlocking(res) ? '问责(判红)' : '只报数(不判红)'
@@ -758,7 +758,7 @@ export function conclusion(res, { blocking }) {
   )
 }
 
-export function report(res, { json = false } = {}) {
+function report(res, { json = false } = {}) {
   const blocking = res.face === 'staged' || res.strict
   const ledBlocking = ledgerBlocking(res)
   if (res.error) {
@@ -872,7 +872,7 @@ const ledJudge = (
   })
 
 /** 成对正反例:每一条都指定"应该看见什么",不看感觉。 */
-export function selfTest() {
+function selfTest() {
   // 登记侧走共用出口 scripts/lib/selftest-registrant.mjs(R-EXIST):thunk 族 + 消费循环求值。
   // 本门自己的 report() 与出口的 report 撞名 ⇒ 出口侧改绑 reportCases,不遮蔽门体判据。
   const { t: ok, report: reportCases } = makeRegistrar()

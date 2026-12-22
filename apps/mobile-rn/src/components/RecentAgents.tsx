@@ -24,7 +24,7 @@ export interface RecentAgentItem {
   agentId?: string
 }
 
-export interface RecentAgentsProps {
+interface RecentAgentsProps {
   items: RecentAgentItem[]
   onItemClick: (item: RecentAgentItem) => void
   /** 默认头像(对齐原项目 defaultAvatar;无 avatar 时优先使用) */

@@ -92,11 +92,11 @@ import { gitRaw } from './face-reader.mjs'
 import { attestFoldPair, declaredDropCaps, declaredFamilyCaps } from './union-converge-judgments.mjs'
 
 /** `scripts/data` 下的数据件(含子目录)与五语言词包。 */
-export const KEY_SET_PATH_RE = /^(?:scripts\/data\/(?:.*\/)?[^/]+\.(?:json|jsonl)|packages\/i18n\/messages\/(?:.*\/)?[^/]+\.json)$/
+const KEY_SET_PATH_RE = /^(?:scripts\/data\/(?:.*\/)?[^/]+\.(?:json|jsonl)|packages\/i18n\/messages\/(?:.*\/)?[^/]+\.json)$/
 /** 行级包含的活文档(与 union-converge 的 LIVE_DOCS 同口径);`AGENTS.md` 单列要求,这里一并覆盖。 */
-export const DEFAULT_LIVE_DOCS = ['PROJECT_PLAN.md', 'AGENTS.md', 'README.md']
+const DEFAULT_LIVE_DOCS = ['PROJECT_PLAN.md', 'AGENTS.md', 'README.md']
 
-export const __MAX_LISTED = 40
+const __MAX_LISTED = 40
 
 function readRev(root, rev, path) {
   try {
@@ -118,7 +118,7 @@ function diffNames(root, a, b) {
 }
 
 /** JSON 递归键集:数组按 `[]` 折叠(不给下标),对象键拼点路径。 */
-export function jsonKeySet(value, prefix = '', out = new Set()) {
+function jsonKeySet(value, prefix = '', out = new Set()) {
   if (Array.isArray(value)) {
     for (const item of value) jsonKeySet(item, `${prefix}[]`, out)
     return out
@@ -134,7 +134,7 @@ export function jsonKeySet(value, prefix = '', out = new Set()) {
 }
 
 /** 文本 → 键集;JSONL 逐行并集。解不开返回 `{error}`(调用方必须判红)。 */
-export function textKeySet(text, path) {
+function textKeySet(text, path) {
   if (text === null || text === undefined) return { keys: new Set(), absent: true }
   try {
     if (/\.jsonl$/i.test(path)) {
@@ -163,7 +163,7 @@ export function textKeySet(text, path) {
  * 生成块是派生态:行值随重算时点滚动,两侧互斥是常态(见头注「判据纠偏」)。
  * 剥块只做**行级包含判据的输入整形**,不改文件本体、不影响键集面。
  */
-export function stripGeneratedBlocks(text) {
+function stripGeneratedBlocks(text) {
   if (text === null || text === undefined) return text
   const out = []
   let inGen = false
@@ -286,7 +286,7 @@ export function dropCreditOf(line, deficit, caps) {
 }
 
 /** `sideKeys − mergedKeys`,排序后返回。 */
-export function missingKeys(sideKeys, mergedKeys) {
+function missingKeys(sideKeys, mergedKeys) {
   return [...sideKeys].filter((k) => !mergedKeys.has(k)).sort()
 }
 

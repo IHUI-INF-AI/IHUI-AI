@@ -84,7 +84,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
  * vbs 的 `Now` 是机器本地时刻(`2026/9/28 20:33:03` 形态);本器与写入方同机,按本地时区构造。
  * 解析不出 ⇒ null(该轮进"未判定维度",绝不冒充一个时刻)。
  */
-export function parseVbsTimestamp(s) {
+function parseVbsTimestamp(s) {
   const m = MARKER_RE.exec(String(s ?? '').trim())
   if (!m) return null
   const t = /^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2}):(\d{2})/.exec(m[1])
@@ -96,7 +96,7 @@ export function parseVbsTimestamp(s) {
  * 轮转副本排序 + 未合并 run 文件:统一由 lib/hook-log-read 给出(旧 → 新)。
  * canonical 在前、pending 在后 —— 与 scripts/hook-run-hidden.vbs 的合并语义同源。
  */
-export function hookLogFiles(root) {
+function hookLogFiles(root) {
   const fam = listHookLogFamily(root, 'pre-commit')
   if (!fam.ok) return { ok: false, state: fam.state, why: fam.why, files: [] }
   // 旧调用方只认 'read'/'missing':目录在但一份都没有仍算"读到了空族"。
@@ -113,7 +113,7 @@ export function hookLogFiles(root) {
  * 该形态单独计数进报告,不冒充"看见了一次调用"。
  * 纯函数:输入文本,不碰文件系统(自检直接喂构造文本,不落任何临时文件)。
  */
-export function parseHookSegmentsFromText(text) {
+function parseHookSegmentsFromText(text) {
   const segments = []
   let seg = null
   let rnd = null
@@ -172,11 +172,11 @@ export function parseHookSegmentsFromText(text) {
 }
 
 /** 段内 >1 轮 ⇒ vbs 的 marker 写入被吞(On Error Resume Next)⇒ 至少两次调用并成了一段。 */
-export function countMergedSegments(segments) {
+function countMergedSegments(segments) {
   return segments.filter((s) => s.rounds.length > 1).length
 }
 
-export function readHookSegments(path) {
+function readHookSegments(path) {
   let text
   try {
     text = readFileSync(path, 'utf8')
@@ -187,7 +187,7 @@ export function readHookSegments(path) {
 }
 
 /** 轮转族全量读取:段拼接 + 覆盖面自证(首末 marker 时刻)。 */
-export function readAllHookSegments(root) {
+function readAllHookSegments(root) {
   const fam = hookLogFiles(root)
   if (!fam.ok) return { ok: false, state: fam.state, why: fam.why, segments: [], coverage: null, files: [] }
   const segments = []
@@ -210,7 +210,7 @@ export function readAllHookSegments(root) {
  * 钩子在提交落地前一刻跑,归属窗口必须锚在 committer 时刻上(author 时刻会被 rebase/amend 挪走)。
  * 覆盖面三态语义照抄统计器(covered / not-covered / cap-hit)。
  */
-export function collectCommitsFull({ root, limit = LOG_LIMIT_DEFAULT, sinceDay = '0000-00-00', untilDay = '9999-99-99' } = {}) {
+function collectCommitsFull({ root, limit = LOG_LIMIT_DEFAULT, sinceDay = '0000-00-00', untilDay = '9999-99-99' } = {}) {
   let out
   try {
     out = git(
@@ -266,7 +266,7 @@ export function collectCommitsFull({ root, limit = LOG_LIMIT_DEFAULT, sinceDay =
  *   absent         —— reflog 无此 sha(被重建/分支删除截断过)⇒ **不作数**,不反证。
  * 返回 { ok, state, bySha: Map<sha, {cls, emptyIso|null}>, badLines }。
  */
-export function classifyReflog(root) {
+function classifyReflog(root) {
   const bySha = new Map()
   let badLines = 0
   const feed = (out, refField) => {
@@ -310,7 +310,7 @@ export function classifyReflog(root) {
 }
 
 /** 提交文件面 ⊆ 回显/一方记录的暂存集(超集即算覆盖;等值只是它的特例)。接受 Set 或数组(调用段是数组)。 */
-export function covers(commitFiles, staged) {
+function covers(commitFiles, staged) {
   if (!commitFiles.length || !staged) return false
   const has = staged instanceof Set ? (f) => staged.has(f) : (f) => staged.includes(f)
   return commitFiles.every(has)
@@ -321,7 +321,7 @@ export function covers(commitFiles, staged) {
  * 返回 { cell: 'A'|'B'|'C', sub, evidence: string[] }。
  * 判定次序刻意为:正证(A)→ 红证(C)→ 无结局/无证据(B)—— 正证优先于红证(绿轮放行是更强的那个事实)。
  */
-export function triageUnknown({
+function triageUnknown({
   commit,
   logCovered,
   windowRounds,
@@ -866,5 +866,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { parseVbsTimestamp, hookLogFiles, readHookSegments, readAllHookSegments, collectCommitsFull, classifyReflog, covers, triageUnknown }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

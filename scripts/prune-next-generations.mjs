@@ -42,7 +42,7 @@ function log(line) {
 }
 
 // 纯函数:给定 {name, mtimeMs} 列表与当前时间,选出该删的。
-export function selectPrunable(entries, nowMs, keepNewest = KEEP_NEWEST, minAgeHours = MIN_AGE_HOURS) {
+function selectPrunable(entries, nowMs, keepNewest = KEEP_NEWEST, minAgeHours = MIN_AGE_HOURS) {
   const cands = entries
     .filter((e) => e.name.startsWith(PREFIX) && e.name !== '.next')
     .sort((a, b) => b.mtimeMs - a.mtimeMs)

@@ -66,7 +66,6 @@ import {
   assertRepoRoot,
   catBatch,
   gitRaw,
-  selectFace,
   listFacePathsFor,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
@@ -142,14 +141,13 @@ check-mypy.mjs — mypy 类型检查守门(防 ai-service Python 类型回退)
  * 但会顺着 import 走;少物化一个兄弟模块 + `ignore_missing_imports=true` = 静默少检,
  * 那等于给判定面发一张假合格证。`pyproject.toml` 是 mypy 的配置源,必须在面内。
  */
-export function isMaterializable(rel) {
+function isMaterializable(rel) {
   if (!rel.startsWith(AI_PREFIX)) return false
   if (rel === `${AI_PREFIX}pyproject.toml`) return true
   return rel.endsWith('.py') || rel.endsWith('.pyi')
 }
 
 /** 面上的 blob 规格前缀:索引面 `:path`、HEAD 面 `HEAD:path`(与守门 105/118 同一条写法)。 */
-export { faceSpecPrefix }
 
 /**
  * mypy 的"实检 N 个源文件" —— 两种版式都要认(纯函数):
@@ -158,7 +156,7 @@ export { faceSpecPrefix }
  * 只写后一种的旧判据会把成功跑读成 `?`,而"实检数"正是覆盖面自证唯一的那个数 ——
  * 读不到它,那条防线等于没有。
  */
-export function checkedCount(text) {
+function checkedCount(text) {
   const s = String(text || '')
   const found = /\(checked (\d+) source files?\)/.exec(s) || /checked (\d+) source files?/.exec(s)
   if (found) return Number(found[1])
@@ -172,7 +170,7 @@ export function checkedCount(text) {
  * 的退出码 —— 那不是一个类型结论。把工具故障说成代码回归,与 2026-09-12 修掉的"环境缺失伪装成
  * 代码回归"是同一条禁令的另一半。
  */
-export function classifyMypyStatus(status, signal) {
+function classifyMypyStatus(status, signal) {
   if (signal) return 'killed'
   if (status === null || status === undefined) return 'killed'
   if (status === 0) return 'pass'
@@ -181,10 +179,10 @@ export function classifyMypyStatus(status, signal) {
 }
 
 /** 面标签(每一行结论都要带上它,免得读报告的人把某一面当成仓库事实)。 */
-export const faceLabelOf = pythonFaceLabelOf
+const faceLabelOf = pythonFaceLabelOf
 
 /** 在一个面上枚举可检文件清单(只做路径枚举,内容一律经 catBatch)。 */
-export function listFacePaths(root, face) {
+function listFacePaths(root, face) {
   // listFacePathsFor 枚举整仓;本门只检 apps/ai-service 下可物化的 Python/pyi/配置,
   // 必须先按 isMaterializable 收口,否则会把 2 万+ 非 Python 文件拖进物化面。
   return listFacePathsFor(root, face, { timeout: GIT_TIMEOUT }).filter(isMaterializable)
@@ -194,7 +192,7 @@ export function listFacePaths(root, face) {
  * 把一个面物化成临时目录里的 `apps/ai-service/...`,返回 {dir, written, missing, appPyOnFace}。
  * 内容只来自 `catBatch`(取材层),所以"枚举"与"内容"同面同轮 —— 混着取会产出自洽却错位的尺子。
  */
-export function materializeFace(root, face, paths) {
+function materializeFace(root, face, paths) {
   const prefix = faceSpecPrefix(face)
   if (!prefix) throw new Undetermined(`面 ${face} 不经物化通道(worktree 走磁盘)`)
   const map = catBatch(
@@ -260,10 +258,10 @@ export function materializeFace(root, face, paths) {
  */
 
 /** mypy 目录扫描认作源的扩展名集合(与 `find_sources.py` 的 PY_EXTENSIONS 同一族)。 */
-export const MYPY_SOURCE_EXTS = ['.py', '.pyi']
+const MYPY_SOURCE_EXTS = ['.py', '.pyi']
 
 /** 面内 `app/` 下会被 mypy 目录扫描看到的源路径(.py + .pyi;比 appPyOnFace 更贴 checked 的口径)。 */
-export function appSourcePaths(paths) {
+function appSourcePaths(paths) {
   return paths.filter(
     (p) => p.startsWith(`${AI_PREFIX}app/`) && MYPY_SOURCE_EXTS.some((e) => p.endsWith(e)),
   )
@@ -276,7 +274,7 @@ export function appSourcePaths(paths) {
  * 2026-10-10 G-1117437:返回值改成 `{ paths, unreadable }` —— 旧写法把"某一层 readdir 失败"只留给
  * 调用方靠集合差去猜,那是把"目录树读不出"这一格静默吞掉;现在逐条报名,遮蔽轴据此判"判不出"。
  */
-export function listDiskAppSources(scratchDir) {
+function listDiskAppSources(scratchDir) {
   const base = join(scratchDir, 'apps', 'ai-service', 'app')
   const paths = []
   const unreadable = []
@@ -314,7 +312,7 @@ function stemRank(name) {
  * 「`app/types/api_client.py` 的类型口径由同名 `api_client.pyi` 决定」这一判要的正是"哪一份赢、凭什么赢",
  * 一条只说"被占位"的记录没有出处,下游机器无从引用。
  */
-export const SHADOW_RULES = {
+const SHADOW_RULES = {
   'pkg-dir':
     'mypy 2.3.1 mypy/find_sources.py:110-136(同一目录清单里命中"其内有源"的目录即 seen.add(目录名),同名 .py 走 if stem not in seen 被跳过)',
   stub: 'mypy 2.3.1 mypy/find_sources.py:110-136 + :58-64(keyfunc 排序契约 foo < foo.pyi < foo.py ⇒ 同 stem 时 .pyi 先占位,同名 .py 被跳过)',
@@ -332,7 +330,7 @@ export const SHADOW_RULES = {
  *                  枚举失败时 conflicts = null(说不清就是说不清,不得当成 0)。
  * 输入只有路径清单(不碰磁盘、不起 mypy),所以能用构造面证明,也不会随 mypy 版本漂成哑巴。
  */
-export function stemDedupSources(sourcePaths) {
+function stemDedupSources(sourcePaths) {
   if (!Array.isArray(sourcePaths)) {
     return {
       counted: [],
@@ -446,7 +444,7 @@ export function stemDedupSources(sourcePaths) {
  *                 'unclosed' = 对不上 ⇒ 喊"不闭合",而不是报 0;'unknown' = 枚举本身取不到。
  * 本函数**不产出退出码**(退出码语义留在主流程那句"刻意不因不等而改退出码")。
  */
-export function coverageVerdict({ checked, faceSources, diskSources, diskUnreadable }) {
+function coverageVerdict({ checked, faceSources, diskSources, diskUnreadable }) {
   const faceList = Array.isArray(faceSources) ? faceSources : null
   const faceSeen = faceList || []
   const diskList = Array.isArray(diskSources) ? diskSources : []
@@ -557,7 +555,7 @@ export function coverageVerdict({ checked, faceSources, diskSources, diskUnreada
  * 报出来的错误不属于任何一面被审内容。本门判的是面,所以这里**只点名不判红** ——
  * 让下一个人看见"为什么我手跑红、门绿",而不是替他裁那批未跟踪文件该不该留(§12)。
  */
-export function findShadowedModules(root, facePaths, face) {
+function findShadowedModules(root, facePaths, face) {
   const refSet = new Set(
     face === 'worktree'
       ? gitRaw(['ls-files', '-z', '--', AI_REL], root, { timeout: GIT_TIMEOUT })
@@ -585,7 +583,7 @@ export function findShadowedModules(root, facePaths, face) {
  * mypy 二进制解析。绝对路径(仓内 venv)走 shell:false —— 带空格的路径进 shell 会被拆;
  * 裸名 `mypy`(走 PATH,Windows 上常是 .cmd shim)必须走 shell:true,否则派生直接失败。
  */
-export function resolveMypy(root) {
+function resolveMypy(root) {
   const aiDir = join(root, 'apps', 'ai-service')
   const candidates = [
     join(aiDir, '.venv', 'Scripts', 'mypy.exe'), // Windows venv

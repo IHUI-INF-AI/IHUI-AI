@@ -15,8 +15,6 @@ import { cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { PageShell } from '../../components/PageShell'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
-export type { CoursePlanetScreenProps }
-
 /** 课程菜单项（由薄壳注入 8 项分类；label 已是展示文案） */
 export interface CoursePlanetMenuEntry {
   id: string

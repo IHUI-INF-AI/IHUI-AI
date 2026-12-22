@@ -69,14 +69,6 @@ import { isSymlinkPath as isLink } from './lib/script-utils.mjs'
 // 再导出:外部消费者(check-home-junctions / git-guardian / 镜像测试)按本模块名取用多年,
 // 摘掉再导出等于替它们卸闸;实现只有一份 = ./lib/mirror-verify.mjs。
 // 刻意不再导出 readdirSyncSafe / eachSameSizeFile —— 它们是链内的取材细节,原来也不是本模块的出口。
-export {
-  fingerprintTree,
-  sameFingerprint,
-  digestFile,
-  contentDiff,
-  firstContentMismatch,
-  diffFingerprint,
-}
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -85,7 +77,7 @@ const STEP_TIMEOUT_MS = 15 * 60 * 1000
 
 /** 目标名:家目录项用原名;APPDATA/LOCALAPPDATA 下的加前缀(与 §26 已落地的命名一致)。
  *  `.ollama` 是 §26 表里的显式特例 → `<devEnv>/cache/ollama`(不带点)。 */
-export function targetFor(srcPath, home, devEnv) {
+function targetFor(srcPath, home, devEnv) {
   const base = srcPath.slice(srcPath.lastIndexOf(sep) + 1)
   if (srcPath === join(home, '.ollama')) return join(devEnv, 'cache', 'ollama')
   const appdata = process.env.APPDATA || join(home, 'AppData', 'Roaming')
@@ -96,7 +88,6 @@ export function targetFor(srcPath, home, devEnv) {
     return join(devEnv, 'cache', 'userhome', `appdata-local-${base}`)
   return join(devEnv, 'cache', 'userhome', base)
 }
-
 
 function run(cmd, args, timeout = STEP_TIMEOUT_MS) {
   // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
@@ -357,7 +348,7 @@ export function plan(registry = registryOf(), home = homedir(), devEnv = devEnvR
  *    才删;有任何独有/尺寸差/内容差条目一律保留并如实报,交人判断 —— 猜不得。
  * @returns {{path:string,kind:string,action:string,ok:boolean,note:string}[]}
  */
-export function pruneStashes(srcPath, dstPath, { apply = false } = {}) {
+function pruneStashes(srcPath, dstPath, { apply = false } = {}) {
   return findStashes(srcPath).map((stash) => {
     let link = false
     try {
@@ -796,13 +787,13 @@ const COOLDOWN_MS = 30 * 60 * 1000
  *  (2026-09-27 实测:旧名单只有 rename-failed / verify-failed,copy-failed 不在表内,
  *  于是守护两小时刷了 1.3 万行同一句话)。抽成纯函数是为了能被直接测到:
  *  只锁源码形状等于证明"那行字还在",不证明"这一类结果真的会退避"。 */
-export function shouldCool(row) {
+function shouldCool(row) {
   return Boolean(row) && row.ok === false
 }
-export function cooldownPath(root) {
+function cooldownPath(root) {
   return join(root, '.ihui-agent', 'state', 'home-junctions-cooldown.json')
 }
-export function readCooldown(p) {
+function readCooldown(p) {
   try {
     const j = JSON.parse(readFileSync(p, 'utf8'))
     return j && typeof j === 'object' ? j : {}

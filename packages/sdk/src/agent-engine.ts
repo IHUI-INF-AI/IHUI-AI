@@ -90,7 +90,6 @@ export const ENGINE_METHODS = [
 export const ENGINE_NOTIFICATIONS = ['thread/event', 'tool/execute', 'approval/request'] as const
 
 /** 自动升级为 SSE 的流式方法。 */
-export const ENGINE_STREAMING_METHODS = ['thread.prompt', 'thread.resume', 'agent.exec'] as const
 
 /** 引擎应用错误码(与 agent_engine.py 常量一致)。 */
 export const ENGINE_ERROR_CODES = {
@@ -143,7 +142,7 @@ export interface AgentEngineEvent {
 }
 
 /** 宿主工具执行上下文(tool/execute 通知的载荷)。 */
-export interface AgentToolContext {
+interface AgentToolContext {
   requestId: string
   threadId: string
   /** 工具名。 */
@@ -155,10 +154,10 @@ export interface AgentToolContext {
 }
 
 /** 宿主工具处理器:返回值经 tools.result 回传引擎;抛错则回传 error。 */
-export type AgentToolHandler = (ctx: AgentToolContext) => unknown | Promise<unknown>
+type AgentToolHandler = (ctx: AgentToolContext) => unknown | Promise<unknown>
 
 /** 审批请求(approval/request 通知的载荷)。 */
-export interface AgentApprovalRequest {
+interface AgentApprovalRequest {
   requestId: string
   threadId: string
   toolName?: string
@@ -168,14 +167,14 @@ export interface AgentApprovalRequest {
   timeoutMs?: number
 }
 
-export type AgentApprovalDecision = 'approve' | 'reject'
+type AgentApprovalDecision = 'approve' | 'reject'
 
-export type AgentApprovalHandler = (
+type AgentApprovalHandler = (
   request: AgentApprovalRequest,
 ) => AgentApprovalDecision | Promise<AgentApprovalDecision>
 
 /** 一轮执行结果(引擎归一化后的结构化载荷)。 */
-export interface AgentRunResult {
+interface AgentRunResult {
   threadId: string
   success: boolean
   stopReason: string
@@ -190,7 +189,7 @@ export interface AgentRunResult {
 }
 
 /** 线程状态自省结果。 */
-export interface AgentThreadState {
+interface AgentThreadState {
   threadId: string
   sessionId: string
   status: 'idle' | 'running' | 'closed'
@@ -206,7 +205,7 @@ export interface AgentThreadState {
 }
 
 /** createAgent 配置。 */
-export interface CreateAgentOptions {
+interface CreateAgentOptions {
   /** 访问令牌(JWT);引擎 HTTP 承载由 JWTAuthMiddleware 统一保护。 */
   token: string
   /** ai-service 基础 URL,默认 http://localhost:8803。 */
@@ -241,14 +240,14 @@ export interface CreateAgentOptions {
 }
 
 /** run/stream 的单轮选项。 */
-export interface AgentRunOptions {
+interface AgentRunOptions {
   onEvent?: (event: AgentEngineEvent) => void
   /** 单轮超时(毫秒);流式路径下到点即中止读取。 */
   timeout?: number
 }
 
 /** 可编程 agent 句柄。 */
-export interface Agent {
+interface Agent {
   /** 线程 id;start()/首个 run() 之前为 null。 */
   readonly threadId: string | null
   /** 是否已启动线程。 */

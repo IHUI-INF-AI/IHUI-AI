@@ -27,7 +27,7 @@
 import { maskComments } from './code-mask.mjs'
 
 /** token 材料的键名特征:含 `token`(accessToken / refreshToken / id_token / …)即算。 */
-export const TOKEN_KEY_RE = /token/i
+const TOKEN_KEY_RE = /token/i
 
 /** 状态接口名:标注里的 `Pick<该名字<…>, …>` 才是本解析器认的键集声明。 */
 const DEFAULT_STATE_TYPE = 'AuthStoreState'
@@ -152,7 +152,7 @@ function objectBody(text) {
  * 内层的 `>` 上(那正是把整态 Pick 读成空、或把读侧 Pick 混进来的成因)。
  * 键位写成 `keyof …` 之类非字面量时 ⇒ 判不出,由调用方计未判定。
  */
-export function pickKeyUnion(typeText, stateTypeName = DEFAULT_STATE_TYPE) {
+function pickKeyUnion(typeText, stateTypeName = DEFAULT_STATE_TYPE) {
   const out = { keys: [], keyofUsed: false, found: false }
   if (typeof typeText !== 'string' || typeText.length === 0) return out
   let from = 0
@@ -210,7 +210,7 @@ export function pickKeyUnion(typeText, stateTypeName = DEFAULT_STATE_TYPE) {
  * 后果不是报错而是**静默少判**:token 档读不到 ⇒ 整态落盘判不出 ⇒ 门对着真违规报绿。
  * 嵌套对象/泛型参数里的 `name:` 不算成员(先把深度 >0 的字符抹平)。
  */
-export function interfaceMemberKeys(maskedText, stateTypeName = DEFAULT_STATE_TYPE) {
+function interfaceMemberKeys(maskedText, stateTypeName = DEFAULT_STATE_TYPE) {
   const esc = stateTypeName.replace(/[$]/g, '\\$&')
   const at = maskedText.search(new RegExp(`(?:interface|type)\\s+${esc}\\b`))
   if (at < 0) return []

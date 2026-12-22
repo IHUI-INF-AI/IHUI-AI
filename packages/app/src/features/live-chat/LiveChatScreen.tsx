@@ -31,7 +31,7 @@ export interface LiveChatMessage {
 }
 
 /** LiveChatScreen props(注入式:wrapper 保留 API 调用) */
-export interface LiveChatScreenProps {
+interface LiveChatScreenProps {
   t: TFunction
   messages: LiveChatMessage[]
   loading: boolean

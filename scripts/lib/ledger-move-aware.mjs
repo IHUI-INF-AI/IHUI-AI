@@ -62,7 +62,7 @@ import { parseCompletedTaskBlocks } from './plan-task-headings.mjs'
  * 两侧必须同值 —— 比宽了会把"前 60 字相同、后文不同"的两个条目并成一个(少带),
  * 比窄了则配不上对(多带,安全但失效)。由镜像测试拿归档器真产出的占位行做往返锁。
  */
-export const PLACEHOLDER_TITLE_TRUNC = 60
+const PLACEHOLDER_TITLE_TRUNC = 60
 
 /** 占位前缀:兼容本器真实产出 `已归档(<日期>:标题` 与 AGENTS 散文的历史式 `已归档(<日期>):标题`。 */
 const OPEN_RE = /^(\s*)<!--\s*已归档\((\d{4}-\d{2}-\d{2})\)?:/
@@ -203,7 +203,7 @@ export function matchRuns(body, hay, index, { minRunLines = MIN_RUN_LINES, maxCa
 }
 
 /** 归档件行索引:行文本 → 出现位置清单(只给匹配用,不做语义判断)。 */
-export function indexLines(hay) {
+function indexLines(hay) {
   const m = new Map()
   for (let i = 0; i < hay.length; i++) {
     const k = hay[i]
@@ -377,7 +377,7 @@ export function subtractSuppressed(theirsCounter, suppress) {
 }
 
 /** 被抑制掉的行的**逐条清单**(报告用;调用方决定打印多少)。按块给出,读的人能核对到具体条目。 */
-export function suppressionRoster(result) {
+function suppressionRoster(result) {
   return (result?.suppressedBlocks || []).map((b) => ({
     title: b.title,
     archivePath: b.archivePath,

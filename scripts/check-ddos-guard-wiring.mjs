@@ -73,7 +73,7 @@ const ROOT = path.resolve(SCRIPT_DIR, '..')
  * 已知不判(如实登记)：三引号 docstring 若逐字抄写锚点原文，会被读成已接线(假绿)。
  * 失效方向只在"有人刻意把调用形态抄进文档字符串"时出现；与之相对，行注释里的锚点被正确排除。
  */
-export function pyAnchorInCode(text, anchor) {
+function pyAnchorInCode(text, anchor) {
   for (const line of String(text).split('\n')) {
     if (line.trimStart().startsWith('#')) continue
     const cut = line.indexOf(' #')
@@ -84,14 +84,14 @@ export function pyAnchorInCode(text, anchor) {
 }
 
 /** 按语言分派锚点判据。 */
-export function anchorPresent(file, text, anchor) {
+function anchorPresent(file, text, anchor) {
   return file.endsWith('.py')
     ? pyAnchorInCode(text, anchor)
     : maskCommentsStringsAndRegex(text).includes(anchor)
 }
 
 /** W1 射程：防线实现文件(被摘/被删都判红)。 */
-export const GUARD_SOURCES = Object.freeze([
+const GUARD_SOURCES = Object.freeze([
   'apps/api/src/plugins/http-conn-guard.ts',
   'apps/api/src/plugins/ws-guard.ts',
   'apps/api/src/plugins/rate-limit-failsafe-store.ts',
@@ -106,7 +106,7 @@ export const GUARD_SOURCES = Object.freeze([
  * W2 射程：注册锚点。写的是**调用形态**(带左括号/完整语句片段)，
  * 不是门名字 —— 只出现文件名的 import 行不能算接线(摘掉 register 仍留着 import 正是最典型的假绿)。
  */
-export const WIRING = Object.freeze([
+const WIRING = Object.freeze([
   {
     file: 'apps/api/src/server.ts',
     anchors: [
@@ -164,15 +164,15 @@ export const WIRING = Object.freeze([
  * 终结型钩子(onResponse/onRequestAbort/onTimeout)的失效不改变响应，只吞掉副作用，
  * 因此这一型必须由形态判据拦在提交口，不能等指标空了再发现。
  */
-export const TERMINAL_HOOKS = Object.freeze(['onResponse', 'onRequestAbort', 'onTimeout'])
+const TERMINAL_HOOKS = Object.freeze(['onResponse', 'onRequestAbort', 'onTimeout'])
 /** 形态判据的扫描根(相对仓库根；清单与内容同面同轮，照 §0.4) */
-export const HOOK_SHAPE_ROOT = 'apps/api/src'
+const HOOK_SHAPE_ROOT = 'apps/api/src'
 
 /**
  * 扫描根枚举是否成立 —— 0 个文件必须判死，绝不能折成"没有违规"的绿(§0.3)。
  * 抽成纯函数是为了让这一档有直接反例夹具，而不是只活在 runJudge 的分叉里。
  */
-export function isHookScopeViable(paths) {
+function isHookScopeViable(paths) {
   return Array.isArray(paths) && paths.length > 0
 }
 
@@ -186,7 +186,7 @@ export function isHookScopeViable(paths) {
  * @param {Map<string, string|null>} files 扫描根内被审面的 blob 表
  * @returns {{gaps: Array<{kind:string,file:string,detail:string}>, checked: number, candidates: number}}
  */
-export function evaluateHookShape(files) {
+function evaluateHookShape(files) {
   const gaps = []
   let checked = 0
   let candidates = 0
@@ -275,7 +275,7 @@ export function evaluateHookShape(files) {
  * @param {{files: Map<string, string|null>}} input 被审面内容(null/缺键 = 取不到该文件)
  * @returns {{gaps: Array<{kind: string, file: string, detail: string}>, checked: number}}
  */
-export function evaluateWiring({ files }) {
+function evaluateWiring({ files }) {
   const gaps = []
   let checked = 0
 
@@ -312,7 +312,7 @@ export function evaluateWiring({ files }) {
 }
 
 /** 候选枚举是否成立(W3：清单被清空/损坏 ⇒ 判死，不记绿)。参数化是为了让"清单为空"这一档有反例夹具。 */
-export function isChecklistViable(sources = GUARD_SOURCES, wiring = WIRING) {
+function isChecklistViable(sources = GUARD_SOURCES, wiring = WIRING) {
   return (
     sources.length > 0 &&
     wiring.length > 0 &&
@@ -425,7 +425,7 @@ async function runJudge({ face }) {
 }
 
 /** 自检：走主判定，每条红档配"摘掉即翻红"的成对夹具。 */
-export function selfTest() {
+function selfTest() {
   const base = new Map()
   for (const p of [...GUARD_SOURCES, ...WIRING.map((w) => w.file)]) {
     base.set(p, readWorktree(p) ?? '')

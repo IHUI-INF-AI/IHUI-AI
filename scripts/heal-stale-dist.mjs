@@ -48,7 +48,7 @@ import { ownershipDirtyPaths } from './lib/git-paths.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const GATE_REL = 'scripts/check-stale-dist.mjs'
 /** 一轮最多重建几个包:超过就说明判据或环境出了问题,不当"批量重修"的授权 */
-export const MAX_BUILDS_PER_ROUND = 6
+const MAX_BUILDS_PER_ROUND = 6
 const BUILD_TIMEOUT_MS = Number(process.env.IHUI_DIST_BUILD_TIMEOUT_MS || 20 * 60 * 1000)
 
 /**
@@ -98,7 +98,7 @@ function sh(cmd, args, cwd = ROOT, timeout = BUILD_TIMEOUT_MS, shell = false) {
  * 把档b 接来自流的后果是:守护轮每 30 分钟白建一次一个**建不完**的包(分钟级 CPU、无效果),
  * 而真正要盯的档a 反而被淹在噪声里。要人工看档b 时用 `--include-reported` 显式点名。
  */
-export function targetsFromVerdicts(parsed, { includeReported = false } = {}) {
+function targetsFromVerdicts(parsed, { includeReported = false } = {}) {
   const v = parsed?.verdicts
   if (!v || !Array.isArray(v.reds) || !Array.isArray(v.onlyReported)) return null
   const rows = includeReported
@@ -118,7 +118,7 @@ export function targetsFromVerdicts(parsed, { includeReported = false } = {}) {
 }
 
 /** 跑一次守门并解析它的机读档(--json 行以 '{' 起头,人类输出照旧)。 */
-export function readVerdicts(deps = {}) {
+function readVerdicts(deps = {}) {
   const run = deps.run || sh
   const r = run(process.execPath, [join(ROOT, GATE_REL), '--json'], ROOT, 15 * 60 * 1000)
   const line = String(r.stdout || '')
@@ -138,7 +138,7 @@ export function readVerdicts(deps = {}) {
  * 工作区清单取自 `pnpm-workspace.yaml` 现读的两条 glob(`apps/*`、`packages/*`)——
  * 只扫这两层的一级目录,不猜深路径;读不到 package.json 或名字对不上 ⇒ null(交回未判定)。
  */
-export function workspaceDirOf(filterName, { root = ROOT } = {}) {
+function workspaceDirOf(filterName, { root = ROOT } = {}) {
   if (typeof filterName !== 'string' || filterName === '') return null
   for (const level of ['packages', 'apps']) {
     let entries
@@ -175,7 +175,7 @@ export function workspaceDirOf(filterName, { root = ROOT } = {}) {
  * 该包目录下有任何脏路径(他席在飞)⇒ 归 blocked;脏集取不到 ⇒ 归 unjudged(不猜干净);
  * 全部目标都被面差挡住 ⇒ state='face-skew'(退出码走"未判定"档,不记绿也不冒红,§0.3)。
  */
-export function faceSkewOf(targets, { root = ROOT, dirty = ownershipDirtyPaths, dirOf = workspaceDirOf } = {}) {
+function faceSkewOf(targets, { root = ROOT, dirty = ownershipDirtyPaths, dirOf = workspaceDirOf } = {}) {
   const blocked = []
   const unjudged = []
   const buildable = []
@@ -203,7 +203,7 @@ export function faceSkewOf(targets, { root = ROOT, dirty = ownershipDirtyPaths, 
  *   undetermined = 门的结论取不到;face-skew = 目标包的源码面 ≠ 被审判面(他席在飞),
  *   本轮结构上消不了账 ⇒ 不跑 build(2026-11-05 立,见 faceSkewOf 头注)。
  */
-export function healStaleDist(opts = {}) {
+function healStaleDist(opts = {}) {
   const {
     apply = false,
     run = sh,

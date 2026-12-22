@@ -62,14 +62,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // 「输出被截断 ⇒ 无法判定」—— 这些易错点各门自己写一遍就会各漏一遍(AGENTS 守门 118)。
-import {
-  Undetermined,
-  catBatch,
-  gitBinary,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitBinary, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -79,7 +72,7 @@ const quiet = args.includes('--quiet') || args.includes('-q')
  * 纯函数:argv → 判定面(默认 **head**)。导出是为了"默认不再是磁盘"这一格能被构造面
  * 证明,而不是等人跑一次真仓看结论行(守门 36/93/124 同型口径)。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
@@ -129,7 +122,7 @@ function filterCandidates(paths) {
  * (worktree 档的语义是"跟踪路径看盘上现在长什么样",清单仍来自索引,不是磁盘遍历)。
  * 一次 git 派生/gitRaw 已带 windowsHide+timeout+绝对路径 git(守门 52/80)。
  */
-export function listFaceFiles(repoRoot, face) {
+function listFaceFiles(repoRoot, face) {
   let out
   if (face === 'head') {
     out = gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps', 'packages'], repoRoot, {
@@ -146,7 +139,7 @@ export function listFaceFiles(repoRoot, face) {
  * 但"没看见"与"看见了不判"是两件事,读数必须喊出来(§5e"失败必须响"同一条禁令)。
  * 派生失败不影响判定结论(报 -1 并如实写明),它不参与判红。
  */
-export function countUntrackedCandidates(repoRoot) {
+function countUntrackedCandidates(repoRoot) {
   try {
     const out = gitRaw(
       ['ls-files', '--others', '--exclude-standard', '--', 'apps', 'packages'],
@@ -218,7 +211,7 @@ function isExtensionDoRefreshScope(p, lines, idx) {
  * isEndpointDefinition 那条等值比较在绝对路径形态下历史上就从未命中,真实防线是
  * 定义行正则,语义未动、缺陷未新增,如实登记于此)。
  */
-export function scanContent(repoRoot, rel, content) {
+function scanContent(repoRoot, rel, content) {
   const found = []
   const p = join(repoRoot, ...rel.split('/'))
   if (isBackend(p) || isTest(p) || isEndpointDefinition(p)) return found
@@ -289,7 +282,7 @@ export function scanContent(repoRoot, rel, content) {
  *   (工作树允许缺文件,这是人工档的定义,不是判定失败)。
  * - 枚举到 0 个候选 ⇒ 抛 Undetermined(空扫不记绿,守门 70/77/118 同型判死)。
  */
-export function scanCandidates(repoRoot, face) {
+function scanCandidates(repoRoot, face) {
   const candidates = listFaceFiles(repoRoot, face)
   if (candidates.length === 0) {
     throw new Undetermined(
@@ -337,7 +330,7 @@ export function scanCandidates(repoRoot, face) {
 }
 
 /** 一次性把结论行组出来(供 main 与测试断言末行形态)。 */
-export function passLine(scanned, untracked, face) {
+function passLine(scanned, untracked, face) {
   const un =
     untracked < 0
       ? '未跟踪候选:未判定(git 派生失败,不记为通过)'

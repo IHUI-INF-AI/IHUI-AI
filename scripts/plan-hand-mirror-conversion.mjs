@@ -48,7 +48,7 @@ const { collectMiniapp, rnConsumes } = cov
  * 那样的"经济账"会误导人去补一层根本不需要补的承载。
  * 只收**确证无行为**的少数据;拿不准的一律留在清单外(失效方向=多判需人工)。
  */
-export const END_UI_FACILITIES = new Set([
+const END_UI_FACILITIES = new Set([
   '@/components/ThemeRoot',
   '@/i18n',
   '@/utils/logger',
@@ -91,7 +91,7 @@ export const END_UI_FACILITIES = new Set([
  * 页面里的 useDidShow/useDidHide 回调体(括号配对)。用于判"生命周期钩子是不是只做了设标题"。
  * 只认无参箭头形态 `useDidShow(() => { ... })`;其它形态一律不识别(那类页按带私有能力拒)。
  */
-export function lifecycleBlocks(text) {
+function lifecycleBlocks(text) {
   const t = String(text ?? '')
   const out = []
   for (const m of t.matchAll(/useDid(Show|Hide)\s*\(\s*\(\s*\)\s*=>\s*\{/g)) {
@@ -187,7 +187,7 @@ export function staticTitleEffect(text) {
  * 页面里的硬编码中文量(**只数字符串字面量**,注释不算)。判"转壳会丢正文"请用
  * `hardcodedCjkNotInMessages` —— 总量本身不是缺口(兜底文案在词包里都有)。
  */
-export function hardcodedCjkCount(text) {
+function hardcodedCjkCount(text) {
   return (maskComments(String(text ?? '')).match(/[\u4e00-\u9fff]/g) || []).length
 }
 
@@ -203,13 +203,13 @@ export const HARDCODED_TEXT_LIMIT = 100
 export const HARDCODED_TEXT_TOKEN = '硬编码正文不在该屏消费的键下'
 
 /** 账名缺失的兜底档:某条 page-only-capability 出路没写 extras 时,它进这一档并被逐条点名,而不是静默消失。 */
-export const UNLEDGERED_TOKEN = '(拦路清单缺失:该型未写 extras)'
+const UNLEDGERED_TOKEN = '(拦路清单缺失:该型未写 extras)'
 
 /** 小程序词包(壳承载后文案的唯一来源) —— 与页面按同一面读。 */
 export const MESSAGES_REL = 'packages/i18n/messages/miniapp-taro/zh-CN.json'
 
 /** 端内 API 客户端(具名薄封装的定义面) —— 端点对账要读它,与页面按同一面读。 */
-export const API_MODULE_RELS = [
+const API_MODULE_RELS = [
   'apps/miniapp-taro/src/api/index.ts',
   'apps/miniapp-taro/src/api/social.ts',
 ]
@@ -309,9 +309,9 @@ export function cjkNotRenderedOnScreen(text, screenHay) {
 }
 
 /** RN 路由名 → 小程序路径的派生表(生成器口径见 gen-rn-compat;本模块只读它,不另立映射)。 */
-export const ROUTE_MAP_REL = 'apps/miniapp-taro/src/rn-compat/route-map.generated.ts'
+const ROUTE_MAP_REL = 'apps/miniapp-taro/src/rn-compat/route-map.generated.ts'
 
-export function routeMapFrom(text) {
+function routeMapFrom(text) {
   const map = new Map()
   for (const m of String(text ?? '').matchAll(/([A-Za-z0-9_]+):\s*'(\/[^']+)'/g)) map.set(m[2], m[1])
   return map
@@ -322,7 +322,7 @@ export function routeMapFrom(text) {
  * 该路由名在壳正文里出现 ⇒ 这一跳壳自己会做(页面那份是重复实现)。
  * 含插值的 URL(`${id}`)一律算"未覆盖"——路由名反查不到就不知道壳跳去哪,不猜。
  */
-export function coveredNavigation(pageText, shellText, routeMap) {
+function coveredNavigation(pageText, shellText, routeMap) {
   const calls = [
     ...String(pageText ?? '').matchAll(
       /Taro\.(navigateTo|redirectTo|switchTab|reLaunch)\s*\(\s*\{\s*url:\s*[`'"]([^`'"]+)/g,
@@ -348,7 +348,7 @@ export function coveredNavigation(pageText, shellText, routeMap) {
  * 下拉刷新是否由壳承担:壳里出现 RefreshControl / onRefresh / refreshing 任一,就说明
  * "下拉→重取数"这条链壳自己实现了;页面再写 usePullDownRefresh 是重复接线。
  */
-export function pullDownCovered(shellText) {
+function pullDownCovered(shellText) {
   return /RefreshControl|onRefresh|refreshing/.test(String(shellText ?? ''))
 }
 
@@ -357,14 +357,14 @@ export function pullDownCovered(shellText) {
  * 这类页面的 useDidShow(Show) 与壳的 useEffect+取数 是同一件事的两种写法;
  * 体里还有别的语句(埋点/设置标题以外的东西)一律不算,留给人工。
  */
-export function lifecycleOnlyDataRefresh(text) {
+function lifecycleOnlyDataRefresh(text) {
   const blocks = lifecycleBlocks(text)
   if (blocks.length === 0) return false
   return blocks.every((b) => /^(?:void\s+)?[A-Za-z_$][\w$]*\s*\(\s*\)\s*;?$/.test(b.body.trim()))
 }
 
 /** 壳自己取数(api-client 或端内 api 层的 fetchApi/request/具名取数函数) —— 与刷新判据合用。 */
-export function shellFetchesData(shellText) {
+function shellFetchesData(shellText) {
   const s = String(shellText ?? '')
   // 端内 api 层(../api/social 等)也是真取数:现读 SubscriptionsScreen 就从 '../api/social' 取
   if (/from\s*['"]\.\.\/api\//.test(s)) return true
@@ -389,12 +389,12 @@ export function shellFetchesData(shellText) {
  * 小程序的 useDidShow 与它是同一件事的两种写法 —— 壳补上这层后,页面的 useDidShow 不再算私有能力。
  * 仍要求壳自己取数(shellFetchesData),否则"重取"无从谈起。
  */
-export function shellRefreshesOnFocus(shellText) {
+function shellRefreshesOnFocus(shellText) {
   return /useRefreshOnFocus|useFocusEffect/.test(String(shellText ?? ''))
 }
 
 /** 触底加载:壳用 FlatList 的 onEndReached/onLoadMore,与小程序的 useReachBottom 是同一件事。 */
-export function reachBottomCovered(shellText) {
+function reachBottomCovered(shellText) {
   return /onEndReached|onLoadMore/.test(String(shellText ?? ''))
 }
 
@@ -405,7 +405,7 @@ export function reachBottomCovered(shellText) {
  * 这类页转壳后由共享屏自己的列表承担呈现,显示量不减少 ⇒ 不算私有能力。
  * 判据严格:页面请求里只要出现 `page:` 参数,就按数据翻页处理,照旧不销账。
  */
-export function clientSidePaging(pageText) {
+function clientSidePaging(pageText) {
   const src = maskComments(String(pageText ?? ''))
   if (!/useReachBottom\s*\(/.test(src)) return false
   if (/\bpage\s*:/.test(src)) return false
@@ -416,7 +416,7 @@ export function clientSidePaging(pageText) {
  * 页侧「选项列表 / 确认弹窗」取用的文案键(纯取数,不判覆盖)。
  * 解析不出任何键 ⇒ 空集(调用方按"判不出"处理,不放过)。
  */
-export function modalOptionKeys(pageText) {
+function modalOptionKeys(pageText) {
   const p = maskComments(String(pageText ?? ''))
   const out = new Set()
   for (const m of p.matchAll(/showActionSheet\s*\(\s*\{[\s\S]{0,600}?itemList:\s*\[([\s\S]{0,400}?)\]/g))
@@ -438,7 +438,7 @@ export function modalOptionKeys(pageText) {
  * `[{ text: t('…') }]` 嵌套括号,惰性正则会截在第一个右括号上、把按钮整段读丢(实测踩过)。
  * 两档共用这一个谓词,不再另立第二份实现(§0.6)。
  */
-export function modalCovered(shellText, pageKeys = null) {
+function modalCovered(shellText, pageKeys = null) {
   const s = String(shellText ?? '')
   const shaped =
     /\bAlert\.(alert|prompt)\b|showConfirm|ConfirmDialog/.test(s) ||
@@ -470,7 +470,7 @@ export function modalCovered(shellText, pageKeys = null) {
 }
 
 /** 剪贴板:壳用 Clipboard.setString(现读 13 个屏),与小程序的 Taro.setClipboardData 是同一件事。 */
-export function clipboardCovered(shellText) {
+function clipboardCovered(shellText) {
   return /Clipboard\.setString|Clipboard\.setClipboardData|copyToClipboard/.test(String(shellText ?? ''))
 }
 
@@ -479,7 +479,7 @@ export function clipboardCovered(shellText) {
  * 为什么要去 /api:端内 `get('/follows/:id/status')` 走 BASE_URL(已含 /api),而 RN 壳
  * `fetchApi('/api/follows/:id/status')` 写全路径 —— 同一端点两种写法(现读 user-public 页头注即此)。
  */
-export function normEndpoint(p) {
+function normEndpoint(p) {
   return String(p)
     .split('?')[0]
     .replace(/\$\{[^}]*\}/g, ':id')
@@ -498,7 +498,7 @@ const GENERIC_FETCHERS = new Set(['get', 'post', 'put', 'del', 'patch'])
  *   ② 每个端点归一后都能在壳的 fetchApi 端点集里找到。
  * 端点重合才有资格说"数据由壳承担";不重合就是真差异(现读 64 页里绝大多数属后者)。
  */
-export function apiEndpointsCovered(pageText, shellText, apiModuleText = '') {
+function apiEndpointsCovered(pageText, shellText, apiModuleText = '') {
   const page = maskComments(String(pageText ?? ''))
   const direct = [
     ...page.matchAll(/\b(?:get|post|put|del|patch)\s*(?:<[^>]*>)?\s*\(\s*[`'"]([^`'"]+)/g),
@@ -546,7 +546,7 @@ export function apiEndpointsCovered(pageText, shellText, apiModuleText = '') {
  * 判据仍要求**壳侧有该类能力的实现证据**(空壳不销);平台独占能力故意不进本表 ——
  * 小程序分享/选图/选文件/音频/屏幕捕获/震动/设置页在 RN 端没有等价物,转壳就是真丢功能。
  */
-export const SHELL_CAPABILITY_RULES = [
+const SHELL_CAPABILITY_RULES = [
   {
     what: '取数',
     tokens: ['@/api', '@/api/index', '@/api/social'],
@@ -630,7 +630,7 @@ export const SHELL_CAPABILITY_RULES = [
  * 精确判负的族**不再**参与整族销账;精确谓词判不了(取不到 routeMap / 端点解析不出)时不传 gap,
  * 维持旧口径 —— 这一层的方向必须是"多要一次定向说明",不是"多放一页过去"。
  */
-export function shellCapabilityCovered(pageTokens, shellText, sharedText = '', gaps = []) {
+function shellCapabilityCovered(pageTokens, shellText, sharedText = '', gaps = []) {
   const s = maskComments(String(shellText ?? ''))
   const shared = maskComments(String(sharedText ?? ''))
   const skip = new Set(Array.isArray(gaps) ? gaps : [])
@@ -654,7 +654,7 @@ export function shellCapabilityCovered(pageTokens, shellText, sharedText = '', g
  * 这里把具名符号的定义体读出来,只取其中**字面量**端点;动态段(`${…}`)、别名转发、
  * 读不到正文的符号一律**不进表** ⇒ 调用方按"解析不出"保守拒(误拒只是不动手)。
  */
-export function apiSymbolEndpoints(apiModuleText) {
+function apiSymbolEndpoints(apiModuleText) {
   const text = maskComments(String(apiModuleText ?? ''))
   const out = new Map()
   // 边界必须按**所有**顶层 export 切:只按 const/function 切会把中间的 `export type` /
@@ -687,7 +687,7 @@ export function apiSymbolEndpoints(apiModuleText) {
  * 逐个 showToast 调用的**括号配对**文本。不能拿正则截到第一个右花括号:模板串里的插值自带
  * 右花括号,会把调用截断(实测 account-pool 第二处 toast 因此抓不到 key,整页被误判"壳没有这条提示")。
  */
-export function toastCallSpans(src) {
+function toastCallSpans(src) {
   const text = String(src ?? '')
   const out = []
   for (const m of text.matchAll(/Taro\.showToast\s*\(/g)) {
@@ -706,7 +706,7 @@ export function toastCallSpans(src) {
 }
 
 /** 鉴权钩子的页面,其 useDidShow 体若只做 gate.waitUntilReady(...) ⇒ 由 AuthReadyGate 承担。 */
-export function authGateCoversDidShow(pageText) {
+function authGateCoversDidShow(pageText) {
   if (!needsAuthGate(pageText)) return false
   const blocks = lifecycleBlocks(pageText)
   if (blocks.length === 0) return false
@@ -722,7 +722,7 @@ export function authGateCoversDidShow(pageText) {
  * catch 里的 toast 与整屏错误态是同一件事的两种表达(前者是端内瞬时提示、后者是跨端可渲染的错误面),
  * 出口形态不认全,"错误提示由壳承担"这条等价判据对一半的屏恒为假。
  */
-export const SHELL_FEEDBACK_RE =
+const SHELL_FEEDBACK_RE =
   /appAlert|\bToast\b|toast\.(show|info|success)|ErrorState|ScreenStates|ErrorBoundary/
 
 /**
@@ -733,7 +733,7 @@ export const SHELL_FEEDBACK_RE =
  * 装载它 ⇒ 只看壳文面会把"壳确实会原样显示这条提示"误判成"壳没有该提示"。判据并入共享屏面后,
  * 提示出口(appAlert/Toast)仍必须住在**壳**里(出口是端上接线,共享屏没有这个职责)。
  */
-export function toastCovered(pageText, shellText, sharedText = '') {
+function toastCovered(pageText, shellText, sharedText = '') {
   const src = maskComments(String(pageText ?? ''))
   const shell = String(shellText ?? '')
   const hay = `${shell}\n${sharedText ? maskComments(String(sharedText)) : ''}`
@@ -751,7 +751,7 @@ export function toastCovered(pageText, shellText, sharedText = '') {
  * 转壳后由壳的错误表达承担。文案可能不同(页面 common.loadFailed vs 壳 common.error + e.message),
  * 但事件同一 ⇒ 不丢用户反馈。只要有任意一处 toast 不在 catch 里(成功提示等)⇒ false。
  */
-export function toastOnlyInCatch(pageText) {
+function toastOnlyInCatch(pageText) {
   const src = maskComments(String(pageText ?? ''))
   const calls = toastCallSpans(src)
   if (calls.length === 0) return false
@@ -762,7 +762,7 @@ export function toastOnlyInCatch(pageText) {
 }
 
 /** catch 块区间(括号配对),用于判某个 toast 调用是否落在错误分支里。 */
-export function catchRanges(src) {
+function catchRanges(src) {
   const text = String(src ?? '')
   const out = []
   // 形态必须认全(2026-10-29):仓内主流是 `.catch((e) => { … })` / `.catch(() => { … })` /
@@ -794,7 +794,7 @@ export function catchRanges(src) {
  * 实测 edu-shop 一页里既有 catch 内的 common.loadFailed、又有成功分支的 eduShop.orderCreated,
  * 前者由壳的错误态承担、后者壳里有同词条 —— 分开判会导致两条件都不成立,整页被误留。
  */
-export function toastFullyCovered(pageText, shellText, sharedText = '') {
+function toastFullyCovered(pageText, shellText, sharedText = '') {
   const src = maskComments(String(pageText ?? ''))
   const shell = String(shellText ?? '')
   const hay = `${shell}\n${sharedText ? maskComments(String(sharedText)) : ''}`
@@ -822,7 +822,7 @@ export function needsAuthGate(pageText) {
  * 这是小程序特有写法:RN 端 navigation.goBack() 不存在"失败回落首页"这一态,壳不需要它。
  * 只要有任意一处 switchTab 不在该 catch 链里(独立跳 tab)⇒ false,仍算私有能力。
  */
-export function backFallbackOnly(pageText) {
+function backFallbackOnly(pageText) {
   const src = maskComments(String(pageText ?? ''))
   const switches = [...src.matchAll(/Taro\.switchTab\s*\(/g)].length
   if (switches === 0) return false
@@ -831,12 +831,12 @@ export function backFallbackOnly(pageText) {
   ].length
   return fallbacks >= switches
 }
-export function themeCovered(shellText) {
+function themeCovered(shellText) {
   return /useTheme|colorScheme|resolvedTheme/.test(String(shellText ?? ''))
 }
 
 /** 返回:navigateBack ↔ RN 的 navigation.goBack / 壳的 onBack 注入。 */
-export function backCovered(shellText) {
+function backCovered(shellText) {
   return /goBack|onBack/.test(String(shellText ?? ''))
 }
 
@@ -846,7 +846,7 @@ export function backCovered(shellText) {
  * route.params"(apps/miniapp-taro/src/rn-compat/navigation.tsx:57),所以参数链路成立。
  * 只认壳里真有 route.params/useRoute 的情形;页面侧也必须真的在读 params(不拿它当事件通道)。
  */
-export function routeParamsCovered(pageText, shellText) {
+function routeParamsCovered(pageText, shellText) {
   return (
     /router\??\.params/.test(String(pageText ?? '')) &&
     /useRoute|route\??\.params/.test(String(shellText ?? ''))
@@ -854,7 +854,7 @@ export function routeParamsCovered(pageText, shellText) {
 }
 
 /** 一页文本里"能力-bearing"的三族标识(方法名 / 钩子 / 端内模块),用于相对取差。 */
-export function capabilityTokens(text) {
+function capabilityTokens(text) {
   const t = String(text ?? '')
   const out = new Set()
   for (const m of t.matchAll(/\bTaro\.([A-Za-z_][A-Za-z0-9_]*)/g)) out.add(`Taro.${m[1]}`)
@@ -875,7 +875,7 @@ export function capabilityTokens(text) {
  * variant='ai-home'/onMenuClick/onJoinClick/bgColor/textColor 在屏侧都没有等价物
  * (共享屏那一层只有 <BackChevron> 加一个标题行)。默认导入、多枚具名、别名带别的东西同样不认。
  */
-export function navBarOnlyChrome(pageText) {
+function navBarOnlyChrome(pageText) {
   const t = maskComments(String(pageText ?? ''))
   const specs = [
     ...t.matchAll(
@@ -912,7 +912,7 @@ export function navBarOnlyChrome(pageText) {
  * 屏/壳能不能承接这枚导航条:返回件必须真渲染,页上带标题时还得有一个真标题来源
  * (屏自己的标题行,或壳设原生导航标题)。判面遮注释 —— 注释里写 BackChevron 不算实现。
  */
-export function navBarCoveredOnScreen(sharedText, shellText, hasTitle) {
+function navBarCoveredOnScreen(sharedText, shellText, hasTitle) {
   const shared = maskComments(String(sharedText ?? ''))
   if (!/<BackChevron\b/.test(shared)) return false
   if (!hasTitle) return true
@@ -930,7 +930,7 @@ export function navBarCoveredOnScreen(sharedText, shellText, hasTitle) {
  * `@/components` 这类 barrel 的具名导入清单(2026-11-01 立)。只要具名,默认导入与 `import * as`
  * 一律不展开(取用面不明 ⇒ 保守不销)。type-only 导入不算能力。
  */
-export function barrelNamedImports(pageText, from = '@/components') {
+function barrelNamedImports(pageText, from = '@/components') {
   const t = maskComments(String(pageText ?? ''))
   const out = new Set()
   for (const m of t.matchAll(
@@ -954,19 +954,18 @@ export function barrelNamedImports(pageText, from = '@/components') {
  * 一枚没命中 ⇒ 整枚不销(保守)—— 实测 pkg-learn/course/detail 装 13 枚、13 枚全未命中,
  * 而 pages/ask/create 与 pages/exam/result 各只装 1 枚且真命中,两种都得给出正确答案。
  */
-export function barrelFullyCovered(pageText, sharedText, shellText, from = '@/components') {
+function barrelFullyCovered(pageText, sharedText, shellText, from = '@/components') {
   const names = barrelNamedImports(pageText, from)
   if (names.length === 0) return false
   const src = `${maskComments(String(sharedText ?? ''))}\n${maskComments(String(shellText ?? ''))}`
   return names.every((n) => new RegExp(`${n.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\b`).test(src))
 }
 
-
 /**
  * 这一页相对「共享屏本体 ∪ RN 壳」多出来的能力符号。空集 ⇒ 页面没带私有行为,可转。
  * pageTokens/sharedTokens/shellTokens 均为 Set|string(字符串现算)。
  */
-export function pageOnlyCapabilities({ pageTokens, sharedText, shellText }) {
+function pageOnlyCapabilities({ pageTokens, sharedText, shellText }) {
   const src = `${sharedText || ''}\n${shellText || ''}`
   const base = pageTokens instanceof Set ? pageTokens : capabilityTokens(pageTokens)
   const out = []
@@ -978,7 +977,7 @@ export function pageOnlyCapabilities({ pageTokens, sharedText, shellText }) {
 }
 
 /** 一枚手写镜像页的转换判定(纯判据,不写盘)。 */
-export function judgeConversion({
+function judgeConversion({
   spec,
   pageText,
   shellText,
@@ -1238,7 +1237,7 @@ export function judgeConversion({
  * 「硬编码正文 N 字」稀释成每页一个唯一 tok ⇒ 整族恒计 1,经济账把 12 页读成"没人卡"。
  * 某条 page-only-capability 出路没写 extras ⇒ 不折成"没卡",计入 UNLEDGERED 并逐条点名(§0.3)。
  */
-export function blockedFrequency(rows) {
+function blockedFrequency(rows) {
   const freq = new Map()
   const unledgered = []
   for (const r of rows || []) {

@@ -8,7 +8,7 @@
 import type { TFunction } from '../../types'
 import { resolveMasterT } from './master-i18n'
 
-export interface MasterApprovalFinding {
+interface MasterApprovalFinding {
   domain?: string
   count?: number
   hint?: string

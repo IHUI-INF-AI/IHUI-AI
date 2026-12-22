@@ -19,7 +19,7 @@
  * 没有模糊、没有透光、没有受光层、没有折射、没有 scrim。
  */
 import { type ViewStyle } from 'react-native'
-import { STROKE_WIDTH, ELEVATION_STEPS, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadiusFor } from '@ihui/design-tokens'
 
 import { tokens as tk } from './active-tokens'
 
@@ -43,13 +43,5 @@ export const BAR_SURFACE: ViewStyle = {
  * 悬浮提示(网络提示条 / 居中 Toast)的投影。停靠栏/顶栏不用它 ——
  * 顶底统一悬浮投影走 `FLOATING_BAR_ELEVATION`,提示条仍保留这枚更重的效果影。
  */
-
-export const BAR_FLOAT_SHADOW: ViewStyle = {
-  ...ELEVATION_STEPS.lg,
-  shadowOpacity: 0.14,
-  shadowRadius: 18,
-  // 豁免类别:悬浮提示效果影(浓度减半)
-  elevation: 10,
-}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

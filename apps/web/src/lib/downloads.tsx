@@ -36,7 +36,6 @@ import {
 } from '@/config/downloads.config'
 
 // 向后兼容 re-export(原 downloads.tsx 直接 export DownloadPlatform,2026-08-06 移至 downloads.config.ts)
-export type { DownloadPlatform } from '@/config/downloads.config'
 
 /** 下载状态(2026-08-06 新增,配合 sidebar Popover 占位状态) */
 type DownloadStatus = 'available' | 'coming-soon'

@@ -13,7 +13,7 @@ import { NativeModules, Platform } from 'react-native'
 import { log } from '@ihui/ui-native'
 
 /** AGC 应用 ID，不是 secret；可用构建期 env 覆盖。 */
-export const HUAWEI_PUSH_APP_ID = process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745'
+const HUAWEI_PUSH_APP_ID = process.env.EXPO_PUBLIC_HUAWEI_PUSH_APP_ID || '115751745'
 
 interface HuaweiPushNativeModule {
   getStatus(): Promise<{ available: boolean; errorCode?: number }>

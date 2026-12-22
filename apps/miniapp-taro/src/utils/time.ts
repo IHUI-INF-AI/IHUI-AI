@@ -8,7 +8,6 @@
  */
 
 // formatPrice 复用 @ihui/shared/utils/format(单一来源)
-export { formatPrice } from '@ihui/shared/utils/format'
 
 // formatDate:本地包装,签名 (date, format) 与 shared (input, locale) 不同,保留避免调用方变化
 // 底层用 formatDateByTemplate(Asia/Shanghai 时区,AGENTS.md §4)

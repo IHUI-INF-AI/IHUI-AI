@@ -970,7 +970,6 @@ function classifyAliasLiteralSite(maskedLine, raw, rule) {
   }
 }
 
-
 /**
  * 为什么必须有这一段:裸 `pathRe` 要求**引号紧邻 `/api/`**,而 HEAD 面实测 apps/cli 的出口形态是
  *   ① `` fetch(`${this.apiUrl}/api/registry/items?${qs}`) `` —— base 由插值提供(21 处),
@@ -1571,7 +1570,6 @@ function extractCliShapeCalls(src, file, factory, importInfoByName) {
   }
   return { calls, unresolved, varSites, varPaths }
 }
-
 
 /**
  * 提取前端 API 调用路径，返回 [{ method, path, file, line }]
@@ -3662,9 +3660,7 @@ const fallbackOnlyIndex = (() => {
  * 只证明"某个 ID 路由存在",不证明 `/asks/my` 这条静态路由存在。主腿现由 `backendCoverage`
  * 分档处理(param 档落「未判定」桶,不记绿);本函数保留布尔语义供前缀假设/通道等价两腿复用。
  */
-export function matchSegs(fParts, bParts) {
-  return classifyRouteCoverage(fParts, bParts) !== null
-}
+
 /** 原 pathMatches '*' catch-all 分支逐行搬移 */
 function matchStar(fParts, bParts) {
   const starIdx = bParts.indexOf('*')

@@ -37,10 +37,10 @@ import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
-export const GATE = 'mobile-release-gate'
+const GATE = 'mobile-release-gate'
 
 /** 出包目标平台:缺省 android ⇒ 既有调用方(ps1 / CI)行为逐字不变。 */
-export const SUPPORTED_PLATFORMS = Object.freeze(['android', 'harmony'])
+const SUPPORTED_PLATFORMS = Object.freeze(['android', 'harmony'])
 
 /**
  * 纯函数:构造门链。本地传 worktree ⇒ 版本号/基址两道门审「将要构建的那份」;

@@ -20,7 +20,7 @@ import type { WechatMomentMediaFile, WechatMomentMediaRead } from './types.js'
 const MEDIA_MAX_BYTES = 50 * 1024 * 1024
 const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$/
 
-export function mediaContentType(name: string): string {
+function mediaContentType(name: string): string {
   return mimeOfFile(name, 'application/octet-stream')
 }
 

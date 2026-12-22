@@ -95,9 +95,8 @@ function getChatSyncVersion(): number {
  * 不再维护第二套合并算法。
  */
 export { applyChatSyncSurfaceMerge, planChatSyncSurfaceMerge }
-export type { ChatSyncSurfaceMergePlan, ChatSyncSurfaceUpdate } from '@ihui/shared/chat'
 
-export interface UseRemoteChatSyncMessagesOptions {
+interface UseRemoteChatSyncMessagesOptions {
   /** 当前打开的会话;null = 尚未关联后端会话(不合并,别会话的帧不得串进来) */
   conversationId: string | null
   /** 页级消息 setter(与 ChatScreen 的 useState 同一枚) */

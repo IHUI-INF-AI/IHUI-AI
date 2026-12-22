@@ -41,7 +41,7 @@ import type { NavItem } from '@/components/sidebar/types'
  * 持有这八个命名空间的静态 useTranslations 实例(见 SHELL_DOMAIN_NS),按 slug 选用
  * —— next-intl 要求命名空间静态发射,故不能在这里用变量拼键。
  */
-export interface DomainMeta {
+interface DomainMeta {
   /** 域 slug(= /domains/<slug> 的一段) */
   slug: string
   /** 域入口页 href */

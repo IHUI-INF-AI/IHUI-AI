@@ -16,7 +16,7 @@ import { rpx } from '@/utils/rpx'
  */
 const STAGE_STYLE: CSSProperties = { height: rpx(vpStageHeightRpx()) }
 
-export interface VideoPlayerProps {
+interface VideoPlayerProps {
   src?: string
   poster?: string
   /** 标题(与 RN 端同名同义):显示在控制条上方 */

@@ -73,9 +73,8 @@ const EQUIV_KINDS = new Set(['event', 'content', 'style'])
  */
 const EVIDENCE_SPEC_RE = /^([^\s:#]+)(?:#([A-Za-z_$][\w$]*)|:(\d+))$/
 
-
 /** 逐行剥注释(保留行结构与字符串内的 `//`);块注释状态跨行推进。 */
-export function stripComments(lines) {
+function stripComments(lines) {
   const out = []
   let inBlock = false
   for (const raw of lines) {
@@ -121,7 +120,7 @@ export function stripComments(lines) {
  * 方法签名(`name(`)、解构/简写字段(`name,` `name =` `name }`)。
  * 注释里出现的同名不算声明(防注释洗白);按行取第一个命中。
  */
-export function findDeclarationLine(lines, symbol) {
+function findDeclarationLine(lines, symbol) {
   if (typeof symbol !== 'string' || !symbol) return 0
   const s = escapeRe(symbol)
   const shapes = [
@@ -145,7 +144,7 @@ export function findDeclarationLine(lines, symbol) {
  * 单条证据落点解析。返回 {ok, rel, line, moved} 或 {ok:false, problem}。
  * 旧 `文件:行` 先按原行匹配(与旧判据强度一致),未命中再按声明形态重定位并回报 moved。
  */
-export function resolveEvidence(rootDir, raw, symbol) {
+function resolveEvidence(rootDir, raw, symbol) {
   const m = typeof raw === 'string' ? raw.trim().match(EVIDENCE_SPEC_RE) : null
   if (!m) return { ok: false, problem: '必须形如 文件:行 或 文件#符号名' }
   const rel = m[1]
@@ -174,7 +173,7 @@ export function resolveEvidence(rootDir, raw, symbol) {
   return { ok: false, problem: `${rel}:${ln} 未见 ${token} 声明,全文件按声明形态亦未命中(符号真不存在)` }
 }
 
-export function validateEquivalence(table, rootDir = ROOT) {
+function validateEquivalence(table, rootDir = ROOT) {
   const bad = []
   if (!table || !Array.isArray(table.entries)) return ['映射表结构坏:缺少 entries 数组']
   const seen = new Set()
@@ -207,7 +206,7 @@ const RULING_WHY_MIN = 24
  *   · 键已不在漂移集仍留在台账 = 判红(会吞掉以后同键的漂移,必须撤销条目);
  *   · 过期 / 缺字段 / 证据不足 = 坏裁决,判红且 --update-baseline 拒写。
  */
-export const JUDGED_REL = 'scripts/data/cross-end-props-judged.json'
+const JUDGED_REL = 'scripts/data/cross-end-props-judged.json'
 const END_ROOTS = { rn: ['apps/mobile-rn/', 'packages/app/'], mini: ['apps/miniapp-taro/'] }
 
 function parseEvidencePoint(raw) {
@@ -217,7 +216,7 @@ function parseEvidencePoint(raw) {
 }
 
 /** 逐键裁决体检:结构 + owner/expires/rationale + 证据双端落点 + 声明侧真含键名。 */
-export function validateJudged(ledger, { now = new Date(), rootDir = ROOT } = {}) {
+function validateJudged(ledger, { now = new Date(), rootDir = ROOT } = {}) {
   const bad = []
   if (!ledger || !Array.isArray(ledger.entries)) return { ok: false, bad: ['裁决台账结构坏:缺少 entries 数组'] }
   const seen = new Set()
@@ -280,7 +279,7 @@ export function validateJudged(ledger, { now = new Date(), rootDir = ROOT } = {}
  * 只认 side 对应的 onlyRn/onlyMini;键不复现 = judged-stale(判红,不许留账吞未来漂移)。
  * 与映射表同键 = 一键两归;未在册对 = judged-unknown-pair。
  */
-export function applyJudged(deltas, judgedEntries = [], equivalenceEntries = []) {
+function applyJudged(deltas, judgedEntries = [], equivalenceEntries = []) {
   const byPair = new Map()
   for (const e of judgedEntries) {
     if (!e?.pair || !e?.key) continue
@@ -331,7 +330,7 @@ export function applyJudged(deltas, judgedEntries = [], equivalenceEntries = [])
 }
 
 /** --update-baseline 前置闸:坏裁决一律拒写(不许借重落账把坏裁决冲成 ok)。 */
-export function updateGuard({ judgedLedger, deltas, equivalenceEntries, now, rootDir = ROOT }) {
+function updateGuard({ judgedLedger, deltas, equivalenceEntries, now, rootDir = ROOT }) {
   const v = validateJudged(judgedLedger, { now, rootDir })
   const a = v.ok ? applyJudged(deltas, judgedLedger.entries, equivalenceEntries) : { bad: [], deltas }
   return { ok: v.ok && a.bad.length === 0, bad: [...v.bad, ...a.bad.map((b) => `${b.pair}:${b.kind} ${b.detail}`)] }
@@ -344,7 +343,7 @@ export function updateGuard({ judgedLedger, deltas, equivalenceEntries, now, roo
  * (§0.3:不得把"没读到"洗成"判过了",也不得把单键缺口洗成整对不适用)。
  * evidence 形如 `仓库相对路径:行`(可带 `-行` 区间)。
  */
-export function validateNotApplicable(entry, { now = new Date(), rootDir = ROOT, measurable = false } = {}) {
+function validateNotApplicable(entry, { now = new Date(), rootDir = ROOT, measurable = false } = {}) {
   const problems = []
   if (!entry || entry.state !== 'not-applicable') problems.push('state 必须是 not-applicable')
   const owner = typeof entry?.owner === 'string' ? entry.owner.trim() : ''
@@ -399,7 +398,7 @@ if (process.env.HUSKY_SKIP_CROSS_END_PROPS_PARITY) {
 const log = makeQuietLogger({ jsonMode, quietMode })
 
 /** 与引擎 pairDelta 输出对齐的纯判定(台账 vs 本轮):返回 {bad:[], warn:[], shrunk:[], adjudicated:[]} */
-export function verifyAgainstBaseline(deltas, baseline, opts = {}) {
+function verifyAgainstBaseline(deltas, baseline, opts = {}) {
   const bad = []
   const warn = []
   const shrunk = []
@@ -502,7 +501,7 @@ export function verifyAgainstBaseline(deltas, baseline, opts = {}) {
   return { bad, warn, shrunk, adjudicated }
 }
 
-export function buildBaselineEntry(d, previous) {
+function buildBaselineEntry(d, previous) {
   if (d.state === 'undetermined') {
     // 人工裁决不随 --update-baseline 被冲回"未判定":只能显式撤销(删条目或改成可测的 ok)
     if (previous?.state === 'not-applicable') return previous

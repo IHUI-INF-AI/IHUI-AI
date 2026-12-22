@@ -32,12 +32,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const LEDGER = path.join(ROOT, '.ihui-agent', 'state', 'auto-evolve-ledger.jsonl')
-export const PLAN_TASKS = path.join(ROOT, 'scripts', 'plan-tasks.mjs')
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const LEDGER = path.join(ROOT, '.ihui-agent', 'state', 'auto-evolve-ledger.jsonl')
+const PLAN_TASKS = path.join(ROOT, 'scripts', 'plan-tasks.mjs')
 
 /** 票面归类:只认文本里的稳定关键词,不猜语义;一条票可以同时落多 lane(照实报)。 */
-export const LANE_RULES = [
+const LANE_RULES = [
   { lane: '文档', re: /文档|README|AGENTS|指南|说明|注释/ },
   { lane: '国际化', re: /i18n|国际化|多语言|翻译/ },
   { lane: '测试', re: /测试|用例|覆盖|回归|镜像/ },
@@ -53,7 +53,7 @@ export const LANE_RULES = [
   { lane: '基础设施', re: /部署|CI|构建|数据库|迁移|缓存|Redis|Postgres/ },
 ]
 
-export function classifyLanes(text) {
+function classifyLanes(text) {
   const lanes = []
   for (const rule of LANE_RULES) if (rule.re.test(String(text ?? ''))) lanes.push(rule.lane)
   return lanes.length > 0 ? lanes : ['未归类']
@@ -63,7 +63,7 @@ export function classifyLanes(text) {
  * 台账汇总:只数 action,不做"健康/不健康"的价值判断。
  * `now` 显式传入(测试可复现);窗口按 UTC 毫秒算。
  */
-export function summarizeLedger(rows, { days = 7, now = Date.now() } = {}) {
+function summarizeLedger(rows, { days = 7, now = Date.now() } = {}) {
   const cutoff = now - days * 24 * 60 * 60 * 1000
   const recent = rows.filter((r) => {
     const t = Date.parse(r?.ts ?? '')
@@ -101,7 +101,7 @@ export function summarizeLedger(rows, { days = 7, now = Date.now() } = {}) {
 }
 
 /** plan-tasks --json 的输出 → 漏斗四格;缺字段一律报 null,不拿 0 冒充"没有"。 */
-export function funnelFromPlan(json) {
+function funnelFromPlan(json) {
   const c = json?.counts ?? {}
   return {
     face: json?.face ?? null,
@@ -143,7 +143,7 @@ function readLedger() {
   return rows
 }
 
-export function buildReport({ days = 7, now = Date.now() } = {}) {
+function buildReport({ days = 7, now = Date.now() } = {}) {
   const head = funnelFromPlan(runPlanTasks([]))
   const worktree = funnelFromPlan(runPlanTasks(['--worktree']))
   const ledgerRows = readLedger()
@@ -163,7 +163,7 @@ export function buildReport({ days = 7, now = Date.now() } = {}) {
   return { head, worktree, ledger, lanes, error: null }
 }
 
-export function render(report) {
+function render(report) {
   const out = []
   const l = report.ledger
   out.push('派单面供票漏斗(只读;HEAD 与工作树两面分开报,不混成一面)')

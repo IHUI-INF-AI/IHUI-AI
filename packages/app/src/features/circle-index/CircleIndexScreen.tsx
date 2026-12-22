@@ -30,7 +30,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CircleListItem, CircleListScreenProps }
+export type { CircleListItem }
 
 /**
  * 圈子广场共享屏 — props 注入式跨端组件。

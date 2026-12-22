@@ -64,10 +64,10 @@ export const SIG_VERSION_V2 = 'v2'
 export const SIG_VERSION_CURRENT = SIG_VERSION_V2
 
 /** `v1:<64hex>` 或 `v2:<40hex base>:<64hex>`。形状坏 ⇒ 不进 `sigs`，进 `problems` 点名。 */
-export const SIG_HEX_RE = /^(?:v1:[a-f0-9]{64}|v2:[a-f0-9]{40}:[a-f0-9]{64})$/i
+const SIG_HEX_RE = /^(?:v1:[a-f0-9]{64}|v2:[a-f0-9]{40}:[a-f0-9]{64})$/i
 
 /** v2 的分帧：`v2:<base40>:<hmac64>`。 */
-export const SIG_V2_RE = /^v2:([a-f0-9]{40}):([a-f0-9]{64})$/i
+const SIG_V2_RE = /^v2:([a-f0-9]{40}):([a-f0-9]{64})$/i
 
 /** 密钥最短长度（字符）。短于此按「密钥不存在」处理 ⇒ fail-closed 未豁免。 */
 export const MIN_KEY_CHARS = 32
@@ -85,7 +85,7 @@ export const UNSIGNED_LEDGER_REL = '.ihui-agent/state/immutable-guard-unsigned-l
  * 会去改执行体**(两枚残骸),旧枚举里没有"环自身"这一类 ⇒ 要么谎称 gate-body、要么根本不登记。
  * 新增类必须同样带 why + reviewBy(到期回队列),分类扩张本身受本面保护。
  */
-export const PROTECTED_KINDS = Object.freeze([
+const PROTECTED_KINDS = Object.freeze([
   'gate-body',
   'rule-doc',
   'judgement-lib',
@@ -128,7 +128,7 @@ export const CODE_LABEL = Object.freeze({
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** 路径归一：反斜杠转正斜杠、去 `./` 前缀。**不**做大小写折叠（git 路径大小写敏感）。 */
-export function normalizeRel(p) {
+function normalizeRel(p) {
   if (typeof p !== 'string') return ''
   let s = p.replaceAll('\\', '/')
   while (s.startsWith('./')) s = s.slice(2)
@@ -155,7 +155,7 @@ export function todayStr(now = new Date()) {
 }
 
 /** 到期 = reviewBy 严格早于今天（当天仍有效，避免"到期日当天全红"）。 */
-export function isExpired(reviewBy, today = todayStr()) {
+function isExpired(reviewBy, today = todayStr()) {
   return isValidDateStr(reviewBy) && isValidDateStr(today) && reviewBy < today
 }
 
@@ -817,7 +817,7 @@ export const ACK_LEDGER_REL = 'scripts/data/immutable-guard-acks.jsonl'
  *  `a2`（本单）：载荷 `{v,sha,paths,reason,ackedBy}`，由**独立追认密钥**签发（与提交签名密钥不同）；
  *        密钥相同 ⇒ `ack-self-key` 直接拒（自认不算他方追认），密钥缺失 ⇒ `ack-key-unavailable`。
  */
-export const ACK_SIG_VERSION_LEGACY = 'a1'
+const ACK_SIG_VERSION_LEGACY = 'a1'
 export const ACK_SIG_VERSION = ACK_SIG_VERSION_LEGACY
 export const ACK_SIG_VERSION_CURRENT = 'a2'
 
@@ -825,7 +825,7 @@ export const ACK_SIG_VERSION_CURRENT = 'a2'
 export const FULL_SHA_RE = /^[0-9a-f]{40}$/
 
 /** 追认签名串形状 `a1:<64 hex>` / `a2:<64 hex>`（复用长度规则，只换版本前缀）。 */
-export const ACK_SIG_RE = /^a[12]:[a-f0-9]{64}$/i
+const ACK_SIG_RE = /^a[12]:[a-f0-9]{64}$/i
 
 /** 追认签名载荷（a1 legacy）：`{v,sha,paths,reason}`，paths 去重排序，与 `exemptPayload` 不同键集。 */
 export function ackPayload({ sha, paths, reason }) {
@@ -871,7 +871,7 @@ export function signAck({ sha, paths, reason, ackedBy, key }) {
 }
 
 /** 追认签名串的版本（`a1` / `a2`）。形状已由 ACK_SIG_RE 闸过。 */
-export function ackVersionOf(sig) {
+function ackVersionOf(sig) {
   return String(sig ?? '')
     .slice(0, 2)
     .toLowerCase() === ACK_SIG_VERSION_LEGACY
@@ -962,7 +962,7 @@ export function parseAckLedger(text) {
  * `hits` 传被审提交实际改动的**文件路径**（判定输出里的 `hits[].path`，不是清单匹配模式）：
  * 追认的 paths 必须覆盖它们——"追认整枚但漏掉一个改过的文件"不算说明到位。
  */
-export function lookupAck({
+function lookupAck({
   rows,
   sha,
   hits = [],
@@ -1378,7 +1378,7 @@ export const DETACHED_LEDGER_REL = 'scripts/data/immutable-guard-detached-signat
 export const DETACHED_SIG_RE = /^[0-9a-f]{64}$/
 
 /** 分离签名载荷。键序与 paths 排序是签名的一部分：任一处变化都让已签行验不过。 */
-export function detachedPayload({ sha, paths, reason, signedAt }) {
+function detachedPayload({ sha, paths, reason, signedAt }) {
   const uniq = [...new Set((Array.isArray(paths) ? paths : []).map((p) => normalizeRel(p ?? '')))]
     .filter(Boolean)
     .sort()
@@ -1493,7 +1493,7 @@ export function parseDetachedLedger(text) {
  *  - `unavailable` 独立追认钥取不到 ⇒ `detached-key-unavailable`（exit 2 未判定）。
  * `paths` 传该枚 `rev^..rev` 差异集的**全路径集**（不是清单匹配模式，也不是只算受保护命中）。
  */
-export function lookupDetached({ rows, sha, paths = [], ackKey = null }) {
+function lookupDetached({ rows, sha, paths = [], ackKey = null }) {
   const target = String(sha ?? '').toLowerCase()
   if (!target) return { state: 'none', why: '无 sha 可查' }
   const mine = (Array.isArray(rows) ? rows : []).filter((r) => r.sha === target)

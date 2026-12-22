@@ -215,7 +215,7 @@ const RULES = [
 ]
 
 /** 纯函数:判断单行是否违反官网营销页视觉语言(注释行不算)。第二参可选传文件路径。 */
-export function findViolationsInLine(line, file = '') {
+function findViolationsInLine(line, file = '') {
   let trimmed = String(line ?? '').trim()
   if (!trimmed) return []
   if (/^(\/\/|\/\*|\*|\{\/\*|<!--)/.test(trimmed)) return []
@@ -228,7 +228,7 @@ export function findViolationsInLine(line, file = '') {
 }
 
 /** 纯函数:扫描整份文件内容,返回 [{line, rule, label, code}]。 */
-export function findViolationsInContent(file, text) {
+function findViolationsInContent(file, text) {
   const out = []
   const lines = String(text ?? '').split(/\r?\n/)
   for (let i = 0; i < lines.length; i += 1) {
@@ -245,7 +245,7 @@ export function isInScope(filePath) {
 }
 
 /** 纯函数:解析 `git diff -U0` 的新增行,返回 [{line, content}]。 */
-export function parseAddedLines(diffText) {
+function parseAddedLines(diffText) {
   const out = []
   let nextLine = 0
   let inHunk = false
@@ -269,7 +269,7 @@ export function parseAddedLines(diffText) {
 }
 
 /** 纯函数:HEAD 全量计数与基线的差值棘轮判定。 */
-export function compareToBaseline(counts, baselineFiles) {
+function compareToBaseline(counts, baselineFiles) {
   const reds = []
   const improved = []
   for (const [file, count] of Object.entries(counts)) {

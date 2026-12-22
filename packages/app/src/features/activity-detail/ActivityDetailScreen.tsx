@@ -7,12 +7,11 @@ import { Button } from '@ihui/ui-native'
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
+import type { ActivityDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
-export type { ActivityDetailItem, ActivityDetailScreenProps }
 
 export function ActivityDetailScreen({
   t,

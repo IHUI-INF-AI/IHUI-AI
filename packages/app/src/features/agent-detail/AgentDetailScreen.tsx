@@ -25,7 +25,6 @@ import { assertRequiredPort } from '../../host/ports'
 
 import { cardSurface, Button, buttonForeground } from '@ihui/ui-native'
 /** Agent 详情共享屏 — props 注入式跨端组件 */
-export type { AgentDetailScreenProps }
 
 export function AgentDetailScreen({
   t,

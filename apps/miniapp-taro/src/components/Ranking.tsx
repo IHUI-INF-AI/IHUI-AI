@@ -7,7 +7,7 @@ import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface RankingItem {
+interface RankingItem {
   id: string | number
   nickname?: string
   name?: string

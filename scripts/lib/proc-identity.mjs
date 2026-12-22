@@ -48,7 +48,7 @@ export const START_TOLERANCE_SEC = 2
  *  - `unknown`   未判定 ⇒ **点名,不许猜**;既不闩能力位(没判成硬不可用),也不授权重试
  *    (重试的收益未证成,方向仍然是"少派生一次")。
  */
-export const PROBE_AVAILABILITY = Object.freeze({
+const PROBE_AVAILABILITY = Object.freeze({
   AVAILABLE: 'available',
   PERMANENT: 'permanent',
   TRANSIENT: 'transient',
@@ -105,7 +105,7 @@ function inferProbeSource(e) {
  * @param {{source?:'auto'|'engine'|'procfs'|'unknown'}} [opts] 调用方确知失败层时可显式给
  * @returns {{availability:string,scope:string,retryable:boolean,code:string,why:string}}
  */
-export function classifyProbeFailure(e, { source = 'auto' } = {}) {
+function classifyProbeFailure(e, { source = 'auto' } = {}) {
   const src = source === 'auto' ? inferProbeSource(e) : source
   const code = typeof e?.code === 'string' ? e.code : ''
   const text = errTextOf(e)
@@ -177,19 +177,19 @@ export function classifyProbeFailure(e, { source = 'auto' } = {}) {
 let hardUnavailable = null
 
 /** 读能力位(调用方据此决定"还要不要再问一次")。 */
-export function probeCapability() {
+function probeCapability() {
   return hardUnavailable === null
     ? { hardUnavailable: false, at: null, why: null }
     : { hardUnavailable: true, at: hardUnavailable.at, why: hardUnavailable.why }
 }
 
 /** 能力位的布尔出口。 */
-export function isProbeHardUnavailable() {
+function isProbeHardUnavailable() {
   return hardUnavailable !== null
 }
 
 /** 显式复位(仅供测试与"环境已修复后"手动放行);生产路径不得调。 */
-export function resetProbeCapability() {
+function resetProbeCapability() {
   hardUnavailable = null
 }
 
@@ -199,7 +199,7 @@ export function resetProbeCapability() {
  * 判过)⇒ 主动告知本层"别再派生了"。反过来,单 pid 的永久档(无权读某个 /proc 条目)
  * 不闩 —— 换一个 pid 完全可能读得到。
  */
-export function noteProbeHardUnavailable(why = '外部确证探针硬不可用') {
+function noteProbeHardUnavailable(why = '外部确证探针硬不可用') {
   if (hardUnavailable === null) hardUnavailable = { at: Date.now(), why: String(why) }
   return probeCapability()
 }
@@ -263,7 +263,7 @@ function runPowerShellSync(script) {
 }
 
 /** 从 PowerShell 输出里解出 epoch 秒;解不出 ⇒ null(不是 0,0 会被当成合法时间)。 */
-export function parseStartEpoch(raw) {
+function parseStartEpoch(raw) {
   const s = String(raw ?? '').trim()
   if (!s || s === '') return null
   // 取最后一段纯数字行(前面可能有 profile 噪音)
@@ -279,7 +279,7 @@ export function parseStartEpoch(raw) {
  * `boot-ticks:<n>`(Linux /proc/<pid>/stat field 22)。其他输出(含报错噪音)
  * 一律 null —— 高精度值解不出就走秒级档,**不得猜**。
  */
-export function parsePreciseStart(raw) {
+function parsePreciseStart(raw) {
   const s = String(raw ?? '').trim()
   for (const line of s.split(/\r?\n/)) {
     const l = line.trim()
@@ -295,7 +295,7 @@ export function parsePreciseStart(raw) {
  * 从第 3 字段(state)起算,starttime 是其后第 20 个 token(0-based 19)。
  * 解不出 ⇒ null。
  */
-export function parseStatStartTicks(text) {
+function parseStatStartTicks(text) {
   const s = String(text ?? '')
   const close = s.lastIndexOf(')')
   if (close < 0) return null
@@ -503,7 +503,7 @@ function defaultPreciseRun(pid) {
  * "同一秒内被复用"档,秒级量纲对它结构性失明)。只一侧带 precise ⇒
  * 量纲不对齐,按秒级档判(退回旧结论,不得单侧凭空翻案)。
  */
-export function judgeIdentity({ recorded, observed, recordedPrecise, observedPrecise }) {
+function judgeIdentity({ recorded, observed, recordedPrecise, observedPrecise }) {
   if (!Number.isFinite(recorded) || recorded <= 0) return { kind: 'unverifiable', why: '锁里没记录启动时间' }
   if (!Number.isFinite(observed) || observed <= 0) return { kind: 'unverifiable', why: '现测取不到启动时间' }
   const bothPrecise = typeof recordedPrecise === 'string' && recordedPrecise !== '' && typeof observedPrecise === 'string' && observedPrecise !== ''
@@ -523,7 +523,7 @@ export function judgeIdentity({ recorded, observed, recordedPrecise, observedPre
 }
 
 /** 取"当前进程自己"的启动时间,供 acquire 时写进 meta(取不到 ⇒ 记 null,不记假值)。 */
-export function selfStartEpoch(opts = {}) {
+function selfStartEpoch(opts = {}) {
   return processStartEpoch(process.pid, opts).epoch ?? null
 }
 

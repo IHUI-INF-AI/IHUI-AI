@@ -17,7 +17,7 @@ function stripTail(p) {
   return String(p).replace(/[\\/]+$/, '')
 }
 
-export function devenvRoot(env = process.env) {
+function devenvRoot(env = process.env) {
   const explicit = String(env.IHUI_DEVENV_ROOT || '').trim()
   if (explicit) return stripTail(explicit)
   const parent = path.dirname(REPO_ROOT)

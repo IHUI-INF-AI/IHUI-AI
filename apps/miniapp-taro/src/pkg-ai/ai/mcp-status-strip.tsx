@@ -49,7 +49,7 @@ import { logger } from '@/utils/logger'
  * 补了就是把"生产面漏了"洗成"看起来完整"),`mcpStatusEvent` 是 @ihui/types 里构造该事件的
  * 唯一出口(它同时保证"带 attempt 必带 maxAttempts",否则文案只有分子)。
  */
-export function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
+function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
   return mcpStatusEvent({
     server: row.server,
     state: row.state,
@@ -60,12 +60,12 @@ export function mcpStatusRowToEvent(row: McpStatusRow): McpStatusEvent {
   })
 }
 
-export interface McpStatusLine {
+interface McpStatusLine {
   readonly server: string
   readonly text: string
 }
 
-export interface McpStatusView {
+interface McpStatusView {
   readonly lines: readonly McpStatusLine[]
   /**
    * 认不出句子的一档行(逐行点名 server)。`lines.length` 少一条不等于"没有异常":

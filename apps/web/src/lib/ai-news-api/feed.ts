@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { safeApi } from './http'
-import type { AiFeedTimelineItem, TrendNotification } from './types'
 
 interface ApiFeedItemRaw {
   id: string
@@ -23,72 +22,6 @@ interface ApiFeedItemRaw {
   titleEn?: string | null
   titleJa?: string | null
   titleKo?: string | null
-}
-
-export async function fetchAiFeedItems(
-  pageSize = 50,
-  source?: string,
-  category?: string,
-  keyword?: string,
-  page = 1,
-): Promise<{ items: AiFeedTimelineItem[]; total: number; page: number; pageSize: number }> {
-  const params = new URLSearchParams({
-    page: String(page),
-    pageSize: String(pageSize),
-  })
-  if (source) params.set('source', source)
-  if (category) params.set('category', category)
-  if (keyword) params.set('keyword', keyword)
-
-  const data = await safeApi<{
-    list: ApiFeedItemRaw[]
-    total: number
-    page: number
-    pageSize: number
-  }>(`/api/ai-feed/items?${params.toString()}`)
-  if (!data?.list) {
-    return { items: [], total: 0, page, pageSize }
-  }
-  return {
-    items: data.list.map((it) => ({
-      id: it.id,
-      sourceCode: it.sourceCode,
-      title: it.title,
-      summary: it.summary ?? null,
-      url: it.url ?? null,
-      coverUrl: it.coverUrl ?? null,
-      author: it.author ?? null,
-      currentRank: it.currentRank ?? null,
-      currentHot: it.currentHot ?? null,
-      publishTime: it.publishTime ?? null,
-      lastSeenAt: it.lastSeenAt,
-      llmCategory: it.llmCategory ?? null,
-      trendTag: it.trendTag ?? null,
-      trendGrowthPct: it.trendGrowthPct ?? null,
-      titleEn: it.titleEn ?? null,
-      titleJa: it.titleJa ?? null,
-      titleKo: it.titleKo ?? null,
-    })),
-    total: data.total,
-    page: data.page,
-    pageSize: data.pageSize,
-  }
-}
-
-export async function fetchAiFeedNotifications(
-  hours = 6,
-  minGrowth = 50,
-  limit = 5,
-): Promise<TrendNotification[]> {
-  const params = new URLSearchParams({
-    hours: String(hours),
-    minGrowth: String(minGrowth),
-    limit: String(limit),
-  })
-  const data = await safeApi<{ list: TrendNotification[]; total: number }>(
-    `/api/ai-feed/notifications?${params.toString()}`,
-  )
-  return data?.list ?? []
 }
 
 const AIHOT_API = 'https://aihot.news/api/v1'
@@ -274,28 +207,4 @@ export async function fetchAiFeedHot(limit = 10): Promise<
     }))
 }
 
-export async function fetchAiFeedSources(): Promise<
-  Array<{
-    id: string
-    sourceCode: string
-    sourceName: string
-    category: string
-    icon: string | null
-    color: string | null
-    sortOrder: number
-  }>
-> {
-  const data = await safeApi<{
-    list: Array<{
-      id: string
-      sourceCode: string
-      sourceName: string
-      category: string
-      icon: string | null
-      color: string | null
-      sortOrder: number
-    }>
-  }>('/api/ai-feed/sources?enabledOnly=true')
-  return data?.list ?? []
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

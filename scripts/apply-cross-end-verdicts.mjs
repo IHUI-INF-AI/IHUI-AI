@@ -44,7 +44,7 @@ const ROOT = join(HERE, '..')
 const TMP_DIR = join(ROOT, '.ihui-agent', 'tmp', 'cross-end-verdicts')
 
 /** 词表归一唯一表(web 档)。值 = 落地器认的词。 */
-export const WEB_VERDICT_ALIASES = Object.freeze({
+const WEB_VERDICT_ALIASES = Object.freeze({
   aligned: 'aligned',
   mirrored: 'aligned',
   excluded: 'excluded',
@@ -57,7 +57,7 @@ export const WEB_VERDICT_ALIASES = Object.freeze({
  * 归一单条(纯函数,零 IO)。miniapp 档原样返回。
  * refused 非空表示这条不能交给落地器 —— 由调用方大声点名,不许静默丢。
  */
-export function normalizeVerdictItem(item) {
+function normalizeVerdictItem(item) {
   if (!item || typeof item !== 'object') return { ok: false, why: '条目不是对象' }
   const verdict = String(item.verdict ?? '').trim()
   if (!verdict) return { ok: false, why: '缺 verdict' }
@@ -89,7 +89,7 @@ export function normalizeVerdictItem(item) {
 }
 
 /** 读一份或一目录裁决件,逐条归一。 */
-export function normalizeAll(list) {
+function normalizeAll(list) {
   const out = { web: [], miniapp: [], keptGap: [], refused: [], counts: {} }
   const bump = (k) => (out.counts[k] = (out.counts[k] ?? 0) + 1)
   for (const it of list) {
@@ -222,7 +222,7 @@ async function main() {
 }
 
 /** 纯函数自检:不依赖仓内文件,断言词表与拒收方向。 */
-export function selfTest() {
+function selfTest() {
   const cases = [
     ['mirrored→aligned', normalizeVerdictItem({ web: 'a', rn: 'x.tsx', verdict: 'mirrored', evidence: 'e'.repeat(12) }).to === 'aligned'],
     ['aligned 原样', normalizeVerdictItem({ web: 'a', rn: 'x.tsx', verdict: 'aligned', evidence: 'e'.repeat(12) }).to === 'aligned'],

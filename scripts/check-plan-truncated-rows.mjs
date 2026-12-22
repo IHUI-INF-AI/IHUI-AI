@@ -72,10 +72,10 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15:共享工作区 cwd 不可靠,不得 process.cwd() 定根) */
 const ROOT = path.resolve(HERE, '..')
 
-export const GATE = 'check-plan-truncated-rows'
-export const BASELINE_REL = 'scripts/check-plan-truncated-rows-baseline.json'
-export const RULE = { [TYPE_EMPTY]: 'R1', [TYPE_TRUNCATED]: 'R2' }
-export const RULE_NAME = { R1: '空正文行', R2: '截断收尾行' }
+const GATE = 'check-plan-truncated-rows'
+const BASELINE_REL = 'scripts/check-plan-truncated-rows-baseline.json'
+const RULE = { [TYPE_EMPTY]: 'R1', [TYPE_TRUNCATED]: 'R2' }
+const RULE_NAME = { R1: '空正文行', R2: '截断收尾行' }
 const TYPES = [TYPE_EMPTY, TYPE_TRUNCATED]
 const KNOWN_FLAGS = new Set([
   '--json',
@@ -92,7 +92,7 @@ const KNOWN_FLAGS = new Set([
  * 为什么不用行号:一次 append 就挪位(§1),基线会整族漂成"全是新增"。
  * 为什么不用 preview:preview 截在 80 字,两行前 80 字相同即撞身份。
  */
-export function identityOf(raw) {
+function identityOf(raw) {
   const s = String(raw ?? '')
   const k = keyOfRow(s)
   return k ? `K:${String(k).trim()}` : `T:${s.trim()}`
@@ -102,7 +102,7 @@ export function identityOf(raw) {
  * 在一段文档文本上收集两型命中(纯函数,不碰 git ⇒ `--self-test` 与镜像测试直接喂构造文本)。
  * 识别委派单源 `findFragmentRows`;本层只补 `rule`(判据编号)与 `key`(棘轮身份)。
  */
-export function collect(text) {
+function collect(text) {
   const doc = findFragmentRows(text)
   const rawByLine = new Map(parseTaskRows(String(text ?? '')).map((r) => [r.line, r.raw]))
   const hits = doc.hits.map((h) => {
@@ -122,7 +122,7 @@ export function collect(text) {
 }
 
 /** 基线档解析:形状不对一律 null(交调用方落「未判定」,绝不按空表继续 —— §0.3)。 */
-export function parseBaseline(raw) {
+function parseBaseline(raw) {
   if (typeof raw !== 'string' || raw.trim() === '') return null
   let obj
   try {
@@ -142,7 +142,7 @@ export function parseBaseline(raw) {
 }
 
 /** 基线档写形(与仓内 `scripts/*-baseline.json` 同族:version / anchor / reason / 面 / 键集)。 */
-export function buildBaseline(hits, now = new Date()) {
+function buildBaseline(hits, now = new Date()) {
   const types = {}
   for (const type of TYPES) {
     const keys = hits
@@ -169,7 +169,7 @@ export function buildBaseline(hits, now = new Date()) {
  * 基线棘轮(多重集,按 `type\0身份` 认领):基线内只报数,基线外判红。
  * `baseline === null` ⇒ 未判定,既不记绿也不冒红。
  */
-export function judgeRatchet(hits, baseline) {
+function judgeRatchet(hits, baseline) {
   if (baseline === null || baseline === undefined) {
     return { state: 'undetermined', why: '基线档取不到或形状不合法', fresh: [], stock: [] }
   }
@@ -344,7 +344,7 @@ function selfTest() {
   return fail
 }
 
-export function run(argv) {
+function run(argv) {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.log(
       '用法: node scripts/check-plan-truncated-rows.mjs [--json] [--staged|--worktree] [--baseline=<path>] [--update-baseline] [--self-test]',

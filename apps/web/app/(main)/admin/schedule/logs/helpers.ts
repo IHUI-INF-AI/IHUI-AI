@@ -7,9 +7,6 @@ import { fetchApi } from '@/lib/api'
 import type { JobLog, JobLogFilter, JobLogSearch, JobLogStatus } from './types'
 
 export const PAGE_SIZE = 10
-export const PERM = 'monitor:job'
-
-export const th = 'px-4 py-2.5 font-medium'
 
 export const EMPTY_SEARCH: JobLogSearch = {
   jobName: '',

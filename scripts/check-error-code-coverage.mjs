@@ -234,7 +234,7 @@ const IDENT_RE = /^[A-Za-z_$][\w$]*$/
 
 /** exit 2 专用异常:输入取不到 / 清单为空 = "本门没能判定",与"判定为违规"(exit 1)严格分开。
  *  类本体就是共用层的 Undetermined(别名再导出,保持对外导出面与本门测试的 `instanceof` 不变)。 */
-export const UndeterminedError = Undetermined
+const UndeterminedError = Undetermined
 
 function requireNonEmpty(list, label, scopeDesc) {
   if (list.length === 0)
@@ -398,7 +398,7 @@ function makeWorktreeReader(root) {
 }
 
 /** 单一取材入口。清单、内容、catalog、词包全走同一个 reader —— 混面即假绿。 */
-export function makeFaceReader(face = 'head', root = ROOT) {
+function makeFaceReader(face = 'head', root = ROOT) {
   if (face === 'worktree') return makeWorktreeReader(root)
   if (face === 'head' || face === 'staged') return makeGitReader(face, root)
   throw new UndeterminedError(`未知判定面 "${face}"(允许 head / staged / worktree)`)
@@ -409,7 +409,7 @@ export function makeFaceReader(face = 'head', root = ROOT) {
 // ---------------------------------------------------------------------------
 
 /** 收集待扫文件:清单与内容同取自判定面;探针文件(--scan-extra)按磁盘读(它不属于任何判定面)。 */
-export function collectFiles(reader, extraFiles = [], root = ROOT) {
+function collectFiles(reader, extraFiles = [], root = ROOT) {
   const listed = reader.listScanFiles()
   reader.fetch(listed.map((f) => f.relPath))
   const out = listed.map(({ relPath, lang }) => ({ relPath, lang, src: reader.read(relPath) }))
@@ -426,7 +426,7 @@ export function collectFiles(reader, extraFiles = [], root = ROOT) {
 }
 
 /** 从单个源文本里抽出 errorCode 字面量(带行号,便于报错定位)。 */
-export function extractCodes(relPath, src, lang) {
+function extractCodes(relPath, src, lang) {
   const found = []
   for (const m of src.matchAll(CODE_RE)) {
     found.push({ code: m[1], relPath, line: lineNumberAt(src, m.index), why: 'errorCode 字面量' })
@@ -441,7 +441,7 @@ export function extractCodes(relPath, src, lang) {
 }
 
 /** 全量扫描 → 去重后的 errorCode 全集(排序,便于比对与打印)。 */
-export function scanErrorCodes(files) {
+function scanErrorCodes(files) {
   const seen = new Map()
   for (const f of files) {
     for (const hit of extractCodes(f.relPath, f.src, f.lang)) {
@@ -480,7 +480,7 @@ function catalogBody(src) {
  *  取不到表体或一条都解不出来 ⇒ **抛 UndeterminedError(exit 2「无法判定」)**,
  *  而不是返回空清单 —— 空清单会让每一条真实产出的错误码都被判成"未收录",
  *  把"判据失明"伪装成"106 处违规"(2026-09-26 实测形态)。 */
-export function parseCatalog(src, label = CATALOG_FILE) {
+function parseCatalog(src, label = CATALOG_FILE) {
   const body = catalogBody(src)
   if (body === null) {
     throw new UndeterminedError(
@@ -516,7 +516,7 @@ export function parseCatalog(src, label = CATALOG_FILE) {
  *  滞后 HEAD(HEAD 有该键、磁盘副本没有),裸 Error 冒烟到顶层被外层当成"判据失败",
  *  既诊断不出成因,也把人推向绕过钩子。现抛 `UndeterminedError`,由 main 以 exit 2
  *  显式报"无法判定",绝不记为通过。 */
-export function readCatalogMessages(raw, label = MESSAGE_FILE) {
+function readCatalogMessages(raw, label = MESSAGE_FILE) {
   let parsed
   try {
     parsed = JSON.parse(raw)
@@ -534,7 +534,7 @@ export function readCatalogMessages(raw, label = MESSAGE_FILE) {
 // ---------------------------------------------------------------------------
 
 /** R1:产出的每个码都必须在 catalog 里有条目。 */
-export function checkCoverage(scanned, catalog) {
+function checkCoverage(scanned, catalog) {
   const known = new Set(catalog.entries.map((e) => e.code))
   return scanned
     .filter((hit) => !known.has(hit.code))
@@ -545,7 +545,7 @@ export function checkCoverage(scanned, catalog) {
 }
 
 /** R2:台账点名的八类必须全部登记。 */
-export function checkClasses(catalog) {
+function checkClasses(catalog) {
   const known = new Set(catalog.entries.map((e) => e.code))
   return catalog.classes
     .filter((c) => !known.has(c))
@@ -555,7 +555,7 @@ export function checkClasses(catalog) {
 }
 
 /** R3:零兜底 —— 不许有 unknown 分类、UNKNOWN 键,zh-CN 词包里不许出现「未知错误」。 */
-export function checkNoFallback(catalog, messages) {
+function checkNoFallback(catalog, messages) {
   const problems = []
   for (const e of catalog.entries) {
     if (e.category === UNKNOWN_CATEGORY) {
@@ -598,7 +598,7 @@ function lineAt(text, index) {
 
 /** R4 的文件集:清单与内容同取自判定面。刻意**不吃 --scan-extra 探针** ——
  *  探针是磁盘面,而 R4a 走"该文件 HEAD 自身存量"棘轮,混面会产出与提交无关的假红/假绿。 */
-export function collectEnumFiles(reader) {
+function collectEnumFiles(reader) {
   const listed = reader.listEnumScanFiles()
   reader.fetch(listed.map((f) => f.relPath))
   return listed.map(({ relPath }) => ({ relPath, src: reader.read(relPath) }))
@@ -611,7 +611,7 @@ export function collectEnumFiles(reader) {
  * 读不到 `listCoerceScanFiles` 时退回窄面而不是抛错:镜像与注入式夹具只实现旧的那把清单出口,
  * 让它们当场崩会把"判据变宽"误报成"判据坏了"。
  */
-export function collectCoerceFiles(reader) {
+function collectCoerceFiles(reader) {
   const listed =
     typeof reader.listCoerceScanFiles === 'function'
       ? reader.listCoerceScanFiles()
@@ -628,7 +628,7 @@ export function collectCoerceFiles(reader) {
 }
 
 /** R4a 站点提取:遮注释 + 字符串之后的代码面上找 `as XxxStatus` / `as unknown as XxxStatus`。 */
-export function extractEnumCastSites(relPath, src) {
+function extractEnumCastSites(relPath, src) {
   const face = maskCommentsAndStrings(src)
   const sites = []
   for (const m of face.matchAll(CAST_STATUS_RE)) {
@@ -783,7 +783,7 @@ function resolveLocalLiteral(src, ident) {
  * `safe: T` 是必填形参 ⇒ 少参在 `tsc` 那侧已经是硬错误,本门重复判红只会把同一件事计两遍;
  * 反过来把它写成未判定并**逐条点名**,才是"这一格本门没判"的诚实说法。
  */
-export function checkCoerceSafeArg(files) {
+function checkCoerceSafeArg(files) {
   const ok = []
   const red = []
   const undetermined = []
@@ -849,7 +849,7 @@ export function checkCoerceSafeArg(files) {
  * 出口被摘线时**判红并参与退出码** —— 只打印不改退出码 = 下一次没人看(守门 135/144 同一条规矩)。
  * 文件整体不在面上 ⇒ null ⇒ 同样判红并点名,因为"唯一出口消失了"正是本维要防的失效型。
  */
-export function checkOutletLiveness(text) {
+function checkOutletLiveness(text) {
   if (text === null)
     return [
       `R4-OUTLET 唯一出口 ${OUTLET_FILE} 在被审面上取不到 —— 出口没了,R4 判据对这一型失明(尺子失明即红)`,
@@ -889,7 +889,7 @@ function buildAnchorProvider(root) {
   }
 }
 
-export function runChecks({ root = ROOT, face = 'head', extraFiles = [], strict = false } = {}) {
+function runChecks({ root = ROOT, face = 'head', extraFiles = [], strict = false } = {}) {
   const reader = makeFaceReader(face, root)
   const files = collectFiles(reader, extraFiles, root)
   const scanned = scanErrorCodes(files)

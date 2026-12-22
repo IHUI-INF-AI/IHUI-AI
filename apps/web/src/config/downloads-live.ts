@@ -175,7 +175,7 @@ function readExtensionManifest(downloadsRoot: string): ExtensionManifestEntry | 
   }
 }
 
-export interface ExtensionDiskInputs {
+interface ExtensionDiskInputs {
   dirRoot?: string
   /** 下载实物根(默认 CDN 根;测试可直接给临时目录) */
   downloadsRoot?: string
@@ -214,7 +214,7 @@ function resolveExtensionFromDisk(inputs: ExtensionDiskInputs = {}): LivePlatfor
 }
 
 /** 小程序那一端:码是实物文件,读它就比写死"未接入"诚实(字节不够 = 占位图,仍算未接入) */
-export function resolveMiniappQrFromDisk(
+function resolveMiniappQrFromDisk(
   inputs: { dirRoot?: string; nowIso?: string } = {},
 ): LivePlatformInfo {
   const dirRoot = inputs.dirRoot ?? process.cwd()
@@ -352,7 +352,7 @@ function legArms(): LegArm[] {
   ]
 }
 
-export interface LegPointerReading {
+interface LegPointerReading {
   status: number
   location: string | null
   version: string | null

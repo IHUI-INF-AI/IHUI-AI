@@ -107,8 +107,8 @@ export function xlsxColumnRef(col: number): string {
 }
 
 /** AI 全文预审上限与服务端 `readReviewInput` 同一口径;超出部分必须明说而不是假装已通读。 */
-export const OFFICE_REVIEW_MAX_BLOCKS = 20
-export const OFFICE_REVIEW_MAX_CHARS = 30_000
+const OFFICE_REVIEW_MAX_BLOCKS = 20
+const OFFICE_REVIEW_MAX_CHARS = 30_000
 const OFFICE_REVIEW_BLOCK_CHARS = 6_000
 /** 一个 block 最多覆盖的段落数;否则 118 段会被并成 1 块,pin 只能落在第 1 段,失去定位价值。 */
 const OFFICE_REVIEW_MAX_BLOCK_PARAGRAPHS = 8

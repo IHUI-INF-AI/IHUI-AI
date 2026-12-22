@@ -77,7 +77,7 @@ function layerTimeout(layer, base) {
 }
 
 /** 路径 → 层集合。规则写在数据里，CLI/测试共用同一张表。 */
-export const PATH_RULES = [
+const PATH_RULES = [
   { prefix: 'scripts/', layers: ['T0', 'T1'], why: '脚本面：语法/自检 + 类型' },
   { prefix: 'apps/api/', layers: ['T1', 'T2', 'T3'], why: '后端面：类型 + 单测 + 冒烟' },
   { prefix: 'apps/web/', layers: ['T1', 'T2', 'build'], why: '前端面：类型 + 单测 + 构建' },
@@ -86,7 +86,7 @@ export const PATH_RULES = [
   { prefix: 'scripts/data/', layers: ['T0', 'T1'], why: '数据面：JSON/语法 + 类型' },
 ]
 
-export function layersForPaths(paths) {
+function layersForPaths(paths) {
   const set = new Set()
   const hits = []
   for (const raw of paths || []) {
@@ -106,7 +106,7 @@ export function layersForPaths(paths) {
 }
 
 /** 从路径推包目录（用于 T1/T2/build）。 */
-export function packageDirOf(path) {
+function packageDirOf(path) {
   const p = norm(path)
   const m = p.match(/^(apps\/[^/]+|packages\/[^/]+)\//)
   return m ? m[1] : null
@@ -135,7 +135,7 @@ function tsconfigOf(dir) {
  *    解掉"整包全量恒红 ⇒ 任何候选都被拒"的死锁；未触及区域的债由每日 `--full-t2` 巡检兜。
  *  - `full`：整包 `pnpm --filter <pkg> test`，巡检/回归时用。
  */
-export function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
+function planLayers({ paths, cwd = ROOT, t2Scope = 'related' } = {}) {
   const { layers } = layersForPaths(paths)
   const files = (paths || []).map(norm).filter(Boolean)
   const pkgDirs = [...new Set(files.map(packageDirOf).filter(Boolean))]
@@ -241,7 +241,7 @@ function runCommand(spec, { cwd, timeoutMs }) {
 }
 
 /** 每层独立跑；任何一层异常只落该层。 */
-export async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {}, t2Scope = 'related' } = {}) {
+async function runLayeredRuler({ paths, cwd = ROOT, timeoutMs = 180_000, runners = {}, t2Scope = 'related' } = {}) {
   const { layers, plans } = planLayers({ paths, cwd, t2Scope })
   const results = []
   for (const plan of plans) {
@@ -384,7 +384,7 @@ export function isRulerDownweighted(ticketKey, { root = ROOT, now = Date.now() }
 }
 
 /** P1-3：失败回退（纯函数）。 */
-export function failureFallback(result) {
+function failureFallback(result) {
   if (!result || result.ok) return null
   const failed = (result.layers || []).filter((l) => !l.ok)
   return {

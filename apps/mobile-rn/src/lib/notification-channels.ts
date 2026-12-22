@@ -24,7 +24,7 @@ import {
 import { rnTokens } from '@ihui/design-tokens'
 
 /** 注入用的 importance 枚举面;运行时由 `Notifications` 命名空间提供,测试传字面量即可。 */
-export interface ImportanceSource {
+interface ImportanceSource {
   AndroidImportance: { HIGH: number; MAX: number }
 }
 

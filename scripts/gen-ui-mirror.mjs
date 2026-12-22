@@ -68,13 +68,18 @@ import {
   WAIVER_LEDGER_REL,
 } from './lib/ui-mirror-waivers.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6 单一真相源)。
-import { appendLanding, isRowComplete, readLanding, ledgerPathFor, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
+import { ledgerPathFor, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',rel], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
-import { gitRaw } from './lib/face-reader.mjs'
+
 // 旧档回写判据(2026-11-03 立,与守门 298 同一实现):派生文本若逐字等于该路径某个祖先 blob
 // 而 HEAD 已有更新档 ⇒ 拒绝写盘。立因见 lib/ancestor-downgrade.mjs 头注(4 组件旧 blob 回写)。
-import { ancestorBlobOf, describeMatch, gitBlobOidOfText, headBlobOf } from './lib/ancestor-downgrade.mjs'
+import {
+  ancestorBlobOf,
+  describeMatch,
+  gitBlobOidOfText,
+  headBlobOf,
+} from './lib/ancestor-downgrade.mjs'
 // 归属闸(2026-11-03 立,挂守护周期腿的**前置条件**):判据单源 = scripts/lib/git-paths.mjs
 // (三枚 lander 与 fix-rn-color-literals 共用同一份,§0.6 / 门 191 —— 本文件不得再写第二份)。
 // 多会话共享工作区里,自动腿写他席正在编辑的文件 = 覆盖别人的未提交工作(§12/§16 事故型)。
@@ -139,7 +144,7 @@ function loadWaivers(root = ROOT) {
 export { pascalOf }
 
 /** 归一化:统一换行、逐行去行尾空白、整体去首尾空白。比较只认这个面。 */
-export function norm(text) {
+function norm(text) {
   return String(text)
     .replace(/\r\n/g, '\n')
     .split('\n')
@@ -149,7 +154,7 @@ export function norm(text) {
 }
 
 /** 源码里所有顶层 import 语句(含多行形态),返回 {text,start,end,source}。 */
-export function importsOf(src) {
+function importsOf(src) {
   const out = []
   const re = /^import\b[\s\S]*?from\s+'([^']+)'\s*;?\s*$/gm
   let m
@@ -160,7 +165,7 @@ export function importsOf(src) {
 }
 
 /** 从 import 语句里取被导入的标识符名(去掉 `type ` 前缀;含别名时取本地名)。 */
-export function importedNamesOf(importText) {
+function importedNamesOf(importText) {
   const brace = /\{([\s\S]*?)\}/.exec(importText)
   if (!brace) return []
   return brace[1]
@@ -178,7 +183,7 @@ export function importedNamesOf(importText) {
  * 顶层 `const` 声明(含多行对象/多行串联),返回 {name,text,start,end}。
  * 结束判定 = 括号深度归零后的行,且该行以 `}` / `;` / `'` / `"` / `)` 结尾(单行声明立即结束)。
  */
-export function topLevelConstsOf(src) {
+function topLevelConstsOf(src) {
   const lines = src.split('\n')
   const out = []
   let i = 0
@@ -233,7 +238,7 @@ export function topLevelConstsOf(src) {
 }
 
 /** 该壳的 spec import(第一个 `@ihui/shared/ui/<slug>-spec`),无则 null。 */
-export function specImportOf(src) {
+function specImportOf(src) {
   return (
     importsOf(src).find((stmt) => /^@ihui\/shared\/ui\/[a-z0-9-]+-spec$/.test(stmt.source)) || null
   )
@@ -244,7 +249,7 @@ export function specImportOf(src) {
  * 只认 `{ 12: 'p-3', md: 'rounded-md' }` 形态;嵌套对象 / 数组 join / 表达式 ⇒ 返回 null,
  * 调用方退回「同名声明逐字比较」(那种形态无法脱离表达式求值,不硬判)。
  */
-export function mapSignatureOf(declText) {
+function mapSignatureOf(declText) {
   const eq = declText.indexOf('=')
   if (eq < 0) return null
   const open = declText.indexOf('{', eq)
@@ -300,7 +305,7 @@ export function mapSignatureOf(declText) {
  *  ① 名字以 CLASS / CLASSES 收尾(两端几何映射的命名口径);
  *  ② 正文真的引用了 spec 导出名(如 `ANIM_DURATION = SHEET_ANIM_DURATION_MS`、类型级键约束)。
  *  注释里提一嘴不算 —— 命中判定前先剥行首注释。 */
-export function bindingDeclsOf(src, specNames) {
+function bindingDeclsOf(src, specNames) {
   return topLevelConstsOf(src).filter((decl) => {
     if (/(CLASS|CLASSES)$/.test(decl.name)) return true
     if (!specNames.length) return false
@@ -350,7 +355,10 @@ export function comparePair(rnSrc, mpSrc, opts = {}) {
       if (!same) drifted.push(decl.name)
       continue
     }
-    if (rnSig && mpDecls.some((item) => mapSignatureOf(normalizeFractionalSpacing(item.text)) === rnSig)) {
+    if (
+      rnSig &&
+      mpDecls.some((item) => mapSignatureOf(normalizeFractionalSpacing(item.text)) === rnSig)
+    ) {
       renamed.push(decl.name)
       continue
     }
@@ -375,7 +383,7 @@ export function comparePair(rnSrc, mpSrc, opts = {}) {
 }
 
 /** 派生落盘:只换 spec import + 覆盖/补齐绑定声明,不碰 JSX 体。 */
-export function applyPair(rnSrc, mpSrc, opts = {}) {
+function applyPair(rnSrc, mpSrc, opts = {}) {
   const cmp = comparePair(rnSrc, mpSrc, opts)
   if (cmp.undetermined) return { text: mpSrc, changed: false, cmp }
   if (!cmp.issues.length) return { text: mpSrc, changed: false, cmp }
@@ -465,9 +473,7 @@ async function main(argv, opts = {}) {
   const today = process.env.UI_MIRROR_TODAY || todayIso()
   const ledger = loadWaivers(root)
   if (!ledger.ok) {
-    console.log(
-      `? 豁免台账 ${WAIVER_LEDGER_REL} 解析不了: ${ledger.error}(未判定,不记绿也不冒红)`,
-    )
+    console.log(`? 豁免台账 ${WAIVER_LEDGER_REL} 解析不了: ${ledger.error}(未判定,不记绿也不冒红)`)
     return 2
   }
 
@@ -567,7 +573,9 @@ async function main(argv, opts = {}) {
       `  🔒 held(归属未明,不猜 ⇒ 本轮不写)${held.length} 枚:${held.slice(0, 6).join(', ')}${held.length > 6 ? ' …' : ''}`,
     )
   if (downgrades.length)
-    console.log(`  ⛔ downgrade(派生结果=祖先旧档,拒写)${downgrades.length} 枚:${downgrades.join(', ')}`)
+    console.log(
+      `  ⛔ downgrade(派生结果=祖先旧档,拒写)${downgrades.length} 枚:${downgrades.join(', ')}`,
+    )
   console.log(
     `结论 landing=${landingInfo.landing}(新登记 ${landingInfo.appended}/在册去重 ${landingInfo.deduped})` +
       ` skipLanded=${skipLanded.length}` +
@@ -655,9 +663,8 @@ function selfTest() {
   // T4d 算式钉死:(n+0.5) 档 × 4px × TARO_RPX_PER_PX(2) = (8n+4)rpx;非间距尺一律不碰
   ok(
     'T4d fractional→rpx 算式与非尺不碰',
-    ['0.5', '1.5', '2.5', '3.5']
-      .map((v) => fractionalToRpx(`py-${v}`))
-      .join(',') === 'py-[4rpx],py-[12rpx],py-[20rpx],py-[28rpx]' &&
+    ['0.5', '1.5', '2.5', '3.5'].map((v) => fractionalToRpx(`py-${v}`)).join(',') ===
+      'py-[4rpx],py-[12rpx],py-[20rpx],py-[28rpx]' &&
       fractionalToRpx('rounded-0.5') === 'rounded-0.5' &&
       fractionalToRpx('text-0.5') === 'text-0.5',
   )
@@ -762,7 +769,9 @@ function selfTest() {
   ok(
     'T17 脏集取不到(根不存在 ⇒ git 问不动)⇒ ok:false 且每条落点都判"未通过"(点名不返回 null)',
     (() => {
-      const g = ownershipGate({ root: join(ROOT, '.ihui-agent', 'tmp', '__no_such_root_for_selftest__') })
+      const g = ownershipGate({
+        root: join(ROOT, '.ihui-agent', 'tmp', '__no_such_root_for_selftest__'),
+      })
       return (
         g.ok === false &&
         g.dirty === null &&

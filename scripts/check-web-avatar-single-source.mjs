@@ -24,13 +24,7 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-  Undetermined,
-  listFaceFiles,
-  readContentsOf,
-  selectFace,
-  hideComments,
-} from './lib/face-reader.mjs'
+import { Undetermined, listFaceFiles, readContentsOf, hideComments } from './lib/face-reader.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const ROOTS = [
@@ -71,7 +65,7 @@ function tagWindows(text) {
   return { lines }
 }
 
-export function countAvatarViolations(text, file = '') {
+function countAvatarViolations(text, file = '') {
   const out = { A1: 0, A2: 0, A3: 0, A4: 0 }
   const body = hideComments(text)
   const isAuthor = SHARED_AUTHORS.has(file)

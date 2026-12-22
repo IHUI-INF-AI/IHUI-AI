@@ -78,9 +78,8 @@ import { buildEntries, parseTokenTables } from './sync-css-tokens.mjs'
 // (2026-11-03 P0-3 实测:UserInfoCard 注释把 32px 的处数多记了 1)。
 import { maskComments } from './lib/code-mask.mjs'
 // 取材面一律经统一层(§0.4 / 守门 118):自己派生 git 取 blob 正文 = 第二份取材实现,必然漂移。
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { selectFace } from './lib/face-reader.mjs'
 import { listTierFiles, makeFaceTextFetcher } from './lib/scan-utils.mjs'
-import { fetchTextsFace } from './lib/face-reader.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -88,7 +87,10 @@ const argv = process.argv.slice(2)
 const jsonMode = argv.includes('--json')
 const quietMode = argv.includes('--quiet')
 const selfTest = argv.includes('--self-test')
-const faceSel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+const faceSel = selectFace({
+  staged: argv.includes('--staged'),
+  worktree: argv.includes('--worktree'),
+})
 if (faceSel.error) {
   console.error(`❌ ${faceSel.error} ⇒ 未判定,不猜哪一个算`)
   process.exit(2)
@@ -98,7 +100,7 @@ const SPEC_PREFIX = FACE === 'head' ? 'HEAD:' : FACE === 'staged' ? ':' : ''
 export const fetchTexts = makeFaceTextFetcher(ROOT, FACE, SPEC_PREFIX)
 
 export const RN_DIRS = ['apps/mobile-rn/src', 'packages/app/src', 'packages/ui-native/src']
-export const WEB_DIRS = ['apps/web/src', 'apps/web/app', 'packages/ui-react/src']
+const WEB_DIRS = ['apps/web/src', 'apps/web/app', 'packages/ui-react/src']
 const SPACING_REL = 'packages/design-tokens/src/spacing.ts'
 const TYPOGRAPHY_REL = 'packages/design-tokens/src/typography.ts'
 /**
@@ -109,7 +111,8 @@ const TYPOGRAPHY_REL = 'packages/design-tokens/src/typography.ts'
  * 到期项由本尺 exit 1(与门 128 的到期回红同一约束),不是永久白名单。
  */
 const ALLOWED_DIFFS_REL = 'scripts/data/cross-end-allowed-diffs.json'
-const STYLE_TIER_KEY_RE = /^styleTier:(spacing|fontSize|radius):([A-Za-z][A-Za-z0-9]*):(\d+(?:\.\d+)?)$/
+const STYLE_TIER_KEY_RE =
+  /^styleTier:(spacing|fontSize|radius):([A-Za-z][A-Za-z0-9]*):(\d+(?:\.\d+)?)$/
 // 「已登记」只认合法登记:额度 / ISO 到期日 / 真实理由三样齐全。reason 门槛住在这里,
 // 是因为下面 forkNAllowed 直接读它 —— 理由空着的条目不许把分叉洗成「允许差异」。
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -145,7 +148,9 @@ function loadTierTable() {
   const radiusSet = new Set()
   if (radiusRel !== null) {
     const m = radiusRel.match(/RADIUS_STEPS\s*=\s*\{([^}]*)\}/)
-    if (m) for (const pair of m[1].matchAll(/([A-Za-z0-9_'-]+)\s*:\s*([0-9.]+)/g)) radiusSet.add(Number(pair[2]))
+    if (m)
+      for (const pair of m[1].matchAll(/([A-Za-z0-9_'-]+)\s*:\s*([0-9.]+)/g))
+        radiusSet.add(Number(pair[2]))
   }
   return {
     entries,
@@ -233,8 +238,10 @@ function collectRn(files, readOne) {
       let m
       while ((m = re.exec(t))) bump(acc.spacing, key, Math.abs(Number(m[1])))
     }
-    for (const m of t.matchAll(/\bfontSize\s*:\s*(-?\d+(?:\.\d+)?)(?![\d.])/g)) bump(acc.fontSize, 'fontSize', Number(m[1]))
-    for (const m of t.matchAll(/\bborderRadius\s*:\s*(\d+(?:\.\d+)?)(?![\d.])/g)) bump(acc.radius, 'borderRadius', Number(m[1]))
+    for (const m of t.matchAll(/\bfontSize\s*:\s*(-?\d+(?:\.\d+)?)(?![\d.])/g))
+      bump(acc.fontSize, 'fontSize', Number(m[1]))
+    for (const m of t.matchAll(/\bborderRadius\s*:\s*(\d+(?:\.\d+)?)(?![\d.])/g))
+      bump(acc.radius, 'borderRadius', Number(m[1]))
   }
   return { acc, unreadable }
 }
@@ -257,16 +264,24 @@ function collectWeb(files, readOne) {
     }
     const t = maskComments(raw)
     for (const pre of SPACING_CLASS_PREFIX) {
-      for (const m of t.matchAll(new RegExp(`(?:^|[\\s"'\`])-?${pre}-(\\d+(?:\\.\\d+)?)(?![\\w.\\[-])`, 'g')))
+      for (const m of t.matchAll(
+        new RegExp(`(?:^|[\\s"'\`])-?${pre}-(\\d+(?:\\.\\d+)?)(?![\\w.\\[-])`, 'g'),
+      ))
         bump(acc.spacing, pre, Math.abs(Number(m[1])) * TW_STEP_PX)
-      for (const m of t.matchAll(new RegExp(`(?:^|[\\s"'\`])-?${pre}-\\[(\\d+(?:\\.\\d+)?)px\\]`, 'g')))
+      for (const m of t.matchAll(
+        new RegExp(`(?:^|[\\s"'\`])-?${pre}-\\[(\\d+(?:\\.\\d+)?)px\\]`, 'g'),
+      ))
         bump(acc.spacing, pre, Math.abs(Number(m[1])))
       for (const _m of t.matchAll(new RegExp(`(?:^|[\\s"'\`])-?${pre}-px(?![\\w-])`, 'g')))
         bump(acc.spacing, pre, 1)
     }
-    for (const m of t.matchAll(/(?:^|[\s"'`])text-(xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g)) bump(acc.fontSize, 'text', TW_TEXT[m[1]])
-    for (const m of t.matchAll(/(?:^|[\s"'`])text-\[(\d+(?:\.\d+)?)px\]/g)) bump(acc.fontSize, 'text', Number(m[1]))
-    for (const m of t.matchAll(/rounded-(?:\[(\d+(?:\.\d+)?)px\]|(none|sm|md|lg|xl|2xs|xs|full))/g)) {
+    for (const m of t.matchAll(/(?:^|[\s"'`])text-(xs|sm|base|lg|xl|2xl|3xl)(?![\w-])/g))
+      bump(acc.fontSize, 'text', TW_TEXT[m[1]])
+    for (const m of t.matchAll(/(?:^|[\s"'`])text-\[(\d+(?:\.\d+)?)px\]/g))
+      bump(acc.fontSize, 'text', Number(m[1]))
+    for (const m of t.matchAll(
+      /rounded-(?:\[(\d+(?:\.\d+)?)px\]|(none|sm|md|lg|xl|2xs|xs|full))/g,
+    )) {
       if (m[1] !== undefined) bump(acc.radius, 'rounded', Number(m[1]))
     }
   }
@@ -285,7 +300,15 @@ function bucketize(sideAcc, tier, otherValues, kind) {
     for (const [val, n] of valMap) {
       const inTier = set.has(val)
       const onOther = otherValues[kind].has(val)
-      rows.push({ kind, prop, val, n, inTier, onOther, state: inTier ? 'inTier' : onOther ? 'missingTier' : 'fork' })
+      rows.push({
+        kind,
+        prop,
+        val,
+        n,
+        inTier,
+        onOther,
+        state: inTier ? 'inTier' : onOther ? 'missingTier' : 'fork',
+      })
     }
   }
   return rows
@@ -293,7 +316,8 @@ function bucketize(sideAcc, tier, otherValues, kind) {
 
 function mergeUniverse(acc) {
   const out = { spacing: new Set(), fontSize: new Set(), radius: new Set() }
-  for (const kind of Object.keys(out)) for (const [, valMap] of acc[kind]) for (const v of valMap.keys()) out[kind].add(v)
+  for (const kind of Object.keys(out))
+    for (const [, valMap] of acc[kind]) for (const v of valMap.keys()) out[kind].add(v)
   return out
 }
 
@@ -340,7 +364,7 @@ function rowValues(rows, state) {
  * (命中分叉行时由调用方判红),其处数回流到「未登记」栏。
  * 条目形状坏(非样式档键)仍由门 128 的 `allowedDiffProblem` 复算,本尺不飘第二份。
  */
-export function rollupStyleTierAllowances(entries, dropped = []) {
+function rollupStyleTierAllowances(entries, dropped = []) {
   const map = new Map()
   for (const e of Array.isArray(entries) ? entries : []) {
     const m = typeof e?.key === 'string' ? STYLE_TIER_KEY_RE.exec(e.key) : null
@@ -369,7 +393,11 @@ export function rollupStyleTierAllowances(entries, dropped = []) {
  * 分叉桶核销:只对 `fork` 行;`missingTier` 不在此列(那是档表缺位,出路是补表/决策表)。
  * 三条出口:已登记(额度 ≥ 处数)/ 待决策(没登记或额度不足)/ 到期(整行回红,exit 1)。
  */
-export function judgeForkAllowance(rows, allowances, { today = new Date().toISOString().slice(0, 10) } = {}) {
+function judgeForkAllowance(
+  rows,
+  allowances,
+  { today = new Date().toISOString().slice(0, 10) } = {},
+) {
   const allowed = []
   const pending = []
   const expired = []
@@ -398,7 +426,7 @@ export function judgeForkAllowance(rows, allowances, { today = new Date().toISOS
  * 混合行(如 fontSize=22 里 8 处中 5 处是已登记字形盒)只把额度内那几处算「已登记」,
  * 余额 3 处仍进「待决策」—— 早先按行求和会把整行吞掉,读数系统性偏大。
  */
-export function sumForkAllowance(fa) {
+function sumForkAllowance(fa) {
   return {
     allowed: [...fa.allowed, ...fa.pending].reduce((s, r) => s + r.allowed, 0),
     pending: fa.pending.reduce((s, r) => s + (r.n - r.allowed), 0),
@@ -413,7 +441,7 @@ export function sumForkAllowance(fa) {
  * `forkKindsAllowed + forkKindsUnregistered === fork`。
  * 种类栏按**整行核销**归类:混合行(部分处数已登记)仍算未登记种,不拿额度把整种洗白。
  */
-export function splitForkCounts(t, fa) {
+function splitForkCounts(t, fa) {
   const expiredN = fa.expired.reduce((s, r) => s + r.n, 0)
   return {
     forkNAllowed: sumForkAllowance(fa).allowed,
@@ -430,7 +458,9 @@ export function runJudge() {
   if (rnList.files === null) throw new Error(rnList.reason)
   if (webList.files === null) throw new Error(webList.reason)
   if (rnList.files.length === 0 || webList.files.length === 0) {
-    throw new Error(`枚举到 0 个候选(rn ${rnList.files.length} / web ${webList.files.length})⇒ 判死,不记绿(§0.3)`)
+    throw new Error(
+      `枚举到 0 个候选(rn ${rnList.files.length} / web ${webList.files.length})⇒ 判死,不记绿(§0.3)`,
+    )
   }
   const rnTexts = fetchTexts(rnList.files)
   const webTexts = fetchTexts(webList.files)
@@ -487,7 +517,12 @@ export function runJudge() {
       radius: [...tier.radiusSet].sort((a, b) => a - b),
       radiusReadable: tier.radiusReadable,
     },
-    files: { rn: rnList.files.length, web: webList.files.length, rnUnreadable: rn.unreadable, webUnreadable: web.unreadable },
+    files: {
+      rn: rnList.files.length,
+      web: webList.files.length,
+      rnUnreadable: rn.unreadable,
+      webUnreadable: web.unreadable,
+    },
     rn: { ...rnT, ...forkSplit, rows: rnRows },
     web: { ...tally(webRows), rows: webRows },
     forkAllowance: {
@@ -505,17 +540,27 @@ export function runJudge() {
 
 function report(r) {
   const pad = (x, w) => String(x).padStart(w)
-  console.log(`\n📐 web↔RN 非色档档位对账(只读,档表 = SPACING_STEPS/TYPE_STEPS/RADIUS_STEPS 同一把尺)`)
+  console.log(
+    `\n📐 web↔RN 非色档档位对账(只读,档表 = SPACING_STEPS/TYPE_STEPS/RADIUS_STEPS 同一把尺)`,
+  )
   console.log('─'.repeat(72))
   console.log(`判定面        : ${r.face}`)
-  console.log(`档表          : 间距 ${r.tier.spacing.join('/')} · 字号 ${r.tier.type.join('/')} · 圆角 ${r.tier.radius.join('/')}${r.tier.radiusReadable ? '' : '(radius.js 取不到 ⇒ 圆角维未判定)'}`)
-  console.log(`取材          : RN ${r.files.rn} 文件(取不到 ${r.files.rnUnreadable}) · web ${r.files.web} 文件(取不到 ${r.files.webUnreadable})`)
+  console.log(
+    `档表          : 间距 ${r.tier.spacing.join('/')} · 字号 ${r.tier.type.join('/')} · 圆角 ${r.tier.radius.join('/')}${r.tier.radiusReadable ? '' : '(radius.js 取不到 ⇒ 圆角维未判定)'}`,
+  )
+  console.log(
+    `取材          : RN ${r.files.rn} 文件(取不到 ${r.files.rnUnreadable}) · web ${r.files.web} 文件(取不到 ${r.files.webUnreadable})`,
+  )
   for (const side of ['rn', 'web']) {
     const x = r[side]
     console.log(`\n【${side === 'rn' ? 'RN 侧' : 'web 侧'}取值分桶】`)
     console.log(`  ✅ inTier(已走契约)       : ${pad(x.inTier, 4)} 种 / ${pad(x.inN, 6)} 处`)
-    console.log(`  🟡 missingTier(档表缺位)  : ${pad(x.missingTier, 4)} 种 / ${pad(x.missingN, 6)} 处  ← 出路由准入裁决定:达线补表 / 未达线落档或登记(decide-style-tier-forks.mjs --check)`)
-    console.log(`  🔴 fork(对端零同值)       : ${pad(x.fork, 4)} 种 / ${pad(x.forkN, 6)} 处  ← 出路=落回某档`)
+    console.log(
+      `  🟡 missingTier(档表缺位)  : ${pad(x.missingTier, 4)} 种 / ${pad(x.missingN, 6)} 处  ← 出路由准入裁决定:达线补表 / 未达线落档或登记(decide-style-tier-forks.mjs --check)`,
+    )
+    console.log(
+      `  🔴 fork(对端零同值)       : ${pad(x.fork, 4)} 种 / ${pad(x.forkN, 6)} 处  ← 出路=落回某档`,
+    )
     if (x.missingTier) console.log(`     缺位 Top: ${rankRows(x.rows, 'missingTier').join(' ')}`)
     if (x.fork) console.log(`     分叉 Top: ${rankRows(x.rows, 'fork').join(' ')}`)
   }
@@ -538,9 +583,14 @@ function report(r) {
         .join(' ')}`,
     )
   const rnMissingVals = rowValues(r.rn.rows, 'missingTier')
-  console.log(`\n结论:TIER-STATE rn_missing=${r.rn.missingTier}种/${r.rn.missingN}处 rn_fork=${r.rn.fork}种/${r.rn.forkN}处 web_off=${r.web.missingTier + r.web.fork}种/${r.web.missingN + r.web.forkN}处`)
-  console.log(`     (只读尺:不进提交链也不进 CI,§12e。净增才经 §5e 到人;调度=parity-auto gate 组 + guardian 巡检轮)`)
-  if (rnMissingVals.length) console.log(`     缺位值(RN 侧去重,须先过准入线才谈补表): ${rnMissingVals.join(' ')}`)
+  console.log(
+    `\n结论:TIER-STATE rn_missing=${r.rn.missingTier}种/${r.rn.missingN}处 rn_fork=${r.rn.fork}种/${r.rn.forkN}处 web_off=${r.web.missingTier + r.web.fork}种/${r.web.missingN + r.web.forkN}处`,
+  )
+  console.log(
+    `     (只读尺:不进提交链也不进 CI,§12e。净增才经 §5e 到人;调度=parity-auto gate 组 + guardian 巡检轮)`,
+  )
+  if (rnMissingVals.length)
+    console.log(`     缺位值(RN 侧去重,须先过准入线才谈补表): ${rnMissingVals.join(' ')}`)
 }
 
 // 自检夹具:两端各一段**真实书写形态**的源码文本(不是简化过的中间结构),
@@ -563,7 +613,11 @@ const SELF_ASSERTS = () => {
     for (const [prop, val, n] of entries) for (let i = 0; i < n; i++) bump(acc.spacing, prop, val)
     return acc
   }
-  const tierSet = { spacingSet: new Set([4, 8, 12]), typeSet: new Set([14]), radiusSet: new Set([6]) }
+  const tierSet = {
+    spacingSet: new Set([4, 8, 12]),
+    typeSet: new Set([14]),
+    radiusSet: new Set([6]),
+  }
   const out = []
   // 阳性对照:同值在对端存在 ⇒ missingTier;对端零同值 ⇒ fork;在表内 ⇒ inTier
   const rnAcc = mk([
@@ -582,16 +636,37 @@ const SELF_ASSERTS = () => {
   out.push(['表外但对面在用 = 档表缺位', byVal[10] === 'missingTier'])
   out.push(['表外且对面无同值 = 真分叉', byVal[13] === 'fork'])
   // 反向对照:三桶之和必须等于取值种数(枚举漏桶 ⇒ 假绿)
-  out.push(['三桶之和==取值种数', rows.length === 3 && tally(rows).inTier + tally(rows).missingTier + tally(rows).fork === rows.length])
+  out.push([
+    '三桶之和==取值种数',
+    rows.length === 3 &&
+      tally(rows).inTier + tally(rows).missingTier + tally(rows).fork === rows.length,
+  ])
   // 计数诚实:处数按 n 累加,不是按种数
-  out.push(['处数累加而非种数', tally(rows).inN === 10 && tally(rows).missingN === 5 && tally(rows).forkN === 2])
+  out.push([
+    '处数累加而非种数',
+    tally(rows).inN === 10 && tally(rows).missingN === 5 && tally(rows).forkN === 2,
+  ])
   // 阳性对照:mergeUniverse 必须真收到对端全集(坏则 missingTier 恒 0,fork 冒充一切)
-  out.push(['对端取值全集收齐', webU.spacing.has(8) && webU.spacing.has(10) && webU.spacing.size === 2])
+  out.push([
+    '对端取值全集收齐',
+    webU.spacing.has(8) && webU.spacing.has(10) && webU.spacing.size === 2,
+  ])
   // 拆分恒等式(2026-11-07):已登记 + 未登记 == forkN / forkKinds,拆分不许吞掉任何一处或一种
   {
-    const splitRows = bucketize(mk([['gap', 13, 2], ['gap', 11, 3]]), tierSet, webU, 'spacing')
+    const splitRows = bucketize(
+      mk([
+        ['gap', 13, 2],
+        ['gap', 11, 3],
+      ]),
+      tierSet,
+      webU,
+      'spacing',
+    )
     const splitT = tally(splitRows)
-    const splitFa = judgeForkAllowance(splitRows, new Map([['styleTier:spacing:gap:13', { count: 2, expires: '2027-03-27' }]]))
+    const splitFa = judgeForkAllowance(
+      splitRows,
+      new Map([['styleTier:spacing:gap:13', { count: 2, expires: '2027-03-27' }]]),
+    )
     const split = splitForkCounts(splitT, splitFa)
     out.push([
       '拆分两栏加总 == forkN/fork',
@@ -607,21 +682,36 @@ const SELF_ASSERTS = () => {
     const m = rollupStyleTierAllowances(
       [
         { key: 'styleTier:spacing:gap:13', count: 2, expires: '2027-03-27', reason: '太短' },
-        { key: 'styleTier:spacing:gap:11', count: 3, expires: '2027-03-27', reason: '这是一条足够长的真实理由,用来证明短理由条目会被剔除' },
+        {
+          key: 'styleTier:spacing:gap:11',
+          count: 3,
+          expires: '2027-03-27',
+          reason: '这是一条足够长的真实理由,用来证明短理由条目会被剔除',
+        },
       ],
       dp,
     )
-    out.push(['空/短理由登记不算已登记', m.size === 1 && dp.length === 1 && m.has('styleTier:spacing:gap:11')])
+    out.push([
+      '空/短理由登记不算已登记',
+      m.size === 1 && dp.length === 1 && m.has('styleTier:spacing:gap:11'),
+    ])
   }
   // 量纲:Tailwind 半档必须折成 px(gap-2.5→10 / p-3→12 / px-1.5→6),否则 web 读数系统性算小 ⇒ missingTier 假装是 fork
   const cls = 'gap-2.5 p-3 px-1.5'
   const folded = []
   for (const pre of SPACING_CLASS_PREFIX)
-    for (const m of cls.matchAll(new RegExp(`(?:^|[\\s"'\`])${pre}-(\\d+(?:\\.\\d+)?)(?![\\w.\\[-])`, 'g'))) folded.push(Number(m[1]) * TW_STEP_PX)
-  out.push(['半档折 px 正确(2.5→10 / 3→12 / 1.5→6)', JSON.stringify([...folded].sort((a, b) => a - b)) === JSON.stringify([6, 10, 12])])
+    for (const m of cls.matchAll(
+      new RegExp(`(?:^|[\\s"'\`])${pre}-(\\d+(?:\\.\\d+)?)(?![\\w.\\[-])`, 'g'),
+    ))
+      folded.push(Number(m[1]) * TW_STEP_PX)
+  out.push([
+    '半档折 px 正确(2.5→10 / 3→12 / 1.5→6)',
+    JSON.stringify([...folded].sort((a, b) => a - b)) === JSON.stringify([6, 10, 12]),
+  ])
   // 任意值形态 text-[13px] / p-[10px] 不能被漏掉(漏了就把散档读成"无此取用")
   const arb = []
-  for (const m of 'p-[10px] text-[13px]'.matchAll(/(?:^|[\s"'`])p-\[(\d+(?:\.\d+)?)px\]/g)) arb.push(Number(m[1]))
+  for (const m of 'p-[10px] text-[13px]'.matchAll(/(?:^|[\s"'`])p-\[(\d+(?:\.\d+)?)px\]/g))
+    arb.push(Number(m[1]))
   out.push(['任意值 p-[Npx] 入账', arb.length === 1 && arb[0] === 10])
   // 采集器端到端锁(本仓最高频失效型 = 尺子静默读出 0 而被当成"已对齐"):
   // 把真实形态的源码文本喂进**生产采集器**,断言它必须量出非零 —— 采集器和读桶器之间
@@ -641,7 +731,11 @@ const SELF_ASSERTS = () => {
   ])
   // 三桶之和在真实采集面也必须等于取值种数(防止某一维静默丢桶)
   const realRows = bucketize(rnCollected.acc, tierSet, webUniverse, 'spacing')
-  out.push(['真实采集面三桶==种数', tally(realRows).inTier + tally(realRows).missingTier + tally(realRows).fork === realRows.length && realRows.length > 0])
+  out.push([
+    '真实采集面三桶==种数',
+    tally(realRows).inTier + tally(realRows).missingTier + tally(realRows).fork ===
+      realRows.length && realRows.length > 0,
+  ])
   // 面纪律:面只有三档,取不到别的面
   out.push(['面只有三档', ['head', 'staged', 'worktree'].includes(FACE)])
   return out
@@ -707,7 +801,9 @@ async function main() {
       ),
     )
   } else if (quietMode) {
-    console.log(`TIER-STATE rn_missing=${r.rn.missingTier}种/${r.rn.missingN}处 rn_fork=${r.rn.fork}种/${r.rn.forkN}处 web_off=${r.web.missingTier + r.web.fork}种/${r.web.missingN + r.web.forkN}处`)
+    console.log(
+      `TIER-STATE rn_missing=${r.rn.missingTier}种/${r.rn.missingN}处 rn_fork=${r.rn.fork}种/${r.rn.forkN}处 web_off=${r.web.missingTier + r.web.fork}种/${r.web.missingN + r.web.forkN}处`,
+    )
   } else report(r)
   /**
    * 到期回红(Phase 4):登记表是**允许差异**不是永久白名单。到期或登记不合格这两样进退出码;

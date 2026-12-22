@@ -11,7 +11,7 @@
 import type { CdpSession } from './cdp-client.js'
 import { buildHrssProbeExpression } from './official-session-keepalive-scripts.js'
 
-export interface OfficialPageInfo {
+interface OfficialPageInfo {
   url: string
   title: string
   text: string

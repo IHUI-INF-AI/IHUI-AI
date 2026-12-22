@@ -4,7 +4,7 @@
 
 import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnRadiusFor, rnType } from '@ihui/design-tokens'
-import { buttonForeground, cardSurface } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, buttonForeground, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createNewsHubStyles(tk: AppThemeTokens) {
@@ -72,15 +72,11 @@ export function createNewsHubStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     badge: {
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     rank: {
@@ -109,9 +105,8 @@ export function createNewsHubStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     code: {
+      ...rnType.label,
       fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
-      fontSize: 12,
-      lineHeight: 18,
       color: tk.text.primary,
     },
     row: {

@@ -31,7 +31,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
 /** 圆角档 → 本端取值：消费 section-spec 的档名，px 仍由 radius.js 单源产出。 */
 const RADIUS_PX: Record<typeof SECTION_RADIUS_TIER, number> = { lg: rnRadius.lg }
 
-export interface SectionProps {
+interface SectionProps {
   /** 区段标题；不传则退化为纯布局容器（仍无框） */
   title?: string
   subtitle?: string

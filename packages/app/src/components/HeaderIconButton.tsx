@@ -7,7 +7,7 @@ import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import { Button } from '@ihui/ui-native'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
-export interface HeaderIconButtonProps {
+interface HeaderIconButtonProps {
   icon: LucideIcon
   onPress: () => void
   accessibilityLabel: string

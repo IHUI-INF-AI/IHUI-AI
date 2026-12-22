@@ -26,7 +26,7 @@ import {
 } from '../../components/ScreenStates'
 
 import { Avatar, badgeTextStyle, badgeBox, cardSurface, AppImage } from '@ihui/ui-native'
-export type { LecturerProfileScreenProps, LiveLecturerChannelItem }
+export type { LiveLecturerChannelItem }
 
 /** 「直播中」角标的小圆点直径(web `h-1.5 w-1.5`) */
 const LIVE_DOT_SIZE = 6

@@ -5,7 +5,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { QrCodeItem, QrCodeScreenProps } from '../../types'
+import type { QrCodeScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { buttonForeground, cardSurface, Button, ShareButton } from '@ihui/ui-native'
 /** 二维码共享屏 — props 注入式跨端组件 */
-export type { QrCodeItem, QrCodeScreenProps }
 
 export function QrCodeScreen({
   t,

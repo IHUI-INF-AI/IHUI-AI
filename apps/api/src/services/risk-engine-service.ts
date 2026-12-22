@@ -32,7 +32,6 @@ const IGNORED_LOGIN_ALERT_USER_IDS = new Set(
     .filter(Boolean),
 )
 
-
 // P0 资金安全修复(2026-09-06):风控命中持久化到 risk_hits 表。
 // 为避免服务/单测在 import 阶段强依赖 DB 连接(config 解析失败会 process.exit),
 // 采用函数内动态 import + try/catch 降级 —— 表不存在或 DB 暂不可用时回退内存 Map。
@@ -88,7 +87,7 @@ export interface RiskRule {
 }
 
 /** 命中记录 */
-export interface RiskHit {
+interface RiskHit {
   ruleId: string
   name: string
   action: RiskAction

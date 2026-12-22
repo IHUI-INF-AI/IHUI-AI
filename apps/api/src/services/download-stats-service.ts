@@ -32,7 +32,7 @@ export interface StatsQuery {
 }
 
 /** getStats 返回结构 */
-export interface DownloadStats {
+interface DownloadStats {
   total: number
   byPlatform: Record<string, number>
   byDate: Array<{ date: string; count: number }>

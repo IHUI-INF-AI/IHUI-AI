@@ -9,7 +9,7 @@ export type SmsCategory = 'notice' | 'marketing'
 /** 腾讯云审核状态。unknown = 查询失败或云侧给了未知状态码。 */
 export type SmsReviewStatus = 'approved' | 'pending' | 'rejected' | 'unknown'
 
-export interface SmsReviewInfo {
+interface SmsReviewInfo {
   status: SmsReviewStatus
   reply?: string
   updatedAt?: string
@@ -135,7 +135,7 @@ export interface SmsDeliveryLog {
   updated_at: string
 }
 
-export interface SmsUnsubscribe {
+interface SmsUnsubscribe {
   phone: string
   reason: string | null
   source: string | null

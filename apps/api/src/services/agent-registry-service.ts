@@ -56,7 +56,7 @@ export interface AgentRegistryActor {
   userAgent?: string
 }
 
-export interface AgentDefinitionStats {
+interface AgentDefinitionStats {
   /** 近 7 天派单次数 */
   runs7d: number
   /** 累计派单次数（不受 7 天窗口限制） */
@@ -129,7 +129,7 @@ interface AgentDefinitionListResult {
   nextCursor: string | null
 }
 
-export interface RollbackApprovalResult {
+interface RollbackApprovalResult {
   requiresApproval: true
   approvalId: string
   status: 'pending'
@@ -196,7 +196,6 @@ export interface CloneAgentDefinitionInput {
 const MAX_SYSTEM_PROMPT_LENGTH = 32_768
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 100
-
 
 export function isRegistryAdmin(actor: AgentRegistryActor): boolean {
   return actor.roleId === ADMIN_ROLE_ID

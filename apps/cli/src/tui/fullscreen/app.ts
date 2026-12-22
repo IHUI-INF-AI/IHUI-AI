@@ -44,7 +44,7 @@ export interface ConversationHost {
   dispose(): Promise<void>
 }
 
-export interface FullScreenAppOptions {
+interface FullScreenAppOptions {
   term: FullScreenTerminal
   host: ConversationHost
   header: HeaderInfo
@@ -56,7 +56,7 @@ export interface FullScreenAppOptions {
   onExitNote?: (note: string) => void
 }
 
-export interface FullScreenAppState {
+interface FullScreenAppState {
   transcript: Transcript
   scroll: ScrollState
   input: InputBuffer

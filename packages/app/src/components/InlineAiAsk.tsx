@@ -31,7 +31,7 @@ import { Sparkles } from 'lucide-react-native'
 import { AI_ASK_FALLBACK_LABEL, openAiAsk } from './ai-ask-bridge'
 import { useAiAskAvailable } from './use-ai-ask'
 
-export interface InlineAiAskProps {
+interface InlineAiAskProps {
   /** 点「问 AI」时带过去的上下文 */
   prompt: string
   label?: string

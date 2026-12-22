@@ -40,8 +40,8 @@ import { FONT_WEIGHTS, ICON_SIZES } from '@ihui/design-tokens'
  */
 
 /** 平台自动化目标 id 与 web automation-card.tsx AUTOMATION_TARGETS 同源同序。 */
-export const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
-export type AutomationTargetId = FinanceAutomationTargetId
+const AUTOMATION_TARGETS = FINANCE_AUTOMATION_TARGETS
+type AutomationTargetId = FinanceAutomationTargetId
 
 const TARGET_LABEL_KEY: Record<AutomationTargetId, string> = {
   etax_invoice_ledger: 'financeAi.targetEtaxInvoiceLedger',
@@ -83,7 +83,7 @@ export interface FinanceAiProgressStep {
   active?: boolean
 }
 
-export interface FinanceAiHubScreenProps {
+interface FinanceAiHubScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

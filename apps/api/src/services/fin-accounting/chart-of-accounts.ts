@@ -249,7 +249,7 @@ export const DEFAULT_CHART: readonly AccountSeed[] = [
   { code: '5701', name: '所得税费用', category: 'expense', direction: 'debit' },
 ] as const
 
-export interface ResolvedAccount extends AccountSeed {
+interface ResolvedAccount extends AccountSeed {
   level: number
   isLeaf: boolean
 }

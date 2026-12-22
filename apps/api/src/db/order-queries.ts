@@ -45,7 +45,7 @@ function yuanToCents(yuan: string | undefined | null): number {
 // =============================================================================
 
 /** 生成订单号: EDU + yyyyMMddHHmmss + uuid 前 6 位(大写)。 */
-export function genOrderNo(): string {
+function genOrderNo(): string {
   const now = new Date()
   const ts =
     now.getFullYear().toString() +
@@ -58,7 +58,7 @@ export function genOrderNo(): string {
 }
 
 /** 生成支付号: PAY + yyyyMMddHHmmss + uuid 前 6 位(大写)。 */
-export function genPaymentNo(): string {
+function genPaymentNo(): string {
   const now = new Date()
   const ts =
     now.getFullYear().toString() +
@@ -74,7 +74,7 @@ export function genPaymentNo(): string {
 // Orders 订单
 // =============================================================================
 
-export interface CreateOrderInput {
+interface CreateOrderInput {
   userId: string
   /** 可选:复用调用方已生成的订单号(如余额扣减流水号),便于账实一致 */
   orderNo?: string
@@ -561,7 +561,7 @@ export async function findInvoiceTitles(
   return rows.map((r) => decryptInvoiceTitleFields(r))
 }
 
-export interface CreateInvoiceTitleInput {
+interface CreateInvoiceTitleInput {
   userId: string
   title: string
   titleType?: string
@@ -594,7 +594,7 @@ export async function createInvoiceTitle(data: CreateInvoiceTitleInput): Promise
   return decryptInvoiceTitleFields(row)
 }
 
-export interface UpdateInvoiceTitleInput {
+interface UpdateInvoiceTitleInput {
   title?: string
   titleType?: string
   taxNo?: string | null

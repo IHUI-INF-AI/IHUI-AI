@@ -63,7 +63,7 @@ export function clamp(value: number, min: number, max: number): number {
   return clampNumber(value, min, max)
 }
 
-export function formatClock(createdAt: number | undefined): string {
+function formatClock(createdAt: number | undefined): string {
   if (!createdAt || !Number.isFinite(createdAt)) return ''
   return formatClockTime(createdAt)
 }

@@ -23,7 +23,7 @@
 // 类型与 token 估算内核已抽为叶子模块(见 src/types.ts、src/token-estimate.ts),
 // 让回收/有效性守卫子模块单向依赖内核而不是反向 import 本文件(避免运行期循环)。
 // 本文件按原导出面 re-export,消费方(apps/api、apps/cli、packages/shared)零改动。
-export type { ChatMessage, ChatMessageToolCall } from './types.js'
+export type { ChatMessage } from './types.js'
 export {
   MESSAGE_OVERHEAD_TOKENS,
   TOOL_CALL_OVERHEAD_TOKENS,
@@ -51,69 +51,11 @@ export {
 } from './markers.js'
 
 // 工具输出治理 + 会话面投影(2026-11-26 新增;纯函数,影子模式用)
-export {
-  TOOL_OUTPUT_PRUNE_MARKER,
-  DEFAULT_TOOL_OUTPUT_BUDGET,
-  countCodePoints,
-  resolveToolOutputBudget,
-  pruneToolResultText,
-  retainText,
-  formatRetentionNotice,
-  foldToolPairing,
-  lastBalancedCut,
-} from './tool-output.js'
-export type {
-  ToolOutputBudget,
-  ToolOutputPruneResult,
-  RetentionKind,
-  RetentionOptions,
-  RetentionResult,
-  ToolPairingFold,
-} from './tool-output.js'
-export {
-  projectSurface,
-  applyReplaceOps,
-  surfaceToMessages,
-  reconcileSurface,
-} from './session-surface.js'
-export { measureSurface, measureReplacement } from './surface-metrics.js'
-export {
-  TokenMeter,
-  measureSessionTokens,
-  measureMessageListTokens,
-  tokenAnchorOf,
-  tokenRevision,
-} from './token-meter.js'
-export {
-  assertTokenAnchor,
-  canonicalJson,
-  estimateNodePrice,
-  requestEnvelopeFingerprint,
-  resolveProviderUsage,
-  stableDigest,
-} from './token-usage.js'
-export type {
-  ProviderUsageResolution,
-  ProviderUsageSample,
-  ProviderUsageStatus,
-  TokenAnchor,
-  TokenMeterOptionsBase,
-  TokenPrice,
-  TokenPricer,
-  TokenRequestEnvelope,
-} from './token-usage.js'
-export type { TokenMeasurement, TokenMeterNode, TokenMeterOptions } from './token-meter.js'
-export type {
-  SessionEvent,
-  ReplaceOp,
-  SurfaceNode,
-  SurfaceDivergence,
-} from './session-surface.js'
-export type { SurfaceMeasurement, ReplacementMeasurement } from './surface-metrics.js'
+
+export { TokenMeter, measureMessageListTokens } from './token-meter.js'
 
 // 压缩结果的会话面物化(2026-11-26 第五轮):输出不再手拼数组,统一走投影契约。
-export { materializeCompactionLayout, replaceCompactionSummary, recompactWithSummary } from './compaction-surface.js'
-export type { CompactionLayout, MaterializedCompaction, RecompactInput } from './compaction-surface.js'
+export { materializeCompactionLayout, recompactWithSummary } from './compaction-surface.js'
 
 // ==================== 跨端统一常量 ====================
 
@@ -124,7 +66,7 @@ export const DEFAULT_TARGET_RATIO = 0.6
 /** 保留最近 N 条消息 */
 export const DEFAULT_KEEP_RECENT = 6
 /** 绝对值模式阈值(固定 token 数) */
-export const DEFAULT_MAX_TOKENS = 24_000
+const DEFAULT_MAX_TOKENS = 24_000
 /** 70% 阈值提醒(与 88% 强制压缩互补) */
 export const CONTEXT_BUDGET_THRESHOLD = 0.7
 
@@ -142,7 +84,7 @@ export const CONTEXT_BUDGET_THRESHOLD = 0.7
  * 各家 maxOutput 从 4K 到 64K 不等 —— 不封顶的话小窗口模型(8K / 32K)的分母会被吃到地板,
  * 表现为每轮必压缩。8192 覆盖"一轮长回复 + 工具调用参数"的实际用量。
  */
-export const MAX_OUTPUT_RESERVE_TOKENS = 8_192
+const MAX_OUTPUT_RESERVE_TOKENS = 8_192
 
 /** 调用方没提供 maxOutputTokens 时的保守预留(一轮典型 assistant 回复 + 工具参数) */
 const DEFAULT_OUTPUT_RESERVE_TOKENS = 2_048
@@ -207,7 +149,7 @@ export function effectiveContextWindow(opts: EffectiveContextWindowOptions): num
  *   - `truncated`         常规摘要压不动,已改走内容截断降级
  *   - `tool-pairing-unbalanced` 会话面的工具调用/结果不闭合(孤儿结果),压缩前即拒绝
  */
-export const COMPACTION_DECISION_REASONS = [
+const COMPACTION_DECISION_REASONS = [
   'disabled',
   'below-threshold',
   'above-threshold',
@@ -223,11 +165,6 @@ export const COMPACTION_DECISION_REASONS = [
 export type CompactionDecisionReason = (typeof COMPACTION_DECISION_REASONS)[number]
 
 /** 值域判定(消费方校验 / 单测用);非闭集取值一律 false */
-export function isCompactionDecisionReason(value: unknown): value is CompactionDecisionReason {
-  return (
-    typeof value === 'string' && (COMPACTION_DECISION_REASONS as readonly string[]).includes(value)
-  )
-}
 
 // 截断降级(truncate-fallback)常量:常规压缩无效时对最后一条消息做内容截断
 /** 截断保留的最小字符数(下限) */
@@ -294,7 +231,7 @@ export interface CompressionResult {
   usageRatio?: number
 }
 
-export interface CompressionOptions {
+interface CompressionOptions {
   maxTokens?: number
   keepRecent?: number
 }
@@ -1065,7 +1002,6 @@ export function compressContextIfNeeded(
 // ==================== 回收(reclaim)与三道有效性守卫 ====================
 // 实现分文件,re-export 保持"一个包一个入口"的公开面(apps/cli、apps/api 不深导入内部路径)
 export {
-  RECLAIMABLE_TOOL_NAMES,
   RECLAIM_KEEP_RECENT_ROUNDS,
   RECLAIM_MIN_RESULT_TOKENS,
   RECLAIM_MIN_SAVED_TOKENS,
@@ -1076,11 +1012,8 @@ export {
   reclaimStaleToolResults,
   splitAssistantRounds,
   hasMultimodalBlock,
-  isReclaimedPlaceholder,
   type ReclaimOptions,
   type ReclaimResult,
-  type ReclaimSkipReason,
-  type ReclaimTrigger,
 } from './reclaim.js'
 export {
   REFILL_QUICK_WINDOW_ROUNDS,
@@ -1088,17 +1021,12 @@ export {
   OVERFLOW_DROP_MAX_ROUNDS,
   NEXT_TURN_GROWTH_TOKENS,
   reverifyContextAfterCompaction,
-  pickAuthoritativeTokens,
   RefillBreaker,
   buildRefillDiagnostic,
   retryAfterOverflowDrop,
   findOrphanToolMessages,
   type ProviderUsage,
-  type ReverifyOptions,
   type ReverifiedContext,
-  type RefillBreakerOptions,
-  type RefillObservation,
-  type OverflowDropOptions,
   type OverflowDropResult,
 } from './validity-guards.js'
 // 压缩时间线的中断收敛(G-816014):resume 对账悬挂的 started/retrying/boundary,
@@ -1107,9 +1035,7 @@ export {
   isTerminalTimelineKind,
   recoverInterruptedCompactTimelines,
   type CompactTimelineEntryKind,
-  type CompactTimelineGroupReport,
   type CompactTimelineRecord,
-  type RecoverInterruptedCompactTimelinesResult,
   type TimelineRecoveryReport,
 } from './interrupted-timelines.js'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

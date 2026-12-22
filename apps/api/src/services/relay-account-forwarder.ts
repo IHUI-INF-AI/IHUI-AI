@@ -885,7 +885,7 @@ function parseBackoffSeconds(raw: string | null, nowMs: number): number | null {
 }
 
 /** 两张上游退避头取更长的那枚;一张可用都没有 ⇒ null(调用侧保持常量) */
-export function extractUpstreamBackoffMs(headers: unknown, nowMs = Date.now()): number | null {
+function extractUpstreamBackoffMs(headers: unknown, nowMs = Date.now()): number | null {
   const candidates = [
     parseBackoffSeconds(headerOf(headers, 'retry-after'), nowMs),
     parseBackoffSeconds(headerOf(headers, 'x-ratelimit-reset'), nowMs),
@@ -1565,7 +1565,7 @@ export interface ToolCallSlot {
  * 合并 tool_calls 分片:后续分片常带空 id/name,不能覆盖首次非空值;
  * arguments 按到达顺序拼接。抽成纯函数是为了能被单测直接钉住(曾出现 name 被空串覆盖)。
  */
-export function mergeToolCallDelta(slot: ToolCallSlot, tc: Record<string, unknown>): void {
+function mergeToolCallDelta(slot: ToolCallSlot, tc: Record<string, unknown>): void {
   if (typeof tc.id === 'string' && tc.id) slot.id = tc.id
   if (typeof tc.type === 'string' && tc.type) slot.type = tc.type
   const fn = asRecord(tc.function)

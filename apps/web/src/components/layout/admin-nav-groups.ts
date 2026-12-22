@@ -87,7 +87,7 @@ import {
   HardDriveDownload,
 } from 'lucide-react'
 
-export interface AdminNavItem {
+interface AdminNavItem {
   href: string
   labelKey:
     | 'dashboard'

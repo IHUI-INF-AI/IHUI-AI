@@ -16,7 +16,7 @@ import { rnType, rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type GeometryUnit<U extends string | number> = (px: number) => U
+type GeometryUnit<U extends string | number> = (px: number) => U
 
 /**
  * 转圈盒子 32:小程序端现档 `w-8 h-8` = 32px。RN 端没有对应的数字档(原生控件),

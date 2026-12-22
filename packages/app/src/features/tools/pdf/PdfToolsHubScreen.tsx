@@ -58,7 +58,7 @@ export interface PdfProcessOutcome {
   taskId?: string
 }
 
-export interface PdfToolsHubScreenProps {
+interface PdfToolsHubScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

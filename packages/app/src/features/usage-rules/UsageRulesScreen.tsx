@@ -11,8 +11,6 @@ import type { UsageRulesScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
 import { cardSurface } from '@ihui/ui-native'
 
-export type { UsageRulesScreenProps }
-
 type SpecBlock = { type: 'subtitle'; text: string } | { type: 'paragraph'; text: string }
 
 interface SpecSection {

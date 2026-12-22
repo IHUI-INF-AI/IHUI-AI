@@ -129,7 +129,6 @@ function isPidAlive(pid: number): boolean {
   }
 }
 
-
 function readClaims(root: string): { claims: ServiceClaim[]; broken: Array<{ id: string | null; reason: string }> } {
   const dir = claimDir(root);
   const claims: ServiceClaim[] = [];
@@ -155,7 +154,7 @@ function readClaims(root: string): { claims: ServiceClaim[]; broken: Array<{ id:
   return { claims, broken };
 }
 
-export interface PruneResult {
+interface PruneResult {
   readonly removed: ReadonlyArray<{ id: string; reason: string }>;
   readonly kept: ReadonlyArray<{ id: string; reason: string }>;
   readonly scanned: number;

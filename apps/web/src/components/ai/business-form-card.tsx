@@ -30,7 +30,6 @@ import {
   BUSINESS_FORM_FIELDS,
   applyFormAction,
   attendeesFoldNeeded,
-  businessFormRequest,
   formFieldErrorKey,
   formFieldLabelKey,
   validateFormValues,
@@ -62,7 +61,7 @@ function toFormValues(
   return values
 }
 
-export interface BusinessFormCardProps {
+interface BusinessFormCardProps {
   /** 表单种类(邮件撰写 / 日历创建·更新) */
   kind: BusinessFormKind
   /** 表单形态,直接取线帧 `mode` 原值(create/update/save);判定在 `formSubmitIntentOf` 一处,端内不复述 */
@@ -305,5 +304,5 @@ export function BusinessFormCard({
 }
 
 /** 供调用方按种类取请求形状(与卡片渲染同源,防端内自抄字段集) */
-export { businessFormRequest }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

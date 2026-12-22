@@ -6,12 +6,11 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { useMemo } from 'react'
 import { ScrollView, View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
+import type { AgentReviewDetailScreenProps } from '../../types'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
-export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
 
 export function AgentReviewDetailScreen({
   t,

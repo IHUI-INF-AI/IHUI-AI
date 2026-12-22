@@ -55,7 +55,7 @@ function rootMatches(queryOut) {
   return queryOut.includes('URL:ihui-relay') && queryOut.includes('URL Protocol')
 }
 
-export function handlerStatus() {
+function handlerStatus() {
   const root = regQuery(KEY)
   const cmd = regQuery(KEY_CMD)
   return {
@@ -69,7 +69,7 @@ export function handlerStatus() {
   }
 }
 
-export function registerHandler() {
+function registerHandler() {
   if (!existsSync(HANDLER_PS1)) {
     console.error(`handler 脚本不存在: ${HANDLER_PS1}`)
     return 2
@@ -87,7 +87,7 @@ export function registerHandler() {
   return 0
 }
 
-export function removeHandler() {
+function removeHandler() {
   execFileSync('reg', ['delete', KEY, '/f'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true })
   const st = handlerStatus()
   if (st.registered) {
@@ -112,5 +112,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   process.exitCode = main(process.argv.slice(2))
 }
 
-export const __test__ = { handlerStatus, EXPECTED_CMD, HANDLER_PS1 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

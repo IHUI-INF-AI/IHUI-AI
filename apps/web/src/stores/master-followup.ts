@@ -13,12 +13,12 @@
  */
 
 import { create } from 'zustand'
-import { buildRunFollowupText, type RunFollowupInput, type RunFollowupKind } from '@ihui/shared'
+import { buildRunFollowupText, type RunFollowupKind } from '@ihui/shared'
 
 // 2026-12-16 单一真相源：指令文案与输入形状上收到 @ihui/shared，Web/RN 共用一份；
 // 这里只保留本端的跟进队列，并原样转出旧名字，既有调用点无感。
 export { buildRunFollowupText }
-export type { RunFollowupInput, RunFollowupKind }
+export type { RunFollowupKind }
 
 interface MasterFollowupStore {
   pending: string | null

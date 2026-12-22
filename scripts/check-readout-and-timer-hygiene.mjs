@@ -141,7 +141,7 @@ function findStoppersFor(code, holder) {
 }
 
 /** D1:句柄被覆盖而没有先停旧的赋值。 */
-export function findOverwrittenIntervalHandles(code) {
+function findOverwrittenIntervalHandles(code) {
   const out = []
   const re = /([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\.current\s*=\s*setInterval\s*\(/g
   for (const m of code.matchAll(re)) {
@@ -208,7 +208,7 @@ function loopHeaderBounds(code, blockStart, esc) {
 }
 
 /** D2:除数是一个没有零守卫的 `.length`/`.size`。 */
-export function findUnguardedLengthDivisors(code) {
+function findUnguardedLengthDivisors(code) {
   const out = []
   const bindings = collectBindings(code)
   const depth = bindings.length ? braceDepths(code) : null
@@ -263,9 +263,7 @@ function readFixedRev(rev, files) {
 
 const revExists = makeRevExists(gitRaw, ROOT)
 
-
-
-export function selfTest() {
+function selfTest() {
   const cases = []
   const ok = makeCasePusher(cases)
   const bad = `  const startPolling = () => {

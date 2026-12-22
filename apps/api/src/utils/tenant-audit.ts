@@ -17,7 +17,7 @@
  */
 
 /** 跨租户访问违规记录. */
-export interface Violation {
+interface Violation {
   table: string
   sql: string
   timestamp: number

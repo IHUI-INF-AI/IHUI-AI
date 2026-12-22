@@ -21,13 +21,7 @@
 // 退出码:0=pass,1=breach(点名缺注册),2=undetermined(取不到源/SDK)。
 //
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import {
-  selectFace,
-  catBatch,
-  readWorktreeFile,
-  Undetermined,
-  readSourceText as readSource,
-} from './lib/face-reader.mjs'
+import { catBatch, readSourceText as readSource } from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -103,7 +97,7 @@ function extractRegistered(txt) {
 }
 
 // 纯断言核心(供 self-test 复用):声明集 vs 注册集 → 缺注册数组
-export function missingRegistrations(decl, registered) {
+function missingRegistrations(decl, registered) {
   const have = new Set(registered)
   return decl.filter((m) => !have.has(m))
 }
@@ -142,7 +136,7 @@ async function run(root, face) {
 }
 
 // —— 自检:用临时夹具验证「声明-注册差集」逻辑,不依赖真实文件。——
-export function selfTest() {
+function selfTest() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'g317-selftest-'))
   try {
     let ok = true

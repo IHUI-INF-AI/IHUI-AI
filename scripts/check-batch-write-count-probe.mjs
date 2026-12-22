@@ -64,13 +64,18 @@ import {
   planDelegatedAckSites,
   moduleSpecCandidates,
 } from './check-batch-write-count-honesty.mjs'
-import { assertRepoRoot, catBatch, gitRaw, readWorktreeFile, Undetermined, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  assertRepoRoot,
+  gitRaw,
+  Undetermined,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
-export const SELF = 'check-batch-write-count-probe'
+const SELF = 'check-batch-write-count-probe'
 /** 跨包盲区量测的落点(只量"里面有没有货",不参与三态判定)。 */
-export const CROSS_PKG_DIRS = ['packages/database/src', 'packages/shared/src/utils']
+const CROSS_PKG_DIRS = ['packages/database/src', 'packages/shared/src/utils']
 const TS_RE = /\.(ts|mts|cts)$/
 
 /* ----------------------------- 取材(同面同轮) ----------------------------- */
@@ -233,7 +238,7 @@ function measureBlindSpot(root, face) {
 
 /* ---------------------------------- 主流程 ---------------------------------- */
 
-export function measure(root, face) {
+function measure(root, face) {
   const candPaths = listCandidates(root, face)
   if (!candPaths.length)
     throw new Undetermined(
@@ -288,13 +293,13 @@ export function measure(root, face) {
   }
 }
 
-export function verdictOf(m) {
+function verdictOf(m) {
   const hits = [...m.r1.hits, ...m.r1count.hits, ...m.r2.edges]
   const undet = [...m.r1.undetermined, ...m.r1count.undetermined]
   return { hits, undet }
 }
 
-export function formatReport(m) {
+function formatReport(m) {
   const { hits, undet } = verdictOf(m)
   const L = []
   L.push(
@@ -407,11 +412,7 @@ const CALLEE_RETURNING = CALLEE_NO_RET.replace(
  *  没有这一条,文件级的"有坏写就算命中"与函数级的"命中必须在被调体内"在账面上长得一模一样。 */
 const CALLEE_OTHER_FN_BAD = `${CALLEE_RETURNING}\nexport async function otherDirty() {\n  await db.execute('DELETE FROM probe_other WHERE 1=1')\n}\n`
 
-export function runRulerOnPair(
-  callerText,
-  calleeText,
-  calleePath = 'apps/api/src/db/probe-callee.ts',
-) {
+function runRulerOnPair(callerText, calleeText, calleePath = 'apps/api/src/db/probe-callee.ts') {
   const callerPath = 'apps/api/src/routes/probe-caller.ts'
   const known = new Set([callerPath, calleePath])
   const candTexts = new Map([[callerPath, callerText]])
@@ -505,5 +506,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { runRulerOnPair, measure, verdictOf, formatReport, SELF }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

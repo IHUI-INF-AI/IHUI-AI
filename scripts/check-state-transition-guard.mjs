@@ -99,16 +99,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 // 链扫描/体切分只此一份(出处见头注"同族复用的部分")—— 本文件禁止再写一遍括号配平。
 import {
   findFunctionBodies,
@@ -141,36 +132,19 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const GATE = 'check-state-transition-guard'
+const GATE = 'check-state-transition-guard'
 /** 普查面:票面验收草案点名 apps/api/src/**;端内其它 TS 不在本票射程(不谎称覆盖)。 */
-export const SCAN_ROOT = 'apps/api/src/'
+const SCAN_ROOT = 'apps/api/src/'
 const FILE_RE = /\.(ts|mts|cts)$/
 const TEST_RE = /(^|\/)(?:tests?|__tests__|e2e)\//
 const SPEC_RE = /(?:from|require\()\s*['"][^'"]*utils\/batch-outcome(?:\.js)?['"]/
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /**
  * 判据层的**重新导出**:定义只在 lib 那一份,门体把同名出口原样递回去 —— 镜像测试与 `__test__`
  * 的取用面(以及本文件此前对外具名的那些 export)逐字不变。删掉这一段就等于把出口摘线。
  */
-export {
-  STATE_COL_STEMS,
-  snakeOf,
-  isStateColumn,
-  stateColumnsInText,
-  casColumnsInWhere,
-  rawSqlWhereSegment,
-  stateWordsInSql,
-  stateComparisons,
-  normalizeTableName,
-  selectsSameTable,
-  maskCommentsKeepStrings,
-  lineOf,
-  smallestBody,
-  updateTarget,
-  finishAggregate,
-} from './lib/state-transition-census.mjs'
 
 /** "改了几行问没问库"的属性维(与站点/放过**分家立锚点**,不得互相顶结论)。 */
 const CHANGES_RE = /\.\s*changes\s*(?:===|!==|==|!=|<=|>=|<|>)/
@@ -181,7 +155,7 @@ const BATCH_OUTCOME_RE = /\bbatchWriteOutcome\s*\(|\bdedupeIds\s*\(/
  * `{ candidates, sites, passed, undetermined, notInShape, dbAnswerCounts, files }`。
  * 站点/放过/未判定三态互斥,逐条带 file:line + 形状摘要。
  */
-export function judgeSource(relPath, src) {
+function judgeSource(relPath, src) {
   const viewA = maskCommentsAndStrings(src)
   const viewB = maskCommentsKeepStrings(src)
   const res = {
@@ -337,15 +311,14 @@ export function judgeSource(relPath, src) {
   return res
 }
 
-export function inScanRoot(p) {
+function inScanRoot(p) {
   return p.startsWith(SCAN_ROOT) && FILE_RE.test(p) && !TEST_RE.test(p)
 }
 
 /** 各面的文件清单(head=ls-tree / staged=ls-files;内容一律 catBatch)。 */
-export const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
+const listFace = makeScopedFaceLister(GIT_TIMEOUT, inScanRoot)
 
-
-export function analyze(root, face, { strict = false, maxSites = 0 } = {}) {
+function analyze(root, face, { strict = false, maxSites = 0 } = {}) {
   let effFace = face
   let targets = null
   if (face === 'staged') {

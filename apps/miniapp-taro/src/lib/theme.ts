@@ -29,7 +29,7 @@ import { getPreferences, updatePreferences } from '@ihui/api-client'
 import { TOKEN_STORAGE_KEY } from '../constants/storage'
 
 export type ThemePreference = 'auto' | 'light' | 'dark'
-export type ResolvedTheme = 'light' | 'dark'
+type ResolvedTheme = 'light' | 'dark'
 
 /** 页面/窗口底色 —— 供根容器 inline 兜底(小程序分包里 `@theme` 变量可能不落在 page 上)。 */
 export function themeWindowBg(resolved: ResolvedTheme): string {
@@ -222,7 +222,7 @@ async function pushThemeToCloud(preference: ThemePreference): Promise<void> {
  * 只在**已登录**时拉:未登录拉到的是上一次别人的或空,不如不拉。
  * 拉不到/值不认识 ⇒ 什么都不做,继续用本地偏好,绝不写一个默认值覆盖用户选择。
  */
-export async function pullThemeFromCloud(): Promise<void> {
+async function pullThemeFromCloud(): Promise<void> {
   if (!hasSession()) return
   let remote: string | null | undefined
   try {

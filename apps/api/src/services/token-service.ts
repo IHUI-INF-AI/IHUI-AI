@@ -1,7 +1,13 @@
-import { signAccessToken, signRefreshToken, verifyAccessToken, ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS, type JWTPayload, type TokenBlacklist } from '@ihui/auth';
-import { type TokenPair } from '@ihui/types';
-import { saveRefreshToken } from '../db/queries.js';
-
+import {
+  signAccessToken,
+  signRefreshToken,
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_TTL_SECONDS,
+  type JWTPayload,
+  type TokenBlacklist,
+} from '@ihui/auth'
+import { type TokenPair } from '@ihui/types'
+import { saveRefreshToken } from '../db/queries.js'
 
 /** access token TTL(毫秒),从 @ihui/auth 同步,默认 15min。 */
 const ACCESS_TTL_MS = ACCESS_TOKEN_TTL_SECONDS * 1000
@@ -42,25 +48,15 @@ export async function issueTokenPair(
  * 却用默认 fail-open —— 半成品防护对齐)。Redis 故障 ⇒ 已吊销 token(登出/踢线/
  * 重放吊销)在故障窗口内不再可用,代价是可用性短暂下降 —— 认证语义宁拒勿放。
  */
-export async function verifyToken(token: string, blacklist?: TokenBlacklist): Promise<JWTPayload> {
-  const payload = await verifyAccessToken(token)
-  if (blacklist && (await blacklist.has(token, true))) {
-    throw new Error('Token 已被吊销')
-  }
-  return payload
-}
 
 /**
  * 吊销单个 access token（登出）。
  * 将 token 加入黑名单，TTL 取其剩余有效期。
  */
 
-
 /**
  * 吊销某用户的所有 token（踢下线）。
  * 需配合 TokenBlacklist.trackUserToken 使用。
  */
-export async function revokeUserTokens(userId: string, blacklist: TokenBlacklist): Promise<void> {
-  await blacklist.revokeUserTokens(userId)
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

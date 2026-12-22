@@ -65,10 +65,10 @@ import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { nearestRankQuantile } from './lib/percentile.mjs'
 
-export const SCHEMA = 'ihui/leg-latency-probe@1'
+const SCHEMA = 'ihui/leg-latency-probe@1'
 
 /** 默认靶:每条都带仓内出处,见文件头「靶清单的出处」。 */
-export const DEFAULT_TARGETS = [
+const DEFAULT_TARGETS = [
   {
     id: 'api-health',
     url: 'https://api.aizhs.top/api/health',
@@ -102,18 +102,18 @@ export const DEFAULT_TARGETS = [
 ]
 
 /** 缺外部正证时要点名的那把凭据(票面要求:undetermined 必须说缺什么)。 */
-export const EXTERNAL_CREDENTIAL_HINT =
+const EXTERNAL_CREDENTIAL_HINT =
   'GITHUB_APP_ID + GITHUB_APP_PRIVATE_KEY(生成 App JWT 用);gh 的用户 token 打不开 /app/hook/deliveries'
 
 // ─────────────────────────── 纯函数(测试面) ───────────────────────────
 
 /** 最近秩分位;p ∈ [0,1];空样本 ⇒ null(不是 0 —— 没量到不等于零延迟)。 */
-export function percentile(values, p) {
+function percentile(values, p) {
   return nearestRankQuantile(values, p, { filterFinite: true, clamp: true })
 }
 
 /** 阶段切分:任一事件缺 ⇒ 该阶段 null(不拿 0 冒充"没有耗时")。 */
-export function derivePhases(t) {
+function derivePhases(t) {
   const dnsMs = num(t.lookupAt, t.startAt) ? t.lookupAt - t.startAt : null
   const tcpMs = num(t.connectAt, t.lookupAt) ? t.connectAt - t.lookupAt : null
   const tlsMs = num(t.secureAt, t.connectAt) ? t.secureAt - t.connectAt : null
@@ -131,7 +131,7 @@ function num(a, b) {
 }
 
 /** 单序列的 p50/p90/p95/max/min/mean/cv,samples 里 null 会被排掉并如实报分母。 */
-export function describeSeries(values) {
+function describeSeries(values) {
   const xs = (values || []).filter((v) => typeof v === 'number' && Number.isFinite(v))
   if (xs.length === 0) return { n: 0, p50: null, p90: null, p95: null, max: null, min: null, mean: null, cv: null }
   const mean = xs.reduce((a, b) => a + b, 0) / xs.length
@@ -161,7 +161,7 @@ function round(v) {
  *  · steady         :p95/p50 < 1.5 且 cv < 0.6
  *  · unclassified   :都不像(样本不足 5 条也落这里 —— 不给假档名)
  */
-export function classifyShape(totals) {
+function classifyShape(totals) {
   const xs = (totals || []).filter((v) => typeof v === 'number' && Number.isFinite(v))
   if (xs.length < 5) return { shape: 'unclassified', reason: `样本 ${xs.length} < 5,不足以判形态`, metrics: null }
   const rest = xs.slice(1)
@@ -194,7 +194,7 @@ export function classifyShape(totals) {
  * 主导维度:拿目标里各阶段 p50 的**绝对毫秒**比大小(不是比占比 —— 占比会把"总体都慢"洗掉)。
  * 返回最大项与它的量级;样本不全时给 undetermined 并点名缺哪段。
  */
-export function dominantPhase(phaseP50) {
+function dominantPhase(phaseP50) {
   const keys = ['tlsMs', 'originMs', 'tcpMs', 'dnsMs']
   const present = keys.filter((k) => typeof phaseP50?.[k] === 'number' && Number.isFinite(phaseP50[k]))
   if (present.length === 0) return { phase: null, ms: null, reason: '各阶段分位全缺 ⇒ 无法判主导维度' }
@@ -215,7 +215,7 @@ const PHASE_LABEL = { dnsMs: 'DNS', tcpMs: 'TCP 建连(边缘 RTT)', tlsMs: 'TLS
  *   ③ 值里带单位的字符串(如 "8340" 毫秒)—— 一律按**毫秒**读,遇到秒级浮点(<50)按秒换算并记换算条数
  * 取不到可用 duration ⇒ ok:false + reason 点名,不返 0 分位。
  */
-export function summarizeDeliveries(raw) {
+function summarizeDeliveries(raw) {
   const rows = Array.isArray(raw) ? raw : Array.isArray(raw?.deliveries) ? raw.deliveries : null
   if (!rows) return { ok: false, reason: '投递读数不是数组,也找不到 .deliveries 数组(取不到输入 ⇒ 未判定)' }
   const durations = []
@@ -255,7 +255,7 @@ export function summarizeDeliveries(raw) {
 }
 
 /** 把 `gh api` 的失败输出翻译成"缺哪把凭据",而不是一句 HTTP 401。 */
-export function explainGhFailure(stderrText, status) {
+function explainGhFailure(stderrText, status) {
   const s = String(stderrText || '')
   if (/A JSON web token could not be decoded|Not Found \(HTTP 404\)|HTTP 401/i.test(s) || status === 401 || status === 404) {
     return `App 级投递面需要 App JWT —— 本机缺 ${EXTERNAL_CREDENTIAL_HINT}`
@@ -271,7 +271,7 @@ export function explainGhFailure(stderrText, status) {
  * 采一个样本。传 agent 即复用连接(keepalive 档,tcp/tls 阶段自然缺事件 ⇒ null)。
  * 不抛出:任何异常都落成样本上的 error 字段,由上层计 fail(失败不是"零延迟")。
  */
-export function sampleOnce(url, { agent = null, timeoutMs = 15000 } = {}) {
+function sampleOnce(url, { agent = null, timeoutMs = 15000 } = {}) {
   return new Promise((resolve) => {
     const t = { startAt: performance.now(), lookupAt: null, connectAt: null, secureAt: null, responseAt: null, endAt: null }
     let settled = false
@@ -416,7 +416,7 @@ function readGhDeliveries({ runner } = {}) {
 
 // ─────────────────────────── CLI ───────────────────────────
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = { samples: 20, keepalive: false, targets: null, jsonPath: null, jsonOnly: false, budgetP95: null, gh: false, deliveriesPath: null, timeoutMs: 15000 }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
@@ -455,7 +455,7 @@ function fmt(v) {
  * 同端点跨腿对照:两个靶的 URL 路径与查询一致、host 不同 ⇒ 差值就是"腿"的净成本。
  * 只认成对存在、且两侧都判定的情形;缺一条 ⇒ 不出这一行(不拿空值凑对照)。
  */
-export function buildPairs(measured) {
+function buildPairs(measured) {
   const byPath = new Map()
   for (const t of measured) {
     if (t.verdict !== 'measured') continue
@@ -499,7 +499,7 @@ export function buildPairs(measured) {
 }
 
 /** 从 cdn-cgi/trace 的自报体里取 colo / loc —— 边缘落哪个机房是硬事实,不靠猜。 */
-export function extractColo(measured) {
+function extractColo(measured) {
   const t = measured.find((x) => x.id === 'api-trace' && typeof x.bodyHead === 'string')
   if (!t) return { status: 'undetermined', reason: '本轮没有 api-trace 靶的应答体 ⇒ 边缘机房未知' }
   const m = {}
@@ -551,7 +551,7 @@ function printTable(report) {
   return lines.join('\n')
 }
 
-export async function main(argv, deps = {}) {
+async function main(argv, deps = {}) {
   const opts = parseArgs(argv)
   if (opts.error) {
     console.log(`用法错:${opts.error}`)

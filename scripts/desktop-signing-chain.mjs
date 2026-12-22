@@ -61,7 +61,7 @@ function stripCommentLines(text) {
  * 纯函数审计:workflow 文本 + 文档是否存在的探测结果 → 问题列表([] 表示通过)。
  * 供 --self-test 用夹具直接调用,避免测试里复制第二份判据。
  */
-export function auditWorkflow(workflowText, { docsExists = true, docsText = '' } = {}) {
+function auditWorkflow(workflowText, { docsExists = true, docsText = '' } = {}) {
   const problems = []
   const need = (code, condition, message) => {
     if (!condition) problems.push({ code, message })
@@ -311,8 +311,6 @@ function main(argv) {
   console.log(`OK: ${workflowPath} 的签名链路完整(顺序 / 判据 / 门禁 / 文档 / 无 CI 豁免)`)
   return 0
 }
-
-export const __test__ = { auditWorkflow, stripCommentLines, REQUIRED_SECRETS, DEFAULT_DOCS }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 if (isDirectRun) process.exit(main(process.argv.slice(2)))

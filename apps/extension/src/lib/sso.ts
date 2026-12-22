@@ -43,8 +43,6 @@ import { setTokenPair } from '../../lib/token'
 import { scheduleRefreshAlarm, startAutoRefresh } from '../../lib/token-utils'
 
 // 重新导出类型(保持调用方 SsoTokenData 类型名不变)
-export type { SsoTokenData } from '@ihui/shared/auth/sso-core'
-export { extractSsoCode }
 
 const SSO_CLIENT_ID = SSO_CLIENT_IDS.EXTENSION
 
@@ -69,7 +67,7 @@ function getSsoRedirectUrl(): string {
  * 2026-10-31 第 22 批:支持 state(chrome.identity 的回调落点虽只回给本扩展,但 state 仍
  * 绑住"这次授权是本次发起的" —— 与其余端同一契约,不因落点较窄就少一道绑定)。
  */
-export function getSsoLoginUrl(state?: string): string {
+function getSsoLoginUrl(state?: string): string {
   const redirectUri = getSsoRedirectUrl()
   return buildSsoLoginUrl(WEB_BASE, redirectUri, SSO_CLIENT_ID, state)
 }
@@ -77,7 +75,7 @@ export function getSsoLoginUrl(state?: string): string {
 /**
  * extension 封装:用 code 换 token(注入 apiBase + clientId)。
  */
-export async function exchangeSsoCode(code: string): Promise<SsoTokenData | null> {
+async function exchangeSsoCode(code: string): Promise<SsoTokenData | null> {
   return exchangeSsoCodeCore(getApiBaseUrl(), code, SSO_CLIENT_ID)
 }
 
@@ -100,7 +98,7 @@ function makeSsoState(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function openSsoLogin(interactive = true, state?: string): Promise<string | null> {
+async function openSsoLogin(interactive = true, state?: string): Promise<string | null> {
   if (typeof chrome === 'undefined' || !chrome.identity?.launchWebAuthFlow) {
     throw new Error('chrome.identity API 不可用,请在 manifest 添加 identity 权限')
   }

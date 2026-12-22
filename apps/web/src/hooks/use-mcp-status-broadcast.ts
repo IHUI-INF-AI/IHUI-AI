@@ -99,12 +99,12 @@ function applyMcpStatusEvent(evt: McpStatusEvent): boolean {
   return true
 }
 
-export function getMcpStatusSnapshot(): readonly McpStatusEntry[] {
+function getMcpStatusSnapshot(): readonly McpStatusEntry[] {
   return snapshot
 }
 
 /** 订阅状态表变化(useSyncExternalStore 的 subscribe) */
-export function subscribeMcpStatus(listener: () => void): () => void {
+function subscribeMcpStatus(listener: () => void): () => void {
   return subscribeListener(listeners, listener)
 }
 

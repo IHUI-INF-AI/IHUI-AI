@@ -70,7 +70,7 @@ export const isInFlight = (status: string): boolean => STATUS_IN_FLIGHT.includes
 export const COLUMN_RUNNING_STATUSES: readonly string[] = ['processing']
 export const COLUMN_WAITING_STATUSES: readonly string[] = ['pending', 'accepted', 'submitted']
 
-export const KIND_ICONS: Record<string, typeof Film> = {
+const KIND_ICONS: Record<string, typeof Film> = {
   video: Film,
   music: Music,
   tts: Mic,
@@ -84,7 +84,7 @@ export const KIND_CLASS: Record<string, string> = {
   image: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
 }
 
-export const STATUS_CLASS: Record<string, string> = {
+const STATUS_CLASS: Record<string, string> = {
   processing: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   accepted: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
   submitted: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
@@ -94,7 +94,7 @@ export const STATUS_CLASS: Record<string, string> = {
   cancelled: 'bg-muted text-muted-foreground',
 }
 
-export const STATUS_LABEL_KEY: Record<string, string> = {
+const STATUS_LABEL_KEY: Record<string, string> = {
   processing: 'statusBadgeProcessing',
   accepted: 'statusBadgeProcessing',
   submitted: 'statusBadgeProcessing',

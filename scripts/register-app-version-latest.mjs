@@ -81,7 +81,7 @@ export function normalizeStore(value) {
  * 三段版本号比较:a<b ⇒ -1,a===b ⇒ 0,a>b ⇒ 1。
  * 只比数字段,非法/短段按 0 补 —— 只用于「防回退」这一条硬闸,不做任何业务语义。
  */
-export function compareVersions(a, b) {
+function compareVersions(a, b) {
   const pa = String(a).split('.').map((x) => Number(x) || 0)
   const pb = String(b).split('.').map((x) => Number(x) || 0)
   const n = Math.max(pa.length, pb.length)
@@ -363,7 +363,7 @@ export async function applyViaApi({
 // B 腿:直连库(单事务;postgres.js 从 packages/database 解析,避免根目录解析失败)
 // =============================================================================
 
-export function loadPostgresDriver() {
+function loadPostgresDriver() {
   const requireFromPkg = createRequire(
     pathToFileURL(join(REPO, 'packages/database/package.json')).href,
   )

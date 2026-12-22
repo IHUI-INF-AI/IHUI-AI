@@ -28,13 +28,8 @@ import { apiOrThrow } from './api'
 import type {
   PlatformTemplate,
   UserLlmConfig,
-  UpstreamModel,
   TestResult,
-  FetchModelsResult,
 } from '@ihui/api-client/endpoints/llm-settings-types'
-
-export type { PlatformTemplate, UserLlmConfig, UpstreamModel, TestResult, FetchModelsResult }
-export type ApiFormat = PlatformTemplate['apiFormat']
 
 interface FetchConfigsResult {
   list: UserLlmConfig[]
@@ -65,13 +60,8 @@ export function fetchConfigs(): Promise<FetchConfigsResult> {
 }
 
 /** 拉取所有平台模板(15+ 预置,无需登录) */
-export function fetchTemplates(): Promise<FetchTemplatesResult> {
-  return apiOrThrow<FetchTemplatesResult>('/api/user/llm-configs/templates', {
-    fallbackError: '请求失败',
-  })
-}
 
-export interface CreateConfigInput {
+interface CreateConfigInput {
   templateCode: string
   name: string
   apiKey: string
@@ -82,15 +72,8 @@ export interface CreateConfigInput {
 }
 
 /** 创建 LLM 配置(API Key 加密存储) */
-export function createConfig(input: CreateConfigInput) {
-  return apiOrThrow<{ id: number; created: boolean; name: string }>('/api/user/llm-configs', {
-    method: 'POST',
-    body: JSON.stringify(input),
-    fallbackError: '请求失败',
-  })
-}
 
-export interface UpdateConfigInput {
+interface UpdateConfigInput {
   name?: string
   /** G-644 三态:undefined=未触碰;null=显式清除服务端已存的凭据;''=沿用(发送空串不改变现值)。 */
   apiKey?: string | null
@@ -102,13 +85,6 @@ export interface UpdateConfigInput {
 }
 
 /** 更新 LLM 配置(apiKey 传 null 显式清除,'' 或不传则沿用现值) */
-export function updateConfig(id: number, input: UpdateConfigInput) {
-  return apiOrThrow<{ id: number; updated: boolean }>(`/api/user/llm-configs/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-    fallbackError: '请求失败',
-  })
-}
 
 /** 临时测试连通(表单未保存时也可用) */
 export function previewTest(input: {

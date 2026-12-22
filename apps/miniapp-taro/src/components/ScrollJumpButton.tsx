@@ -54,7 +54,7 @@ const BOX_STYLE = scrollJumpBoxStyle(toUnit, {
   hairline: 'var(--color-line-container)',
 })
 
-export interface ScrollJumpButtonProps {
+interface ScrollJumpButtonProps {
   /** `top` = 回到顶部(chevron-up);`latest` = 跳到最新(arrow-down)。只决定方向,不决定外观。 */
   direction: ScrollJumpDirection
   onTap?: (event: ITouchEvent) => void

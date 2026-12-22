@@ -41,7 +41,7 @@ import { join, resolve } from 'node:path'
 const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
 
 /** 解析命令行(纯函数,离线可测) */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = { dryRun: false, help: false, envFile: null }
   const arr = Array.isArray(argv) ? argv : []
   for (let i = 0; i < arr.length; i++) {
@@ -54,7 +54,7 @@ export function parseArgs(argv) {
 }
 
 /** 极简 .env 解析(纯函数):忽略注释与空行,去成对引号 */
-export function parseEnvText(text) {
+function parseEnvText(text) {
   const map = {}
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const m = raw.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
@@ -70,7 +70,7 @@ export function parseEnvText(text) {
 }
 
 /** AES-256-GCM 解密(与 api 侧同参数);payload 为 {iv,ciphertext,tag} base64 的 JSON 字符串 */
-export function decryptStored(stored, keyBuf) {
+function decryptStored(stored, keyBuf) {
   if (stored === null || stored === undefined) return null
   let p
   try {
@@ -94,7 +94,7 @@ export function decryptStored(stored, keyBuf) {
 }
 
 /** 从解密结果里取 accessToken(容忍字符串或对象两态) */
-export function accessTokenOf(decrypted) {
+function accessTokenOf(decrypted) {
   if (typeof decrypted === 'string') return decrypted
   if (decrypted && typeof decrypted === 'object') {
     const v = decrypted.accessToken ?? decrypted.access_token ?? decrypted.token
@@ -104,12 +104,12 @@ export function accessTokenOf(decrypted) {
 }
 
 /** 快照文件路径(与 wb-switch 同形:workbuddy-desktop.pool-<uid>.info) */
-export function snapshotPath(dir, uid) {
+function snapshotPath(dir, uid) {
   return join(dir, `workbuddy-desktop.pool-${uid}.info`)
 }
 
 /** 组装快照树(纯函数):形状对齐 workbuddy-growth-experts 的读取面 */
-export function buildSnapshotTree({ uid, name, accessToken, refreshToken, domain, rowId, now }) {
+function buildSnapshotTree({ uid, name, accessToken, refreshToken, domain, rowId, now }) {
   return {
     account: { uid: String(uid), nickname: String(name ?? ''), phoneNumber: String(name ?? '') },
     auth: {
@@ -237,5 +237,4 @@ if (isMain) {
     })
 }
 
-export { main }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

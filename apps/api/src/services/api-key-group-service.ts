@@ -44,7 +44,7 @@ interface GroupMemberUsage {
 }
 
 /** 创建组入参 */
-export interface CreateGroupInput {
+interface CreateGroupInput {
   name: string
   ownerId: string
   description?: string

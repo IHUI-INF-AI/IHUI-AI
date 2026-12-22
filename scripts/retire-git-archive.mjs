@@ -139,15 +139,13 @@ import {
 } from 'node:fs'
 import { normalized as norm } from './lib/path-containment.mjs'
 import { assertCli as assert } from './lib/assert-cli.mjs'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { listEntries } from './lib/archive-root.mjs'
 import { gitArchiveDir, resolveBackupDir, siblingGitdir } from './lib/gitdir.mjs'
 import { isPathInside as isInsideRoot } from './lib/path-containment.mjs'
-
-export { isInsideRoot }
 
 // ── 档位(keepGenerations 是用户拍板值;maxTotalBytes 是本文顶部声明的替定默认值)──
 export const DEFAULT_KEEP_GENERATIONS = Number(process.env.IHUI_GIT_ARCHIVE_KEEP || 10)
@@ -161,10 +159,10 @@ const MAX_WALK_FILES = 400000
 
 // ── 冷存储层档位(G-264)──────────────────────────────────────────────────────────────
 /** 用户拍板的"超 30 天转冷";可配 `--cold-days` / env `IHUI_GIT_ARCHIVE_COLD_DAYS`。 */
-export const DEFAULT_COLD_AGE_DAYS = Number(process.env.IHUI_GIT_ARCHIVE_COLD_DAYS || 30)
+const DEFAULT_COLD_AGE_DAYS = Number(process.env.IHUI_GIT_ARCHIVE_COLD_DAYS || 30)
 /** 冷存储落点(在归档根之内 ⇒ 同卷、且天然被 `isInsideRoot` 的越界判据罩住)。 */
 export const COLD_DIR_NAME = 'cold'
-export const COLD_LEDGER_FILE = 'cold-move-ledger.jsonl'
+const COLD_LEDGER_FILE = 'cold-move-ledger.jsonl'
 /**
  * 归档根内**当前仍被别处写着引用**的子目录:它们的身份是活的,永不进任何一档。
  * `broken-refs` 的出处 = `scripts/git-backup-refresh.mjs` 的 `join(archiveDir, 'broken-refs')`。
@@ -172,7 +170,7 @@ export const COLD_LEDGER_FILE = 'cold-move-ledger.jsonl'
  */
 export const IN_USE_SUBPATHS = Object.freeze(['broken-refs'])
 /** 复制期内同卷短时翻倍占用 ⇒ 除所需字节外还要留的余量下限(MB)。 */
-export const DEFAULT_MIN_FREE_MB = Number(process.env.IHUI_GIT_ARCHIVE_MIN_FREE_MB || 512)
+const DEFAULT_MIN_FREE_MB = Number(process.env.IHUI_GIT_ARCHIVE_MIN_FREE_MB || 512)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
@@ -190,7 +188,7 @@ const fmtAge = (ms) =>
         : `${(ms / 3600000).toFixed(1)}h`
 
 /** 剥掉 `.broken-<...>` / `.stale-<...>` 现场后缀 ⇒ "这个归档是谁的现场"。 */
-export function stemOf(name) {
+function stemOf(name) {
   return String(name).replace(/\.(broken|stale)-[^/]*$/, '')
 }
 
@@ -242,7 +240,7 @@ export function hasAccidentSignature(name) {
 }
 
 /** 不跟随重解析点的体积计量(与 c-disk-breakdown 同一条 §26 规矩)。 */
-export function measureBytes(path) {
+function measureBytes(path) {
   let st
   try {
     st = lstatSync(path)
@@ -461,15 +459,7 @@ export function removeEntry({ root, path, name, now = Date.now(), baseNames }) {
 }
 
 /** 执行计划。`remove` 可注入 —— 镜像测试用它证明"§5b 名单永不出现在删除路径参数里"。 */
-export function applyPlan({
-  root,
-  plan,
-  apply,
-  log,
-  remove = removeEntry,
-  now = Date.now(),
-  baseNames,
-}) {
+function applyPlan({ root, plan, apply, log, remove = removeEntry, now = Date.now(), baseNames }) {
   const deleted = []
   const failed = []
   const refused = []
@@ -495,7 +485,7 @@ export function applyPlan({
 }
 
 /** 留痕(deleted / failed / skipped-in-flight 三类分开)。写不进去必须喊,不得静默。 */
-export function makeLogger(baseDir) {
+function makeLogger(baseDir) {
   const file = join(baseDir, LOG_REL)
   const log = (rec) => {
     const line = `${new Date().toISOString()}\t${rec.kind}\t${rec.detail}\n`
@@ -511,7 +501,7 @@ export function makeLogger(baseDir) {
   return log
 }
 
-export function renderReport(plan, root) {
+function renderReport(plan, root) {
   const L = []
   L.push(`归档根: ${root}`)
   L.push(
@@ -550,10 +540,10 @@ export function renderReport(plan, root) {
 
 // ─────────────────────────── 冷存储层(G-264)───────────────────────────
 const DAY_MS = 86400000
-export const DEFAULT_COLD_AGE_MS = DEFAULT_COLD_AGE_DAYS * DAY_MS
+const DEFAULT_COLD_AGE_MS = DEFAULT_COLD_AGE_DAYS * DAY_MS
 
 /** 冷层落点路径。**不建目录** —— dry-run 必须零副作用。 */
-export function coldDirOf(root) {
+function coldDirOf(root) {
   return join(root, COLD_DIR_NAME)
 }
 
@@ -562,7 +552,7 @@ export function coldDirOf(root) {
  * 一律把整项判成"不可搬"并点名 —— 静默跳过会让"副本 vs 源逐字节相等"照样通过,而副本已少一格。
  * 复制与校验**共用这一份枚举**(§26 的 `re-home-junctions` 教训:复制语义与校验语义不一致就永不收敛)。
  */
-export function treeManifest(path) {
+function treeManifest(path) {
   const empty = () => ({
     ok: false,
     why: '',
@@ -664,7 +654,7 @@ export function treeManifest(path) {
 }
 
 /** 按清单复制(不重新扫源 ⇒ 与校验同一份枚举)。返回 {ok, why};失败绝不回头动源。 */
-export function copyTree(src, dst, man) {
+function copyTree(src, dst, man) {
   if (!man || man.ok !== true) return { ok: false, why: `源清单不完整:${man?.why ?? '未给'}` }
   try {
     if (man.isFile) {
@@ -717,7 +707,7 @@ export function copyTree(src, dst, man) {
 }
 
 /** 逐文件(相对路径 + 字节数)+ 文件数 + 总字节 + 目录集合四方相等才算"副本完整"。 */
-export function verifyCopy(srcMan, dstMan) {
+function verifyCopy(srcMan, dstMan) {
   if (!dstMan || dstMan.ok !== true)
     return { ok: false, why: `目标清单取不到:${dstMan?.why ?? '未给'}` }
   if (srcMan.isFile !== dstMan.isFile) return { ok: false, why: '类型不等(文件 vs 目录)' }
@@ -736,7 +726,7 @@ export function verifyCopy(srcMan, dstMan) {
 }
 
 /** 卷剩余空间。**量不到 ⇒ 未判定**,绝不当成"够"。 */
-export function diskFreeBytes(path) {
+function diskFreeBytes(path) {
   if (typeof statfsSync !== 'function')
     return { bytes: null, why: '本机 node 无 fs.statfsSync(需 ≥19.7)⇒ 余量未判定' }
   try {
@@ -750,7 +740,7 @@ export function diskFreeBytes(path) {
 }
 
 /** 余量闸门:待转字节 + 人工下限 必须都放得下(复制期同卷短时翻倍)。 */
-export function coldDiskGate({ neededBytes, minFreeBytes, probePath, probe = diskFreeBytes }) {
+function coldDiskGate({ neededBytes, minFreeBytes, probePath, probe = diskFreeBytes }) {
   const d = probe(probePath)
   if (typeof d.bytes !== 'number')
     return {
@@ -780,7 +770,7 @@ export function coldDiskGate({ neededBytes, minFreeBytes, probePath, probe = dis
  * **执行那一刻**的复验(不信任早先那份计划),与 removeEntry 同一条设计。
  * 返回拒转理由;null = 可转。判序与 classifyEntry 一致:P-a/P-c/C-u/P-b → 稳定窗 → 30 天线。
  */
-export function coldMoveGuard({
+function coldMoveGuard({
   root,
   name,
   path,
@@ -809,7 +799,7 @@ export function coldMoveGuard({
 }
 
 /** 计划期判定:三条与冷层专属的门槛(最近 10 代 / 30 天线 / 名单)各返回一条理由,不得并桶。 */
-export function coldBlockReason({
+function coldBlockReason({
   entry,
   root,
   keepNames,
@@ -830,7 +820,7 @@ export function coldBlockReason({
 }
 
 /** 冷层计划:与删除档同源于 `planRetirement` 的 inScope / keepSet / inFlight,只多一道 30 天线。 */
-export function planColdStorage({
+function planColdStorage({
   plan,
   root,
   now = Date.now(),
@@ -861,7 +851,7 @@ export function planColdStorage({
 }
 
 /** 冷层台账(JSONL)。写不进必须喊 —— 移动的可追溯性全靠它。 */
-export function makeColdLedger(coldDir) {
+function makeColdLedger(coldDir) {
   const file = join(coldDir, COLD_LEDGER_FILE)
   const st = { writes: 0, failures: 0 }
   const ledger = (rec) => {
@@ -885,7 +875,7 @@ export function makeColdLedger(coldDir) {
  * (全文件唯一 `rmSync` 出口,自带 §5b/越界/重解析点/稳定窗四条现场复验)。
  * 校验不等 ⇒ 源不动、副本留着、喊出来。`apply:false` 时整段不执行(零移动由 S7 计数断言钉)。
  */
-export function moveEntryToCold({
+function moveEntryToCold({
   root,
   coldDir,
   entry,
@@ -970,7 +960,7 @@ export function moveEntryToCold({
 }
 
 /** 反向命令:把 cold/ 里的一项放回原位。同样 copy → 校验 → 才动冷侧;原位有同名 ⇒ 拒绝覆盖。 */
-export function restoreFromCold({
+function restoreFromCold({
   root,
   coldDir,
   name,
@@ -1027,7 +1017,7 @@ export function restoreFromCold({
 }
 
 /** `bundles/` 只报名、只报数(G-264 判据五):按名字命中丢失提交/stash 语义的一律"未验明唯一副本身份"。 */
-export function surveyBundles(root) {
+function surveyBundles(root) {
   const dir = join(root, 'bundles')
   const out = {
     present: false,
@@ -1123,7 +1113,7 @@ function renderColdReport(cold, plan, root, { applied, disk, results, bundles })
 
 /** 执行冷层计划。`move` 可注入 —— 镜像测试用它做两件事:
  *  ① 计数断言"冷层 dry-run 一次移动都没发起";② 变异臂(摘掉校验/闸门)证明判据真有牙。 */
-export function applyColdPlan({
+function applyColdPlan({
   root,
   coldDir,
   cold,
@@ -1155,7 +1145,7 @@ export function applyColdPlan({
  * 结构上的安全属性:本函数**永不**调用 `applyPlan`(删除档的执行器),所以
  * `--cold` / `--restore` 无论怎么组合都不会走进"按双上限删现场"那条路径;反向锁由镜像测试钉。
  */
-export async function runColdMain({ argv, stdout = console.info, stderr = console.error }) {
+async function runColdMain({ argv, stdout = console.info, stderr = console.error }) {
   const asJson = argv.includes('--json')
   const apply = argv.includes('--apply')
   const restoreName = parseFlag(argv, 'restore', null)
@@ -1345,7 +1335,7 @@ function parseFlag(argv, name, dflt) {
 }
 
 /** CLI 主体(导出给镜像测试直接调,零真实删除路径)。 */
-export async function runMain({ argv, stdout = console.info, stderr = console.error }) {
+async function runMain({ argv, stdout = console.info, stderr = console.error }) {
   // 三模式互斥:delete(缺省)/ cold(--cold)/ restore(--restore <名>)。
   // **先**分流并整段 return ⇒ 冷层路径结构上碰不到下面那段删除逻辑(镜像 T13 钉这条)。
   const coldMode = argv.includes('--cold') || argv.includes('--cold-apply')

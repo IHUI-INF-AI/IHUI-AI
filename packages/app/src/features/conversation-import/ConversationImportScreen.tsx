@@ -46,7 +46,7 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
  */
 
 /** 注入式翻译函数(与 mobile-rn useI18n 的 t 同签名) */
-export type ConversationImportTFunction = (
+type ConversationImportTFunction = (
   key: string,
   params?: Record<string, string | number>,
 ) => string
@@ -117,7 +117,7 @@ export interface CommittedImportConversation {
 }
 
 /** 导入历史状态(未知状态端侧归一为 'unknown',UI 直接显示原文) */
-export type ConversationImportHistoryStatus = 'success' | 'partial' | 'failed' | 'unknown'
+type ConversationImportHistoryStatus = 'success' | 'partial' | 'failed' | 'unknown'
 
 export interface ConversationImportHistoryRow {
   id: string

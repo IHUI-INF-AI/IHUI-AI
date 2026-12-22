@@ -49,7 +49,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { COLORS as C } from './lib/logger.mjs'
-import { isExcludedDirName, withExcludes } from './lib/exclude-dirs.mjs'
+import { withExcludes } from './lib/exclude-dirs.mjs'
 import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { readSources, sourceCandidates } from './lib/face-scan.mjs'
@@ -72,7 +72,7 @@ const LEDGER_REL = 'scripts/data/redirect-origin-pinned-exemptions.json'
  * 取一整套调用的实参区间:从 `(` 起按括号配平走到闭合。字符串/模板/注释已被遮成空格,
  * 所以括号里不会再混进字面量里的不平衡括号。返回 null = 配平失败(语法坏),交调用方计未判定。
  */
-export function callArgSpan(masked, openIdx) {
+function callArgSpan(masked, openIdx) {
   let depth = 0
   for (let i = openIdx; i < masked.length; i++) {
     const ch = masked[i]
@@ -86,7 +86,7 @@ export function callArgSpan(masked, openIdx) {
 }
 
 /** 按**顶层逗号**切实参(深度 0 才切;`[]{}` 同样计入深度,免把对象里的逗号当分隔)。 */
-export function splitTopLevelArgs(masked, span) {
+function splitTopLevelArgs(masked, span) {
   const args = []
   let depth = 0
   let cur = span.start
@@ -112,7 +112,7 @@ export function splitTopLevelArgs(masked, span) {
  * options 原样转给 `isSafeNavigationTarget`,那正是"单源"的实现方式;把它算成"未判定"
  * 会让本门在自己的源头文件上永久报哑,而"永久未判定"与"永久红"一样是没人再读报告的开始。
  */
-export function declarationSpans(masked) {
+function declarationSpans(masked) {
   const spans = []
   const declRe = /\bfunction\s+(?:resolveSafeRedirectTarget|isSafeNavigationTarget)\s*\(/g
   for (const m of masked.matchAll(declRe)) {
@@ -141,7 +141,7 @@ export function declarationSpans(masked) {
  *
  * @returns {{violations:{line:number,snippet:string}[], undetermined:{line:number,why:string}[], bareTotal:number}}
  */
-export function judgeOriginPinning(text) {
+function judgeOriginPinning(text) {
   const masked = maskCommentsAndStrings(text)
   const inside = declarationSpans(masked)
   const violations = []
@@ -183,7 +183,7 @@ export function judgeOriginPinning(text) {
  *   ③ 某条目所在文件的实际裸调用数**少于**登记的豁免数 ⇒ 清单腐烂红(豁免不再命中);
  *   ④ 超出豁免数的每一枚裸调用 ⇒ 违规红。
  */
-export function judgeAgainstLedger(perFile, entries, { today }) {
+function judgeAgainstLedger(perFile, entries, { today }) {
   const expired = []
   const stale = []
   const violations = []
@@ -226,7 +226,7 @@ function readLedger(top) {
   return parsed
 }
 
-export async function run({ staged, worktree, selfTest = false } = {}) {
+async function run({ staged, worktree, selfTest = false } = {}) {
   if (selfTest) return selfTestRun()
   const top = assertRepoRoot(ROOT, '回跳落点 origin 钉扎守门')
   const picked = selectFace({ staged, worktree, def: 'head' })
@@ -293,7 +293,7 @@ export async function run({ staged, worktree, selfTest = false } = {}) {
  * 夹具自证。每一档都问两句:"这档摘掉新判据会不会还绿" —— 变异自证住在被判的那一枚上,
  * 而不是另造一份"看起来像"的文本。
  */
-export function selfTestRun() {
+function selfTestRun() {
   const cases = []
   const ok = makeCasePusher(cases)
 

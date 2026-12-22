@@ -65,7 +65,7 @@ export function exportDirStamp(now: Date): string {
 }
 
 /** 一条消息的导出投影(字段与官方会话报告一致) */
-export interface ExportMessage {
+interface ExportMessage {
   role: string
   content: string
   textContent: string
@@ -166,7 +166,7 @@ interface ConversationExport {
 }
 
 /** 自包含 HTML:内联 CSS、零外链、零脚本;标题为空时用会话 id 占位并如实标注 */
-export function renderHtml(conv: ConversationExport, exportedAt: string): string {
+function renderHtml(conv: ConversationExport, exportedAt: string): string {
   const escId = escapeHtml(conv.conversationId)
   const escTitle = escapeHtml(conv.title)
   const heading = escTitle !== '' ? escTitle : escId
@@ -353,7 +353,7 @@ export function buildExportPlan(
 }
 
 /** 预览文本:路径 + 字节 + 计数,零内容(标题只报字符数) */
-export function formatPlan(plan: ExportPlan, dryRun: boolean): string {
+function formatPlan(plan: ExportPlan, dryRun: boolean): string {
   const lines: string[] = []
   lines.push(`会话导出 · ${dryRun ? '预览(dry-run;加 --apply 才写文件)' : '执行'}`)
   lines.push(`输出目录: ${plan.outDir}`)

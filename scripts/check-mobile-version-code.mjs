@@ -50,14 +50,14 @@ import { rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { Undetermined, catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { mkScratch } from './lib/scratch-dir.mjs'
 
 const ROOT = join(fileURLToPath(import.meta.url), '..', '..')
 const GATE = 'check-mobile-version-code.mjs'
 
 /** 被审三件:app.json 是基底配置,app.config.js 是动态配置(判据宿主),package.json 供 version 字段。 */
-export const VERSION_FILES = [
+const VERSION_FILES = [
   'apps/mobile-rn/app.json',
   'apps/mobile-rn/app.config.js',
   'apps/mobile-rn/package.json',
@@ -66,7 +66,7 @@ export const VERSION_FILES = [
 /**
  * 纯函数:argv → 判定面(默认 **head**)。导出供镜像测试构造面证明,口径与守门 36/124/93 逐字同形。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 const FACE_TXT = {
   head: 'HEAD blob(全量审计)',
@@ -75,7 +75,7 @@ const FACE_TXT = {
 }
 
 /** 纯函数:UTC 时钟 → YYMMDDHH(8 位)。号段形状的唯一推导处,判据与自检共用。 */
-export function yymmddhh(now) {
+function yymmddhh(now) {
   const yy = String(now.getUTCFullYear() % 100).padStart(2, '0')
   const mm = String(now.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(now.getUTCDate()).padStart(2, '0')
@@ -128,7 +128,7 @@ export function judgeResolved({ resolved, floor, ceiling, now }) {
  * @param {{appJsonText:string, appConfigText:string, packageJsonText:string, env?:Record<string,string|undefined>}} input
  * @returns {{resolved:object, floor:number, ceiling:number}}
  */
-export function evaluateFace({ appJsonText, appConfigText, packageJsonText, env = {} }) {
+function evaluateFace({ appJsonText, appConfigText, packageJsonText, env = {} }) {
   // §26:夹具唯一落点 = scratch 根(mkScratch 自建目录,退出即摘牌)。
   // 旧写法走 os.tmpdir() —— 活进程 TEMP 可能仍钉 C 盘,正是守门 check-fixture-tmpdir 的 F2 判据。
   const dir = mkScratch('mvc-eval-')
@@ -172,7 +172,7 @@ export function evaluateFace({ appJsonText, appConfigText, packageJsonText, env 
 }
 
 /** 按判定面取三件内容。任一面取不到 ⇒ 抛 Undetermined(调用方折成 exit 2),不回落另一面。 */
-export function readFaceInputs(root, face) {
+function readFaceInputs(root, face) {
   if (face === 'worktree') {
     const out = {}
     for (const rel of VERSION_FILES) {
@@ -196,7 +196,7 @@ export function readFaceInputs(root, face) {
 }
 
 /** 门内自检:合成面内容,证明判据的每一枝(含反向枝)都按预期红/绿。 */
-export function selfTest() {
+function selfTest() {
   const rows = []
   const t = (name, cond, got) => rows.push({ name, ok: cond === true, got: String(got) })
   const PKG = JSON.stringify({ name: 'ihui-ai-mobile', version: '0.0.5' })
@@ -379,5 +379,3 @@ function main() {
 // §22d
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isDirectRun) process.exit(main())
-
-export const __test__ = { judgeResolved, yymmddhh, evaluateFace, selfTest, VERSION_FILES, GATE }

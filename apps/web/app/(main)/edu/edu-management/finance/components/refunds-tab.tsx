@@ -19,7 +19,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 
 import { paymentMethodLabelKey } from '../constants'
 
-export interface RefundRow {
+interface RefundRow {
   id: string
   studentName: string
   className: string

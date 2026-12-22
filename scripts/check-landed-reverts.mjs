@@ -66,7 +66,7 @@ function git(args) {
  * `git log --format=%H --name-only` 的输出 ⇒ `[{sha, paths[]}]`。纯函数,镜像测试直接喂字面量。
  * 约定:40 位十六进制的一行是新一个提交的头,其后直到下一个头之间的行都是该提交改过的路径。
  */
-export function parseLogNameOnly(out) {
+function parseLogNameOnly(out) {
   const blocks = []
   let cur = null
   for (const raw of String(out ?? '').split('\n')) {
@@ -158,7 +158,7 @@ function makeFaces(sha, parent, pathList, { window = ANCESTOR_WINDOW } = {}) {
 }
 
 /** `git show --numstat` ⇒ Map<path,{added,deleted}>(`-` 代表二进制,不当候选)。 */
-export function parseNumstat(out) {
+function parseNumstat(out) {
   const map = new Map()
   for (const raw of String(out ?? '').split('\n')) {
     const line = raw.trim()
@@ -184,7 +184,7 @@ function safeGit(args) {
  * 纯判据(§22c:镜像测试直接用它,不复制判据)。全部输入由调用方注入,本函数不碰 git。
  * 返回 null = 与回退无关;返回对象 = 命中"整片退回更早版本"。
  */
-export function revertVerdict({ changedPath, commitBlob, parentBlob, ancestorBlobs }) {
+function revertVerdict({ changedPath, commitBlob, parentBlob, ancestorBlobs }) {
   if (!changedPath || !commitBlob) return null // 该枚把此路径删了:不是"写回旧版"
   if (parentBlob && commitBlob === parentBlob) return null // 没动这个路径(不应进候选)
   const hits = (ancestorBlobs || []).filter((a) => a && a.blob === commitBlob)
@@ -197,7 +197,7 @@ export function revertVerdict({ changedPath, commitBlob, parentBlob, ancestorBlo
  * 镜像测试能证"两路都真被问到",而不是只在测试里自己递一把(2026-11-01 收编器 T16 那一型:
  * 包装器漏递探针 ⇒ 生产臂恒空转,测试全绿)。
  */
-export function auditCommit(
+function auditCommit(
   sha,
   { parents, pathList, oidOf, ancestorOf, contentOf, faceOk = true } = {},
 ) {
@@ -274,7 +274,7 @@ function readCursor() {
   }
 }
 
-export function run({ from = null, limit = DEFAULT_LIMIT, mark = false } = {}) {
+function run({ from = null, limit = DEFAULT_LIMIT, mark = false } = {}) {
   const base = from ?? readCursor()
   const commits = listCommits(base, limit)
   if (commits.length === 0) {
@@ -339,7 +339,7 @@ export function run({ from = null, limit = DEFAULT_LIMIT, mark = false } = {}) {
 }
 
 /** 自检:正控(已知两枚必须被本尺认出)+ 反控(等父 blob / 合并 / 全新内容一律不命中)。 */
-export function selfTest() {
+function selfTest() {
   const results = []
   const t = (name, fn) => {
     try {
@@ -478,7 +478,7 @@ export const KNOWN_REVERT_COMMITS = [
  * 一次性真历史正控(慢,按需跑):`node scripts/check-landed-reverts.mjs --proof`
  * 每一枚已知事故都必须在真仓库上被点名,认不出 ⇒ exit 1(尺子对已知事故失明就是它自己坏了)。
  */
-export function proof() {
+function proof() {
   const out = []
   let bad = 0
   for (const k of KNOWN_REVERT_COMMITS) {

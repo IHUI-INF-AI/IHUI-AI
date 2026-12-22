@@ -40,16 +40,14 @@ import { fileURLToPath } from 'node:url'
 import {
   Undetermined,
   assertRepoRoot,
-  catBatch,
   readWorktreeFile,
   selectFace,
   readFaceMap,
-  listFacePathsFor,
 } from './lib/face-reader.mjs'
 import { makeFacePathListerWithOpts } from './lib/scan-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-export const REPO = path.resolve(HERE, '..')
+const REPO = path.resolve(HERE, '..')
 
 const ROOTS = ['apps/web', 'packages/ui-react/src', 'packages/app/src']
 const NAME_ATTRS = new Set(['aria-label', 'aria-labelledby', 'title'])
@@ -69,19 +67,25 @@ function tsLib() {
 const isScanned = (rel) => /\.tsx$/.test(rel) && !EXCLUDE_RE.some((re) => re.test(rel))
 
 /** 单文件判据(纯函数,夹具可喂)。返回违规 [{line,size}]。 */
-export function violationsInSource(rel, src) {
+function violationsInSource(rel, src) {
   const ts = tsLib()
   const sf = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const out = []
-  const attrName = (a) => (a.name && ts.isIdentifier(a.name) ? a.name.text : a.name ? a.name.getText(sf) : '')
+  const attrName = (a) =>
+    a.name && ts.isIdentifier(a.name) ? a.name.text : a.name ? a.name.getText(sf) : ''
   const visit = (node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       if (node.tagName.getText(sf) === 'Button') {
         const attrs = node.attributes.properties
         const sizeAttr = attrs.find((a) => attrName(a) === 'size')
-        const size = sizeAttr && sizeAttr.initializer ? sizeAttr.initializer.getText(sf).replace(/^["']|["']$/g, '') : ''
+        const size =
+          sizeAttr && sizeAttr.initializer
+            ? sizeAttr.initializer.getText(sf).replace(/^["']|["']$/g, '')
+            : ''
         if (size.startsWith('icon')) {
-          const nameAttrs = isRnSharedPath(rel) ? new Set([...NAME_ATTRS, ...RN_NAME_ATTRS]) : NAME_ATTRS
+          const nameAttrs = isRnSharedPath(rel)
+            ? new Set([...NAME_ATTRS, ...RN_NAME_ATTRS])
+            : NAME_ATTRS
           const hasName = attrs.some((a) => nameAttrs.has(attrName(a)))
           let inTip = false
           let cur = node.parent
@@ -89,7 +93,10 @@ export function violationsInSource(rel, src) {
             let tag = null
             if (ts.isJsxElement(cur)) tag = cur.openingElement.tagName.getText(sf)
             else if (ts.isJsxSelfClosingElement(cur)) tag = cur.tagName.getText(sf)
-            if (tag && TIP_TAGS.has(tag)) { inTip = true; break }
+            if (tag && TIP_TAGS.has(tag)) {
+              inTip = true
+              break
+            }
             cur = cur.parent
           }
           if (!hasName && !inTip) {
@@ -107,13 +114,22 @@ export function violationsInSource(rel, src) {
 
 function walkTsx(dir, out) {
   let es
-  try { es = readdirSync(dir) } catch { return }
+  try {
+    es = readdirSync(dir)
+  } catch {
+    return
+  }
   for (const e of es) {
     const f = path.join(dir, e)
     let st
-    try { st = statSync(f) } catch { continue }
-    if (st.isDirectory()) { if (e !== '__tests__' && e !== 'node_modules' && !e.startsWith('.')) walkTsx(f, out) }
-    else if (e.endsWith('.tsx')) out.push(f)
+    try {
+      st = statSync(f)
+    } catch {
+      continue
+    }
+    if (st.isDirectory()) {
+      if (e !== '__tests__' && e !== 'node_modules' && !e.startsWith('.')) walkTsx(f, out)
+    } else if (e.endsWith('.tsx')) out.push(f)
   }
 }
 
@@ -122,14 +138,18 @@ const listFaceFiles = makeFacePathListerWithOpts({ paths: ROOTS })
 const readFaceFiles = readFaceMap
 
 /** 按面收集:文件 → 违规条数(导出供对拍:归属错位是 2026-12-13 实测过的坑) */
-export function collect(root, face) {
+function collect(root, face) {
   const counts = new Map()
   const details = []
   let fileCount = 0
   if (face === 'worktree') {
     const files = []
     for (const r of ROOTS) {
-      try { if (statSync(path.join(root, r)).isDirectory()) walkTsx(path.join(root, r), files) } catch { /* 端目录不存在 */ }
+      try {
+        if (statSync(path.join(root, r)).isDirectory()) walkTsx(path.join(root, r), files)
+      } catch {
+        /* 端目录不存在 */
+      }
     }
     fileCount = files.length
     for (const f of files) {
@@ -138,7 +158,10 @@ export function collect(root, face) {
       const src = readWorktreeFile(root, rel)
       if (src === null) continue
       const vs = violationsInSource(rel, src)
-      if (vs.length) { counts.set(rel, vs.length); details.push(...vs.map((v) => ({ file: rel, ...v }))) }
+      if (vs.length) {
+        counts.set(rel, vs.length)
+        details.push(...vs.map((v) => ({ file: rel, ...v })))
+      }
     }
   } else {
     assertRepoRoot(root, 'check-icon-button-accessible-name')
@@ -148,9 +171,13 @@ export function collect(root, face) {
       const contents = readFaceFiles(root, face, all)
       for (const rel of all) {
         const src = contents.get(rel)
-        if (src === null || src === undefined) throw new Undetermined(`${face} 面取不到 ${rel} 正文(不把没拿到记成没违规)`)
+        if (src === null || src === undefined)
+          throw new Undetermined(`${face} 面取不到 ${rel} 正文(不把没拿到记成没违规)`)
         const vs = violationsInSource(rel, src)
-        if (vs.length) { counts.set(rel, vs.length); details.push(...vs.map((v) => ({ file: rel, ...v }))) }
+        if (vs.length) {
+          counts.set(rel, vs.length)
+          details.push(...vs.map((v) => ({ file: rel, ...v })))
+        }
       }
     }
   }
@@ -158,7 +185,7 @@ export function collect(root, face) {
 }
 
 /** 差值棘轮:counts > anchors 即红;anchors 缺省 = 0 */
-export function applyRatchet(counts, anchors) {
+function applyRatchet(counts, anchors) {
   const out = []
   for (const [f, n] of counts) {
     const base = anchors[f] || 0
@@ -168,25 +195,64 @@ export function applyRatchet(counts, anchors) {
 }
 
 function selfTest() {
-  const t = (name, cond) => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}`); if (!cond) process.exitCode = 1 }
+  const t = (name, cond) => {
+    console.log(`${cond ? 'PASS' : 'FAIL'}  ${name}`)
+    if (!cond) process.exitCode = 1
+  }
   const V = (src) => violationsInSource('fixture.tsx', src)
   t('① 反例:size=icon 无名字 → 1 违规', V('<Button size="icon"><X /></Button>').length === 1)
   t('② 正例:aria-label → 0', V('<Button size="icon" aria-label="关闭"><X /></Button>').length === 0)
   t('③ 正例:title → 0', V('<Button size="icon" title="关闭"><X /></Button>').length === 0)
-  t('④ 正例:aria-labelledby → 0', V('<Button size="icon" aria-labelledby="t1"><X /></Button>').length === 0)
-  t('⑤ 正例:Tooltip 包裹 → 0', V('<Tooltip content="关闭"><Button size="icon"><X /></Button></Tooltip>').length === 0)
-  t('⑥ 反例:Tooltip 包裹但那是兄弟节点 → 仍 1', V('<Tooltip content="a"><span>x</span></Tooltip><Button size="icon"><X /></Button>').length === 2 - 1)
+  t(
+    '④ 正例:aria-labelledby → 0',
+    V('<Button size="icon" aria-labelledby="t1"><X /></Button>').length === 0,
+  )
+  t(
+    '⑤ 正例:Tooltip 包裹 → 0',
+    V('<Tooltip content="关闭"><Button size="icon"><X /></Button></Tooltip>').length === 0,
+  )
+  t(
+    '⑥ 反例:Tooltip 包裹但那是兄弟节点 → 仍 1',
+    V('<Tooltip content="a"><span>x</span></Tooltip><Button size="icon"><X /></Button>').length ===
+      2 - 1,
+  )
   t('⑦ 非 icon size → 不判', V('<Button size="sm"><X /></Button>').length === 0)
   t('⑧ 无 size(默认档) → 不判', V('<Button><X /></Button>').length === 0)
-  t('⑨ 箭头函数里 > 不截断开标签(正则必错、AST 必对)', V('<Button size="icon" onClick={() => setOpen(false)}><X /></Button>').length === 1)
-  t('⑩ 箭头函数里已有 aria-label → 0', V('<Button size="icon" onClick={() => setOpen(false)} aria-label="关闭"><X /></Button>').length === 0)
+  t(
+    '⑨ 箭头函数里 > 不截断开标签(正则必错、AST 必对)',
+    V('<Button size="icon" onClick={() => setOpen(false)}><X /></Button>').length === 1,
+  )
+  t(
+    '⑩ 箭头函数里已有 aria-label → 0',
+    V('<Button size="icon" onClick={() => setOpen(false)} aria-label="关闭"><X /></Button>')
+      .length === 0,
+  )
   t('⑪ size=icon-xs 同样受判', V('<Button size="icon-xs"><Trash2 /></Button>').length === 1)
-  t('⑫ 模板字符串里的 } 不影响配对', V('<Button size="icon" onClick={() => { void fn({ t: `a${b}c` }) }}><X /></Button>').length === 1)
-  t('⑬ 棘轮:存量 2 / 锚点 2 → 不红', applyRatchet(new Map([['a.tsx', 2]]), { 'a.tsx': 2 }).length === 0)
-  t('⑭ 棘轮:存量 3 / 锚点 2 → 红', applyRatchet(new Map([['a.tsx', 3]]), { 'a.tsx': 2 }).length === 1)
+  t(
+    '⑫ 模板字符串里的 } 不影响配对',
+    V('<Button size="icon" onClick={() => { void fn({ t: `a${b}c` }) }}><X /></Button>').length ===
+      1,
+  )
+  t(
+    '⑬ 棘轮:存量 2 / 锚点 2 → 不红',
+    applyRatchet(new Map([['a.tsx', 2]]), { 'a.tsx': 2 }).length === 0,
+  )
+  t(
+    '⑭ 棘轮:存量 3 / 锚点 2 → 红',
+    applyRatchet(new Map([['a.tsx', 3]]), { 'a.tsx': 2 }).length === 1,
+  )
   t('⑮ 棘轮:新文件 1 / 无锚点 → 红', applyRatchet(new Map([['new.tsx', 1]]), {}).length === 1)
-  t('⑯ RN 共享屏 accessibilityLabel → 0', violationsInSource('packages/app/src/x.tsx', '<Button size="icon" accessibilityLabel="关闭"><X /></Button>').length === 0)
-  t('⑰ Web 不接受 accessibilityLabel 冒充 aria-label → 1', V('<Button size="icon" accessibilityLabel="关闭"><X /></Button>').length === 1)
+  t(
+    '⑯ RN 共享屏 accessibilityLabel → 0',
+    violationsInSource(
+      'packages/app/src/x.tsx',
+      '<Button size="icon" accessibilityLabel="关闭"><X /></Button>',
+    ).length === 0,
+  )
+  t(
+    '⑰ Web 不接受 accessibilityLabel 冒充 aria-label → 1',
+    V('<Button size="icon" accessibilityLabel="关闭"><X /></Button>').length === 1,
+  )
   console.log(process.exitCode ? '\nSELF_TEST=FAIL' : '\nSELF_TEST=PASS (17 cases)')
 }
 
@@ -195,9 +261,15 @@ function main() {
   if (args.includes('--self-test')) return selfTest()
   const staged = args.includes('--staged')
   const worktree = args.includes('--worktree')
-  if (staged && worktree) { console.error('未判定:--staged 与 --worktree 同给'); process.exit(2) }
+  if (staged && worktree) {
+    console.error('未判定:--staged 与 --worktree 同给')
+    process.exit(2)
+  }
   const sel = selectFace({ staged, worktree, def: 'head' })
-  if (sel.error) { console.error(`未判定:${sel.error}`); process.exit(2) }
+  if (sel.error) {
+    console.error(`未判定:${sel.error}`)
+    process.exit(2)
+  }
   const face = sel.face
 
   const root = REPO
@@ -208,7 +280,10 @@ function main() {
     console.error(`未判定:[icon-button-name] ${e.message}`)
     process.exit(2)
   }
-  if (res.fileCount === 0) { console.error(`未判定:${ROOTS.join(', ')}(${face}) 下枚举到 0 个 tsx(尺子成摆设)`); process.exit(2) }
+  if (res.fileCount === 0) {
+    console.error(`未判定:${ROOTS.join(', ')}(${face}) 下枚举到 0 个 tsx(尺子成摆设)`)
+    process.exit(2)
+  }
 
   let anchors = {}
   try {
@@ -225,12 +300,27 @@ function main() {
   const total = [...res.counts.values()].reduce((s, n) => s + n, 0)
   const base = Object.values(anchors).reduce((s, n) => s + n, 0)
   if (args.includes('--json')) {
-    console.log(JSON.stringify({ face, fileCount: res.fileCount, violations: total, baseline: base, red, details: res.details }, null, 1))
+    console.log(
+      JSON.stringify(
+        {
+          face,
+          fileCount: res.fileCount,
+          violations: total,
+          baseline: base,
+          red,
+          details: res.details,
+        },
+        null,
+        1,
+      ),
+    )
   } else if (args.includes('--list')) {
     for (const d of res.details) console.log(`  ${d.file}:${d.line}  size=${d.size}`)
   }
   if (!args.includes('--json')) {
-    console.log(`[icon-button-name] ${red.length ? '❌' : '✅'} face=${face} 扫 ${res.fileCount} 文 违规 ${total} 处(基线 ${base})`)
+    console.log(
+      `[icon-button-name] ${red.length ? '❌' : '✅'} face=${face} 扫 ${res.fileCount} 文 违规 ${total} 处(基线 ${base})`,
+    )
     for (const r of red) console.log(`  判红 ${r.file} 本次 ${r.current} > 锚点 ${r.anchor}`)
     if (total && !red.length) console.log('  (全部在锚点内:存量只报数,只拦本次新增)')
   }

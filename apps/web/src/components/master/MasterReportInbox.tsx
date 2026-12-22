@@ -35,8 +35,6 @@ import { useMasterReportInbox } from './use-master-report-inbox'
 import { useMasterLayerEscape } from './use-master-layer-escape'
 import { Tooltip } from '@/components/feedback'
 
-export type { MasterReportInboxProps }
-
 const REPORT_INBOX_OVERLAY_ID = 'master-report-inbox'
 
 export function MasterReportInbox({

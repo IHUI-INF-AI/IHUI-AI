@@ -22,7 +22,7 @@ import { iconOfMarketing } from './marketing-icons'
 import { createMarketingStyles } from './marketing-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
-export interface ServicesScreenProps {
+interface ServicesScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

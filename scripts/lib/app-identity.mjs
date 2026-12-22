@@ -13,10 +13,10 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 export const IDENTITY_REL = 'scripts/data/app-identity.json'
 
-export function parseIdentity(text) {
+function parseIdentity(text) {
   const j = JSON.parse(text)
   const displayName = String(j?.displayName ?? '').trim()
   const applicationId = String(j?.applicationId ?? '').trim()

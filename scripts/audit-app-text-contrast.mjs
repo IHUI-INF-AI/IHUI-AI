@@ -85,7 +85,7 @@ export const INVERSE_FG = new Set([
 ])
 
 /** 底色族:它是"底"不是"字",即使写在 return / 变量里也不当前景判。 */
-export function isBackgroundFamily(field) {
+function isBackgroundFamily(field) {
   // 反白族常挂在 surface.* 下(如 surface.onBrand),命名空间像底、语义却是字。
   if (/\.(?:onBrand|onGreen|onAmber|onBg|foreground|inverse)$/.test(field)) return false
   if (/^surface\.|^border\.|^overlay\.|^glass\./.test(field)) return true
@@ -95,7 +95,7 @@ export function isBackgroundFamily(field) {
   return false
 }
 
-export function isInverseFamily(field) {
+function isInverseFamily(field) {
   return INVERSE_FG.has(field)
 }
 
@@ -265,7 +265,7 @@ export function thresholdFor(kind) {
  * 在一行里定位 token 取值并归类形态。
  * 返回 [{ field, kind, offset }] —— kind: 'text' | 'graphic'
  */
-export function extractTokenUses(line, fileHint, prevLine) {
+function extractTokenUses(line, fileHint, prevLine) {
   const out = []
   const re = /\b([A-Za-z_$][\w$]*)\.((?:[a-zA-Z][\w$]*)(?:\.[a-zA-Z][\w$]*)*)/g
   let m
@@ -380,7 +380,7 @@ export function extractTokenUses(line, fileHint, prevLine) {
  *   · 找不到调用点 ⇒ 记 unknown,交人工(不猜)。
  * 这不是"猜底":依据是同一文件里可读的调用点,可复核。
  */
-export function buildReturnRoleMap(src) {
+function buildReturnRoleMap(src) {
   const lines = src.split(/\r?\n/)
   const declared = new Set()
   const aliases = new Map() // alias -> callee
@@ -483,7 +483,7 @@ export function buildReturnRoleMap(src) {
  * 给定行号,向上找它所属的函数名(同文件内)。找不到返回 null(不猜)。
  * 用于判断 `return tk.x` 的返回值角色 —— 角色由调用点定,调用点归属由函数名连起来。
  */
-export function enclosingFunctionOf(src, lineIndex) {
+function enclosingFunctionOf(src, lineIndex) {
   const lines = src.split(/\r?\n/)
   for (let i = Math.min(lineIndex, lines.length - 1); i >= 0; i -= 1) {
     const line = lines[i]
@@ -496,7 +496,7 @@ export function enclosingFunctionOf(src, lineIndex) {
   return null
 }
 
-export function declaredPairOf(field, light, dark) {
+function declaredPairOf(field, light, dark) {
   const dot = field.lastIndexOf('.')
   if (dot < 0) return null
   const ns = field.slice(0, dot)
@@ -510,7 +510,7 @@ export function declaredPairOf(field, light, dark) {
  * 承载面穷举:返回 { allFail, someFail, values } —— values 是各承载面上的比值。
  * 只有"全部承载面都不达标"才 allFail(零假红)。
  */
-export function judge(field, kind, light, dark, surfaces = SURFACES) {
+function judge(field, kind, light, dark, surfaces = SURFACES) {
   const th = thresholdFor(kind)
   const fgL = light[field]
   const fgD = dark[field]

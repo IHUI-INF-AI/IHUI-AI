@@ -11,7 +11,7 @@ import { MasterTierPicker as SharedMasterTierPicker } from '@ihui/rn-app/compone
 import type { MasterModelTier } from '@ihui/shared'
 import { useTheme } from '../../context/ThemeContext'
 
-export interface MasterTierPickerProps {
+interface MasterTierPickerProps {
   value: MasterModelTier | null
   saving?: boolean
   disabled?: boolean

@@ -730,7 +730,7 @@ function parseArgs(argv: readonly string[]): ParseOutcome {
   return opts;
 }
 
-export const USAGE = `usage: ihui tool-arg-report [--ledger <jsonl>] [--snapshot <file>]... [--top N] [--json] [--self-test]
+const USAGE = `usage: ihui tool-arg-report [--ledger <jsonl>] [--snapshot <file>]... [--top N] [--json] [--self-test]
 
 Aggregates tool-argument rejections into a schedulable list of {tool, field path, expected shape}.
 Never prints any argument value - only shape classes and counts (see file header).
@@ -762,7 +762,7 @@ export function repoRootOf(moduleUrl: string): string {
   return findRepoRoot(dirname(fileURLToPath(moduleUrl)));
 }
 
-export function findRepoRoot(fromDir: string): string {
+function findRepoRoot(fromDir: string): string {
   let dir = resolve(fromDir);
   for (let i = 0; i < 12; i += 1) {
     if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir;

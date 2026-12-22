@@ -34,7 +34,7 @@ const SHOT_DIR = join(ROOT, 'docs/engineering/visual-signoff/shots/web')
 const BASE_URL = process.env.VISUAL_SIGNOFF_BASE ?? 'http://localhost:8801'
 
 /** 屏清单:key 与跨端台账的 web 路由键对齐(wallet / vip / settings / articles / ...),便于两边对账。 */
-export const SCREENS = [
+const SCREENS = [
   { key: 'home', web: '/', title: '首页', needAuth: false },
   { key: 'community', web: '/community', title: '社区', needAuth: false },
   { key: 'articles', web: '/news/articles', title: '文章列表', needAuth: false },
@@ -47,7 +47,7 @@ export const SCREENS = [
   { key: 'publish', web: '/publish', title: '发布中心', needAuth: true },
 ]
 
-export function chromePath(env = process.env) {
+function chromePath(env = process.env) {
   const candidates = [
     join(env.LOCALAPPDATA ?? '', 'Google/Chrome/Application/chrome.exe'),
     'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -57,11 +57,11 @@ export function chromePath(env = process.env) {
   return candidates.find((p) => p && existsSync(p)) ?? null
 }
 
-export function todayStamp(d = new Date()) {
+function todayStamp(d = new Date()) {
   return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`
 }
 
-export function readLedger(path = LEDGER) {
+function readLedger(path = LEDGER) {
   if (!existsSync(path)) return { version: 1, screens: [] }
   return JSON.parse(readFileSync(path, 'utf8'))
 }
@@ -70,7 +70,7 @@ export function readLedger(path = LEDGER) {
  * 台账合并:已 signed 的端一律保留(禁止脚本把它改回 pending),其余按本次观测写入。
  * 这条是防"跑一次截图就把人工签收抹掉"的唯一保险,写在这里而不是文档里。
  */
-export function mergeShot(prev, next) {
+function mergeShot(prev, next) {
   if (prev?.status === 'signed' && next?.status !== 'signed') return prev
   return next
 }
@@ -86,7 +86,7 @@ function gitShortCommit() {
 }
 
 /** 判定一次截图是否可用:URL 是否被踢去登录、页面是否 404、内容是否空白、是否只是"请先登录"门页。 */
-export function judgeShot({ url, hasMain, bodyLen, bodyText = '' }) {
+function judgeShot({ url, hasMain, bodyLen, bodyText = '' }) {
   if (/\/login|sign-in|signin|passport/i.test(url))
     return { ok: false, why: '页面被重定向到登录页,未拿到业务屏(需登录态)' }
   if (/\/404|not-found/i.test(url)) return { ok: false, why: '页面落到 404,路由不存在或需要权限' }

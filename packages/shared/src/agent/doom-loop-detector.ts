@@ -49,7 +49,7 @@ export const DOOM_LOOP_HASH_ALGORITHM = 'sha256'
 
 /** 哨兵状态机的全部状态(计数与顺序 = parity 判据)。 */
 export const DOOM_LOOP_STATES = ['observing', 'reflecting', 'terminating'] as const
-export type DoomLoopState = (typeof DOOM_LOOP_STATES)[number]
+type DoomLoopState = (typeof DOOM_LOOP_STATES)[number]
 
 /** 换策略动作集合(parity 判据;各端主链路必须真的处理其中每一个动作)。 */
 export const DOOM_LOOP_STRATEGY_ACTIONS = [
@@ -57,7 +57,7 @@ export const DOOM_LOOP_STRATEGY_ACTIONS = [
   'skip_tool_execution',
   'terminate_loop',
 ] as const
-export type DoomLoopStrategyAction = (typeof DOOM_LOOP_STRATEGY_ACTIONS)[number]
+type DoomLoopStrategyAction = (typeof DOOM_LOOP_STRATEGY_ACTIONS)[number]
 
 /** 一次窗口报警的纯事实(不带文案;文案由各端组合)。 */
 export interface DoomLoopCallFact {

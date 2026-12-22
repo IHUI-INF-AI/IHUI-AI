@@ -22,7 +22,7 @@ import {
   type PasswordInputProps as SharedPasswordInputProps,
 } from '@ihui/ui-react'
 
-export interface PasswordInputProps extends Omit<
+interface PasswordInputProps extends Omit<
   SharedPasswordInputProps,
   'showLabel' | 'hideLabel'
 > {

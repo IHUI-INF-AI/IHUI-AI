@@ -53,7 +53,7 @@ const SELF_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(SELF_DIR, '..', '..')
 
 /** 面：规格书点名的三档，字符串取值按规格逐字写（`HEAD` / `index` / `worktree`）。 */
-export const FACE_VALUES = Object.freeze(['HEAD', 'index', 'worktree'])
+const FACE_VALUES = Object.freeze(['HEAD', 'index', 'worktree'])
 /** 各门惯用别名（face-reader 用 `head`/`staged`），只作输入归一，不作为对外真相。 */
 const FACE_ALIASES = Object.freeze({ head: 'HEAD', staged: 'index' })
 
@@ -330,7 +330,7 @@ function parseJson(raw) {
  * 近似失败时调用方落到 `undetermined`（大声报数）而不是静默断边 —— 静默断边正是
  * 本库要消灭的那一类漏判。
  */
-export function buildAliasTables(files, tsconfigPaths) {
+function buildAliasTables(files, tsconfigPaths) {
   /** @type {Map<string, {dir:string, baseUrl:string, paths:Array<{prefix:string,suffix:string,targets:string[]}>, extendsRel:string|null}>} */
   const byDir = new Map()
   for (const p of tsconfigPaths) {
@@ -387,7 +387,7 @@ function mkTable(dir, co, extendsRel) {
  * `alias 1/187` 看着像「这仓基本没用 paths」。通配与精确两种键的失效形态不同，
  * 所以两类都各有正反例（见镜像测试）。
  */
-export function matchAlias(importer, spec, tables) {
+function matchAlias(importer, spec, tables) {
   if (spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('@ihui/')) return null
   const dirs = []
   let cur = dirname(importer)
@@ -419,7 +419,7 @@ export function matchAlias(importer, spec, tables) {
 /**
  * @returns {{state:'edge'|'external'|'undetermined', kind?:string, target?:string, reason?:string}}
  */
-export function resolveSpecifier({ spec, importer, vertexSet, pkgByName, manifests, tables }) {
+function resolveSpecifier({ spec, importer, vertexSet, pkgByName, manifests, tables }) {
   const edge = (target, kind) => ({ state: 'edge', target, kind })
 
   if (spec.startsWith('.') || spec.startsWith('/')) {
@@ -756,7 +756,7 @@ const USAGE = `用法: node scripts/lib/import-graph.mjs [--stats] [--widen <pat
  * 白名单解析。拼错的开关必须 exit 2 —— 本仓在 `sync-lost-commit-tags.mjs` 踩过：
  * 未知 flag 掉进默认分支，打一句抬头就 exit 0，什么都没说也什么都没做。
  */
-export function parseArgv(argv) {
+function parseArgv(argv) {
   const opts = { stats: false, json: false, noCache: false, face: 'HEAD', widen: [], error: null }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

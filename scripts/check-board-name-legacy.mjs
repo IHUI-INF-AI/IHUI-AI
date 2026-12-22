@@ -48,7 +48,7 @@ function git(args) {
 }
 
 /** 命中行数(不区分大小写) */
-export function countHits(text) {
+function countHits(text) {
   if (!text) return 0
   let n = 0
   for (const line of text.split('\n')) if (line.toLowerCase().includes(NEEDLE)) n++
@@ -56,7 +56,7 @@ export function countHits(text) {
 }
 
 /** 豁免台账:形状坏 ⇒ 拒绝判定(既不冒绿也不冒红) */
-export function loadLedger(raw) {
+function loadLedger(raw) {
   let j
   try {
     j = JSON.parse(raw)
@@ -73,7 +73,7 @@ export function loadLedger(raw) {
 }
 
 /** 返回 null(无豁免)/ {hit}(有效)/ {stale,why}(失效:到期或日期不可解析) */
-export function exemptFor(entries, file, now) {
+function exemptFor(entries, file, now) {
   const hit = entries.find((e) => (e.match.endsWith('/') ? file.startsWith(e.match) : file === e.match))
   if (!hit) return null
   const until = Date.parse(hit.until)
@@ -105,8 +105,6 @@ function readFace(face, file) {
     return null
   }
 }
-
-export const __test__ = { NEEDLE, countHits, exemptFor, loadLedger, listFiles, SKIP_PREFIXES }
 
 function selfTest() {
   const cases = []

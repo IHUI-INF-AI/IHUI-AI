@@ -16,7 +16,7 @@ import { SignJWT, decodeJwt, importPKCS8 } from 'jose'
 import { z } from 'zod'
 
 /** GitHub REST 根地址(可注入覆盖,便于自托管 GitHub Enterprise) */
-export const GITHUB_API_BASE = 'https://api.github.com'
+const GITHUB_API_BASE = 'https://api.github.com'
 const GITHUB_API_USER_AGENT = 'IHUI-AI-GitHubApp/1.0'
 
 /** App JWT 生命周期:GitHub 允许的最长值(600 秒) */

@@ -42,7 +42,7 @@ export function isNestedRef(ref) {
 }
 
 /** `git -z` 输出(NUL 分帧)→ 路径数组(纯函数,可构造面证明)。 */
-export function splitNulPaths(raw) {
+function splitNulPaths(raw) {
   return String(raw ?? '').split('\0').filter(Boolean)
 }
 
@@ -245,7 +245,7 @@ export function buildRenameIndex(pairs) {
  * 改名/复制的**两帧都进集合**:避让判据的失效方向恒为"少写一次",多包一条只可能多跳一枚,
  * 绝不会把"别人在飞的"读成"干净的"。
  */
-export function parseOwnershipDirtyPaths(raw) {
+function parseOwnershipDirtyPaths(raw) {
   const out = new Set()
   const frames = String(raw ?? '').split('\0')
   for (let i = 0; i < frames.length; i += 1) {
@@ -270,7 +270,6 @@ export function parseOwnershipDirtyPaths(raw) {
 }
 
 /** 相对路径归一(反斜杠 → 正斜杠、去掉 `./` 前缀):git 面恒用正斜杠,调用方不一定。 */
-export { normalizeRelPath }
 
 /**
  * 工作树**归属脏集**的带原因出口(唯一实现):一次 `git status --porcelain -z`(可带 pathspec 收窄)。
@@ -280,7 +279,7 @@ export { normalizeRelPath }
  *  · `ok:false` = **取不到输入** ⇒ 调用方必须按"未判定"处理:一条都不写、逐条点名(§0.3),
  *    绝不把取不到当成空集冒绿。
  */
-export function ownershipDirtyPathsDetailed({ root, pathspec = null } = {}) {
+function ownershipDirtyPathsDetailed({ root, pathspec = null } = {}) {
   if (!root) throw new Error('ownershipDirtyPathsDetailed() 必须显式传 root(不猜调用方位置)')
   const args = ['status', '--porcelain', '-z']
   const spec = (Array.isArray(pathspec) ? pathspec : pathspec ? [pathspec] : []).map(normalizeRelPath).filter(Boolean)

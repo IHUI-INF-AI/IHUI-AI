@@ -98,7 +98,7 @@ export const CHECK_ALL_STEPS = Object.freeze([
  * 刻意**不**塞进 `CHECK_ALL_STEPS`:那份清单的顺序与下标是既有锚点(A7 钉着第 18 步、
  * A9 钉着末条),补接只该加行不该挪锚。
  */
-export const CAPABILITY_PIN_CHECKS = Object.freeze([
+const CAPABILITY_PIN_CHECKS = Object.freeze([
   {
     name: 'capabilities-allow-open',
     path: 'apps/desktop/tests/capabilities-allow-open.test.mjs',
@@ -124,7 +124,7 @@ export const CAPABILITY_PIN_CHECKS = Object.freeze([
 ])
 
 /** 把能力回归钉转成与既有步骤同形的命令串(供 `--print-steps` 与执行面对账)。 */
-export function capabilityPinCommands(pins = CAPABILITY_PIN_CHECKS) {
+function capabilityPinCommands(pins = CAPABILITY_PIN_CHECKS) {
   return pins.map((pin) => `node ${pin.path}`)
 }
 
@@ -143,7 +143,7 @@ const STEP_TIMEOUT_MS = Number(process.env.IHUI_CHECK_ALL_STEP_TIMEOUT_MS || 25 
  * @param {{ timeoutMs?: number }} [opts]
  * @returns {StepResult}
  */
-export function runStep(index, command, opts = {}) {
+function runStep(index, command, opts = {}) {
   const timeoutMs = opts.timeoutMs ?? STEP_TIMEOUT_MS
   const started = Date.now()
   console.log(`\n▶ [${index}] ${command}`)
@@ -201,7 +201,7 @@ export function runStep(index, command, opts = {}) {
  * @param {readonly string[]} base
  * @returns {{ plan: {index:number, command:string, overridden:boolean}[], overridden: number[] }}
  */
-export function applyOverrides(overrides, base = CHECK_ALL_STEPS) {
+function applyOverrides(overrides, base = CHECK_ALL_STEPS) {
   /** @type {Map<number, string>} */
   const byIndex = new Map()
   for (const spec of overrides) {
@@ -227,7 +227,7 @@ export function applyOverrides(overrides, base = CHECK_ALL_STEPS) {
 }
 
 /** 空子步骤清单 ⇒ 判死(exit 2),不记绿。抽成纯函数供自检 A8 直接裁定,不许只在 main 里写字面量。 */
-export function emptyPlanExitCode(steps) {
+function emptyPlanExitCode(steps) {
   return Array.isArray(steps) && steps.length === 0 ? 2 : 0
 }
 
@@ -236,7 +236,7 @@ export function emptyPlanExitCode(steps) {
  * @param {StepResult[]} results
  * @returns {{ passed:number, failed:StepResult[], incomplete:StepResult[], exitCode:number }}
  */
-export function aggregate(results) {
+function aggregate(results) {
   const failed = results.filter((r) => r.state === 'fail')
   const incomplete = results.filter((r) => r.state === 'incomplete')
   const passed = results.length - failed.length - incomplete.length
@@ -253,7 +253,7 @@ export function aggregate(results) {
  * @param {number[]} overriddenIndices
  * @returns {string[]} 汇总行(不含退出码语义,只把人该看见的东西逐条报名)
  */
-export function summaryLines(results, overriddenIndices = []) {
+function summaryLines(results, overriddenIndices = []) {
   const agg = aggregate(results)
   const lines = [
     '',

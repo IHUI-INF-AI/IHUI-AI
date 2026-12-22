@@ -78,7 +78,7 @@ export const YIELD_LEDGER_REL = '.ihui-agent/state/plan-pool-yield.jsonl'
  * 立刻把号发出去会造"同号两题"的现场。30 天 = 本仓"一个批次流水"的常规跨度,可经 `--window-days`
  * 调,但**调小是人的决定**,器物只如实报出窗内被保住的枚数(不许悄悄缩小窗来凑空闲)。
  */
-export const YIELD_WINDOW_DAYS = 30
+const YIELD_WINDOW_DAYS = 30
 
 /**
  * G 族让位账本(2026-10-29 goal-b25/b25-poolG 立):与本器主账本同形态、append-only、同判据,
@@ -100,14 +100,14 @@ export function yieldLedgerRelOf(family) {
  * "正文引用无登记位"号的**结清锚**。日期只取墓碑自己的结清日,不取行内其它日期
  * (行内常带"进展@…"这类更晚日期,拿它当结清日等于把号永远留在窗内)。
  */
-export const ARCHIVED_TOMBSTONE_RE = /<!--\s*已归档\(\s*(\d{4}-\d{2}-\d{2})\s*\)/
+const ARCHIVED_TOMBSTONE_RE = /<!--\s*已归档\(\s*(\d{4}-\d{2}-\d{2})\s*\)/
 
 const oneLine = makeErrorFirstLine(200)
 
 const isoDay = (d) => new Date(d).toISOString().slice(0, 10)
 
 /** `G-59` / `D59` / `O13b` → `{family:'G', num:59}`;形状单源 = lib 的 `ID_HEAD_RE`。 */
-export function familyNumOf(key) {
+function familyNumOf(key) {
   const m = ID_HEAD_RE.exec(String(key ?? '').trim())
   if (!m) return null
   const num = Number(m[3])
@@ -135,7 +135,7 @@ function firstFamilyNumAfter(text, from, family) {
  * 台账在前、归档件按路径字典序) —— 本器自己切,是为了让证据带上**归档件路径**(台账里只有一个
  * 拼接后的行号,运维照着核会核到别人那一行上)。
  */
-export function segmentFace({ ledgerText, archives = [] }) {
+function segmentFace({ ledgerText, archives = [] }) {
   const segs = []
   if (typeof ledgerText === 'string')
     segs.push({ where: 'ledger', path: 'PROJECT_PLAN.md', text: ledgerText })
@@ -541,7 +541,7 @@ export function appendYieldRecords(path, records) {
 }
 
 /** 现读占用面(台账 ⊕ 归档件,同面同轮 —— 一段不读全就拒绝裁决)。 */
-export function readFace({ root = REPO_ROOT, source = 'HEAD' } = {}) {
+function readFace({ root = REPO_ROOT, source = 'HEAD' } = {}) {
   const face = collectIdFace({ root, source, doc: 'PROJECT_PLAN.md' })
   if (!face || face.ok !== true || (face.undetermined?.length ?? 0) > 0)
     return { ok: false, why: (face?.undetermined ?? []).join(' / ') || '占用面取不到' }
@@ -573,7 +573,7 @@ const USAGE = [
   '  --trace <FAM-N>:反查一枚号的让位链(含归档件路径 + 行号 + 片段)。',
 ].join('\n')
 
-export function parseArgs(argv = []) {
+function parseArgs(argv = []) {
   const out = { families: ['G', 'D'], windowDays: YIELD_WINDOW_DAYS, apply: false, json: false, trace: null, errors: [] }
   for (let i = 0; i < argv.length; i += 1) {
     const a = String(argv[i])

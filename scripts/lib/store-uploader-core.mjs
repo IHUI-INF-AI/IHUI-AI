@@ -42,8 +42,8 @@ export function vivoLegalPrereqsJson(over = {}) {
 const ROOT = join(import.meta.dirname, '..', '..')
 
 /** prepare-store-bundle 的产物落点(§15 临时物纪律;上传器只读它,不重写它)。 */
-export const BUNDLE_DIR_REL = join('.ihui-agent', 'tmp', 'store-bundle')
-export const BUNDLE_FILES = Object.freeze(['listing.json', 'privacy-compliance.json', 'manifest.json'])
+const BUNDLE_DIR_REL = join('.ihui-agent', 'tmp', 'store-bundle')
+const BUNDLE_FILES = Object.freeze(['listing.json', 'privacy-compliance.json', 'manifest.json'])
 
 /** 端点形态单源:调用方不得再抄一份 URL 字符串(§0.6/§22c)。 */
 export function channelOf(vendorId) {
@@ -81,7 +81,7 @@ export function loadBundle({ vendor, root = ROOT, read = readFileSync, exists = 
 }
 
 /** 从 androidArtifacts() 的清单里按档位取;取不到 ⇒ MISSING 点名"需要一次 assembleRelease",不回落另一档。 */
-export function pickArtifact(list, preferKind) {
+function pickArtifact(list, preferKind) {
   if (!Array.isArray(list)) return { status: STATUS.UNJUDGED, picked: null, detail: '产物清单取不到 ⇒ 不判"没有产物"' }
   if (!preferKind) return { status: STATUS.FOUND, picked: list[0], detail: `未点名档位,取第一条 ${list[0]?.kind}` }
   const p = list.find((x) => x.kind === preferKind)
@@ -147,7 +147,7 @@ export function foldExit(states = []) {
   return 0
 }
 
-export function describeStates(states = []) {
+function describeStates(states = []) {
   const c = { found: 0, missing: 0, unjudged: 0 }
   for (const s of states) c[s === STATUS.FOUND ? 'found' : s === STATUS.MISSING ? 'missing' : 'unjudged']++
   return c
@@ -187,10 +187,10 @@ export function mask(v) {
 }
 
 /** 法定前置台账(唯一判据出口,§0.6):与 prepare-store-bundle.buildPlan 同一折叠顺序。 */
-export const LEGAL_LEDGER_REL = 'scripts/data/app-store-credentials.json'
+const LEGAL_LEDGER_REL = 'scripts/data/app-store-credentials.json'
 
 /** 每格 found 还必须带的证据字段(编号或证据件);缺 ⇒ 未判定,不记绿。 */
-export const LEGAL_EVIDENCE_FIELD = Object.freeze({
+const LEGAL_EVIDENCE_FIELD = Object.freeze({
   appIcpFiling: 'appFilingNumber',
   softwareCopyright: 'certificateNumber',
   securityAssessment: 'files',

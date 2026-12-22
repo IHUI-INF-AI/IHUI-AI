@@ -18,7 +18,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** 按优先级给出解释器候选(去重保序)。 */
-export function powershellCandidates(env = process.env) {
+function powershellCandidates(env = process.env) {
   const list = []
   const override = String(env.IHUI_PWSH_PATH ?? '').trim()
   if (override) list.push(override)

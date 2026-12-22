@@ -65,7 +65,7 @@ declare module 'fastify' {
   }
 }
 
-export interface ThreatStats {
+interface ThreatStats {
   totalChecks: number
   totalAutoBlocks: number
   totalWarnings: number

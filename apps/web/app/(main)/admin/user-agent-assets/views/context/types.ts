@@ -15,11 +15,6 @@ interface UserAgentContext {
   sendTime: string | null
 }
 
-export interface ListData {
-  list: UserAgentContext[]
-  total: number
-}
-
 export interface UserAgentContextForm {
   agentId: string
   userUuid: string

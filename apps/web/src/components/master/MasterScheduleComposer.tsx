@@ -38,8 +38,6 @@ import {
   type TriggerKind,
 } from './master-schedule-composer-model'
 
-export type { ScheduleDraft }
-
 export function MasterScheduleComposer({
   onCreated,
   onCancel,

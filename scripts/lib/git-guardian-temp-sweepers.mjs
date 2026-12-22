@@ -22,12 +22,10 @@
  * 块内头注里"本文件健康轮次"等是搬出前的原文,调度点以主文件为准(镜像测试的挂点锁
  * 读的也是主文件那一份)。
  */
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+
+import { join } from 'node:path'
+
 import { resolveWorktree } from './gitdir.mjs'
-import { log, makeRetryStamper, makeTickStamper } from './git-guardian-log.mjs'
 
 const WORKTREE = resolveWorktree()
 
@@ -103,86 +101,6 @@ export function parseScrubReport(text) {
   }
 }
 
-export function scrubTempFixtures(opts = {}) {
-  const {
-    now = Date.now(),
-    intervalMs = TEMP_SCRUB_INTERVAL_MS,
-    minAgeDays = TEMP_SCRUB_MIN_AGE_DAYS,
-    tickFile = TEMP_SCRUB_TICK,
-    logger = log,
-    runner = null,
-  } = opts
-  const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'scrub-temp-fixtures.mjs')
-  if (!existsSync(script)) {
-    logger('ℹ️ TEMP 夹具清扫:清扫器不在位(scripts/scrub-temp-fixtures.mjs)⇒ 本轮跳过,不记为已清扫')
-    return { ran: false, why: '清扫器不在位' }
-  }
-  let lastTick = NaN
-  try {
-    lastTick = Date.parse(String(readFileSync(tickFile, 'utf8')).trim())
-  } catch {
-    /* 没跑过 */
-  }
-  if (!tempScrubDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
-  // 戳只在**有结论**之后写:旧实现先写戳再执行 ⇒ 一次失败/超时白占 24h 冷却窗。
-  const stamp = makeTickStamper(tickFile)
-  // 失败档:戳写成"已过去 interval - retry" ⇒ 距下次到期只剩 retry(默认 1h)。
-  const stampRetry = makeRetryStamper(stamp, now, intervalMs, TEMP_SCRUB_RETRY_MS)
-  const call =
-    typeof runner === 'function'
-      ? runner()
-      : (() => {
-          try {
-            const out = execFileSync(
-              process.execPath,
-              [script, '--apply', '--older-than', String(minAgeDays)],
-              {
-                cwd: WORKTREE,
-                encoding: 'utf8',
-                windowsHide: true, // §5b:漏此参数在计划任务/守护下必弹控制台窗
-                timeout: TEMP_SCRUB_TIMEOUT_MS, // 守门 80:热路径派生一律带上限
-                maxBuffer: 1 << 24,
-                stdio: ['ignore', 'pipe', 'pipe'],
-              },
-            )
-            return { status: 0, stdout: String(out || ''), stderr: '' }
-          } catch (e) {
-            return {
-              status: typeof e.status === 'number' ? e.status : 2,
-              stdout: String(e.stdout || ''),
-              stderr: String(e.stderr || e?.message || ''),
-            }
-          }
-        })()
-  const p = parseScrubReport(`${call.stdout}\n${call.stderr}`)
-  if (call.status === 2 || (p.candidates === null && p.deleted === null)) {
-    logger(
-      `⚠️ TEMP 夹具清扫未跑成(rc=${call.status}):${String(call.stderr || call.stdout)
-        .replace(/\s+/g, ' ')
-        .slice(0, 160)}` + ' —— 未跑成不等于没有残留,1 小时后重试(不改本守护退出码)',
-    )
-    stampRetry()
-    return { ran: true, ok: false, why: '未跑成', status: call.status }
-  }
-  if (p.failed) {
-    stampRetry() // 一条都没删掉 ⇒ 残留仍在,尽快再试
-    logger(
-      `⚠️ TEMP 夹具清扫:删了 ${p.deleted ?? 0} 条但有 ${p.failed} 条失败(多为在句柄中的夹具,属正常)` +
-        ` · root=${p.root} · 候选 ${p.candidates}` +
-        (p.deleted ? '' : ' —— 一条都没删掉,残留仍在,下轮重试') +
-        (p.unreadableRoots ? ` · 取不到的根 ${p.unreadableRoots}` : ''),
-    )
-    return { ran: true, ok: true, partial: true, ...p }
-  }
-  stamp(now) // 真有结论才推进 24h 节流窗
-  if (p.deleted) {
-    logger(
-      `✅ TEMP 夹具清扫:释放 ${p.deleted} 条(账龄闸 ${minAgeDays} 天,root=${p.root},候选 ${p.candidates})`,
-    )
-  }
-  return { ran: true, ok: true, ...p }
-}
-
 /**
  * 活 TEMP 落点回潮哨兵的**唯一调度器**(尺子本体 = `scripts/check-temp-landing.mjs`)。
  *
@@ -204,93 +122,3 @@ const TEMP_LANDING_INTERVAL_MS = Number(
 )
 const TEMP_LANDING_TIMEOUT_MS = 60_000
 const TEMP_LANDING_TICK = join(WORKTREE, '.ihui-agent', 'state', 'temp-landing-tick.ts')
-
-export function auditTempLanding(opts = {}) {
-  const {
-    now = Date.now(),
-    intervalMs = TEMP_LANDING_INTERVAL_MS,
-    tickFile = TEMP_LANDING_TICK,
-    logger = log,
-    runner = null,
-  } = opts
-  const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'check-temp-landing.mjs')
-  if (!existsSync(script)) {
-    logger('ℹ️ TEMP 落点哨兵:尺子脚本不在位(scripts/check-temp-landing.mjs)⇒ 本轮跳过')
-    return { ran: false, why: '尺子脚本不在位' }
-  }
-  let lastTick = NaN
-  try {
-    lastTick = Date.parse(String(readFileSync(tickFile, 'utf8')).trim())
-  } catch {
-    /* 没跑过 */
-  }
-  if (Number.isFinite(lastTick) && now - lastTick < intervalMs)
-    return { ran: false, why: '未到节流窗口' }
-  const call =
-    typeof runner === 'function'
-      ? runner()
-      : (() => {
-          try {
-            const out = execFileSync(process.execPath, [script, '--json'], {
-              cwd: WORKTREE,
-              encoding: 'utf8',
-              windowsHide: true, // §5b:漏此参数在计划任务/守护下必弹控制台窗
-              timeout: TEMP_LANDING_TIMEOUT_MS, // 守门 80:热路径派生一律带上限
-              maxBuffer: 1 << 22,
-              stdio: ['ignore', 'pipe', 'pipe'],
-            })
-            return { status: 0, stdout: String(out || ''), stderr: '' }
-          } catch (e) {
-            return {
-              status: typeof e.status === 'number' ? e.status : 2,
-              stdout: String(e.stdout || ''),
-              stderr: String(e.stderr || e?.message || ''),
-            }
-          }
-        })()
-  let parsed
-  try {
-    parsed = JSON.parse(String(call.stdout || '').trim())
-  } catch (e) {
-    logger(
-      `⚠️ TEMP 落点哨兵未判定(rc=${call.status},JSON 取不到):` +
-        `${String(call.stderr || call.stdout || e?.message)
-          .replace(/\s+/g, ' ')
-          .slice(0, 160)}` +
-        ' —— 未判定不等于合规,下轮重试(不改本守护退出码)',
-    )
-    return { ran: true, ok: false, why: '未判定' }
-  }
-  // 判定有效才推进节流戳:取不到读数时不能把 24h 窗口白占掉(否则一次失败就瞎一整天)。
-  try {
-    mkdirSync(dirname(tickFile), { recursive: true })
-    writeFileSync(tickFile, new Date(now).toISOString(), 'utf8')
-  } catch {
-    /* 戳写失败只意味着下轮多跑一遍,不影响判定 */
-  }
-  const c = parsed.counts || {}
-  const drift = Number(c.drift ?? 0)
-  const undetermined = Number(c.undetermined ?? 0)
-  // 生产者那份 counts 里这一维叫 `writing`(check-temp-landing.mjs 的 probeCounts 四态)。
-  // 原先读的是 `recentWrites`/`probeHits` —— 两个**从未被发射过**的键名 ⇒ 恒 0,
-  // 于是"注册表看着对、进程照旧在写"这条证据支结构上永不触发(与今天修掉的 firstAt/stat 同一型)。
-  const recentWrites = Number(c.writing ?? 0)
-  if (drift > 0) {
-    const names = (parsed.tiers || [])
-      .filter((t) => t.judged && t.state === 'drift')
-      .map((t) => t.label || t.name)
-      .join(' / ')
-    logger(
-      `🚨 TEMP 落点回潮:${drift} 层与声明表(config/temp-landing.json)不一致 —— ${names}` +
-        ' · 清理归既有清扫器(scrubTempFixtures,24h 档),本格只判不动手',
-    )
-  } else if (recentWrites > 0) {
-    logger(
-      `🚨 TEMP 落点回潮证据:近窗内有 ${recentWrites} 个条目仍写在非批准落点(注册表看着对,进程照旧在写)` +
-        ' —— 清理归既有清扫器',
-    )
-  } else if (undetermined > 0) {
-    logger(`ℹ️ TEMP 落点哨兵:${undetermined} 层未判定(注册表取不到)⇒ 不记通过,下轮重试`)
-  }
-  return { ran: true, ok: drift === 0 && recentWrites === 0, drift, undetermined, recentWrites }
-}

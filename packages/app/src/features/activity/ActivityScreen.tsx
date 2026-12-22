@@ -20,7 +20,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { PageShell } from '../../components/PageShell'
 
 /** 活动屏/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ActivityItem, ActivityScreenProps }
 
 const ACTIVITY_STATUS_KEYS: Record<ActivityItem['status'], string> = {
   upcoming: 'activity.status_upcoming',

@@ -93,7 +93,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 
 type LoginPopUpRole = 'normal' | 'vip' | 'trader'
 
-export interface LoginPopUpSavePayload {
+interface LoginPopUpSavePayload {
   avatar?: string
   nickname?: string
   phone?: string
@@ -112,7 +112,7 @@ interface LoginPopUpUserInfo {
   identityTypy?: number
 }
 
-export interface LoginPopUpProps {
+interface LoginPopUpProps {
   visible?: boolean
   title?: string
   description?: string

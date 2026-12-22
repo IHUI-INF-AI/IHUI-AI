@@ -95,7 +95,10 @@ function parseArgs(argv) {
     } else if (arg === '--provider') {
       const v = (argv[++i] ?? '').trim()
       if (!RELAY_PROVIDER_CODES.includes(v)) {
-        return { options: null, error: `不支持的平台: ${v}(可选 ${RELAY_PROVIDER_CODES.join('|')})` }
+        return {
+          options: null,
+          error: `不支持的平台: ${v}(可选 ${RELAY_PROVIDER_CODES.join('|')})`,
+        }
       }
       if (!options.providers.includes(v)) options.providers.push(v)
     } else {
@@ -247,7 +250,10 @@ async function main(argv) {
     const msg = e instanceof Error ? e.message : String(e)
     process.stderr.write(`❌ ${msg}\n`)
     if (options.log) {
-      appendLog(options.logFile || DEFAULT_LOG_FILE, `前置失败: 本机号池快照导出失败 · ${msg} · 退出码=2\n`)
+      appendLog(
+        options.logFile || DEFAULT_LOG_FILE,
+        `前置失败: 本机号池快照导出失败 · ${msg} · 退出码=2\n`,
+      )
     }
     return 2
   }
@@ -291,7 +297,8 @@ async function main(argv) {
   } else {
     process.stdout.write(renderHuman(summary))
   }
-  if (options.log) appendLog(options.logFile || DEFAULT_LOG_FILE, formatLogSummary(summary, exitCode))
+  if (options.log)
+    appendLog(options.logFile || DEFAULT_LOG_FILE, formatLogSummary(summary, exitCode))
   return exitCode
 }
 
@@ -307,7 +314,6 @@ if (isDirectRun) {
 }
 
 export {
-  main as __reextractMain,
   planReextract as __planReextract,
   parseArgs as __parseArgs,
   formatLogSummary as __formatLogSummary,

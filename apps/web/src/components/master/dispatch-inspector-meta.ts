@@ -52,6 +52,3 @@ export function dispatchStatusLabel(status: string, t: DispatchT): string {
   return key ? t(key) : status
 }
 
-export {
-  STATUS_LABEL_KEYS,
-}

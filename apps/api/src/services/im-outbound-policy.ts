@@ -530,7 +530,7 @@ export interface InboundDedupStore {
   release(key: string): Promise<void>
 }
 
-export interface DedupRedisLike {
+interface DedupRedisLike {
   set(key: string, value: string, mode: string, ttlMs: number, flag: string): Promise<unknown>
   del(key: string): Promise<unknown>
 }

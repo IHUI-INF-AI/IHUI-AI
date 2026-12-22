@@ -9,7 +9,7 @@ import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 
-export interface UserCardProps {
+interface UserCardProps {
   onGoPage: (path: string) => void
 }
 

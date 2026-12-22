@@ -24,14 +24,14 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
-export interface OfflineRecordAttachmentItem {
+interface OfflineRecordAttachmentItem {
   url: string
   name: string
   type: string
   size: number
 }
 
-export interface OfflineRecordItem {
+interface OfflineRecordItem {
   id: string
   type: string
   title: string
@@ -49,7 +49,7 @@ export interface OfflineRecordFormState {
   occurredAt: string
 }
 
-export interface OfflineRecordsScreenProps {
+interface OfflineRecordsScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

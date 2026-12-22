@@ -53,16 +53,9 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
-export const SCAN_ROOTS = [
+const SCAN_ROOTS = [
   'apps/mobile-rn/src',
   'packages/app/src',
   'packages/ui-native/src',
@@ -71,7 +64,7 @@ export const SCAN_ROOTS = [
 const CODE_RE = /\.(ts|tsx|jsx)$/
 
 /** 历史盒子/角标/字体常量:名字里带 ICON/GLYPH/QR/EMOJI 但不是图标实绘尺寸,逐条留痕。 */
-export const ALLOWED_NUMERIC_CONSTANTS = new Map([
+const ALLOWED_NUMERIC_CONSTANTS = new Map([
   [
     'apps/mobile-rn/src/components/BottomActionBar.tsx:ICON_BUTTON_SIZE',
     '底部操作条点击热区盒(44),不是字形墨迹',
@@ -124,7 +117,7 @@ export const ALLOWED_NUMERIC_CONSTANTS = new Map([
 ])
 
 /** 非图标语义的 size 默认值,逐条留痕。 */
-export const ALLOWED_SIZE_DEFAULTS = new Map([
+const ALLOWED_SIZE_DEFAULTS = new Map([
   [
     'packages/app/src/features/category-detail/AgentAvatar.tsx:size',
     '头像容器/图片尺寸(40),不是图标墨迹',
@@ -132,7 +125,7 @@ export const ALLOWED_SIZE_DEFAULTS = new Map([
 ])
 
 /** 名字带 Icon/Text 但承载的是首字母/文字徽标(不是图标字形),继续走 rnType 字体档。 */
-export const ALLOWED_TEXT_STYLES = new Map([
+const ALLOWED_TEXT_STYLES = new Map([
   [
     'apps/mobile-rn/src/components/common/PaymentMethodOption.tsx:iconText',
     '图标位文本兜底:方法 emoji 或首字母,按文字排版走 rnType',
@@ -598,7 +591,7 @@ function loadFaceTexts(root, face) {
   return { texts, missing, rels: rels.length }
 }
 
-export function tally(texts) {
+function tally(texts) {
   const byFile = {}
   const all = []
   for (const [rel, text] of Object.entries(texts)) {
@@ -609,7 +602,7 @@ export function tally(texts) {
   return { byFile, violations: all }
 }
 
-export function __test__() {
+function __test__() {
   const cases = [
     {
       name: 'lucide 裸数字必须红',

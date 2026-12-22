@@ -16,20 +16,17 @@
  * 各页面禁止本地硬编码 storage key 字符串,必须 import 本文件常量。
  */
 
-import { TOKEN_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY, INVITE_CODE_STORAGE_KEY, VIP_STORAGE_KEY, VIP_ORDERS_KEY, VIP_PAID_STATUS_KEY } from '@ihui/shared/constants';
-
-import { SESSION_LOGGED_OUT_STORAGE_KEY } from '@ihui/shared/auth/auto-login-policy';
-
-
-// 跨端共享(值一致,re-export 统一入口)
-export {
+import {
   TOKEN_STORAGE_KEY,
   REFRESH_TOKEN_STORAGE_KEY,
-  INVITE_CODE_STORAGE_KEY,
-  VIP_STORAGE_KEY,
   VIP_ORDERS_KEY,
   VIP_PAID_STATUS_KEY,
-}
+} from '@ihui/shared/constants'
+
+import { SESSION_LOGGED_OUT_STORAGE_KEY } from '@ihui/shared/auth/auto-login-policy'
+
+// 跨端共享(值一致,re-export 统一入口)
+export { TOKEN_STORAGE_KEY, VIP_ORDERS_KEY, VIP_PAID_STATUS_KEY }
 
 // 端独占 / 历史遗留 key(保留实际值,向后兼容)
 export const LOCALE_KEY = 'lang' as const
@@ -81,7 +78,6 @@ export const ACCOUNT_SCOPED_CONTENT_KEYS = [
 export const NOTIFICATION_RINGTONE_KEY = 'ihui-notification-ringtone' as const
 export const NOTIFICATION_SOUND_ENABLED_KEY = 'ihui-notification-sound-enabled' as const
 export const BUSINESS_CARD_DATA_KEY = 'ihui-business-card-data' as const
-
 
 export const WEBVIEW_FILE_CACHE_KEY = 'webviewFileCache' as const
 

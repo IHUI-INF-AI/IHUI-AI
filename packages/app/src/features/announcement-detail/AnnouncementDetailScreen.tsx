@@ -6,14 +6,13 @@ import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-toke
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet, Platform } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
+import type { AnnouncementDetailScreenProps } from '../../types'
 
 import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 公告详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { AnnouncementDetailItem, AnnouncementDetailScreenProps }
 
 /**
  * 公告详情共享屏 — props 注入式跨端组件

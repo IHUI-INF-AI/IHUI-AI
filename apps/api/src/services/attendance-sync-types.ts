@@ -17,7 +17,7 @@ const ATTENDANCE_SYNC_ENABLED_ENV = 'HR_ATTENDANCE_SYNC_ENABLED'
 
 export type AttendanceSyncProviderId = 'feishu' | 'dingtalk'
 
-export type ApprovalKind = 'leave' | 'overtime' | 'outgoing'
+type ApprovalKind = 'leave' | 'overtime' | 'outgoing'
 
 /** 枚举映射结果:system=系统值(未核实时为 null),raw=平台原值。 */
 interface EnumMapping {

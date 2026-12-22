@@ -139,19 +139,19 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 // 的临时仓走它);cwd 在子目录里跑也不会把基准悄悄挪走。
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-export const SELF = 'scripts/check-disk-root-write.mjs'
-export const OWN_TEST = 'scripts/tests/check-disk-root-write.test.mjs'
-export const LEDGER_FILE = 'scripts/data/disk-root-write-exemptions.json'
+const SELF = 'scripts/check-disk-root-write.mjs'
+const OWN_TEST = 'scripts/tests/check-disk-root-write.test.mjs'
+const LEDGER_FILE = 'scripts/data/disk-root-write-exemptions.json'
 
 /** 扫描面扩展名(与预筛 pathspec 同一集合)。.md/.json/.yaml/.toml 不扫:文档与配置里提路径合理。 */
-export const TARGET_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.py', '.ps1', '.sh'])
+const TARGET_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.py', '.ps1', '.sh'])
 const EXT_GLOBS = ['*.ts', '*.tsx', '*.js', '*.mjs', '*.cjs', '*.py', '*.ps1', '*.sh']
 
 /** 收窄集:literal 首段(大小写不敏感、精确匹配)命中 ⇒ 不立 W1。 */
-export const NARROWED_SEGS = new Set(['ihui-ai', 'devenv', 'ihui-ai-git-repo'])
+const NARROWED_SEGS = new Set(['ihui-ai', 'devenv', 'ihui-ai-git-repo'])
 
 /** 结构性排除(硬编码)。理由见头注「结构性排除」。 */
-export const STRUCTURAL_EXCLUDES = new Set([
+const STRUCTURAL_EXCLUDES = new Set([
   SELF,
   OWN_TEST,
   'config/disk-root-allowlist.json',
@@ -245,7 +245,7 @@ W2 只报数:existsSync/readFileSync/statSync 族、os.path.exists、Path(<liter
  * 冒号前是字母);`{1,2}` 容 `D:\` 与 JS 串里转义成的 `D:\\` 两种写法;rest 停在
  * 空白/引号/逗号/分号/闭括号,防越界吃进后续代码。
  */
-export const DRIVE_RE = /(^|[^A-Za-z0-9_])([A-Za-z]):([\\/]{1,2})([^\s'"`,;)\]}]*)/g
+const DRIVE_RE = /(^|[^A-Za-z0-9_])([A-Za-z]):([\\/]{1,2})([^\s'"`,;)\]}]*)/g
 
 /** JS/TS 写 sink:哪些实参位是**路径位**(下标;`'recv'` = 方法接收体)。 */
 const WRITE_SINKS = {
@@ -434,14 +434,14 @@ const SH_READ_FIRST = new Set(['cat', 'test', '[', 'ls', 'stat', 'file', 'readli
 // ───────────────────────────── 纯函数:字面量解析 ─────────────────────────────
 
 /** literal 的首段;裸根(无段)回 null。 */
-export function segOf(lit) {
+function segOf(lit) {
   if (!lit || typeof lit.rest !== 'string') return null
   const cleaned = lit.rest.replace(/^[\\/]+/, '')
   if (cleaned === '') return null
   return cleaned.split(/[\\/]+/)[0]
 }
 
-export function narrowedSeg(seg) {
+function narrowedSeg(seg) {
   return typeof seg === 'string' && NARROWED_SEGS.has(seg.toLowerCase())
 }
 
@@ -449,7 +449,7 @@ export function narrowedSeg(seg) {
  * 实参文本 ⇒ 盘根路径解析。剥一层引号后要求 `X:` + 1~2 个分隔符开头。
  * @returns {{seg:string|null,letter:string}|null} seg=null 表示裸根
  */
-export function drivePathOf(argText) {
+function drivePathOf(argText) {
   if (typeof argText !== 'string') return null
   const s = argText.trim()
   if (s === '') return null
@@ -469,7 +469,7 @@ export function drivePathOf(argText) {
  * dynamic;其余(变量/调用/三元)是 expr。
  * @returns {{kind:'literal',text:string}|{kind:'dynamic'}|{kind:'expr'}}
  */
-export function literalArgText(argText) {
+function literalArgText(argText) {
   if (typeof argText !== 'string') return { kind: 'expr' }
   const s = argText.trim()
   if (s === '') return { kind: 'expr' }
@@ -489,7 +489,7 @@ export function literalArgText(argText) {
 }
 
 /** 路径文本(已剥引号)的首段:自身带盘符按盘符解,否则按普通组件解。 */
-export function firstSegmentOfPathText(text) {
+function firstSegmentOfPathText(text) {
   if (typeof text !== 'string') return null
   const m = /^[A-Za-z]:[\\/]{0,2}/.exec(text)
   const rest = (m ? text.slice(m[0].length) : text).replace(/^[\\/]+/, '')
@@ -793,7 +793,7 @@ function classifyCallLiteral(lit, ctx) {
  * 字符串里);`strings=true` 连字符串一起遮(结构投影,括号配平用)。三引号串按普通
  * 串处理:模块/函数文档串在语句层 ⇒ 'other',不冤杀。
  */
-export function pyMask(src, { strings = true } = {}) {
+function pyMask(src, { strings = true } = {}) {
   const n = src.length
   const out = src.split('')
   const blank = (s, e) => {
@@ -845,7 +845,7 @@ function pyStringEnd(src, from, quote) {
 }
 
 /** 脚本方言(ps/sh)的字符串跨度:ps 认 `''`/`""`/反引号转义,sh 认 `\` 转义。 */
-export function scriptStringSpans(text, dialect) {
+function scriptStringSpans(text, dialect) {
   const spans = []
   const n = text.length
   let i = 0
@@ -886,7 +886,7 @@ export function scriptStringSpans(text, dialect) {
 }
 
 /** 语句切分:换行与 `;`(字符串内的不切)。管道不切——PS 管道是一条语句的多个段。 */
-export function splitScriptStatements(text, dialect) {
+function splitScriptStatements(text, dialect) {
   const spans = scriptStringSpans(text, dialect)
   const inSpan = (p) => spans.some((s) => p >= s.start && p < s.end)
   const out = []
@@ -1144,7 +1144,7 @@ function scanDriveLiterals(text, skipRanges) {
  * 单文件判定(纯函数,自检/镜像都对这一张构造面动手)。
  * @returns {{rel,lang,w1,w2,dynamic,narrowed,other,probe,error}}
  */
-export function judgeSource(rel, src) {
+function judgeSource(rel, src) {
   const lang = langOf(rel)
   const base = { rel, lang, ...emptyHits(), error: null }
   if (src === null || src === undefined) {
@@ -1243,7 +1243,7 @@ function readLedgerFromFace(top, face) {
 // ───────────────────────────── 台账 ─────────────────────────────
 
 /** 台账解析(纯函数)。整份坏 ⇒ broken(exit 2);条目字段不齐 ⇒ 该条判红而不是丢掉。 */
-export function readLedger(raw) {
+function readLedger(raw) {
   if (raw === null || raw === undefined) return { entries: [], absent: true, broken: null }
   let parsed
   try {
@@ -1286,7 +1286,7 @@ export function readLedger(raw) {
  * 台账刻意不做腐烂判(见头注):登记了而本面没有 W1 命中的条目是**登记性**的
  * (pyproject.toml 不在扫描扩展名、gitdir.mjs 无 W1),不因此判红。
  */
-export function decide({ judged, anchor, ledger, today, face }) {
+function decide({ judged, anchor, ledger, today, face }) {
   const byFile = new Map()
   for (const e of ledger.entries) if (!e.broken) byFile.set(e.file, e)
   const violations = []
@@ -1338,7 +1338,7 @@ export function decide({ judged, anchor, ledger, today, face }) {
  * 空候选/失明判定(纯函数):HEAD 面枚举到 0 个候选 ⇒ 尺子失效 ⇒ 判死(exit 2)。
  * staged 面 0 候选是正常的绿色(本次提交没碰盘根字面量)。
  */
-export function enumerationVerdict({ face, candidates }) {
+function enumerationVerdict({ face, candidates }) {
   if (face === 'head' && !Number.isFinite(candidates)) return 'dead:候选数取不到'
   if (face === 'head' && candidates === 0) {
     return 'dead:HEAD 面一个盘根字面量候选都没有 ⇒ 尺子疑似失效(或仓库已清理到零——若确属后者,按此指引把本判据随清理同批放宽,不得悄悄放绿)'
@@ -1350,7 +1350,7 @@ export function enumerationVerdict({ face, candidates }) {
  * 一面的完整判定。取不到面(预筛派生错 / 候选 blob 缺失 / 台账 JSON 坏)一律抛
  * `Undetermined` 或记 brokenLedger,由 main 折成 exit 2。
  */
-export function analyze({ face = 'head', root = ROOT } = {}) {
+function analyze({ face = 'head', root = ROOT } = {}) {
   const top = assertRepoRoot(root, 'disk-root-write 的判定根')
   const grepped = grepCandidates(top, face)
   const candidates = grepped.filter((p) => !STRUCTURAL_EXCLUDES.has(p) && langOf(p))
@@ -1448,7 +1448,7 @@ export function analyze({ face = 'head', root = ROOT } = {}) {
  * 一条 blocking 门没有自己的紧急出口,等于把"跳门"的成本转嫁给整条钩子链(§12e)。
  * 本门按规格**不设 stagedTriggers**(任何提交都跑),所以这一格只如实报告在不在。
  */
-export function wiringState(runnerText, script = 'check-disk-root-write.mjs') {
+function wiringState(runnerText, script = 'check-disk-root-write.mjs') {
   if (typeof runnerText !== 'string') return { wired: false, reason: 'runner 取不到' }
   const at = runnerText.indexOf(`script: '${script}'`)
   if (at < 0) return { wired: false, reason: '注册块不在 runner 面 ⇒ 未接线' }
@@ -1474,7 +1474,7 @@ export function wiringState(runnerText, script = 'check-disk-root-write.mjs') {
 // ───────────────────────────── 自检 ─────────────────────────────
 
 /** 成对构造面:每条判据都同时给"必须命中"与"必须放过"两侧,放宽判据会当场红在一侧。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeStrictCondCaseCollector(cases)
   const J = judgeSource
@@ -1778,7 +1778,7 @@ export function selfTest() {
 
 // ───────────────────────────── CLI ─────────────────────────────
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) {
     const r = selfTest()
     for (const c of r.failed) console.log(`${C.red}❌ 自检 ${c.name}${c.extra ? ` —— ${c.extra}` : ''}${C.reset}`)

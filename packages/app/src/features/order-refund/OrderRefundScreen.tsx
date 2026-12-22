@@ -38,7 +38,7 @@ export interface OrderRefundItem {
 }
 
 /** OrderRefundScreen props(注入式:wrapper 保留 API 调用 + 选中态管理) */
-export interface OrderRefundScreenProps {
+interface OrderRefundScreenProps {
   t: TFunction
   orders: OrderRefundItem[]
   loading: boolean

@@ -18,7 +18,7 @@ import './CategoryBar.css'
  *   计数徽章 16px→32rpx 见方(最小宽)、水平内边距 4px→8rpx、字号 10px→20rpx、行高同字号、等宽数字。
  * 只滚不折行、无渐变遮罩、无分割线、零文案(标签由调用方 t() 取词注入)。
  */
-export interface CategoryBarItem {
+interface CategoryBarItem {
   /** 稳定标识(单选值) */
   id: string
   /** 已取词的显示文案 */
@@ -29,7 +29,7 @@ export interface CategoryBarItem {
   count?: number
 }
 
-export interface CategoryBarProps {
+interface CategoryBarProps {
   items: readonly CategoryBarItem[]
   /** 当前选中 id;null 表示全未选 */
   value: string | null

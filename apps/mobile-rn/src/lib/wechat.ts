@@ -117,9 +117,6 @@ export async function sendWechatAuth(scope = 'snsapi_userinfo', state?: string):
 }
 
 /** 微信 SDK 是否已初始化 */
-export function isWechatRegistered(): boolean {
-  return isRegistered
-}
 
 /** 网页分享载荷(scene 决定去向:WXSceneSession=聊天 / WXSceneTimeline=朋友圈) */
 interface WechatWebPagePayload {

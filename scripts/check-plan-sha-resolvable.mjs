@@ -52,7 +52,6 @@ import {
   catBatchStates,
   parseBatchCheckStates,
   readWorktreeFile,
-  selectFace,
   Undetermined,
   FACE_LABEL,
 } from './lib/face-reader.mjs'
@@ -87,7 +86,7 @@ const HEX_RUN_RE = /(^|[^0-9a-zA-Z_])([0-9a-f]{7,64})(?=($|[^0-9a-zA-Z_]))/g
 const DISAMBIG_NOTE_RE = /〔sha(?:消歧|无从找回)[:：]([^\〕]*)〕/g
 
 /** 抽一行内消歧注记列名的 token 集合。 */
-export function disambigTokensOf(line) {
+function disambigTokensOf(line) {
   const ids = new Set()
   DISAMBIG_NOTE_RE.lastIndex = 0
   let m
@@ -160,7 +159,7 @@ export function classifyShape(token, { precededByHash = false } = {}) {
  * `arg_list` 必须排在 `git_arg` 前 —— 否则同一行里并列的第 2..N 枚会被"这行有 git show"整片
  * 归成参数位，把"并列多枚"这一型从账面上抹平（形态标签失真，虽不改判据结论）。
  */
-export function formOf(before, after) {
+function formOf(before, after) {
   if (after.startsWith('^')) return 'caret'
   if (/^:[A-Za-z0-9_./-]/.test(after)) return 'path_suffix'
   if (/(提交|入库|落地|落盘|commit|rev|oid|sha)\s*[（(]?\s*`$/.test(before)) return 'commit_word'
@@ -213,12 +212,12 @@ export function extractCandidates(text) {
  * 账面读起来像"探测不可靠"；那段判据现在住在层里，由两边的构造用例各自钉住。
  * @returns {Map<string,'resolvable'|'unresolvable'|'undetermined'>}
  */
-export const parseProbeOutput = parseBatchCheckStates
+const parseProbeOutput = parseBatchCheckStates
 
 /**
  * 汇总三态。**腐烂与未判定永不合并计数** —— 本仓最高频的失效型就是"把没判写成判过了"。
  */
-export function summarize(candidates, statusOf) {
+function summarize(candidates, statusOf) {
   const res = {
     occurrences: candidates.length,
     tokens: 0,
@@ -266,7 +265,7 @@ export function summarize(candidates, statusOf) {
  * 退出码决策（纯函数 ⇒ 用构造面证明，不依赖仓库瞬时状态）。
  * 优先级：判死 / 无法判定(2) > strict 的合格证拒绝(2) > strict 的腐烂(1) > warn(0)。
  */
-export function decideExit({ scanned, found, unresolvable, undetermined, strict, tookFailure }) {
+function decideExit({ scanned, found, unresolvable, undetermined, strict, tookFailure }) {
   if (tookFailure) return 2
   if (scanned === 0) return 2 // 一行都没扫到 ⇒ 取材或判死，不记绿
   if (found === 0) return 2 // 抽不到任何 sha 形态 ⇒ 抽取式或台账格式漂了，同样是判死不是通过
@@ -281,7 +280,7 @@ export function decideExit({ scanned, found, unresolvable, undetermined, strict,
  * 它是被"三面读数完全相同"这条自查抓到的）。
  * @returns {'staged'|'head'|'worktree'|null} null = 判死
  */
-export function parseFaces(argv) {
+function parseFaces(argv) {
   if (argv.includes('--staged') && argv.includes('--worktree')) return null
   const got = faceFromArgvOf(argv, { def: 'head' })
   return got && !got.error ? got.face : null
@@ -298,7 +297,7 @@ function labelOf(face) {
 // ---------------------------------------------------------------------------
 
 /** 取被审面的台账正文（清单与内容同面同轮，不混面、不回落）。 */
-export function loadPlan(root, face) {
+function loadPlan(root, face) {
   if (face === 'worktree') {
     // 工作树面**不套 try**：一个编码错误不得伪装成"取不到内容"（守门 97 的教训）
     return { text: readWorktreeFile(root, PLAN_PATH), note: labelOf('worktree') }
@@ -318,7 +317,7 @@ export function loadPlan(root, face) {
  * 派生与三态解析都在层里（`catBatchStates`），本门只定自己的分块与超时 —— 这两个数是本门的运维参数，
  * 不是判据：分块小了只是多问几次，超时短了只是早喊"取不到"。
  */
-export function probeTokens(root, tokens) {
+function probeTokens(root, tokens) {
   return catBatchStates(root, tokens, { chunkSize: PROBE_CHUNK, timeout: 60_000 })
 }
 

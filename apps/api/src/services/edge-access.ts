@@ -51,7 +51,7 @@ export interface EdgeStats {
   landedViaEdgeOne: boolean | null
 }
 
-export interface EdgeSnapshot {
+interface EdgeSnapshot {
   at: string
   legs: Record<EdgeLegKey, EdgeLegSample>
   stats: EdgeStats

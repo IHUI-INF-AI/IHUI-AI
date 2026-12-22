@@ -92,7 +92,7 @@ function parseProps(text) {
 }
 
 /** 纯函数:把两条裁剪配置幂等写进 properties 文本。 */
-export function trimProps(text) {
+function trimProps(text) {
   const { lines, byKey } = parseProps(text)
   const next = [...lines]
   for (const { key, value } of PROP_LINES) {
@@ -107,7 +107,7 @@ export function trimProps(text) {
 }
 
 /** 纯函数:校验当前文本是否已是目标态。 */
-export function isTrimmed(text) {
+function isTrimmed(text) {
   const { byKey } = parseProps(text)
   return PROP_LINES.every(({ key, value }) => byKey.get(key)?.value === value)
 }

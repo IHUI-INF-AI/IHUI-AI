@@ -7,16 +7,7 @@
  * 契约类型与执行器不在此处导出 —— 单一真相源是 @ihui/types/ai-assist,
  * 三端直接 import 该包,避免第二份定义(§22c)。
  */
-export { AiAssistButton, AiDiagnosisCard } from './AiAssist'
-export type {
-  AiAssistButtonProps,
-  AiAssistButtonState,
-  AiDiagnosisCardLabels,
-  AiDiagnosisCardProps,
-  AiDiagnosisCardState,
-} from './AiAssist'
+
 export { AiPlanCard } from './AiPlanCard'
-export type { AiPlanCardLabels, AiPlanCardProps } from './AiPlanCard'
-export { normalizeAssistLocale, useAiDiagnosis } from './useAiDiagnosis'
-export type { AiDiagnoseFetcher, AiDiagnoseRequest, AiDiagnosisState } from './useAiDiagnosis'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

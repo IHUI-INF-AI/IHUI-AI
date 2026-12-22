@@ -97,7 +97,7 @@ const miss = printUndetermined
  * 从被点名脚本源码抽 providerCode(纯判据)。抄字面量必然漂移(改一处忘另一处),故按源文本解析。
  * 抽不到 ⇒ problems 点名交调用方落未判定,不猜成"没有第二条路径"。
  */
-export function parseSecondWriters(sources) {
+function parseSecondWriters(sources) {
   const writers = []
   const problems = []
   for (const s of sources ?? []) {
@@ -120,7 +120,7 @@ export function parseSecondWriters(sources) {
  *  - absent  另一路径声明 p ∧ 库里 0 行 ⇒ 该路径尚未落库(信息行)
  * 只判"已点名的 provider",不做全库巡检:库里其它 provider 不属本票射程,列出来只会淹掉要点名的两条。
  */
-export function crossPathOwnership({ registryCodes, dbProviders, writers }) {
+function crossPathOwnership({ registryCodes, dbProviders, writers }) {
   const reg = new Set((registryCodes ?? []).map(String))
   const rows = new Map(
     (dbProviders ?? []).map((r) => [String(r?.providerCode ?? ''), Number(r?.rows ?? 0)]),
@@ -161,7 +161,7 @@ function printOwnership(ownership) {
  * 库面全局行按 provider 汇总(只读;owner_uuid IS NULL 与 readSnapshot 同口径)。
  * 别名必须带双引号:postgres-js 会把未加引号的返回列名整体小写。
  */
-export async function readProviderRows(sql) {
+async function readProviderRows(sql) {
   return await sql`select provider_code as "providerCode", count(*)::int as "rows"
      from ai_model_config where owner_uuid is null group by 1 order by 1`
 }

@@ -183,7 +183,7 @@ export function firstField(fields: ProtoField[], no: number): ProtoField | undef
 }
 
 /** 取字段的字符串形态(wire=2) */
-export function fieldText(fields: ProtoField[], no: number): string {
+function fieldText(fields: ProtoField[], no: number): string {
   const f = firstField(fields, no)
   return f && Buffer.isBuffer(f.value) ? f.value.toString('utf8') : ''
 }

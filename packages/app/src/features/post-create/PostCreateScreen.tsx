@@ -24,7 +24,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button } from '@ihui/ui-native'
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
-export type { PostCreateScreenProps }
 
 export function PostCreateScreen({
   t,

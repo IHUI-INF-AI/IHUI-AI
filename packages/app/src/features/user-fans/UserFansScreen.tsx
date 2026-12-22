@@ -39,7 +39,7 @@ export interface UserFansRowView {
   followed: boolean
 }
 
-export interface UserFansScreenProps {
+interface UserFansScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   rows: readonly UserFansRowView[]

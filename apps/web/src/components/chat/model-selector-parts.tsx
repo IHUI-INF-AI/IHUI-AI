@@ -63,7 +63,7 @@ const BrandIconLoading = () => (
   <span aria-hidden className="inline-block size-4 shrink-0 rounded bg-muted" />
 )
 
-export const BrandIconLazy = dynamic(
+const BrandIconLazy = dynamic(
   () => import('@/components/ai/brand-icon').then((m) => m.BrandIcon),
   {
     ssr: false,

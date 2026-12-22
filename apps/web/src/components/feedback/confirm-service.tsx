@@ -21,7 +21,7 @@
 import * as React from 'react'
 import { ConfirmDialog } from './ConfirmDialog'
 
-export interface ConfirmServiceOptions {
+interface ConfirmServiceOptions {
   title?: string
   content?: React.ReactNode
   confirmText?: string
@@ -102,7 +102,7 @@ export function confirmDialog(options: ConfirmServiceOptions = {}): Promise<bool
 }
 
 /** 先弹确认框，用户确认后再执行给定动作（不阻塞调用方）。 */
-export function confirmAction(options: ConfirmServiceOptions, onConfirm: () => void): void {
+function confirmAction(options: ConfirmServiceOptions, onConfirm: () => void): void {
   void confirmDialog(options).then((ok) => {
     if (ok) onConfirm()
   })

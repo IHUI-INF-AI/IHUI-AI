@@ -27,7 +27,7 @@ const okResponseSchema = {
  * 猜分型(把"链被打断"误读成"凭据过期"→ 结束会话跳登录页)。声明后 errorCode
  * 原样透传;不传该字段的响应不会多出空键(errorCode 无 required)。
  */
-export const errorResponseSchema = {
+const errorResponseSchema = {
   type: 'object',
   properties: {
     code: { type: 'number' },

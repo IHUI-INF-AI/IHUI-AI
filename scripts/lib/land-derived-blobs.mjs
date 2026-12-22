@@ -21,10 +21,10 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /** LAND_PATHS 的分隔符 = object-space-land.mjs 的 env 契约(以 `;` 分隔) */
-export const LAND_PATHS_SEP = ';'
+const LAND_PATHS_SEP = ';'
 
 /** 落地 env 的构造(纯函数;调用方的镜像测试拿落地器自己的 parseArgs 做 round-trip) */
-export function landEnv({ paths, manifest, msg, proof, baseRef = '' }) {
+function landEnv({ paths, manifest, msg, proof, baseRef = '' }) {
   return {
     LAND_PATHS: paths.join(LAND_PATHS_SEP),
     LAND_BLOBS: manifest,
@@ -53,7 +53,7 @@ export function hashText(root, text, { run } = {}) {
 }
 
 /** 盘上某路径「按 git 过滤器入库后」的 oid(取不到 ⇒ null) */
-export function hashPath(root, rel, { run } = {}) {
+function hashPath(root, rel, { run } = {}) {
   const exec =
     run ??
     ((args) =>

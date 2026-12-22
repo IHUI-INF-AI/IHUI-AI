@@ -27,7 +27,7 @@
 import { eq } from 'drizzle-orm'
 import type { PgTable, PgColumn } from 'drizzle-orm/pg-core'
 
-export type UpsertResult = {
+type UpsertResult = {
   id: number | string
   action: 'inserted' | 'updated'
 }

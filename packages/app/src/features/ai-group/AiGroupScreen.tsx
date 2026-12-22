@@ -28,7 +28,6 @@ import {
   badgeTextStyle,
 } from '@ihui/ui-native'
 /** AI 群组共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AiGroupItem, AiGroupScreenProps, AiGroupTab }
 
 const TABS: { id: AiGroupTab; labelKey: string }[] = [
   { id: 'mine', labelKey: 'aiGroup.tabMine' },

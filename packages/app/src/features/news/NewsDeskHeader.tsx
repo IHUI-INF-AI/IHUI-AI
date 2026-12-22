@@ -24,7 +24,7 @@ export type NewsDeskView =
   | 'favorites'
   | 'subscriptions'
 
-export interface NewsDeskHeaderProps {
+interface NewsDeskHeaderProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   intel: NewsIntelligencePayload

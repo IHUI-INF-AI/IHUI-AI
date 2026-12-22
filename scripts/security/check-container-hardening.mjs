@@ -23,7 +23,7 @@ import { defaultBaselinePath, listRepoFiles, readText, redactSnippet, runScanCli
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 
-export const DOCKER_RULES = Object.freeze([
+const DOCKER_RULES = Object.freeze([
   { id: 'root-user', severity: 'high', re: /^\s*USER\s+(?:root|0)\s*$/i, message: '容器以 root 运行' },
   { id: 'latest-tag', severity: 'medium', re: /^\s*FROM\s+\S+:latest(?:\s|$)/i, message: '基础镜像用 latest（不可复现）' },
   { id: 'add-remote', severity: 'high', re: /^\s*ADD\s+https?:\/\//i, message: 'ADD 远程 URL（内容不可校验）' },
@@ -135,5 +135,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('check-container-hardening.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { DOCKER_RULES, scanDockerfile }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

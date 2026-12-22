@@ -26,7 +26,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, Checkbox, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
-export type { RegisterScreenProps }
 
 /**
  * 注册验证码可选注入 props(接入点):

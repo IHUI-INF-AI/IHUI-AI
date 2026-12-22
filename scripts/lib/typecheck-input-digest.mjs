@@ -23,14 +23,14 @@
 import { createHash } from 'node:crypto'
 
 export const TS_INPUT_EXT_RE = /\.(ts|tsx|mts|cts)$/i
-export const JS_INPUT_EXT_RE = /\.(js|jsx|mjs|cjs)$/i
-export const TS_INPUT_BASENAMES = new Set([
+const JS_INPUT_EXT_RE = /\.(js|jsx|mjs|cjs)$/i
+const TS_INPUT_BASENAMES = new Set([
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
   '.npmrc',
 ])
-export const SHARED_TSCONFIG_DIRS = ['packages/tsconfig/']
+const SHARED_TSCONFIG_DIRS = ['packages/tsconfig/']
 
 /**
  * 解析 `git ls-tree -r -z HEAD` 的输出(NUL 分隔)。

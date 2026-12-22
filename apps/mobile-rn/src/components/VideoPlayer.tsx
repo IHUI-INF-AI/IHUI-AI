@@ -40,7 +40,6 @@ import { rnCssLight, rnRadius, rnRadiusFor, rnSpacing } from '@ihui/design-token
 
 import { VP_CONTROL_BUTTON_HIT_SLOP_PX, VP_CONTROL_GAP_PX, VP_LABEL_FONT_PX, VP_OVERLAY_PADDING_PX, VP_PROGRESS_BAR_HIT_SLOP_PX, VP_PROGRESS_ROW_HEIGHT_PX, VP_STAGE_ASPECT, VP_TRACK_HEIGHT_PX } from '@ihui/shared/ui/video-player-spec';
 
-
 import { Button, Loading, ProgressBar, Tappable } from '@ihui/ui-native';
 
 const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
@@ -49,7 +48,7 @@ const PLAYBACK_RATES = [0.75, 1, 1.25, 1.5, 2] as const
 // 本地 Props extends Omit<Minimal,'url'> 并将 url 改为必选,
 // 追加 title/startPosition/controls(mobile-rn 专属字段)。
 // miniapp-taro 字段名不同(src/onTimeUpdate/onEnded),不 extends Minimal,保留本地定义。
-export interface VideoPlayerProps extends Omit<VideoPlayerMinimalProps, 'url'> {
+interface VideoPlayerProps extends Omit<VideoPlayerMinimalProps, 'url'> {
   /** 视频 URL(HLS / MP4 / 其他 react-native-video 支持的协议) */
   url: string
   /** 标题(显示在控制条上方) */
@@ -357,7 +356,6 @@ export function VideoPlayer({
 }
 
 // 保留 ViewType 引用避免 lint 抱怨(用于未来挂载外层容器 ref)
-
 
 export default VideoPlayer
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

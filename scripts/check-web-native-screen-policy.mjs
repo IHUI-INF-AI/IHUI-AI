@@ -86,7 +86,7 @@ const isForbidden = (spec) => typeof spec === 'string' && FORBIDDEN.some((re) =>
 const isTestPath = (rel) => TEST_PATH_RE.test(rel.replaceAll('\\', '/'))
 
 /** 从源码 AST 抽取所有非 type-only 的禁用包引用(返回行号从 1 起)。 */
-export function collectViolationsFromSource(source, fileName = 'file.tsx') {
+function collectViolationsFromSource(source, fileName = 'file.tsx') {
   const sf = ts.createSourceFile(
     fileName,
     source,
@@ -414,5 +414,4 @@ const invokedDirectly =
 if (invokedDirectly) main()
 else if (process.env.WEB_NATIVE_POLICY_TEST === '1') selfTest()
 
-export const __test__ = { collectViolationsFromSource, compareToBaseline, isForbidden }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

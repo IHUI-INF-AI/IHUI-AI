@@ -14,7 +14,7 @@ interface DynamicsListData {
   pageSize: number
 }
 
-export interface CommentsListData {
+interface CommentsListData {
   list: CirclePostComment[]
   total: number
   page: number

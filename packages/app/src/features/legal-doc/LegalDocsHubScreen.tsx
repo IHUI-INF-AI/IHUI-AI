@@ -15,7 +15,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
 export type LegalDocKind = 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
 
-export interface LegalDocsHubScreenProps {
+interface LegalDocsHubScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

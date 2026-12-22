@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * O20e 守门:迁移账本带外对象防回潮(check-migration-ledger-drift.mjs)
  *
@@ -79,7 +78,7 @@ const DEFAULT_LEDGER_TABLE = 'drizzle.__drizzle_migrations'
  * 只读 idx/tag/when —— **应用状态**这一维不由 hash 判,故本门不消费 journal 的 hash 字段
  * (hash 的合法性/唯一性 与 内容漂移 两维归守门 49 的 B9/B11,见头注释判据边界)。
  */
-export function parseJournal(jsonText) {
+function parseJournal(jsonText) {
   const doc = JSON.parse(jsonText)
   if (!doc || !Array.isArray(doc.entries)) {
     throw new Error('journal 结构非法:缺少 entries 数组')
@@ -105,7 +104,7 @@ export function parseJournal(jsonText) {
  *   missing = 若账本行为"已执行到第 actual 个序号",其后从未记账的条目(actual < expected 时非空);
  *   surplus = 账本多于 journal 的行数(journal 被裁剪/账本污染)。
  */
-export function compareLedger(entries, ledgerRows) {
+function compareLedger(entries, ledgerRows) {
   const expected = entries.length
   const actual = ledgerRows.length
   const missing = actual < expected ? entries.slice(actual).map((e) => ({ idx: e.idx, tag: e.tag })) : []
@@ -113,20 +112,20 @@ export function compareLedger(entries, ledgerRows) {
 }
 
 /** DSN 脱敏:密码位打 ***,供日志安全输出(任何情况下不回显完整凭据,§5d)。 */
-export function maskDsn(dsn) {
+function maskDsn(dsn) {
   if (!dsn) return '(空)'
   return dsn.replace(/(\/\/[^:/@]+:)[^@]+(@)/, '$1***$2')
 }
 
 /** DSN 来源解析:--dsn > IHUI_LEDGER_DSN > DATABASE_URL。都没有返回 null。 */
-export function resolveDsn(argv, env) {
+function resolveDsn(argv, env) {
   const flagAt = argv.indexOf('--dsn')
   if (flagAt !== -1 && argv[flagAt + 1]) return argv[flagAt + 1]
   return env.IHUI_LEDGER_DSN || env.DATABASE_URL || null
 }
 
 /** 解析 --ledger-table("schema.table" 两段,校验标识符防注入)。非法返回 null。 */
-export function parseLedgerTable(raw) {
+function parseLedgerTable(raw) {
   const m = String(raw ?? '').match(/^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/)
   if (!m) return null
   return { schema: m[1], table: m[2] }

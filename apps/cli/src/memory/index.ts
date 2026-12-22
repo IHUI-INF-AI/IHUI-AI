@@ -460,7 +460,6 @@ export function formatMemoryForPrompt(
 // === 跨端统一记忆同步(P0-3):UnifiedMemoryClient 对接 api /api/memory 路由 ===
 // 平台独占:CLI 专用,不引入新依赖(用 Node 18+ 内置 fetch)。
 // 文件系统(现有 MEMORY.md)优先,api 持久化兜底;网络失败时降级为纯文件模式,不抛错。
-export type { MemoryEntry as UnifiedMemoryEntry, MemoryScope } from '@ihui/types';
 
 /**
  * UnifiedMemoryClient — 对接 api /api/memory 路由,实现跨端记忆同步。
@@ -536,7 +535,7 @@ export * from './short-term.js';
 export * from './long-term.js';
 export * from './soul.js';
 export * from './dream.js';
-export * from './vector-search.js';
+
 // === 写入触发 + 记忆蒸馏(平台独占:仅 cli)===
 export * from './write-triggers.js';
 export * from './distill.js';

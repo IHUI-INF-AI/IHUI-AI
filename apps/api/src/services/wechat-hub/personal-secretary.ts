@@ -41,7 +41,7 @@ import { readMasterReportingPrefs } from './master-reporting.js'
 
 const PERSONAL_WECHAT_GROUP = USER_PREFERENCE_GROUPS.personalWechat
 const BINDING_KEY = 'binding'
-export const REPORT_KEY_PREFIX = 'report:'
+const REPORT_KEY_PREFIX = 'report:'
 const REPORT_RETENTION_COUNT = 14
 const PERSONAL_WECHAT_TOKEN_PREFIX = 'ihui_pw_'
 /** 平台发布的小助手最新版本号；连接器页据此提示升级，小助手据此自动更新 */

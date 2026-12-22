@@ -30,7 +30,7 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-client-session-sync.ts')
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-export const parseArgs = parseSyncSessionArgs
+const parseArgs = parseSyncSessionArgs
 
 function runSyncTs(payloadText, dryRun) {
   const tsx = resolveTsxCli(ROOT)

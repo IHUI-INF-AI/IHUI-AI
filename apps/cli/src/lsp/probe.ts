@@ -99,7 +99,7 @@ export function resolveBinaryPath(binary: string): string | null {
 }
 
 /** 从 `--version` 的输出里量第一个点分版本号(1-4 段)。量不到返回 null。 */
-export function parseVersion(text: string): string | null {
+function parseVersion(text: string): string | null {
   const m = text.match(/\d+\.\d+(?:\.\d+)?(?:\.\d+)?/);
   return m ? m[0] : null;
 }
@@ -109,7 +109,7 @@ export function parseVersion(text: string): string | null {
  * 段数不等时短的一侧补 0(`1.2` == `1.2.0`)。非数字段按 0 处理 ——
  * 本仓不做 semver 预发布语义判断,那需要一个真的 semver 依赖(属架构决策,不在本票)。
  */
-export function compareVersions(a: string, b: string): number {
+function compareVersions(a: string, b: string): number {
   const pa = a.split('.').map((s) => Number.parseInt(s, 10) || 0);
   const pb = b.split('.').map((s) => Number.parseInt(s, 10) || 0);
   const len = Math.max(pa.length, pb.length);

@@ -569,7 +569,7 @@ async function verifyClientAccepted(
   }
 }
 
-export async function main(argv: string[]): Promise<number> {
+async function main(argv: string[]): Promise<number> {
   const o = parseArgs(argv)
   if (o.error) {
     process.stderr.write(`❌ ${o.error}\n`)

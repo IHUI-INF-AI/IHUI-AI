@@ -66,7 +66,7 @@ interface ModelConfigVariable {
   value: string | number | boolean | unknown[]
 }
 
-export interface ModelConfigDialogProps {
+interface ModelConfigDialogProps {
   visible: boolean
   /** 模型能力类型,默认 'text'(对齐小程序端同名字段的可选性与默认值) */
   modelType?: ModelType

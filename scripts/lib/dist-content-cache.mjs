@@ -31,7 +31,7 @@ import {
 } from './buildinfo-isolation.mjs'
 
 /** 指纹/产物 hash 的缓存根(本机构建缓存,不入库)。 */
-export function manifestDir(root) {
+function manifestDir(root) {
   return join(root, 'node_modules', '.cache', 'dist-manifest')
 }
 
@@ -46,7 +46,7 @@ export function manifestDir(root) {
  *   - outDir:产物输出根(tsconfig 的 outDir,未声明时按 dist/);
  *   - tsBuildInfoFile:tsconfig 声明的增量缓存实际路径(未声明时按默认落点)。
  */
-export function buildIdentity(root, entry) {
+function buildIdentity(root, entry) {
   const cfg = entry?.dir ? readPackageBuildConfig(entry.dir) : null
   const outDir = cfg?.outDir || (entry?.dir ? join(entry.dir, 'dist') : '(unknown-outDir)')
   const tsBuildInfoFile =
@@ -59,7 +59,7 @@ export function buildIdentity(root, entry) {
 }
 
 /** 构建身份指纹(入缓存键;12 位足够区分本机根数)。 */
-export function identityHash(identity) {
+function identityHash(identity) {
   return createHash('sha1')
     .update(JSON.stringify([identity.root, identity.outDir, identity.tsBuildInfoFile]))
     .digest('hex')
@@ -162,7 +162,7 @@ export function expectedArtifacts(pkgDir, fileRels = null) {
 }
 
 /** 逐产物 hash(缺失记 null);(mtime,size) 未变的产物复用旧 hash,避免每次全量读 dist。 */
-export function artifactHashes(pkgDir, rels, prevArtifacts = null) {
+function artifactHashes(pkgDir, rels, prevArtifacts = null) {
   const prev = new Map((prevArtifacts || []).map((a) => [a.rel, a]))
   const out = []
   for (const rel of rels) {

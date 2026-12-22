@@ -17,7 +17,7 @@ import {
 import { applyPredictedEditActions } from '@/lib/predictive-edit-api'
 import { cn } from '@/lib/utils'
 
-export type { MonacoSelection, CodeEditorHandle, CodeEditorProps } from './code-editor-monaco'
+export type { MonacoSelection, CodeEditorHandle } from './code-editor-monaco'
 import { useDebugStore } from '@/stores/debug'
 import { EditIntentBar } from './edit-intent-bar'
 import { useEditorEditIntent } from './use-edit-intent'

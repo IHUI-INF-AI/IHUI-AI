@@ -181,8 +181,6 @@ async function main() {
   process.exit(0)
 }
 
-export const __test__ = { findChromium, ROOT }
-
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) {

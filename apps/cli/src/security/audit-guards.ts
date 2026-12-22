@@ -19,7 +19,7 @@
 // === 请求 / 响应类型(本地定义,与后端 anomaly-detector.ts / threat-detector.ts 对齐) ===
 
 /** 安全审计日志条目(对应 security_logs 表,$inferSelect)。 */
-export interface SecurityLogEntry {
+interface SecurityLogEntry {
   id: string;
   userId: string;
   action: string;
@@ -38,13 +38,13 @@ interface AuditListData {
 
 export type AnomalyRecommendation = 'allow' | 'monitor' | 'challenge' | 'block';
 
-export interface AnomalyDimension {
+interface AnomalyDimension {
   name: string;
   score: number;
   weight: number;
 }
 
-export interface AnomalyEvent {
+interface AnomalyEvent {
   timestamp: number;
   ip: string;
   userId?: string;
@@ -54,25 +54,25 @@ export interface AnomalyEvent {
   dimensions: AnomalyDimension[];
 }
 
-export interface AnomalyListData {
+interface AnomalyListData {
   total: number;
   list: AnomalyEvent[];
 }
 
-export interface WatchedIp {
+interface WatchedIp {
   ip: string;
   score: number;
   reasons: string[];
 }
 
-export interface RecentBlock {
+interface RecentBlock {
   ip: string;
   score: number;
   duration: string;
   timestamp: number;
 }
 
-export interface ThreatStats {
+interface ThreatStats {
   totalChecks: number;
   totalAutoBlocks: number;
   totalWarnings: number;

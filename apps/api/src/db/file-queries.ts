@@ -94,7 +94,7 @@ export async function searchFiles(opts: SearchFilesOpts): Promise<File[]> {
 // 分享
 // =============================================================================
 
-export interface CreateShareInput {
+interface CreateShareInput {
   fileId: string
   sharedBy: string
   sharedWith?: string

@@ -31,7 +31,7 @@ interface MissingCostQuarantineItem {
   isRelayPublic: boolean
 }
 
-export interface MissingCostQuarantineResult {
+interface MissingCostQuarantineResult {
   dryRun: boolean
   scannedRows: number
   distinctModels: number

@@ -423,8 +423,6 @@ function main() {
   )
 }
 
-export { pathSetOf, readRangeMeta }
-
 if (
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))

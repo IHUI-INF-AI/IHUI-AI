@@ -45,11 +45,9 @@ import { makeStrictCondRecorder } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { maskCommentsAndStrings, maskComments } from './lib/code-mask.mjs'
+import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import {
-  catBatch,
   gitRaw,
-  readWorktreeFile,
   selectFace,
   Undetermined,
   FACE_LABEL,
@@ -60,7 +58,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_TRUNCATION_BOUNDARY'
+const SELF_SKIP = 'HUSKY_SKIP_TRUNCATION_BOUNDARY'
 const GIT_TIMEOUT = 120000
 const SCAN_DIRS = ['apps', 'packages', 'sdks']
 const SRC_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts)$/
@@ -87,7 +85,7 @@ const CALL_RE = /\.(?:slice|limit)\(\s*([^)]*)\)/g
  */
 const RHS_CAP = 1200
 
-/** 从实参文本里量出 { limitVar, probe }:最后一个标识符是限流变量;出现 `+ 1` 就是探针。 */ export function clampInfo(
+/** 从实参文本里量出 { limitVar, probe }:最后一个标识符是限流变量;出现 `+ 1` 就是探针。 */ function clampInfo(
   argsText,
 ) {
   const probe = /\+\s*1\b/.test(argsText)
@@ -113,7 +111,7 @@ const BANNER_RE = /(IHUI AI|Provenance-watermarked|IHUI-AI-PROVENANCE|版权所�
  *  - 无探针(中间层已 clamp 到 limit):看到的行数 = min(k, limit) —— 第 limit+1 行**永远看不见**。
  * 两种实现只差在"恰好 limit"那一格会不会报,把它写死成一张表,合并/换档就必须留下证据。
  */
-export function boundaryVerdicts({ operator, probePresent }) {
+function boundaryVerdicts({ operator, probePresent }) {
   const limit = 2
   const cap = probePresent ? limit + 1 : limit
   const cmp = (a, b) => {
@@ -146,7 +144,7 @@ export function boundaryVerdicts({ operator, probePresent }) {
  * 也不像违规的中间态 —— 门看得见多少,就必须真看多少。
  * 断点:分号 / 下一行首个非空白字符不是 `.`、`?`、`)`、`:`。上限 500 字符(护栏,超上限落未判定)。
  */
-export function statementRhs(view, eqIdx) {
+function statementRhs(view, eqIdx) {
   let out = ''
   let depth = 0
   for (let i = eqIdx + 1; i < view.length && out.length < RHS_CAP; i++) {
@@ -182,7 +180,7 @@ export function statementRhs(view, eqIdx) {
  * (本门第一次跑真仓就是这样撞上 `packages/types/src/api-contracts.ts` 的 projectBoundedList,
  *  假阳的代价是让人去"修"一个本来就对的实现,并把口径说歪成"问题很多")。
  */
-export function classifyDecision({
+function classifyDecision({
   operandClamped,
   probePresent,
   operator,
@@ -210,7 +208,7 @@ export function classifyDecision({
  * 复合条件(`truncated = total !== undefined && total > list.length`)必须仍然认得出 ——
  * 比较式在 `&&` 之后,语句起点仍在很前面。
  */
-export function flagTarget(view, cmpIdx) {
+function flagTarget(view, cmpIdx) {
   let start = 0
   for (let i = cmpIdx - 1; i >= 0 && i > cmpIdx - 240; i--) {
     const c = view[i]
@@ -230,7 +228,7 @@ export function flagTarget(view, cmpIdx) {
 }
 
 /** 截断标志的词汇(只作用在 flagTarget 取出的那一个名字上)。 */
-export function isTruncationFlag(name) {
+function isTruncationFlag(name) {
   if (!name) return false
   return /(truncat|has[-_]?more|hasmore|more$|omitted$|dropped$|has[-_]?next|next[-_]?cursor)/i.test(
     name,
@@ -238,7 +236,7 @@ export function isTruncationFlag(name) {
 }
 
 /** 归一注释块文本(去空白、去注释符、小写);水印横幅行整体跳过。 */
-export function argumentBlocks(code) {
+function argumentBlocks(code) {
   const out = []
   const lines = code.split(/\r?\n/)
   let cur = []
@@ -284,7 +282,7 @@ export function argumentBlocks(code) {
  * 单文件判据(纯函数):返回 { home, decisions, blocks, note }。
  * decisions 逐条带 verdict;取不到取数关系的落 undetermined。
  */
-export function scanFile(code) {
+function scanFile(code) {
   const codeFace = maskCommentsAndStrings(code)
   const home = [...codeFace.matchAll(HOME_RE)].length
   const blocks = argumentBlocks(code)
@@ -382,7 +380,7 @@ function otherIncludesLimitVar(limitVar, clamps, idx, operand) {
  * `anchors` = 同一批文件在**锚点面(HEAD)**的存量:`{ tb: Map<file, 恒false站点数>, norms: Map<file, Set<论证归一文本>> }`。
  * 返回 { reds, undetermined, counts } —— reds 分 HB / TB / TA 三类,各自点名。
  */
-export function aggregate(
+function aggregate(
   perFile,
   {
     anchors = { tb: new Map(), norms: new Map(), unreadable: new Set() },
@@ -485,15 +483,14 @@ export function aggregate(
 }
 
 /** 退出码三态:全量档红只报数;--staged 拦新增;--strict 逐格问责且有未判定 ⇒ 2。 */
-export const decideExit = decideGateExit
+const decideExit = decideGateExit
 
 /* ------------------------------------------------------------------ 取材 */
 
-export const isSourcePath = (p) =>
-  isPolicySourcePath(p, SRC_EXT, EXCLUDE, SCAN_DIRS)
+const isSourcePath = (p) => isPolicySourcePath(p, SRC_EXT, EXCLUDE, SCAN_DIRS)
 
 /** 清单与内容**同面同轮**:head=ls-tree、staged=索引全量 ls-files、worktree=ls-files + 磁盘读。 */
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head')
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', ...SCAN_DIRS], root, {
       timeout: GIT_TIMEOUT,
@@ -505,7 +502,7 @@ export function listFace(root, face) {
     .filter(isSourcePath)
 }
 
-export function changedInIndex(root) {
+function changedInIndex(root) {
   return gitRaw(
     ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', ...SCAN_DIRS],
     root,
@@ -515,11 +512,11 @@ export function changedInIndex(root) {
     .filter(isSourcePath)
 }
 
-export function readFace(root, face, paths) {
+function readFace(root, face, paths) {
   return readFaceShared(root, paths, face, { timeout: GIT_TIMEOUT })
 }
 
-export function analyze(root, face, opts = {}) {
+function analyze(root, face, opts = {}) {
   const all = listFace(root, face)
   if (all.length === 0)
     throw new Undetermined(`${FACE_LABEL[face]}: 枚举到 0 个受审源文件 —— 空扫不记绿`)
@@ -1027,23 +1024,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
 }
 
-export const __test__ = {
-  scanFile,
-  aggregate,
-  analyze,
-  argumentBlocks,
-  boundaryVerdicts,
-  classifyDecision,
-  clampInfo,
-  statementRhs,
-  flagTarget,
-  isTruncationFlag,
-  decideExit,
-  isSourcePath,
-  listFace,
-  readFace,
-  changedInIndex,
-  SELF_SKIP,
-  SCAN_DIRS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

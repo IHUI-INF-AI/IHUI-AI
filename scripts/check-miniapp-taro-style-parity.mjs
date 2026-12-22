@@ -47,10 +47,15 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { resolveRootArgFromList as resolveRootArg, faceFromArgvOf, stripBlockComments as stripCssComments, stripTsComments } from './lib/scan-utils.mjs'
+import {
+  resolveRootArgFromList as resolveRootArg,
+  faceFromArgvOf,
+  stripBlockComments as stripCssComments,
+  stripTsComments,
+} from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { dirname, join, relative, resolve } from 'node:path'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
+import { dirname, join, relative } from 'node:path'
+import { Undetermined, assertRepoRoot, catBatch, gitRaw } from './lib/face-reader.mjs'
 
 // ─── CLI 解析(先解析 --root,再推导路径:§15 不硬编码盘符,也不按 process.cwd() 定根) ───
 const argv = process.argv.slice(2)
@@ -659,5 +664,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { resolveRootArg, selectFace, relKeyOf: () => relKey, getFace: () => FACE }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

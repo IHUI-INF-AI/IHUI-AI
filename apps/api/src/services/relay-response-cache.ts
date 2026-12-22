@@ -122,7 +122,7 @@ interface CacheSkipResult {
 type CacheGetResult<T> = { hit: true; data: T } | { hit: false }
 
 /** 缓存统计快照 */
-export interface CacheStats {
+interface CacheStats {
   hits: number
   misses: number
   hitRate: number

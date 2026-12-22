@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 
 import type { TFunction } from '../../types'
 
-export interface UserInfoCardProps {
+interface UserInfoCardProps {
   /** 翻译函数(跨端由调用方注入) */
   t: TFunction
   /** 头像 URL */

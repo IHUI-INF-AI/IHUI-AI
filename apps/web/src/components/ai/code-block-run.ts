@@ -27,7 +27,7 @@ import { resolveWorkspaceDirectoryHandle } from '@/lib/workspace-file-save'
 import { executeWorkspaceTool } from '@/lib/workspace-tool-executor'
 
 /** 运行结果状态机 */
-export type RunStatus = 'idle' | 'running' | 'success' | 'error'
+type RunStatus = 'idle' | 'running' | 'success' | 'error'
 
 /** 一次运行的输出快照 */
 export interface RunResult {

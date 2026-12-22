@@ -40,7 +40,7 @@ const CROSS_BAD_RE =
 const CROSS_SKIP_RE = /(^|\/)(app\.css|tokens\.css|token-registry\.ts|tailwind-preset\.ts|shell\.css)$/
 
 /** 零容忍:任何键名(容器、按钮、徽章、选中态、图标底)都不得再用浅蓝档做背景。 */
-export function classifyKey() {
+function classifyKey() {
   return 'violation'
 }
 

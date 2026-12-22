@@ -5,7 +5,6 @@
 import { useI18n } from '@/i18n'
 import { View, Text, WebView } from '@tarojs/components'
 import {
-  navigateTo,
   navigateBack,
   useRouter,
   setNavigationBarTitle,
@@ -31,10 +30,6 @@ import { isTrustedWebviewUrl } from '@/utils/webview-trust'
 import { onToast } from '@/host/on-toast'
 
 /** 导航到 webview 页面并加载指定 URL(title 可选:带上后导航栏显示功能名而非空白) */
-export function navigateToWebView(url: string, title?: string): void {
-  const titleParam = title ? `&title=${encodeURIComponent(title)}` : ''
-  navigateTo({ url: `/pages/webview/index?url=${encodeURIComponent(url)}${titleParam}` })
-}
 
 export default function WebviewIndex() {
   const { t } = useI18n()

@@ -15,7 +15,7 @@ import {
   type PaperPriceSource,
 } from './paper-trading-strategy.js'
 
-export interface PaperPerformanceMetrics {
+interface PaperPerformanceMetrics {
   finalEquityCents: number
   totalReturnPct: number
   maxDrawdownPct: number
@@ -30,7 +30,7 @@ export interface PaperPerformanceMetrics {
   exposurePct: number
 }
 
-export interface PaperBenchmarkResult extends PaperPerformanceMetrics {
+interface PaperBenchmarkResult extends PaperPerformanceMetrics {
   key: string
   name: string
   description: string
@@ -38,7 +38,7 @@ export interface PaperBenchmarkResult extends PaperPerformanceMetrics {
   isPrimary: boolean
 }
 
-export interface PaperEquityPoint {
+interface PaperEquityPoint {
   t: string
   equityCents: number
   priceCents: number
@@ -60,7 +60,7 @@ interface PaperAnalyticsStrategy {
   dataSource: string
 }
 
-export interface PaperDecisionRecord {
+interface PaperDecisionRecord {
   time: string
   signal: 'buy' | 'sell'
   priceCents: number
@@ -69,7 +69,7 @@ export interface PaperDecisionRecord {
   correct: boolean
 }
 
-export interface PaperDecisionAccuracy {
+interface PaperDecisionAccuracy {
   evaluated: number
   correct: number
   wrong: number
@@ -587,4 +587,3 @@ export function buildRunsAsFallbackCandles(
     .filter((candle) => Number.isFinite(candle.closeCents) && candle.closeCents > 0)
 }
 
-export { paperEmaSeries, paperRsiSeries, paperAtrSeries } from './paper-trading-strategy.js'

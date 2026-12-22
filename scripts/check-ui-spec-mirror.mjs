@@ -52,13 +52,7 @@ import { fileURLToPath } from 'node:url'
 import { isDirectRun } from './lib/direct-run.mjs'
 import { pascalOf } from './lib/script-utils.mjs'
 
-import {
-  catBatch,
-  hideComments,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { catBatch, hideComments, listFaceFiles, readWorktreeFile } from './lib/face-reader.mjs'
 import {
   parseWaivers,
   todayIso,
@@ -72,10 +66,9 @@ const MP_DIR = 'apps/miniapp-taro/src/components'
 const SPEC_DIR = 'packages/shared/src/ui'
 
 /** kebab → Pascal:bottom-action-bar ⇒ BottomActionBar(唯一实现见 lib/script-utils.mjs)。 */
-export { pascalOf }
 
 /** spec 的导出面:现场从源码解析 `export const X` / `export type X`(不手抄清单)。 */
-export function exportNamesOf(specSrc) {
+function exportNamesOf(specSrc) {
   const names = new Set()
   const re = /export\s+(?:const|type|interface|enum)\s+([A-Za-z_$][\w$]*)/g
   let m
@@ -87,7 +80,7 @@ export function exportNamesOf(specSrc) {
  * 消费面:spec 导出名里,哪些真的出现在壳源码中。
  * 注释先遮蔽 —— 注释里写一句"这里该用 CARD_PADDING_PX"不算接线(否则头注一改就假绿)。
  */
-export function consumedNamesOf(shellSrc, exportNames) {
+function consumedNamesOf(shellSrc, exportNames) {
   const body = hideComments(String(shellSrc))
   const hit = new Set()
   for (const name of exportNames) {
@@ -98,7 +91,7 @@ export function consumedNamesOf(shellSrc, exportNames) {
 }
 
 /** 两集合差集(有序,便于逐条点名)。 */
-export function diffOf(left, right) {
+function diffOf(left, right) {
   return [...left].filter((x) => !right.has(x)).sort()
 }
 
@@ -106,7 +99,7 @@ export function diffOf(left, right) {
  * 一对壳的判定。纯函数,可被自检直接调用。
  * @returns {{state:'linked'|'broken'|'out-of-scope'|'no-spec', onlyRn:string[], onlyMp:string[]}}
  */
-export function judgePair({ exportNames, rnSrc, mpSrc }) {
+function judgePair({ exportNames, rnSrc, mpSrc }) {
   const rn = consumedNamesOf(rnSrc, exportNames)
   const mp = consumedNamesOf(mpSrc, exportNames)
   if (rn.size === 0 && mp.size === 0) return { state: 'out-of-scope', onlyRn: [], onlyMp: [] }
@@ -122,7 +115,7 @@ export function judgePair({ exportNames, rnSrc, mpSrc }) {
  * 三种结局:全免 ⇒ linked(带 waived 计数);到期/清单腐烂 ⇒ 仍是 broken 并把原因写进 notes;
  * 部分免 ⇒ broken 只点剩余名。
  */
-export function waiveRow(pair, verdict, waivers, today = todayIso()) {
+function waiveRow(pair, verdict, waivers, today = todayIso()) {
   if (verdict.state !== 'broken') return { ...verdict, waived: [], notes: [] }
   const v = waiverVerdict(pair, verdict.onlyRn, waivers, today)
   const remaining = verdict.onlyRn.filter((name) => !v.used.includes(name))
@@ -140,7 +133,7 @@ function faceRev(face, rel) {
 }
 
 /** 取一面上的若干文件内容(HEAD/staged 走 catBatch,worktree 直接读盘)。 */
-export function readFaceTexts(face, rels) {
+function readFaceTexts(face, rels) {
   const out = new Map()
   if (face === 'worktree') {
     for (const rel of rels) {
@@ -159,7 +152,7 @@ export function readFaceTexts(face, rels) {
 }
 
 /** 枚举射程内的组件对:RN 壳文件 → spec 路径 + 小程序壳路径。 */
-export function collectPairs(face) {
+function collectPairs(face) {
   const rnFiles = listFaceFiles(ROOT, face, { paths: [RN_DIR] })
   const pairs = []
   for (const rel of rnFiles) {
@@ -173,7 +166,7 @@ export function collectPairs(face) {
   return pairs
 }
 
-export function audit(face) {
+function audit(face) {
   const pairs = collectPairs(face)
   // 三类输入同面同轮(§0.4:清单与内容同面同轮):RN 壳、spec、小程序壳,加上**豁免台账**,
   // 一份都不从别的面取 —— 判 HEAD 时读磁盘台账,就是「HEAD 缺豁免、盘上已补好」那型假绿的成因。
@@ -230,7 +223,7 @@ export function audit(face) {
 }
 
 /** 自检:纯内存夹具,不碰仓库。 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const spec = 'export const A_PX = 12\nexport const B_TIER = "lg"\nexport type CTier = "sm"\n'
   cases.push([

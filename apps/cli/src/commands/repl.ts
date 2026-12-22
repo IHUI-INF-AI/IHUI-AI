@@ -514,7 +514,7 @@ export function formatContextStats(
   return lines.join('\n');
 }
 
-export function rewindHistory(
+function rewindHistory(
   history: ChatMessage[],
   stack: ChatMessage[][],
   steps: number,

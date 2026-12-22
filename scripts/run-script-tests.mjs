@@ -70,8 +70,8 @@ import { gitStagedPaths, gitUntrackedPaths, gitWorktreePaths } from './lib/git-p
 // 单一真相源(§0.6):import 说明符的抽取与相对路径归一全仓只许一份,这里只消费不重造。
 import { extractSpecifiers, joinRel, normalizeRel } from './lib/import-graph.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const TEST_DIR_REL = join('scripts', 'tests')
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const TEST_DIR_REL = join('scripts', 'tests')
 /**
  * deploy\tests 也是同一性质(部署链行为验证,harness 包装成 .test.mjs),2026-10-21 起并入发现面。
  * 立因(现读,不是推测):这批 .test.mjs 此前**没有任何 runner 跑** —— CI 只逐名点 8 个
@@ -79,10 +79,10 @@ export const TEST_DIR_REL = join('scripts', 'tests')
  * 9c 从"有人往两个参数之间插进 -Detail"那天起一直红,而它报的"Fail 未标记"根本没人看见;
  * 同目录 71 条用例里还躺着一枚真红(deploy-online.ps1 的第二份根解析)。测试写了不跑 = 没写。
  */
-export const TEST_DIRS_REL = [TEST_DIR_REL, join('deploy', 'tests')]
+const TEST_DIRS_REL = [TEST_DIR_REL, join('deploy', 'tests')]
 
 /** 发现测试文件(绝对路径)。`filters` 为文件名子串白名单,空数组=全量。 */
-export function discover(rootDir = ROOT, filters = []) {
+function discover(rootDir = ROOT, filters = []) {
   let files = []
   for (const rel of TEST_DIRS_REL) {
     const dir = join(rootDir, rel)
@@ -103,8 +103,8 @@ export function discover(rootDir = ROOT, filters = []) {
  * 现在两族同构:改动面 basename 去扩展名做令牌,discover 按子串命中对应测试文件。
  * CHANGED_SCOPE 保留为 'scripts/' 仅供旧消息/旧测试引用;实际射程以 CHANGED_SCOPES 为准。
  */
-export const CHANGED_SCOPE = 'scripts/'
-export const CHANGED_SCOPES = ['scripts/', 'deploy/']
+const CHANGED_SCOPE = 'scripts/'
+const CHANGED_SCOPES = ['scripts/', 'deploy/']
 
 /**
  * 本次改动涉及的 `scripts/**` 路径(相对仓库根,正斜杠)。
@@ -126,7 +126,7 @@ export const CHANGED_SCOPES = ['scripts/', 'deploy/']
  *
  * @returns {{paths:string[], error:string|null, sources:string[]}}
  */
-export function changedScriptsPaths(rootDir = ROOT, baseRef = '') {
+function changedScriptsPaths(rootDir = ROOT, baseRef = '') {
   const base = String(baseRef ?? '').trim()
   const zeroSha = /^0{40}$/.test(base)
   const paths = new Set()
@@ -173,9 +173,9 @@ export function changedScriptsPaths(rootDir = ROOT, baseRef = '') {
  * 扇入上限的**默认值与解析**(纯函数,便于注入取证,与 resolveChunkTimeout 同形)。
  * 取不到/非法 ⇒ 回落默认,绝不变成 0(0 会把派生腿整条关掉而结论行仍像"判过了")。
  */
-export const DEFAULT_LOCKER_FANIN_CAP = 200
+const DEFAULT_LOCKER_FANIN_CAP = 200
 
-export function resolveLockerFanInCap(env = process.env) {
+function resolveLockerFanInCap(env = process.env) {
   const raw = String((env || {}).SCRIPT_TESTS_LOCKER_FANIN_CAP ?? '').trim()
   if (!raw) return DEFAULT_LOCKER_FANIN_CAP
   const n = Number(raw)
@@ -197,7 +197,7 @@ export function resolveLockerFanInCap(env = process.env) {
  *
  * @returns {string[]|null}
  */
-export function testImportTargets(testAbs, rootDir = ROOT) {
+function testImportTargets(testAbs, rootDir = ROOT) {
   let text
   try {
     text = readFileSync(testAbs, 'utf8')
@@ -229,7 +229,7 @@ export function testImportTargets(testAbs, rootDir = ROOT) {
  * @returns {{files:string[], tokenUnrelated:false, capped:Array<{file:string,lockers:number}>,
  *            unreadable:string[], byTarget:Map<string,string[]>}}
  */
-export function lockTestsForChanged(changedPaths, opts = {}) {
+function lockTestsForChanged(changedPaths, opts = {}) {
   const rootDir = opts.rootDir ?? ROOT
   const testFiles = opts.testFiles ?? discover(rootDir, [])
   const targetsOf = opts.importTargetsOf ?? testImportTargets
@@ -274,7 +274,7 @@ export function lockTestsForChanged(changedPaths, opts = {}) {
  *    同名之外的那批"按票命名"的 dispatch 镜像由 `lockTestsForChanged` 按 import 关系补齐,
  *    两腿取并集 —— 只留这一条时改 `scripts/git-guardian.mjs` 会漏掉 39 枚锁它的测试(见文件头实测)。
  */
-export function tokensForChanged(paths) {
+function tokensForChanged(paths) {
   const out = new Set()
   for (const p of paths ?? []) {
     const base = String(p).replace(/\\/g, '/').split('/').pop()
@@ -288,7 +288,7 @@ export function tokensForChanged(paths) {
  * 按累计字符数切片:Windows 命令行有长度上限,一条超长命令会 ENAMETOOLONG 后**静默少跑一批**。
  * 宁多跑几片也不丢文件 —— 只在"超限且已有内容"时才切。
  */
-export function buildChunks(files, limit = 6000, serial = false) {
+function buildChunks(files, limit = 6000, serial = false) {
   if (serial) return files.map((f) => [f])
   const chunks = []
   let cur = []
@@ -309,7 +309,7 @@ export function buildChunks(files, limit = 6000, serial = false) {
 /**
  * 解析一片的 TAP 汇总。`parsed:false` 表示**计数缺失** —— 绝不能当成"没有失败"。
  */
-export function parseTap(stdout) {
+function parseTap(stdout) {
   const out = String(stdout || '')
   const grab = (key) => {
     const m = out.match(new RegExp('^# ' + key + ' (\\d+)$', 'm'))
@@ -339,7 +339,7 @@ export function parseTap(stdout) {
  *   正是「911 文件 252 红无法按文件归因」的真因。方向:拿不到 location ⇒ file 为 null,
  *   由调用方记「归因未判定」,绝不当成没红。
  */
-export function collectFailures(lines) {
+function collectFailures(lines) {
   const KEY = /^\s+(error|code|expected|actual|stack|message):\s*(.*)$/
   const LOC = /^\s+location:\s*'([^']+)'/
   const out = []
@@ -383,24 +383,24 @@ export function collectFailures(lines) {
  * 超时把「某枚用例挂死」与「整套永不返回」解耦:超时的片按**未判定**点名(带文件清单),
  * 其余片照跑、归因照出。方向性判据:超时**绝不能**被算成"这片的用例过了",也不能被静默吞掉。
  */
-export const DEFAULT_CHUNK_TIMEOUT_MS = 15 * 60 * 1000
+const DEFAULT_CHUNK_TIMEOUT_MS = 15 * 60 * 1000
 
 /** 解析超时配置(纯函数,便于注入取证)。取不到/非法 ⇒ 回落默认值,不得变成 0/NaN 把片一启动就杀掉。 */
-export function resolveChunkTimeout(env = process.env) {
+function resolveChunkTimeout(env = process.env) {
   const raw = String((env || {}).SCRIPT_TESTS_CHUNK_TIMEOUT_MS ?? '').trim()
   if (!raw) return DEFAULT_CHUNK_TIMEOUT_MS
   const n = Number(raw)
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_CHUNK_TIMEOUT_MS
 }
 
-export const CHUNK_TIMEOUT_MS = resolveChunkTimeout()
+const CHUNK_TIMEOUT_MS = resolveChunkTimeout()
 /** spawnSync 的结果是不是"被超时杀掉"(而不是用例失败)。纯函数,便于反控用例注入。 */
-export function isTimeoutResult(r) {
+function isTimeoutResult(r) {
   return Boolean(r && r.error && r.error.code === 'ETIMEDOUT')
 }
 
 /** 跑一片(一个 `node --test` 子进程)。 */
-export function runChunk(files) {
+function runChunk(files) {
   // 每次调用时现读配置:镜像测试要能在同一进程里用环境变量把超时压到秒级取证,
   // 模块加载期就钉死的话那条用例只能靠"命令行另起进程"来测,取证链断在这里。
   const timeoutMs = resolveChunkTimeout()
@@ -437,7 +437,7 @@ export function runChunk(files) {
  * "计数缺失 ⇒ 判红")必须在隔离目录里用真假测试文件端到端取证,又不能往真仓 `scripts/tests/`
  * 里丢临时文件(§25;且并发会话的一次 `add -A` 会把它当成正式测试收走)。
  */
-export function main(argv = process.argv.slice(2), rootDir = ROOT) {
+function main(argv = process.argv.slice(2), rootDir = ROOT) {
   const LIST = argv.includes('--list')
   const JSON_OUT = argv.includes('--json')
   const SERIAL = argv.includes('--serial')

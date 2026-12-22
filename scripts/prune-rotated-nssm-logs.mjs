@@ -142,7 +142,7 @@ function parseArgs(argv) {
   return o
 }
 
-export function __selfTest() {
+function __selfTest() {
   const day = 86400000
   const now = 1_800_000_000_000
   const mk = (name, size = 100, ageMs = day) => ({ name, size, mtimeMs: now - ageMs })

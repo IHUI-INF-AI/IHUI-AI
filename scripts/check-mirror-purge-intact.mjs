@@ -67,18 +67,17 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 /** 紧急跳过变量(注册块 skipEnv 与本常量必须同值,镜像测试 T10 锁死)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_MIRROR_PURGE_INTACT'
+const SELF_SKIP = 'HUSKY_SKIP_MIRROR_PURGE_INTACT'
 
 /**
  * 射程:purge 批次覆盖过的 10 个文档。
  * PROJECT_PLAN.md 刻意不在内 —— 它的镜像叙事是历史台账(G-116 等登记行),不是"在役"断言。
  */
-export const SCOPE_FILES = [
+const SCOPE_FILES = [
   'README.md',
   'README.en.md',
   'README.ja.md',
@@ -92,7 +91,7 @@ export const SCOPE_FILES = [
 ]
 
 /** 行级单模判据(M1/M2):一行命中即违规。 */
-export const LINE_CRITERIA = [
+const LINE_CRITERIA = [
   {
     code: 'M1',
     re: /gitcode\.com\/IHUI-AI/i,
@@ -106,12 +105,12 @@ export const LINE_CRITERIA = [
 ]
 
 /** M3:徽章标签「国内镜像」与镜像链接同行。 */
-export const BADGE_LABEL_RE = /国内镜像/
-export const MIRROR_HOST_RE = /gitee|gitcode/i
+const BADGE_LABEL_RE = /国内镜像/
+const MIRROR_HOST_RE = /gitee|gitcode/i
 
 /** M4:镜像作业在役断言(行内有弃用标记则豁免)。 */
-export const MIRROR_WORKFLOW_RE = /mirror-to-cn/i
-export const DEPRECATION_RE = /弃用|已删除|不再写回|退役|2026-10-23/
+const MIRROR_WORKFLOW_RE = /mirror-to-cn/i
+const DEPRECATION_RE = /弃用|已删除|不再写回|退役|2026-10-23/
 
 /**
  * 逐行扫描(纯函数,可构造输入直接证明)。
@@ -119,7 +118,7 @@ export const DEPRECATION_RE = /弃用|已删除|不再写回|退役|2026-10-23/
  * 与守门 168「同一路径两条取证只计一条」同一条纪律。
  * @returns {{line:number,code:string,note:string,excerpt:string}[]}
  */
-export function scanText(text) {
+function scanText(text) {
   const out = []
   const lines = String(text).split('\n')
   for (let i = 0; i < lines.length; i++) {
@@ -144,21 +143,21 @@ export function scanText(text) {
 }
 
 /** 判定面对应的 cat-file 规格(worktree 面不走 batch,返回相对路径仅作占位)。 */
-export function faceSpec(face, rel) {
+function faceSpec(face, rel) {
   if (face === 'staged') return `:${rel}`
   if (face === 'head') return `HEAD:${rel}`
   return rel
 }
 
 /** CLI 旗标 → 判定面;两面旗同给由 selectFace 报错(face=null)。 */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 /**
  * 单轮对账(可注入 root 以便自检在真临时仓里端到端跑)。
  * 射程内容一律走 face-reader 入口(catBatch / readWorktreeFile),不自派生 git、不自己 readFileSync。
  * @returns {{face:string,state:'clean'|'violation'|'undetermined',scope:number,absent:string[],violations:object[],undetermined:string|null,exit:number}}
  */
-export function runCheck(root, face) {
+function runCheck(root, face) {
   const absent = []
   const violations = []
   const texts = new Map()
@@ -213,7 +212,7 @@ export function runCheck(root, face) {
 }
 
 /** 人类可读报告(结论行机器可 grep)。 */
-export function report(r, { json = false } = {}) {
+function report(r, { json = false } = {}) {
   if (json) {
     console.log(JSON.stringify(r, null, 2))
     return
@@ -265,13 +264,13 @@ export function report(r, { json = false } = {}) {
  * 也远在 150 之下;超过 150 行意味着已经不是"回潮"这个形态(整份文档被换/生成器错位),
  * 必须让人看见而不是门自动背书。
  */
-export const MAX_FIX_REMOVED_LINES = 150
+const MAX_FIX_REMOVED_LINES = 150
 
 /**
  * 摘除命中行(纯函数,判据零复算:命中集直接来自 scanText —— 行级局部判据,删行不造新行)。
  * @returns {{violations:object[], removed:number, fixedText:string}}
  */
-export function stripViolatingLines(text) {
+function stripViolatingLines(text) {
   const violations = scanText(text)
   const hit = new Set(violations.map((v) => v.line))
   const lines = String(text).split('\n')
@@ -285,7 +284,7 @@ export function stripViolatingLines(text) {
  * 判序即纪律:磁盘无禁止行 ⇒ clean(幂等锁在第一位)⇒ 面缺失/在飞/超量级逐一拒绝并点名。
  * @returns {{action:'clean'|'skip'|'refuse'|'fix', why:string, removed?:number, fixedText?:string, violations?:object[]}}
  */
-export function decideFix({ faceText, diskText, maxRemoved = MAX_FIX_REMOVED_LINES }) {
+function decideFix({ faceText, diskText, maxRemoved = MAX_FIX_REMOVED_LINES }) {
   if (diskText === null)
     return { action: 'skip', why: '磁盘上没有该文档(别人在删/尚未落地)⇒ 写回出口不造文件' }
   const info = stripViolatingLines(diskText)
@@ -319,7 +318,7 @@ export function decideFix({ faceText, diskText, maxRemoved = MAX_FIX_REMOVED_LIN
 }
 
 /** --fix 旗标互斥校验(纯函数):返回冲突说明;null = 无冲突。 */
-export function fixArgConflict(argv) {
+function fixArgConflict(argv) {
   if (!argv.includes('--fix')) return null
   if (argv.includes('--json')) return '--fix 是写回出口(不判定),不得与 --json 同给'
   if (argv.includes('--worktree'))
@@ -342,7 +341,7 @@ function codesSummary(violations) {
  * @returns {{rows:object[], state:string, fixed:number, refused:number, clean:number, skipped:number}}
  *   取不到被审面 ⇒ catBatch 抛 Undetermined,由 main 落 exit 2(未判定 ≠ 已写回)。
  */
-export function fixDocuments({
+function fixDocuments({
   root,
   face = 'head',
   dryRun = false,
@@ -408,8 +407,6 @@ export function fixDocuments({
  * 后者会被打成 ❌,前者会假装通过。镜像测试用 `__test__.makeAssert` 直接证明这条分支。
  */
 import { makeAssert } from './lib/gate-assert.mjs'
-
-export { makeAssert }
 
 /** 自检:真临时仓(mkScratch,§26 夹具唯一落点)端到端 + 纯函数成对,18 例。 */
 function selfTest() {

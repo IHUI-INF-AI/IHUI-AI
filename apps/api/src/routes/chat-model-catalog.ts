@@ -58,7 +58,7 @@ import { isSplitTokenBillingModel } from '../services/ai-points-billing.js'
 import { getLlmPointsRates, type LlmPointsRates } from '../services/llm-points-pricing.js'
 
 type ChatModelChannel = 'platform' | 'pool'
-export type ChatModelPoolScope = 'personal' | 'ops'
+type ChatModelPoolScope = 'personal' | 'ops'
 
 /** 一条接入通道(平台 id / 某平台号池 id),聚合行内部展开用 */
 interface ChatModelRoute {

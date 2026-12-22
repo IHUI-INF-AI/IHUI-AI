@@ -25,7 +25,7 @@
 import { Worker } from 'node:worker_threads'
 
 /** 默认总墙钟：45 分钟。低于 30 分钟会误伤并发门档，高于 1 小时等于没装。 */
-export const DEFAULT_DEADLINE_MS = 45 * 60 * 1000
+const DEFAULT_DEADLINE_MS = 45 * 60 * 1000
 
 /**
  * 装一枚总墙钟。

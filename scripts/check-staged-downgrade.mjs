@@ -85,12 +85,12 @@ import {
   describeMatch,
 } from './lib/ancestor-downgrade.mjs'
 
-export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const GATE_ID = '298'
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const GATE_ID = '298'
 const SKIP_ENV = 'HUSKY_SKIP_STALE_DOWNGRADE'
 const REVERT_LEDGER_REL = '.ihui-agent/state/intentional-revert.jsonl'
 /** 归一化臂的射程来源:safe-commit 经 env 把本票声明集交给钩子,钩子透给子门。 */
-export const DECLARED_ENV = 'IHUI_DECLARED_FILES'
+const DECLARED_ENV = 'IHUI_DECLARED_FILES'
 
 /**
  * 声明集(safe-commit Step③ 传下来的本票路径)。
@@ -99,7 +99,7 @@ export const DECLARED_ENV = 'IHUI_DECLARED_FILES'
  * 唯一结局是逼人跳门。声明集为空(人工裸 `git commit`,本仓禁止的那种)⇒ 本臂整轮不判,
  * 并在结论行如实报 `normalizedSkipped`,不冒充"判过且绿"。
  */
-export function declaredFilesOf(env = process.env) {
+function declaredFilesOf(env = process.env) {
   return [
     ...new Set(
       String(env[DECLARED_ENV] ?? '')
@@ -111,7 +111,7 @@ export function declaredFilesOf(env = process.env) {
 }
 
 /** 索引面:staged 的 M 路径清单(-z:路径里的空格/换行都不会被拆错)。 */
-export function stagedModifiedPaths(root = ROOT) {
+function stagedModifiedPaths(root = ROOT) {
   const raw = String(gitRaw(['diff', '--cached', '--raw', '-z', '--diff-filter=M'], root))
   const tokens = raw.split('\0').filter(Boolean)
   const paths = []
@@ -126,7 +126,7 @@ export function stagedModifiedPaths(root = ROOT) {
 }
 
 /** 工作树面:相对索引有改动的 M 路径(-z 同上;删除/新增另有专档,本臂只看改动)。 */
-export function worktreeModifiedPaths(root = ROOT) {
+function worktreeModifiedPaths(root = ROOT) {
   const raw = String(
     gitRaw(['-c', 'core.autocrlf=false', 'diff', '--name-only', '-z', '--diff-filter=M'], root),
   )
@@ -139,7 +139,7 @@ export function worktreeModifiedPaths(root = ROOT) {
  * 为什么必须 `-c core.autocrlf=false`:共享工作树在不同机器上可能带 CRLF,不关归一就会把
  * CRLF 文本 hash 成 LF 形态的祖先 oid ⇒ "磁盘旧档"被判成"等于 HEAD"而漏判(与写手闸同一把尺)。
  */
-export function worktreeBlobOid(rel, root = ROOT) {
+function worktreeBlobOid(rel, root = ROOT) {
   if (!existsSync(resolve(root, rel))) return 'ABSENT'
   try {
     const out = String(
@@ -157,7 +157,7 @@ export function worktreeBlobOid(rel, root = ROOT) {
  * 会被单门超时看门狗判成"未判定"。这里只并把读取改成一次进程;三态语义(ABSENT/UNKNOWN/oid)
  * 与逐条档完全一致,批量失败时回落到逐条档(不猜)。
  */
-export function worktreeBlobOids(rels, root = ROOT) {
+function worktreeBlobOids(rels, root = ROOT) {
   const result = new Map()
   const present = []
   for (const rel of rels) {
@@ -507,7 +507,7 @@ function appendRevertLedger(root, { stale, rationale }) {
 }
 
 /** 提交正文来源:显式参数 > 环境变量 > 当前仓库 COMMIT_EDITMSG;取不到 ⇒ 空串(按未声明判)。 */
-export function commitMessageOf({ root = ROOT, messageFile = null, message = null } = {}) {
+function commitMessageOf({ root = ROOT, messageFile = null, message = null } = {}) {
   if (typeof message === 'string') return message
   const file = messageFile || process.env.IHUI_DOWNGRADE_MESSAGE_FILE || null
   if (file) {

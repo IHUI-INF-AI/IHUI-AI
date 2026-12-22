@@ -35,7 +35,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 /** 归属文件的相对落点(相对家目录);唯一写法,禁止在调用方拼第二份(§0.6)。 */
-export const POOL_OWNER_SEGMENTS = Object.freeze(['.wb-switch', 'pool-owner'])
+const POOL_OWNER_SEGMENTS = Object.freeze(['.wb-switch', 'pool-owner'])
 
 /**
  * users.id 形状闸(与 apps/api/src/utils/uuid.ts 的 UUID_STRING_RE 同形,理由见文件头注)。
@@ -53,10 +53,10 @@ export const POOL_OWNER_REASON_TEXT = Object.freeze({
 })
 
 /** 归属来源三档(--json 机器面与人类面共用同一枚词汇,禁止两套口径)。 */
-export const OWNER_SOURCES = Object.freeze(['explicit-flag', 'default-owner-file', 'none'])
+const OWNER_SOURCES = Object.freeze(['explicit-flag', 'default-owner-file', 'none'])
 
 /** 归属文件绝对路径(只用于点名,不含任何凭据)。 */
-export function poolOwnerFilePath(home = os.homedir()) {
+function poolOwnerFilePath(home = os.homedir()) {
   return path.join(home, ...POOL_OWNER_SEGMENTS)
 }
 
@@ -65,7 +65,7 @@ export function poolOwnerFilePath(home = os.homedir()) {
  * @param {{home?: string, fsImpl?: typeof fs}} [opts]
  * @returns {{value: string|null, reason: 'ok'|'missing'|'empty'|'unreadable', file: string, detail: string}}
  */
-export function readPoolOwnerFile({ home = os.homedir(), fsImpl = fs } = {}) {
+function readPoolOwnerFile({ home = os.homedir(), fsImpl = fs } = {}) {
   const file = poolOwnerFilePath(home)
   let raw
   try {

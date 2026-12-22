@@ -24,7 +24,7 @@ import { Tappable } from '@ihui/ui-native'
 import { createCompareStyles } from './compare-styles'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 
-export interface CompareScreenProps {
+interface CompareScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

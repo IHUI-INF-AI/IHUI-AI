@@ -12,7 +12,6 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-toke
 import { PageShell } from '../../components/PageShell'
 
 /** Agent 统计共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AgentStatScreenProps }
 
 export function AgentStatScreen({
   t,

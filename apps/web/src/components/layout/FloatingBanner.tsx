@@ -8,8 +8,6 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { FLOATING_PROMPT_SURFACE_CLASS } from '@/components/common/prompt-surface'
 
-export { FLOATING_PROMPT_SURFACE_CLASS }
-
 /**
  * 全站统一悬浮提示条(2026-12-21 收口)。
  *

@@ -135,7 +135,7 @@ function git(args, allowFail = false) {
  * 三态(DBG-89):文件不存在 ⇒ 空表(没清单就什么都不重建);合法对象 ⇒ 该表;
  * 坏 JSON / 非对象 / 读失败 ⇒ **不得**折成 `{}`。折成空表再 save 会把两万条期望永久盖掉。
  */
-export function parseManifestText(text) {
+function parseManifestText(text) {
   let m
   try {
     m = JSON.parse(text)
@@ -148,7 +148,7 @@ export function parseManifestText(text) {
   return { state: 'ok', map: m }
 }
 
-export function readManifestAt(path) {
+function readManifestAt(path) {
   let text
   try {
     text = readFileSync(path, 'utf8')
@@ -160,7 +160,7 @@ export function readManifestAt(path) {
 }
 
 /** 给会接着写盘的调用方:坏文件/读失败时 ok=false,map 不是空期望。 */
-export function takeManifestForMutation(path) {
+function takeManifestForMutation(path) {
   const r = readManifestAt(path)
   if (r.state === 'ok' || r.state === 'missing') return { ok: true, map: r.map, state: r.state }
   return { ok: false, state: r.state, reason: r.reason || '', map: null }
@@ -211,7 +211,7 @@ function atomicWriteFile(dest, body) {
  * 期望清单的写出口(与 readManifest 同一条序列化形态,调用方不得自己 stringify)。
  * 目标已存在且不是合法对象时拒绝覆盖:调用方哪怕手里拿着 `{}` 也盖不掉坏文件。
  */
-export function saveManifestAt(dest, map) {
+function saveManifestAt(dest, map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) return false
   const prior = readManifestAt(dest)
   if (prior.state !== 'ok' && prior.state !== 'missing') {
@@ -239,7 +239,7 @@ export function saveManifest(map) {
  * 与"问到了但一个也没有"(空串 ⇒ 空表)必须是两种形态:把前者折成空表,调用方就会按
  * "当前没有任何 ref"去重建/摘除期望项(成因与读数见 GIT_MAX_BUFFER_BYTES 注释)。
  */
-export function parseRefsTable(out) {
+function parseRefsTable(out) {
   if (out === null || out === undefined) return null
   const map = {}
   for (const line of String(out).split('\n')) {
@@ -284,7 +284,7 @@ const MISSING_OBJECT_RE = /not a valid object name|could not get object info|\bb
 const UNDETERMINED_STDERR_RE =
   /ambiguous|unable to|permission denied|index\.lock|resource temporarily|timed out|not a git repository/i
 
-export function classifyObjectProbe(r) {
+function classifyObjectProbe(r) {
   if (!r || (r.ok !== true && r.ok !== false)) return 'undetermined'
   if (r.ok === true) return 'exists'
   if (r.reason === 'git-unavailable' || r.killed || r.signal) return 'undetermined'
@@ -343,7 +343,7 @@ export function splitDeadRefs(broken, exists) {
 }
 
 /** 只摘确认死亡的期望。held(未判定)一条都不动,backup/* 与 lost-commit/* 同此。 */
-export function applyDeadExpectationDrops(map, split) {
+function applyDeadExpectationDrops(map, split) {
   const dropped = []
   for (const [ref] of (split && split.dead) || []) {
     if (Object.prototype.hasOwnProperty.call(map, ref)) {

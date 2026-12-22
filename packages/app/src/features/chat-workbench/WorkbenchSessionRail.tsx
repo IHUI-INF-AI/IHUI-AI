@@ -24,7 +24,7 @@ import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
-export interface WorkbenchSessionRailProps {
+interface WorkbenchSessionRailProps {
   /** 已按 sortPinnedFirst 排好序并过滤过的会话集(排序算式单源,本件不再排第二次) */
   items: readonly ChatWorkbenchConversationItem[]
   selectedId: string | null

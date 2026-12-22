@@ -29,7 +29,7 @@ interface VersionMenuMessage extends VersionFamilyMessage {
   readonly content: string
 }
 
-export interface MessageVersionMenuProps {
+interface MessageVersionMenuProps {
   messages: readonly VersionMenuMessage[]
   messageId?: string
   /** 选中某版本(宿主写 activeVersionByRoot[rootId] = messageId) */

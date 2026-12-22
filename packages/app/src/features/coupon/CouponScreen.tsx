@@ -15,7 +15,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeBox, cardSurface, Button, Refreshable } from '@ihui/ui-native'
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
-export type { CouponItem, CouponScreenProps, CouponStatus }
 
 const TABS: CouponStatus[] = ['available', 'used', 'expired']
 

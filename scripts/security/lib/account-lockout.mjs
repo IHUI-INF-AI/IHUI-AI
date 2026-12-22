@@ -42,8 +42,8 @@ export const LOCKOUT_STATE = Object.freeze({
 export const DEFAULT_WINDOW_MIN = 30
 
 /** 风暴标注窗(分钟)与阈值:同一稳定身份在该窗内 ≥ 阈值次即标注风暴(复用告警身份去重思路)。 */
-export const STORM_WINDOW_MIN = 60
-export const STORM_THRESHOLD = 2
+const STORM_WINDOW_MIN = 60
+const STORM_THRESHOLD = 2
 
 /** 单聚合组在主窗口内达到该次数才判「失败登录突发」。4740 命中不受此阈值约束。 */
 export const DEFAULT_BURST_THRESHOLD = 5
@@ -150,34 +150,34 @@ export function normalizeProcessName(p) {
   return base || s
 }
 
-export function normalizeUser(u) {
+function normalizeUser(u) {
   const s = String(u ?? '').trim()
   return s || '(空)'
 }
 
-export function normalizeLogonType(t) {
+function normalizeLogonType(t) {
   const s = String(t ?? '').trim()
   return s || '?'
 }
 
-export function normalizeStatus(s) {
+function normalizeStatus(s) {
   const raw = String(s ?? '').trim().toLowerCase()
   return raw.startsWith('0x') ? raw : raw
 }
 
-export function statusLabel(status) {
+function statusLabel(status) {
   const k = normalizeStatus(status)
   if (!k) return ''
   return STATUS_LABELS[k] ? `${STATUS_LABELS[k]}(${k})` : k
 }
 
-export function logonTypeLabel(t) {
+function logonTypeLabel(t) {
   const k = normalizeLogonType(t)
   return LTYPE_LABELS[k] ? `${k}(${LTYPE_LABELS[k]})` : k
 }
 
 /** 稳定身份键:进程 + 用户 + 登录类型。刻意不含 PID / 时刻 / 原始计数(告警身份去重同口径)。 */
-export function groupKeyOf(g) {
+function groupKeyOf(g) {
   return `${normalizeProcessName(g.processName)}|${normalizeUser(g.targetUser)}|${normalizeLogonType(g.logonType)}`
 }
 
@@ -494,19 +494,4 @@ export function downgradeEmptyWindowByAuditGap(result, opts = {}) {
   }
 }
 
-export const __test__ = {
-  toMs,
-  normalizeProcessName,
-  normalizeUser,
-  normalizeLogonType,
-  normalizeStatus,
-  statusLabel,
-  logonTypeLabel,
-  groupKeyOf,
-  describeGroup,
-  enrichProcessByPid,
-  aggregateGroup,
-  parseLockoutThreshold,
-  STATUS_LABELS,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

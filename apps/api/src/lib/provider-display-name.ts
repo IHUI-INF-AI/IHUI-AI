@@ -59,7 +59,7 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
 }
 
 /** 内部接入后缀(大小写、下划线、连字符三种形态都要认)。 */
-export const INTERNAL_RELAY_SUFFIX_RE = /[_-]relay$/i
+const INTERNAL_RELAY_SUFFIX_RE = /[_-]relay$/i
 
 /** 剥掉内部接入后缀;不是这一形态时原样返回。 */
 export function stripInternalRelaySuffix(code: string): string {
@@ -67,7 +67,7 @@ export function stripInternalRelaySuffix(code: string): string {
 }
 
 /** 原始 code 美化:openai → Openai;永不把 `_relay` 后缀摆给用户。 */
-export function prettifyProviderCode(code: string): string {
+function prettifyProviderCode(code: string): string {
   return stripInternalRelaySuffix(code)
     .split(/[_-]+/)
     .filter(Boolean)

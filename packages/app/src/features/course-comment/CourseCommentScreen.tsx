@@ -15,7 +15,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { CourseCommentScreenProps }
 
 export function CourseCommentScreen({
   t,

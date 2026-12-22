@@ -81,7 +81,7 @@ function maskCommentsEqualLen(src) {
 }
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const blobOidOf = makeBlobOidOf(ROOT)
+const blobOidOf = makeBlobOidOf(ROOT)
 const SRC_DIR = 'apps/miniapp-taro/src'
 const DERIVED_EXCLUDE = new Set(['apps/miniapp-taro/src/app.css'])
 
@@ -90,7 +90,7 @@ const DERIVED_EXCLUDE = new Set(['apps/miniapp-taro/src/app.css'])
  * (git-guardian.mjs 现读:join(...,'land-miniapp-style-tiers.mjs')),账本复合主键用,三端逐字同构,不得改。
  * CSS 面与字号/内联面共用这一枚 leg(css 路径与 tsx 路径天然不相交)。
  */
-export const LEG_NAME = 'land-miniapp-style-tiers'
+const LEG_NAME = 'land-miniapp-style-tiers'
 
 const argv = process.argv.slice(2)
 const apply = argv.includes('--apply')
@@ -143,7 +143,7 @@ const FONT_PROPS = ['font-size']
  *  而自检夹具给的是 `{ step: number }`。首版只写了 `Number(v)` —— 对真实形态得到 NaN,
  *  字号映射整表为空 ⇒ 器物在 tsx 面一处都不改、在 CSS 面只改间距不改字号,而对拍的自检
  *  用简化输入照样全绿(自检形态与生产形态不一致时,绿是假的)。 */
-export function buildReverse(spacingPx, typeSizes) {
+function buildReverse(spacingPx, typeSizes) {
   const spacing = new Map()
   for (const [k, v] of Object.entries(spacingPx)) if (!spacing.has(Number(v))) spacing.set(Number(v), k)
   const type = new Map()
@@ -160,7 +160,6 @@ export function buildReverse(spacingPx, typeSizes) {
   return { spacing, type, weight }
 }
 
-
 /**
  * 纯函数:改写一段 CSS 正文。返回 { out, changes, samples }。
  * 测试直接 import 它(§22c),不复制正则。
@@ -169,7 +168,7 @@ export function buildReverse(spacingPx, typeSizes) {
  * 一律不动。立因是实测踩出来的:首版不看遮罩,把注释 `原项目用 … padding:4rpx 20rpx` 里的
  * 数字也换成了 `var(--spacing-2xs)`,注释本身是"这一处以原项目某值为准"的说明,改它等于毁证据。
  */
-export function rewriteCss(css, rev) {
+function rewriteCss(css, rev) {
   const masked = maskComments(css)
   let changes = 0
   const samples = []
@@ -242,7 +241,7 @@ const FONT_WEIGHT_CLASS = {
  * 只认 `font-weight` 形态:`font-bold` / `sm:font-bold` / `font-[500]` / `font-[weight:500]`;
  * `font-sans` / `font-[family:…]` 不是字重,不能混进来。
  */
-export function explicitFontWeight(body) {
+function explicitFontWeight(body) {
   const found = new Set()
   for (const tok of body.split(/\s+/)) {
     if (!tok) continue
@@ -260,7 +259,7 @@ export function explicitFontWeight(body) {
   return [...found][0]
 }
 
-export function rewriteClassNameTokens(text, rev, opts = {}) {
+function rewriteClassNameTokens(text, rev, opts = {}) {
   const requireLeading = opts.requireLeading !== false
   const masked = maskCommentsEqualLen(text)
   let changes = 0
@@ -314,7 +313,7 @@ const watermark = makeWatermarkRunner(ROOT)
 // "已落集合"直接复用 collectiblePaths(quietMs=0),登记/读账本一律走库出口(§0.6)。
 
 /** 账本相对路径(正斜杠),结论行 landingPath= 键用;真相源 = 库的 ledgerPathFor。 */
-export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
+const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
 
@@ -323,7 +322,7 @@ export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/'
  * 账本读不到 ⇒ {ok:false}:调用方必须回落现行为(照旧全量尝试)并在结论行标
  * ledger=unjudged —— 失效方向是"多做一遍",绝不是"少做一遍"或判死。
  */
-export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
+function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), legs = null } = {}) {
   const r = collectiblePaths(now, { quietMs: 0, face: 'worktree', root })
   if (!r.ok) return { ok: false, reason: r.reason, paths: new Set() }
   const covered = r.collectible.filter((c) => c.leg === leg && legsCover(c.legs, legs))
@@ -334,7 +333,7 @@ export function landedPathsOf({ root = ROOT, leg = LEG_NAME, now = new Date(), l
  * 落盘成功后一次批量登记:逐路径**写完盘后实测** oid(绝不取 HEAD 旧值)→ appendLanding。
  * 本体永不抛(账本不可写只如实报 landingError,§0.3);同轮共用一个 ISO 时刻。
  */
-export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
+function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new Date().toISOString(), legs = null } = {}) {
   if (!paths.length) return { ok: true, landing: 0, deduped: 0, rejected: [] }
   try {
     const rowLegs = normalizeLegs(legs)
@@ -353,7 +352,7 @@ export function registerLanding(paths, { root = ROOT, leg = LEG_NAME, at = new D
 }
 
 /** 结论行机读尾段(三枚 lander 逐字同形,同形锁见 scripts/tests/land-*.test.mjs)。 */
-export const landingKeys = makeLandingKeys(LEDGER_REL)
+const landingKeys = makeLandingKeys(LEDGER_REL)
 
 /** 开轮:读账本取"已落集合"(仅 --apply 档);账本读不到 ⇒ 回落全量 + unjudged 标记。 */
 function openLandingRound() {
@@ -475,7 +474,7 @@ function runSelfTest() {
  * 只吃 `Prop: 'Nrpx'` 这种**带引号的纯值**;`rpx(24)` 函数调用、条件表达式、多值简写一律不动
  * (要解析 JS 表达式才安全,收益不值这个风险)。
  */
-export function rewriteInlineStyles(text, rev) {
+function rewriteInlineStyles(text, rev) {
   const masked = maskCommentsEqualLen(text)
   let changes = 0
   const samples = []

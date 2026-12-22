@@ -27,7 +27,7 @@ const argv = process.argv.slice(2)
 const has = makeArgHas(argv)
 const val = flagLookup(argv)
 
-export function inspectDocs(agentsText, agentText) {
+function inspectDocs(agentsText, agentText) {
   const bad = []
   const need = (text, token, where) => {
     if (!text.includes(token)) bad.push(`${where} 缺少「${token}」`)

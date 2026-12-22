@@ -51,7 +51,7 @@ const HONOR_DOC = 'developer.honor.com/cn/doc/guides/101359'
 /** 出处串单源:同一份指引只在 HONOR_DOC 写一次,避免逐条复制后漂移(§0.6)。 */
 const 同指引 = (suffix) => `${HONOR_DOC}${suffix}`
 
-export const ENDPOINTS = Object.freeze({
+const ENDPOINTS = Object.freeze({
   token: { method: 'POST', verified: true, doc: 同指引('「获取账号级Access Token」') },
   appId: { method: 'GET', verified: true, doc: 同指引('「根据包名查询APPID」'), rateLimitNote: '官方限流:查询类低于 3min/次' },
   uploadPath: { method: 'POST', verified: false, doc: 同指引('「获取应用文件上传路径」正文需登录') },
@@ -62,13 +62,13 @@ export const ENDPOINTS = Object.freeze({
   createApp: { method: 'POST', verified: false, doc: '官方无此能力 ⇒ 必须先在荣耀后台建应用' },
 })
 
-export function parseCredentialText(text) {
+function parseCredentialText(text) {
   const pairs = String(text ?? '')
     .split(/\r?\n/)
     .map((l) => l.split(/[:：]/))
     .filter((m) => m.length >= 2)
     .map((m) => ({ k: m[0].trim(), v: m.slice(1).join(':').trim() }))
-  
+
   const clientId = pickPairValue(pairs, /client[_\s-]?id/i)
   const clientSecret = pickPairValue(pairs, /client[_\s-]?secret|密\s*钥|secret|api[_\s-]?key/i)
   const appId = pickPairValue(pairs, /应\s*用\s*id|app_?id/i)
@@ -91,20 +91,20 @@ export function resolveCredentials({ env = process.env, read = readFileSync, roo
 }
 
 /** token 请求体形态一律回 CHANNELS(单源),本器不重抄 URL/编码方式。 */
-export function tokenRequest() {
+function tokenRequest() {
   const ch = channelOf('honor')
   if (ch.status !== STATUS.FOUND) return { status: STATUS.UNJUDGED, detail: ch.detail, url: null }
   return { status: STATUS.FOUND, url: ch.channel.tokenUrl, method: ENDPOINTS.token.method, bodyOf: (id, sec) => ch.channel.tokenBody(id, sec), headers: ch.channel.tokenHeaders, detail: ch.channel.label }
 }
 
-export function appIdRequest({ packageName = PACKAGE_NAME }) {
+function appIdRequest({ packageName = PACKAGE_NAME }) {
   const ch = channelOf('honor')
   if (ch.status !== STATUS.FOUND) return { status: STATUS.UNJUDGED, detail: ch.detail, url: null }
   return { status: STATUS.FOUND, url: ch.channel.probe().url, headers: ch.channel.probe().headers, packageName, detail: `${ch.channel.probe().url} [限流:${ENDPOINTS.appId.rateLimitNote}]` }
 }
 
 /** 荣耀错误码族:token 类失败 vs 业务失败 vs 非结构化,三档不得并成一档。 */
-export function classifyHonor(httpStatus, rawBody) {
+function classifyHonor(httpStatus, rawBody) {
   let j = null
   try {
     j = JSON.parse(String(rawBody ?? ''))
@@ -124,7 +124,7 @@ export function classifyHonor(httpStatus, rawBody) {
 }
 
 /** 上传前必须算好的 sha256(官方明写"获取上传地址前需先传文件 sha256")。 */
-export function fileDigest({ filePath, read = readFileSync } = {}) {
+function fileDigest({ filePath, read = readFileSync } = {}) {
   let buf = null
   try {
     buf = read(filePath)
@@ -135,7 +135,7 @@ export function fileDigest({ filePath, read = readFileSync } = {}) {
   return { status: STATUS.FOUND, detail: `${filePath.split('/').pop()} ${buf.length}B sha256=${createHash('sha256').update(buf).digest('hex').slice(0, 16)}…`, value: { fileName: filePath.split('/').pop(), bytes: buf.length, sha256: createHash('sha256').update(buf).digest('hex') } }
 }
 
-export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
+async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACKAGE_NAME, timeoutMs = 20000 }) {
   const tq = tokenRequest()
   if (tq.status !== STATUS.FOUND) return { phase: 'status', status: tq.status, verdict: 'endpoint-unverified', detail: tq.detail }
   const t = await fetchImpl(tq.url, { method: 'POST', headers: tq.headers, body: tq.bodyOf(creds.clientId, creds.clientSecret), signal: AbortSignal.timeout(timeoutMs) }).then(async (r) => ({ s: r.status, b: await r.text() })).catch((e) => ({ err: e }))
@@ -150,13 +150,13 @@ export async function phaseStatus({ fetchImpl = fetch, creds, packageName = PACK
   return { phase: 'status', status: ac.status, verdict: `${tc.verdict}+${ac.verdict}`, detail: `${tc.detail};${ac.detail}`, appId: ac.data?.appId ?? null }
 }
 
-export function phaseUpload({ digest }) {
+function phaseUpload({ digest }) {
   const gaps = ['上传路径', '上传文件', '绑定应用文件信息']
   if (!digest) gaps.push('文件 sha256 申报值')
   return { ...unverifiedCall({ phase: 'upload', reason: `荣耀四段(上传路径/上传文件/绑定/提交审核)的 path 与字段表在官方正文登录墙内;官方另两条硬约束已在册:multipart 边界易错、取上传地址前必须先有 ${digest?.value?.sha256 ? '算好的' : '待算的'}sha256`, doc: HONOR_DOC }), gaps, digest: digest?.value ?? null }
 }
 
-export const HELP = `荣耀应用市场提交器(AGC 四段未核实段恒零调用)
+const HELP = `荣耀应用市场提交器(AGC 四段未核实段恒零调用)
 用法:
   node scripts/submit-store-honor.mjs [--phase status|upload|verify|all] [--file <apk>] [--package <包名>] [--execute] [--json]
   node scripts/submit-store-honor.mjs --self-test
@@ -170,7 +170,7 @@ export const HELP = `荣耀应用市场提交器(AGC 四段未核实段恒零调
   --help, -h     显示本帮助
 退出码:0 全绿 / 1 缺件 / 2 未判定`
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const o = { phase: 'status', file: null, execute: false, json: false, selfTest: false, help: false, packageName: PACKAGE_NAME }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]

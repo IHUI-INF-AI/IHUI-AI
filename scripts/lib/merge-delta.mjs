@@ -48,10 +48,8 @@ import path from 'node:path'
 import { Undetermined, catBatch, gitRaw } from './face-reader.mjs'
 import { countMapOf as countMap } from './script-utils.mjs'
 
-export const DELTA_FACES = ['head', 'staged', 'worktree']
-
 /** 简单 diff 面(head = 结果面本身)与提交链面同名的映射:head 面没有「本次提交」这一维。 */
-export function deltaApplicable(face) {
+function deltaApplicable(face) {
   return face === 'staged' || face === 'worktree'
 }
 
@@ -63,7 +61,7 @@ function parentLabels(mergeShas) {
 }
 
 /** MERGE_HEAD 住在 gitdir(可能在工作区外)⇒ 必须走 `rev-parse --git-path`,不能拼 `.git/`。 */
-export function mergeHeadShas(root) {
+function mergeHeadShas(root) {
   let p
   try {
     p = String(gitRaw(['rev-parse', '--git-path', 'MERGE_HEAD'], root, { timeout: 15000 }) ?? '').trim()
@@ -140,12 +138,6 @@ export function readParentTexts({ root, rels, parents }) {
 }
 
 /** 单个父面的单件正文;该父没有 ⇒ null。 */
-export function readParentOne({ root, rel, parents }) {
-  const texts = readParentTexts({ root, rels: [rel], parents })
-  for (const [, m] of texts) return m.get(String(rel).replace(/\\/g, '/')) ?? null
-  return null
-}
-
 
 /**
  * 多重集意义下的「本次真正新增」:结果面每个 key 的计数,只超出**任一单父**已有计数的部分
@@ -306,19 +298,4 @@ export function lineKeysOf(rel, text) {
     .filter((k) => k.slice(k.indexOf('\u0000') + 1).trim() !== '')
 }
 
-export const __test__ = {
-  deltaParents,
-  mergeHeadShas,
-  readParentTexts,
-  newOccurrences,
-  removedOccurrences,
-  changedAgainstEveryParent,
-  effectiveAnchorCount,
-  auditDelta,
-  blobOidOf,
-  blobNewRels,
-  blobRemovedInAllParents,
-  lineKey,
-  lineKeysOf,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

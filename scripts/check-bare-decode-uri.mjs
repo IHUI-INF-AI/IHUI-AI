@@ -39,14 +39,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  Undetermined,
-  faceTextMap,
-} from './lib/face-reader.mjs'
+import { listFaceFiles, Undetermined, faceTextMap } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(import.meta.dirname, '..')
@@ -71,7 +64,7 @@ const EXEMPT_RE = /\/\/[^\n]*bare-decode-uri-exempt:\s*\S.{2,}/
 /**
  * try 块保护判定:从命中点向前逐个找 `try`,检查其 `{` 到命中点之间深度是否 >0(未被闭合出块)。
  */
-export function inTryBlock(masked, idx) {
+function inTryBlock(masked, idx) {
   let t = masked.lastIndexOf('try', idx)
   while (t >= 0) {
     const brace = masked.indexOf('{', t)
@@ -93,7 +86,7 @@ export function inTryBlock(masked, idx) {
  * 纯判据(镜像测试的 import 对象):text=注释已遮罩文本;rawForExempt=原文(判行尾豁免标记)。
  * @returns {{bare:int[], triedWrapped:int}}
  */
-export function classifyDecodes(text, rawForExempt) {
+function classifyDecodes(text, rawForExempt) {
   const bare = []
   let triedWrapped = 0
   const exemptLines = new Set()
@@ -128,7 +121,7 @@ function countFor(text) {
 }
 
 /** 一次批量读一组规格(同面同轮),失败向上抛 Undetermined 由调用方折未判定。 */
-export function runAudit({ face = 'head', files: only = null } = {}) {
+function runAudit({ face = 'head', files: only = null } = {}) {
   let list
   if (only && only.length) {
     list = only
@@ -237,7 +230,7 @@ function printReport(rep, quiet) {
 }
 
 // ── self-test:构造面证明判据有牙(不依赖真仓内容) ────────────────────────
-export function selfTestCases() {
+function selfTestCases() {
   const BARE = `const x = (p) => decodeURIComponent(p)\nexport default x\n`
   const TRY = `const x = (p) => { try { return decodeURIComponent(p) } catch { return p } }\n`
   const SAFE = `const x = (p) => safeDecodeURIComponent(p)\n`

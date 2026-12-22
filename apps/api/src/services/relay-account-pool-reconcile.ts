@@ -328,7 +328,7 @@ export async function fetchPoolAccounts(
 // 执行(IO 编排;sweep 挂腿入口)
 // =============================================================================
 
-export interface ReconcileResult {
+interface ReconcileResult {
   ok: boolean
   /** 签到侧拉取失败(整体跳过,不动任何一侧) */
   error: string | null

@@ -2,13 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
-
-
-export const PAGE_SIZE = 20
-
-export const STATUS_OPTIONS = ['pending', 'approved', 'rejected', 'offline', 'featured'] as const
-
 export const STATUS_KEY: Record<string, string> = {
   pending: 'statusPending',
   approved: 'statusApproved',
@@ -24,19 +17,6 @@ export const STATUS_CLASS: Record<string, string> = {
   offline: 'bg-muted text-muted-foreground',
   featured: 'bg-primary/10 text-primary',
 }
-
-export const STAT_KEY: Record<string, string> = {
-  total: 'statTotal',
-  pending: 'statPending',
-  approved: 'statApproved',
-  rejected: 'statRejected',
-  offline: 'statOffline',
-  featured: 'statFeatured',
-}
-
-export { selectClassCompactAuto as selectClass } from '@/lib/form-styles'
-
-
 
 export function fmtDate(value: string | null | undefined): string {
   if (!value) return '-'

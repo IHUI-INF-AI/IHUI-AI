@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
+import type { StudyProgressScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -15,7 +15,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, ProgressBar } from '@ihui/ui-native'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
-export type { StudyProgressData, StudyProgressScreenProps }
 
 export function StudyProgressScreen({
   t,

@@ -39,11 +39,11 @@ import { execFileSync } from 'node:child_process'
 // 判面层接线(门312 R1):git 二进制解析与工作树读取单源,不在门内自写取材。
 import { readWorktreeFile, gitBinary } from './lib/face-reader.mjs'
 
-export const BEGIN = '<!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->'
-export const END = '<!-- END RECENT UPDATES -->'
+const BEGIN = '<!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->'
+const END = '<!-- END RECENT UPDATES -->'
 
 /** 受监视面:仓根四份对外 README(与 auto-update-readme-recent.mjs 的辖区一致)。 */
-export const WATCHED = ['README.md', 'README.en.md', 'README.ko.md', 'README.ja.md']
+const WATCHED = ['README.md', 'README.en.md', 'README.ko.md', 'README.ja.md']
 
 /** 尾部行数基线速查(2026-11-11 HEAD 现读;仅注释,不参与判定)。 */
 
@@ -56,7 +56,7 @@ function normalizeLines(text) {
  * 锚点结构判定(与 auto-update-readme-recent.mjs::locateMarkers 同形):
  * ok=恰一枚 BEGIN、恰一枚 END、BEGIN 在前;missing/inverted/multi 为坏结构。
  */
-export function locateMarkers(text) {
+function locateMarkers(text) {
   const s = String(text ?? '')
   const b = s.indexOf(BEGIN)
   const e = s.indexOf(END)
@@ -71,7 +71,7 @@ export function locateMarkers(text) {
  * 纯删减子序列:`sub` 的每一行都能在 `base` 的行序里按序找到(各消耗一枚)。
  * 成立 ⇒ 被审面尾部只是从基线里删了行(纯清理),没有新增/改写。
  */
-export function isDeletionSubsequence(base, sub) {
+function isDeletionSubsequence(base, sub) {
   let i = 0
   for (const line of base) {
     if (i < sub.length && sub[i] === line) i++
@@ -83,7 +83,7 @@ export function isDeletionSubsequence(base, sub) {
  * 单文件判定(纯函数,便于 --self-test 红绿对照)。
  * @returns {{verdict:'pass'|'red', detail:string}}
  */
-export function judgePair(headText, stagedText, _file) {
+function judgePair(headText, stagedText, _file) {
   const head = headText === null || headText === undefined ? null : String(headText)
   const staged = stagedText === null || stagedText === undefined ? null : String(stagedText)
 

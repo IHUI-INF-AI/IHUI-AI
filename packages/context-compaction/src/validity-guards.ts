@@ -47,7 +47,7 @@ export interface ProviderUsage {
   totalTokens?: number
 }
 
-export interface ReverifyOptions {
+interface ReverifyOptions {
   /** 压缩后的消息列表(未传 tokensAfterCompaction 时用它估算) */
   messages?: ChatMessage[]
   /** 压缩后 token 数(调用方已算好可直接传) */
@@ -125,7 +125,7 @@ export function reverifyContextAfterCompaction(opts: ReverifyOptions): Reverifie
 }
 
 /** usage → 真值 token(prompt/input 优先,只有 total 时用 total);全缺返回 null */
-export function pickAuthoritativeTokens(usage?: ProviderUsage | null): number | null {
+function pickAuthoritativeTokens(usage?: ProviderUsage | null): number | null {
   if (!usage || typeof usage !== 'object') return null
   const prompt = readPositive(usage.promptTokens) ?? readPositive(usage.inputTokens)
   if (prompt !== null) return prompt
@@ -138,14 +138,14 @@ function readPositive(value: unknown): number | null {
 
 // ==================== 守卫二:快速回填熔断 ====================
 
-export interface RefillBreakerOptions {
+interface RefillBreakerOptions {
   /** 压缩后 ≤ 此轮数内又触发即算一次快速回填 */
   windowRounds?: number
   /** 连续几次即熔断 */
   maxConsecutive?: number
 }
 
-export interface RefillObservation {
+interface RefillObservation {
   /** 本次观察是否构成"快速回填"(与上一次压缩事件的轮距 ≤ windowRounds) */
   quickRefill: boolean
   /** 本次观察后的连续计数(非快速回填会归零) */
@@ -241,7 +241,7 @@ export function buildRefillDiagnostic(consecutive: number, windowRounds: number)
 
 // ==================== 守卫三:极端溢出的整轮丢弃重试 ====================
 
-export interface OverflowDropOptions {
+interface OverflowDropOptions {
   /** 模型上下文窗口(tokens) */
   contextLimit: number
   /** 需要降到的安全线以下才算解决(默认用触发阈值 triggerRatio) */

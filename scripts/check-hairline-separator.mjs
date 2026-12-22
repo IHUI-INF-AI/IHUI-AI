@@ -209,7 +209,7 @@ const NON_COLOR_BG_RE =
 // ───────────────────────────── 面 A:class 表达式里的形状 ─────────────────────────────
 
 /** 索引 → 行号(遮罩后文本与原文逐行等长,行号可直接对回原文件) */
-export function lineOfIndex(text, idx) {
+function lineOfIndex(text, idx) {
   const before = text.slice(0, idx)
   return (before.match(/\n/g) || []).length + 1
 }
@@ -221,7 +221,7 @@ export function lineOfIndex(text, idx) {
  * 底色档。返回 true = 中性(就是"线"的颜色)/ false = 彩色(强调)/ null = 不是颜色 token。
  * 判读口径见头注"形状收窄"。
  */
-export function bgNeutrality(classHead) {
+function bgNeutrality(classHead) {
   if (!/^bg-/.test(classHead)) return null
   const body = classHead.slice(3)
   const slash = body.indexOf('/')
@@ -248,7 +248,7 @@ export function bgNeutrality(classHead) {
 }
 
 /** @returns {Array<{token:string, neutral:boolean}>} */
-export function bgTokensOf(classText) {
+function bgTokensOf(classText) {
   const out = []
   for (const m of classText.matchAll(CLASS_TOKEN_RE)) {
     const head = stripVariantPrefix(m[0])
@@ -268,7 +268,7 @@ export function bgTokensOf(classText) {
  * `* <非数字>` ⇒ unknown(量不到);变量/百分比/函数调用 ⇒ null(不是发丝候选,不进射程)。
  * @returns {'hair'|'thick'|'erase'|'unknown'|null}
  */
-export function rnThinGrade(raw) {
+function rnThinGrade(raw) {
   const v = String(raw ?? '')
     .trim()
     .replace(/,$/, '')
@@ -293,7 +293,7 @@ export function rnThinGrade(raw) {
  * 整份源码判据(自检与 CLI **共用同一实现**,§0.6)。
  * @returns {{hits:Array<{line:number,kind:string,label:string,snippet:string,type?:string,why?:string,railSuspect?:boolean}>, undetermined:Array}}
  */
-export function scanSource(relPath, rawText) {
+function scanSource(relPath, rawText) {
   const masked = maskComments(rawText)
   const skip = interpolationBraceIndices(masked)
   const rawLines = rawText.split('\n')
@@ -476,12 +476,12 @@ function tokensSome(surface, re) {
 }
 
 /** 棘轮读数口径 —— 锚点与本轮读数必须用**同一把尺子**(§22c) */
-export function countDividers(scan) {
+function countDividers(scan) {
   return scan.hits.filter((h) => h.kind === 'divider').length
 }
 
 /** 结构件放过分型计数(报告用)`{'semantic-separator','guide-rail','draggable-splitter','accent-background'}` */
-export function excuseCounts(hits) {
+function excuseCounts(hits) {
   const out = {
     'semantic-separator': 0,
     'guide-rail': 0,
@@ -498,7 +498,7 @@ export function excuseCounts(hits) {
 
 // ───────────────────────────── 取材与棘轮 ─────────────────────────────
 
-export async function run({ staged, worktree }) {
+async function run({ staged, worktree }) {
   const top = assertRepoRoot(ROOT, '发丝分隔线守门')
   const picked = selectFace({ staged, worktree, def: 'head' })
   if (picked.error) {
@@ -683,7 +683,7 @@ export async function run({ staged, worktree }) {
  * 必达覆盖:三型结构件各一例放过 + 真分隔线一例判红 + 一例未判定 + 棘轮算术 +
  * 形状锁(预筛是判据的超集,删掉任一支就会红)。主判定 scanSource 走真身,不测副本。
  */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeCheckCasePusher(cases)
   const scan = (body, rel = 'apps/web/src/components/x.tsx') => scanSource(rel, body)

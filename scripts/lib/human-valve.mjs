@@ -51,7 +51,7 @@ export class HumanValveDataError extends Error {
  * 没有登记匹配器的 data 规则在这张表上查不到 ⇒ 永远不命中 ⇒ 落到 unknown 停机,
  * 这正是"数据新增一类而 lib 没认出来"那条反向牙的落点。
  */
-export const MATCHERS = Object.freeze({
+const MATCHERS = Object.freeze({
   'code-and-docs': [
     /改代码|写代码|新增函数|实现功能|重构|修(?:复)?\s*bug|补(?:充)?(?:测试|用例|注释)/,
     /(?:补|加|写|新增)[^,。；;\n]{0,10}(?:函数|方法|模块|脚本|接口)/,
@@ -231,7 +231,7 @@ export function parseValveList(rawText) {
 }
 
 /** 归一化:ASCII 小写 + 全角空格/空白折叠,避免「Delete  Branch」与「delete branch」判成两类。 */
-export function normalizeActionText(text) {
+function normalizeActionText(text) {
   return String(text)
     .replace(/\u3000/g, ' ')
     .toLowerCase()
@@ -239,12 +239,12 @@ export function normalizeActionText(text) {
     .trim()
 }
 
-export function todayIso(now = new Date()) {
+function todayIso(now = new Date()) {
   const dt = now instanceof Date ? now : new Date(now)
   return localDayKey(dt)
 }
 
-export function hasMatcher(ruleId) {
+function hasMatcher(ruleId) {
   return Object.prototype.hasOwnProperty.call(MATCHERS, ruleId)
 }
 
@@ -286,7 +286,7 @@ export function auditValveList(rules, { now = new Date() } = {}) {
  *   拿剥完的文本单判就会把危险动作读成 self-serve —— 那是把 fail-closed 反向用。
  *   并集判定下剥文本只可能**增加** self 命中,而 stop 命中仍由原文保证 ⇒ 结果只会更严或持平。
  */
-export function stripTicketAnnotations(text) {
+function stripTicketAnnotations(text) {
   return String(text ?? '')
     .replace(/（[^（）]{0,80}?(?:认领已释放|进行中|登记|租约|待并入|副本)[^（）]{0,80}?）/g, ' ')
     .replace(/\([^()]{0,80}?(?:认领已释放|进行中|登记@|stale-claim-strip)[^()]{0,80}?\)/gi, ' ')

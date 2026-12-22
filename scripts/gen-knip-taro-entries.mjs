@@ -45,7 +45,6 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 const __faceDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (__faceDirectRun) requireWorktreeFace()
 
-
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SRC = join(ROOT, 'apps/miniapp-taro/src')
 const CONFIG_REL = 'apps/miniapp-taro/src/app.config.ts'
@@ -74,7 +73,7 @@ function stripLineComments(text) {
 const listOf = (s) => [...s.matchAll(/'([^']+)'/g)].map((m) => m[1])
 
 /** 解析 app.config.ts:主包 pages + 每个 subPackage 的 root/pages */
-export function parseTaroPages(text) {
+function parseTaroPages(text) {
   const clean = stripLineComments(text)
   const subIdx = clean.indexOf('subPackages')
   const head = subIdx >= 0 ? clean.slice(0, subIdx) : clean
@@ -129,7 +128,7 @@ function extractBraced(text, openIdx, open = '(', close = ')') {
  * 只收目标路径包含 'rn-compat' 的键 —— '@' / '@ihui/rn-app' 不是替换式别名,不进键集。
  * 同一键在顶层 alias 与 mini.alias 重复声明时,目标必须一致,否则当场抛错(第二真相)。
  */
-export function parseRncAliases(text) {
+function parseRncAliases(text) {
   const clean = stripLineComments(text)
   const out = new Map()
   const aliasRe = /alias\s*:\s*{/g
@@ -156,21 +155,21 @@ export function parseRncAliases(text) {
 }
 
 /** rn-compat 目标:能补 .ts/.tsx 就补上真实文件名(alias 允许不带后缀,如 native-extras) */
-export function resolveRncFile(rel) {
+function resolveRncFile(rel) {
   const candidates = [rel, `${rel}.ts`, `${rel}.tsx`, `${rel}/index.ts`, `${rel}/index.tsx`]
   const hit = candidates.find((c) => existsSync(join(ROOT, 'apps/miniapp-taro', c)))
   return hit ?? rel
 }
 
 /** app.config.ts 是否启用自定义 TabBar(Taro 按固定目录 custom-tab-bar/index 装载) */
-export function hasCustomTabBar(configText) {
+function hasCustomTabBar(configText) {
   const clean = stripLineComments(configText)
   const at = clean.indexOf('tabBar')
   if (at < 0) return false
   return /custom\s*:\s*true/.test(clean.slice(at))
 }
 
-export function buildEntries(configText, rncAliases = new Map(), rnShellTargets = new Set()) {
+function buildEntries(configText, rncAliases = new Map(), rnShellTargets = new Set()) {
   const pages = parseTaroPages(configText)
   if (!pages) return null
   const set = new Set(['src/app.tsx'])
@@ -214,7 +213,7 @@ export function buildEntries(configText, rncAliases = new Map(), rnShellTargets 
  * 这条走 `{ base, to }` 的**对象数组**形态,两者语义不同(前者映射包名,后者映射发起方模块),
  * 合在一个函数里会让 alias 键集自检被污染的合成键撑大。
  */
-export function parseRnShellTargets(text) {
+function parseRnShellTargets(text) {
   const clean = stripLineComments(text)
   const out = new Set()
   const re = /to\s*:\s*path\.resolve\(([^)]*)\)/g
@@ -228,7 +227,7 @@ export function parseRnShellTargets(text) {
 }
 
 /** 受管 paths = config/index.ts 的 rn-compat alias(按原键,保留 `$` 语义) + tsconfig 的非别名映射 */
-export function buildPaths(rncAliases) {
+function buildPaths(rncAliases) {
   const out = {}
   for (const [key, target] of rncAliases) out[key] = [resolveRncFile(target)]
   return { ...EXTRA_PATHS, ...out }
@@ -257,7 +256,7 @@ function renderBlock(entries, paths = {}) {
 }
 
 /** 从 knip.jsonc 受管块读出 rn-compat alias 键值(值数组里含 rn-compat 的才算) */
-export function parseKnipRncAliases(knipText) {
+function parseKnipRncAliases(knipText) {
   const block = currentBlock(knipText)
   if (!block) return null
   const at = block.indexOf('"paths"')
@@ -282,7 +281,7 @@ function readFaces() {
   }
 }
 
-export function currentBlock(knipText) {
+function currentBlock(knipText) {
   const start = knipText.indexOf(BEGIN)
   const end = knipText.indexOf(END)
   if (start < 0 || end < 0 || end < start) return null

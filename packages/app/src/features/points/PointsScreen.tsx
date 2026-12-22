@@ -36,7 +36,7 @@ import { CheckInCycleStrip } from '../check-in/CheckInCycleStrip'
  */
 
 /** GET /api/points ⇒ points 载荷 */
-export interface PointsAccountInfo {
+interface PointsAccountInfo {
   points: number
   totalEarned: number
   totalSpent: number
@@ -56,7 +56,7 @@ interface PointsLevelTier {
 }
 
 /** GET /api/levels/current 载荷 */
-export interface PointsLevelInfo {
+interface PointsLevelInfo {
   current: PointsLevelTier | null
   next: PointsLevelTier | null
   experience: number
@@ -64,7 +64,7 @@ export interface PointsLevelInfo {
 }
 
 /** GET /api/zhihui-value/checkin/today 载荷中本屏渲染用到的字段(week 属签到历史屏射程) */
-export interface PointsSignInToday {
+interface PointsSignInToday {
   signedIn: boolean
   consecutiveDays: number
   todayReward: number
@@ -93,7 +93,7 @@ interface PointsSignInHistoryState {
 }
 
 /** 流水行(平台注入;时间与收支方向已算好) */
-export interface PointsTransactionItem {
+interface PointsTransactionItem {
   id: string
   /** description 优先、回落 source 的行标题(平台取词) */
   title: string

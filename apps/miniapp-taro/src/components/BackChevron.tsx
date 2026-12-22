@@ -77,7 +77,7 @@ const TARO_PLATFORM: BackChevronPlatform<string, CSSProperties, ITouchEvent> = {
   },
 }
 
-export interface BackChevronProps {
+interface BackChevronProps {
   /** 返回动作;各页语义不同(navigateBack / switchTab / 回登录页),由调用方持有 */
   onTap?: (event: ITouchEvent) => void
   /**

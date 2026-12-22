@@ -78,13 +78,6 @@ export const CONTENT_FORMAT_KEY: Record<string, string> = {
  * 发布页 Tab i18n key 静态映射表:tabs.${key}
  * 用于消除 tabs.${var} 动态拼接(layout.tsx TAB_KEY 已内置,此表供子组件复用)
  */
-export const TAB_KEY: Record<string, string> = {
-  accounts: 'tabs.accounts',
-  analytics: 'tabs.analytics',
-  calendar: 'tabs.calendar',
-  history: 'tabs.history',
-  new: 'tabs.new',
-}
 
 /**
  * AI 辅助写作功能 i18n key 静态映射表:ai.${key}

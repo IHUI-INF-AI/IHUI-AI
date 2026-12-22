@@ -24,7 +24,7 @@
 //     算法魔数(`Ed`/签名侧 `ED`)并进 keynum,凭空造出一把不存在的钥匙。
 
 /** 从 conf 的 updater pubkey(base64 字符串)取出 keynum 与公钥字节 hex。 */
-export function decodeUpdaterPubkey(confPubkeyB64) {
+function decodeUpdaterPubkey(confPubkeyB64) {
   if (typeof confPubkeyB64 !== 'string' || confPubkeyB64.trim() === '') {
     return { error: 'tauri.conf.json 里读不到 plugins.updater.pubkey(不是缺文件,是这一格本身没有值)' }
   }
@@ -53,7 +53,7 @@ export function decodeUpdaterPubkey(confPubkeyB64) {
  *   归一只做解码,**不校验、不改内容** —— 判定仍由 decodeSecretEmbeddedPub 负责。
  * @returns {string|null} 认不出的形态返回 null(调用方据此给"无法判定",不猜)
  */
-export function unwrapSecretKeyText(raw) {
+function unwrapSecretKeyText(raw) {
   if (typeof raw !== 'string') return null
   const trimmed = raw.trim()
   if (trimmed === '') return null
@@ -67,7 +67,7 @@ export function unwrapSecretKeyText(raw) {
 }
 
 /** 从 minisign 私钥文本(未再包一层的那种原始两行形态)取出内嵌的明文公钥 hex。 */
-export function decodeSecretEmbeddedPub(secretText) {
+function decodeSecretEmbeddedPub(secretText) {
   const text = unwrapSecretKeyText(secretText)
   if (text === null) {
     return { error: '私钥既不是 minisign 文本形态,也不是它的 base64 包裹形态' }
@@ -99,7 +99,7 @@ export function judgeUpdaterKeyPairing({ confPubkey, secretText }) {
 }
 
 /** 仅供测试造夹具:拼出一枚 `EdScB2` 私钥文本(密文段填占位,判据不读它)。 */
-export function buildSecretTextFixtureForTest(pubHex) {
+function buildSecretTextFixtureForTest(pubHex) {
   const pub = Buffer.from(pubHex, 'hex')
   if (pub.length !== 32) throw new TypeError('夹具公钥必须是 32 字节 hex')
   const blob = Buffer.concat([Buffer.from('EdScB2', 'latin1'), Buffer.alloc(16), Buffer.alloc(40), pub, Buffer.alloc(64, 0xa5)])
@@ -108,7 +108,7 @@ export function buildSecretTextFixtureForTest(pubHex) {
 }
 
 /** 仅供测试造夹具:拼出一枚 conf 形态的 updater pubkey base64。 */
-export function buildConfPubkeyFixtureForTest(pubHex, keynumHex = '08DBB1A27EE6D7B5') {
+function buildConfPubkeyFixtureForTest(pubHex, keynumHex = '08DBB1A27EE6D7B5') {
   const raw = Buffer.concat([Buffer.from([0x45, 0x64]), Buffer.from(keynumHex, 'hex'), Buffer.from(pubHex, 'hex')])
   const inner = `untrusted comment: minisign public key: ${Buffer.from(keynumHex, 'hex').reverse().toString('hex').toUpperCase()}\n${raw.toString('base64')}\n`
   return Buffer.from(inner, 'latin1').toString('base64')

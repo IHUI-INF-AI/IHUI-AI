@@ -80,7 +80,7 @@ const C = {
  * 只认"行首(可带空白)+ 引号 + ruff=="的依赖串:注释里的 `# ruff==0.1.0`、`[tool.ruff]` 段名都不算。
  * 多个不同版本 = 无法确定唯一 pin ⇒ 未判定(不猜)。
  */
-export function parseRuffPin(text) {
+function parseRuffPin(text) {
   const src = typeof text === 'string' ? text : ''
   if (!src.trim()) return { ok: false, reason: 'pyproject.toml 内容为空' }
   const hits = []
@@ -102,27 +102,26 @@ export function parseRuffPin(text) {
 }
 
 /** uvx 的包规格串(与 pin 同源,全仓只有这一个拼法)。 */
-export function ruffSpecFor(version) {
+function ruffSpecFor(version) {
   return typeof version === 'string' && version.trim() ? `ruff==${version.trim()}` : null
 }
 
 /** 哪些路径进物化集合:Python 源 + ruff 配置源。少物化一个 = 给判定面发假合格证。 */
-export function isRuffMaterializable(rel) {
+function isRuffMaterializable(rel) {
   if (typeof rel !== 'string' || !rel.startsWith(AI_PREFIX)) return false
   if (rel === PYPROJECT_REL) return true
   if (rel === `${AI_PREFIX}ruff.toml` || rel === `${AI_PREFIX}.ruff.toml`) return true
   return /\.(py|pyi|ipynb)$/.test(rel)
 }
 
-export function pickRuffPaths(paths) {
+function pickRuffPaths(paths) {
   return (Array.isArray(paths) ? paths : []).filter(isRuffMaterializable)
 }
 
 /** 面上的 blob 规格前缀:索引面 `:path`、HEAD 面 `HEAD:path`(与守门 105/118 同一条写法)。 */
-export { faceSpecPrefix }
 
 /** 面选择走共用层单源(selectFace),本门只负责把 argv 折成它的入参。 */
-export function resolveFace(argvList = []) {
+function resolveFace(argvList = []) {
   const args = Array.isArray(argvList) ? argvList : []
   return selectFace({
     staged: args.includes('--staged'),
@@ -136,7 +135,7 @@ export function resolveFace(argvList = []) {
  * rc=1 但 stdout 空 = 没有可打印的违规条目 ⇒ 无证据,不得当红(未判定优先于红)。
  * spawn 自身失败(ENOENT 等)不是 lint 结论。
  */
-export function classifyRuffOutcome({ status, signal = null, stdout = '', error = null } = {}) {
+function classifyRuffOutcome({ status, signal = null, stdout = '', error = null } = {}) {
   if (error) return error.code === 'ENOENT' ? 'tool-missing' : 'tool-error'
   if (signal) return 'killed'
   if (status === null || status === undefined) return 'killed'
@@ -146,14 +145,14 @@ export function classifyRuffOutcome({ status, signal = null, stdout = '', error 
 }
 
 /** 唯一退出码映射:0 无违规 / 1 有违规 / 2 其余全部未判定。 */
-export function exitCodeFor(kind) {
+function exitCodeFor(kind) {
   if (kind === 'pass') return 0
   if (kind === 'violations') return 1
   return 2
 }
 
 /** 未判定那一档的定向说明(每一档都要说清"为什么没有结论")。 */
-export function undeterminedReason(ruffKind, { exe, status, signal, error } = {}) {
+function undeterminedReason(ruffKind, { exe, status, signal, error } = {}) {
   if (ruffKind === 'tool-missing')
     return `uvx 不在 PATH(${exe} ⇒ ENOENT)—— 本机无工具可跑,不判红也不记绿`
   if (ruffKind === 'tool-error')
@@ -165,7 +164,7 @@ export function undeterminedReason(ruffKind, { exe, status, signal, error } = {}
 }
 
 /** 面标签(每一行结论都要带上它,免得读报告的人把某一面当成仓库事实)。 */
-export const faceLabelOf = pythonFaceLabelOf
+const faceLabelOf = pythonFaceLabelOf
 
 // ===========================================================================
 // 取材 / 物化 / 执行
@@ -175,7 +174,7 @@ export const faceLabelOf = pythonFaceLabelOf
  * `--staged` 档的入场判定(纯函数):索引面没有 ai-service 的 .py 改动 ⇒ 本档 exit 0 并明说"无相关暂存";
  * 清单形态不可用 ⇒ 未判定(不回落成"无改动")。
  */
-export function planStaged(changes) {
+function planStaged(changes) {
   if (!Array.isArray(changes)) {
     return { skip: false, code: 2, changes: [], reason: '改动清单形态不可用' }
   }
@@ -185,7 +184,7 @@ export function planStaged(changes) {
 }
 
 /** 索引面上够得着本门的改动清单;取不到 ⇒ Undetermined(不回落成"无改动")。 */
-export function stagedPythonChanges(root) {
+function stagedPythonChanges(root) {
   let listed
   try {
     listed = gitRaw(
@@ -206,7 +205,7 @@ export function stagedPythonChanges(root) {
  * 把一个面物化成临时目录里的 `apps/ai-service/...`。
  * 内容只来自 catBatch(取材层),枚举与内容同面同轮 —— 混着取会产出自洽却错位的尺子。
  */
-export function materializeFace(root, face, paths) {
+function materializeFace(root, face, paths) {
   const prefix = faceSpecPrefix(face)
   if (!prefix) throw new Undetermined(`面 ${face} 不经物化通道(worktree 走磁盘)`)
   const map = catBatch(
@@ -238,7 +237,7 @@ export function materializeFace(root, face, paths) {
 }
 
 /** uvx 位置:默认走 PATH 的名称;`IHUI_RUFF_GATE_UVX` 是换机/夹具的显式出口(不是跳门)。 */
-export function resolveUvx(env = process.env) {
+function resolveUvx(env = process.env) {
   const override = String(env.IHUI_RUFF_GATE_UVX || '').trim()
   if (override) return override
   // 仓根自带 uvx.exe(Windows):probeUvx 在 ROOT 下用裸名能命中,但 judgeFace 会把面物化到
@@ -268,18 +267,18 @@ function spawnUvx(exe, args, cwd, timeout) {
  * 出网腿失败的形状(ruff 已在 uv 本地缓存里时,这一型本不该变成"没结论")。
  * 只认传输层措辞,不认 rc=2 那类配置/规则错误 —— 后者换腿重跑也是同样答案,给它开重跑等于掩盖真故障。
  */
-export const EGRESS_FAILURE_RE =
+const EGRESS_FAILURE_RE =
   /failed to fetch|error sending request|tls handshake|connection refused|could not resolve|dns error/i
 
 /** 这条结果是不是"网络没够着"(而非 lint 结论 / 工具自身故障)。 */
-export function isEgressFailure(r) {
+function isEgressFailure(r) {
   if (!r || r.error) return false
   if (r.status === 0 || r.status === 1) return false // rc0=通过、rc1=有违规,都是 lint 结论
   return EGRESS_FAILURE_RE.test(`${r.stderr || ''}\n${r.stdout || ''}`)
 }
 
 /** 在**物化出来的判定面**里跑 `uvx ruff==<pin> check .`。 */
-export function runRuff({ dir, uvx, spec, timeout = RUFF_TIMEOUT, spawn = spawnUvx }) {
+function runRuff({ dir, uvx, spec, timeout = RUFF_TIMEOUT, spawn = spawnUvx }) {
   const first = spawn(uvx, [spec, ...RUFF_ARGS], dir, timeout)
   if (!isEgressFailure(first)) return first
   // 出网腿挂了 ⇒ 用 uv 的本地缓存再问一次(同一 pin、同一参数,覆盖面只增不减)。
@@ -293,7 +292,7 @@ export function runRuff({ dir, uvx, spec, timeout = RUFF_TIMEOUT, spawn = spawnU
 }
 
 /** uvx 可执行性探测(自检用来区分"红绿两向演示不了"与"判据坏了")。 */
-export function probeUvx(exe, timeout = 120000) {
+function probeUvx(exe, timeout = 120000) {
   const r = spawnUvx(exe, ['--version'], ROOT, timeout)
   if (r.error) return { ok: false, detail: r.error.code || r.error.message }
   if (r.status !== 0) {
@@ -341,7 +340,7 @@ function splitLines(text) {
 // 判定一条面:唯一出口(自检、镜像测试、CLI 都走它)
 // ===========================================================================
 
-export function judgeFace({ root, face, uvx = null, timeout = RUFF_TIMEOUT } = {}) {
+function judgeFace({ root, face, uvx = null, timeout = RUFF_TIMEOUT } = {}) {
   const lines = []
   let materialized = null
   const fail = (reason, detail = null) => {
@@ -552,7 +551,7 @@ function finishSelfTest(cases, probe) {
  * 自检:面三档守恒、uvx 缺失、pin 解析失败、违规红绿两向 —— 全部真跑(不 mock 判据)。
  * uvx 不在本机时,依赖真 ruff 的用例标记为未演示,自检结论降为 undetermined。
  */
-export function selfTest({ uvx = null, timeout = 240000 } = {}) {
+function selfTest({ uvx = null, timeout = 240000 } = {}) {
   const cases = []
   const add = (name, ok, detail = '') =>
     cases.push({ name, ok: Boolean(ok), detail: String(detail) })

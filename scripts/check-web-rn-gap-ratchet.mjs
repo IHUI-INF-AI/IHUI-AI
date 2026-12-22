@@ -65,7 +65,7 @@ const FACE = faceSel.face
  * @param {{unmapped:number, judgedGap:number, prefixHits:number, prefixExpired:number, alignedRows:Array<{web?:string,data?:{kind?:string}}>}} readings
  * @param {{prefixCap?:number}} opts
  */
-export function judgeRatchet(readings, { prefixCap = PREFIX_HITS_CAP } = {}) {
+function judgeRatchet(readings, { prefixCap = PREFIX_HITS_CAP } = {}) {
   const failures = []
   if (!Number.isInteger(readings?.unmapped) || readings.unmapped < 0)
     failures.push({
@@ -274,7 +274,7 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
+const __test__ = {
   judgeRatchet,
   loadBaseline,
   serializeBaseline,

@@ -169,7 +169,7 @@ export async function deleteOssDriver(id: string): Promise<OssDriver | undefined
 }
 
 /** 清除其他驱动的默认标记(excludeId 排除当前正在设置的驱动)。 */
-export async function clearOtherDefaults(excludeId?: string, tx?: DbTx): Promise<void> {
+async function clearOtherDefaults(excludeId?: string, tx?: DbTx): Promise<void> {
   const q = tx ?? db
   const cond = excludeId
     ? and(eq(ossDrivers.isDefault, true), sql`${ossDrivers.id} != ${excludeId}`)

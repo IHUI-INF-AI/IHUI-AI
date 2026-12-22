@@ -13,7 +13,6 @@ import type { TitleSwitchScrollTitleItem, TitleSwitchScrollTitleProps } from '@i
 // 保留本地别名以维持公开 API(原文件 export 这些类型)。
 type TitleSwitchScrollSubItem = TitleSwitchScrollTitleItem
 type TitleSwitchScrollMainItem = TitleSwitchScrollTitleItem
-export type { TitleSwitchScrollTitleProps }
 
 const DEFAULT_LIST = (tt: TtFn): TitleSwitchScrollMainItem[] => [
   {

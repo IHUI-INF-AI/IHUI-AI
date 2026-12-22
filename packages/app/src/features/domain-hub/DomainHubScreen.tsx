@@ -39,7 +39,7 @@ export interface DomainHubItem {
   icon?: ReactNode
 }
 
-export interface DomainHubScreenProps {
+interface DomainHubScreenProps {
   t: TFunction
   /** 已翻译的屏标题;空串 = 空态(见头注) */
   title: string

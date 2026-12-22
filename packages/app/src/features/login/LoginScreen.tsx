@@ -73,7 +73,6 @@ import {
  *   - 宿主注入的数据(platform label、nation title、qrConfig.errorText)不是本屏文案,不取键。
  * 所有新增 props 可选,旧调用方只传 account/password 仍可工作(渲染为单一 password tab)。
  */
-export type { LoginScreenProps }
 
 // ===== 辅助函数 =====
 

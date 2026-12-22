@@ -43,7 +43,7 @@ interface StyleCheck {
   readonly images_loaded: number
 }
 
-export interface Metrics {
+interface Metrics {
   readonly views: number
   readonly likes: number
   readonly comments: number

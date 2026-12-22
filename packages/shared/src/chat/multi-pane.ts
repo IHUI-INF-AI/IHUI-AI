@@ -116,7 +116,7 @@ interface ForkFailureView {
 let paneIdCounter = 0
 
 /** 窗格 id 键名生成器(测试可注入固定前缀场景由调用方自拼) */
-export function generatePaneId(): string {
+function generatePaneId(): string {
   paneIdCounter += 1
   return 'pane-' + paneIdCounter
 }

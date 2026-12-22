@@ -38,19 +38,11 @@
  *   node scripts/check-web-form-controls-single-source.mjs --self-test      判据自检
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  hideComments,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, hideComments } from './lib/face-reader.mjs'
 import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -90,7 +82,7 @@ const EXEMPT_RE = /form-exempt:\s*\S+/
  * 逐文件计数:同一规则在一个文件里命中多处只记 1 次
  * (基线读的是「几个文件在犯」,清存量时按文件推进,不看单文件犯了几次)。
  */
-export function countWebForm(text, file = '') {
+function countWebForm(text, file = '') {
   const out = { F1: 0, F2: 0 }
   if (SELF_FILES.has(file)) return out
   /* 豁免判原文:form-exempt 本身就写在注释里,hideComments 之后会被一并抹掉。 */

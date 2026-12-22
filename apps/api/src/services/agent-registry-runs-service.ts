@@ -20,7 +20,7 @@ import { ADMIN_ROLE_ID } from '../plugins/require-permission.js'
 import { db } from '../db/index.js'
 import { canReadDefinition, listAgentDefinitions, type AgentRegistryActor } from './agent-registry-service.js'
 
-export interface AgentRunView {
+interface AgentRunView {
   id: string
   definitionId: string | null
   definitionName: string
@@ -50,13 +50,12 @@ export interface AgentRunView {
   updatedAt: string
 }
 
-export interface AgentRunEventView {
+interface AgentRunEventView {
   seq: number
   type: string
   payload: Record<string, unknown>
   createdAt: string
 }
-
 
 function isAdmin(actor: AgentRegistryActor): boolean {
   return actor.roleId === ADMIN_ROLE_ID
@@ -477,7 +476,7 @@ export async function summarizeOwnerRuns(
  *
  * 未参战（idle）必须单独一档：没派过活的智能体不是「健康」，写成绿色等于拿 0 冒充正常。
  */
-export type AgentHealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
+type AgentHealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
 
 interface AgentHealthRow {
   definitionId: string
@@ -554,7 +553,6 @@ function toIso(value: unknown): string | null {
   const date = value instanceof Date ? value : new Date(String(value))
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
-
 
 /**
  * 显示名只取冒号前那一段（2026-12-14）。

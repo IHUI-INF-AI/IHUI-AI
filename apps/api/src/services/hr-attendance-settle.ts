@@ -5,7 +5,6 @@ import { loadShiftAssignments } from './hr-shift.js';
 import { logger } from '../utils/logger.js';
 import { AppError } from '../errors/AppError.js';
 
-
 /**
  * 考勤日结 / 月结汇总服务(HR-5 第 4 期,2026-11-12 立)。
  *
@@ -97,7 +96,7 @@ function bizHmOf(d: Date): string {
   return fmt.format(d)
 }
 
-export interface DailyBuildResult {
+interface DailyBuildResult {
   periodMonth: string
   employeeDays: number
   inserted: number
@@ -365,7 +364,7 @@ export async function buildDailyAttendance(params: {
 // 月结
 // =============================================================================
 
-export interface MonthlyBuildResult {
+interface MonthlyBuildResult {
   periodMonth: string
   employees: number
   inserted: number

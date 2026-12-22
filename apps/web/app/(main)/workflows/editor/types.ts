@@ -4,8 +4,6 @@
 
 'use client'
 
-import { semanticIconPascalName } from '@/lib/generated/semantic-icons'
-
 /** 工作流步骤类型(引擎支持的 type 字段) */
 export type StepType =
   'trigger' | 'echo' | 'skill' | 'llm' | 'condition' | 'delay' | 'loop' | 'parallel' | 'tool'
@@ -42,16 +40,5 @@ export interface StepNodeData {
  * 不再本地硬编码 —— skill 历史上错配成 Bot(与技能项语义无关),2026-12-05 收口。
  * trigger/condition/delay/loop/parallel 是工作流专属语义,真相源无对应 key,保留字面量。
  */
-export const STEP_ICONS: Record<StepType, string> = {
-  trigger: 'Zap',
-  echo: semanticIconPascalName('terminal'),
-  skill: semanticIconPascalName('skill'),
-  llm: semanticIconPascalName('thinking'),
-  condition: 'GitFork',
-  delay: 'Clock',
-  loop: 'Repeat',
-  parallel: 'Layers',
-  tool: semanticIconPascalName('tool'),
-}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

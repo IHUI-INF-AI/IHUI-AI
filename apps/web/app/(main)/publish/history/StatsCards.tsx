@@ -22,14 +22,14 @@ import { StatCard, StatGrid } from '@ihui/ui-react'
 
 import { failureKindLabel } from './history-helpers'
 
-export interface FailureKindRow {
+interface FailureKindRow {
   readonly kind: string
   readonly count: number
   readonly retryable: number
   readonly avgMs: number
 }
 
-export interface StatsCardsProps {
+interface StatsCardsProps {
   readonly stats: {
     readonly tasks?: {
       readonly total?: number

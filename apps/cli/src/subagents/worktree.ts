@@ -83,7 +83,7 @@ export function getDefaultWorktreeRoot(sourcePath: string): string {
   return path.join(sourcePath, '.worktrees');
 }
 
-export function worktreeBranchName(subagentId: string): string {
+function worktreeBranchName(subagentId: string): string {
   return `subagent/${subagentId}`;
 }
 
@@ -222,7 +222,7 @@ export function listWorktrees(sourcePath: string): WorktreeInfo[] {
   return readSubagentWorktrees(sourcePath).entries;
 }
 
-export interface RemoveWorktreeOptions {
+interface RemoveWorktreeOptions {
   sourcePath: string;
   force?: boolean;
   stat?: (target: string) => unknown;

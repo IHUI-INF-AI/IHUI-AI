@@ -37,13 +37,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, AppImage, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { SearchInput } from '../../components/SearchInput'
-export type {
-  ConversationHistoryFilter,
-  ConversationHistoryGroup,
-  ConversationHistoryOrderable,
-  ConversationHistoryRow,
-  ConversationHistoryScreenProps,
-} from '@ihui/types'
+export type { ConversationHistoryGroup } from '@ihui/types'
 export { itemTimestamp, orderHistoryRows } from '@ihui/shared/chat/conversation-org'
 
 export function ConversationHistoryScreen({
@@ -122,11 +116,7 @@ export function ConversationHistoryScreen({
               onPress={() => onTogglePin(row)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               accessibilityRole="button"
-              accessibilityLabel={
-                row.pinned
-                  ? t('ai.historyPage.pinned')
-                  : t('ai.historyPage.pin')
-              }
+              accessibilityLabel={row.pinned ? t('ai.historyPage.pinned') : t('ai.historyPage.pin')}
               testID={`history-pin-${row.id}`}
             >
               <View
@@ -165,9 +155,7 @@ export function ConversationHistoryScreen({
 
       {degraded && !loading ? (
         <View style={styles.noticeRow}>
-          <Text style={styles.noticeText}>
-            {t('ai.historyPage.fallbackNotice')}
-          </Text>
+          <Text style={styles.noticeText}>{t('ai.historyPage.fallbackNotice')}</Text>
           <Button variant="tertiary" size="mini" style={styles.retry} onPress={onRetry}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </Button>
@@ -206,9 +194,7 @@ export function ConversationHistoryScreen({
               />
             ) : undefined
           }
-          title={
-            isFiltered ? t('ai.historyPage.noResult') : t('ai.historyPage.empty')
-          }
+          title={isFiltered ? t('ai.historyPage.noResult') : t('ai.historyPage.empty')}
           actionLabel={isFiltered ? undefined : t('ai.historyPage.startNew')}
           onAction={isFiltered ? undefined : onStartNew}
         />
@@ -231,9 +217,7 @@ export function ConversationHistoryScreen({
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
           ListFooterComponent={
             <View style={styles.footer}>
-              {loadingMore ? (
-                <Text style={styles.footerText}>{t('common.loading')}</Text>
-              ) : null}
+              {loadingMore ? <Text style={styles.footerText}>{t('common.loading')}</Text> : null}
               {!hasMore ? (
                 <Text style={styles.footerText}>{t('ai.historyPage.noMore')}</Text>
               ) : null}

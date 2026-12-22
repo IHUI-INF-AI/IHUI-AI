@@ -14,11 +14,6 @@ export interface LoginLog {
   message: string
 }
 
-export interface ListResp {
-  list: LoginLog[]
-  total: number
-}
-
 export type LoginLogSearch = {
   userUuid: string
   platform: string

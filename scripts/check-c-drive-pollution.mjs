@@ -65,7 +65,7 @@ function rootSigRe(root) {
     .join('[\\\\/]{1,2}')
   return new RegExp(`${esc(m[1])}[\\\\/]{1,2}${rest}(?![A-Za-z0-9])`)
 }
-export const CONTENT_SIGNATURES = [
+const CONTENT_SIGNATURES = [
   { re: rootSigRe(REPO), why: '内容含本仓仓库根路径(内容归因)' },
   { re: /G:[\\/]{1,2}IHUI-AI(?![A-Za-z0-9])/i, why: '内容含旧盘符仓库根 G:\\IHUI-AI(迁移前的我方脚本,内容归因)' },
   { re: /@ihui\//, why: '内容含本仓包命名空间 @ihui/(内容归因)' },
@@ -74,13 +74,13 @@ export const CONTENT_SIGNATURES = [
 ]
 
 /** 内容嗅探的大小上限:守门不为归因整读大文件,超限如实计 skipped 而非静默放过。 */
-export const CONTENT_SNIFF_MAX_BYTES = 2 * 1024 * 1024
+const CONTENT_SNIFF_MAX_BYTES = 2 * 1024 * 1024
 
 /**
  * 纯函数:对已读出的文本做特征匹配(与 IO 分离,便于 --self-test 不碰真盘钉死判据)。
  * 命中返回 { matched:true, why };不命中返回 { matched:false }。
  */
-export function matchContentSignatures(text, sigs = CONTENT_SIGNATURES) {
+function matchContentSignatures(text, sigs = CONTENT_SIGNATURES) {
   for (const s of sigs) if (s.re.test(text)) return { matched: true, why: s.why }
   return { matched: false }
 }
@@ -93,7 +93,7 @@ export function matchContentSignatures(text, sigs = CONTENT_SIGNATURES) {
  *  - failed       读取抛错(EISDIR/权限/竞态删除);若解码出的文本已命中特征则仍判 hit,
  *                 一条既有证据不因解码噪音(U+FFFD 等)被丢掉
  */
-export function attributeByContent(path, sigs = CONTENT_SIGNATURES) {
+function attributeByContent(path, sigs = CONTENT_SIGNATURES) {
   try {
     const st = statSync(path)
     if (st.isDirectory()) return { state: 'skipped', reason: '目录' }
@@ -139,7 +139,7 @@ const FOREIGN_ROOT = new Set([
  * 本门此前把 `tmp`/`tools` 整体当他人目录跳过(FOREIGN_ROOT),于是 C:\tmp 里 5.9MB 的
  * git 抢救副本对门完全隐形 —— 这是"改道之后必须让门重新看见它"的原因。
  */
-export function classifySeal(name, { exists, isLink, isDir }) {
+function classifySeal(name, { exists, isLink, isDir }) {
   const entry = SEALED_DIRS.find((e) => e.name.toLowerCase() === String(name).toLowerCase())
   if (!entry) return 'FOREIGN'
   if (!exists) return 'ABSENT'
@@ -195,7 +195,7 @@ function fmtMB(mb) {
  * 本门就会重新给出假绿灯(2026-09-24 实测:部署脚本向 `C:\Windows\Temp` 泄漏 526 项,
  * 而门一路报 0 项)。纯函数,不碰文件系统,所以测试可以自己喂 sysRoot 断言。
  */
-export function tempScanDirs(sysRoot, procTmp) {
+function tempScanDirs(sysRoot, procTmp) {
   const win = (sysRoot || 'C:\\Windows').replace(/[\\/]$/, '')
   const list = ['C:\\tmp', 'C:\\temp', procTmp, win + '\\Temp', 'C:\\Windows\\Temp']
   // Windows 文件系统**大小写不敏感**:`SystemRoot` 实测可能是 `C:\windows`,与兜底字面量
@@ -382,7 +382,7 @@ function readHkcuTemp() {
  * (字面 `\0` 与真 NUL)统一换成空格,再全局抓 `X:\...sys [min max]`。
  * 第一版按"每行一条"写,真机上直接解析出 0 条 ⇒ 30GB 的待重启落差会被静默报成"配置一致"。
  */
-export function parsePagingFiles(raw) {
+function parsePagingFiles(raw) {
   const text = String(raw || '').replace(/\\0|\u0000/g, ' ')
   const re = /([A-Za-z]:\\[^\s]+?\.sys)(?:\s+(\d+)\s+(\d+))?/gi
   const seen = new Set()
@@ -414,7 +414,7 @@ export function parsePagingFiles(raw) {
  * 首尾引号 ⇒ 嵌套引号失配,实测同样一条都量不到(已真机验过,不是猜的)。
  * 现走 WMI:`Win32_PageFileUsage.AllocBaseSize` 就是"当前已分配 MB",连路径都不用拼。
  */
-export function parsePagefileUsage(raw) {
+function parsePagefileUsage(raw) {
   const map = new Map()
   for (const line of String(raw || '').split(/\r?\n/)) {
     const m = line.match(/^\s*(\S+\.sys)\t\s*(\d+)\s*$/i)
@@ -480,7 +480,7 @@ function readPagingFiles() {
  * 而 df 显示没变。文件缩到位后本条自动不再报。
  * ⚠️ `measured === false`(一条都没量到)必须报"未判定",**不得**记为通过。
  */
-export function pagefilePending(paging, sizes) {
+function pagefilePending(paging, sizes) {
   if (!Array.isArray(paging)) return { readable: false, entries: 0, measured: 0, pending: [], totalMB: 0 }
   const pending = []
   let measured = 0
@@ -506,7 +506,7 @@ function detectTempDrift(options = {}) {
   return { status: 'drift', proc, declared }
 }
 
-export const MAINTAIN_TASK_NAME = 'IHUI C-Drive AutoMaintain'
+const MAINTAIN_TASK_NAME = 'IHUI C-Drive AutoMaintain'
 /** 按名字**片段**而非全名匹配:注册名含空格,§26 记录过拿文档旧名点名查会得到"系统找不到指定的文件",
  *  于是"查法失效"与"任务真不存在"产出同一个结论;片段比对大小写不敏感,不吃尾空格与连字符变体。 */
 const MAINTAIN_TASK_NEEDLE = 'c-drive'
@@ -517,7 +517,7 @@ const MAINTAIN_TASK_NEEDLE = 'c-drive'
  * 为什么把"没查到"与"查法失效"分成两态:本门此前反过来把不存在的任务硬写成"已注册" —— 两者是
  * 同一种病(结论没有依据),只是方向相反;把空扫说成未注册,同样会在别的机器上造出一个假红。
  */
-export function judgeTaskRegistration(raw, needle = MAINTAIN_TASK_NEEDLE) {
+function judgeTaskRegistration(raw, needle = MAINTAIN_TASK_NEEDLE) {
   const text = raw === null || raw === undefined ? '' : String(raw)
   if (!text.trim()) return { state: 'undetermined', reason: 'schtasks 输出为空(命令没跑成 / stdout 被吞)', rows: 0, matched: [] }
   const lines = text.split(/\r?\n/)
@@ -551,7 +551,7 @@ export function judgeTaskRegistration(raw, needle = MAINTAIN_TASK_NEEDLE) {
  * **默认行为一字不变**):没有它们,「命令不可用」「超时」两条失效分支就只能靠读源码断言 ——
  * 而那种断言会跟着判据一起被改坏,不等于测过。
  */
-export function queryMaintainTask(options = {}) {
+function queryMaintainTask(options = {}) {
   if (typeof options.raw === 'string') return judgeTaskRegistration(options.raw, options.needle)
   if (process.platform !== 'win32')
     return { state: 'undetermined', reason: `非 win32 平台(${process.platform}),没有 schtasks 可查`, rows: 0, matched: [] }
@@ -581,13 +581,13 @@ export function queryMaintainTask(options = {}) {
 }
 
 /** 三态到人话(输出面与 --json 共用一份措辞,避免两处各写一版)。 */
-export function describeMaintainTask(task) {
+function describeMaintainTask(task) {
   if (task.state === 'registered') return `已注册(实测命中:${task.matched.join(', ')})`
   if (task.state === 'unregistered') return `未注册(全量 ${task.rows} 项任务里零命中 "${MAINTAIN_TASK_NEEDLE}")`
   return `未判定(${task.reason})`
 }
 
-export function scanC(options = {}) {
+function scanC(options = {}) {
   const drive = options.drive || 'C:'
   const devEnv = options.devEnv || devEnvRoot()
   // 两个仅供测试/巡检的注入口(**默认行为完全不变**):

@@ -19,8 +19,6 @@ import {
 import { getToken } from './token'
 import { getApiBaseUrl } from './config'
 
-export type { UseWebSocketReturn }
-
 export function useNotificationWebSocket(token: string | null): UseWebSocketReturn {
   return useNotificationWebSocketShared(token, {
     baseUrl: getApiBaseUrl(),

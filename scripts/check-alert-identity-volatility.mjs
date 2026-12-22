@@ -74,7 +74,7 @@ const MAIL_FACES_LEDGER = 'scripts/data/alert-mail-faces.json'
  * 拉进内容面。为什么不像别的门那样先 ls-tree 全量再逐个读:apps/api/src 单目录就有几百个文件,
  * 全读一遍既慢又让"射程"名不副实(真正的发信点是个位数)。
  */
-export function listProducerPaths(face) {
+function listProducerPaths(face) {
   const greps = { head: ['grep', '-l', '-E', PRODUCER_GREP, 'HEAD', '--', ...SCOPE_PREFIXES], staged: ['grep', '--cached', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES], worktree: ['grep', '-l', '-E', PRODUCER_GREP, '--', ...SCOPE_PREFIXES] }
   let raw
   try {
@@ -90,7 +90,6 @@ export function listProducerPaths(face) {
     .map((l) => (face === 'head' ? l.replace(/^HEAD:/, '') : l))
     .filter((p) => p && LANG_RE.test(p) && !SKIP_PATH_RE.test(p))
 }
-
 
 function readFaceTexts(face, paths) {
   if (!paths.length) return []
@@ -129,7 +128,7 @@ const TRANSPORT_SRC = 'createTransport|sendMail\\(|Send-MailMessage|RESEND_API_K
 const OPS_SRC = "ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:[[:space:]]*[\"'](critical|warning)"
 
 /** 抽 JS/TS 侧的身份表达式:`dedupKey: <值>` 与 `fingerprint(...)` 的种子。 */
-export function jsIdentityExprs(text) {
+function jsIdentityExprs(text) {
   const out = []
   for (const m of text.matchAll(/dedupKey\s*:\s*/g)) {
     const rest = text.slice(m.index + m[0].length)
@@ -160,23 +159,21 @@ function extractValue(rest) {
 }
 
 /** 抽 ps1 侧的身份表达式:`$sig = <右侧整行>` 与 `Fail "<文案>"`。 */
-export function psIdentityExprs(text) {
+function psIdentityExprs(text) {
   const out = []
   for (const m of text.matchAll(/\$sig\s*=\s*(.+)/gi)) out.push({ raw: m[1], line: lineOf(text, m.index) })
   for (const m of text.matchAll(/\bFail\s+"([^"]*)"/g)) out.push({ raw: m[1], line: lineOf(text, m.index) })
   return out
 }
 
-
-
 /** 取一段身份表达式里所有"会变的插值"(JS 的 `${...}`;ps1 直接看整串)。 */
-export function interpolations(raw) {
+function interpolations(raw) {
   const js = [...String(raw).matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1].trim())
   return js.length ? js : [String(raw).trim()]
 }
 
 /** 单个插值定性:归一 / 抖动 / 状态量 / 中性。 */
-export function classifyExpr(expr) {
+function classifyExpr(expr) {
   const s = String(expr)
   if (SANCTIONED_RE.test(s)) return { verdict: '归一' }
   if (STATE_RE.test(s.trim())) return { verdict: '状态量' }
@@ -185,7 +182,7 @@ export function classifyExpr(expr) {
 }
 
 /** V2:同文件里的第二份折档尺子。 */
-export function secondTierRuler(text, hasAlertCountTier) {
+function secondTierRuler(text, hasAlertCountTier) {
   return Boolean(hasAlertCountTier) && /function\s+tier\s*\(|const\s+tier\s*=\s*\(/.test(text)
 }
 
@@ -193,7 +190,7 @@ export function secondTierRuler(text, hasAlertCountTier) {
  * 判一个文件 ⇒ 命中清单 [{file,line,kind,detail}]
  * 身份表达式全部走 `classifyExpr`;抖动且未归一才算命中。
  */
-export function judgeFile(path, text) {
+function judgeFile(path, text) {
   const hits = []
   const isPs = path.endsWith('.ps1')
   // 注释里写的示例(比如这道门自己的头注就逐字抄过 `dedupKey: \`stall;tip=…\``)不是实现 ——
@@ -236,7 +233,7 @@ export function judgeFile(path, text) {
 }
 
 /** 台账:具名豁免(带原因与到期日);命中项被豁免则从判红集移到报数集。 */
-export function readExemptions(nowMs = Date.now(), file = join(ROOT, EXEMPTION_LEDGER)) {
+function readExemptions(nowMs = Date.now(), file = join(ROOT, EXEMPTION_LEDGER)) {
   let text
   try {
     text = readFileSync(file, 'utf8')
@@ -257,7 +254,7 @@ export function readExemptions(nowMs = Date.now(), file = join(ROOT, EXEMPTION_L
   return { active: rows.filter(alive), expired: rows.filter((r) => !alive(r)), badLedger: false }
 }
 
-export function isExempted(hit, active) {
+function isExempted(hit, active) {
   return active.some((r) => r.file === hit.file && r.kind === hit.kind)
 }
 
@@ -274,7 +271,7 @@ export function isExempted(hit, active) {
  * @param {Set<string>} headFiles HEAD 面的全部路径
  * @param {{nowMs:number, prefixes?:string[]}} opts
  */
-export function judgeMailFaces(rows, headFiles, { nowMs, prefixes = SCOPE_PREFIXES } = {}) {
+function judgeMailFaces(rows, headFiles, { nowMs, prefixes = SCOPE_PREFIXES } = {}) {
   const hits = []
   for (const r of rows) {
     const path = String(r?.producerPath || '')
@@ -307,7 +304,7 @@ export function judgeMailFaces(rows, headFiles, { nowMs, prefixes = SCOPE_PREFIX
 }
 
 /** 差值棘轮锚点:该文件 HEAD 自身的命中数。 */
-export function ratchet(currentByFile, headByFile, newlyTouched) {
+function ratchet(currentByFile, headByFile, newlyTouched) {
   const out = []
   for (const f of newlyTouched) {
     const cur = currentByFile.get(f) || 0
@@ -380,7 +377,7 @@ function collectMailFaces(face, nowMs = Date.now()) {
  */
 const TRANSPORT_RE = /createTransport|sendMail\(|Send-MailMessage|RESEND_API_KEY|api\.resend\.com/
 const OPS_RE = /ALERT_EMAIL_TO|notify-deploy-failure|--alert-id|alertId|severity:\s*['"](critical|warning)['"]/
-export const FACE_ROLES = ['producer', 'exit', 'measurer', 'guard', 'asset', 'config', 'other']
+const FACE_ROLES = ['producer', 'exit', 'measurer', 'guard', 'asset', 'config', 'other']
 
 /** 从 git grep 输出去掉 `HEAD:` 前缀、剔测试夹具,返回相对路径数组。 */
 function grepPaths(args, face) {
@@ -397,7 +394,7 @@ function grepPaths(args, face) {
     .filter((p) => p && LANG_RE.test(p) && !SKIP_PATH_RE.test(p))
 }
 
-export function discoverFaceCandidates(face) {
+function discoverFaceCandidates(face) {
   const globs = ['--', '*.ts', '*.mjs', '*.cjs', '*.js', '*.ps1']
   const greps = {
     head: ['grep', '-l', '-E', TRANSPORT_SRC, 'HEAD', ...globs],
@@ -416,7 +413,7 @@ export function discoverFaceCandidates(face) {
   return [...new Set(t.filter((p) => oSet.has(p)).concat(o.filter((p) => /notify-deploy-failure/.test(p))))].sort()
 }
 
-export function judgeFaceCoverage(rows, discovered) {
+function judgeFaceCoverage(rows, discovered) {
   const hits = []
   const paths = new Set(rows.map((r) => r?.producerPath))
   for (const r of rows) {

@@ -49,10 +49,10 @@ import { fileURLToPath } from 'node:url'
 
 import { allPropsOf, requiredPropsOf } from './lib/cross-end-screen-props.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
+import { crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
-import { gitRaw } from './lib/face-reader.mjs'
+
 import { makeOrderSorter, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -177,7 +177,8 @@ export function buildShell(specRel, legs) {
   imports.push(`import { ${component} as ${shared} } from '@ihui/rn-app'`)
   if (needs.has('i18n')) imports.push("import { useI18n } from '../i18n'")
   if (needs.has('theme')) imports.push("import { useTheme } from '../context/ThemeContext'")
-  if (needs.has('nav')) imports.push("import type { RootStackParamList } from '../navigation/RootNavigator'")
+  if (needs.has('nav'))
+    imports.push("import type { RootStackParamList } from '../navigation/RootNavigator'")
 
   const navType = needs.has('nav')
     ? 'type NavigationProp = NativeStackNavigationProp<RootStackParamList>\n\n'
@@ -214,7 +215,7 @@ function targetPathOf(specRel, registry) {
 }
 
 /** R1: 登记表 rn 断链。返回断链清单(不存在即红)。 */
-export function brokenLinks(registry) {
+function brokenLinks(registry) {
   return (registry || []).filter((r) => r.rn && !existsSync(R(r.rn))).map((r) => r.rn)
 }
 
@@ -225,7 +226,7 @@ export function brokenLinks(registry) {
  * 复查 —— 自动分支上 Finance/Following/HelpDetail 三枚空壳正是这样活下来的。现在只要文件
  * 仍带本器标记,就必须能按当前契约复现;复现不了(needs-manual)一律报陈旧,未判定不冒红。
  */
-export function drifted(
+function drifted(
   registry,
   classifyFn = classify,
   readTarget = (rn) => (existsSync(R(rn)) ? readFileSync(R(rn), 'utf8') : null),
@@ -255,7 +256,7 @@ export function drifted(
  * 共享屏又早已被判 not-applicable(RN 路由删除),旧的 R3 只看登记表 ⇒ 永远扫不到它们。
  * 这里从生成物自身的 `--screen=` 溯源行反查共享屏,契约不可复现即判陈旧。
  */
-export function staleShells(
+function staleShells(
   listShells = () => readdirSync(R(RN_DIR)).filter((f) => f.endsWith('.tsx')),
   readShell = (name) => readFileSync(R(RN_DIR, name), 'utf8'),
   classifyFn = classify,
@@ -308,7 +309,9 @@ function main() {
     }
     const broken = brokenLinks(registry)
     const seen = new Set()
-    const drift = [...drifted(registry), ...staleShells()].filter((d) => !seen.has(d.rn) && seen.add(d.rn))
+    const drift = [...drifted(registry), ...staleShells()].filter(
+      (d) => !seen.has(d.rn) && seen.add(d.rn),
+    )
     console.log(
       `[gen-rn-host-shell --check] 登记表 ${registry.length} 条 · R1 断链 ${broken.length} · R3 生成物漂移 ${drift.length}`,
     )
@@ -418,7 +421,8 @@ function main() {
     console.log(`  written ${goal}`)
   }
   // 批末申报:写了盘的薄壳逐枚实测 oid 进账本(落库交给「账本在册 ∧ blob 相符 ∧ 超静默期」的收编侧)。
-  const landingInfo = write && writtenPaths.length > 0 ? registerLandings(writtenPaths) : { landing: 0 }
+  const landingInfo =
+    write && writtenPaths.length > 0 ? registerLandings(writtenPaths) : { landing: 0 }
   console.log(
     `GEN-RN-HOST-SHELL state=${write ? 'applied' : 'preview'} 目标=${targets.length} 写出=${wrote} 跳过=${skipped} 需人工=${manual} landing=${landingInfo.landing} skipLanded=${skipLanded}${landingInfo.landingError ? ` landingError=${landingInfo.landingError}` : ''}${landedRead.ok ? '' : ' ledger=unjudged'}`,
   )

@@ -40,21 +40,18 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { loadNamedExemptions, loadNamedSites } from './check-no-nested-git.mjs'
-import { catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, readWorktreeFile } from './lib/face-reader.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..')
+const ROOT = resolve(HERE, '..')
 const GATE_LABEL = '[check-no-nested-git-sites-durability]'
 
 /** 被对账的两把台账(仓库相对路径)。 */
-export const SITES_REL = 'scripts/data/no-nested-git-sites.jsonl'
-export const EXEMPTIONS_REL = 'scripts/data/no-nested-git-exemptions.json'
-
-export { isoToday }
+const SITES_REL = 'scripts/data/no-nested-git-sites.jsonl'
+const EXEMPTIONS_REL = 'scripts/data/no-nested-git-exemptions.json'
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(main 落 exit 2,§0.4)。 */
-export { pickFace }
 
 /**
  * 把某一面上两把台账的 blob 文本解析成统一登记行(纯逻辑 + scratch 临时文件,不碰 git)。
@@ -63,7 +60,7 @@ export { pickFace }
  * 行读不出来 = 该行不在,存续判据自然咬住,不另行放行)。
  * @returns {{rows:Array<{rel:string,owner:string,expires:string,why:string,via:string}>, unreadable:string[]}}
  */
-export function parseLedgerTexts({ sitesText, exemptionsText }) {
+function parseLedgerTexts({ sitesText, exemptionsText }) {
   const rows = []
   const unreadable = []
   const box = mkScratch('nnsg-durability-')
@@ -91,7 +88,7 @@ export function parseLedgerTexts({ sitesText, exemptionsText }) {
 }
 
 /** HEAD 面读出可用性:任何 unreadable(坏 JSON/缺字段/坏行)⇒ 不可用 ⇒ main 落 exit 2(fail-closed)。 */
-export function headFaceUsable(headCollect) {
+function headFaceUsable(headCollect) {
   return (headCollect?.unreadable ?? []).length === 0
 }
 
@@ -100,7 +97,7 @@ export function headFaceUsable(headCollect) {
  * 同 rel 多条以「至少一条存活」计;被审面 rel 集合为空(文件被删/全坏)⇒ 全部判缺。
  * @returns {{ok:boolean, missing:Array<{rel,owner,expires,via}>, activeCount:number, faceCount:number}}
  */
-export function durabilityVerdict({ headRows, faceRows, today }) {
+function durabilityVerdict({ headRows, faceRows, today }) {
   const t = today ?? isoToday()
   const active = (headRows ?? []).filter((e) => e && String(e.expires ?? '') >= t)
   const faceRels = new Set((faceRows ?? []).map((e) => e.rel))
@@ -123,7 +120,7 @@ function readSpecs(specs) {
 }
 
 /** 自检:构造内存输入(不跑真 git),覆盖任务点名的七例 + JSON 台账正例。 */
-export function selfTest() {
+function selfTest() {
   const FUTURE = '2099-01-01'
   const PAST = '2000-01-01'
   const row = (rel, expires) => JSON.stringify({ rel, owner: '甲', why: '演练现场', expires })
@@ -177,7 +174,14 @@ export function selfTest() {
   ]
   let fails = 0
   let total = 0
-  const check = makeTickCaseLogger(() => { total++ }, () => { fails++ })
+  const check = makeTickCaseLogger(
+    () => {
+      total++
+    },
+    () => {
+      fails++
+    },
+  )
   for (const c of cases) {
     const head = parseLedgerTexts({ sitesText: c.head, exemptionsText: c.headEx ?? null })
     const face = parseLedgerTexts({ sitesText: c.face, exemptionsText: c.faceEx ?? null })
@@ -213,7 +217,7 @@ export function selfTest() {
 }
 
 /** CLI 主体:返回退出码(0 绿 / 1 红 / 2 未判定)。 */
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.info(
       `用法: node scripts/${'check-no-nested-git-sites-durability.mjs'} [--staged|--worktree|--self-test]`,

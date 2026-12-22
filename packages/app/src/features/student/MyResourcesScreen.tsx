@@ -23,7 +23,7 @@ import { Button, Tappable } from '@ihui/ui-native'
 import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
 import { ICON_SIZES } from '@ihui/design-tokens'
-export interface MyResourceItem {
+interface MyResourceItem {
   id: string
   title: string
   description?: string | null
@@ -35,7 +35,7 @@ export interface MyResourceItem {
   createdAt: string
 }
 
-export interface MyResourcesScreenProps {
+interface MyResourcesScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

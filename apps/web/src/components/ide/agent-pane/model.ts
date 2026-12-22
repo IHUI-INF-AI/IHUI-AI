@@ -19,7 +19,7 @@ export const MODEL_OPTIONS: ReadonlyArray<{ value: string; labelKey?: string; la
 
 export const CHANGE_TOOL_NAMES = new Set(['edit_file', 'write_file'])
 
-export interface ToolEventData {
+interface ToolEventData {
   id?: string
   name?: string
   toolName?: string

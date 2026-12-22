@@ -92,7 +92,7 @@
 
 import { isPlainRecord as isPlainObject } from './lib/plain-object.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { atomicWriteFileSync } from './lib/atomic-write.mjs'
 import { makeTextFileWriter } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
@@ -301,7 +301,6 @@ function walkDir(abs, relPrefix, out) {
 
 /* ─────────────────────────── i18n 离线包 ─────────────────────────── */
 
-
 /**
  * 与 packages/i18n/src/loader.ts:80 的 mergeMessages 同语义(该文件即单一真相源;
  * scripts/gen-i18n-compressed.mjs 是本函数的另一份镜像,本门是第三份)。
@@ -432,10 +431,10 @@ function readCarriedLeafKeys(reader, locale) {
  * 若清单来自磁盘而内容来自 git,就会产出一把自洽但基准错位的尺子(守门 101/118 同型)。
  */
 function readPinInputs(reader) {
-  return bundleInputRels(
-    REMOTE_LOCALES,
-    (rel) => reader.has(rel),
-  ).map((rel) => ({ rel, text: reader.has(rel) ? reader.read(rel) : null }))
+  return bundleInputRels(REMOTE_LOCALES, (rel) => reader.has(rel)).map((rel) => ({
+    rel,
+    text: reader.has(rel) ? reader.read(rel) : null,
+  }))
 }
 
 /**
@@ -466,7 +465,12 @@ function checkBundlePin({ reader, bundleText, push, undetermined, face, blocking
   undetermined.pinState = 'stale'
   const diffs = differingInputs(pin, computed.perInput)
   const named = diffs.length
-    ? diffs.map((d) => `${d.rel}(钉 ${String(d.pinned).slice(0, 8)}… vs ${face}面 ${String(d.actual).slice(0, 8)}…)`).join(', ')
+    ? diffs
+        .map(
+          (d) =>
+            `${d.rel}(钉 ${String(d.pinned).slice(0, 8)}… vs ${face}面 ${String(d.actual).slice(0, 8)}…)`,
+        )
+        .join(', ')
     : '逐条输入哈希都相同而聚合哈希不等 ⇒ 钉的清单与现算集合不同(输入文件多了/少了/顺序无关)'
   push(
     'G5',
@@ -529,7 +533,8 @@ function registryKeys(text) {
 /** gen-tabbar-icons.mjs 自己声明的输出表(键名即 tab-<name>),用于「生成器说有、产物没有」 */
 function generatorTabbarNames(text) {
   const block = /const ICONS\s*=\s*\{([\s\S]*?)\n\}/m.exec(text)
-  if (!block) throw new Undetermined(`${TABBAR_GENERATOR} 里解析不到 ICONS 表,无法判定生成器输出清单`)
+  if (!block)
+    throw new Undetermined(`${TABBAR_GENERATOR} 里解析不到 ICONS 表,无法判定生成器输出清单`)
   const names = [...block[1].matchAll(/^\s*([A-Za-z0-9_-]+)\s*:/gm)].map((m) => m[1])
   if (names.length === 0) throw new Undetermined(`${TABBAR_GENERATOR} 的 ICONS 表为空,无法判定`)
   return names
@@ -761,7 +766,8 @@ function extractLineIconNameExprs(text) {
     } else if (tag[j] === '"' || tag[j] === "'") {
       const q = tag[j]
       const close = tag.indexOf(q, j + 1)
-      if (close > j) sites.push({ line: lineNumberAt(text, m.index), expr: tag.slice(j, close + 1) })
+      if (close > j)
+        sites.push({ line: lineNumberAt(text, m.index), expr: tag.slice(j, close + 1) })
     }
   }
   return sites
@@ -783,7 +789,9 @@ const WEB_EXCLUDED_TOP = new Set(['sso', 'h5', 'api'])
 function deriveWebRoutes(reader) {
   const pages = reader.list([WEB_APP_PREFIX]).filter((p) => p.endsWith('/page.tsx'))
   if (pages.length === 0) {
-    throw new Undetermined(`${reader.label} 在 ${WEB_APP_PREFIX} 下枚举不到 page.tsx,无法判定 web 名集`)
+    throw new Undetermined(
+      `${reader.label} 在 ${WEB_APP_PREFIX} 下枚举不到 page.tsx,无法判定 web 名集`,
+    )
   }
   const paths = new Set()
   for (const rel of pages) {
@@ -809,8 +817,13 @@ function parseWebRoutes(text) {
  * 只做「剥 TS 断言 + export default → return」两处改写,其余交给 JS 引擎 —— 刻意双份,同批改)。
  */
 function evalTaroConfigText(raw) {
-  const js = String(raw).replace(/\s+as\s+[^,;}\]\n]+/g, '').replace(/^export default\s+/m, 'return ')
-  return new Function('defineAppConfig', 'definePageConfig', js)((c) => c, (c) => c)
+  const js = String(raw)
+    .replace(/\s+as\s+[^,;}\]\n]+/g, '')
+    .replace(/^export default\s+/m, 'return ')
+  return new Function('defineAppConfig', 'definePageConfig', js)(
+    (c) => c,
+    (c) => c,
+  )
 }
 
 /** taro 页面全路径清单:pages + subPackages 拼 root(与生成器 buildRoutes 的 flat 同规则) */
@@ -879,7 +892,8 @@ function parseTaroRoutes(text) {
 /** extension 源侧名集:SidepanelApp 的 <Route path="…">(与 generate-ext-ui-routes.mjs:extractRoutes 同规则) */
 function deriveExtensionRoutes(reader) {
   const raw = reader.has(EXT_SIDEPANEL) ? reader.read(EXT_SIDEPANEL) : null
-  if (raw === null) throw new Undetermined(`${reader.label} 取不到 ${EXT_SIDEPANEL},无法判定 extension 名集`)
+  if (raw === null)
+    throw new Undetermined(`${reader.label} 取不到 ${EXT_SIDEPANEL},无法判定 extension 名集`)
   const stripped = stripJsComments(raw)
   const paths = new Set()
   for (const m of stripped.matchAll(/<Route\s+path="([^"]*)"/g)) {
@@ -913,7 +927,9 @@ const UI_ROUTES_ARTIFACTS = [
     inputRels(reader) {
       const pages = reader.list([WEB_APP_PREFIX]).filter((p) => p.endsWith('/page.tsx'))
       if (pages.length === 0) {
-        throw new Undetermined(`${reader.label} 在 ${WEB_APP_PREFIX} 下枚举不到 page.tsx,无法判定 web 输入集`)
+        throw new Undetermined(
+          `${reader.label} 在 ${WEB_APP_PREFIX} 下枚举不到 page.tsx,无法判定 web 输入集`,
+        )
       }
       return pages
     },
@@ -955,11 +971,11 @@ const UI_ROUTES_ARTIFACTS = [
  * ⚠ 调用方必须先 prefetch(inputRels 补列的那一批),否则 read 返回 null 会被 digestInputs 折成
  *   'ABSENT' —— 2026-10-27 离线包那一格恒红就是这个同型故障。
  */
-export function faceDigestOfRels(reader, rels) {
+function faceDigestOfRels(reader, rels) {
   return digestInputs(rels.map((rel) => ({ rel, text: reader.has(rel) ? reader.read(rel) : null })))
 }
 
-export function uiRoutesFaceDigest(art, reader) {
+function uiRoutesFaceDigest(art, reader) {
   return faceDigestOfRels(reader, art.inputRels(reader))
 }
 
@@ -979,9 +995,16 @@ function runCheck({ face, root, strict, group }) {
     // G-816040 四端 ui-routes 的逐产物钉态(file-absent/absent/malformed/matched/stale),report/JSON 原样带出
     uiRoutesPins: [],
   }
-  const counts = { bundleLocales: 0, sourceFilesScanned: 0, artifactFiles: 0, registryKeys: 0, lineIconCallSites: 0 }
+  const counts = {
+    bundleLocales: 0,
+    sourceFilesScanned: 0,
+    artifactFiles: 0,
+    registryKeys: 0,
+    lineIconCallSites: 0,
+  }
 
-  const push = (code, dir, blocking, file, detail) => findings.push({ code, dir, blocking, file, detail })
+  const push = (code, dir, blocking, file, detail) =>
+    findings.push({ code, dir, blocking, file, detail })
 
   /* ── 先枚举 + 一次预取,再判据 ──
    * 枚举与内容必须来自**同一个面**、且在**同一轮**里读:清单读磁盘而内容读 git 会产出一把
@@ -994,7 +1017,8 @@ function runCheck({ face, root, strict, group }) {
   let allFiles = []
   if (!uiRoutesOnly) {
     allFiles = reader.list([`${APP}/`])
-    if (allFiles.length === 0) throw new Undetermined(`${reader.label} 在 ${APP}/ 下列出 0 个文件,无法判定`)
+    if (allFiles.length === 0)
+      throw new Undetermined(`${reader.label} 在 ${APP}/ 下列出 0 个文件,无法判定`)
   }
   const needSourceRead = !group || group === 'assets' || group === 'icons'
   const sourceFiles = needSourceRead
@@ -1044,21 +1068,47 @@ function runCheck({ face, root, strict, group }) {
       if (src === null) continue
       counts.bundleLocales += 1
       if (art === null) {
-        push('B1', 'missing', packOwn.blocking, I18N_BUNDLE, `${locale}:源里有 ${Object.keys(src).length} 个键,离线包整块没有该语言`)
+        push(
+          'B1',
+          'missing',
+          packOwn.blocking,
+          I18N_BUNDLE,
+          `${locale}:源里有 ${Object.keys(src).length} 个键,离线包整块没有该语言`,
+        )
         continue
       }
       const missing = Object.keys(src).filter((k) => !(k in art))
       const carriedKeys = readCarriedLeafKeys(reader, locale)
-      const orphans = Object.keys(art).filter((k) => !(k in src) && !(carriedKeys && carriedKeys.has(k)))
+      const orphans = Object.keys(art).filter(
+        (k) => !(k in src) && !(carriedKeys && carriedKeys.has(k)),
+      )
       const wrongValue = Object.keys(src).filter((k) => k in art && !sameLeafValue(src[k], art[k]))
       if (missing.length) {
-        push('B2', 'missing', packOwn.blocking, I18N_BUNDLE, `${locale}:包比源少 ${missing.length} 个键,如 ${missing.slice(0, 3).join(', ')}`)
+        push(
+          'B2',
+          'missing',
+          packOwn.blocking,
+          I18N_BUNDLE,
+          `${locale}:包比源少 ${missing.length} 个键,如 ${missing.slice(0, 3).join(', ')}`,
+        )
       }
       if (wrongValue.length) {
-        push('B2', 'missing', packOwn.blocking, I18N_BUNDLE, `${locale}:包与源同键但取值不一致 ${wrongValue.length} 个,如 ${wrongValue.slice(0, 3).join(', ')}`)
+        push(
+          'B2',
+          'missing',
+          packOwn.blocking,
+          I18N_BUNDLE,
+          `${locale}:包与源同键但取值不一致 ${wrongValue.length} 个,如 ${wrongValue.slice(0, 3).join(', ')}`,
+        )
       }
       if (orphans.length) {
-        push('B3', 'orphan', strict, I18N_BUNDLE, `${locale}:包里有 ${orphans.length} 个源已无的键,如 ${orphans.slice(0, 3).join(', ')}`)
+        push(
+          'B3',
+          'orphan',
+          strict,
+          I18N_BUNDLE,
+          `${locale}:包里有 ${orphans.length} 个源已无的键,如 ${orphans.slice(0, 3).join(', ')}`,
+        )
       }
     }
   }
@@ -1069,13 +1119,25 @@ function runCheck({ face, root, strict, group }) {
     undetermined.dynamicAssetPaths = dynamic
     for (const [target, from] of refs) {
       if (!reader.has(target)) {
-        push('R1', 'missing', true, target, `被 ${[...from].slice(0, 3).join(', ')} 引用,面上查无此文件`)
+        push(
+          'R1',
+          'missing',
+          true,
+          target,
+          `被 ${[...from].slice(0, 3).join(', ')} 引用,面上查无此文件`,
+        )
       }
     }
     counts.artifactFiles = artifactRels.length
     for (const rel of artifactRels) {
       if (!refs.has(rel)) {
-        push('R2', 'orphan', strict, rel, `${ARTIFACT_DIRS.some((d) => rel.startsWith(`${d}/`)) ? '产物目录' : '产物'}里的文件没有任何静态引用`)
+        push(
+          'R2',
+          'orphan',
+          strict,
+          rel,
+          `${ARTIFACT_DIRS.some((d) => rel.startsWith(`${d}/`)) ? '产物目录' : '产物'}里的文件没有任何静态引用`,
+        )
       }
     }
   }
@@ -1103,7 +1165,8 @@ function runCheck({ face, root, strict, group }) {
     }
     for (const svg of svgs) {
       const name = svg.slice(ICON_ASSET_DIR.length + 1, -'.svg'.length)
-      if (!keys.has(name)) push('L1', 'missing', true, svg, `icons/ 下有该源,但 ${ICON_REGISTRY} 没有对应键`)
+      if (!keys.has(name))
+        push('L1', 'missing', true, svg, `icons/ 下有该源,但 ${ICON_REGISTRY} 没有对应键`)
     }
     const svgNames = new Set(svgs.map((s) => s.slice(ICON_ASSET_DIR.length + 1, -'.svg'.length)))
     const unreproducible = [...keys].filter((k) => !svgNames.has(k))
@@ -1181,7 +1244,8 @@ function runCheck({ face, root, strict, group }) {
       for (const name of names) {
         for (const suffix of ['', '-active']) {
           const rel = `${TABBAR_ASSET_DIR}/tab-${name}${suffix}.png`
-          if (!reader.has(rel)) push('T1', 'missing', true, rel, `gen-tabbar-icons.mjs 声明要产出它,面上却没有`)
+          if (!reader.has(rel))
+            push('T1', 'missing', true, rel, `gen-tabbar-icons.mjs 声明要产出它,面上却没有`)
         }
       }
     }
@@ -1231,7 +1295,10 @@ function runCheck({ face, root, strict, group }) {
         const diffs = differingInputs(pin, computed.perInput)
         const named = diffs.length
           ? diffs
-              .map((d) => `${d.rel}(钉 ${String(d.pinned).slice(0, 8)}… vs ${face}面 ${String(d.actual).slice(0, 8)}…)`)
+              .map(
+                (d) =>
+                  `${d.rel}(钉 ${String(d.pinned).slice(0, 8)}… vs ${face}面 ${String(d.actual).slice(0, 8)}…)`,
+              )
               .join(', ')
           : '逐条输入哈希都相同而聚合哈希不等 ⇒ 钉的清单与现算集合不同(输入文件多了/少了/顺序无关)'
         push(
@@ -1498,9 +1565,14 @@ function healUiRoutes({ face, root, log = (s) => console.log(s) }) {
  *
  * @returns {{blocking:boolean, reason:string}}
  */
-export function packAccountability({ face, root, reader }) {
-  if (face !== 'staged') return { blocking: true, reason: `${FACE_LABEL[face]} 档恒 blocking(CI/守护问责面)` }
-  const rels = new Set([...bundleInputRels(REMOTE_LOCALES, (rel) => reader.has(rel)), I18N_BUNDLE, ...GENERATOR_INPUT_HINTS])
+function packAccountability({ face, root, reader }) {
+  if (face !== 'staged')
+    return { blocking: true, reason: `${FACE_LABEL[face]} 档恒 blocking(CI/守护问责面)` }
+  const rels = new Set([
+    ...bundleInputRels(REMOTE_LOCALES, (rel) => reader.has(rel)),
+    I18N_BUNDLE,
+    ...GENERATOR_INPUT_HINTS,
+  ])
   let staged = []
   try {
     staged = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMRD'], root)
@@ -1509,12 +1581,18 @@ export function packAccountability({ face, root, reader }) {
       .filter(Boolean)
   } catch (e) {
     // 取不到暂存清单 ⇒ 不猜"没碰":保守按 blocking(失效方向必须是"多拦一次",不是"多放一次",§0.10)
-    return { blocking: true, reason: `暂存清单取不到(${String(e?.message ?? e).slice(0, 60)})⇒ 保守照拦` }
+    return {
+      blocking: true,
+      reason: `暂存清单取不到(${String(e?.message ?? e).slice(0, 60)})⇒ 保守照拦`,
+    }
   }
   const hit = staged.filter((p) => rels.has(p))
   return hit.length > 0
     ? { blocking: true, reason: `本次提交动了离线包的输入/产物:${hit.slice(0, 3).join(', ')}` }
-    : { blocking: false, reason: '本次提交未动词包也未动产物 ⇒ 陈旧由守护检出档腿收敛,不拦无关提交(§12e)' }
+    : {
+        blocking: false,
+        reason: '本次提交未动词包也未动产物 ⇒ 陈旧由守护检出档腿收敛,不拦无关提交(§12e)',
+      }
 }
 
 /** 产物自己的落点(7 份)+ 生成器本身:动了它们同样要为包的陈旧负责 */
@@ -1536,7 +1614,9 @@ function formatReport(result, face, opts) {
   const red = result.findings.filter((f) => f.blocking)
   const reported = result.findings.filter((f) => !f.blocking)
   const lines = []
-  lines.push(`[miniapp-generated] 面=${face}(${FACE_LABEL[face]}) 扫描源文件 ${result.counts.sourceFilesScanned} 个 / 产物文件 ${result.counts.artifactFiles} 个 / 注册表键 ${result.counts.registryKeys} 个 / LineIcon 调用点 ${result.counts.lineIconCallSites} 个 / 语言 ${result.counts.bundleLocales} 种`)
+  lines.push(
+    `[miniapp-generated] 面=${face}(${FACE_LABEL[face]}) 扫描源文件 ${result.counts.sourceFilesScanned} 个 / 产物文件 ${result.counts.artifactFiles} 个 / 注册表键 ${result.counts.registryKeys} 个 / LineIcon 调用点 ${result.counts.lineIconCallSites} 个 / 语言 ${result.counts.bundleLocales} 种`,
+  )
   if (red.length) {
     lines.push(`  ❌ 漏生成/缺资源 ${red.length} 处:`)
     for (const f of red) lines.push(`     [${f.code}] ${f.file} —— ${f.detail}`)
@@ -1549,7 +1629,9 @@ function formatReport(result, face, opts) {
   }
   lines.push(
     `  ◽ 判不了但如实计数:动态资源路径 ${result.undetermined.dynamicAssetPaths} 处` +
-      (result.undetermined.unreadableSourceFiles ? ` / 读不到的源文件 ${result.undetermined.unreadableSourceFiles} 个` : ''),
+      (result.undetermined.unreadableSourceFiles
+        ? ` / 读不到的源文件 ${result.undetermined.unreadableSourceFiles} 个`
+        : ''),
   )
   lines.push(
     `  ◽ LineIcon 调用点逃逸写法(as 断言/尾部 !)存量 ${result.undetermined.lineIconEscapeHatchSites} 处 —— ` +
@@ -1564,7 +1646,9 @@ function formatReport(result, face, opts) {
     // 唯一结局是逼人 --no-verify 连带废掉全部守门(§12e)。升档前置见文件头 G5 条。
     lines.push('     ⚠️ 未判定 ≠ 通过:产物没记自己从哪份输入生成,陈旧与否无从现算。')
   } else {
-    lines.push(`  📌 离线包自述钉(G-680):${result.undetermined.pinState} —— ${result.undetermined.pinDetail}`)
+    lines.push(
+      `  📌 离线包自述钉(G-680):${result.undetermined.pinState} —— ${result.undetermined.pinDetail}`,
+    )
     // 定级依据必须与结论同屏:同一句"包陈旧",在提交链里可能是 warn(本次没动词包,红由守护腿收敛),
     // 在 CI/守护档是 blocking(交付前必须新)。不写出为谁亮红,读日志的人就没法判断该不该拦这一枚。
     if (result.undetermined.packAccountability) {
@@ -1581,9 +1665,11 @@ function formatReport(result, face, opts) {
     }
   }
   if (!opts.strict) {
-
     const orphan = result.findings.filter((f) => f.dir === 'orphan').length
-    if (orphan) lines.push(`  ⚠️ 另有孤儿/死资源 ${orphan} 处默认不判红(删文件属 §7 删除安全,须人工确认);--strict 可改判红`)
+    if (orphan)
+      lines.push(
+        `  ⚠️ 另有孤儿/死资源 ${orphan} 处默认不判红(删文件属 §7 删除安全,须人工确认);--strict 可改判红`,
+      )
   }
   return lines.join('\n')
 }
@@ -1621,10 +1707,10 @@ function parseArgv(argv) {
       opts.root = resolve(v)
     } else if (a.startsWith('--root=')) {
       const v = a.slice(7)
-      if (!isFlagValueToken(v)) throw new Error(`--root= 需要一个目录值 —— 实得:${JSON.stringify(v)}(不得静默按 cwd 跑)`)
+      if (!isFlagValueToken(v))
+        throw new Error(`--root= 需要一个目录值 —— 实得:${JSON.stringify(v)}(不得静默按 cwd 跑)`)
       opts.root = resolve(v)
-    }
-    else throw new Error(`未知参数:${a}`)
+    } else throw new Error(`未知参数:${a}`)
   }
   return opts
 }
@@ -1737,15 +1823,19 @@ function selfTest() {
     eq(threw instanceof Undetermined, true, '必须抛 Undetermined')
   })
   t('decodeBundle:键行根本不存在 ⇒ 该语言记 null(= 业务结论 B1),与上一条成对', () => {
-    const good = Buffer.from(gzipSync(Buffer.from(JSON.stringify({ hi: 'ha' }), 'utf8'))).toString('base64')
+    const good = Buffer.from(gzipSync(Buffer.from(JSON.stringify({ hi: 'ha' }), 'utf8'))).toString(
+      'base64',
+    )
     const m = decodeBundle(`export const X = {\n  ja: '${good}',\n}\n`)
     eq(m.get('ja').hi, 'ha', 'ja 有合法载荷,应解出内容')
     eq(m.get('en'), null, 'en 没有键行 ⇒ null,而不是抛、也不是空对象')
   })
-  t('decodeBundle:带连字符的键(生成器写 \'zh-TW\':)必须被认出来', () => {
-    const good = Buffer.from(gzipSync(Buffer.from(JSON.stringify({ a: 'b' }), 'utf8'))).toString('base64')
+  t("decodeBundle:带连字符的键(生成器写 'zh-TW':)必须被认出来", () => {
+    const good = Buffer.from(gzipSync(Buffer.from(JSON.stringify({ a: 'b' }), 'utf8'))).toString(
+      'base64',
+    )
     const m = decodeBundle(`export const X = {\n  'zh-TW': '${good}',\n}\n`)
-    eq(m.get('zh-TW') ? m.get('zh-TW').a : null, 'b', "引号形态的 zh-TW 键不得被当成缺失")
+    eq(m.get('zh-TW') ? m.get('zh-TW').a : null, 'b', '引号形态的 zh-TW 键不得被当成缺失')
   })
 
   t('sameLeafValue:数组/对象按内容比,不得按引用比(本门第一轮就在此造过 4×14 处假红)', () => {
@@ -1762,19 +1852,35 @@ function selfTest() {
     eq(assetRefToRepoRel('assets/tabbar/a.png'), 'apps/miniapp-taro/src/assets/tabbar/a.png')
   })
   t('ASSET_LIT_RE:认静态字面量,不认插值拼接与 URL', () => {
-    eq(countMatches(`src="/static/images/x.png" iconPath: 'assets/tabbar/y.png'`, ASSET_LIT_RE), 2, '两条静态引用')
+    eq(
+      countMatches(`src="/static/images/x.png" iconPath: 'assets/tabbar/y.png'`, ASSET_LIT_RE),
+      2,
+      '两条静态引用',
+    )
     // 动态拼接(G4 型):路径里有 ${ ,不匹配静态判据,只计入 undetermined。
     // 刻意不用 .test() —— 带 g 的 /re/.test() 依赖 lastIndex,是"同一表达式两次结果不同"的经典假绿源。
-    eq(countMatches('const a = `/static/images/${n}.png`', ASSET_LIT_RE), 0, '模板拼接不得算静态引用')
+    eq(
+      countMatches('const a = `/static/images/${n}.png`', ASSET_LIT_RE),
+      0,
+      '模板拼接不得算静态引用',
+    )
     eq(countMatches(`icon: 'https://cdn.example.com/a.png'`, ASSET_LIT_RE), 0, 'URL 不得算端内资源')
-    eq(countMatches('const a = `/static/images/${n}.png`', DYN_PATH_RE), 1, '动态路径必须被数到,不得静默')
+    eq(
+      countMatches('const a = `/static/images/${n}.png`', DYN_PATH_RE),
+      1,
+      '动态路径必须被数到,不得静默',
+    )
   })
   t('registryKeys:双引号/单引号/裸名三种键形都收', () => {
-    const ks = registryKeys('export const ICONS = {\n  "a-b": "<svg/>",\n  \'c.d\': "<svg/>",\n  plain: "<svg/>",\n} as const')
+    const ks = registryKeys(
+      'export const ICONS = {\n  "a-b": "<svg/>",\n  \'c.d\': "<svg/>",\n  plain: "<svg/>",\n} as const',
+    )
     eq([...ks].sort().join(','), 'a-b,c.d,plain')
   })
   t('generatorTabbarNames:从生成器源码解析出 tab 名表', () => {
-    const names = generatorTabbarNames('const ICONS = {\n  home: "<path/>",\n  // c\n  user: "<path/>",\n}')
+    const names = generatorTabbarNames(
+      'const ICONS = {\n  home: "<path/>",\n  // c\n  user: "<path/>",\n}',
+    )
     eq(names.join(','), 'home,user')
   })
   t('generatorTabbarNames:解析不到表 ⇒ 抛,不得当成空表报绿', () => {
@@ -1789,9 +1895,17 @@ function selfTest() {
 
   /* ── I2(G-415/A8)调用点「值→键」成对正反例 ── */
   t('stripJsComments:剥注释但字符串里的 // (URL) 必须活着', () => {
-    eq(stripJsComments('const a = 1 // 注释\nconst b = 2'), 'const a = 1 \nconst b = 2', '行注释剥掉')
+    eq(
+      stripJsComments('const a = 1 // 注释\nconst b = 2'),
+      'const a = 1 \nconst b = 2',
+      '行注释剥掉',
+    )
     eq(stripJsComments('/* 块注释 */ x'), ' x', '块注释剥掉')
-    eq(stripJsComments("const u = 'https://cdn.example.com/a.png'"), "const u = 'https://cdn.example.com/a.png'", '字符串内 // 不得当注释')
+    eq(
+      stripJsComments("const u = 'https://cdn.example.com/a.png'"),
+      "const u = 'https://cdn.example.com/a.png'",
+      '字符串内 // 不得当注释',
+    )
   })
   t('extractLineIconNameExprs:多行标签 + name 前置箭头函数 prop,都能取到 name', () => {
     const sites = extractLineIconNameExprs(
@@ -1803,14 +1917,22 @@ function selfTest() {
   t('lineIconValueLiterals:值位字面量全收,比较位必须排除(阳性+阴性同例)', () => {
     eq(lineIconValueLiterals("'heart'").join(','), 'heart', '整体字面量')
     eq(lineIconValueLiterals("cond ? 'mic' : 'keyboard'").join(','), 'mic,keyboard', '三元两支')
-    eq(lineIconValueLiterals("mode === 'voice' ? 'keyboard' : 'mic'").join(','), 'keyboard,mic', '比较位不算值位 —— 漏这条会把每个条件字面量误报成坏键')
-    eq(lineIconValueLiterals("(X[p] || 'bot') as IconName").join(','), 'bot', '剥断言与括号后取兜底字面量')
+    eq(
+      lineIconValueLiterals("mode === 'voice' ? 'keyboard' : 'mic'").join(','),
+      'keyboard,mic',
+      '比较位不算值位 —— 漏这条会把每个条件字面量误报成坏键',
+    )
+    eq(
+      lineIconValueLiterals("(X[p] || 'bot') as IconName").join(','),
+      'bot',
+      '剥断言与括号后取兜底字面量',
+    )
     eq(lineIconValueLiterals('MEDALS[idx]!').length, 0, '非字面量 ⇒ 空,不虚报')
   })
   t('isLineIconEscapeHatch:四种兜法全认得,正常写法一个不冤枉', () => {
-    eq(isLineIconEscapeHatch("icon as never"), true, 'as never')
+    eq(isLineIconEscapeHatch('icon as never'), true, 'as never')
     eq(isLineIconEscapeHatch('th.icon as IconName'), true, 'as IconName')
-    eq(isLineIconEscapeHatch("TYPE_ICON[t] as 'heart' | 'star'"), true, "as 字面联合")
+    eq(isLineIconEscapeHatch("TYPE_ICON[t] as 'heart' | 'star'"), true, 'as 字面联合')
     eq(isLineIconEscapeHatch('MEDALS[idx]!'), true, '尾部非空断言')
     eq(isLineIconEscapeHatch("'bot'"), false, '字面量不是逃逸')
     eq(isLineIconEscapeHatch("cond ? 'a' : 'b'"), false, '字面三元不是逃逸')
@@ -1842,14 +1964,26 @@ function selfTest() {
       put(dir, `${ICON_ASSET_DIR}/a.svg`, '<svg/>')
       const reader = makeReader('worktree', dir)
       const listed = reader.list([`${APP}/`])
-      eq(listed.includes(`${ICON_ASSET_DIR}/a.svg`), true, `夹具里的 svg 必须被枚举到,实际 ${JSON.stringify(listed)}`)
-      eq(listed.some((p) => p.includes('//')), false, `枚举结果不得含 //,实际 ${listed.join(' | ')}`)
+      eq(
+        listed.includes(`${ICON_ASSET_DIR}/a.svg`),
+        true,
+        `夹具里的 svg 必须被枚举到,实际 ${JSON.stringify(listed)}`,
+      )
+      eq(
+        listed.some((p) => p.includes('//')),
+        false,
+        `枚举结果不得含 //,实际 ${listed.join(' | ')}`,
+      )
     })
   })
 
   t('端到端(磁盘面):缺资源判红、孤儿只报数 —— 两条方向各一次,成对', () => {
     withScratch((dir) => {
-      put(dir, `${APP}/src/pages/x.tsx`, `export const I = () => <Image src="/static/images/missing.png" other='assets/tabbar/present.png' />`)
+      put(
+        dir,
+        `${APP}/src/pages/x.tsx`,
+        `export const I = () => <Image src="/static/images/missing.png" other='assets/tabbar/present.png' />`,
+      )
       put(dir, `${TABBAR_ASSET_DIR}/present.png`, 'PNG')
       put(dir, `${TABBAR_ASSET_DIR}/ghost.png`, 'PNG')
       put(dir, `${APP}/config/index.ts`, '')
@@ -1861,27 +1995,61 @@ function selfTest() {
         '引用了但不存在的资源必须判红,实际 ' + codes.join(' | '),
       )
       const missing = r.findings.filter((f) => f.code === 'R1')
-      eq(missing.every((f) => f.blocking), true, 'R1 必须是 blocking')
+      eq(
+        missing.every((f) => f.blocking),
+        true,
+        'R1 必须是 blocking',
+      )
       const orphans = r.findings.filter((f) => f.code === 'R2')
-      eq(orphans.map((f) => f.file).join(','), `${TABBAR_ASSET_DIR}/ghost.png`, '只有没人引用的才算孤儿')
-      eq(orphans.every((f) => !f.blocking), true, '默认档孤儿不判红(删文件须人工确认)')
-      eq(runCheck({ face: 'worktree', root: dir, strict: true, group: 'assets' }).findings.filter((f) => f.code === 'R2').every((f) => f.blocking), true, '--strict 时孤儿改判红')
+      eq(
+        orphans.map((f) => f.file).join(','),
+        `${TABBAR_ASSET_DIR}/ghost.png`,
+        '只有没人引用的才算孤儿',
+      )
+      eq(
+        orphans.every((f) => !f.blocking),
+        true,
+        '默认档孤儿不判红(删文件须人工确认)',
+      )
+      eq(
+        runCheck({ face: 'worktree', root: dir, strict: true, group: 'assets' })
+          .findings.filter((f) => f.code === 'R2')
+          .every((f) => f.blocking),
+        true,
+        '--strict 时孤儿改判红',
+      )
     })
   })
 
   t('端到端(磁盘面):产物目录一个不缺时,R1 必须为 0(反向对照,防止本门自己恒红)', () => {
     withScratch((dir) => {
-      put(dir, `${APP}/src/pages/x.tsx`, `export const I = () => <Image src="assets/tabbar/present.png" />`)
+      put(
+        dir,
+        `${APP}/src/pages/x.tsx`,
+        `export const I = () => <Image src="assets/tabbar/present.png" />`,
+      )
       put(dir, `${TABBAR_ASSET_DIR}/present.png`, 'PNG')
       const r = runCheck({ face: 'worktree', root: dir, strict: true, group: 'assets' })
-      eq(r.findings.filter((f) => f.code === 'R1').length, 0, `齐全时不该有缺资源,实际 ${JSON.stringify(r.findings)}`)
-      eq(r.findings.filter((f) => f.code === 'R2').length, 0, `齐全时不该有孤儿,实际 ${JSON.stringify(r.findings)}`)
+      eq(
+        r.findings.filter((f) => f.code === 'R1').length,
+        0,
+        `齐全时不该有缺资源,实际 ${JSON.stringify(r.findings)}`,
+      )
+      eq(
+        r.findings.filter((f) => f.code === 'R2').length,
+        0,
+        `齐全时不该有孤儿,实际 ${JSON.stringify(r.findings)}`,
+      )
     })
   })
 
   t('端到端(磁盘面):写死的坏图标名判红;合法名与逃逸存量不红(成对)', () => {
     withScratch((dir) => {
-      put(dir, ICON_REGISTRY, `export const ICONS = {\n  "bot": "<svg/>",\n  "heart": "<svg/>",\n} as const`)
+      put(
+        dir,
+        ICON_REGISTRY,
+        `export const ICONS = {\n  "bot": "<svg/>",\n  "heart": "<svg/>",\n} as const`,
+      )
       put(
         dir,
         `${APP}/src/pages/x.tsx`,
@@ -1908,7 +2076,8 @@ function selfTest() {
       { rel: `${MESSAGE_ROOT}/miniapp-taro/${l}.json`, text: JSON.stringify({ hi: `${l}-app` }) },
     ])
   const putPinFixture = (dir, { pinText, breakInput }) => {
-    for (const i of pinFixtureInputs()) put(dir, i.rel, breakInput === i.rel ? '{"hi":"CHANGED"}' : i.text)
+    for (const i of pinFixtureInputs())
+      put(dir, i.rel, breakInput === i.rel ? '{"hi":"CHANGED"}' : i.text)
     const body = `export const REMOTE_LOCALE_B64: Record<RemoteLocale, string> = {\n}\n`
     put(dir, I18N_BUNDLE, `// GENERATED\n${pinText ?? ''}${body}`)
   }
@@ -1922,7 +2091,11 @@ function selfTest() {
       }).join('\n')
       putPinFixture(dir, { pinText: `${pin}\n` })
       const r = runCheck({ face: 'worktree', root: dir, strict: false, group: 'i18n' })
-      eq(r.undetermined.pinState, 'matched', `钉应判 matched,实际 ${JSON.stringify(r.undetermined)}`)
+      eq(
+        r.undetermined.pinState,
+        'matched',
+        `钉应判 matched,实际 ${JSON.stringify(r.undetermined)}`,
+      )
       eq(r.findings.filter((f) => f.code === 'G5').length, 0, 'matched 不该产出 G5')
     })
   })
@@ -1940,7 +2113,8 @@ function selfTest() {
       const g5 = r.findings.filter((f) => f.code === 'G5')
       eq(g5.length, 1, `应恰好一条 G5,实际 ${g5.length}`)
       eq(g5[0].blocking, true, 'G5 必须是 blocking(它就是"陈旧"这件事的判据)')
-      if (!g5[0].detail.includes(broken)) throw new Error(`红点必须点名变了的那份输入,实际:${g5[0].detail}`)
+      if (!g5[0].detail.includes(broken))
+        throw new Error(`红点必须点名变了的那份输入,实际:${g5[0].detail}`)
     })
   })
   t('G5:没有钉 ⇒ 未判定(absent),既不判红也不得被读成通过', () => {
@@ -1948,7 +2122,11 @@ function selfTest() {
       putPinFixture(dir, {})
       const r = runCheck({ face: 'worktree', root: dir, strict: false, group: 'i18n' })
       eq(r.undetermined.pinState, 'absent', `应判 absent,实际 ${r.undetermined.pinState}`)
-      eq(r.findings.filter((f) => f.code === 'G5').length, 0, 'absent 不得判红(HEAD 面正是这一态,判红即恒红门)')
+      eq(
+        r.findings.filter((f) => f.code === 'G5').length,
+        0,
+        'absent 不得判红(HEAD 面正是这一态,判红即恒红门)',
+      )
     })
   })
   t('G5:钉在而聚合哈希坏掉 ⇒ malformed(未判定),不得冒红也不得记绿', () => {
@@ -1962,7 +2140,12 @@ function selfTest() {
   })
   t('幂等:同一批输入两次 renderPin,屏蔽时刻行后必须逐字节全等', () => {
     const mk = (iso) =>
-      renderPin({ generator: 'g', sourceCommit: 'abc', inputs: pinFixtureInputs(), generatedAt: iso }).join('\n')
+      renderPin({
+        generator: 'g',
+        sourceCommit: 'abc',
+        inputs: pinFixtureInputs(),
+        generatedAt: iso,
+      }).join('\n')
     const a = maskGeneratedAt(mk('2026-01-01T00:00:00.000Z'))
     const b = maskGeneratedAt(mk('2026-09-29T23:59:59.999Z'))
     eq(a, b, '两次生成的钉屏蔽时刻后必须同字节(幂等性是本票的生命线)')
@@ -1970,13 +2153,16 @@ function selfTest() {
       throw new Error('时刻行本应让原始字节不同 —— 相同说明 generatedAt 没写进去,幂等断言就是空的')
     }
   })
-  t('字节归一:同一内容 CRLF 与 LF 必须算出同一个哈希(否则 Windows 检出的磁盘 vs git blob 恒红)', () => {
-    const lf = [{ rel: 'a.json', text: '{\n "k": 1\n}\n' }]
-    const crlf = [{ rel: 'a.json', text: '{\r\n "k": 1\r\n}\r\n' }]
-    const bom = [{ rel: 'a.json', text: '﻿{\n "k": 1\n}\n' }]
-    eq(digestInputs(lf).digest, digestInputs(crlf).digest, 'CRLF 归一')
-    eq(digestInputs(lf).digest, digestInputs(bom).digest, 'BOM 归一')
-  })
+  t(
+    '字节归一:同一内容 CRLF 与 LF 必须算出同一个哈希(否则 Windows 检出的磁盘 vs git blob 恒红)',
+    () => {
+      const lf = [{ rel: 'a.json', text: '{\n "k": 1\n}\n' }]
+      const crlf = [{ rel: 'a.json', text: '{\r\n "k": 1\r\n}\r\n' }]
+      const bom = [{ rel: 'a.json', text: '﻿{\n "k": 1\n}\n' }]
+      eq(digestInputs(lf).digest, digestInputs(crlf).digest, 'CRLF 归一')
+      eq(digestInputs(lf).digest, digestInputs(bom).digest, 'BOM 归一')
+    },
+  )
 
   /* ── G-816040 四端 ui-routes(成对正反例,web 磁盘面夹具) ── */
   const WEB_PAGE_REL = 'apps/web/app/(main)/x/page.tsx'
@@ -2007,22 +2193,29 @@ function selfTest() {
     withScratch((dir) => {
       webFixture(dir)
       const r = runCheck({ face: 'worktree', root: dir, strict: false, group: 'ui-routes' })
-      eq(webStateOf(r)?.state, 'matched', `web 产物应判 matched,实际 ${JSON.stringify(r.undetermined.uiRoutesPins)}`)
+      eq(
+        webStateOf(r)?.state,
+        'matched',
+        `web 产物应判 matched,实际 ${JSON.stringify(r.undetermined.uiRoutesPins)}`,
+      )
       eq(r.findings.filter((f) => f.code === 'U1' || f.code === 'G5').length, 0, '齐全时不该有红')
     })
   })
-  t('G-816040 web:手改产物路由 ⇒ 钉仍 matched 但 U1 判红并点名两侧差(验收例「手改一字节必红」)', () => {
-    withScratch((dir) => {
-      webFixture(dir, { routes: [`  { path: '/y', param: false, group: 'x' },`] })
-      const r = runCheck({ face: 'worktree', root: dir, strict: false, group: 'ui-routes' })
-      const u1 = r.findings.filter((f) => f.code === 'U1')
-      eq(u1.length, 1, `应恰好一条 U1,实际 ${JSON.stringify(r.findings)}`)
-      eq(u1[0].blocking, true, 'U1 必须 blocking(它就是「产物被手改」的判据)')
-      if (!u1[0].detail.includes('/x') || !u1[0].detail.includes('/y')) {
-        throw new Error(`必须点名两侧名集差,实际:${u1[0].detail}`)
-      }
-    })
-  })
+  t(
+    'G-816040 web:手改产物路由 ⇒ 钉仍 matched 但 U1 判红并点名两侧差(验收例「手改一字节必红」)',
+    () => {
+      withScratch((dir) => {
+        webFixture(dir, { routes: [`  { path: '/y', param: false, group: 'x' },`] })
+        const r = runCheck({ face: 'worktree', root: dir, strict: false, group: 'ui-routes' })
+        const u1 = r.findings.filter((f) => f.code === 'U1')
+        eq(u1.length, 1, `应恰好一条 U1,实际 ${JSON.stringify(r.findings)}`)
+        eq(u1[0].blocking, true, 'U1 必须 blocking(它就是「产物被手改」的判据)')
+        if (!u1[0].detail.includes('/x') || !u1[0].detail.includes('/y')) {
+          throw new Error(`必须点名两侧名集差,实际:${u1[0].detail}`)
+        }
+      })
+    },
+  )
   t('G-816040 web:输入 page.tsx 变了而钉没重算 ⇒ G5 判红并点名该输入', () => {
     withScratch((dir) => {
       // 钉按旧文本烘(生成器当时跑过),盘面输入换成新文本 = 「源改了产物没跟上」
@@ -2034,7 +2227,8 @@ function selfTest() {
       const g5 = r.findings.filter((f) => f.code === 'G5')
       eq(g5.length, 1, `应恰好一条 G5,实际 ${JSON.stringify(r.findings)}`)
       eq(g5[0].blocking, true, 'G5 必须 blocking')
-      if (!g5[0].detail.includes(WEB_PAGE_REL)) throw new Error(`必须点名变了的输入,实际:${g5[0].detail}`)
+      if (!g5[0].detail.includes(WEB_PAGE_REL))
+        throw new Error(`必须点名变了的输入,实际:${g5[0].detail}`)
       eq(webStateOf(r)?.state, 'stale', `应判 stale,实际 ${webStateOf(r)?.state}`)
     })
   })

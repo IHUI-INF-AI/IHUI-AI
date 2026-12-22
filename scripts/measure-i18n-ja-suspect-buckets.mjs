@@ -72,7 +72,7 @@ import { oneLineOfError as oneLine } from './lib/script-utils.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 /** 七个语言包面(与 `lib/i18n-scan-targets.mjs` 的面同名;此处只列,判定由文件存在与否给出)。 */
-export const FACES = [
+const FACES = [
   'web',
   'extension',
   'shared',
@@ -82,10 +82,10 @@ export const FACES = [
   'mobile-rn',
 ]
 /** 日文面(本尺只审 ja —— 繁体残留的判据是 ja 特有的)。 */
-export const JA = 'ja'
+const JA = 'ja'
 
 /** 三个桶的名字(**顺序即报告顺序**,从"最合法"到"最可疑")。 */
-export const BUCKETS = {
+const BUCKETS = {
   /** 双向都不变 ⇒ 日语固有汉字 / 日语新字体 / 专名。任何转换方向都动不了它们 ⇒ 合法。 */
   inert: '双向都不变(日语固有字/专名)',
   /** `tw→jp` 会变 ⇒ 日文旧字体或台湾繁体。多数仍正当(语言本名、角色名),少数可能是残留。 */
@@ -95,7 +95,7 @@ export const BUCKETS = {
 }
 
 /** 把 JSON 树里所有字符串叶子摊平(逐条带键路径,报告要能指名"哪个键")。 */
-export function flattenStrings(obj, base = '$') {
+function flattenStrings(obj, base = '$') {
   const out = []
   const walk = (v, p) => {
     if (typeof v === 'string') out.push({ path: p, value: v })
@@ -116,7 +116,7 @@ const HAN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/
  * @param joyo   常用汉字表 Set
  * @param cv     `{ toTw, toJp }` 两个单字函数;缺一 ⇒ 对应桶为 null
  */
-export function bucketize(leaves, joyo, cv) {
+function bucketize(leaves, joyo, cv) {
   const buckets = { inert: new Map(), jpVariant: new Map(), cnVariant: new Map() }
   const notes = []
   if (!cv || typeof cv.toTw !== 'function' || typeof cv.toJp !== 'function') {
@@ -248,7 +248,6 @@ function selfTest(cv) {
   console.log(`\nja 嫌疑分桶自检:${pass} 通过 / ${fail} 失败`)
   return fail ? 1 : 0
 }
-
 
 /**
  * 两个单字转换器。**缺 opencc-js 时 `cv` 为 null 而不是抛** —— 本尺的纪律是"判不出就说判不出",
@@ -465,5 +464,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = { bucketize, flattenStrings, BUCKETS, FACES, JA, HAN_RE }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -61,7 +61,7 @@ export function chatChannelRejectionCount(key: string): number {
   return chatChannelDispatcher.rejections().get(key) ?? 0
 }
 
-export const HISTORY_PAGE_SIZE = 50
+const HISTORY_PAGE_SIZE = 50
 const MAX_CONTENT_LENGTH = 2000
 export const MAX_ROOMS = 1000
 const MAX_CONN_PER_ROOM = 500
@@ -78,7 +78,7 @@ const MESSAGE_RATE_WINDOW_MS = 60_000
 // 注意:仅转义 HTML 特殊字符,不删除/改写正常文本。
 // 2026-10-31 安全强化第 19 批(F2)导出:REST 弹幕腿(mobile-chat-routes)与
 // WS 腿共用同一实现,消除"WS 转义 / REST 原文"的双标存储型 XSS 口子。
-export interface ChatMessage {
+interface ChatMessage {
   id: number
   channelId: number
   userId: string

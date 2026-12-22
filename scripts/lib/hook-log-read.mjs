@@ -23,11 +23,10 @@ import { escapeRegExp as escapeRe } from './escape-regex.mjs'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
-export const HOOK_LOG_REL = '.ihui-agent/state/hook-logs'
-
+const HOOK_LOG_REL = '.ihui-agent/state/hook-logs'
 
 /** canonical 轮转族,旧 → 新。`.log.N` 的 N 越大越旧。 */
-export function listCanonicalLogs(dir, name) {
+function listCanonicalLogs(dir, name) {
   if (!existsSync(dir)) return []
   let names
   try {
@@ -46,7 +45,7 @@ export function listCanonicalLogs(dir, name) {
 }
 
 /** 未合并的每进程 run 文件,旧 → 新(文件名定宽时间戳 ⇒ 字典序成立)。 */
-export function listPendingRuns(dir, name) {
+function listPendingRuns(dir, name) {
   const runDir = join(dir, name)
   if (!existsSync(runDir)) return []
   let names

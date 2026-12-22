@@ -4,12 +4,6 @@
 
 import type { AiWorldCategory } from '@ihui/types'
 
-export interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant' | 'system'
-  content: string
-}
-
 export type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
 
 export interface AiWorldItem {

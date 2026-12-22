@@ -34,7 +34,7 @@ export interface HunkRange {
   end: number;
 }
 
-export interface HunkRecord {
+interface HunkRecord {
   range: HunkRange;
   /** 原始文件该范围的行内容(不含换行符) */
   originalLines: string[];

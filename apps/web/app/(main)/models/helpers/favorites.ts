@@ -17,7 +17,7 @@ export function getFavoriteModelIds(): Set<string> {
   }
 }
 
-export function setFavoriteModelIds(ids: Set<string>): void {
+function setFavoriteModelIds(ids: Set<string>): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(FAVORITE_MODELS_STORAGE_KEY, JSON.stringify(Array.from(ids)))

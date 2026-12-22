@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Button } from '@ihui/ui-native'
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
-export type { CourseQAAskScreenProps }
 
 export function CourseQAAskScreen({
   t,

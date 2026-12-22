@@ -37,18 +37,18 @@
 import { pathToFileURL } from 'node:url'
 import { makeJudgementItem } from './lib/script-utils.mjs'
 
-export const DEFAULT_BASE_URL = 'https://www.aizhs.top'
-export const ENDPOINT = '/downloads.json'
+const DEFAULT_BASE_URL = 'https://www.aizhs.top'
+const ENDPOINT = '/downloads.json'
 const TIMEOUT_MS = 15000
 
 /** 单个读数:三态,不允许第四态 */
-export const item = makeJudgementItem
+const item = makeJudgementItem
 
 /**
  * 纯判据:桌面端 scan 预算。
  * `scan` 缺失 ⇒ unjudged(运行期没交出预算 = 说不出射程用没用满,绝不当成"没问题")
  */
-export function judgeDiscoveryBudget(scan) {
+function judgeDiscoveryBudget(scan) {
   if (scan === null || typeof scan !== 'object') {
     return {
       level: 'unjudged',
@@ -89,7 +89,7 @@ export function judgeDiscoveryBudget(scan) {
 }
 
 /** 从 /downloads.json 的响应体里取桌面那一格(形状不对一律 null ⇒ 交判据判未判定) */
-export function pickDesktopScan(payload) {
+function pickDesktopScan(payload) {
   if (payload === null || typeof payload !== 'object') return null
   const downloads = payload.downloads
   if (downloads === null || typeof downloads !== 'object') return null
@@ -102,7 +102,7 @@ export function pickDesktopScan(payload) {
  * 结论归一:与 `check-app-version-latest.mjs` 同一形状(`state` + `red[]` + `undetermined[]`),
  * 派发侧读 state 不读退出码(exit 1 可能夹带混合结论,退出码折不出红几条)。
  */
-export function toVerdict(judged, source) {
+function toVerdict(judged, source) {
   const items = judged.items
   const red = items.filter((i) => i.state === 'breach')
   const undetermined = items.filter((i) => i.state === 'unjudged')
@@ -110,7 +110,7 @@ export function toVerdict(judged, source) {
   return { state, level: judged.level, source, scan: judged.scan ?? null, red, undetermined, items }
 }
 
-export function renderReport(verdict) {
+function renderReport(verdict) {
   const lines = [
     `桌面版发现射程: ${verdict.state.toUpperCase()} (${verdict.source})`,
     ...verdict.items.map((i) => `  · [${i.state}] ${i.id}: ${i.detail}`),
@@ -136,7 +136,7 @@ async function fetchEndpoint(baseUrl) {
 }
 
 /** 构造面自证:每一档各有成对夹具,摘掉判据任一支都会翻红 */
-export function runSelfTest() {
+function runSelfTest() {
   const cases = [
     { name: '射程有余量 ⇒ ok', scan: { pages: 3, maxPages: 10, scanned: 201, partial: false }, want: 'ok' },
     { name: '顶到上限 ⇒ breach', scan: { pages: 10, maxPages: 10, scanned: 1000, partial: false }, want: 'breach' },

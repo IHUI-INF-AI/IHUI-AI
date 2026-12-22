@@ -28,7 +28,7 @@
 import crypto from 'node:crypto'
 
 /** 站点自身用的 AES key(来自注册页内联 config.publicKey) */
-export const WEB_KEY_UTF8 = 'senseraccoon2023'
+const WEB_KEY_UTF8 = 'senseraccoon2023'
 
 /** 允许的 key 长度(AES-128/192/256),与前端 `[16,24,32].includes(sigBytes)` 同口径 */
 const ALLOWED_KEY_BYTES = Object.freeze([16, 24, 32])
@@ -87,19 +87,7 @@ export function decryptCredential(encoded, keyText = WEB_KEY_UTF8) {
  * @param {string} [keyText]
  * @returns {Record<string, unknown>}
  */
-export function encryptCredentialFields(obj, fields, keyText = WEB_KEY_UTF8) {
-  const out = { ...obj }
-  for (const f of fields) {
-    const v = out[f]
-    if (typeof v === 'string' && v.length > 0) out[f] = encryptCredential(v, keyText)
-  }
-  return out
-}
 
 /** 加密结果的字节长度(应为 16 + 明文 UTF-8 字节数),供断言用 */
-export function cipherLength(encoded) {
-  return Buffer.from(String(encoded), 'base64').length
-}
 
-export const __test__ = { normalizeKey, cipherName, ALLOWED_KEY_BYTES }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

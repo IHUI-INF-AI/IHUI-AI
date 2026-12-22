@@ -74,7 +74,7 @@ const BARE_TIMEOUT_MIN_MS = 2000
  * 而守门 26 会把它算成父目录污染)。绝对路径不在此限(临时物落点由调用方按 §15b/§26 负责),
  * 但最终落点会打进输出,让"写到哪儿了"当场可见,而不是事后靠 ENOENT 反推。
  */
-export function resolveEvidencePath(f, root = ROOT) {
+function resolveEvidencePath(f, root = ROOT) {
   const abs = isAbsolute(f)
   const p = abs ? f : resolve(root, f)
   if (!abs) {
@@ -90,7 +90,7 @@ export function resolveEvidencePath(f, root = ROOT) {
 }
 
 /** 归一路径用于 cwd 比对:resolve 归一分隔符;win32 再折叠大小写(同一目录允许两种写法)。导出给镜像测试。 */
-export function normCwd(p) {
+function normCwd(p) {
   if (typeof p !== 'string' || p === '') return null
   try {
     const r = resolve(p)
@@ -170,7 +170,7 @@ const TIMEOUT_VALUE_RE = /^(\d[\d_]*\d|\d)(ms|s|m)?$/i
  * 形状判不出的(`abc`、`-5`、空串、`30_` 这类)一律**判死**,不得回落到默认值 ——
  * 静默采用 1_800_000 等于把"没听懂"伪装成"听懂了"。
  */
-export function parseTimeoutMs(raw) {
+function parseTimeoutMs(raw) {
   const text = String(raw ?? '').trim()
   const m = TIMEOUT_VALUE_RE.exec(text)
   if (!m) {
@@ -272,7 +272,7 @@ function resolveBatchShim(cmd) {
   return null
 }
 /** 决定实际派生的 argv(导出给镜像测试用构造面证明,**不得**在测试里再抄一份判据)。 */
-export function buildSpawnArgv(cmdArgs) {
+function buildSpawnArgv(cmdArgs) {
   const shim = resolveBatchShim(cmdArgs[0])
   if (shim && BATCH_EXT_RE.test(shim)) return ['cmd.exe', '/d', '/c', shim, ...cmdArgs.slice(1)]
   return cmdArgs
@@ -388,9 +388,9 @@ function verify(outFile, expectCwd, quiet) {
 }
 
 /** 本工具自己认识的**带值**开关 —— 一律只认 `--k=v` 形态。 */
-export const VALUE_FLAGS = ['cwd', 'timeout', 'label', 'expect-cwd']
+const VALUE_FLAGS = ['cwd', 'timeout', 'label', 'expect-cwd']
 /** 本工具认识的**布尔**开关。 */
-export const BOOLEAN_FLAGS = ['verify', 'self-test']
+const BOOLEAN_FLAGS = ['verify', 'self-test']
 
 export const __test__ = {
   judgeEvidence,
@@ -421,7 +421,7 @@ const USAGE_LINE =
  * 差点把副本的失败登记成端内缺陷。工具把自己的失败伪装成"跑过了",比不跑更贵。
  * 位置参数多出一个也在这里点名:那通常就是被吞掉的 flag 值。
  */
-export function validateHead(head) {
+function validateHead(head) {
   const errors = []
   for (const a of head) {
     if (!a.startsWith('--')) continue

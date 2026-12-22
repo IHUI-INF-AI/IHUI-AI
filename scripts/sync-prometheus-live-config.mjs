@@ -71,7 +71,7 @@ function parseArgs(argv) {
  * 只替换 rule_files 列表为仓库 alerts.yml 的绝对路径,其余逐字保留。
  * 导出为纯函数,使"改写是否只动了那一处"可被构造面证明,而不必真去改生产文件。
  */
-export function deriveLiveConfig(srcYaml, repoRulesPath) {
+function deriveLiveConfig(srcYaml, repoRulesPath) {
   // 占位符守卫:本派生器"逐字搬",曾经把仓库里一行 `password: __REPLACE_WITH_DEPLOY_SECRET__`
   // 原样烘进线上抓取配置 ⇒ 带占位符当口令去访问启用 basic_auth 的 exporter ⇒ 恒 401,
   // 而主机磁盘/内存告警长期哑、账面全绿。派生器只搬不看内容,就是这一型的成因。

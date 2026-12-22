@@ -38,17 +38,8 @@ import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
  *      (O37 验收:已登录自动发起、未登录登录后续接)。
  */
 
-export type {
-  AiAssistAction,
-  AiAssistChannel,
-  AiAssistContext,
-  AiAssistDiagnosis,
-  AiAssistPlan,
-  AiAssistPlanResult,
-  AiAssistPlanStep,
-  AiAssistPlanStepState,
-} from '@ihui/types/ai-assist'
-export { AI_ASSIST_CHANNELS, PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
+export type { AiAssistContext, AiAssistPlan } from '@ihui/types/ai-assist'
+export { PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
 
 import { isLocale } from '@ihui/types'
 import { PENDING_ASSIST_KEY, parseAiAssistContext, runAiAssistPlan } from '@ihui/types/ai-assist'

@@ -58,7 +58,7 @@ const DEFAULT_ENV_FILE = join(ROOT, 'apps/api/.env')
 const DEFAULT_BACKUP_DIR = 'D:/DevEnv/backups'
 
 /** journal 形状校验(DB-13):空/journal 结构坏一律「未判定」,不得读成 ok 也不得读成红。 */
-export function validateJournal(journal) {
+function validateJournal(journal) {
   const entries = journal?.entries
   if (!Array.isArray(entries) || entries.length === 0)
     return { ok: false, why: 'journal entries 缺失/不是数组/为空' }
@@ -72,7 +72,7 @@ export function validateJournal(journal) {
 }
 
 /** 账本行桶(DB-15):重复 hash / 重复 when 必须看得见,而不是被 Map 去重抹平。 */
-export function ledgerBuckets(applied) {
+function ledgerBuckets(applied) {
   const rows = Array.isArray(applied) ? applied.length : 0
   const hashCounts = new Map()
   const whenCounts = new Map()
@@ -91,7 +91,7 @@ export function ledgerBuckets(applied) {
 }
 
 /** journal 在 `<drizzle>/meta/` 下,而 SQL 文件在 `<drizzle>/` —— 两者差一层,取错会把每条都读成“文件缺失”。 */
-export function migrationsDirOf(journalPath) {
+function migrationsDirOf(journalPath) {
   return resolve(dirname(journalPath), '..')
 }
 
@@ -103,7 +103,7 @@ export function migrationsDirOf(journalPath) {
  * ⇒ 不得算 applied。账本未带 tag(当前 schema)时退回「when 对应文件的 sha256 与账本 hash」
  * 这一路:when 命中而 hash 不符 ⇒ hashDrift。
  */
-export function classifyMigrationGaps({ journal, applied, fileHashOf }) {
+function classifyMigrationGaps({ journal, applied, fileHashOf }) {
   const entries = Array.isArray(journal?.entries) ? journal.entries : []
   const hashes = new Set()
   const whens = new Set()
@@ -165,7 +165,7 @@ export function classifyMigrationGaps({ journal, applied, fileHashOf }) {
  *   · lateGap 或 hashDrift > 0 ⇒ red / exit 1;
  *   · 其余 ⇒ ok / exit 0。
  */
-export function evaluateGapReport({ journal, applied, fileHashOf }) {
+function evaluateGapReport({ journal, applied, fileHashOf }) {
   const jv = validateJournal(journal)
   if (!jv.ok) {
     return {
@@ -194,12 +194,12 @@ export function evaluateGapReport({ journal, applied, fileHashOf }) {
 // ─── DB-12 reproduce 通道的默认安全 ────────────────────────────────────────────
 
 /** `--repair` 默认 dry-run;只有同时给 `--apply` 才进入写路径(还需 `--yes`)。 */
-export function resolveRepairMode(argv) {
+function resolveRepairMode(argv) {
   return { repair: argv.includes('--repair'), apply: argv.includes('--apply'), yes: argv.includes('--yes') }
 }
 
 /** `--journal` 必须 realpath 后落在 drizzle/meta 内,防指向任意 JSON 执行 DDL。 */
-export function validateRepairJournalPath({ journalPath, metaDir = DEFAULT_META_DIR }) {
+function validateRepairJournalPath({ journalPath, metaDir = DEFAULT_META_DIR }) {
   try {
     const real = realpathSync(journalPath)
     const realMeta = realpathSync(metaDir)
@@ -213,7 +213,7 @@ export function validateRepairJournalPath({ journalPath, metaDir = DEFAULT_META_
 }
 
 /** DB-12:tag 必须是 14 位时间戳前缀且对应 .sql 在位;4 位历史 tag 不再允许走 repair。 */
-export function validateRepairTag(tag, { fileExists } = {}) {
+function validateRepairTag(tag, { fileExists } = {}) {
   if (!/^\d{14}_[A-Za-z0-9_-]+$/.test(String(tag ?? '')))
     return { ok: false, why: `tag 必须是 14 位时间戳前缀 /^\\d{14}_[A-Za-z0-9_-]+$/(实际 ${tag})` }
   if (!fileExists) return { ok: false, why: `${tag}.sql 不存在` }
@@ -221,7 +221,7 @@ export function validateRepairTag(tag, { fileExists } = {}) {
 }
 
 /** DB-15:账本插入写成 INSERT … SELECT … WHERE NOT EXISTS,不依赖表上并不存在的 UNIQUE。 */
-export function buildIdempotentLedgerInsertSql(hash, when) {
+function buildIdempotentLedgerInsertSql(hash, when) {
   const h = String(hash ?? '').replace(/'/g, "''")
   return (
     `insert into drizzle.__drizzle_migrations(hash, created_at) ` +
@@ -231,7 +231,7 @@ export function buildIdempotentLedgerInsertSql(hash, when) {
 }
 
 /** DB-12:SQL 与账本写入必须同一次 `psql -1` 会话(同一事务),失败不重试。 */
-export function buildRepairPsqlArgs({ file, hash, when }) {
+function buildRepairPsqlArgs({ file, hash, when }) {
   return [
     '-v',
     'ON_ERROR_STOP=1',

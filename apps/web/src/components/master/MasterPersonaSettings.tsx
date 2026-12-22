@@ -29,7 +29,6 @@ import {
   type MasterModelTier,
 } from './master-persona-options'
 
-export type { MasterModelTier } from './master-persona-options'
 type MasterStyle = 'brief' | 'detailed'
 type MasterProactivity = 'proactive' | 'passive'
 

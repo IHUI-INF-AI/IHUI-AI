@@ -40,7 +40,7 @@ import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitBinary, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitBinary, readWorktreeFile } from './lib/face-reader.mjs'
 import { readCondition, faceFromArgvOf } from './lib/scan-utils.mjs'
 import {
   maskComments,
@@ -50,7 +50,7 @@ import {
 import { enforcementFollows } from './lib/scan-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-export const LEDGER_FILE = 'scripts/data/credential-presence-exemptions.json'
+const LEDGER_FILE = 'scripts/data/credential-presence-exemptions.json'
 const GIT_TIMEOUT_MS = 120_000
 
 const C = {
@@ -136,18 +136,18 @@ const TYPE_GUARD_RE =
 
 const EXEMPT_RE = /credential-presence-exempt:\s*(\S.*)$/
 
-export function credentialTokensOf(name) {
+function credentialTokensOf(name) {
   return name
     .toLowerCase()
     .split(/[^a-z0-9]+/)
     .filter(Boolean)
 }
 
-export function isCredentialName(name) {
+function isCredentialName(name) {
   return credentialTokensOf(name).some((t) => CREDENTIAL_TOKENS.has(t))
 }
 
-export function namesOfRef(ref) {
+function namesOfRef(ref) {
   const out = []
   for (const m of ref.matchAll(NAME_PIECES_RE)) {
     const v = m[1] ?? m[2]
@@ -162,7 +162,7 @@ export function namesOfRef(ref) {
  *  `const DEFAULT_TENANT_HEADER = 'x-tenant-id'`(真仓 apps/api/src/plugins/tenant.ts:19)。
  *  只认单文件内的 `const|let|var NAME = 'literal'` 形态,**不做跨文件解析、不猜模板串**;
  *  解析不到返回 null ⇒ 调用方必须落「未判定」并点名,不得把"看不见"读成"确信没有"。 */
-export function literalNameFromConst(name, src) {
+function literalNameFromConst(name, src) {
   if (!name || !src) return null
   const esc = name.replace(/\$/g, '\\$')
   const m = src.match(
@@ -191,7 +191,7 @@ const ENFORCE_RE =
 
 /** 闭括号之后跳过 `{`/空白,判断体是否以裸 `return` 开头;算不出返回 null */
 
-export function bodyIsBareReturn(lines, endLine, endCol) {
+function bodyIsBareReturn(lines, endLine, endCol) {
   for (let i = endLine; i <= endLine + 2 && i < lines.length; i++) {
     const rest = (lines[i] ?? '').slice(i === endLine ? endCol + 1 : 0).replace(/^[\s{;]+/, '')
     if (rest === '') continue
@@ -204,7 +204,7 @@ export function bodyIsBareReturn(lines, endLine, endCol) {
  * 判一个文件。`rel` 只用于点名。返回 findings(候选红)与 undetermined(判不出)。
  * 代码面用 maskCommentsAndStrings(注释与字符串等长遮罩 ⇒ 行号不变,标记在原文行上判)。
  */
-export function scanSource(rel, src) {
+function scanSource(rel, src) {
   const findings = []
   const undetermined = []
   const rawLines = src.split('\n')
@@ -317,7 +317,7 @@ export function scanSource(rel, src) {
   return { findings, undetermined }
 }
 
-export function readLedger(raw) {
+function readLedger(raw) {
   if (typeof raw !== 'string') return { byKey: new Map(), absent: true, broken: null }
   let parsed
   try {
@@ -351,7 +351,7 @@ export function readLedger(raw) {
  * "只判本次带进来的路径",恒红门的唯一结局是逼人 --no-verify,§12e)。
  * 传 null = 整面已审(全量/HEAD 档,真腐烂仍必红)。
  */
-export function decide({ findings, ledger, today, absent, scanned = null }) {
+function decide({ findings, ledger, today, absent, scanned = null }) {
   const violations = []
   const expired = []
   let exempted = 0
@@ -442,7 +442,7 @@ function listFiles(face) {
     .filter((p) => p && (SCAN_EXTS.test(p) || p === 'apps/api/src/server.ts') && !TESTISH.test(p))
 }
 
-export function analyze({ face, root = ROOT }) {
+function analyze({ face, root = ROOT }) {
   const isWorktree = face === 'worktree'
   let files
   try {
@@ -533,12 +533,12 @@ export function analyze({ face, root = ROOT }) {
 // 于是自检喊"判据可能失明"、镜像 T4 同红 —— 红的不是仓库,是一句做不到的承诺,而恒红的出路只有跳门)。
 // 判据与出口表都不放宽:改成拿**对象库里那两枚 blob**喂同一把尺子,成对正反(改前必命中 / 改后必不命中),
 // "清偿了"与"看不见"从此在读数上分开。与守门 131/150 的 `PROBE_REF` 同一条路子。
-export const PROBE_FILE = 'apps/api/src/plugins/csrf.ts'
-export const PROBE_REV_BEFORE = '6fb790eb70a8^'
-export const PROBE_REV_AFTER = '6fb790eb70a8'
-export const PROBE_TOKEN = 'x-internal-service-token'
+const PROBE_FILE = 'apps/api/src/plugins/csrf.ts'
+const PROBE_REV_BEFORE = '6fb790eb70a8^'
+const PROBE_REV_AFTER = '6fb790eb70a8'
+const PROBE_TOKEN = 'x-internal-service-token'
 
-export function probeHistorical(root = ROOT) {
+function probeHistorical(root = ROOT) {
   const specs = [`${PROBE_REV_BEFORE}:${PROBE_FILE}`, `${PROBE_REV_AFTER}:${PROBE_FILE}`]
   let m
   try {

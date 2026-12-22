@@ -47,7 +47,7 @@ interface ResolvedPeakMultiplier {
 }
 
 /** 对外公示的时段倍率(模型广场用)。 */
-export interface PublicPeakWindow {
+interface PublicPeakWindow {
   ruleName: string
   modelId: string | null
   daysOfWeek: number[]

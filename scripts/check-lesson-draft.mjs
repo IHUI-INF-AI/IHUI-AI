@@ -49,7 +49,7 @@ const POLICY_PATH = join(ROOT, 'scripts', 'data', 'lesson-writeback-policy.json'
 export const WRITE_BACK = 'immutable-exempt-required'
 
 /** frontmatter 必填键 = `renderDraft` 实际会渲染的那 11 个,顺序无关。 */
-export const REQUIRED_FIELDS = [
+const REQUIRED_FIELDS = [
   'title',
   'kind',
   'rule',
@@ -64,7 +64,7 @@ export const REQUIRED_FIELDS = [
 ]
 
 /** 三段式:标题原文 → frontmatter 对应键(用于「标题在但正文空」这一型的定向点名)。 */
-export const SECTIONS = [
+const SECTIONS = [
   ['## 规则(rule)', 'rule'],
   ['## 为什么(why)', 'why'],
   ['## 怎么用(howToApply)', 'howToApply'],
@@ -219,8 +219,6 @@ export function validateDraft(markdown, { policy = loadPolicy() } = {}) {
 }
 
 /* ------------------------------------------------------------------ 自检 */
-
-export const __test__ = { decodeValue, loadPolicy, CLAIMED_WRITE_RE, POLICY_PATH }
 
 function validDraft(overrides = {}) {
   const f = {

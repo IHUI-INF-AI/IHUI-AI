@@ -15,7 +15,7 @@ import type { ShortTermMemory } from './short-term.js';
 import type { LongTermMemory } from './long-term.js';
 import { distillMemoryEntries, type DistillEntry } from './distill.js';
 
-export interface DreamResult {
+interface DreamResult {
   /** 本次沉淀的条目数(蒸馏后实际写入条数) */
   consolidated: number;
   /** 耗时(ms) */

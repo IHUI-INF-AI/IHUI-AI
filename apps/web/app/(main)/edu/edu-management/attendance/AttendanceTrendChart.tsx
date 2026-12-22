@@ -50,7 +50,7 @@ export interface AttendancePeriodRow {
 }
 
 /** 一个时段的读数:分母 total = 该时段有考勤记录的人次(不是班级在册人数) */
-export interface AttendanceTrendPoint {
+interface AttendanceTrendPoint {
   /** 时段键:日 YYYY-MM-DD / 周 IYYY-IW / 月 YYYY-MM,服务端下发,客户端只排序不重算 */
   period: string
   present: number

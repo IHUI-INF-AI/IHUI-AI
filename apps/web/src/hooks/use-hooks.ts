@@ -12,11 +12,9 @@ import { useTranslations } from 'next-intl';
 
 import { toast } from '@/components/common';
 
-
 import { fetchApi } from '@/lib/api';
 
 import type { CreateHookInput, Hook, HookLog, TestHookInput, TestHookResult, UpdateHookInput } from '@ihui/types';
-
 
 /**
  * Hook 数据层(react-query)— 2026-07-22 立。
@@ -48,7 +46,7 @@ interface HookLogsResponse {
  *
  * 透传给 /api/hooks/:id/logs 和 /api/hooks/logs 的 query 参数。
  */
-export interface HookLogsFilter {
+interface HookLogsFilter {
   /** 按触发事件过滤 */
   event?: string
   /** 按成功/失败过滤 */
@@ -64,12 +62,6 @@ export interface HookLogsFilter {
 }
 
 /** Hook 执行统计(2026-07-22 立) */
-export interface HookStats {
-  total: number
-  success: number
-  failed: number
-  avgDuration: number
-}
 
 /** 批量启用/禁用响应(2026-07-22 立) */
 interface BatchToggleResponse {
@@ -152,7 +144,6 @@ async function testHookApi(id: string, input: TestHookInput): Promise<TestHookRe
 
 /** 获取 Hook 执行统计(2026-07-22 立)。可选 hookId 过滤单个 Hook。 */
 
-
 /** 批量启用/禁用 Hook(2026-07-22 立) */
 async function batchToggleApi(hookIds: string[], enabled: boolean): Promise<BatchToggleResponse> {
   const res = await fetchApi<BatchToggleResponse>('/api/hooks/batch/toggle', {
@@ -165,7 +156,6 @@ async function batchToggleApi(hookIds: string[], enabled: boolean): Promise<Batc
 
 const HOOKS_QUERY_KEY = ['hooks'] as const
 const hookLogsQueryKey = (id: string) => ['hooks', id, 'logs'] as const
-
 
 /** Hook 列表 + CRUD mutations */
 export function useHooks(event?: string) {
@@ -265,6 +255,5 @@ export function useHookLogs(hookId: string | null, limit = 100, filter?: HookLog
 }
 
 /** Hook 执行统计(2026-07-22 立)。可选 hookId 过滤单个 Hook。 */
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,7 +17,7 @@
  *
  * 一律接受带 NUL 的 UTF-16(schtasks /XML 的输出形态),调用方负责先去 NUL。
  */
-export const TASK_XML_MARK = '<Task'
+const TASK_XML_MARK = '<Task'
 
 /**
  * @param {string} xml schtasks /Query /TN <name> /XML 的文本(已去 NUL)

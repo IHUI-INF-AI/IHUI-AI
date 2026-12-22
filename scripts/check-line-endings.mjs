@@ -44,13 +44,13 @@ import { readFileSync, statSync } from 'node:fs'
 import { dirname, extname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '..')
+const ROOT = resolve(HERE, '..')
 
 /** 二进制扩展名:本就允许任意字节,不参与行尾判定 */
-export const BINARY_EXTS = new Set([
+const BINARY_EXTS = new Set([
   '.png',
   '.jpg',
   '.jpeg',
@@ -90,7 +90,7 @@ export const BINARY_EXTS = new Set([
 ])
 
 /** 是否应跳过该路径(二进制) */
-export function shouldSkip(file) {
+function shouldSkip(file) {
   return BINARY_EXTS.has(extname(String(file)).toLowerCase())
 }
 
@@ -103,7 +103,7 @@ export function shouldSkip(file) {
  * @param {string} text 文件正文
  * @returns {number[]} 行号(空数组 = 干净)
  */
-export function findCrlfLines(text) {
+function findCrlfLines(text) {
   const src = String(text ?? '')
   const hits = []
   let line = 1
@@ -121,7 +121,7 @@ export function findCrlfLines(text) {
 }
 
 /** 读一个文件并判定;读不到返回 { error }(调用方判未判定,不猜) */
-export function inspectFile(absPath) {
+function inspectFile(absPath) {
   try {
     const st = statSync(absPath)
     if (!st.isFile()) return { skipped: 'not-a-file' }
@@ -133,7 +133,7 @@ export function inspectFile(absPath) {
 }
 
 /** 取暂存面新增/修改的文件清单(A/C/M/R)—— 清单与正文必须同面,故派生统一走 face-reader 的 gitRaw */
-export function stagedFiles(root = ROOT) {
+function stagedFiles(root = ROOT) {
   const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
     timeout: 120000,
   })
@@ -156,7 +156,7 @@ function faceRel(file) {
  *
  * @returns {Map<string, string|null>} 键为传入的相对路径
  */
-export function readFaceTexts(files, face, root = ROOT) {
+function readFaceTexts(files, face, root = ROOT) {
   const map = new Map()
   if (files.length === 0) return map
   if (face === 'worktree') {
@@ -171,7 +171,7 @@ export function readFaceTexts(files, face, root = ROOT) {
 }
 
 /** 自检:内存夹具 + 反证 */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const check = (n, cond, got) => {
     cases.push({ n, pass: Boolean(cond), got })

@@ -20,7 +20,7 @@ function mimeToLabel(mimeType: string): string {
   return mimeType.slice(sep + 1).toUpperCase()
 }
 
-export type MentionFile = { id: string; name: string; path: string }
+type MentionFile = { id: string; name: string; path: string }
 
 /**
  * 首次打开 @ 提及面板时拉取最近文件列表;失败静默(留空数组,Popover 显示"无匹配文件")。

@@ -21,7 +21,6 @@ import LineIcon from './LineIcon';
 
 import type { UserInfo, UserInfoCardMinimalProps } from '@ihui/types';
 
-
 /// 档位数字唯一源在 @ihui/shared/ui/user-info-card-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 /// 书写形态:**本族全部档位经 `toUnit(具名档)` 内联**,端内不落第二个数字。
 /// (此前登录钮的上下档与进度条粗细写过等值 Tailwind 类名 `py-3.5` / `h-2` —— 渲染字节相同,但守门 128
@@ -72,7 +71,7 @@ const wirelessLogoImg = aizhsUrl('remote-images/wirelesslogo.jpg') // icon-bitma
 // 共享类型 UserInfoCardMinimalProps 已下沉到 @ihui/types,
 // 本地 Props extends Minimal 并追加 className(miniapp-taro 专属字段)
 // 及 9 项核心功能字段(对齐原项目 zhs_app-ZZ/UserInfoCard.vue)。
-export interface UserInfoCardProps extends UserInfoCardMinimalProps {
+interface UserInfoCardProps extends UserInfoCardMinimalProps {
   className?: string
   /**
    * 容器结构(与 RN 端 `userInfo` 同槽)。

@@ -24,14 +24,14 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 
-export interface SiteCoverageScreenProps {
+interface SiteCoverageScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void
 }
 
 /** admin 台账键不带前导斜杠，实际路径要补 `/admin/`；根页是 `(root)` */
-export function webPathOf(web: string): string {
+function webPathOf(web: string): string {
   if (web === '(root)') return '/'
   if (web === 'admin') return '/admin'
   if (web.startsWith('admin/')) return `/${web}`

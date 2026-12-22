@@ -44,7 +44,6 @@ import { PageShell } from '../../components/PageShell'
 import { cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
-export type { ModelRecordScreenProps }
 
 /** 后端 kind 枚举(同值单源:apps/api/src/services/algorithm-record-service.ts 的两个常量) */
 const KIND_DEEP = 'deep_synthesis'

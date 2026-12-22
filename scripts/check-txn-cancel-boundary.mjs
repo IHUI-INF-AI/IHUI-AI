@@ -72,30 +72,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { maskCommentsAndStrings, maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 // 带值旗标取值的唯一出口(G-322):`--root` 的"给了旗标就必须有值"判据不在此重写。
 import { requireFlagValue } from './lib/flag-value.mjs'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw, selectFace } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,禁止 process.cwd() 定根,禁止硬编码盘符) */
 const ROOT = resolve(HERE, '..')
 
 /** 射程:apps/ 与 packages/ 下的源码面(与票面验收 probe 的 scope 逐字一致) */
-export const SCAN_PREFIXES = Object.freeze(['apps/', 'packages/'])
+const SCAN_PREFIXES = Object.freeze(['apps/', 'packages/'])
 const SCAN_EXT = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
 /** 单文件体积护栏:超过此字节数不判,如实报名(不静默跳过) */
-export const MAX_BYTES = 1_500_000
+const MAX_BYTES = 1_500_000
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 
 /** `transaction(` 的出现点(在视图B 上找,注释/字符串/正则体已遮) */
-export const TX_TOKEN_RE = /transaction\s*\(/g
+const TX_TOKEN_RE = /transaction\s*\(/g
 /** 声明形态的左近前缀:这些关键字紧跟 `transaction(` ⇒ 是方法/函数声明,不是调用 */
 const DECL_PREFIX_WORDS = new Set([
   'function',
@@ -112,7 +104,7 @@ const DECL_PREFIX_WORDS = new Set([
 const ALIAS_BIND_RE =
   /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:this\.)?([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)\s*\.\s*transaction\s*(?![\w$.]*(\s*\())/g
 /** 命中形态:特定 → 泛化(同一 index 只计最特定的那一次) */
-export const HIT_PATTERNS = Object.freeze([
+const HIT_PATTERNS = Object.freeze([
   { kind: 'throwIfAborted()', re: /\bthrowIfAborted\s*\(/g },
   { kind: 'signal.aborted 读取', re: /\bsignal\s*(?:\?\.|\.)\s*aborted\b/g },
   { kind: 'abortSignal.aborted 读取', re: /\babortSignal\s*(?:\?\.|\.)\s*aborted\b/g },
@@ -125,7 +117,7 @@ const IDENT_RE = /^[A-Za-z_$][\w$]*$/
 /** 行号(1 起):idx 之前的换行数 + 1。两视图等长 ⇒ 直通原文件行号。 */
 
 /** 视图A 的投影(仅取"正则体保留"这一档差别):用于把视图B 漏掉的 regex 内命中显式归入放过桶。 */
-export function hitsIn(text, patterns = HIT_PATTERNS) {
+function hitsIn(text, patterns = HIT_PATTERNS) {
   const kept = []
   for (const { kind, re } of patterns) {
     re.lastIndex = 0
@@ -140,7 +132,7 @@ export function hitsIn(text, patterns = HIT_PATTERNS) {
 }
 
 /** 从 openIdx 的 `(` 起配平,返回闭合 `)` 的下标;配不平 ⇒ -1。 */
-export function balanceParen(view, openIdx) {
+function balanceParen(view, openIdx) {
   let depth = 0
   for (let i = openIdx; i < view.length; i++) {
     const c = view[i]
@@ -154,7 +146,7 @@ export function balanceParen(view, openIdx) {
 }
 
 /** 从 openIdx 的 `{` 起配平,返回闭合 `}` 的下标;配不平 ⇒ -1。 */
-export function balanceBrace(view, openIdx) {
+function balanceBrace(view, openIdx) {
   let depth = 0
   for (let i = openIdx; i < view.length; i++) {
     const c = view[i]
@@ -168,7 +160,7 @@ export function balanceBrace(view, openIdx) {
 }
 
 /** 顶层实参切分:返回 [{start,end}],start/end 都是原视图下标(不含逗号本身)。 */
-export function splitTopLevelArgs(view, openIdx, closeIdx) {
+function splitTopLevelArgs(view, openIdx, closeIdx) {
   const args = []
   let depth = 0
   let cur = openIdx + 1
@@ -189,7 +181,7 @@ export function splitTopLevelArgs(view, openIdx, closeIdx) {
  * `transaction(` 之前的接收者链:返回 {receiver, calleeStart}。
  * receiver 为 null ⇒ 裸 `transaction(`(同名调用或声明,交调用方判 DECL/别名)。
  */
-export function receiverOf(view, calleeStart) {
+function receiverOf(view, calleeStart) {
   let i = calleeStart - 1
   while (i >= 0 && /\s/.test(view[i])) i--
   if (i < 0) return { receiver: null, prefix: '' }
@@ -204,14 +196,14 @@ export function receiverOf(view, calleeStart) {
 }
 
 /** 裸形态是否其实是声明(`async transaction(tx) {`)—— 是 ⇒ 放过(声明形态) */
-export function looksLikeDeclaration(prefix) {
+function looksLikeDeclaration(prefix) {
   const words = (prefix || '').match(/[A-Za-z_$][\w$]*/g)
   if (!words || !words.length) return false
   return DECL_PREFIX_WORDS.has(words[words.length - 1])
 }
 
 /** 同文件别名绑定表:name -> {from, kind:'alias'} */
-export function aliasMap(viewB) {
+function aliasMap(viewB) {
   const map = new Map()
   for (const m of viewB.matchAll(ALIAS_BIND_RE)) {
     map.set(m[1], { from: m[2] || '', line: lineOf(viewB, m.index) })
@@ -224,7 +216,7 @@ export function aliasMap(viewB) {
  * `const N = async function (tx) {…}`。取到 ⇒ 返回该函数**实参区间**(交 callbackBody 再切一次);
  * 取不到 ⇒ null(调用方折成未判定,不猜)。
  */
-export function locateDeclaration(viewB, name) {
+function locateDeclaration(viewB, name) {
   const fnRe = new RegExp(String.raw`\bfunction\s+${name}\s*(?:\([^)]*\))?[^{;]*\{`, 'g')
   const m1 = fnRe.exec(viewB)
   if (m1) {
@@ -249,7 +241,7 @@ export function locateDeclaration(viewB, name) {
  * 从一个实参区间里取回调体。返回 {start,end,form} 或 {error} 或 null(不是回调)。
  * form: 'block' | 'expr' | 'alias' | 'decl'
  */
-export function callbackBody(viewB, arg, aliases, depth = 0) {
+function callbackBody(viewB, arg, aliases, depth = 0) {
   const raw = viewB.slice(arg.start, arg.end)
   const trimmed = raw.trim()
   if (!trimmed) return null
@@ -291,7 +283,7 @@ export function callbackBody(viewB, arg, aliases, depth = 0) {
 }
 
 /** 在实参区间内找**顶层** `=>` 的位置(避开嵌套括号);找不到 ⇒ -1 */
-export function findTopLevelArrow(viewB, arg) {
+function findTopLevelArrow(viewB, arg) {
   let depth = 0
   for (let i = arg.start; i < arg.end - 1; i++) {
     const c = viewB[i]
@@ -306,7 +298,7 @@ export function findTopLevelArrow(viewB, arg) {
  * 纯判据核心(镜像测试主战场):对一个源文件文本判"取消探测是否落在事务体内"。
  * 返回 {bodies, hits, passedOutside, passedRegexBody, passedDeclaration, passedAliasRef, undetermined, unbalanced}
  */
-export function judgeSource(code) {
+function judgeSource(code) {
   const viewB = maskCommentsStringsAndRegex(code)
   const viewA = maskCommentsAndStrings(code)
   const out = {
@@ -442,14 +434,14 @@ export function judgeSource(code) {
   return out
 }
 
-export function inScanFace(p) {
+function inScanFace(p) {
   if (!SCAN_PREFIXES.some((pre) => p.startsWith(pre))) return false
   if (/(?:^|\/)(?:node_modules|dist|build|\.next|coverage)(?:\/|$)/.test(p)) return false
   return SCAN_EXT.has(extname(p))
 }
 
 /** 各面的文件清单(清单与内容**同面同轮**:head 走 ls-tree,staged 走索引) */
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head') {
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
       .split('\0')
@@ -468,7 +460,7 @@ export function listFace(root, face) {
 /** 内容一律经 face-reader 的 catBatch(守门 118:引了层却自己 git show/读盘 = half-wired) */
 
 /** 汇总判定:unreadable⇒2;strict 且有未判定⇒2;命中⇒1(全档零容忍);否则 0 */
-export function decide({ perFile, unreadable, mode, strict = false }) {
+function decide({ perFile, unreadable, mode, strict = false }) {
   const hits = []
   const undetermined = []
   const counts = {
@@ -497,7 +489,7 @@ export function decide({ perFile, unreadable, mode, strict = false }) {
   return { exit, hits, undetermined, unreadable, counts, mode }
 }
 
-export function analyze(root, face, { files = null, strict = false } = {}) {
+function analyze(root, face, { files = null, strict = false } = {}) {
   let effFace = face
   let fellBack = false
   let paths = null
@@ -866,4 +858,4 @@ export const __test__ = {
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export const lineOf = lineNumberAt
+const lineOf = lineNumberAt

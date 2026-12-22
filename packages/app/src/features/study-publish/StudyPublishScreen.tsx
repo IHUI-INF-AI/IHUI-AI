@@ -22,9 +22,9 @@ import {
 } from '@ihui/design-tokens'
 import { LabeledField } from '../../components/LabeledField'
 import type { TFunction } from '../../types'
-import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
+import type { StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
-export type { StageOption, StudyCategory, StudyPublishScreenProps }
+export type { StudyCategory, StudyPublishScreenProps }
 
 /** 课程分类(共享层简化类型,对齐 @ihui/types CourseCategory) */
 
@@ -224,7 +224,10 @@ function StagePicker({
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>{t('studyPublish.stageLabel')}</Text>
       <CategoryMenu
-        items={STAGE_IDS.map((id) => ({ id: String(id), label: t(STAGE_LABEL_KEYS[id] ?? String(id)) }))}
+        items={STAGE_IDS.map((id) => ({
+          id: String(id),
+          label: t(STAGE_LABEL_KEYS[id] ?? String(id)),
+        }))}
         selectedId={String(selected)}
         onSelect={(id) => onSelect(Number(id))}
         colorScheme={colorScheme}

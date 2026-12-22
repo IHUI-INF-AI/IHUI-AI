@@ -86,7 +86,7 @@ import { makeRegistrar } from './lib/selftest-registrant.mjs'
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 被审的五份输入。路径本身就是判据的一部分 —— 文件搬家而这里不改,等于那一格退化成"取不到"。 */
-export const INPUTS = {
+const INPUTS = {
   catalog: 'packages/types/generated/capabilities.json',
   siteShell: 'deploy/nginx/conf.d/public-ai-service.conf',
   siteFragment: 'deploy/nginx/conf.d/public-ai-service.locations.fragment',
@@ -94,13 +94,13 @@ export const INPUTS = {
   edgeTable: 'apps/web/src/config/ai-service-edge.ts',
 }
 /** (B) 只报数,所以缺它不折进"未判定"(会在结论里明写那一格未判定)。 */
-export const OPTIONAL_INPUTS = ['edgeTable']
+const OPTIONAL_INPUTS = ['edgeTable']
 
 /** ai-service 侧上游标识:两种壳写法不同,列在一处,免得判据有第二份。 */
 const AI_SERVICE_UPSTREAM_RE =
   /proxy_pass\s+http:\/\/(?:ihui_ai_service_public|ai-service)(?![\w.-])/
 /** 开放面必须剥掉的身份头(理由见文件头 X4)。 */
-export const REQUIRED_STRIPPED_HEADERS = ['X-IHUI-Principal', 'X-Api-Key']
+const REQUIRED_STRIPPED_HEADERS = ['X-IHUI-Principal', 'X-Api-Key']
 const ANNOTATION_LINE_RE = /#\s*@public-exposure:\s*open\b([^\n]*)/
 const ANNOTATION_FIELD_RE = /(\w+)=(\S+)/g
 /** 合法字段值:scope 带 `:`、path 带 `/`、方法全大写 —— 一律不含 `<` / `>` / 空格。 */
@@ -114,7 +114,7 @@ const ANNOTATION_FIELDS = ['capability', 'method', 'path', 'upstream']
  * 不剥字符串会把 `return 429 '{...}'` 里的花括号数错;不剥注释则"注释里写着 location"
  * 就能骗过判据(§22c「判据失效的表现永远是安静」同型)。
  */
-export function toStructuralLines(text) {
+function toStructuralLines(text) {
   const lines = []
   let cur = ''
   let state = 'code' // code | sq | dq | comment
@@ -160,7 +160,7 @@ export function toStructuralLines(text) {
  * 行级扫描出每个 `location` 块(结构面判括号,原文面取注释)。
  * @returns {Array<{args:string,startLine:number,bodyStruct:string,bodyRaw:string}>}
  */
-export function parseLocations(text) {
+function parseLocations(text) {
   const struct = toStructuralLines(text)
   const raw = text.split(/\r?\n/)
   const blocks = []
@@ -212,7 +212,7 @@ export function parseAnnotations(text) {
 
 const pubPathOf = (args) => args.replace(/^=\s*/, '').replace(/\s+/g, '')
 const isExact = (args) => /^=\s+\S+$/.test(args)
-export const openKeyOf = (a) => `${a.capability}|${a.method}|${a.upstream}`
+const openKeyOf = (a) => `${a.capability}|${a.method}|${a.upstream}`
 
 /**
  * 一侧(一份/一组合配置文本)的现读事实。
@@ -221,7 +221,7 @@ export const openKeyOf = (a) => `${a.capability}|${a.method}|${a.upstream}`
  * 精确+申报 = 开放项;精确+无申报 = 未申报敞口(判红);非精确+申报 = 兜底正则型(判红);
  * 非精确+无申报 = **既有宽面**(只报名,判红就成了一台替别人背债的恒红门)。
  */
-export function sideReport(label, text) {
+function sideReport(label, text) {
   const declared = []
   /** @type {string[]} 精确匹配的开放 location 的公网 path(申报要能在里面找到配对) */
   const exactGated = []
@@ -266,7 +266,7 @@ export function sideReport(label, text) {
 // ==================== 资格面与 (B) 边表面 ====================
 
 /** @param {string} jsonText */
-export function readCatalog(jsonText) {
+function readCatalog(jsonText) {
   const parsed = JSON.parse(jsonText)
   const caps = Array.isArray(parsed?.capabilities) ? parsed.capabilities : []
   const aiService = caps
@@ -281,7 +281,7 @@ export function readCatalog(jsonText) {
 }
 
 /** (B) Next.js 边缘表(派生态,只读来报数)。 */
-export function readEdgeTable(tsText) {
+function readEdgeTable(tsText) {
   const routes = [
     ...tsText.matchAll(/scope:\s*'([^']+)',\s*method:\s*'([^']+)',\s*upstreamPath:\s*'([^']+)'/g),
   ].map((m) => ({ scope: m[1] ?? '', method: m[2] ?? '', upstreamPath: m[3] ?? '' }))
@@ -314,7 +314,7 @@ export function readEdgeTable(tsText) {
  *
  * @param {Record<string,string>} py 相对路径 → 源码文本(必须与其余输入同面同轮)
  */
-export function identityOutletsFrom(py) {
+function identityOutletsFrom(py) {
   const sources = Object.entries(py).filter(
     ([p, text]) =>
       typeof text === 'string' &&
@@ -343,7 +343,7 @@ function pyStrings(py) {
   return out
 }
 
-export function parseAiServiceRoutes(py) {
+function parseAiServiceRoutes(py) {
   py = pyStrings(py)
   const mainKey = Object.keys(py).find((p) => p.endsWith('app/main.py'))
   if (!mainKey) return { routes: [], note: '取不到 app/main.py ⇒ 无法解析 include_router 前缀' }
@@ -624,7 +624,7 @@ export function exitCodeFor(conclusion) {
 
 /** @returns {{[k:string]:string|null}} 取不到一律 null,由 decide() 折进"未判定"。 */
 /** X7 需要的 python 扫描面(有界集,写在常量里以便镜像测试钉住)。 */
-export const PY_SCAN_DIRS = ['apps/ai-service/app']
+const PY_SCAN_DIRS = ['apps/ai-service/app']
 
 /**
  * X7 的取材:与五份配置输入**同面**(HEAD / 索引 / 工作树),一次 `cat-file --batch` 读满。
@@ -636,7 +636,7 @@ export const PY_SCAN_DIRS = ['apps/ai-service/app']
  * blob,全量档拿 `ls-tree HEAD` 去读 `HEAD:path`。混用(清单来自一面、内容来自另一面)会
  * 在并发会话刚推进的那一瞬间产出自洽却错位的尺子 —— 与本文件头注立的口径同形。
  */
-export function gatherPy(root, face) {
+function gatherPy(root, face) {
   const listCmd =
     face === 'head'
       ? ['ls-tree', '-r', '--name-only', 'HEAD', '--', ...PY_SCAN_DIRS]
@@ -713,7 +713,7 @@ function parseRoot(argv) {
   return inline ? resolve(inline.slice('--root='.length)) : null
 }
 
-export function main(argv = []) {
+function main(argv = []) {
   const flags = new Set(argv.filter((a) => a.startsWith('--') && !a.startsWith('--root')))
   if (flags.has('--self-test')) return selfTest()
   // G-322:用法错(给了 --root 却没合法值)就近接住,只点名不抛栈 —— 栈留给真正的内部异常。
@@ -770,7 +770,7 @@ export function main(argv = []) {
 
 // ==================== 构造面自检(正反成对) ====================
 
-export const FIXTURE_CATALOG = JSON.stringify({
+const FIXTURE_CATALOG = JSON.stringify({
   capabilities: [
     {
       scope: 'mcp:connect',
@@ -796,7 +796,7 @@ export const FIXTURE_CATALOG = JSON.stringify({
 })
 
 /** 站点侧:壳 + 片段合成一份 fixture 文本(siteShell 带全部,siteFragment 留空)。 */
-export const FIXTURE_SITE_SHELL = `
+const FIXTURE_SITE_SHELL = `
 limit_req_zone $binary_remote_addr zone=aisvc_open_zone:10m rate=10r/s;
 map $http_authorization $aisvc_anon_key {
     ""      $binary_remote_addr;
@@ -820,7 +820,7 @@ server {
 }
 `
 
-export const FIXTURE_DOCKER = `
+const FIXTURE_DOCKER = `
 limit_req_zone $binary_remote_addr zone=docker_aisvc_open_zone:10m rate=10r/s;
 server {
    location = /ai-service/api/mcp {
@@ -834,7 +834,7 @@ server {
 }
 `
 
-export const FIXTURE_EDGE = `export const AI_SERVICE_EDGE_ROUTES = [
+const FIXTURE_EDGE = `export const AI_SERVICE_EDGE_ROUTES = [
   { scope: 'mcp:connect', method: 'POST', upstreamPath: '/api/mcp', rationale: 'x' },
   { scope: 'connectors:read', method: 'GET', upstreamPath: '/api/connectors', rationale: 'y' },
 ]
@@ -859,7 +859,7 @@ export function withFixture(over = {}) {
  * 真实文件与之一字不差地同形(实测 HEAD:`routers/connectors.py:105` 就是
  * `records = connector_store.list_all()`,函数体里没有任何身份出口)。
  */
-export const FIXTURE_PY = {
+const FIXTURE_PY = {
   'apps/ai-service/app/main.py':
     'from app.routers import connectors, mcp_official\n' +
     'app.include_router(mcp_official.router, prefix="/api")\n' +
@@ -889,7 +889,7 @@ const MCP_ENDPOINT_POSITIVE =
   '    principal = resolve_principal_from_headers(dict(request.headers))\n'
 
 /** S15:同一个 handler 换成"整片读"(实测 connectors.py 的真实形态) ⇒ X7 必须红。 */
-export const FIXTURE_PY_LEAKY = {
+const FIXTURE_PY_LEAKY = {
   ...FIXTURE_PY,
   'apps/ai-service/app/routers/mcp_official.py': FIXTURE_PY[
     'apps/ai-service/app/routers/mcp_official.py'
@@ -897,7 +897,7 @@ export const FIXTURE_PY_LEAKY = {
 }
 
 /** S16:一跳委托 —— handler 只调同文件 helper,出口在 helper 体里 ⇒ 不得判红。 */
-export const FIXTURE_PY_DELEGATED = {
+const FIXTURE_PY_DELEGATED = {
   ...FIXTURE_PY,
   'apps/ai-service/app/routers/mcp_official.py': FIXTURE_PY[
     'apps/ai-service/app/routers/mcp_official.py'
@@ -910,14 +910,14 @@ export const FIXTURE_PY_DELEGATED = {
 }
 
 /** S18:出口源文件不在面上(jwt_auth / capability_gate 都没读到)⇒ 名单为空 ⇒ 未判定。 */
-export const FIXTURE_PY_NO_OUTLET_SOURCE = {
+const FIXTURE_PY_NO_OUTLET_SOURCE = {
   ...FIXTURE_PY,
   'apps/ai-service/app/core/jwt_auth.py': undefined,
   'apps/ai-service/app/services/capability_gate.py': undefined,
 }
 
 /** S19:开放项指向一条 python 面里不存在的路径 ⇒ 未判定,不得读成"没 handler ⇒ 安全"。 */
-export const FIXTURE_PY_UNRESOLVABLE = {
+const FIXTURE_PY_UNRESOLVABLE = {
   ...FIXTURE_PY,
   'apps/ai-service/app/routers/mcp_official.py': FIXTURE_PY[
     'apps/ai-service/app/routers/mcp_official.py'

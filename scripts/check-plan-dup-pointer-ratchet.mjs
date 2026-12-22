@@ -117,7 +117,7 @@ const C = {
 
 const isRow = idx.isPlanTaskRow
 /** 该行是否命中任一指针注记判据(实现来自 plan-task-index 单一实现)。 */
-export const hitsNote = (l) => idx.DUP_POINTER_RE.test(l) || idx.SELF_DEDISPATCH_RE.test(l)
+const hitsNote = (l) => idx.DUP_POINTER_RE.test(l) || idx.SELF_DEDISPATCH_RE.test(l)
 /** 一段文本里命中注记的登记行数。 */
 export const countPointerRows = (text) =>
   String(text || '')
@@ -138,7 +138,7 @@ export function ratchetVerdict(oldText, newText) {
 }
 
 /** 维②读数(纯函数):一面上的 foldTwins 可折行数;判据炸了返回 null(未判定,不冒充 0)。 */
-export const twinFoldCount = (text) => {
+const twinFoldCount = (text) => {
   try {
     return foldTwins(String(text || '').split(/\r?\n/)).edits.length
   } catch {
@@ -226,7 +226,7 @@ export function stripCarrySegments(line) {
  * 同一段文本只会被一种切法计入:散文起点若落在已切出的括号 token 内就跳过散文切法,
  * 否则 `（【归并】重复登记副本…）` 会被括号与散文各数一遍 ⇒ 单份读成两份(假红)。
  */
-export function noteTokensInLine(line) {
+function noteTokensInLine(line) {
   const live = stripCarrySegments(line)
   const tokens = []
   const spans = []
@@ -281,7 +281,7 @@ export function noteRedundancyVerdict(headText, newText) {
  * 维③「同一登记行内同一注记」的逐条计数:身份 = 登记行主键 + 逐字注记。
  * 返回 Map<身份, 份数>;份数 − 1 就是该行的叠注份数(与 `redundantNoteCount` 同源)。
  */
-export function noteOccurrenceCounts(text) {
+function noteOccurrenceCounts(text) {
   const m = new Map()
   for (const l of String(text || '').split(/\r?\n/)) {
     if (!isRow(l)) continue
@@ -303,7 +303,7 @@ export function noteOccurrenceCounts(text) {
  * 合法并集至少保留 1 份(一条注记本身不是叠注);两父都没有、结果 2 份 ⇒ 新增 1 份照旧判红。
  * 非合并提交父集只有 HEAD 时,本式与旧的 `after > before` 逐字等价。
  */
-export function mergeAwareNoteVerdict(parentTexts, newText) {
+function mergeAwareNoteVerdict(parentTexts, newText) {
   const cur = noteOccurrenceCounts(newText)
   const parents = (parentTexts || []).map((t) => noteOccurrenceCounts(t))
   let after = 0
@@ -362,7 +362,7 @@ export function prefixTwinPairs(text) {
 }
 
 /** 剥掉行首勾选标记与**前导**括注族(认领/未取号/不挂进行中等),剩下才是这一行承载的事项正文。 */
-export function twinSubjectLen(line) {
+function twinSubjectLen(line) {
   let s = String(line || '').replace(/^- \[ \]\s*/, '')
   let m = true
   while (m) {
@@ -437,7 +437,7 @@ export function identicalRowVerdict(headText, newText) {
  * 维③ `--self-test` 成对反证(2026-10-22 票面取证要求:叠两份即红 / 只有一份不红)。
  * 与主判定共用 redundantNoteCount / noteRedundancyVerdict,不在夹具里复写判据。
  */
-export function selfTestRun(asJson) {
+function selfTestRun(asJson) {
   const row = (notes) => `- [ ] G-9 做点啥 ${notes}\n`
   const cases = [
     { name: '单份同题原号 ⇒ 不红(阳性对照)', text: row('〔同题原号 G-191〕'), want: 0 },

@@ -55,7 +55,7 @@ interface RateLimitRule {
   scope: RateLimitScope
 }
 
-export interface RateLimitResult {
+interface RateLimitResult {
   allowed: boolean
   count: number
   limit: number

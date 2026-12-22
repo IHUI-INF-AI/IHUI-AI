@@ -31,7 +31,7 @@ import { readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { buildGrepListArgs, RN_GREP_PATTERN } from './lib/git-grep-args.mjs'
 import { shellRefsOf, shellTargetRel, mismatchedShellBinding } from './lib/rn-shell-refs.mjs'
 // 路由解析复用造页器那一份(parseMiniappRoutes)—— 本门 C3 与 C8 判的都是"在册路由",
@@ -357,7 +357,7 @@ function c7Fixture(explicit) {
     [`${COMPAT_DIR}/icons-generated.tsx`]: ICONS,
   }
 }
-export function judge(reader) {
+function judge(reader) {
   const findings = {
     c1: [],
     c2: [],
@@ -1057,7 +1057,7 @@ if (isDirectRun) {
   main()
 }
 
-export const __test__ = {
+const __test__ = {
   judge,
   namedImportsFrom,
   compatExports,

@@ -9,7 +9,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
  * 落库形态：JSON.stringify({ iv, ciphertext, tag })，三段均为 base64。
  */
 export const CREDENTIAL_ENCRYPTION_ALGORITHM = 'aes-256-gcm'
-export const CREDENTIAL_ENCRYPTION_KEY_LENGTH = 32
+const CREDENTIAL_ENCRYPTION_KEY_LENGTH = 32
 
 /** 把配置中的密钥规范化为 AES-256 需要的 32 字节；超长时沿用历史截断口径。 */
 export function credentialEncryptionKey(secret, label = 'CREDENTIALS_ENCRYPTION_KEY') {

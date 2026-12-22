@@ -25,7 +25,7 @@ import { Bot } from 'lucide-react-native'
 
 import { Avatar, badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 /** Agent 列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type { AgentScreenProps, AgentScreenItem }
+export type { AgentScreenItem }
 
 /** 本地分类键(小程序智能体列表页那排分类 chip 的同一套口径,默认落在「推荐」= 不过滤) */
 type AgentCategoryKey = 'recommend' | 'office' | 'writing' | 'coding' | 'education' | 'life'

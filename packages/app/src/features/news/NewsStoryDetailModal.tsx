@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-story-detail-modal-rn-20261221
 
-import { formatNewsTime as formatTime } from './news-format'
 import { useMemo } from 'react'
-import { Modal, ScrollView, Text, View } from 'react-native'
-import { Button } from '@ihui/ui-native'
+import { ScrollView, Text, View } from 'react-native'
+import { AppModal, Button } from '@ihui/ui-native'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
 import {
   NEWS_STORY_STATUS_LABELS,
@@ -22,6 +21,23 @@ interface Props {
   onOpenArticle?: (id: string) => void
 }
 
+function formatTime(value: string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  try {
+    return new Intl.DateTimeFormat('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date)
+  } catch {
+    return ''
+  }
+}
+
 /** RN 原生「事件情报室」弹层：复用共享事件详情 Hook，展示核心进展、一手信源与报道时间线。 */
 export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, onOpenArticle }: Props) {
   const tk = getTokens(colorScheme)
@@ -29,7 +45,7 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
   const { data, isLoading, error, refresh } = useNewsStoryDetail(storyId)
 
   return (
-    <Modal visible={Boolean(storyId)} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={Boolean(storyId)} variant="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.actionRow}>
@@ -59,7 +75,7 @@ export function NewsStoryDetailModal({ storyId, colorScheme = 'light', onClose, 
           ) : null}
         </View>
       </View>
-    </Modal>
+    </AppModal>
   )
 }
 

@@ -36,7 +36,7 @@ export interface MessageChatMessage {
 }
 
 /** MessageChatScreen props(注入式:wrapper 保留 API 调用) */
-export interface MessageChatScreenProps {
+interface MessageChatScreenProps {
   t: TFunction
   /** 对端昵称(header 标题) */
   title: string

@@ -44,16 +44,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GIT_TIMEOUT_MS = 120_000
 
 /** 覆盖面:web 两个源码树都扫。加目录必须同批改本注释与镜像测试的覆盖面锁,否则"扫到了但没判"照旧静默。 */
-export const SCAN_DIRS = ['apps/web/src', 'apps/web/app']
+const SCAN_DIRS = ['apps/web/src', 'apps/web/app']
 /** 统一返回键的三处唯一实现(声明/渲染/存储)。新增唯一实现点必须同笔登记,不得用行内豁免遮。 */
-export const ALLOWLIST = [
+const ALLOWLIST = [
   'apps/web/src/components/layout/GlobalTopBar.tsx',
   'apps/web/src/components/common/BackButton.tsx',
   'apps/web/src/stores/topbar-back.ts',
 ]
-export const BANNED = [/router\s*\.\s*back\s*\(/, /\bhistory\s*\.\s*back\s*\(/]
+const BANNED = [/router\s*\.\s*back\s*\(/, /\bhistory\s*\.\s*back\s*\(/]
 const SCAN_EXT = /\.(ts|tsx|js|jsx|mjs)$/
-
 
 function isCommentLine(line) {
   const t = line.trimStart()
@@ -64,7 +63,7 @@ function isCommentLine(line) {
  * 判一份内容。注释行跳过(文档性提及不是私接);其余逐行过 BANNED。
  * 返回命中行号与文本 —— 判红要能点名,只报计数会让人找不到站点。
  */
-export function scanContent(rel, src) {
+function scanContent(rel, src) {
   const hits = []
   const lines = String(src).split('\n')
   for (let i = 0; i < lines.length; i++) {
@@ -76,7 +75,7 @@ export function scanContent(rel, src) {
 }
 
 /** 该文件在射程内(扩展名 + 未被白名单摘掉)。抽成函数是为了让镜像测试能问"app/ 下的页面算不算在射程"。 */
-export function inScope(rel) {
+function inScope(rel) {
   const p = norm(rel)
   if (!SCAN_EXT.test(p)) return false
   if (ALLOWLIST.includes(p)) return false
@@ -112,7 +111,7 @@ function listWorktree(dirAbs, base, out) {
  *  - staged:只认本次暂存集(全量扫索引会把别人欠的债算到每一次提交头上);
  *  - worktree:磁盘遍历,仅此档允许,且必须显式喊"仅人工"。
  */
-export function listFiles({ face, root = ROOT, git, timeout = GIT_TIMEOUT_MS }) {
+function listFiles({ face, root = ROOT, git, timeout = GIT_TIMEOUT_MS }) {
   if (face === 'worktree') {
     const out = []
     for (const d of SCAN_DIRS) out.push(...listWorktree(join(root, d), d, []))
@@ -132,7 +131,7 @@ export function listFiles({ face, root = ROOT, git, timeout = GIT_TIMEOUT_MS }) 
 }
 
 /** 判定核心:给定"当前面"与"锚点面"的文件集合,产出红/存量/未判定三态(绝不并桶)。 */
-export function judge({ files, read, readAnchor }) {
+function judge({ files, read, readAnchor }) {
   const hits = []
   const undetermined = []
   let scanned = 0

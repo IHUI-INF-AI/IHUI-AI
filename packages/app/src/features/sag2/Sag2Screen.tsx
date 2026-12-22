@@ -34,8 +34,6 @@ import {
 import { badgeBox, badgeTextStyle, cardSurface, Button, OptionChip } from '@ihui/ui-native'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
-export type { Sag2ScreenProps }
-
 /** 命中片段高亮:区间由后端下发,本屏只切片渲染(绝不前端重算,避免与后端口径漂移)。 */
 function Highlighted({
   text,

@@ -88,20 +88,20 @@ export const EXCLUDE_LABEL = Object.freeze({
 })
 
 /** 通配方法:`.route({ url })` 未声明 method 时取它,与任何具体方法都算命中同一键。 */
-export const ANY_METHOD = 'ANY'
+const ANY_METHOD = 'ANY'
 
 /** 站点身份:`同一声明被展开两次`不得算两处注册。 */
-export function siteKey(entry) {
+function siteKey(entry) {
   return `${entry.file}\u0000${entry.line}\u0000${entry.method}\u0000${entry.path}`
 }
 
 /** 重复键:`method + 对外真实路径`(对外真实路径已由取材侧归一)。 */
-export function routeKey(method, path) {
+function routeKey(method, path) {
   return `${String(method || '').toUpperCase()} ${path}`
 }
 
 /** 两个方法是否命中同一键(通配方法覆盖一切具体方法)。 */
-export function methodsOverlap(a, b) {
+function methodsOverlap(a, b) {
   const x = String(a || '').toUpperCase()
   const y = String(b || '').toUpperCase()
   return x === y || x === ANY_METHOD || y === ANY_METHOD
@@ -120,7 +120,7 @@ export function methodsOverlap(a, b) {
  *   blocks:Array<{startLine:number,endLine:number,prefix:string}>}>>}
  *   只含**塌陷**的组;未塌陷的文件不出现在结果里。
  */
-export function detectInlineAliasCollisions(files) {
+function detectInlineAliasCollisions(files) {
   const out = new Map()
   for (const [rel, raw] of files) {
     if (typeof raw !== 'string') continue
@@ -176,7 +176,7 @@ function lineInBlocks(line, groups) {
  * @param {Array<object>} entries `extractApiRegistrations().entries`
  * @param {Map<string, Array>} collisions `detectInlineAliasCollisions()` 的产出
  */
-export function classifyEntries(entries, collisions) {
+function classifyEntries(entries, collisions) {
   const determinable = []
   const excluded = []
   for (const e of entries) {
@@ -204,7 +204,7 @@ export function classifyEntries(entries, collisions) {
  *
  * @returns {Array<{method:string, path:string, key:string, sites:Array}>}
  */
-export function findDuplicateRoutes(entries) {
+function findDuplicateRoutes(entries) {
   const byPath = new Map()
   const seen = new Set()
   for (const e of entries) {
@@ -242,7 +242,7 @@ export function findDuplicateRoutes(entries) {
  * 依赖版本,本门不替版本背书,只把候选点出来交人工。刻意与 `findDuplicateRoutes` 分开,
  * 免得有人把它接进入口码。
  */
-export function findParamAdvisories(entries) {
+function findParamAdvisories(entries) {
   const byShape = new Map()
   for (const e of entries) {
     if (!e.path.includes(':')) continue
@@ -265,7 +265,7 @@ export function findParamAdvisories(entries) {
 }
 
 /** 站点数按 key 归档(棘轮与报数共用一份)。 */
-export function countByKey(duplicates) {
+function countByKey(duplicates) {
   const map = new Map()
   for (const d of duplicates) map.set(d.key, (map.get(d.key) || 0) + d.sites.length)
   return map
@@ -277,7 +277,7 @@ export function countByKey(duplicates) {
  * @param {Array} current 本次面的重复
  * @returns {{regressed:Array, fixed:string[], baseCount:number, currentCount:number}}
  */
-export function ratchetDuplicates(base, current) {
+function ratchetDuplicates(base, current) {
   const b = countByKey(base)
   const c = countByKey(current)
   const regressed = []

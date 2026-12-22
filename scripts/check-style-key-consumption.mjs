@@ -74,23 +74,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import ts from 'typescript'
 
-import {
-  catBatch,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-  readContentsOf,
-} from './lib/face-reader.mjs'
+import { listFaceFiles, readWorktreeFile, selectFace, readContentsOf } from './lib/face-reader.mjs'
 import { tsNodeLine } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const NAME = 'style-key-consumption'
 
 /** 射程(现读依据见头注):只有这两根能造出"源在 A 文件、消费在 B 文件"的配对 */
-export const SOURCE_ROOTS = Object.freeze(['packages/app/src', 'apps/mobile-rn/src'])
+const SOURCE_ROOTS = Object.freeze(['packages/app/src', 'apps/mobile-rn/src'])
 
 /** 注册条目本体:主席把这一枚整块追加进 scripts/guardian-runner.mjs 的 checks 数组即可。 */
-export const REGISTRY_ENTRY = `  {
+const REGISTRY_ENTRY = `  {
     // 编号 266:注册前已核 \`git show HEAD:scripts/guardian-runner.mjs | grep -c "id: '266'"\` 为 0;现值以本文件为准。
     id: '266',
     label:
@@ -123,19 +117,19 @@ const git = (args, root = ROOT) =>
 
 // ─── 取材面 ────────────────────────────────────────────────────────────────
 /** 候选清单与正文同面同轮(§0.4):清单来自 listFaceFiles,正文一律批量 catBatch/磁盘。 */
-export function listCandidates(face, root = ROOT) {
+function listCandidates(face, root = ROOT) {
   const out = []
   for (const r of SOURCE_ROOTS) out.push(...listFaceFiles(root, face, { paths: [r] }))
   return [...new Set(out)].filter((p) => /\.tsx?$/.test(p))
 }
 
 // 取材走 lib/face-reader.readContentsOf(单一真相源);本门旧契约返回 Map,故就地转一次
-export function readContents(face, rels, root = ROOT) {
+function readContents(face, rels, root = ROOT) {
   return new Map(Object.entries(readContentsOf(root, face, rels, { chunk: BATCH })))
 }
 
 /** 本次改动集(索引档用来锚"这枚提交带进来了什么";全量档返回 null = 不筛)。 */
-export function changedSet(face, root = ROOT) {
+function changedSet(face, root = ROOT) {
   if (face !== 'staged') return null
   const out = git(['diff', '--cached', '--name-only', '-z', '--', ...SOURCE_ROOTS], root)
   return new Set(String(out).split('\u0000').filter(Boolean))
@@ -199,7 +193,7 @@ function keysOfBody(body, sf) {
  * 源侧(判据 A):导出工厂的键集 + `ReturnType<typeof F>` 型别名 + **本文件内**(含未导出)造样式的工厂名。
  * localFactoryNames 是判据 C 的根据之一:同名标识符只要沾上本地工厂就整枚退出判定。
  */
-export function collectFactories(sf) {
+function collectFactories(sf) {
   const factories = new Map()
   const typeAliases = new Map()
   const localFactoryNames = new Set()
@@ -255,7 +249,7 @@ export function collectFactories(sf) {
 }
 
 /** 相对说明符 ⇒ 候选目标路径清单(与 TS 的 node 解析同序:先 .ts 后 .tsx 再 index)。 */
-export function resolveRelative(fromRel, spec) {
+function resolveRelative(fromRel, spec) {
   if (!spec.startsWith('.')) return []
   const dir = fromRel.split('/').slice(0, -1).join('/')
   let t = (dir ? dir + '/' : '') + spec.replace(/^\.?\//, '')
@@ -264,7 +258,7 @@ export function resolveRelative(fromRel, spec) {
 }
 
 /** 消费侧第一步:本文件从**别的源文件**导入的工厂名(局部名 → 工厂名)与导入的类型别名。 */
-export function importedStyleFactories(rel, sf, sourceIndex) {
+function importedStyleFactories(rel, sf, sourceIndex) {
   const byFactory = new Map()
   const byTypeAlias = new Map()
   for (const stmt of sf.statements) {
@@ -317,7 +311,7 @@ function localSourceSignal(sf, init, txt, localFactoryNames) {
   )
 }
 
-export function collectScopes(sf, { byFactory, byTypeAlias }, localFactoryNames) {
+function collectScopes(sf, { byFactory, byTypeAlias }, localFactoryNames) {
   const scopes = new Map()
   const factoriesInText = makeFactoriesInText(byFactory)
   const aliasEntries = importEntries(byTypeAlias, 'aliasTarget')
@@ -373,7 +367,7 @@ export function collectScopes(sf, { byFactory, byTypeAlias }, localFactoryNames)
 }
 
 /** 沿作用域链解析标识符:先撞上"本地/未知"就整枚退出,先撞上绑定就用它,两头都查不到 ⇒ 放过。 */
-export function resolveIdentifier(scopes, scopeNode, id) {
+function resolveIdentifier(scopes, scopeNode, id) {
   let cur = scopeNode
   while (cur) {
     const s = scopes.get(cur)
@@ -389,7 +383,7 @@ export function resolveIdentifier(scopes, scopeNode, id) {
  * 判据 B 的取用面:属性访问 / 字符串下标 / **直接解构导入工厂的返回值**;计算下标一律不判(键集读不出来)。
  * 每条取用带着"它按名取了哪些工厂",交 judge 去源侧数键(测试与实跑同一条路)。
  */
-export function collectUses(sf, scopes, factoriesInText) {
+function collectUses(sf, scopes, factoriesInText) {
   const uses = []
   // 与 collectScopes 同一形态:沿链传的是作用域**节点**(resolveIdentifier 只认节点)。
   const walk = (n, parentScope) => {
@@ -460,7 +454,7 @@ function addBinding(bindings, id, factory) {
  * 「这段文本按名调用了哪些导入工厂」的唯一解析器(判据 B 的两条入口都用它:
  * 变量绑定的 take() 与解构取用的 collectUses() ⇒ 不会出现一边认、一边不认)。
  */
-export function makeFactoriesInText(byFactory) {
+function makeFactoriesInText(byFactory) {
   const re = importEntries(byFactory, 'factory').map((e) => [callRe(e.localName), e.target])
   return (txt) => {
     const out = new Set()
@@ -472,7 +466,7 @@ export function makeFactoriesInText(byFactory) {
 /**
  * 「工厂名 → 源文件 / 键集」查找器的唯一出口(scan 与自检夹具共用一份 ⇒ 自检判的确实是装车那把尺子)。
  */
-export function makeFactoryLookup({ byFactory, byTypeAlias, sourceIndex }) {
+function makeFactoryLookup({ byFactory, byTypeAlias, sourceIndex }) {
   const entries = [
     ...importEntries(byFactory, 'factory'),
     ...importEntries(byTypeAlias, 'aliasTarget'),
@@ -487,7 +481,7 @@ export function makeFactoryLookup({ byFactory, byTypeAlias, sourceIndex }) {
 }
 
 /** facts ⇒ sourceIndex 的唯一构造器(面扫描与自检夹具必须同序,否则自检判的不是装车那把尺子)。 */
-export function buildSourceIndex(facts) {
+function buildSourceIndex(facts) {
   const sourceIndex = new Map()
   for (const [rel, f] of facts)
     if (f.factories.size > 0)
@@ -503,7 +497,7 @@ export function buildSourceIndex(facts) {
  * 解析好的面 ⇒ 判定输入(consumers)。全仓只此一份:面扫描与内存夹具走同一条构造路,
  * 否则"自检绿而实跑瞎"就是必然(§22c 同源要求)。
  */
-export function buildConsumers(parsed, facts, sourceIndex) {
+function buildConsumers(parsed, facts, sourceIndex) {
   const consumers = new Map()
   for (const [rel, sf] of parsed) {
     const { byFactory, byTypeAlias } = importedStyleFactories(rel, sf, sourceIndex)
@@ -538,7 +532,7 @@ export function buildConsumers(parsed, facts, sourceIndex) {
  * @param consumers   Map<rel,{sf,scopes,uses,exemptIdentifiers,parseFail,sourceKeysOf,fileOf}> = buildConsumers 的产物
  * @param changedSet  索引档的改动集;null = 不筛(全量档)
  */
-export function judge({ sourceIndex, consumers, changedSet = null }) {
+function judge({ sourceIndex, consumers, changedSet = null }) {
   const violations = []
   const undetermined = []
   const stats = {
@@ -605,7 +599,7 @@ export function judge({ sourceIndex, consumers, changedSet = null }) {
 }
 
 // ─── 面扫描(唯一做 IO 的判据入口)────────────────────────────────────────────
-export function scan({ face = 'head', root = ROOT } = {}) {
+function scan({ face = 'head', root = ROOT } = {}) {
   const meta = { face }
   let rels
   try {
@@ -736,7 +730,7 @@ function emptyStats() {
 }
 
 // ─── 报表 ──────────────────────────────────────────────────────────────────
-export function report(result, { json = false, quiet = false, face = 'head' } = {}) {
+function report(result, { json = false, quiet = false, face = 'head' } = {}) {
   const { violations, undetermined, stats } = result
   const say = quiet ? () => {} : (s) => console.log(s)
   if (json && !quiet) {
@@ -786,7 +780,7 @@ function runFace(argv) {
 }
 
 // ─── 自检(判据四方向 + 正反对照;夹具全在内存,不碰工作树)────────────────
-export const FIXTURES = {
+const FIXTURES = {
   sourceA: `import { StyleSheet } from 'react-native'
 export function createAStyles(tk) {
   return StyleSheet.create({ tabText: {}, tabTextActive: {}, chipTextActive: {} })
@@ -1017,7 +1011,7 @@ function selfTest() {
 }
 
 /** 从注册表文本里读出条目事实(不 import runner ⇒ 避免把整张表拉进进程)。 */
-export function registryEntryFacts(text) {
+function registryEntryFacts(text) {
   const id = (text.match(/id:\s*'([^']+)'/) ?? [])[1] ?? null
   const script = (text.match(/script:\s*'([^']+)'/) ?? [])[1] ?? null
   const mode = (text.match(/mode:\s*'([^']+)'/) ?? [])[1] ?? 'blocking'
@@ -1035,7 +1029,7 @@ export function registryEntryFacts(text) {
   }
 }
 
-export function readRunnerText(root = ROOT) {
+function readRunnerText(root = ROOT) {
   try {
     return (
       readWorktreeFile(root, 'scripts/guardian-runner.mjs') ??
@@ -1047,7 +1041,7 @@ export function readRunnerText(root = ROOT) {
 }
 
 /** 装车裁决:wired = 条目已在 runner;missing = 没装上;undetermined = runner 读不到。 */
-export function wiringVerdict(entry, runnerText) {
+function wiringVerdict(entry, runnerText) {
   if (!runnerText) return 'undetermined'
   const all = [...runnerText.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1])
   if (!all.includes(entry.id)) return 'missing'

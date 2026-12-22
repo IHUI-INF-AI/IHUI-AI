@@ -11,23 +11,10 @@ import {
 } from '@ihui/shared/notifications/use-notification-websocket'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
-import type {
-  WSNotification,
-  AIResponseNotification,
-  AIQuestionNotification,
-  AIQuestionAnsweredNotification,
-  ChatMessageNotification,
-} from '@ihui/types'
+import type { WSNotification } from '@ihui/types'
 
-export type {
-  WSNotification,
-  AIResponseNotification,
-  AIQuestionNotification,
-  AIQuestionAnsweredNotification,
-  ChatMessageNotification,
-}
+export type { WSNotification }
 export { isAIResponse, isAIQuestion, isAIQuestionAnswered, isChatMessage } from '@ihui/types'
-export type { UseWebSocketReturn }
 
 export function useWebSocket(): UseWebSocketReturn {
   const token = useAuthStore((s) => s.token)

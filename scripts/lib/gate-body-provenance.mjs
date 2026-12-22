@@ -47,19 +47,19 @@ import { resolveGitBin } from './gitdir.mjs'
 /** 判面声明 env(派发器/用户显式给)。 */
 export const GATE_FACE_ENV = 'IHUI_GATE_FACE'
 /** 门体来源逃生口 env(唯一允许的显式声明,值为 `worktree`)。 */
-export const GATE_BODY_SOURCE_ENV = 'IHUI_GATE_BODY_SOURCE'
+const GATE_BODY_SOURCE_ENV = 'IHUI_GATE_BODY_SOURCE'
 /** preflight 开关 env(由派发器注入,缺省不激活 —— 直跑单门不因此被全局拦住)。 */
-export const GATE_PRELOAD_ENV = 'IHUI_GATE_BODY_PREFLIGHT'
+const GATE_PRELOAD_ENV = 'IHUI_GATE_BODY_PREFLIGHT'
 /** 本次被派发的门体(仓库相对路径,正斜杠)。只有它与 argv[1] 一致时才自检。 */
-export const GATE_ENTRY_ENV = 'IHUI_GATE_BODY_ENTRY'
+const GATE_ENTRY_ENV = 'IHUI_GATE_BODY_ENTRY'
 
 /** 声明表(仓库相对路径键,缺省判面)。 */
-export const DECLARATIONS_REL = 'scripts/data/gate-face-declarations.json'
+const DECLARATIONS_REL = 'scripts/data/gate-face-declarations.json'
 
 /** 未判定统一退出码(与 guardian-executor / gate-failure-kind 的 §0.3 口径一致)。 */
-export const UNDETERMINED_EXIT_CODE = 2
+const UNDETERMINED_EXIT_CODE = 2
 
-export const VALID_FACES = ['head', 'staged', 'worktree']
+const VALID_FACES = ['head', 'staged', 'worktree']
 
 const BODY_EXTENSIONS = ['.mjs', '.js', '.cjs', '.mts', '.cts']
 const MAX_BODY_FILES = 64
@@ -67,7 +67,7 @@ const MAX_BODY_DEPTH = 10
 const GIT_TIMEOUT_MS = 15_000
 
 /** 门体换代 ⇒ 本门没有资格回答。调用方据此 exit 2。 */
-export class GateBodyProvenanceError extends Error {
+class GateBodyProvenanceError extends Error {
   constructor(message, { code = 'GATE_BODY_PROVENANCE', details = null } = {}) {
     // §0.3 的未判定检测要求 stderr 里**门自己显式说了**「未判定」;本层所有出口都带这三个字,
     // 否则 exit 2 会被当成"刻意用 exit 2 顶红"而落进判红名单。
@@ -80,7 +80,7 @@ export class GateBodyProvenanceError extends Error {
 }
 
 /** 判面未声明/冲突 ⇒ 同样是未判定,不是违规。 */
-export class GateFaceDeclarationError extends GateBodyProvenanceError {
+class GateFaceDeclarationError extends GateBodyProvenanceError {
   constructor(message, details = null) {
     super(message, { code: 'GATE_FACE_UNDECLARED', details })
     this.name = 'GateFaceDeclarationError'
@@ -136,7 +136,7 @@ export function findRepoRoot(absPath) {
   return null
 }
 
-export function repoRelative(root, absPath) {
+function repoRelative(root, absPath) {
   return relative(root, absPath).replace(/\\/g, '/')
 }
 
@@ -402,12 +402,9 @@ export function blobsAtFace(root, face, rels) {
 }
 
 /** 单文件便捷入口(测试与调用方用)。 */
-export function blobAtFace(root, face, rel) {
-  return blobsAtFace(root, face, [rel]).get(rel)
-}
 
 /** 盘上正在执行的门体;不存在 ⇒ exists:false。 */
-export function worktreeBody(root, rel) {
+function worktreeBody(root, rel) {
   const abs = join(root, rel)
   if (!existsSync(abs)) return { exists: false, text: null, oid: null }
   const text = readFileSync(abs, 'utf8')
@@ -563,7 +560,7 @@ function isSameFile(a, b) {
  * `IHUI_GATE_BODY_ENTRY`,且 argv[1] 正是那枚门体时才自检;否则静默 no-op
  * (NODE_OPTIONS 会被子进程继承,不能误伤门内部派生出来的子 node)。
  */
-export function runGateBodyPreflight({ argv = process.argv, env = process.env } = {}) {
+function runGateBodyPreflight({ argv = process.argv, env = process.env } = {}) {
   if (env[GATE_PRELOAD_ENV] !== '1') return null
   const entryRel = env[GATE_ENTRY_ENV]
   if (!entryRel) {

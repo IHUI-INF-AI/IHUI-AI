@@ -45,7 +45,7 @@ return 0
 
 type IdempotencyStatus = 'new' | 'processing' | 'completed' | 'unknown'
 
-export interface IdempotencyResult {
+interface IdempotencyResult {
   status: IdempotencyStatus
   cachedResult?: unknown
   /** processing 状态下建议的重试等待毫秒 */

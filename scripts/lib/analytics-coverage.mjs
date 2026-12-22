@@ -17,10 +17,10 @@
  */
 
 /** 与后端分桶表一致的四档端。 */
-export const ENDS = ['web', 'rn', 'mp', 'ex']
+const ENDS = ['web', 'rn', 'mp', 'ex']
 
 /** `/ex/` `/rn/` `/mp/` 前缀 → 端;裸路径 → web。与后端 classifyVisitPlatform 同语义。 */
-export function endOfUrl(url) {
+function endOfUrl(url) {
   const u = String(url ?? '')
   if (u.startsWith('/rn/')) return 'rn'
   if (u.startsWith('/mp/')) return 'mp'
@@ -34,7 +34,7 @@ export function endOfUrl(url) {
  * - 端前缀剥掉后统一成"页面键",避免 `/mp/pages/x` 与清单里的 `pages/x` 对不上
  * - 尾斜杠剥掉;空串归一为 '/'
  */
-export function normalizeObservedKey(url) {
+function normalizeObservedKey(url) {
   const end = endOfUrl(url)
   let rest = String(url ?? '')
   rest = rest.split('#')[0].split('?')[0]
@@ -97,7 +97,7 @@ export function extensionRoutesFromSource(text) {
  * web 动态段(`:slug`)与实际值(`42`)的配对判据:清单里的 `:x` 段匹配观测里的任意非空段。
  * 长度不同也算不上,只有段数一致且非参数段逐字相等才算命中。
  */
-export function webRouteMatches(route, observedKey) {
+function webRouteMatches(route, observedKey) {
   const a = route.split('/').filter(Boolean)
   const b = String(observedKey ?? '')
     .split('/')

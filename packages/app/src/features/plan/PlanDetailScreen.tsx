@@ -36,7 +36,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 
 import { Button, OptionChip, Tappable } from '@ihui/ui-native'
-export interface PlanDetailScreenProps {
+interface PlanDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

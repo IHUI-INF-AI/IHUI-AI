@@ -79,7 +79,7 @@ interface ReconcileDiff {
   stats: ReconcileStats
 }
 
-export interface ReconcileResult {
+interface ReconcileResult {
   date: string
   platform: string
   localCount: number

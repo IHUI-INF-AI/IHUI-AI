@@ -22,7 +22,7 @@
  */
 
 /** rustup 的家:显式 RUSTUP_HOME 优先,否则 $HOME/.rustup(POSIX)或 %USERPROFILE%\.rustup(Windows)。 */
-export function deriveRustupHome(env, platform) {
+function deriveRustupHome(env, platform) {
   if (env.RUSTUP_HOME) return env.RUSTUP_HOME
   const home = platform === 'win32' ? env.USERPROFILE || env.HOME : env.HOME || env.USERPROFILE
   if (!home) return null
@@ -30,13 +30,13 @@ export function deriveRustupHome(env, platform) {
 }
 
 /** `settings.toml` 在不在:rustup 判"有默认工具链可解析"的最直接落位证据(缺 = no default)。 */
-export function rustupHomeUsable(rustupHome, existsSync) {
+function rustupHomeUsable(rustupHome, existsSync) {
   if (!rustupHome) return false
   return existsSync(`${rustupHome.replace(/[\\/]+$/, '')}/settings.toml`)
 }
 
 /** 从 PATH 找 cargo 可执行。返回第一枚命中;找不到返回 null。纯判据,existsSync 注入。 */
-export function findCargoFromPath(env, platform, existsSync) {
+function findCargoFromPath(env, platform, existsSync) {
   const pathVar = env.PATH || env.Path || env.path || ''
   const parts = pathVar.split(platform === 'win32' ? ';' : ':')
   const names = platform === 'win32' ? ['cargo.exe', 'cargo'] : ['cargo']
@@ -52,7 +52,7 @@ export function findCargoFromPath(env, platform, existsSync) {
 }
 
 /** cargo.exe 的所在档案 ⇒ 候选 { CARGO_HOME, RUSTUP_HOME }(<home>/.cargo/bin/cargo[.exe] 的父两级)。 */
-export function deriveHomesFromCargo(cargoPath, existsSync) {
+function deriveHomesFromCargo(cargoPath, existsSync) {
   if (!cargoPath) return null
   const binDir = cargoPath.slice(0, cargoPath.lastIndexOf('/'))
   const cargoHome = binDir.slice(0, binDir.lastIndexOf('/'))

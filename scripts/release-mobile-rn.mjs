@@ -112,7 +112,7 @@ export function foldStatus(states) {
  * Play 腿签名身份判据:上传密钥证书 / 应用签名证书分列,与官网 `62:B0:FF:0E…` **不互校**。
  * 两值任一未实测 ⇒ UNJUDGED 并点名"待 Play Console 量取",绝不冒 ready(2026-11-03 取证)。
  */
-export function playCertBasis() {
+function playCertBasis() {
   const upload = LEG_CERT_BASELINES.playUploadKey
   const appSigning = LEG_CERT_BASELINES.playAppSigning
   const unmeasured = [upload, appSigning].filter((b) => !b.sha256).map((b) => b.label)
@@ -134,7 +134,7 @@ export function playCertBasis() {
  * (`"submit.production.android.packageName" is not allowed`),而它一拒就顶掉**所有** eas 命令
  * (连 channel:list 都退 1)⇒ 包名只能从 app.json 的 android.package 读,这里只做核对(2026-11-02 实测)。
  */
-export function checkSubmitProfile(easJson, { packageName } = {}) {
+function checkSubmitProfile(easJson, { packageName } = {}) {
   const p = easJson?.submit?.production?.android
   if (!p) return { status: STATUS.MISSING, detail: 'eas.json 无 submit.production.android 段' }
   const absent = ['track', 'serviceAccountKeyPath'].filter((k) => !p[k])
@@ -158,7 +158,7 @@ export function checkSubmitProfile(easJson, { packageName } = {}) {
   }
 }
 
-export function findChannel(jsonBody, name) {
+function findChannel(jsonBody, name) {
   let parsed
   try {
     parsed = JSON.parse(jsonBody)
@@ -186,7 +186,7 @@ export function findChannel(jsonBody, name) {
  * 原生 require() 会把它当 ESM 而报 `require is not defined`;Expo 自己的加载器不受影响 ——
  * 2026-11-02 已用 `expo config --type public` 复量过同一条结论)。
  */
-export function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5.20991231' } = {}) {
+function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5.20991231' } = {}) {
   const evaluate = (displayVersion) => {
     const m = new Module(CONFIG_JS, undefined)
     m.filename = CONFIG_JS
@@ -237,7 +237,7 @@ export function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5
  * 只写一个 ⇒ 客户端上报版本与运行时桶分叉,OTA 发出去没人收得到。
  * 两个 env 都必须在、且同值才算 FOUND;app.config 里连这两个键都没有 ⇒ UNJUDGED(判据被删,不冒绿)。
  */
-export function assertOtaVersionPair(appConfigSrc, env = {}) {
+function assertOtaVersionPair(appConfigSrc, env = {}) {
   const src = String(appConfigSrc ?? '')
   const usesRuntime = src.includes('IHUI_MOBILE_VERSION')
   const usesPublic = src.includes('EXPO_PUBLIC_IHUI_MOBILE_VERSION')
@@ -274,7 +274,7 @@ export function assertOtaVersionPair(appConfigSrc, env = {}) {
   }
 }
 
-export function firstMeaningfulLine(text) {
+function firstMeaningfulLine(text) {
   return (
     String(text ?? '')
       .replace(/\x1b\[[0-9;]*m/g, '')
@@ -290,8 +290,8 @@ export function firstMeaningfulLine(text) {
  * 那轮 OTA 的说明文字直接落成默认串而调用方毫无察觉(§0.3:取不到必须判未判定)。
  * 清单提到模块层,判据只有这一份;selfTest / 镜像测试 import 本文件同吃(§0.6)。
  */
-export const CLI_VALUE_FLAGS = ['leg', 'm', 'message']
-export const CLI_BOOL_FLAGS = [
+const CLI_VALUE_FLAGS = ['leg', 'm', 'message']
+const CLI_BOOL_FLAGS = [
   'self-test',
   'json',
   'ensure-channels',
@@ -301,7 +301,7 @@ export const CLI_BOOL_FLAGS = [
 ]
 
 /** 取值参数:认 `--name` 与单字符短旗 `-name`;旗后没值 / 紧跟另一个旗 ⇒ 回落 dflt。 */
-export function readArgValue(argv, name, dflt) {
+function readArgValue(argv, name, dflt) {
   const aliases = [`--${name}`, ...(name.length === 1 ? [`-${name}`] : [])]
   for (const alias of aliases) {
     const i = argv.findIndex((a) => a === alias)
@@ -313,7 +313,7 @@ export function readArgValue(argv, name, dflt) {
 }
 
 /** 列出未被认领的旗;未知旗一律显式拒跑,绝不静默忽略(§0.3)。 */
-export function unknownArgs(argv) {
+function unknownArgs(argv) {
   const bools = new Set(CLI_BOOL_FLAGS.map((f) => `--${f}`))
   const valued = new Set(
     CLI_VALUE_FLAGS.flatMap((f) => [`--${f}`, ...(f.length === 1 ? [`-${f}`] : [])]),
@@ -337,7 +337,7 @@ export function unknownArgs(argv) {
  * `channel:view` 的是单个对象 —— 两种都收;eas-cli 偶尔把 banner 混进 stdout,故从第一个 `{` 起解析。
  * 用于 OTA 腿的"真落地"判据:发之前取基线组,发之后再取,组变了才算发出去。
  */
-export function newestUpdateGroup(jsonBody, name) {
+function newestUpdateGroup(jsonBody, name) {
   const text = String(jsonBody ?? '')
   const start = text.indexOf('{')
   if (start < 0) return null
@@ -373,7 +373,7 @@ export function newestUpdateGroup(jsonBody, name) {
  * 漏 inject 时 bundle 内 EXPO_PUBLIC_API_BASE_URL 退回默认 http://localhost:8802,
  * 发布包启动即被判"指向本机回环"拒绝联网/拒启,所有用户网络全断。
  */
-export function otaPublicEnvStatus(easJson, name) {
+function otaPublicEnvStatus(easJson, name) {
   const env = easJson?.build?.[name]?.env
   if (!env || typeof env !== 'object') {
     return { status: STATUS.MISSING, detail: `eas.json 缺 build.${name}.env`, env: {} }
@@ -410,7 +410,7 @@ export function otaPublicEnvStatus(easJson, name) {
  * 只挑 eas update 的结论行。此前只打 firstMeaningfulLine,而它恒取第一行(环境变量警告),
  * 真正的 "✔ Published! / Update group ID" 全被吞掉 —— 2026-11-06 两次据此误判"已发"。
  */
-export function summaryLines(text) {
+function summaryLines(text) {
   return String(text ?? '')
     .replace(/\x1b\[[0-9;]*m/g, '')
     .split(/\r?\n/)
@@ -436,7 +436,7 @@ const NETSTAT_BIN = pickBin([
 ])
 
 /** 本地 HTTP CONNECT 代理探测:Google 域本机直连不通(实测 oauth2 timeout),口不写死、逐个现试。 */
-export async function probeLocalProxy({
+async function probeLocalProxy({
   host = 'www.googleapis.com:443',
   timeoutMs = 1500,
   ports,
@@ -736,7 +736,7 @@ function takeEvidence({ withEas = true, withConfig = true }) {
  * 这一格此前是硬编码的"无 store 维度"结论,迁移落地后它变成**假红**(把已收的格说成未收)。
  * 现在按面现读,缺哪格点哪格;判据只在发布器侧读文件,不复算迁移门的结论。
  */
-export function storeDimensionBasis({ root = ROOT, read = readFileSync } = {}) {
+function storeDimensionBasis({ root = ROOT, read = readFileSync } = {}) {
   const gaps = []
   let schemaHasColumn = false
   let migrationFile = null
@@ -795,7 +795,7 @@ export function storeDimensionBasis({ root = ROOT, read = readFileSync } = {}) {
   }
 }
 
-export function buildStoreLegs(ev) {
+function buildStoreLegs(ev) {
   const channelBasis = storeDimensionBasis()
   const channelGap = { k: '渠道登记面', status: channelBasis.status, detail: channelBasis.detail }
   // 鸿蒙行走另一把尺:五格现读(scripts/harmony-build.mjs 单源,本器只转述,不复算判据)。
@@ -853,7 +853,7 @@ function uploadToolingStatus(vendor) {
     : STATUS.MISSING
 }
 
-export function buildLegs(ev) {
+function buildLegs(ev) {
   const ch = (name) => (ev.channels.raw ? findChannel(ev.channels.raw, name) : ev.channels)
   const ota = (name) => ({
     id: `ota-${name}`,
@@ -939,7 +939,7 @@ export function buildLegs(ev) {
   ]
 }
 
-export function render(report, { json } = {}) {
+function render(report, { json } = {}) {
   if (json) return JSON.stringify({ legs: report, generatedAt: new Date().toISOString() }, null, 2)
   const ICON = { ready: 'PASS', blocked: 'BLOCKED', unjudged: 'UNKNOWN' }
   let out = ''
@@ -954,7 +954,7 @@ export function render(report, { json } = {}) {
   return out
 }
 
-export function exitCode(report) {
+function exitCode(report) {
   if (report.some((l) => l.status === 'unjudged')) return 2
   if (report.some((l) => l.status === 'blocked')) return 1
   return 0

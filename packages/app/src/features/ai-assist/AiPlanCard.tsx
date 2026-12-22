@@ -43,7 +43,7 @@ export interface AiPlanCardLabels {
   cancel: string
 }
 
-export interface AiPlanCardProps {
+interface AiPlanCardProps {
   plan: AiAssistPlan
   labels: AiPlanCardLabels
   colorScheme?: AppThemeMode

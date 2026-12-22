@@ -31,8 +31,6 @@ import {
   type DesktopPermission,
 } from '@ihui/shared/notifications/notification-store'
 
-export type { NotificationItem }
-
 interface UseNotificationReturn {
   notifications: NotificationItem[]
   unreadCount: number

@@ -72,11 +72,6 @@ export function listFilesRecursive(dir) {
 }
 
 /** 递归取目录内文件的最新 mtime(仅用于报告"整包 mtime 被拉新"这一维);目录不存在返回 -1。 */
-export function newestMtimeMs(dir) {
-  let out = -1
-  for (const f of listFilesRecursive(dir)) if (f.mtimeMs > out) out = f.mtimeMs
-  return out
-}
 
 /**
  * 一份源码可能的编译产物(相对 src/ 的路径)。
@@ -305,7 +300,6 @@ export function describeMissingArtifacts(state, { limit = 12 } = {}) {
   if (stale.length > limit) lines.push(`  … 其余 ${stale.length - limit} 个省略(总数已给出)`)
   return { count: stale.length, missing: missing.length, outdated: outdated.length, sample, text: lines.join('\n') }
 }
-
 
 /**
  * 重建被判陈旧的包,逐包打印 **包名 + rc + 重建前后 mtime + 复核结果**。

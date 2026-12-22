@@ -72,7 +72,6 @@ function locateSections(lines) {
   return { sections: byName, topEnd }
 }
 
-
 function findKeyLine(lines, from, to, key) {
   const re = new RegExp(`^(\\s*)(?:${escapeRe(key)}|"${escapeRe(key)}"|'${escapeRe(key)}')\\s*=`)
   for (let i = from; i < to; i += 1) {
@@ -126,7 +125,7 @@ function scanValueEnd(line, valueStart) {
 }
 
 /** 把 JS 值格式化成 TOML 标量/内联数组/内联表。 */
-export function formatTomlValue(value) {
+function formatTomlValue(value) {
   if (typeof value === 'string') return JSON.stringify(value)
   if (typeof value === 'boolean' || typeof value === 'number') return String(value)
   if (Array.isArray(value)) return `[${value.map((v) => formatTomlValue(v)).join(', ')}]`

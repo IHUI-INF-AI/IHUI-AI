@@ -43,10 +43,10 @@ import {
   FACE_LABEL,
   Undetermined,
   assertRepoRoot,
-  catBatch,
   gitRaw,
-  readWorktreeFile,
-  selectFace, readFaceMap } from './lib/face-reader.mjs'
+  selectFace,
+  readFaceMap,
+} from './lib/face-reader.mjs'
 import {
   MECHANISM_FILE,
   PARENT_CTX_FILE,
@@ -102,7 +102,7 @@ const readFace = readFaceMap
  * 反假绿护栏:枚举到 0 个文件 = 判据没跑起来,**不是**"仓库干净"。
  * 抽成纯函数,这样这条分支能被构造出来证明(靠真仓瞬时状态证不了)。
  */
-export function assertNonEmptyScan(files) {
+function assertNonEmptyScan(files) {
   if (!Array.isArray(files) || files.length === 0) {
     throw new Undetermined('扫描面内枚举到 0 个文件 ⇒ 无法判定(不是没有违规)')
   }
@@ -112,7 +112,7 @@ export function assertNonEmptyScan(files) {
   return files.length
 }
 
-export function runAudit(root, face) {
+function runAudit(root, face) {
   const files = listFiles(root, face)
   assertNonEmptyScan(files)
   const contents = readFace(root, face, files)
@@ -133,7 +133,8 @@ export function runAudit(root, face) {
       : typeof indexSrc === 'string'
         ? indexSrc
         : null
-  const capMs = typeof mechanismSrc === 'string' ? parseExecBudgetConstants(mechanismSrc).maxMs : null
+  const capMs =
+    typeof mechanismSrc === 'string' ? parseExecBudgetConstants(mechanismSrc).maxMs : null
 
   for (const rel of files) {
     const src = contents.get(rel)
@@ -153,7 +154,8 @@ export function runAudit(root, face) {
     for (let i = 0; i < res.ratchet; i++) ratchet.push({ rel, n: res.ratchet })
     for (let i = 0; i < res.undetermined; i++) undetermined.push(`${rel}(ms 解不出)`)
   }
-  if (missing.length) throw new Undetermined(`${FACE_LABEL[face]} 取不到必须在场文件:${missing.join(', ')}`)
+  if (missing.length)
+    throw new Undetermined(`${FACE_LABEL[face]} 取不到必须在场文件:${missing.join(', ')}`)
 
   // S2 棘轮:父级 signal 注入点的缺失数**不得比 HEAD 自身更多**。
   // 为什么不是零容忍:那个文件不在本票文件清单内,当场判红就是一台"谁都修不了"的恒红门。
@@ -211,7 +213,9 @@ function report(res) {
     console.error(`❌ ${h.rel}${h.line ? `:${h.line}` : ''} [${h.id}] ${h.why}`)
   }
   for (const f of res.ratchetFindings) {
-    console.error(`❌ ${f.rel} [B2] 第二份自建墙钟从 ${f.head} 涨到 ${f.n}(唯一出口是 executeWithinExecBudget)`)
+    console.error(
+      `❌ ${f.rel} [B2] 第二份自建墙钟从 ${f.head} 涨到 ${f.n}(唯一出口是 executeWithinExecBudget)`,
+    )
   }
   if (res.parentRegression) {
     console.error(
@@ -233,7 +237,10 @@ function main(argv) {
     console.log(`⏭️  ${SKIP_ENV}=1 ⇒ 跳过工具执行预算对账(应急,须在提交说明写明原因)`)
     return 0
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree') })
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+  })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     return 2
@@ -321,7 +328,11 @@ const FIX_PARENT_MISSING = `const ctx: ToolContext = { workspacePath: p };\n`
 function selfTest() {
   let pass = 0
   let fail = 0
-  const check = makePassFailReporter({ onPass: () => pass += 1, onFail: () => fail += 1, failAsError: true })
+  const check = makePassFailReporter({
+    onPass: () => (pass += 1),
+    onFail: () => (fail += 1),
+    failAsError: true,
+  })
   const gaps = (src) => auditFile(MECHANISM_FILE, src).hard.map((h) => h.id)
   /** 自检用的封顶档:与生产路径同源(都从合成机制文件里解析),不抄第二份数字 */
   const cap = parseExecBudgetConstants(FIX_INDEX).maxMs
@@ -331,7 +342,10 @@ function selfTest() {
     'C2 删封顶 Math.min ⇒ 必红 S1b-cap(这条删了任何覆盖都能越界)',
     gaps(FIX_INDEX.replace('Math.min(safe, TOOL_EXEC_BUDGET_MAX_MS)', 'safe')).includes('S1b-cap'),
   )
-  check('C3 摘掉 ctx.signal ⇒ 必红 S1a', gaps(FIX_INDEX.replace('signal?: AbortSignal', '')).includes('S1a'))
+  check(
+    'C3 摘掉 ctx.signal ⇒ 必红 S1a',
+    gaps(FIX_INDEX.replace('signal?: AbortSignal', '')).includes('S1a'),
+  )
   check(
     'C4 解绑闭包被换成空函数 ⇒ 必红 S1c-unlink',
     gaps(FIX_INDEX.replace('parent.removeEventListener', 'parent.nothing')).includes('S1c-unlink'),
@@ -356,36 +370,67 @@ function selfTest() {
   )
   check(
     'C7 默认档抬到封顶之上 ⇒ 必红 S1f-default-above-max',
-    gaps(FIX_INDEX.replace('TOOL_EXEC_BUDGET_DEFAULT_MS = 30 * 60_000', 'TOOL_EXEC_BUDGET_DEFAULT_MS = 99 * 60_000')).includes(
-      'S1f-default-above-max',
-    ),
+    gaps(
+      FIX_INDEX.replace(
+        'TOOL_EXEC_BUDGET_DEFAULT_MS = 30 * 60_000',
+        'TOOL_EXEC_BUDGET_DEFAULT_MS = 99 * 60_000',
+      ),
+    ).includes('S1f-default-above-max'),
   )
   check(
     'C8 注释里的 execBudget 示例不算声明(判据只看代码面)',
-    auditFile('apps/cli/src/tools/x.ts', `// execBudget: { ms: 1 } 叙述\nconst a = 1\n`).declarations === 0,
+    auditFile('apps/cli/src/tools/x.ts', `// execBudget: { ms: 1 } 叙述\nconst a = 1\n`)
+      .declarations === 0,
   )
   const bad = (src) => auditFile('apps/cli/src/tools/x.ts', src, cap).hard.map((h) => h.id)
-  check('B1-a ms=0 ⇒ 红', bad('const t = { execBudget: { ms: 0 } };\n').includes('B1-ms-nonpositive'))
-  check('B1-b ms 越封顶 ⇒ 红', bad(`const t = { execBudget: { ms: ${cap + 1} } };\n`).includes('B1-ms-over-cap'))
-  check('B1-c notInterruptible 缺 reason ⇒ 红', bad('const t = { execBudget: { notInterruptible: true } };\n').includes('B1-reason-missing'))
+  check(
+    'B1-a ms=0 ⇒ 红',
+    bad('const t = { execBudget: { ms: 0 } };\n').includes('B1-ms-nonpositive'),
+  )
+  check(
+    'B1-b ms 越封顶 ⇒ 红',
+    bad(`const t = { execBudget: { ms: ${cap + 1} } };\n`).includes('B1-ms-over-cap'),
+  )
+  check(
+    'B1-c notInterruptible 缺 reason ⇒ 红',
+    bad('const t = { execBudget: { notInterruptible: true } };\n').includes('B1-reason-missing'),
+  )
   check(
     'B1-d reason 由注释残骸冒充 ⇒ 红(守门 102 的实录洞,不得重演)',
-    bad('const t = { execBudget: { notInterruptible: true, reason: "*/ " } };\n').includes('B1-reason-hollow'),
+    bad('const t = { execBudget: { notInterruptible: true, reason: "*/ " } };\n').includes(
+      'B1-reason-hollow',
+    ),
   )
-  check('B1-e 形态不认识 ⇒ 红(绝不"解析不出就当没有")', bad('const t = { execBudget: true };\n').includes('B1-unknown-form'))
-  check('B1-f 合法 ms 声明 ⇒ 不红且计数', auditFile('apps/cli/src/tools/x.ts', 'const t = { execBudget: { ms: 1500 } };\n').hard.length === 0)
+  check(
+    'B1-e 形态不认识 ⇒ 红(绝不"解析不出就当没有")',
+    bad('const t = { execBudget: true };\n').includes('B1-unknown-form'),
+  )
+  check(
+    'B1-f 合法 ms 声明 ⇒ 不红且计数',
+    auditFile('apps/cli/src/tools/x.ts', 'const t = { execBudget: { ms: 1500 } };\n').hard
+      .length === 0,
+  )
   check(
     'B1-g 解不出的具名常量 ⇒ 计判不出、不判红(宁漏不误伤)',
     (() => {
-      const r = auditFile('apps/cli/src/tools/x.ts', 'const t = { execBudget: { ms: FROM_OTHER_FILE } };\n')
+      const r = auditFile(
+        'apps/cli/src/tools/x.ts',
+        'const t = { execBudget: { ms: FROM_OTHER_FILE } };\n',
+      )
       return r.hard.length === 0 && r.undetermined === 1
     })(),
   )
-  check('X-1 新造 budget-exempt 通道 ⇒ 红(即使在注释里)', bad('const a = 1 // budget-exempt: 开后门\n').includes('X-forbidden-marker'))
+  check(
+    'X-1 新造 budget-exempt 通道 ⇒ 红(即使在注释里)',
+    bad('const a = 1 // budget-exempt: 开后门\n').includes('X-forbidden-marker'),
+  )
   check(
     'B2 第二份自建墙钟 ⇒ 计棘轮不判硬红',
     (() => {
-      const r = auditFile('apps/cli/src/tools/y.ts', 'async function f(p){ return Promise.race([p, new Promise((_,j)=>setTimeout(()=>j(1),5))]) }\n')
+      const r = auditFile(
+        'apps/cli/src/tools/y.ts',
+        'async function f(p){ return Promise.race([p, new Promise((_,j)=>setTimeout(()=>j(1),5))]) }\n',
+      )
       return r.ratchet === 1 && r.hard.length === 0
     })(),
   )
@@ -393,7 +438,12 @@ function selfTest() {
     'B2 反向:唯一出口自身文件不参与 B2(否则门把自己要的东西判成违规)',
     auditFile(MECHANISM_FILE, FIX_INDEX).ratchet === 0,
   )
-  check('S1e 子 loop 未传 signal ⇒ 红', auditFile(SUBAGENT_FILE, 'const r = await runToolLoop({ modelId, ctx });\n').hard.some((h) => h.id === 'S1e'))
+  check(
+    'S1e 子 loop 未传 signal ⇒ 红',
+    auditFile(SUBAGENT_FILE, 'const r = await runToolLoop({ modelId, ctx });\n').hard.some(
+      (h) => h.id === 'S1e',
+    ),
+  )
   check('S1e 已传 ⇒ 绿', auditFile(SUBAGENT_FILE, FIX_SUBAGENT).hard.length === 0)
   check('S2 上游未注入 ⇒ 计数 1(不判红)', countMissingParentSignal(FIX_PARENT_MISSING) === 1)
   check('S2 上游已注入 ⇒ 计数 0', countMissingParentSignal(FIX_PARENT_OK) === 0)
@@ -412,7 +462,10 @@ function selfTest() {
     threwMissing = e instanceof Undetermined
   }
   check('R2 三个必在场文件缺一个 ⇒ 无法判定(不得冒绿)', threwMissing)
-  check('R3 齐备清单放过', assertNonEmptyScan([...FIXED_FILES, 'apps/cli/src/tools/x.ts']) === FIXED_FILES.length + 1)
+  check(
+    'R3 齐备清单放过',
+    assertNonEmptyScan([...FIXED_FILES, 'apps/cli/src/tools/x.ts']) === FIXED_FILES.length + 1,
+  )
 
   console.log(`工具执行预算对账 --self-test:${pass} 通过 / ${fail} 失败(共 ${pass + fail} 条)`)
   return fail ? 1 : 0

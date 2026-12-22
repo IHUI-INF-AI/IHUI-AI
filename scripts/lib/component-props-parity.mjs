@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
- 
 /**
  * component-props-parity.mjs —— 「两端同名组件 props/行为一致」判据单源(守门 288 的引擎)。
  *
@@ -46,7 +45,7 @@ import { INJECTABLE } from './cross-end-screen-props.mjs'
 export const EQUIVALENCE_REL = 'scripts/data/component-props-equivalence.json'
 
 /** 读映射表(盘上现值;表坏 ⇒ undetermined,不回落空表冒充"无命名差") */
-export function loadEquivalence(rootDir) {
+function loadEquivalence(rootDir) {
   const p = join(rootDir, EQUIVALENCE_REL)
   if (!existsSync(p)) return { state: 'ok', entries: [], reason: '映射表未建(0 条目)' }
   try {
@@ -59,7 +58,7 @@ export function loadEquivalence(rootDir) {
 }
 
 /** 两端编译面(七类机器事实之外的仓内真相源;路径漂移会在 undetermined 里点名) */
-export const END_TSCONFIG = {
+const END_TSCONFIG = {
   miniapp: 'apps/miniapp-taro/tsconfig.json',
   rn: 'apps/mobile-rn/tsconfig.json',
 }
@@ -73,7 +72,7 @@ const programCache = new Map()
  * 一面 rc=0(存差 266 键)、一面 rc=1(两条新增退化)。判据读数不得取决于"本机刚没刚构建过",
  * 凡 types 落点在 dist 的 @ihui/* 工作区包,一律把该包映到它自己的 src(源码是唯一真相面)。
  */
-export function workspaceSrcPaths(rootDir) {
+function workspaceSrcPaths(rootDir) {
   const out = {}
   const pkgsDir = join(rootDir, 'packages')
   let entries
@@ -136,7 +135,7 @@ function loadProgram(rootDir, cfgRel, rootFiles) {
  * 组件族认「默认出口」或「与文件同名(含 .taro / Shared 前缀形态)的具名出口」。
  * 一切解析不出来 ⇒ state=undetermined 带 reason —— 调用侧一律不得把 undetermined 读成空集。
  */
-export function componentPropsOf(rootDir, fileRel, end, program) {
+function componentPropsOf(rootDir, fileRel, end, program) {
   const absolute = join(rootDir, fileRel)
   try {
     program = program ?? loadProgram(rootDir, END_TSCONFIG[end])
@@ -254,7 +253,7 @@ export function componentPropsOf(rootDir, fileRel, end, program) {
  * 任一侧 undetermined ⇒ state=undetermined(不产出差集,不冒充"没有差")。
  * zero-props 一侧对 ok 一侧 ⇒ 差 = 对端全部键(零 props ≠ 无缺口,是整族未接)。
  */
-export function pairDelta(name, rnRes, miniRes, equivalenceEntries = []) {
+function pairDelta(name, rnRes, miniRes, equivalenceEntries = []) {
   if (rnRes.state === 'undetermined' || miniRes.state === 'undetermined')
     return {
       name,

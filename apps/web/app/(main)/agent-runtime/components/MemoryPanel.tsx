@@ -15,7 +15,7 @@ import { createDateFormatter } from '@/lib/date-format'
 
 type MemoryLayerName = 'working' | 'episodic' | 'semantic' | 'procedural'
 
-export interface MemoryEntry {
+interface MemoryEntry {
   id: string
   content: string
   createdAt: string

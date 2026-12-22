@@ -173,17 +173,9 @@ export function resolveProcessTextInitialOpen(
 // 此处仅做"展开策略与 D21 折叠策略联动"的整合,供 tool-call-summary-card.tsx 复用。
 
 export {
-  CATEGORY_TABLE,
-  CATEGORY_TABLE_BY_KEY,
-  resolveToolCategory,
   aggregateCategoryRuns,
   summarizeCategoriesByTool,
-  sortRuns,
-  type CategoryKey,
-  type CategoryDef,
-  type ExpandStrategy,
   type CategoryRun,
-  type ToolNameCount,
 } from '@/components/ai/progress-sections/tool-category'
 
 // 语义例外集的判定入口与名单:本模块只**转出**共享实现,不复制(§0.6)。

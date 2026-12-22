@@ -32,7 +32,7 @@ import type { ColorSchemeName } from '../category/types'
  *    模型下拉、权限多选)⇒ 不属于上面两族,保留它自己的形态。它们不是页签的变体,
  *    强行等宽铺满会把副标题/长模型名截掉,属于「改造产生坏影响」。
  */
-export interface SegmentedTabItem {
+interface SegmentedTabItem {
   /** 选项 id(与业务状态一一对应) */
   id: string
   /** 文案(由调用方传 i18n,不在组件内取词) */
@@ -46,7 +46,7 @@ export interface SegmentedTabItem {
   renderIcon?: (args: { active: boolean; colorScheme: ColorSchemeName }) => ReactNode
 }
 
-export interface SegmentedTabsProps {
+interface SegmentedTabsProps {
   /** 选项(至少两项;多于两项时按屏宽均分) */
   items: readonly SegmentedTabItem[]
   /** 当前选中 id */

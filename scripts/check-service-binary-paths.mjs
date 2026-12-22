@@ -109,30 +109,30 @@ export const PS_CANDIDATES = [
 export const NSSM_CANDIDATES = ['C:\\Windows\\System32\\nssm.exe']
 /** netstat 的绝对路径候选 —— 同上,不依赖 PATH(§5b:服务身份与交互账户的 PATH 互不相通)。
  *  SystemRoot 由 env 推导而不是写死盘符;都不在位 ⇒ 监听观察维未判定(绝不读成"没有监听")。 */
-export const NETSTAT_CANDIDATES = [
+const NETSTAT_CANDIDATES = [
   ...(process.env.SystemRoot ? [process.env.SystemRoot.replace(/[\\/]+$/, '') + '\\System32\\NETSTAT.EXE'] : []),
   'C:\\Windows\\System32\\NETSTAT.EXE',
 ]
 /** 通道 PROC 的首尾哨兵 + 两段各自的计数行:与 STATE/REG 同一条规矩 ——
  *  没有它们,"0 行"与"整面没枚举到"同形(§22c:判据失效的表现永远是安静)。 */
-export const PROC_HEAD = '#IHUI-PROCLIST v1'
-export const PROC_TAIL = '#IHUI-PROCLIST-END'
+const PROC_HEAD = '#IHUI-PROCLIST v1'
+const PROC_TAIL = '#IHUI-PROCLIST-END'
 /** REG 通道里 `Parameters` 子键不存在 / 编码失败 的两个哨兵(带 '!' 前缀,与 base64 字符集互斥,
  *  所以解析式不会把真 base64 读成哨兵,也不会把哨兵读成空载荷)。 */
 export const REG_NO_PARAMS = '!N'
 export const REG_ENCODE_ERROR = '!E'
 /** 通道 A 的枚举要同时见到首尾哨兵才算"量到了";§5b 记过双引号转义让 PS 静默返空的坑,
  *  没有哨兵的"0 行"与"根本没跑到"必须能分开。 */
-export const ENUM_HEAD = '#IHUI-SVC-LIST v1'
-export const ENUM_TAIL = '#IHUI-SVC-END'
+const ENUM_HEAD = '#IHUI-SVC-LIST v1'
+const ENUM_TAIL = '#IHUI-SVC-END'
 /** 仓内服务定义基准(入库真相源)的相对落点。§15:落点由脚本自身位置推导(本文件在 <repo>/scripts/ 下),
  *  禁 `process.cwd()` —— 共享工作区里 cwd 不可靠。该文件只由人工/快照生成器写,本门**只读**。 */
-export const BASELINE_REL = 'scripts/data/service-definitions.json'
-export const SERVICE_BASELINE_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'data', 'service-definitions.json')
+const BASELINE_REL = 'scripts/data/service-definitions.json'
+const SERVICE_BASELINE_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'data', 'service-definitions.json')
 /** 『停着是设计内』台账(2026-10-28 新增;2026-10-29 起蓝绿按**族**参数化,api 与 web 两族共用本份实现)。
  *  它要治的是**假红**而不是放宽判据 —— 见该文件头注与 `applyExpectedStopped` 的约束:只豁免 STATE 的
  *  `stopped` 这一档(PAUSED 是挂起 ≠ 停着,照旧红)、台账/状态文件读不到就不豁免、豁免带 reviewBy 会到期。 */
-export const EXPECTED_STOPPED_REL = 'scripts/data/expected-stopped-services.json'
+const EXPECTED_STOPPED_REL = 'scripts/data/expected-stopped-services.json'
 export const EXPECTED_STOPPED_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'data', 'expected-stopped-services.json')
 const PS_TIMEOUT_MS = Number(process.env.IHUI_SERVICE_ENUM_TIMEOUT_MS) || 120_000
 const NSSM_TIMEOUT_MS = 5_000
@@ -198,7 +198,7 @@ export function interpretNssmGet(raw) {
  *  第二行以后,端口维被读成"确实没声明"(未判定),而注册表那份给得出 11434 —— 这就是本票合并前后
  *  该服务从"未出具合格证"变成"全维健康"的真实原因(现读退出码与名单见交付报告)。
  *  与 interpretNssmGet 的分工:单值参数仍取首行(语义不变),多值参数走这里保留全部行。 */
-export function interpretNssmGetMultiline(raw) {
+function interpretNssmGetMultiline(raw) {
   if (raw?.spawnError || typeof raw?.code !== 'number' || raw.code !== 0) return interpretNssmGet(raw)
   const text = decodeNssm(raw.stdoutBuf).text.replace(/\r\n/g, '\n')
   const lines = text.split('\n').map((l) => l.trim()).filter((l) => l !== '')
@@ -208,7 +208,7 @@ export function interpretNssmGetMultiline(raw) {
 /** 取值疑似被码页打断(替换字符 U+FFFD / C0 控制字符,不含 Tab 与 CRLF)⇒ 不得据它判"路径不存在"
  *  (合并自对侧)。刻意用码位枚举而不是把 U+FFFD 写进源码字符类 —— 那是本仓记过的"说明性文字
  *  也会带执行性字符"那一型,而且复制粘贴会把 BOM/零宽字符一起带进来,让判据悄悄改义。 */
-export function looksCorrupted(v) {
+function looksCorrupted(v) {
   const s = String(v)
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i)
@@ -222,7 +222,7 @@ export function looksCorrupted(v) {
 
 /** 端口维度:从服务**自身配置**(注册表 pb64 与/或 nssm AppParameters+AppEnvironmentExtra)里抠端口。
  *  只认这几形态;抠不到 ⇒ 空数组(合法结论"该配置确实没写端口"),不是猜测。 */
-export function extractPortsFromConfig(texts) {
+function extractPortsFromConfig(texts) {
   const joined = (Array.isArray(texts) ? texts : [texts]).filter((t) => typeof t === 'string' && t !== '').join('\n')
   const out = new Set()
   const push = (raw) => {
@@ -253,7 +253,7 @@ export function decodeRegistryConfigBlob(field) {
 }
 
 /** 通道 A:Get-Service 枚举(只读)。首尾哨兵 + 全程 ASCII,把"PS 静默返空"那一型挡在未判定侧。 */
-export function buildEnumerationScript() {
+function buildEnumerationScript() {
   return [
     "$ErrorActionPreference = 'Stop'",
     'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { }',
@@ -271,7 +271,7 @@ export function buildEnumerationScript() {
  *  吃掉(对侧实测把 `HKLM:\SYSTEM\...` 变成 `HKLM:SYSTEMCurrentControlSetServices` ⇒ 整面恒空 ⇒ 假未判定)。
  *  `img=` 放末段贪婪匹配:ImagePath 本身可以含竖线,而 app=/dir= 含竖线的行**解不出** ⇒ 落 unparsed ⇒
  *  未判定(由自检 REG-13 钉住,不得静默丢行)。 */
-export function buildRegistryScript() {
+function buildRegistryScript() {
   return [
     "$ErrorActionPreference = 'SilentlyContinue'",
     'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { }',
@@ -305,7 +305,7 @@ export function buildRegistryScript() {
 const REG_SVC_RE = /^SVC\|([^|]+)\|app=([^|]*)\|dir=([^|]*)\|pb64=(![NE]|[A-Za-z0-9+/=]*)\|img=(.*)$/
 
 /** 通道 A 输出折叠:哨兵不齐 = 未判定;"两哨兵之间 0 行" = 确实是 0 —— 三态各归各位。 */
-export function parseServiceList(text) {
+function parseServiceList(text) {
   const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n')
   const head = lines.findIndex((l) => l.trim() === ENUM_HEAD)
   const tail = lines.findIndex((l) => l.trim() === ENUM_TAIL)
@@ -372,7 +372,7 @@ export function parseRegistryOutput(text) {
 // ---------------------------------------------------------------------------
 
 /** 回环探测地址:只有**通配绑定**才回落到它(见 probeHostForBind)。 */
-export const LOOPBACK_PROBE_HOST = '127.0.0.1'
+const LOOPBACK_PROBE_HOST = '127.0.0.1'
 
 /** netstat 的 TCP 数据行:`TCP  <local>  <foreign>  LISTENING  <pid>`。本机实测表头是 GBK localized
  *  的(且 `TCP` / `LISTENING` 是 ASCII),所以判据只认 ASCII 词元,遇到解不出的 TCP 行**计数不丢弃**
@@ -386,7 +386,7 @@ const NETSTAT_TCP_LISTEN_RE = /^TCP\s+(\S+)\s+(\S+)\s+LISTENING\s+(\d+)\s*$/
 const NETSTAT_TCP_STATE_RE = /^TCP\s+\S+\s+\S+\s+\S+(\s+\d+)?\s*$/
 const NETSTAT_LISTENING_PREFIX_RE = /^TCP\s+\S+\s+\S+\s+LISTENING(\s|$)/
 /** `[::1]:7800` / `0.0.0.0:135` / `*:80` 三形态都解得出 {address, port};解不出返回 null。 */
-export function splitHostPort(token) {
+function splitHostPort(token) {
   const t = String(token ?? '').trim()
   const m = /^\[([^\]]+)\]:(\d+)$/.exec(t) ?? /^([^[\]:]+):(\d+)$/.exec(t)
   if (!m) return null
@@ -396,7 +396,7 @@ export function splitHostPort(token) {
 }
 
 /** netstat 文本 → 监听端点集合(折叠成三态:形态不认识 ⇒ unmeasured,"确实是 0"要显式说)。 */
-export function interpretNetstatListening(text) {
+function interpretNetstatListening(text) {
   const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n')
   const rows = []
   let tcpLines = 0
@@ -431,7 +431,7 @@ export function interpretNetstatListening(text) {
 /** 进程树 + 服务 pid 的枚举脚本(只读:两条 CIM 查询,不改任何东西)。全程 ASCII + 首尾哨兵 + 两段
  *  各自的计数行 —— 与 STATE/REG 同一条纪律:"没跑到"必须能和"跑到而什么都没有"分开。
  *  刻意用 `Win32_Service.ProcessId` 而不是 Get-Service:后者不暴露 pid,而 pid 是归并的起点。 */
-export function buildProcessListScript() {
+function buildProcessListScript() {
   return [
     "$ErrorActionPreference = 'Stop'",
     'try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { }',
@@ -474,7 +474,7 @@ export function buildProcessListScript() {
  * §22c:这张表同时喂本门自检(RF-10)与镜像测试(RF-4)—— 形状在两处各写一遍,
  * 生成器改口径而其中一处照绿就是假绿(新鲜度维静默归零那一型)。
  */
-export const PROC_SCRIPT_SHAPE_FORMS = [
+const PROC_SCRIPT_SHAPE_FORMS = [
   {
     re: /\$tk = \[string\]\$pr\.StartTime\.ToUniversalTime\(\)\.Ticks/,
     why: '不再取 StartTime ⇒ 启动时刻整维没采',
@@ -490,7 +490,7 @@ export const PROC_SCRIPT_SHAPE_FORMS = [
 ]
 
 /** 该通道的折叠:哨兵/计数行不齐 ⇒ unmeasured;行解不出 ⇒ 进 unparsed 并汇进未判定(不静默丢)。 */
-export function interpretProcessList(text) {
+function interpretProcessList(text) {
   const lines = String(text ?? '').replace(/\r\n/g, '\n').split('\n')
   const head = lines.findIndex((l) => l.trim() === PROC_HEAD)
   const tail = lines.findIndex((l) => l.trim() === PROC_TAIL)
@@ -567,8 +567,8 @@ export function interpretProcessList(text) {
  *  是"服务 → 中间壳 → 子 → 孙"(nssm 包 cmd 包 node 那一型),而 ppid 数据异常时没有环保护就是死循环。
  *  pid ≤ SYSTEM_PID_FLOOR 一律不当根 —— System(4)/Idle(0) 名下挂着全机 RPC 监听,把它们当后代等于
  *  把别的进程的端口算到这个服务头上(比漏判更糟:那会造出"这服务在监听"的假账)。 */
-export const SYSTEM_PID_FLOOR = 4
-export function buildProcessTree(rootPid, procs, { maxDepth = TREE_MAX_DEPTH, maxNodes = TREE_MAX_NODES } = {}) {
+const SYSTEM_PID_FLOOR = 4
+function buildProcessTree(rootPid, procs, { maxDepth = TREE_MAX_DEPTH, maxNodes = TREE_MAX_NODES } = {}) {
   const children = new Map()
   for (const p of procs ?? []) {
     if (!p || !Number.isInteger(p.pid) || !Number.isInteger(p.ppid)) continue
@@ -604,7 +604,7 @@ export function buildProcessTree(rootPid, procs, { maxDepth = TREE_MAX_DEPTH, ma
 }
 
 /** 把监听端点按 pid 归到某一棵进程树名下。绑定地址原样带出 —— 探测地址必须由它决定,不得写死回环。 */
-export function attributeListening(listenRows, pidSet) {
+function attributeListening(listenRows, pidSet) {
   const out = []
   for (const r of listenRows ?? []) {
     if (!r || !pidSet || !pidSet.has(Number(r.pid))) continue
@@ -619,7 +619,7 @@ export function attributeListening(listenRows, pidSet) {
  *   `[::1]`                 → `::1`(纯 IPv6 回环监听在 IPv4 上不可达 ⇒ 拿 127.0.0.1 探就是假失败)
  *   `192.168.1.37`          → 原地址(本机实测 Keycloak 的 7800 只绑网卡地址,127.0.0.1 回 ECONNREFUSED)
  */
-export function probeHostForBind(rawAddress) {
+function probeHostForBind(rawAddress) {
   const a = String(rawAddress ?? '').trim()
   const bare = a.replace(/^\[/, '').replace(/\]$/, '').trim()
   if (bare === '' || bare === '*' || bare === '0.0.0.0' || bare === '::') return LOOPBACK_PROBE_HOST
@@ -629,7 +629,7 @@ export function probeHostForBind(rawAddress) {
 /** 待探端点 = 声明端口 ∪ 观察到的监听端点,按端口去重。
  *  顺序刻意是"声明在前":声明是有期望值的(没人应答就该判问题),观察只是取证。
  *  一个端口若两边都有 ⇒ 用**观察到的绑定地址**探(修缺陷②);只在声明里出现 ⇒ 只能回落回环(旧行为)。 */
-export function buildProbeTargets({ declaredPorts = [], observedEndpoints = [], cap = MAX_PROBE_PORTS } = {}) {
+function buildProbeTargets({ declaredPorts = [], observedEndpoints = [], cap = MAX_PROBE_PORTS } = {}) {
   const byPort = new Map()
   for (const ep of observedEndpoints) {
     const port = Number(ep?.port)
@@ -666,7 +666,7 @@ export function buildProbeTargets({ declaredPorts = [], observedEndpoints = [], 
  *  ② 声明端口里有明确不应答的 ⇒ 量到的问题(即使别的观察端点是通的)—— 这就是"子进程死了"要有牙的那一格;
  *  ③ 没有声明端口时,只看观察到的端点:全不通 ⇒ 问题(内核说在听而地址上连不上,是真发现);
  *     有一个通 ⇒ 应答;探不出 ⇒ 未判定。 */
-export function foldProbeOutcome({ targets, results, declaredPorts = [], truncated = 0 } = {}) {
+function foldProbeOutcome({ targets, results, declaredPorts = [], truncated = 0 } = {}) {
   const declared = declaredPorts.map(Number).filter((n) => Number.isInteger(n))
   const openPorts = new Set()
   const unmeasuredWhys = []
@@ -721,14 +721,14 @@ export function foldProbeOutcome({ targets, results, declaredPorts = [], truncat
 }
 
 /** 过滤器:'IHUI*' / 'ihui-*' 这类通配转成大小写不敏感正则;'*' 匹配一切。 */
-export function compileFilter(pattern) {
+function compileFilter(pattern) {
   const p = String(pattern ?? 'IHUI*').trim()
   const re = new RegExp('^' + p.split('*').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'i')
   return (name) => re.test(String(name))
 }
 
 /** 两通道取值 → D2 的落点(合并裁决:REG 为主、NSSM 为旁证, disagreement 是第三条判据)。 */
-export function resolveApplication({ regRow, regChannelMeasured, nssmApplication }) {
+function resolveApplication({ regRow, regChannelMeasured, nssmApplication }) {
   const regApp = regRow ? String(regRow.application ?? '').trim() : ''
   if (regApp) {
     const src = ['registry']
@@ -750,7 +750,7 @@ export function resolveApplication({ regRow, regChannelMeasured, nssmApplication
 }
 
 /** nssm 托管性:注册表枚举成功而该服务不在其中 ⇒ measured(false)(实测 IHUI-PG 即此型)。 */
-export function resolveNssmManaged({ regRow, regChannelMeasured, inStateRows }) {
+function resolveNssmManaged({ regRow, regChannelMeasured, inStateRows }) {
   if (!regChannelMeasured) return unmeasured('REG 通道未判定 ⇒ 无从判断该服务是否 nssm 托管')
   if (regRow) return measured(true)
   if (!inStateRows) return unmeasured('该服务既不在注册表 nssm 枚举集内,也不在 STATE 枚举结果内 ⇒ 名字对不对都没量到')
@@ -758,7 +758,7 @@ export function resolveNssmManaged({ regRow, regChannelMeasured, inStateRows }) 
 }
 
 /** pb64 与 nssm 两份配置 → 端口声明维(取并集:任一通道给得出就用,绝不因一通道失效而丢另一通道的量)。 */
-export function resolvePorts({ pb64, nssmParameters, nssmEnvironmentExtra }) {
+function resolvePorts({ pb64, nssmParameters, nssmEnvironmentExtra }) {
   const texts = []
   const sources = []
   if (pb64.kind === 'ok') {
@@ -799,7 +799,7 @@ const START_TYPE_ALIASES = {
 }
 /** 启动类型归一分档:.NET 的 `Automatic`、Win32 的 `Auto`、注册表数值映射出的 `AUTOMATIC` 是同一档;
  *  比较前必须折成同一个词,否则每台机都会"不符"。未知词返回大写原形(仍参与比较,不静默放行)。 */
-export function normalizeStartType(value) {
+function normalizeStartType(value) {
   const s = String(value ?? '')
     .trim()
     .toLowerCase()
@@ -809,7 +809,7 @@ export function normalizeStartType(value) {
 }
 
 /** 解析仓内基准。形状坏 ⇒ 未判定(§0.3):不许把"基准看不懂"读成"基准里没有这一条"。 */
-export function parseServiceBaseline(text) {
+function parseServiceBaseline(text) {
   let raw
   try {
     raw = JSON.parse(String(text ?? ''))
@@ -845,7 +845,7 @@ export function parseServiceBaseline(text) {
 /** 基准 ↔ 本机实测(纯函数,零 IO)。差异只收集成点名清单,绝不产出 level/exitCode。
  *  `existence` = 取一个路径的存在性判据(生产档传 `(v) => existenceOf(v, deps)`,复用同一把尺子;
  *  self-test 传假判据 ⇒ 纯构造面)。不传 ⇒ 路径存在性维记未判,不会读成"都对"。 */
-export function compareServiceBaseline({ stateRows = [], services = [], baseline, existence = null } = {}) {
+function compareServiceBaseline({ stateRows = [], services = [], baseline, existence = null } = {}) {
   const stateByName = new Map(stateRows.map((r) => [String(r?.name ?? '').toLowerCase(), r]))
   const recByName = new Map(services.map((s) => [String(s?.name ?? '').toLowerCase(), s?.rec ?? null]))
   const absentInHost = []
@@ -916,7 +916,7 @@ export function compareServiceBaseline({ stateRows = [], services = [], baseline
 }
 
 /** 读盘 + 解析 + 比对。读不到/解不出 ⇒ `kind:'unmeasured'`;**不抛**、不判红(只读对账器)。 */
-export function readAndCompareBaseline({ stateRows = [], services = [], deps = defaultDeps, filePath = SERVICE_BASELINE_PATH } = {}) {
+function readAndCompareBaseline({ stateRows = [], services = [], deps = defaultDeps, filePath = SERVICE_BASELINE_PATH } = {}) {
   let text
   try {
     text = typeof deps?.readBaseline === 'function' ? deps.readBaseline(filePath) : readFileSync(filePath, 'utf8')
@@ -941,7 +941,7 @@ export function readAndCompareBaseline({ stateRows = [], services = [], deps = d
  * 认"停着这一条" ⇒ **一台挂起的路由会被"冷备色该停着"那条例外顺手免掉**。所以判据改成:豁免面只认
  * `stopped` 这一档,`paused`/`pending`/`unknown` 一律照旧报红。
  */
-export const SERVICE_STATE_BANDS = Object.freeze(['running', 'stopped', 'paused', 'pending', 'unknown'])
+const SERVICE_STATE_BANDS = Object.freeze(['running', 'stopped', 'paused', 'pending', 'unknown'])
 export function stateBandOf(value) {
   const label = String(value ?? '').trim().toUpperCase()
   if (label === '' || label === 'UNKNOWN') return { band: 'unknown', label: label || '(空)' }
@@ -1237,7 +1237,7 @@ export function loadExpectedStopped({ readText = readFileSync, exists = existsSy
  *  · `undetermined` —— 服务不在本轮入审集合 / env 块没量到 / 台账缺 envPortKey 或缺期望端口。
  * 台账显式声明"无端口期望"的成员(router 类)单列 `outOfScope`,只点名不判断言(它仍然要能被读到 ⇒ 行数)。
  */
-export function judgeEnvShape(rows, envCheck) {
+function judgeEnvShape(rows, envCheck) {
   const members = Array.isArray(envCheck?.members) ? envCheck.members : []
   const notes = Array.isArray(envCheck?.notes) ? envCheck.notes.slice() : []
   const byName = new Map((Array.isArray(rows) ? rows : []).map((r) => [String(r?.name ?? r?.rec?.name ?? '').toLowerCase(), r]))
@@ -1300,7 +1300,7 @@ export function judgeEnvShape(rows, envCheck) {
  *  · `undetermined` —— STATE 通道没量到 / 该名字不在 STATE 清单里而注册表通道也不能替它作证 ⇒ 未判定。
  * 与 D4 同一条纪律:判的是机器现状 ⇒ 只报数、不参与退出码(§12e)。
  */
-export function judgeBootStart(stateRows, bootCheck, registryNames = []) {
+function judgeBootStart(stateRows, bootCheck, registryNames = []) {
   const members = Array.isArray(bootCheck?.members) ? bootCheck.members : []
   const notes = Array.isArray(bootCheck?.notes) ? bootCheck.notes.slice() : []
   const rows = Array.isArray(stateRows) ? stateRows : []
@@ -1391,7 +1391,7 @@ export function applyExpectedStopped(rows, expected) {
  * 退出码聚合(默认档 = 手动问责语义;--strict 追加"有维量不到也不出合格证")。
  * 任一通道未判定 ⇒ 2;没有任何可判对象(或全部只剩 skipped/unattested)⇒ 2 —— "空表"永远不是通过。
  */
-export function computeExitCode(services, channels, opts = {}) {
+function computeExitCode(services, channels, opts = {}) {
   const strict = opts.strict === true
   const stateCh = channels?.state
   const regCh = channels?.registry
@@ -1408,7 +1408,7 @@ export function computeExitCode(services, channels, opts = {}) {
 // ---------------------------------------------------------------------------
 // CLI 参数(纯函数,便于自检喂构造 argv)
 // ---------------------------------------------------------------------------
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     help: false,
     json: false,
@@ -1552,7 +1552,7 @@ function existenceOf(value, deps) {
 
 /** 服务 pid → 该服务进程树实际持有的监听端点。三态里"量到的空"与"没量到"必须分得开:
  *  前者才允许说"任务型,此维不适用",后者只能说"这一维没看成"—— 两者的处置动作完全不同。 */
-export function computeObservedListening({ servicePid, netstat, procs }) {
+function computeObservedListening({ servicePid, netstat, procs }) {
   if (!netstat || netstat.kind === 'unmeasured') return unmeasured(`监听观察取不到:netstat 维未判定(${netstat?.reason ?? '没有值'})`)
   if (!procs || procs.kind === 'unmeasured') return unmeasured(`监听观察取不到:进程树维未判定(${procs?.reason ?? '没有值'})`)
   const rawPid = Number(servicePid)
@@ -1573,8 +1573,8 @@ export function computeObservedListening({ servicePid, netstat, procs }) {
  *     用 Number 承接会静默丢到低 128 ticks —— 对"差几分钟"无所谓,但任何等值比较都会偶然失败。
  *  自检里那条"年份必须落在当次.now() 前后一年内"的量级哨兵就是为 ① 设的:
  *  拿同一个常数正反各算一遍是恒真式,抓不到 ① 这一型。 */
-export const TICKS_EPOCH_DIFF_MS = 62135596800000
-export function ticksToMs(ticks) {
+const TICKS_EPOCH_DIFF_MS = 62135596800000
+function ticksToMs(ticks) {
   const s = String(ticks ?? '').trim()
   if (!/^\d+$/.test(s)) return null
   try {
@@ -1588,7 +1588,7 @@ export function ticksToMs(ticks) {
 /** 从服务的 AppParameters 里抠出"进程启动时真正加载的那一份脚本"。
  *  刻意只做两种肯定形态:`-File <路径>.ps1` 与绝对路径的 `.mjs/.cjs/.js/.ps1` 词元 ——
  *  模糊匹配会把参数里的日志路径/配置路径当成加载目标,那产出的不是"少判",而是**假 stale**。 */
-export function resolveLoadedScript(paramsTexts) {
+function resolveLoadedScript(paramsTexts) {
   const texts = (Array.isArray(paramsTexts) ? paramsTexts : [paramsTexts])
     .filter((t) => typeof t === 'string' && t.trim() !== '')
     .map((t) => t.trim())
@@ -1605,12 +1605,12 @@ export function resolveLoadedScript(paramsTexts) {
 }
 
 /** 每个文件的静态加载边(dot-source + Import-Module)条数上限:超出即如实报"未跟完"(与 TREE_MAX_* 同一条取向 —— 封顶必须可见,不得静默截断)。 */
-export const DOT_SOURCE_MAX = 32
+const DOT_SOURCE_MAX = 32
 /** dot-source 传递闭包的文件总数上限(2026-10-13 按票 G-1080903 从"深度封顶 1"扩成全闭包时配套加的):
  *  递归跟"被 dot-source 文件自身的 dot-source"必须有总量闸,否则一条病态长链(或两条互相引用的长链)
  *  就能把一次判定拖成全仓扫描。超限落**未判定**并点名(没跟完 = 没量到,不得读成新鲜),与 TREE_MAX_*
  *  同一条取向 —— 封顶必须可见。 */
-export const DOT_SOURCE_CLOSURE_MAX = 64
+const DOT_SOURCE_CLOSURE_MAX = 64
 
 /** 把一个 PowerShell 操作数静态求值成路径。只认三类确定形态:
  *  ① 字面量(单引号串、双引号串内**不含**变量、裸路径)
@@ -1763,7 +1763,7 @@ function pickImportModuleOperand(parts) {
  *  `<#` 里的加载行、`using module` 语句、变量经多次赋值/复合赋值/非静态 RHS 后的 `. $X`
  *  (单次静态赋值已按本仓现读写法收,见行序变量账)。**这一漏的代价是有界的**:抽错出来的假路径下一步必然走 statFile 失败
  *  ⇒ 落未判定并点名,不会被读成"新鲜";而抽漏的那一条只是这一维没覆盖到,不是给仓库发合格证。 */
-export function extractDotSourcedScripts({ text, scriptDir }) {
+function extractDotSourcedScripts({ text, scriptDir }) {
   if (typeof text !== 'string' || text === '')
     return unmeasured(
       'dot-source 取材没有正文(调用方没读到文本)⇒ 这一维没量到,不得记成"这份脚本没有 dot-source"',
@@ -2031,7 +2031,7 @@ function collectDotSourceLayer({ scriptPath, startMs, statFile, readScriptText }
  *     (这就是抽取层不认 `&` 的理由,见 extractDotSourcedScripts 头注)。
  *  ③ dot-source 链按**传递闭包**递归跟全(2026-10-13 按票 G-1080903 从"深度封顶 1"扩全),链上每份
  *     文件的 mtime 都参与比较;环路与总量都有封顶且封顶可见;量不到的一律落未判定并点名,绝不写成新鲜。 */
-export function judgeRuntimeFreshness({
+function judgeRuntimeFreshness({
   state,
   start,
   paramsTexts,
@@ -2148,7 +2148,6 @@ export function judgeRuntimeFreshness({
     ...shape,
   })
 }
-
 
 async function inspectService({ name, stateValue, regRow, regChannelMeasured, inStateRows, deps, nssmPath, listen }) {
   const get = (param) => (nssmPath ? interpretNssmGet(deps.nssmGet(nssmPath, name, param)) : unmeasured(`取不到值:nssm 不在位(候选 ${NSSM_CANDIDATES.join(', ')} 都不存在)`))
@@ -2273,7 +2272,7 @@ function latin1(buf) {
   }
 }
 
-export async function main({ argv = process.argv.slice(2), deps = defaultDeps } = {}) {
+async function main({ argv = process.argv.slice(2), deps = defaultDeps } = {}) {
   const { opts, bad } = parseArgs(argv)
   if (bad.length) return { exitCode: 2, text: `参数不认识的形态:${bad.join(';')}\n(见 --help)`, json: null }
   if (opts.help)
@@ -2424,7 +2423,7 @@ function baseMeta(deps) {
  *  - no-probe    进程树实测该服务与其后代零 TCP 监听端点 ⇒ 任务型服务**没有设计探针**。
  * 返回的 `missing` 是四维里确实未判定的维(顺序固定),一个都不吞;空白项(全维都没有)也归 application 并点名。
  */
-export function readingCoverageOf(rec) {
+function readingCoverageOf(rec) {
   const dimOf = (x) => (x && typeof x === 'object' ? x : unmeasured('该维没有值(rec 上没有这一维)'))
   const application = dimOf(rec?.application)
   const ports = dimOf(rec?.ports)

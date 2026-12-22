@@ -57,7 +57,7 @@ const FACE_LABEL = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作
 
 class UsageError extends Error {}
 
-export function isValidISODate(s) {
+function isValidISODate(s) {
   if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
   const [y, m, d] = s.split('-').map(Number)
   const dt = new Date(Date.UTC(y, m - 1, d))
@@ -65,7 +65,7 @@ export function isValidISODate(s) {
 }
 
 /** 本机"今天"必须按 Asia/Shanghai 判:UTC 面会让 00:00-08:00 的提交提前/滞后一天触红。 */
-export function todayInShanghai(now = new Date()) {
+function todayInShanghai(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
@@ -76,7 +76,7 @@ export function todayInShanghai(now = new Date()) {
   return `${pick('year')}-${pick('month')}-${pick('day')}`
 }
 
-export function daysBetween(fromISO, toISO) {
+function daysBetween(fromISO, toISO) {
   return Math.round(
     (Date.parse(`${toISO}T00:00:00Z`) - Date.parse(`${fromISO}T00:00:00Z`)) / 86_400_000,
   )
@@ -86,7 +86,7 @@ export function daysBetween(fromISO, toISO) {
  * 逐行扫 marker。带 `deferred@` 却写不成合法日期的行**不能跳过**——跳过等于把格式坏账记成绿,
  * 所以单列 malformed 交调用方判 exit 2。
  */
-export function scanDeferredRows(content) {
+function scanDeferredRows(content) {
   const rows = []
   const malformed = []
   const lines = String(content ?? '').split(/\r?\n/)
@@ -109,7 +109,7 @@ export function scanDeferredRows(content) {
 }
 
 /** 到期判据:overdue = as-of - deferred - grace;>0 才算到期未复评(等于当天放行)。 */
-export function judgeDeferred(rows, { asOf, grace = 0, fields = null } = {}) {
+function judgeDeferred(rows, { asOf, grace = 0, fields = null } = {}) {
   const expired = []
   for (const r of rows) {
     const rec = fields ? fieldsFor({ line: r.raw, map: fields.map }).rec : null
@@ -120,7 +120,7 @@ export function judgeDeferred(rows, { asOf, grace = 0, fields = null } = {}) {
   return { rows: rows.length, expired }
 }
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = {
     asOf: null,
     graceRaw: null,
@@ -216,7 +216,7 @@ function captureConsole(fn) {
  * 不读仓库活面、不联网、不写生产路径。正例证明"未到期 ⇒ 绿",反例证明"到期 ⇒ 红"
  * 与"格式坏 ⇒ 未判定(exit 2)"。判据本体一行未改,只是从同一 `main()` 入口真跑。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const { t, report } = makeRegistrar()
   const dir = mkScratch('plan-deferred-selftest-')
   try {
@@ -284,7 +284,7 @@ export function runSelfTest() {
   }
 }
 
-export function main(argv = process.argv.slice(2), { root = ROOT } = {}) {
+function main(argv = process.argv.slice(2), { root = ROOT } = {}) {
   if (argv.includes('--self-test')) return runSelfTest()
   let opt
   try {
@@ -376,13 +376,4 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   process.exitCode = main()
 }
 
-export const __test__ = {
-  isValidISODate,
-  todayInShanghai,
-  daysBetween,
-  scanDeferredRows,
-  judgeDeferred,
-  parseArgs,
-  main,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

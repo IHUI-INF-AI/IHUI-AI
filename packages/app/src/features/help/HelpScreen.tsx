@@ -37,8 +37,6 @@ import {
 } from '@ihui/ui-native'
 import { ChevronLeft, ChevronRight } from 'lucide-react-native'
 /** 帮助列表共享屏 — props 注入式跨端组件 */
-export type { HelpListItem, HelpScreenProps }
-export { filterHelpItems } from './filter-help-items'
 
 export function HelpScreen({
   t,

@@ -56,19 +56,22 @@
  */
 
 import { errorCodeOrUnknown } from '@ihui/shared/utils/error-code'
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as fs from 'node:fs'
+import * as path from 'node:path'
 import {
   buildSkillPromptSection,
   codePointLength,
   neutralizeBoundaries,
   sanitizeSkillName,
   truncateToCodePoints,
-} from '../utils/prompt-boundary.js';
-import { parseFrontmatterJson, parseSkillsFrontmatter } from './frontmatter.js';
-import { recordInjectionInjected, recordInjectionSkipped } from '../utils/prompt-injection-registry.js';
-import { declareShadowSurfaces } from './allowed-tools-shadow.js';
-import * as os from 'node:os';
+} from '../utils/prompt-boundary.js'
+import { parseFrontmatterJson, parseSkillsFrontmatter } from './frontmatter.js'
+import {
+  recordInjectionInjected,
+  recordInjectionSkipped,
+} from '../utils/prompt-injection-registry.js'
+import { declareShadowSurfaces } from './allowed-tools-shadow.js'
+import * as os from 'node:os'
 import {
   SKILL_LISTING_STATES,
   type SkillCapabilityTiers,
@@ -76,26 +79,26 @@ import {
   type SkillListingState,
   type SkillPrerequisites,
   type SkillSource,
-} from '@ihui/types';
+} from '@ihui/types'
 
 /**
  * Skill frontmatter 元信息由 `@ihui/types` 统一维护(P0-2 对齐 packages/types 契约),
  * 此处 re-export 供现有消费方(../tests/skills.test.ts 等)按原路径 import。
  */
-export type { SkillFrontmatter, SkillListingState, SkillPrerequisites, SkillSource };
+export type { SkillFrontmatter }
 
 /** 解析后的 skill 定义(原始结构,含路径与 frontmatter) */
 export interface SkillDefinition {
   /** 文件绝对路径 */
-  filePath: string;
+  filePath: string
   /** 文件所在目录 */
-  sourceDir: string;
+  sourceDir: string
   /** frontmatter 元信息(无 frontmatter 块时为空对象) */
-  frontmatter: SkillFrontmatter;
+  frontmatter: SkillFrontmatter
   /** skill 正文(去掉 frontmatter 后的内容) */
-  content: string;
+  content: string
   /** 是否存在 frontmatter 块(即使块内无字段也为 true) */
-  hasFrontmatter: boolean;
+  hasFrontmatter: boolean
   /**
    * 白名单之外的 frontmatter **顶格键名**(按出现顺序去重),仅在非空时挂上。
    *
@@ -103,22 +106,22 @@ export interface SkillDefinition {
    * (`skills.test.ts` 的「返回完整 SkillDefinition 结构」),无条件加字段等于替别人的测试改期望值。
    * 语义上也更诚实 —— 缺席就是"没有未知键",不需要再区分空数组与 undefined。
    */
-  unknownFrontmatterKeys?: string[];
+  unknownFrontmatterKeys?: string[]
 }
 
 export interface Skill {
   /** skill 名(frontmatter.name 或文件名 stem) */
-  name: string;
+  name: string
   /** 来源路径(绝对路径) */
-  source: string;
+  source: string
   /** 描述(从 frontmatter 提取,缺省为首行注释或正文截断) */
-  description: string;
+  description: string
   /** skill 正文(去掉 frontmatter 后的内容) */
-  body: string;
+  body: string
   /** 优先级序号(0 最高) */
-  priority: number;
+  priority: number
   /** frontmatter 元信息(无 frontmatter 块时为 undefined) */
-  frontmatter?: SkillFrontmatter;
+  frontmatter?: SkillFrontmatter
   /**
    * 保守档旗(上游同名谓词 `safeToAutoLoad`):`false` ⇒ 该技能**不进自动加载面**
    * (即不进 system prompt 的技能段),但仍在 `/skills` 清单里、可被 `/skill <name>` 显式调用。
@@ -126,59 +129,57 @@ export interface Skill {
    * `undefined` 一律按 true 处理:手工构造的 `Skill`(宿主缓存、既有测试)没写过这个旗,
    * 一个"缺席"不构成降权理由 —— 降权必须是由未知键**量出来**的。
    */
-  safeToAutoLoad?: boolean;
+  safeToAutoLoad?: boolean
   /** 降权证据:不在白名单里的键名。只给布尔不给证据,读的人无法判断降得对不对。 */
-  unknownFrontmatterKeys?: string[];
+  unknownFrontmatterKeys?: string[]
 }
 
 /** 四级扫描目录(按优先级从高到低) */
-const SKILL_DIRS = [
-  '.ihui/skills',
-  '.agents/skills',
-  '.claude/skills',
-  '.cursor/skills',
-];
+const SKILL_DIRS = ['.ihui/skills', '.agents/skills', '.claude/skills', '.cursor/skills']
 
 /** 用户全局目录优先级最低 */
-const USER_SKILL_DIR = '.ihui/skills';
+const USER_SKILL_DIR = '.ihui/skills'
 
 export interface LoadSkillsOptions {
   /** 当前工作目录 */
-  cwd: string;
+  cwd: string
   /** 仓库根目录(可选,缺省从 cwd 向上找 .git) */
-  repoRoot?: string;
+  repoRoot?: string
   /**
    * 扫描过程的可见记录出口(G-408③)。缺省落 console.warn(stderr)。
    * "拒绝跟随符号链接/junction"不得表现为静默跳过 —— 静默与"没有链接"在账面上同形,
    * 那是本仓记过最多次的失效型("判据/功能失效的表现永远是安静")。
    */
-  onNotice?: (message: string) => void;
+  onNotice?: (message: string) => void
   /** 测试注入。缺省用 readdir。列目录失败必须出声，不能当成没有技能。 */
-  readDir?: (dir: string) => fs.Dirent[];
+  readDir?: (dir: string) => fs.Dirent[]
   /** 测试注入。缺省用 readFile。读失败不是缺失时必须出声。 */
-  readFile?: (file: string) => string;
+  readFile?: (file: string) => string
 }
 
 /** 扫描没读完。这份清单不能当成完整结果写进缓存。 */
 export class SkillScanUnread extends Error {
-  readonly scanPath: string;
-  readonly code: string;
+  readonly scanPath: string
+  readonly code: string
   constructor(scanPath: string, code: string) {
-    super(`skill scan unread, cache must not be replaced: ${scanPath} (${code})`);
-    this.name = 'SkillScanUnread';
-    this.scanPath = scanPath;
-    this.code = code;
+    super(`skill scan unread, cache must not be replaced: ${scanPath} (${code})`)
+    this.name = 'SkillScanUnread'
+    this.scanPath = scanPath
+    this.code = code
   }
 }
 
-function gitMarkerState(dir: string, stat: (target: string) => fs.Stats): 'present' | 'absent' | 'unreadable' {
+function gitMarkerState(
+  dir: string,
+  stat: (target: string) => fs.Stats,
+): 'present' | 'absent' | 'unreadable' {
   try {
-    stat(path.join(dir, '.git'));
-    return 'present';
+    stat(path.join(dir, '.git'))
+    return 'present'
   } catch (error) {
-    const code = errorCodeOrUnknown(error, { nonEmpty: true });
-    if (code === 'ENOENT' || code === 'ENOTDIR') return 'absent';
-    return 'unreadable';
+    const code = errorCodeOrUnknown(error, { nonEmpty: true })
+    if (code === 'ENOENT' || code === 'ENOTDIR') return 'absent'
+    return 'unreadable'
   }
 }
 
@@ -186,19 +187,22 @@ function gitMarkerState(dir: string, stat: (target: string) => fs.Stats): 'prese
  * 从 cwd 向上查找仓库根(含 .git 目录)。
  * 找不到则返回 cwd 本身。读不到 .git 时不改去上一层。
  */
-export function findRepoRoot(cwd: string, stat: (target: string) => fs.Stats = fs.statSync): string {
-  let current = path.resolve(cwd);
+export function findRepoRoot(
+  cwd: string,
+  stat: (target: string) => fs.Stats = fs.statSync,
+): string {
+  let current = path.resolve(cwd)
   for (let i = 0; i < 20; i++) {
-    const marker = gitMarkerState(current, stat);
+    const marker = gitMarkerState(current, stat)
     if (marker === 'unreadable') {
-      throw new SkillScanUnread(path.join(current, '.git'), 'unreadable');
+      throw new SkillScanUnread(path.join(current, '.git'), 'unreadable')
     }
-    if (marker === 'present') return current;
-    const parent = path.dirname(current);
-    if (parent === current) break;
-    current = parent;
+    if (marker === 'present') return current
+    const parent = path.dirname(current)
+    if (parent === current) break
+    current = parent
   }
-  return path.resolve(cwd);
+  return path.resolve(cwd)
 }
 
 /**
@@ -207,7 +211,7 @@ export function findRepoRoot(cwd: string, stat: (target: string) => fs.Stats = f
  * `new RegExp('^' + key + ':')` 静默匹配不到 —— 表现是"该键永远解析不出",而不是报错。
  */
 function escapeForRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**
@@ -223,10 +227,10 @@ function trimQuotes(text: string): string {
 
 /** 从 frontmatter 文本中解析单值字段(支持引号包裹) */
 function parseFrontmatterField(front: string, key: string): string | undefined {
-  const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.+?)\\s*$`, 'm');
-  const m = front.match(re);
-  if (!m) return undefined;
-  return trimQuotes(m[1]!).trim();
+  const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.+?)\\s*$`, 'm')
+  const m = front.match(re)
+  if (!m) return undefined
+  return trimQuotes(m[1]!).trim()
 }
 
 /** 从 frontmatter 文本中解析数组字段(支持 inline [a,b,c] 和 block `- a`)。
@@ -244,22 +248,22 @@ function parseFrontmatterField(front: string, key: string): string | undefined {
  *     lines after it)
  */
 function parseFrontmatterArray(front: string, key: string): string[] | null | undefined {
-  const inlineRe = new RegExp(`^${escapeForRegExp(key)}:\\s*\\[([^\\]]*)\\]\\s*$`, 'm');
-  const inlineMatch = front.match(inlineRe);
+  const inlineRe = new RegExp(`^${escapeForRegExp(key)}:\\s*\\[([^\\]]*)\\]\\s*$`, 'm')
+  const inlineMatch = front.match(inlineRe)
   if (inlineMatch) {
     return inlineMatch[1]!
       .split(',')
       .map((s) => trimQuotes(s.trim()))
-      .filter((s) => s.length > 0);
+      .filter((s) => s.length > 0)
   }
-  const blockRe = new RegExp(`^${escapeForRegExp(key)}:\\s*$\\n((?:[ \\t]*-\\s+.+\\n?)+)`, 'm');
-  const blockMatch = front.match(blockRe);
+  const blockRe = new RegExp(`^${escapeForRegExp(key)}:\\s*$\\n((?:[ \\t]*-\\s+.+\\n?)+)`, 'm')
+  const blockMatch = front.match(blockRe)
   if (blockMatch) {
     return blockMatch[1]!
       .split('\n')
       .map((l) => l.match(/^[ \t]*-\s+(.+?)\s*$/))
       .filter((m): m is RegExpMatchArray => m !== null)
-      .map((m) => trimQuotes(m[1]!).trim());
+      .map((m) => trimQuotes(m[1]!).trim())
   }
   // Block-mapping detection: a bare `key:` line whose first following non-blank
   // line is indented but NOT a `- item` list entry. Checked AFTER the two valid
@@ -268,111 +272,113 @@ function parseFrontmatterArray(front: string, key: string): string[] | null | un
   const mappingRe = new RegExp(
     `^${escapeForRegExp(key)}:[ \\t]*$\\n(?:[ \\t]*\\n)*[ \\t]+(?!-[ \\t])\\S`,
     'm',
-  );
-  if (mappingRe.test(front)) return null;
+  )
+  if (mappingRe.test(front)) return null
   // 标量无效值(G-428 残余那一格,2026-10-15 收):`key: all` / `key: "Read"` 既不是内联表也不是
   // 块状表 ⇒ 落到这里。此前它与"键根本不存在"同形(undefined),消费侧把"声明过约束但写法非法"
   // 读成"没说话",正是上游 profile-frontmatter 防的那一型(非法声明被吞后扩大 scope)。
   // 判据放在两种合法形态之后 ⇒ `key: [..]`、`key:` + 块状列表、`key:` 后无值 的语义逐字不变。
-  const scalarRe = new RegExp(`^${escapeForRegExp(key)}:[ \\t]*[^\\[\\s][^\\n]*$`, 'm');
-  if (scalarRe.test(front)) return null;
-  return undefined;
+  const scalarRe = new RegExp(`^${escapeForRegExp(key)}:[ \\t]*[^\\[\\s][^\\n]*$`, 'm')
+  if (scalarRe.test(front)) return null
+  return undefined
 }
 
 /** 按 multiple 候选 key(kebab/camel)解析单值字段,返回首个命中 */
 function parseFrontmatterFieldAny(front: string, keys: readonly string[]): string | undefined {
   for (const key of keys) {
-    const v = parseFrontmatterField(front, key);
-    if (v) return v;
+    const v = parseFrontmatterField(front, key)
+    if (v) return v
   }
-  return undefined;
+  return undefined
 }
 
 /** 按 multiple 候选 key(kebab/camel)解析数组字段,返回首个命中且非空 */
 function parseFrontmatterArrayAny(front: string, keys: readonly string[]): string[] | undefined {
   for (const key of keys) {
-    const v = parseFrontmatterArray(front, key);
-    if (v && v.length > 0) return v;
+    const v = parseFrontmatterArray(front, key)
+    if (v && v.length > 0) return v
   }
-  return undefined;
+  return undefined
 }
 
-function parseListing(front: string, keys: readonly string[]): SkillListingState | null | undefined {
+function parseListing(
+  front: string,
+  keys: readonly string[],
+): SkillListingState | null | undefined {
   for (const key of keys) {
-    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.*)\\s*$`, 'm');
-    const match = front.match(re);
-    if (!match) continue;
-    const token = trimQuotes(match[1]!.trim());
-    const plan = admitSkillListing(token);
-    return plan.disposition === 'unlisted' ? plan.reason : null;
+    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.*)\\s*$`, 'm')
+    const match = front.match(re)
+    if (!match) continue
+    const token = trimQuotes(match[1]!.trim())
+    const plan = admitSkillListing(token)
+    return plan.disposition === 'unlisted' ? plan.reason : null
   }
-  return undefined;
+  return undefined
 }
 
 function parseInvocableFlag(front: string, keys: readonly string[]): boolean | null | undefined {
   for (const key of keys) {
-    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.*)\\s*$`, 'm');
-    const m = front.match(re);
-    if (!m) continue;
-    const v = trimQuotes(m[1]!.trim().toLowerCase());
-    if (v === 'true' || v === 'yes') return true;
-    if (v === 'false' || v === 'no') return false;
-    return null;
+    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.*)\\s*$`, 'm')
+    const m = front.match(re)
+    if (!m) continue
+    const v = trimQuotes(m[1]!.trim().toLowerCase())
+    if (v === 'true' || v === 'yes') return true
+    if (v === 'false' || v === 'no') return false
+    return null
   }
-  return undefined;
+  return undefined
 }
 
-type SkillInvocationCaller = 'user' | 'model';
+type SkillInvocationCaller = 'user' | 'model'
 
 /** 词表本体由 `@ihui/types` 单源维护,此处 re-export 供既有消费方按原路径引用。 */
-export { SKILL_LISTING_STATES };
 
 type SkillListingPlan =
   | { disposition: 'listed'; reason: 'absent' }
   | { disposition: 'unlisted'; reason: SkillListingState }
-  | { disposition: 'unjudged'; reason: 'listing-unrecognized' };
+  | { disposition: 'unjudged'; reason: 'listing-unrecognized' }
 
 /** 缺席才是在架。四个终态各记各的责任,认不出的值不当成其中任何一态。 */
 export function admitSkillListing(value: unknown): SkillListingPlan {
-  if (value === undefined) return { disposition: 'listed', reason: 'absent' };
+  if (value === undefined) return { disposition: 'listed', reason: 'absent' }
   if (typeof value !== 'string' || value.trim().length === 0) {
-    return { disposition: 'unjudged', reason: 'listing-unrecognized' };
+    return { disposition: 'unjudged', reason: 'listing-unrecognized' }
   }
-  const normalized = value.trim();
+  const normalized = value.trim()
   if ((SKILL_LISTING_STATES as readonly string[]).includes(normalized)) {
-    return { disposition: 'unlisted', reason: normalized as SkillListingState };
+    return { disposition: 'unlisted', reason: normalized as SkillListingState }
   }
-  return { disposition: 'unjudged', reason: 'listing-unrecognized' };
+  return { disposition: 'unjudged', reason: 'listing-unrecognized' }
 }
 
 export function decideSkillInvocation(
   caller: SkillInvocationCaller,
   flag: boolean | null | undefined,
 ): { disposition: 'allow' | 'denied' | 'unjudged'; reason: string } {
-  if (flag === undefined) return { disposition: 'allow', reason: 'flag-absent' };
-  if (flag === null) return { disposition: 'unjudged', reason: 'flag-unrecognized' };
+  if (flag === undefined) return { disposition: 'allow', reason: 'flag-absent' }
+  if (flag === null) return { disposition: 'unjudged', reason: 'flag-unrecognized' }
   if (flag === false) {
-    return { disposition: 'denied', reason: caller === 'user' ? 'user-disabled' : 'model-disabled' };
+    return { disposition: 'denied', reason: caller === 'user' ? 'user-disabled' : 'model-disabled' }
   }
-  return { disposition: 'allow', reason: 'flag-enabled' };
+  return { disposition: 'allow', reason: 'flag-enabled' }
 }
 
 /** 按 multiple 候选 key 解析布尔字段(true/yes→true,false/no→false),未命中返回 undefined */
 function parseFrontmatterBool(front: string, keys: readonly string[]): boolean | undefined {
   for (const key of keys) {
-    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.+?)\\s*$`, 'm');
-    const m = front.match(re);
+    const re = new RegExp(`^${escapeForRegExp(key)}:\\s*(.+?)\\s*$`, 'm')
+    const m = front.match(re)
     if (m) {
-      const v = trimQuotes(m[1]!.trim().toLowerCase());
-      if (v === 'true' || v === 'yes') return true;
-      if (v === 'false' || v === 'no') return false;
+      const v = trimQuotes(m[1]!.trim().toLowerCase())
+      if (v === 'true' || v === 'yes') return true
+      if (v === 'false' || v === 'no') return false
     }
   }
-  return undefined;
+  return undefined
 }
 
 /** SkillSource 合法值(builtin/user/auto/hub),用于校验 frontmatter source 字段 */
-const SKILL_SOURCE_VALUES: ReadonlySet<string> = new Set(['builtin', 'user', 'auto', 'hub']);
+const SKILL_SOURCE_VALUES: ReadonlySet<string> = new Set(['builtin', 'user', 'auto', 'hub'])
 
 /**
  * frontmatter **键位表** —— 解析面与保守档白名单共用这一份,不得各写一遍。
@@ -413,7 +419,7 @@ const SKILL_FRONTMATTER_KEYS = {
   listing: ['listing', 'listing-state'],
   autoGeneratedAt: ['auto-generated-at', 'autoGeneratedAt'],
   autoGeneratedFromTask: ['auto-generated-from-task', 'autoGeneratedFromTask'],
-} as const satisfies Record<string, readonly string[]>;
+} as const satisfies Record<string, readonly string[]>
 
 /**
  * 规范里合法、但我方**刻意不消费**的扩展键:算「已知」,不走保守档。
@@ -429,12 +435,12 @@ const SKILL_FRONTMATTER_KEYS = {
  * 反过来,`disable`、`env_vars` 这类**声明了我方根本不honour的能力/开关**的键刻意**不**进白名单:
  * 那才是保守档要拦的形状(现测各 1 个技能带它们,代价是那两条不进 prompt 而是留可见计数)。
  */
-const SPEC_FRONTMATTER_KEYS_NOT_PARSED = ['metadata', 'when-to-use', 'when_to_use'] as const;
+const SPEC_FRONTMATTER_KEYS_NOT_PARSED = ['metadata', 'when-to-use', 'when_to_use'] as const
 
 /** 解析器认识的键(含全部拼写变体)。由键位表推导,**禁止**在别处再抄一份键名清单。 */
 const PARSED_FRONTMATTER_KEYS: readonly string[] = Object.values(SKILL_FRONTMATTER_KEYS).flatMap(
   (variants) => variants,
-);
+)
 
 /**
  * 自动加载白名单:出现集合之外的顶格键 ⇒ 该技能不进 prompt 段(保守档)。
@@ -443,7 +449,7 @@ const PARSED_FRONTMATTER_KEYS: readonly string[] = Object.values(SKILL_FRONTMATT
 export const SAFE_FRONTMATTER_KEYS: ReadonlySet<string> = new Set<string>([
   ...PARSED_FRONTMATTER_KEYS,
   ...SPEC_FRONTMATTER_KEYS_NOT_PARSED,
-]);
+])
 
 /**
  * frontmatter `description` 的长度上限,单位是 **码位**(不是 UTF-16 码元数;
@@ -460,13 +466,13 @@ export const SAFE_FRONTMATTER_KEYS: ReadonlySet<string> = new Set<string>([
  *   ③ **默认档的边界**:现测本机 30 个真实技能的最长 description = 528 码位,0 个越界
  *      ⇒ 这一档只挡畸形件,不会把既有可信技能整片挡掉。
  */
-export const SKILL_DESCRIPTION_MAX_CODE_POINTS = 1024;
+export const SKILL_DESCRIPTION_MAX_CODE_POINTS = 1024
 
 /**
  * 顶格键名的判据。`^` 就是"顶格"这一维的**唯一**强制:缩进行(`metadata:` 下的 `requires:`、
  * `prerequisites:` 下的 `commands:`)、注释行、块列表项都天然匹配不到。
  */
-const TOP_LEVEL_KEY_RE = /^([A-Za-z0-9_-]+):/;
+const TOP_LEVEL_KEY_RE = /^([A-Za-z0-9_-]+):/
 
 /**
  * 取 frontmatter 的**顶格键名**(按出现顺序去重)。
@@ -481,12 +487,12 @@ const TOP_LEVEL_KEY_RE = /^([A-Za-z0-9_-]+):/;
  * 三条 B 组用例全绿)。冗余判据的真实代价是让失明看不出来,所以拆成一条。
  */
 function extractTopLevelFrontmatterKeys(front: string): string[] {
-  const keys: string[] = [];
+  const keys: string[] = []
   for (const line of front.split(/\r?\n/)) {
-    const m = line.match(TOP_LEVEL_KEY_RE);
-    if (m && !keys.includes(m[1]!)) keys.push(m[1]!);
+    const m = line.match(TOP_LEVEL_KEY_RE)
+    if (m && !keys.includes(m[1]!)) keys.push(m[1]!)
   }
-  return keys;
+  return keys
 }
 
 /**
@@ -494,7 +500,7 @@ function extractTopLevelFrontmatterKeys(front: string): string[] {
  * 返回空数组 = 全部键已知 = 可自动加载。
  */
 export function findUnknownFrontmatterKeys(front: string): string[] {
-  return extractTopLevelFrontmatterKeys(front).filter((key) => !SAFE_FRONTMATTER_KEYS.has(key));
+  return extractTopLevelFrontmatterKeys(front).filter((key) => !SAFE_FRONTMATTER_KEYS.has(key))
 }
 
 /** 把 inline 数组字面量 "a, b, c" 拆为 string[](去引号/trim/滤空) */
@@ -502,7 +508,7 @@ function splitArrayLiteral(raw: string): string[] {
   return raw
     .split(',')
     .map((s) => trimQuotes(s.trim()))
-    .filter((s) => s.length > 0);
+    .filter((s) => s.length > 0)
 }
 
 /** 把 block 数组文本("  - a\n  - b")拆为 string[](去引号/trim/滤空) */
@@ -511,7 +517,7 @@ function parseBlockArray(raw: string): string[] {
     .split('\n')
     .map((l) => l.match(/^[ \t]*-\s+(.+?)\s*$/))
     .filter((m): m is RegExpMatchArray => m !== null)
-    .map((m) => trimQuotes(m[1]!).trim());
+    .map((m) => trimQuotes(m[1]!).trim())
 }
 
 /**
@@ -536,46 +542,46 @@ function parseBlockArray(raw: string): string[] {
 function parsePrerequisites(front: string): SkillPrerequisites | undefined {
   // 键名取自键位表(与保守档白名单同源):这里写死一份字面量,将来表里改名就会出现
   // "白名单认得它、解析器读不到它"的静默失能。
-  const key = escapeForRegExp(SKILL_FRONTMATTER_KEYS.prerequisites[0]!);
+  const key = escapeForRegExp(SKILL_FRONTMATTER_KEYS.prerequisites[0]!)
   // inline: prerequisites: {commands: [curl], env: [TOKEN]}
-  const inlineRe = new RegExp(`^${key}:\\s*\\{([^}]*)\\}\\s*$`, 'm');
-  const inlineMatch = front.match(inlineRe);
+  const inlineRe = new RegExp(`^${key}:\\s*\\{([^}]*)\\}\\s*$`, 'm')
+  const inlineMatch = front.match(inlineRe)
   if (inlineMatch) {
-    const inner = inlineMatch[1]!;
-    const result: SkillPrerequisites = {};
-    const cmds = inner.match(/commands:\s*\[([^\]]*)\]/);
-    if (cmds) result.commands = splitArrayLiteral(cmds[1]!);
-    const envs = inner.match(/env:\s*\[([^\]]*)\]/);
-    if (envs) result.env = splitArrayLiteral(envs[1]!);
-    return result.commands || result.env ? result : undefined;
+    const inner = inlineMatch[1]!
+    const result: SkillPrerequisites = {}
+    const cmds = inner.match(/commands:\s*\[([^\]]*)\]/)
+    if (cmds) result.commands = splitArrayLiteral(cmds[1]!)
+    const envs = inner.match(/env:\s*\[([^\]]*)\]/)
+    if (envs) result.env = splitArrayLiteral(envs[1]!)
+    return result.commands || result.env ? result : undefined
   }
 
   // 嵌套块:prerequisites:\n  commands: ...\n  env: ...
-  const blockRe = new RegExp(`^${key}:\\s*\\n((?:[ \\t]+\\S[^\\n]*\\n?)+)`, 'm');
-  const blockMatch = front.match(blockRe);
-  if (!blockMatch) return undefined;
-  const block = blockMatch[1]!;
-  const result: SkillPrerequisites = {};
+  const blockRe = new RegExp(`^${key}:\\s*\\n((?:[ \\t]+\\S[^\\n]*\\n?)+)`, 'm')
+  const blockMatch = front.match(blockRe)
+  if (!blockMatch) return undefined
+  const block = blockMatch[1]!
+  const result: SkillPrerequisites = {}
 
   // commands:inline [a,b] 或 block 数组
-  const cmdInline = block.match(/^[ \t]+commands:\s*\[([^\]]*)\]\s*$/m);
+  const cmdInline = block.match(/^[ \t]+commands:\s*\[([^\]]*)\]\s*$/m)
   if (cmdInline) {
-    result.commands = splitArrayLiteral(cmdInline[1]!);
+    result.commands = splitArrayLiteral(cmdInline[1]!)
   } else {
-    const cmdBlock = block.match(/^[ \t]+commands:\s*\n((?:[ \t]+-\s+.+\n?)+)/m);
-    if (cmdBlock) result.commands = parseBlockArray(cmdBlock[1]!);
+    const cmdBlock = block.match(/^[ \t]+commands:\s*\n((?:[ \t]+-\s+.+\n?)+)/m)
+    if (cmdBlock) result.commands = parseBlockArray(cmdBlock[1]!)
   }
 
   // env:inline 或 block 数组
-  const envInline = block.match(/^[ \t]+env:\s*\[([^\]]*)\]\s*$/m);
+  const envInline = block.match(/^[ \t]+env:\s*\[([^\]]*)\]\s*$/m)
   if (envInline) {
-    result.env = splitArrayLiteral(envInline[1]!);
+    result.env = splitArrayLiteral(envInline[1]!)
   } else {
-    const envBlock = block.match(/^[ \t]+env:\s*\n((?:[ \t]+-\s+.+\n?)+)/m);
-    if (envBlock) result.env = parseBlockArray(envBlock[1]!);
+    const envBlock = block.match(/^[ \t]+env:\s*\n((?:[ \t]+-\s+.+\n?)+)/m)
+    if (envBlock) result.env = parseBlockArray(envBlock[1]!)
   }
 
-  return result.commands || result.env ? result : undefined;
+  return result.commands || result.env ? result : undefined
 }
 
 /**
@@ -586,62 +592,62 @@ function parsePrerequisites(front: string): SkillPrerequisites | undefined {
  * 这里再写一遍字面量,就是给"解析器认了、白名单没认"那一型留门。
  */
 function parseFrontmatter(front: string): SkillFrontmatter {
-  const K = SKILL_FRONTMATTER_KEYS;
-  const fm: SkillFrontmatter = {};
-  const name = parseFrontmatterFieldAny(front, K.name);
-  if (name) fm.name = name;
-  const description = parseFrontmatterFieldAny(front, K.description);
-  if (description) fm.description = description;
+  const K = SKILL_FRONTMATTER_KEYS
+  const fm: SkillFrontmatter = {}
+  const name = parseFrontmatterFieldAny(front, K.name)
+  if (name) fm.name = name
+  const description = parseFrontmatterFieldAny(front, K.description)
+  if (description) fm.description = description
   // Single-spelling array keys go through `parseFrontmatterArray` (not `…ArrayAny`):
   // the latter demands "first non-empty hit" and would turn an explicit
   // `allowed-tools: []` from "parsed empty list" into "field absent". G-428
   // additionally requires the null (illegal block mapping) state to land on the
   // object verbatim, so the mount check is `!== undefined`, not truthiness —
   // a falsy `null` must NOT be silently dropped back to "absent".
-  const allowedTools = parseFrontmatterArray(front, K.allowedTools[0]!);
-  if (allowedTools !== undefined) fm.allowedTools = allowedTools;
-  const tools = parseFrontmatterArray(front, K.tools[0]!);
-  if (tools !== undefined) fm.tools = tools;
-  const model = parseFrontmatterFieldAny(front, K.model);
-  if (model) fm.model = model;
-  const tags = parseFrontmatterArray(front, K.tags[0]!);
-  if (tags) fm.tags = tags;
+  const allowedTools = parseFrontmatterArray(front, K.allowedTools[0]!)
+  if (allowedTools !== undefined) fm.allowedTools = allowedTools
+  const tools = parseFrontmatterArray(front, K.tools[0]!)
+  if (tools !== undefined) fm.tools = tools
+  const model = parseFrontmatterFieldAny(front, K.model)
+  if (model) fm.model = model
+  const tags = parseFrontmatterArray(front, K.tags[0]!)
+  if (tags) fm.tags = tags
 
   // P0-2 新字段(对齐 packages/types SkillFrontmatter 契约)
-  const version = parseFrontmatterFieldAny(front, K.version);
-  if (version) fm.version = version;
-  const license = parseFrontmatterFieldAny(front, K.license);
-  if (license) fm.license = license;
-  const sourceRaw = parseFrontmatterFieldAny(front, K.source);
+  const version = parseFrontmatterFieldAny(front, K.version)
+  if (version) fm.version = version
+  const license = parseFrontmatterFieldAny(front, K.license)
+  if (license) fm.license = license
+  const sourceRaw = parseFrontmatterFieldAny(front, K.source)
   if (sourceRaw && SKILL_SOURCE_VALUES.has(sourceRaw)) {
-    fm.source = sourceRaw as SkillSource;
+    fm.source = sourceRaw as SkillSource
   }
   // G-428: raw declared string, deliberately NOT validated here — value
   // normalization is the (future) consumer's job via permission-mode.ts. The
   // load-origin split (project drops / user keeps) lives in readSkillFile.
-  const permissionMode = parseFrontmatterFieldAny(front, K.permissionMode);
-  if (permissionMode) fm.permissionMode = permissionMode;
-  const relatedSkills = parseFrontmatterArrayAny(front, K.relatedSkills);
-  if (relatedSkills) fm.relatedSkills = relatedSkills;
-  const progressiveDisclosure = parseFrontmatterBool(front, K.progressiveDisclosure);
-  if (progressiveDisclosure !== undefined) fm.progressiveDisclosure = progressiveDisclosure;
-  const userInvocable = parseInvocableFlag(front, K.userInvocable);
-  if (userInvocable !== undefined) fm.userInvocable = userInvocable;
-  const modelInvocable = parseInvocableFlag(front, K.modelInvocable);
-  if (modelInvocable !== undefined) fm.modelInvocable = modelInvocable;
-  const listing = parseListing(front, K.listing);
-  if (listing !== undefined) fm.listing = listing;
-  const prerequisites = parsePrerequisites(front);
-  if (prerequisites) fm.prerequisites = prerequisites;
+  const permissionMode = parseFrontmatterFieldAny(front, K.permissionMode)
+  if (permissionMode) fm.permissionMode = permissionMode
+  const relatedSkills = parseFrontmatterArrayAny(front, K.relatedSkills)
+  if (relatedSkills) fm.relatedSkills = relatedSkills
+  const progressiveDisclosure = parseFrontmatterBool(front, K.progressiveDisclosure)
+  if (progressiveDisclosure !== undefined) fm.progressiveDisclosure = progressiveDisclosure
+  const userInvocable = parseInvocableFlag(front, K.userInvocable)
+  if (userInvocable !== undefined) fm.userInvocable = userInvocable
+  const modelInvocable = parseInvocableFlag(front, K.modelInvocable)
+  if (modelInvocable !== undefined) fm.modelInvocable = modelInvocable
+  const listing = parseListing(front, K.listing)
+  if (listing !== undefined) fm.listing = listing
+  const prerequisites = parsePrerequisites(front)
+  if (prerequisites) fm.prerequisites = prerequisites
   // tiers 只认 inline JSON(见 frontmatter.ts 文件头):解析失败视为字段缺省,
   // 消费方拿不到就不会走选档,不会出现"半份声明"被半 honour 的中间态。
-  const tiers = parseFrontmatterJson<SkillCapabilityTiers>(front, K.tiers[0]!);
-  if (tiers) fm.tiers = tiers;
-  const autoGeneratedAt = parseFrontmatterFieldAny(front, K.autoGeneratedAt);
-  if (autoGeneratedAt) fm.autoGeneratedAt = autoGeneratedAt;
-  const autoGeneratedFromTask = parseFrontmatterFieldAny(front, K.autoGeneratedFromTask);
-  if (autoGeneratedFromTask) fm.autoGeneratedFromTask = autoGeneratedFromTask;
-  return fm;
+  const tiers = parseFrontmatterJson<SkillCapabilityTiers>(front, K.tiers[0]!)
+  if (tiers) fm.tiers = tiers
+  const autoGeneratedAt = parseFrontmatterFieldAny(front, K.autoGeneratedAt)
+  if (autoGeneratedAt) fm.autoGeneratedAt = autoGeneratedAt
+  const autoGeneratedFromTask = parseFrontmatterFieldAny(front, K.autoGeneratedFromTask)
+  if (autoGeneratedFromTask) fm.autoGeneratedFromTask = autoGeneratedFromTask
+  return fm
 }
 
 /**
@@ -655,24 +661,30 @@ function parseFrontmatter(front: string): SkillFrontmatter {
  * 不在这里静默冒充"本来就没有 frontmatter"。
  */
 export function parseSkillDefinition(content: string, filePath: string): SkillDefinition {
-  const sourceDir = path.dirname(filePath);
-  const fence = parseSkillsFrontmatter(content);
+  const sourceDir = path.dirname(filePath)
+  const fence = parseSkillsFrontmatter(content)
   if (fence.ok) {
-    const front = fence.front;
-    const body = fence.body.trim();
-    let frontmatter: SkillFrontmatter;
+    const front = fence.front
+    const body = fence.body.trim()
+    let frontmatter: SkillFrontmatter
     try {
-      frontmatter = parseFrontmatter(front);
+      frontmatter = parseFrontmatter(front)
     } catch {
-      frontmatter = {};
+      frontmatter = {}
     }
-    const def: SkillDefinition = { filePath, sourceDir, frontmatter, content: body, hasFrontmatter: true };
+    const def: SkillDefinition = {
+      filePath,
+      sourceDir,
+      frontmatter,
+      content: body,
+      hasFrontmatter: true,
+    }
     // 保守档旗在这里**只算一次**(键白名单的唯一实现在 SAFE_FRONTMATTER_KEYS),
     // 加载处与 prompt 段都只读结论。判据面取原始 frontmatter 文本,取不到解析后的键集:
     // 解析器只会把认识的键写进对象,"没写进去"既可能是未知键、也可能是值为空,分不开。
-    const unknownKeys = findUnknownFrontmatterKeys(front);
-    if (unknownKeys.length > 0) def.unknownFrontmatterKeys = unknownKeys;
-    return def;
+    const unknownKeys = findUnknownFrontmatterKeys(front)
+    if (unknownKeys.length > 0) def.unknownFrontmatterKeys = unknownKeys
+    return def
   }
   return {
     filePath,
@@ -680,7 +692,7 @@ export function parseSkillDefinition(content: string, filePath: string): SkillDe
     frontmatter: {},
     content: content.trim(),
     hasFrontmatter: false,
-  };
+  }
 }
 
 /**
@@ -700,13 +712,13 @@ export function parseSkillDefinition(content: string, filePath: string): SkillDe
  * 也不得倒回"零调用方"(那会把已装车的记账说成没装车)。
  */
 export function getAllowedTools(fm: SkillFrontmatter | undefined): string[] | null | undefined {
-  if (!fm) return undefined;
-  if (fm.allowedTools === null || fm.tools === null) return null;
-  if (fm.allowedTools === undefined && fm.tools === undefined) return undefined;
-  const set = new Set<string>();
-  for (const t of fm.allowedTools ?? []) set.add(t);
-  for (const t of fm.tools ?? []) set.add(t);
-  return Array.from(set);
+  if (!fm) return undefined
+  if (fm.allowedTools === null || fm.tools === null) return null
+  if (fm.allowedTools === undefined && fm.tools === undefined) return undefined
+  const set = new Set<string>()
+  for (const t of fm.allowedTools ?? []) set.add(t)
+  for (const t of fm.tools ?? []) set.add(t)
+  return Array.from(set)
 }
 
 /**
@@ -717,7 +729,7 @@ export function getAllowedTools(fm: SkillFrontmatter | undefined): string[] | nu
  * user-origin ones. This is the LOADER's origin, deliberately unrelated to the
  * frontmatter `source:` declaration field (SkillSource builtin/user/auto/hub).
  */
-type SkillLoadOrigin = 'project' | 'user';
+type SkillLoadOrigin = 'project' | 'user'
 
 /**
  * 读取一份技能文件并归一成 Skill。取不到/解析失败/被拒载 ⇒ 返回 null,由调用方跳过。
@@ -737,42 +749,44 @@ function readSkillFile(
   onNotice: (message: string) => void,
   readFile: (file: string) => string = (file) => fs.readFileSync(file, 'utf-8'),
 ): Skill | null {
-  const read = readFile ?? ((file: string) => fs.readFileSync(file, 'utf-8'));
-  let raw: string;
+  const read = readFile ?? ((file: string) => fs.readFileSync(file, 'utf-8'))
+  let raw: string
   try {
-    raw = read(fullPath);
+    raw = read(fullPath)
   } catch (error) {
-    const code = errorCodeOrUnknown(error, { nonEmpty: true });
-    if (code === 'ENOENT' || code === 'ENOTDIR') return null;
-    onNotice(`[skills] file could not be read, so this is not "no such skill": ${fullPath} (${code})`);
-    throw new SkillScanUnread(fullPath, code);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true })
+    if (code === 'ENOENT' || code === 'ENOTDIR') return null
+    onNotice(
+      `[skills] file could not be read, so this is not "no such skill": ${fullPath} (${code})`,
+    )
+    throw new SkillScanUnread(fullPath, code)
   }
   try {
-    const def = parseSkillDefinition(raw, fullPath);
-    const fm = def.frontmatter;
+    const def = parseSkillDefinition(raw, fullPath)
+    const fm = def.frontmatter
     // —— description 长度闸:只闸 frontmatter 里**声明**的那一条 ——
     // 兜底路径产出的 description 天然 ≤80 码位,不可能越闸,所以这一档管的正是声明值本身。
     // 文案走英文:本文件的硬编码中文额度由守门 70 钉在 HEAD 存量(见交付报告),
     // 新增中文会让**下一个碰这文件的人**被一道与他无关的红门挡住(§12e 同型)。
     // 这些诊断的正解位置是 t() + 语言包,但那要动端内 i18n 文件,不在本票清单内。
     if (fm.description && codePointLength(fm.description) > SKILL_DESCRIPTION_MAX_CODE_POINTS) {
-      const actual = codePointLength(fm.description);
+      const actual = codePointLength(fm.description)
       onNotice(
-        `[skills] refused to load ${fm.name ?? fallbackName}: description is ${actual} code points, `
-          + `over the ${SKILL_DESCRIPTION_MAX_CODE_POINTS} limit (rationale lives on `
-          + `SKILL_DESCRIPTION_MAX_CODE_POINTS) — move that text into the body, not the description. ${fullPath}`,
-      );
-      return null;
+        `[skills] refused to load ${fm.name ?? fallbackName}: description is ${actual} code points, ` +
+          `over the ${SKILL_DESCRIPTION_MAX_CODE_POINTS} limit (rationale lives on ` +
+          `SKILL_DESCRIPTION_MAX_CODE_POINTS) — move that text into the body, not the description. ${fullPath}`,
+      )
+      return null
     }
-    const name = fm.name ?? fallbackName;
-    let description: string;
+    const name = fm.name ?? fallbackName
+    let description: string
     if (fm.description) {
-      description = fm.description;
+      description = fm.description
     } else if (def.hasFrontmatter) {
-      description = def.content.slice(0, 80);
+      description = def.content.slice(0, 80)
     } else {
-      const firstLine = def.content.split('\n').find((l) => l.trim().length > 0) ?? '';
-      description = firstLine.slice(0, 80);
+      const firstLine = def.content.split('\n').find((l) => l.trim().length > 0) ?? ''
+      description = firstLine.slice(0, 80)
     }
     const skill: Skill = {
       name,
@@ -780,45 +794,47 @@ function readSkillFile(
       description,
       body: def.content,
       priority,
-    };
+    }
     if (def.hasFrontmatter) {
       // G-428 (upstream profile.ts:183-185 shape): a project (repo) source must
       // never raise the runtime's permission floor, so the declared value is
       // dropped here — not merely ignored by consumers. `fm` is a fresh object
       // from parseFrontmatter for this file, so mutating it is safe.
       if (origin === 'project' && fm.permissionMode !== undefined) {
-        delete fm.permissionMode;
+        delete fm.permissionMode
       }
-      skill.frontmatter = fm;
+      skill.frontmatter = fm
     }
     // —— 保守档:未知键 ⇒ 不进自动加载面,并当场留一条可见诊断 ——
     // 判据不在这里重算:`def.unknownFrontmatterKeys` 是 parseSkillDefinition 用
     // SAFE_FRONTMATTER_KEYS 那一份白名单算出来的结论(唯一实现)。
-    const unknownKeys = def.unknownFrontmatterKeys;
+    const unknownKeys = def.unknownFrontmatterKeys
     if (unknownKeys && unknownKeys.length > 0) {
-      skill.safeToAutoLoad = false;
-      skill.unknownFrontmatterKeys = unknownKeys;
+      skill.safeToAutoLoad = false
+      skill.unknownFrontmatterKeys = unknownKeys
       onNotice(
-        `[skills] conservative load: ${name} has unrecognized frontmatter keys: ${unknownKeys.join(', ')}`
-          + ` => not auto-injected into the system prompt (still listed by /skills, still callable via`
-          + ` /skill ${name}; to opt a key in, register it in SKILL_FRONTMATTER_KEYS and consume it in parseFrontmatter).`
-          + ` ${fullPath}`,
-      );
+        `[skills] conservative load: ${name} has unrecognized frontmatter keys: ${unknownKeys.join(', ')}` +
+          ` => not auto-injected into the system prompt (still listed by /skills, still callable via` +
+          ` /skill ${name}; to opt a key in, register it in SKILL_FRONTMATTER_KEYS and consume it in parseFrontmatter).` +
+          ` ${fullPath}`,
+      )
     }
-    return skill;
+    return skill
   } catch (error) {
-    onNotice(`[skills] file could not be read, so this is not "no such skill": ${fullPath} (${errorCodeOrUnknown(error, { nonEmpty: true })})`);
-    return null;
+    onNotice(
+      `[skills] file could not be read, so this is not "no such skill": ${fullPath} (${errorCodeOrUnknown(error, { nonEmpty: true })})`,
+    )
+    return null
   }
 }
 
 /** 去重键:技能**文件的真实路径**(不是 name)。 */
 function realKey(file: string): string {
   try {
-    return fs.realpathSync(file);
+    return fs.realpathSync(file)
   } catch {
     // 取不到 realpath(权限/竞态)时退回规范化绝对路径 —— 宁可少去重,也不能把两份不同技能并成一份。
-    return path.resolve(file);
+    return path.resolve(file)
   }
 }
 
@@ -835,7 +851,7 @@ type PathPresence =
   | { disposition: 'present'; kind: 'file' | 'directory' | 'other' }
   | { disposition: 'link'; kind: 'link'; dangling: boolean }
   | { disposition: 'absent'; kind: 'absent' }
-  | { disposition: 'unjudged'; kind: 'unreadable'; code: string };
+  | { disposition: 'unjudged'; kind: 'unreadable'; code: string }
 
 /**
  * 先看路径自己，不跟随重解析点去报告目标。
@@ -843,31 +859,32 @@ type PathPresence =
  * 读失败不是 ENOENT 时保持未判定，不当成空目录。
  */
 export function classifyPathPresence(p: string): PathPresence {
-  let linked: fs.Stats;
+  let linked: fs.Stats
   try {
-    linked = fs.lstatSync(p);
+    linked = fs.lstatSync(p)
   } catch (error) {
-    const code = errorCodeOrUnknown(error, { nonEmpty: true });
-    if (code === 'ENOENT' || code === 'ENOTDIR') return { disposition: 'absent', kind: 'absent' };
-    return { disposition: 'unjudged', kind: 'unreadable', code };
+    const code = errorCodeOrUnknown(error, { nonEmpty: true })
+    if (code === 'ENOENT' || code === 'ENOTDIR') return { disposition: 'absent', kind: 'absent' }
+    return { disposition: 'unjudged', kind: 'unreadable', code }
   }
   if (linked.isSymbolicLink()) {
     try {
-      fs.statSync(p);
-      return { disposition: 'link', kind: 'link', dangling: false };
+      fs.statSync(p)
+      return { disposition: 'link', kind: 'link', dangling: false }
     } catch (error) {
-      const code = errorCodeOrUnknown(error, { nonEmpty: true });
-      if (code === 'ENOENT' || code === 'ENOTDIR') return { disposition: 'link', kind: 'link', dangling: true };
-      return { disposition: 'unjudged', kind: 'unreadable', code };
+      const code = errorCodeOrUnknown(error, { nonEmpty: true })
+      if (code === 'ENOENT' || code === 'ENOTDIR')
+        return { disposition: 'link', kind: 'link', dangling: true }
+      return { disposition: 'unjudged', kind: 'unreadable', code }
     }
   }
-  if (linked.isFile()) return { disposition: 'present', kind: 'file' };
-  if (linked.isDirectory()) return { disposition: 'present', kind: 'directory' };
-  return { disposition: 'present', kind: 'other' };
+  if (linked.isFile()) return { disposition: 'present', kind: 'file' }
+  if (linked.isDirectory()) return { disposition: 'present', kind: 'directory' }
+  return { disposition: 'present', kind: 'other' }
 }
 
 function isReparseLink(p: string): boolean {
-  return classifyPathPresence(p).disposition === 'link';
+  return classifyPathPresence(p).disposition === 'link'
 }
 
 /**
@@ -892,7 +909,8 @@ function scanDir(
   priority: number,
   origin: SkillLoadOrigin,
   onNotice: (message: string) => void,
-  readDir: (dir: string) => fs.Dirent[] = (target) => fs.readdirSync(target, { withFileTypes: true }),
+  readDir: (dir: string) => fs.Dirent[] = (target) =>
+    fs.readdirSync(target, { withFileTypes: true }),
   readFile?: (file: string) => string,
 ): Skill[] {
   // G-408③:此前"不跟随链接"是 Dirent.isFile()/isDirectory() 对重解析点恰好返回 false 的
@@ -901,63 +919,63 @@ function scanDir(
   // 每处遇到都留可见记录。理由同 AGENTS §26:递归遍历穿透 junction 曾把"清理工具"变成
   // "清空真实目标"的事故现场;技能扫描读的是**仓库内容**,别人放一个指向 ~/.ssh 或
   // 用户主目录的链接,跟随=把任意第三方文件读进 system prompt,那是外读通道不是容错。
-  const root = classifyPathPresence(dir);
-  if (root.disposition === 'absent') return [];
+  const root = classifyPathPresence(dir)
+  if (root.disposition === 'absent') return []
   if (root.disposition === 'unjudged') {
-    onNotice(`[skills] 扫描根无法判定,不当成没有技能: ${dir} (${root.code})`);
-    throw new SkillScanUnread(dir, root.code);
+    onNotice(`[skills] 扫描根无法判定,不当成没有技能: ${dir} (${root.code})`)
+    throw new SkillScanUnread(dir, root.code)
   }
   if (root.disposition === 'link') {
-    onNotice(`[skills] 拒绝跟随符号链接/junction(扫描根本体),该根整根不扫: ${dir}`);
-    return [];
+    onNotice(`[skills] 拒绝跟随符号链接/junction(扫描根本体),该根整根不扫: ${dir}`)
+    return []
   }
-  if (root.kind !== 'directory') return [];
-  const skills: Skill[] = [];
-  const seen = new Set<string>();
-  let entries: fs.Dirent[];
+  if (root.kind !== 'directory') return []
+  const skills: Skill[] = []
+  const seen = new Set<string>()
+  let entries: fs.Dirent[]
   try {
-    const list = readDir ?? ((target: string) => fs.readdirSync(target, { withFileTypes: true }));
-    entries = list(dir);
+    const list = readDir ?? ((target: string) => fs.readdirSync(target, { withFileTypes: true }))
+    entries = list(dir)
   } catch (error) {
-    const code = errorCodeOrUnknown(error, { nonEmpty: true });
-    onNotice(`[skills] 目录读不到,不当成没有技能: ${dir} (${code})`);
-    throw new SkillScanUnread(dir, code);
+    const code = errorCodeOrUnknown(error, { nonEmpty: true })
+    onNotice(`[skills] 目录读不到,不当成没有技能: ${dir} (${code})`)
+    throw new SkillScanUnread(dir, code)
   }
   const push = (file: string, fallbackName: string): void => {
     // 第三粒度:根下条目都是真目录时,`<dir>/<name>/SKILL.md` 本体仍可能是链接
     // (readdir 只看过根的一层子项,没看过这个文件)。
     if (isReparseLink(file)) {
-      onNotice(`[skills] 拒绝跟随符号链接/junction(技能文件本体),不读取: ${file}`);
-      return;
+      onNotice(`[skills] 拒绝跟随符号链接/junction(技能文件本体),不读取: ${file}`)
+      return
     }
-    const key = realKey(file);
-    if (seen.has(key)) return;
-    const skill = readSkillFile(file, fallbackName, priority, origin, onNotice, readFile);
-    if (!skill) return;
-    seen.add(key);
-    skills.push(skill);
-  };
+    const key = realKey(file)
+    if (seen.has(key)) return
+    const skill = readSkillFile(file, fallbackName, priority, origin, onNotice, readFile)
+    if (!skill) return
+    seen.add(key)
+    skills.push(skill)
+  }
   // 排序保证同一目录内的遍历顺序稳定(否则 readdirSync 的顺序会让"同一文件被两个形态命中"
   // 时保留哪一份变成随机的)
   for (const entry of [...entries].sort((a, b) => (a.name < b.name ? -1 : 1))) {
-    const full = path.join(dir, entry.name);
+    const full = path.join(dir, entry.name)
     // 第二粒度:根下子项候选(Dirent 与 lstat 双查,任一判为链接即拒 —— 判据不得只信一面)
     if (entry.isSymbolicLink() || isReparseLink(full)) {
-      onNotice(`[skills] 拒绝跟随符号链接/junction(扫描根子项),不进目录: ${full}`);
-      continue;
+      onNotice(`[skills] 拒绝跟随符号链接/junction(扫描根子项),不进目录: ${full}`)
+      continue
     }
     if (entry.isFile()) {
-      if (!entry.name.endsWith('.md')) continue;
-      const fileStem = entry.name.slice(0, -3);
-      if (!fileStem || fileStem.startsWith('_')) continue;
-      push(full, fileStem);
-      continue;
+      if (!entry.name.endsWith('.md')) continue
+      const fileStem = entry.name.slice(0, -3)
+      if (!fileStem || fileStem.startsWith('_')) continue
+      push(full, fileStem)
+      continue
     }
-    if (!entry.isDirectory()) continue;
-    if (entry.name.startsWith('_')) continue;
-    push(path.join(full, 'SKILL.md'), entry.name);
+    if (!entry.isDirectory()) continue
+    if (entry.name.startsWith('_')) continue
+    push(path.join(full, 'SKILL.md'), entry.name)
   }
-  return skills;
+  return skills
 }
 
 /**
@@ -969,41 +987,41 @@ function scanDir(
  *   8:   ~/.ihui/skills
  */
 export function loadSkills(opts: LoadSkillsOptions): Skill[] {
-  const cwd = path.resolve(opts.cwd);
-  const repoRoot = opts.repoRoot ?? findRepoRoot(cwd);
-  const home = os.homedir();
+  const cwd = path.resolve(opts.cwd)
+  const repoRoot = opts.repoRoot ?? findRepoRoot(cwd)
+  const home = os.homedir()
 
-  const scanLocations: Array<{ dir: string; priority: number; origin: SkillLoadOrigin }> = [];
+  const scanLocations: Array<{ dir: string; priority: number; origin: SkillLoadOrigin }> = []
 
-  let priority = 0;
+  let priority = 0
   for (const sub of SKILL_DIRS) {
-    scanLocations.push({ dir: path.join(cwd, sub), priority, origin: 'project' });
-    priority++;
+    scanLocations.push({ dir: path.join(cwd, sub), priority, origin: 'project' })
+    priority++
   }
   if (repoRoot !== cwd) {
     for (const sub of SKILL_DIRS) {
-      scanLocations.push({ dir: path.join(repoRoot, sub), priority, origin: 'project' });
-      priority++;
+      scanLocations.push({ dir: path.join(repoRoot, sub), priority, origin: 'project' })
+      priority++
     }
   }
-  scanLocations.push({ dir: path.join(home, USER_SKILL_DIR), priority, origin: 'user' });
+  scanLocations.push({ dir: path.join(home, USER_SKILL_DIR), priority, origin: 'user' })
 
-  const onNotice = opts.onNotice ?? ((m: string) => console.warn(m));
-  const all: Skill[] = [];
+  const onNotice = opts.onNotice ?? ((m: string) => console.warn(m))
+  const all: Skill[] = []
   for (const loc of scanLocations) {
-    all.push(...scanDir(loc.dir, loc.priority, loc.origin, onNotice, opts.readDir, opts.readFile));
+    all.push(...scanDir(loc.dir, loc.priority, loc.origin, onNotice, opts.readDir, opts.readFile))
   }
 
   // 按优先级去重(低 priority 值 = 高优先级,覆盖高 priority 值)
-  const byName = new Map<string, Skill>();
+  const byName = new Map<string, Skill>()
   for (const s of all) {
-    const existing = byName.get(s.name);
+    const existing = byName.get(s.name)
     if (!existing || s.priority < existing.priority) {
-      byName.set(s.name, s);
+      byName.set(s.name, s)
     }
   }
 
-  return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
+  return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name))
 }
 
 /**
@@ -1022,36 +1040,41 @@ export function loadSkills(opts: LoadSkillsOptions): Skill[] {
  *  - 整行自己封顶:`buildSkillPromptSection` 的字节预算管不到追加在它外面的这一段,
  *    所以最多点名 MAX_WITHHELD_NAMED 条 —— 否则上百个畸形技能会把这一段撑成噪声。
  */
-const MAX_WITHHELD_NAMED = 10;
+const MAX_WITHHELD_NAMED = 10
 
 function withheldCountLine(withheld: readonly Skill[]): string {
   const named = withheld.slice(0, MAX_WITHHELD_NAMED).map((s) => {
-    const name = sanitizeSkillName(s.name) || 'unnamed';
-    const keys = (s.unknownFrontmatterKeys ?? []).slice(0, 3).map((k) => sanitizeSkillName(k) || '?');
-    return keys.length > 0 ? `${name}[${keys.join(' ')}]` : name;
-  });
-  const more = withheld.length > named.length ? ` (${withheld.length} total)` : '';
+    const name = sanitizeSkillName(s.name) || 'unnamed'
+    const keys = (s.unknownFrontmatterKeys ?? [])
+      .slice(0, 3)
+      .map((k) => sanitizeSkillName(k) || '?')
+    return keys.length > 0 ? `${name}[${keys.join(' ')}]` : name
+  })
+  const more = withheld.length > named.length ? ` (${withheld.length} total)` : ''
   return (
-    `\n[note] ${withheld.length} skill(s) were not auto-injected because their frontmatter has `
-    + `unrecognized keys: ${named.join(', ')}${more}. They stay in /skills and can be invoked with /skill <name>.`
-  );
+    `\n[note] ${withheld.length} skill(s) were not auto-injected because their frontmatter has ` +
+    `unrecognized keys: ${named.join(', ')}${more}. They stay in /skills and can be invoked with /skill <name>.`
+  )
 }
 
 /**
  * 渐进披露目录段的字节预算(L5669①)。目录是"每轮都进上下文"的那一层,必须远小于
  * 正文预算;超预算先降级为"仅名字+路径"(丢描述),再超则逐条装得下为止并如实计数。
  */
-const SKILL_CATALOG_MAX_BYTES = 4_096;
+const SKILL_CATALOG_MAX_BYTES = 4_096
 /** 目录行里描述的码位上限(描述原文 ≤1024 码位,目录行只取一句摘要)。 */
-const CATALOG_DESCRIPTION_MAX_CODE_POINTS = 120;
+const CATALOG_DESCRIPTION_MAX_CODE_POINTS = 120
 
 /** 目录单行;`withDescription=false` = 超预算降级档(仅名字+路径)。 */
 function catalogLine(s: Skill, withDescription: boolean): string {
-  const name = sanitizeSkillName(s.name) || 'unnamed';
-  const pathPart = `path: ${s.source}`;
-  if (!withDescription) return `- ${name} (${pathPart})`;
-  const desc = truncateToCodePoints(neutralizeBoundaries(s.description ?? ''), CATALOG_DESCRIPTION_MAX_CODE_POINTS).trim();
-  return desc ? `- ${name}: ${desc} (${pathPart})` : `- ${name} (${pathPart})`;
+  const name = sanitizeSkillName(s.name) || 'unnamed'
+  const pathPart = `path: ${s.source}`
+  if (!withDescription) return `- ${name} (${pathPart})`
+  const desc = truncateToCodePoints(
+    neutralizeBoundaries(s.description ?? ''),
+    CATALOG_DESCRIPTION_MAX_CODE_POINTS,
+  ).trim()
+  return desc ? `- ${name}: ${desc} (${pathPart})` : `- ${name} (${pathPart})`
 }
 
 /**
@@ -1059,32 +1082,33 @@ function catalogLine(s: Skill, withDescription: boolean): string {
  * 预算降级两级:① 带描述超预算 ⇒ 重建为仅名字+路径;② 仍超 ⇒ 逐条装得下,剩余计数。
  */
 function buildSkillCatalogSection(progressive: readonly Skill[]): string {
-  if (progressive.length === 0) return '';
+  if (progressive.length === 0) return ''
   const header =
-    '<ihui-skill-catalog role="reference-data">\n'
-    + 'The skills below are listed by catalog only; their bodies are NOT injected. '
-    + 'Call the Skill tool with the name to load the full instructions on demand.\n';
-  const footer = '\n</ihui-skill-catalog>';
-  let lines = progressive.map((s) => catalogLine(s, true));
+    '<ihui-skill-catalog role="reference-data">\n' +
+    'The skills below are listed by catalog only; their bodies are NOT injected. ' +
+    'Call the Skill tool with the name to load the full instructions on demand.\n'
+  const footer = '\n</ihui-skill-catalog>'
+  let lines = progressive.map((s) => catalogLine(s, true))
   if (Buffer.byteLength(header + lines.join('\n') + footer, 'utf8') > SKILL_CATALOG_MAX_BYTES) {
-    lines = progressive.map((s) => catalogLine(s, false));
+    lines = progressive.map((s) => catalogLine(s, false))
   }
-  const kept: string[] = [];
-  let used = Buffer.byteLength(header + footer, 'utf8');
-  let omitted = 0;
+  const kept: string[] = []
+  let used = Buffer.byteLength(header + footer, 'utf8')
+  let omitted = 0
   for (const line of lines) {
-    const b = Buffer.byteLength(`\n${line}`, 'utf8');
+    const b = Buffer.byteLength(`\n${line}`, 'utf8')
     if (used + b > SKILL_CATALOG_MAX_BYTES) {
-      omitted += 1;
-      continue;
+      omitted += 1
+      continue
     }
-    used += b;
-    kept.push(line);
+    used += b
+    kept.push(line)
   }
-  const tail = omitted > 0
-    ? `\n[note] ${omitted} catalog entr(ies) omitted by the ${SKILL_CATALOG_MAX_BYTES}-byte catalog budget.`
-    : '';
-  return `${header}${kept.join('\n')}${footer}${tail}`;
+  const tail =
+    omitted > 0
+      ? `\n[note] ${omitted} catalog entr(ies) omitted by the ${SKILL_CATALOG_MAX_BYTES}-byte catalog budget.`
+      : ''
+  return `${header}${kept.join('\n')}${footer}${tail}`
 }
 
 /**
@@ -1096,7 +1120,7 @@ function buildSkillCatalogSection(progressive: readonly Skill[]): string {
  * gate is opt-in via {@link SkillsPromptGateOptions.toolTable} until a caller
  * passes the surface (the only producer call site is commands/agent.ts).
  */
-export const SKILL_INVOCATION_TOOL_NAME = 'Skill';
+export const SKILL_INVOCATION_TOOL_NAME = 'Skill'
 
 /** Optional gate inputs for {@link formatSkillsForPrompt}. */
 interface SkillsPromptGateOptions {
@@ -1106,7 +1130,7 @@ interface SkillsPromptGateOptions {
    * omission is recorded via the injection registry (never silently). Omitted
    * = legacy behavior, byte-identical to before G-427 (no tool-table judgment).
    */
-  toolTable?: readonly string[];
+  toolTable?: readonly string[]
 }
 
 /**
@@ -1129,88 +1153,94 @@ export function formatSkillsForPrompt(skills: Skill[], gate?: SkillsPromptGateOp
   if (gate?.toolTable && !gate.toolTable.includes(SKILL_INVOCATION_TOOL_NAME)) {
     return recordInjectionSkipped(
       'skill_list',
-      `skill invocation tool "${SKILL_INVOCATION_TOOL_NAME}" is not in the tool table; `
-        + `the skills section is not advertised (G-427 ad gate)`,
-    );
+      `skill invocation tool "${SKILL_INVOCATION_TOOL_NAME}" is not in the tool table; ` +
+        `the skills section is not advertised (G-427 ad gate)`,
+    )
   }
-  if (skills.length === 0) return recordInjectionSkipped('skill_list', '未发现任何技能');
-  const autoLoadable: Skill[] = [];
-  const withheld: Skill[] = [];
-  const modelHidden: Skill[] = [];
-  const listingHeld: Skill[] = [];
+  if (skills.length === 0) return recordInjectionSkipped('skill_list', '未发现任何技能')
+  const autoLoadable: Skill[] = []
+  const withheld: Skill[] = []
+  const modelHidden: Skill[] = []
+  const listingHeld: Skill[] = []
   for (const s of skills) {
     if (s.safeToAutoLoad === false) {
-      withheld.push(s);
-      continue;
+      withheld.push(s)
+      continue
     }
-    const listing = admitSkillListing(s.frontmatter?.listing);
+    const listing = admitSkillListing(s.frontmatter?.listing)
     if (listing.disposition !== 'listed') {
-      listingHeld.push(s);
-      continue;
+      listingHeld.push(s)
+      continue
     }
-    const modelFlag = s.frontmatter?.modelInvocable;
-    if (modelFlag === false || modelFlag === null) modelHidden.push(s);
-    else autoLoadable.push(s);
+    const modelFlag = s.frontmatter?.modelInvocable
+    if (modelFlag === false || modelFlag === null) modelHidden.push(s)
+    else autoLoadable.push(s)
   }
   if (autoLoadable.length === 0) {
     if (listingHeld.length > 0 && withheld.length === 0 && modelHidden.length === 0) {
-      const reasons = listingHeld.map((s) => admitSkillListing(s.frontmatter?.listing).reason).join(',');
+      const reasons = listingHeld
+        .map((s) => admitSkillListing(s.frontmatter?.listing).reason)
+        .join(',')
       return recordInjectionSkipped(
         'skill_list',
         `${listingHeld.length} skill(s) withheld because listing is ${reasons}`,
-      );
+      )
     }
     if (modelHidden.length > 0 && withheld.length === 0) {
       return recordInjectionSkipped(
         'skill_list',
         `${modelHidden.length} skill(s) hidden from the model because model-invocable is off or unreadable`,
-      );
+      )
     }
     return recordInjectionSkipped(
       'skill_list',
       `all ${skills.length} skill(s) withheld by the conservative rule (unrecognized frontmatter keys); see the [skills] diagnostics for the key names`,
-    );
+    )
   }
   // L5669① 两级渐进披露:frontmatter `progressiveDisclosure: true` 的技能只进目录段
   // (名字+描述+路径,正文不注入),其余技能维持原有"正文直接进提示"的 eager 路径,零回归。
-  const eager: Skill[] = [];
-  const progressive: Skill[] = [];
+  const eager: Skill[] = []
+  const progressive: Skill[] = []
   for (const s of autoLoadable) {
-    (s.frontmatter?.progressiveDisclosure === true ? progressive : eager).push(s);
+    ;(s.frontmatter?.progressiveDisclosure === true ? progressive : eager).push(s)
   }
-  const built = buildSkillPromptSection(eager.map((s) => ({ name: s.name, body: s.body })));
-  const catalogText = buildSkillCatalogSection(progressive);
+  const built = buildSkillPromptSection(eager.map((s) => ({ name: s.name, body: s.body })))
+  const catalogText = buildSkillCatalogSection(progressive)
   // G-427 第①步(机主拍板 2026-10-10「先影子记账一周再开真门控」):把**进自动加载面**的这批
   // 技能交给 allowed-tools 影子账本。声明点选在"提示词真的产出了技能段"之后,而不是
   // "磁盘上有这些文件" —— 记账的口径必须与"这批技能真的在生效"同形,否则一周后拿到的
   // 是一份没发生过的样本。三值口径直接取 `getAllowedTools`(唯一实现,本文件不重算一遍),
   // 影子账本**永不拦截、永不改判定**(见 allowed-tools-shadow.ts 文件头①)。
-  declareShadowSurfaces(autoLoadable.map((s) => ({ name: s.name, allowed: getAllowedTools(s.frontmatter) })));
-  const parts: string[] = [];
-  if (built.text) parts.push(built.text);
-  if (catalogText) parts.push(catalogText);
+  declareShadowSurfaces(
+    autoLoadable.map((s) => ({ name: s.name, allowed: getAllowedTools(s.frontmatter) })),
+  )
+  const parts: string[] = []
+  if (built.text) parts.push(built.text)
+  if (catalogText) parts.push(catalogText)
   if (parts.length === 0) {
     return recordInjectionSkipped(
       'skill_list',
       `${autoLoadable.length} auto-loadable skill(s) have no renderable content (${withheld.length} withheld by the conservative rule)`,
-    );
+    )
   }
-  let text = parts.join('\n\n');
-  if (withheld.length > 0) text += withheldCountLine(withheld);
+  let text = parts.join('\n\n')
+  if (withheld.length > 0) text += withheldCountLine(withheld)
   if (modelHidden.length > 0) {
-    text += `\n[note] ${modelHidden.length} skill(s) are hidden from the model because model-invocable is off or unreadable.`;
+    text += `\n[note] ${modelHidden.length} skill(s) are hidden from the model because model-invocable is off or unreadable.`
   }
   if (listingHeld.length > 0) {
-    const reasons = listingHeld.map((s) => admitSkillListing(s.frontmatter?.listing).reason).join(',');
-    text += `\n[note] ${listingHeld.length} skill(s) are off the list (${reasons}).`;
+    const reasons = listingHeld
+      .map((s) => admitSkillListing(s.frontmatter?.listing).reason)
+      .join(',')
+    text += `\n[note] ${listingHeld.length} skill(s) are off the list (${reasons}).`
   }
-  return recordInjectionInjected('skill_list', text);
+  return recordInjectionInjected('skill_list', text)
 }
 
 /**
  * 按 name 查找单个 skill。
  */
 export function findSkill(skills: Skill[], name: string): Skill | undefined {
-  return skills.find((s) => s.name === name);
+  return skills.find((s) => s.name === name)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

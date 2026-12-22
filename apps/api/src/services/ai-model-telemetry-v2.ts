@@ -22,7 +22,7 @@ import { redactCredentialText } from '../utils/redact-credential-text.js'
 import { gradeRuntime, perSecond, ratio, type RuntimeGrade } from './ai-model-telemetry.js'
 import { toIso } from '../utils/iso-date.js'
 
-export type TelemetryWindow = '1h' | '24h' | '7d'
+type TelemetryWindow = '1h' | '24h' | '7d'
 
 const TELEMETRY_WINDOWS: Record<
   TelemetryWindow,
@@ -141,7 +141,7 @@ export function mergeTelemetryCallAggregates<T extends TelemetryCallAggregate>(
   }
 }
 
-export interface ErrorBreakdown {
+interface ErrorBreakdown {
   auth: number
   rateLimit: number
   server: number
@@ -237,7 +237,7 @@ interface AiModelModelsTelemetryV2 {
   models: ModelTelemetryV2[]
 }
 
-export interface RecentAiModelCall {
+interface RecentAiModelCall {
   id: string
   createdAt: string
   model: string

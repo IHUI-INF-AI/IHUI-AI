@@ -22,13 +22,6 @@ export const STATUS_BADGE: Record<TicketStatus, string> = {
   rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
 }
 
-export const PRIORITY_LABEL: Record<TicketPriority, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-  urgent: '紧急',
-}
-
 export const PRIORITIES: TicketPriority[] = [...CUSTOMER_SERVICE_PRIORITIES]
 
 export const textareaClass =

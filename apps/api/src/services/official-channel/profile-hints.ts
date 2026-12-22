@@ -29,7 +29,7 @@ export interface OfficialProfileHints {
   detectedFields: string[]
 }
 
-export interface OfficialPageInfo {
+interface OfficialPageInfo {
   url?: string
   title?: string
   text?: string

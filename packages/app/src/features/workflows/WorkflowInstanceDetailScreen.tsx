@@ -30,10 +30,9 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 /** 实例/任务状态(与后端 instance status 同域)。 */
-export type { WfInstanceStatus } from './instance-status'
 
 /** 日志级别。 */
-export type WfLogLevel = 'debug' | 'info' | 'warn' | 'error'
+type WfLogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 /** 运行实例行(形状对齐 @ihui/api-client WorkflowInstanceRow)。 */
 export interface WorkflowInstanceRow {
@@ -49,7 +48,7 @@ export interface WorkflowInstanceRow {
 }
 
 /** 实例任务行(形状对齐 @ihui/api-client WorkflowTaskRow)。 */
-export interface WorkflowTaskRow {
+interface WorkflowTaskRow {
   id: string
   step: number
   name: string
@@ -61,14 +60,14 @@ export interface WorkflowTaskRow {
 }
 
 /** 实例日志行(形状对齐 @ihui/api-client WorkflowLogRow)。 */
-export interface WorkflowLogRow {
+interface WorkflowLogRow {
   id: string
   timestamp: string
   level: WfLogLevel
   message: string
 }
 
-export interface WorkflowInstanceDetailScreenProps {
+interface WorkflowInstanceDetailScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

@@ -225,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
     },
     postTitle: {
       fontSize: rnType.title.size,
@@ -263,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '31%',
       aspectRatio: 1,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     statsRow: {
       flexDirection: 'row',
@@ -276,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     statBadgeActive: {
       borderWidth: STROKE_WIDTH.base,
@@ -332,7 +332,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacingFor.pagePadX,
     },
     input: {
       flex: 1,

@@ -23,13 +23,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type {
-  LiveListItem,
-  LiveListScreenProps,
-  LiveListTab,
-  LiveStatus,
-  LiveQuickActionsProps,
-} from '@ihui/types'
 
 const TABS: LiveListTab[] = [...LIVE_LIST_STATUS_TABS]
 

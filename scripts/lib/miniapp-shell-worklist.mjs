@@ -52,8 +52,6 @@ export function buildWriteAccount({ pageRel, beforeText, finalText }) {
   }
 }
 
-export { lineCount, sha256Text }
-
 // ─────────────────────────────────────────────────────────────────────────────
 // 开标签计数(纯 AST,不依赖分类器的宿主骨架豁免 —— 这是「开标签」而非「业务 JSX」)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -96,7 +94,7 @@ const PLANNER_KIND_LABEL = {
 }
 
 /** 台账在册行 + 当前面分类结果 + 规划器行 → 逐页「缺什么」。 */
-export function collectMissing({ row, plannerRow, registered, fileReadable, refusedReason }) {
+function collectMissing({ row, plannerRow, registered, fileReadable, refusedReason }) {
   if (row?.impl === 'shell') return []
   const out = []
   if (!registered) out.push('路由清单(app.config.ts)无此 route')
@@ -135,7 +133,7 @@ export function collectMissing({ row, plannerRow, registered, fileReadable, refu
  * 单页下一步动作。
  * @returns {{status:'done'|'ready'|'blocked'|'out-of-scope'|'undetermined', nextAction:string, blockedReason:string|null}}
  */
-export function decideNextAction({ row, plannerRow, registered, fileReadable, refusedReason }) {
+function decideNextAction({ row, plannerRow, registered, fileReadable, refusedReason }) {
   if (!registered) {
     return { status: 'blocked', nextAction: '不可生成', blockedReason: '路由清单(app.config.ts)无此 route' }
   }

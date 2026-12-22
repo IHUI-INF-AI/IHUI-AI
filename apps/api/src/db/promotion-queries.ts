@@ -10,7 +10,6 @@ import { db } from './index.js';
 
 import { invitationCodes, activities, activityParticipants, coupons, users, type InvitationCode, type Activity, type ActivityParticipant, type Coupon } from '@ihui/database';
 
-
 // =============================================================================
 // 字段选择
 // =============================================================================
@@ -72,11 +71,7 @@ const couponFields = {
   createdAt: coupons.createdAt,
 }
 
-
-
-
-
-export type InviteeRow = {
+type InviteeRow = {
   invitationId: string
   code: string
   inviteeId: string | null
@@ -119,7 +114,7 @@ function generateInvitationCode(): string {
   return code
 }
 
-export interface CreateInvitationInput {
+interface CreateInvitationInput {
   inviterId: string
   rewardInviter?: number
   rewardInvitee?: number
@@ -459,7 +454,7 @@ export async function findCoupons(
   return { list, total: Number(totalRows[0]?.count ?? 0) }
 }
 
-export async function findCouponByCode(code: string): Promise<Coupon | undefined> {
+async function findCouponByCode(code: string): Promise<Coupon | undefined> {
   const rows = await db.select(couponFields).from(coupons).where(eq(coupons.code, code)).limit(1)
   return rows[0]
 }
@@ -514,10 +509,4 @@ export async function verifyCoupon(code: string, amount: number): Promise<Verify
   return { valid: true, coupon, discountAmount: discount }
 }
 
-export async function incrementCouponUsedCount(id: string): Promise<void> {
-  await db
-    .update(coupons)
-    .set({ usedCount: sql`${coupons.usedCount} + 1` })
-    .where(eq(coupons.id, id))
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

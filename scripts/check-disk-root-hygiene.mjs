@@ -90,7 +90,6 @@ import { normalizeSlashPath as normPath } from './lib/script-utils.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
 
-
 /** 规范化路径便于前缀比较:统一 / 分隔、去尾分隔符。 */
 
 /** 人读/信文用的"盘根 + 条目"拼接:盘根声明以 `D:\` 结尾,直接再拼 sep 会长出 `D:\\x`。 */
@@ -157,7 +156,7 @@ const ORPHAN_LEASE_MAX_AGE_HOURS = 48
 const ORPHAN_SHELL_SCAN_ROOTS = ['.box-agent-scratch', '.DevEnv/Temp', '.worktrees']
 const ORPHAN_SHELL_MAX_DEPTH = 4
 
-export function scanOrphanWorktreeShells(
+function scanOrphanWorktreeShells(
   repoRoot,
   { maxAgeHours = ORPHAN_LEASE_MAX_AGE_HOURS, now = Date.now(), scanRoots: scanRootsOverride } = {},
 ) {
@@ -269,7 +268,7 @@ export function auditDiskRoot(rootDir, allowlist) {
  *     封口的目标树由 §26 的封口台账与 D 盘自己的申报管,不在这里隔空执法。
  *   · 只扫一级、不递归(递归会把"子目录里的子目录"卷进同一份扁平清单,清单必然腐烂)。
  */
-export function auditDeclaredDirContents(rootDir, entryName, decl, now = Date.now()) {
+function auditDeclaredDirContents(rootDir, entryName, decl, now = Date.now()) {
   const violations = []
   const undetermined = []
   const skippedReparse = false
@@ -383,7 +382,7 @@ const WORKTREE_GIT_TIMEOUT_MS = 60_000
  * `object is not iterable` 崩掉整尺。提升到模块级:main() 过滤盘根清单、self-test 钉行为,
  * 两处共用同一判据(§22c 单一真相源,不各抄一份正则)。
  */
-export function isRootKey(k) {
+function isRootKey(k) {
   return /^[A-Za-z]:[\\/]$/.test(k) || k === '/'
 }
 function currentWorktreePorcelain() {
@@ -394,7 +393,7 @@ function currentWorktreePorcelain() {
   }
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeCaseFnRunner(cases)
 

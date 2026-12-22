@@ -15,12 +15,7 @@ import {
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { RatingStars } from '../../components/RatingStars'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type {
-  LecturerDetailCourse,
-  LecturerDetailInfo,
-  LecturerDetailReview,
-  LecturerDetailScreenProps,
-} from '../../types'
+import type { LecturerDetailScreenProps } from '../../types'
 
 import {
   FONT_WEIGHTS,
@@ -45,12 +40,6 @@ import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
-export type {
-  LecturerDetailCourse,
-  LecturerDetailInfo,
-  LecturerDetailReview,
-  LecturerDetailScreenProps,
-}
 
 /**
  * LecturerDetailScreen 讲师详情(共享层)

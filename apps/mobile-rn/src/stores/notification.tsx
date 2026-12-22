@@ -9,11 +9,7 @@ import {
   type NotificationState,
 } from '@ihui/shared/notifications/notification-store'
 
-export {
-  NotificationProvider,
-  type NotificationEntry,
-  type NotificationState,
-} from '@ihui/shared/notifications/notification-store'
+export { NotificationProvider } from '@ihui/shared/notifications/notification-store'
 
 /**
  * agent-control 指令帧不是"给用户看的通知",必须挡在通知面板之外(2026-09-21 立)。

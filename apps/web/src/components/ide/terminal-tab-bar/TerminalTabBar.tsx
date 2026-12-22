@@ -16,7 +16,7 @@ import { NewSessionMenu } from './NewSessionMenu'
 import { RecordingDrawer } from './RecordingDrawer'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface TerminalTabBarProps {
+interface TerminalTabBarProps {
   sessions: TerminalSession[]
   activeSessionId: string | null
   loading: boolean

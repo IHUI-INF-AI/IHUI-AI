@@ -17,7 +17,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const LEDGER = join(ROOT, '.ihui-agent/state/auto-evolve-ledger.jsonl')
 const OPS = join(ROOT, '.ihui-agent/state/ops-incidents.jsonl')
 
-export function parseJsonl(text) {
+function parseJsonl(text) {
   const rows = []
   let bad = 0
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -31,7 +31,7 @@ export function parseJsonl(text) {
   return { rows, bad }
 }
 
-export function computeKpi(rows = [], { now = Date.now(), days = 7 } = {}) {
+function computeKpi(rows = [], { now = Date.now(), days = 7 } = {}) {
   const since = now - days * 86_400_000
   const inWindow = rows.filter((r) => {
     const ts = Date.parse(r?.ts || r?.at || '')
@@ -61,7 +61,7 @@ export function computeKpi(rows = [], { now = Date.now(), days = 7 } = {}) {
   }
 }
 
-export function renderKpi(k) {
+function renderKpi(k) {
   return [
     `KPI window=${k.windowDays}d rows=${k.rows}`,
     `artifact-committed/day=${k.artifactCommittedPerDay} (${k.artifactCommitted})`,
@@ -73,7 +73,7 @@ export function renderKpi(k) {
   ].join('\n')
 }
 
-export function renderWeekly(k, { end = new Date(), start } = {}) {
+function renderWeekly(k, { end = new Date(), start } = {}) {
   const endD = end instanceof Date ? end : new Date(end)
   const startD = start ? new Date(start) : new Date(endD.getTime() - k.windowDays * 86_400_000)
   const fmt = (d) => d.toISOString().slice(0, 10)

@@ -4,7 +4,6 @@ import { firstExistingPath, type SwitchTarget } from './core.js';
 
 // 本模块的公开面含 SwitchTarget(admin 路由与测试都从这里取),而它住在 core.js ——
 // 只 import 不 re-export 会让下游报 TS2459「declares locally but is not exported」。
-export type { SwitchTarget } from './core.js'
 
 /**
  * 内置目标全集(home 可注入 ⇒ 测试与实机同一条路径生成器)。

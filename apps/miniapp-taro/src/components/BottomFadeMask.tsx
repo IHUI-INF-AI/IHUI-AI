@@ -112,7 +112,7 @@ export function buildPureEdgeGradient(
   return `linear-gradient(${dir}, ${c100} 0px, ${c0} ${heightPx}px)`
 }
 
-export interface BottomFadeMaskProps {
+interface BottomFadeMaskProps {
   /** 渐变段底边距屏幕底(或 absolute 模式下属容器底)的距离(CSS 值):一般 = 胶囊顶沿(与 RN 的 capsuleTopOffset 等价);纯渐变 edge='bottom' 时 = 淡出条底边偏移 */
   bottomOffsetCss?: string
   /** 渐变段高度(px),默认 90(旧形态) */

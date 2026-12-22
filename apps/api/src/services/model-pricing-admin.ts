@@ -467,7 +467,7 @@ export async function syncPublicCatalog(): Promise<{
 
 export type ProfitGroupBy = 'day' | 'model' | 'provider'
 
-export interface ProfitBucket {
+interface ProfitBucket {
   bucket: string
   calls: number
   /** 成本已知的调用数 */
@@ -484,7 +484,7 @@ export interface ProfitBucket {
   margin: number
 }
 
-export interface ProfitReport {
+interface ProfitReport {
   from: string
   to: string
   groupBy: ProfitGroupBy
@@ -896,7 +896,7 @@ export async function backfillCallCosts(args?: {
 
 export type ChannelGroupBy = 'provider' | 'keypool'
 
-export interface ChannelCostRow {
+interface ChannelCostRow {
   bucket: string
   calls: number
   errorCalls: number
@@ -915,7 +915,7 @@ export interface ChannelCostRow {
   costCoverage: number
 }
 
-export interface ChannelCostReport {
+interface ChannelCostReport {
   from: string
   to: string
   groupBy: ChannelGroupBy
@@ -1177,7 +1177,7 @@ function effectivePlaceholderCheck(inP: number, outP: number, tier: string): boo
   return tier === 'exact' || tier === 'alias' || tier === 'official'
 }
 
-export interface UnpricedAlertRow {
+interface UnpricedAlertRow {
   modelId: string
   configId: number
   isRelayPublic: boolean
@@ -1280,7 +1280,7 @@ export async function getMissingCostModels(args?: {
   }
 }
 
-export interface UnpricedAlertReport {
+interface UnpricedAlertReport {
   days: number
   /** 已上架且当前零价的模型数 */
   publishedUnpriced: number

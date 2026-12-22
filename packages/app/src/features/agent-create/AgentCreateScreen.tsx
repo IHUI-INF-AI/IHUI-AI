@@ -26,7 +26,6 @@ import { TextField } from '../../components/TextField'
 
 import { Button, buttonForeground, cardSurface } from '@ihui/ui-native'
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
-export type { AgentCreateScreenProps }
 
 export function AgentCreateScreen({
   t,

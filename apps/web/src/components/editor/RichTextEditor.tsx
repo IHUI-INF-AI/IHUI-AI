@@ -9,7 +9,7 @@ import { TiptapRichText, type TiptapEditorHandle } from '@/components/form/Tipta
 
 type RichTextEditorHandle = TiptapEditorHandle
 
-export interface RichTextEditorProps {
+interface RichTextEditorProps {
   value?: string
   onChange?: (html: string) => void
   placeholder?: string

@@ -68,7 +68,7 @@ const JUNK_PATTERNS = [/^package\/(node_modules|\.turbo|\.git)\//, /\.tsbuildinf
 const REQUIRED_ENTRIES = ['dist/index.js', 'dist/index.d.ts', 'LICENSE', 'NOTICE']
 
 /** `tar -tzf` 输出归一化为 `package/...` 形式的成员路径数组。 */
-export function normalizeTarEntries(stdout) {
+function normalizeTarEntries(stdout) {
   return String(stdout)
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/^\.\//, ''))
@@ -91,7 +91,7 @@ export function normalizeTarEntries(stdout) {
  *    (`// import x from './path'`)逐字命中判据形态,而注释结构上不可能被消费者执行,
  *    与本判据声明的失败模式(ERR_MODULE_NOT_FOUND)无关。与判据 9 对齐为同一行为口径。
  */
-export function findExtensionlessRelativeImports(text) {
+function findExtensionlessRelativeImports(text) {
   const code = stripJsComments(text)
   const bad = new Set()
   const re = /(?:^|\s|;|})(?:import|export)\s[^'"]*?from\s*(['"])(\.\.?\/[^'"]*)\1/gm
@@ -106,7 +106,7 @@ export function findExtensionlessRelativeImports(text) {
 }
 
 /** 对解包后的 dist/*.js 逐个做扩展名断言,聚合为最多一条 blocker(避免上百行刷屏)。 */
-export function collectEsmBlockers(prefix, jsFiles) {
+function collectEsmBlockers(prefix, jsFiles) {
   const offenders = []
   for (const [relPath, text] of jsFiles) {
     const bad = findExtensionlessRelativeImports(text)
@@ -131,7 +131,7 @@ export function collectEsmBlockers(prefix, jsFiles) {
  * 反过来,判据 7 看的是"文件名有没有扩展名"这一**字符串字面**属性,注释里的同形文本
  * 同样值得报出来(那多半也是坏写法),两条判据对注释的取舍刻意不同,不是疏漏。
  */
-export function stripJsComments(text) {
+function stripJsComments(text) {
   const s = String(text)
   const out = []
   let i = 0
@@ -193,7 +193,7 @@ export function stripJsComments(text) {
 }
 
 /** `@scope/pkg/sub/path` → `@scope/pkg`;`pkg/sub` → `pkg`。Node 的包名解析只看首段。 */
-export function barePackageName(spec) {
+function barePackageName(spec) {
   const parts = String(spec).split('/')
   return parts[0].startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
 }
@@ -202,7 +202,7 @@ export function barePackageName(spec) {
  * 找出一个产物文件里**真会被 resolve** 的裸包说明符(非相对、非绝对、非 node: 内建)。
  * 覆盖三种写法:`import … from 'x'` / `export … from 'x'` / 动态 `import('x')` / 副作用 `import 'x'`。
  */
-export function findBareImportSpecifiers(text) {
+function findBareImportSpecifiers(text) {
   const code = stripJsComments(text)
   const found = new Set()
   const take = (spec) => {
@@ -224,7 +224,7 @@ export function findBareImportSpecifiers(text) {
  * 允许自包名(ESM 允许经 exports 自指,`@ihui-ai/sdk` 之类包内的示例与工具都算这种形态)。
  * node: 内建不参与 —— 它是另一维问题(浏览器/小程序可用性),由守门 126 按可达性判。
  */
-export function collectBareImportBlockers(prefix, jsFiles, manifest) {
+function collectBareImportBlockers(prefix, jsFiles, manifest) {
   const declared = new Set()
   for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
     const deps = manifest?.[field]
@@ -249,7 +249,7 @@ export function collectBareImportBlockers(prefix, jsFiles, manifest) {
 }
 
 /** 收集 blocker:返回字符串数组,空数组即自检通过。 */
-export function collectBlockers(prefix, entries, manifest, repoManifestPath) {
+function collectBlockers(prefix, entries, manifest, repoManifestPath) {
   const blockers = []
   const rel = entries.filter((p) => p.startsWith(`${prefix}/`)).map((p) => p.slice(prefix.length + 1))
   const at = (p) => `${prefix}/${p}`

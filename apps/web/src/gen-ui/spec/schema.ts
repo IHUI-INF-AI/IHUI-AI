@@ -16,7 +16,7 @@
 import { z } from 'zod'
 
 /** 表单控件类型白名单（渲染器 registry 的 key） */
-export const FIELD_KINDS = [
+const FIELD_KINDS = [
   'text',
   'textarea',
   'number',
@@ -85,7 +85,7 @@ const columnSchema = z.object({
 })
 export type SpecColumn = z.infer<typeof columnSchema>
 
-export const filterSchema = z.object({
+const filterSchema = z.object({
   /** 行数据字段名（客户端筛选用） */
   key: z.string().min(1).max(120),
   /** 请求参数名（服务端筛选用） */
@@ -119,7 +119,7 @@ const formFieldSchema = z.object({
 })
 export type SpecFormField = z.infer<typeof formFieldSchema>
 
-export const actionSchema = z.object({
+const actionSchema = z.object({
   id: z.enum(CRUD_ACTIONS),
   label: labelSchema,
   /** 能力 ID，必须命中 capabilities.ts 的白名单 */
@@ -129,7 +129,7 @@ export const actionSchema = z.object({
 })
 export type SpecAction = z.infer<typeof actionSchema>
 
-export const paginationSchema = z.object({
+const paginationSchema = z.object({
   mode: z.enum(['none', 'client']).default('none'),
   pageSize: z.number().int().min(5).max(200).default(20),
 })

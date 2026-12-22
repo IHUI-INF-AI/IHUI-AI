@@ -33,7 +33,7 @@ const SCHEMA_DIR = resolve(REPO, 'packages/database/src/schema')
 const DRIZZLE_DIR = resolve(REPO, 'packages/database/drizzle')
 
 /** 从迁移链 DDL 抽 FK 覆盖集：Set<table.col>。表级 + ALTER 两种形态。 */
-export function collectMigrationFks(drizzleDir) {
+function collectMigrationFks(drizzleDir) {
   const covered = new Set()
   const files = readdirSync(drizzleDir).filter((x) => x.endsWith('.sql')).sort()
   for (const f of files) {

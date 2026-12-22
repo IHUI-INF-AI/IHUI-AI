@@ -38,8 +38,6 @@ import { formatDateTimeYmdHmRaw } from '@ihui/shared/utils/date-utils'
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 import { TRIGGER_KEYS, TRIGGER_OPTIONS, type WfTriggerType } from './workflow-triggers'
 
-export type { WfTriggerType }
-
 /** 工作流列表行(形状对齐 @ihui/api-client WorkflowRow;共享层不依赖 api-client,独立声明)。 */
 export interface WorkflowListRow {
   id: string
@@ -59,7 +57,7 @@ export interface WorkflowCreateInput {
   steps: unknown[]
 }
 
-export interface WorkflowListScreenProps {
+interface WorkflowListScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

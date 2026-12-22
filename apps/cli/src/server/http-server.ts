@@ -37,7 +37,7 @@ import {
 } from '../config/credentials.js';
 import type { ApiKeyPermission } from '@ihui/types';
 
-export interface AgentServerOptions {
+interface AgentServerOptions {
   port: number;
   /** 绑定地址(2026-10-31 安全强化第 10 批起默认 127.0.0.1;显式传 host 才放开局域网面) */
   host?: string;

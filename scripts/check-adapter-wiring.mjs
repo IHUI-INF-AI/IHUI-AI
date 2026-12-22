@@ -86,7 +86,7 @@ function collectSourceFiles(dir) {
  * 计算未接线适配器清单。
  * @returns {{ wired: string[], unwired: string[], adapters: string[] }}
  */
-export function analyzeAdapterWiring({ adaptersDir = ADAPTERS_DIR, srcDir = SRC_DIR } = {}) {
+function analyzeAdapterWiring({ adaptersDir = ADAPTERS_DIR, srcDir = SRC_DIR } = {}) {
   const adapters = readdirSync(adaptersDir)
     .filter((n) => n.endsWith('.taro.tsx'))
     .map((n) => n.replace(/\.taro\.tsx$/, ''))
@@ -176,7 +176,7 @@ function main() {
 }
 
 /** 内建自检:判据逻辑不依赖真实仓库,验证「只有从 adapters 路径 import 才算接线」。 */
-export function __selfTest() {
+function __selfTest() {
   const results = []
   const assert = (label, got, want) => {
     results.push({ label, ok: got === want, got, want })
@@ -219,7 +219,6 @@ export function __selfTest() {
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (isDirectRun) requireWorktreeFace()
-
 
 if (isDirectRun) {
   if (argv.includes('--self-test')) {

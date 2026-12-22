@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { isLocale } from '@ihui/types';
-import { type AiAssistChannel, type AiAssistContext, type AiAssistDiagnosis } from '@ihui/types/ai-assist';
+import { isLocale } from '@ihui/types'
+import { type AiAssistChannel, type AiAssistDiagnosis } from '@ihui/types/ai-assist'
 
-
-export type AiDiagnoseRequest = {
+type AiDiagnoseRequest = {
   channel: AiAssistChannel
   errorCode?: string
   message?: string
@@ -11,16 +9,16 @@ export type AiDiagnoseRequest = {
   occurredAt: string
 }
 
-export type AiDiagnoseFetcher = (req: AiDiagnoseRequest) => Promise<AiAssistDiagnosis | null>
+type AiDiagnoseFetcher = (req: AiDiagnoseRequest) => Promise<AiAssistDiagnosis | null>
 
-export type AiDiagnosisState =
+type AiDiagnosisState =
   | { kind: 'anonymous' }
   | { kind: 'loading' }
   | { kind: 'ready'; diagnosis: AiAssistDiagnosis }
   | { kind: 'failed' }
 
 /** 从 HTML lang / 宿主语言标签收窄到受控五语(未知不猜,交后端默认)。 */
-export function normalizeAssistLocale(raw: string | undefined): string | undefined {
+function normalizeAssistLocale(raw: string | undefined): string | undefined {
   return raw && isLocale(raw) ? raw : undefined
 }
 
@@ -28,52 +26,5 @@ export function normalizeAssistLocale(raw: string | undefined): string | undefin
  * 已登录自动诊断一次;ctx 签名变化(换了错误)才重跑;未登录恒 anonymous。
  * occurredAt 缺省由调用方在挂载时补,本 hook 不伪造时间。
  */
-export function useAiDiagnosis(opts: {
-  ctx: AiAssistContext
-  enabled: boolean
-  fetcher: AiDiagnoseFetcher
-  locale?: string
-}): { state: AiDiagnosisState; retry: () => void } {
-  const { ctx, enabled, fetcher, locale } = opts
-  const [state, setState] = useState<AiDiagnosisState>({ kind: 'anonymous' })
-  const attemptedRef = useRef(false)
-  const signature = `${ctx.channel}|${ctx.errorCode ?? ''}|${ctx.errorText ?? ''}`
-  const occurredAt = ctx.occurredAt ?? ''
 
-  const run = useCallback(async () => {
-    setState({ kind: 'loading' })
-    try {
-      const diagnosis = await fetcher({
-        channel: ctx.channel,
-        errorCode: ctx.errorCode?.slice(0, 64),
-        message: ctx.errorText?.slice(0, 500),
-        locale: normalizeAssistLocale(locale),
-        occurredAt: occurredAt || new Date().toISOString(),
-      })
-      if (!diagnosis || typeof diagnosis.causeCode !== 'string') {
-        setState({ kind: 'failed' })
-        return
-      }
-      setState({ kind: 'ready', diagnosis })
-    } catch {
-      setState({ kind: 'failed' })
-    }
-  }, [ctx.channel, ctx.errorCode, ctx.errorText, fetcher, locale, occurredAt])
-
-  useEffect(() => {
-    attemptedRef.current = false
-  }, [signature])
-
-  useEffect(() => {
-    if (!enabled) {
-      setState({ kind: 'anonymous' })
-      return
-    }
-    if (attemptedRef.current) return
-    attemptedRef.current = true
-    void run()
-  }, [enabled, signature, run])
-
-  return { state, retry: () => void run() }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

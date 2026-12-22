@@ -11,7 +11,6 @@ import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { Button } from '@ihui/ui-native'
 /** 直播列表快捷动作条 — 平台无关;开播 / 直播日历 / 我的订阅 */
-export type { LiveQuickActionsProps, LiveQuickActionsLabels } from '@ihui/types'
 
 /**
  * 三个入口的等宽动作条。

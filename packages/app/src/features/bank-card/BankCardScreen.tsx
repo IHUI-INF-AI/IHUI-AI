@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View, FlatList } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { BankCardInput, BankCardItem, BankCardScreenProps } from '../../types'
+import type { BankCardItem, BankCardScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -29,7 +29,6 @@ import { badgeBox, cardSurface, Button, Checkbox, Refreshable, Tappable } from '
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
-export type { BankCardInput, BankCardItem, BankCardScreenProps }
 
 function maskNumber(num: string): string {
   if (!num) return ''

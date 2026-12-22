@@ -28,7 +28,7 @@ import { EdgeFadeMask } from './EdgeFadeMask'
  *     仍止于胶囊顶沿;多出的实底部分被胶囊本身遮住,只在圆角缺口可见。
  * 遮罩 `pointerEvents="none"` 穿透点击与滚动;胶囊本身的实底、描边、投影完全不动。
  */
-export interface BarHaloMaskProps {
+interface BarHaloMaskProps {
   /** top = 顶栏四周;bottom = 底栏四周(贴屏幕底) */
   anchor: 'top' | 'bottom'
   /** 遮罩底色(页面底色令牌) */

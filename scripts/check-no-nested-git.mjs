@@ -87,7 +87,7 @@ const EXEMPTION_FILE = join(REPO_ROOT, 'scripts', 'data', 'no-nested-git-exempti
 const SITES_FILE = join(REPO_ROOT, 'scripts', 'data', 'no-nested-git-sites.jsonl')
 
 /** 仓库根 .git 本体(本仓挂载,gitfile)按精确路径豁免 —— 其余任何 .git 命中即红。 */
-export function isRepoRootGit(absPath, repoRoot = REPO_ROOT) {
+function isRepoRootGit(absPath, repoRoot = REPO_ROOT) {
   return resolve(absPath) === resolve(join(repoRoot, '.git'))
 }
 
@@ -109,7 +109,7 @@ function normPath(p) {
  * 认下来 ≠ 不再往里扫:worktree 容器目录的其余子树照常遍历,所以在隔离检出里再长出一棵夹具仓
  * 仍然被本门抓到 —— 这一条由镜像测试 L4 钉住,不是措辞。
  */
-export function sameRepoLinkedWorktree(gitfilePath, root = REPO_ROOT) {
+function sameRepoLinkedWorktree(gitfilePath, root = REPO_ROOT) {
   let self
   try {
     self = lstatSync(gitfilePath)
@@ -168,7 +168,7 @@ const SANCTIONED_LANDINGS = new Set(['.worktrees', '.DevEnv'])
  * 条目形态是否可用 —— 两把载体与 `splitByExemption` 共用的**唯一**一处判据(§0.6 单一真相源)。
  * 缺 owner / 缺 why / 到期日不是 YYYY-MM-DD ⇒ 整条作废(§0.7「无原因不放行」)。
  */
-export function entryUsable(e) {
+function entryUsable(e) {
   return (
     !!e &&
     typeof e.rel === 'string' &&
@@ -261,7 +261,7 @@ const EXEMPTION_REL_TEXT = 'scripts/data/no-nested-git-exemptions.json'
  * @returns {{ignored:Set<string>, undetermined:string[]}} ignored=确认被覆盖;undetermined=问不出结论
  *          (§0.3:问不出一律点名"未判定",既不据此加红也不据此降级)
  */
-export function probeIgnoredRels(rels, opts = {}) {
+function probeIgnoredRels(rels, opts = {}) {
   const root = opts.root ?? REPO_ROOT
   const run = opts.run ?? ((args) => gitRaw(args, root, { timeout: 20000 }))
   const ignored = new Set()
@@ -292,7 +292,7 @@ export function probeIgnoredRels(rels, opts = {}) {
  * @param {string[]} [undetermined] 问不出结论的 rel(原样透出,由 main 大声打印"未判定")
  * @returns {{misuse:Array<{rel:string,owner:string,expires:string}>, undetermined:string[]}}
  */
-export function flagCarrierMisuse(entries, ignored, undetermined = []) {
+function flagCarrierMisuse(entries, ignored, undetermined = []) {
   const misuse = []
   if (ignored) {
     for (const e of entries ?? []) {
@@ -305,7 +305,7 @@ export function flagCarrierMisuse(entries, ignored, undetermined = []) {
 }
 
 /** 刀一追加进红句的病因 + 出路(接在原句之后,原句一字不改 —— 降级红即违例)。 */
-export function carrierMisuseClause(rel) {
+function carrierMisuseClause(rel) {
   return (
     ` —— [刀一·载体误用]该条登记的容器路径被 .gitignore 规则覆盖` +
     `(现读命令:git check-ignore -v ${rel}),因此它在 HEAD blob / 索引 blob / CI 干净检出面上` +
@@ -323,7 +323,7 @@ export function carrierMisuseClause(rel) {
  *  · 到期(ISO 字典序比较)⇒ 不免,并点名"需重新 ack";
  *  · 台账读不到 ⇒ 传入 entries=[] 即可,效果是零放行(严档)。
  */
-export function splitByExemption(hits, entries, today = isoToday()) {
+function splitByExemption(hits, entries, today = isoToday()) {
   const reported = []
   const exempted = []
   const matched = new Set()
@@ -374,7 +374,7 @@ export function splitByExemption(hits, entries, today = isoToday()) {
  * 悬空的 worktree gitfile(指向 `.git/worktrees/<gone>`)与指向他仓的 gitfile 照旧命中;
  * 读不到/解析不出 ⇒ 不豁免(§0.3:判不出来不放行)。
  */
-export function isDevEnvBoundarySentinel(gitfilePath) {
+function isDevEnvBoundarySentinel(gitfilePath) {
   let raw = ''
   try {
     raw = readFileSync(gitfilePath, 'utf8')
@@ -389,7 +389,7 @@ export function isDevEnvBoundarySentinel(gitfilePath) {
   return !existsSync(target)
 }
 
-export function scanForNestedGit(root, opts = {}) {
+function scanForNestedGit(root, opts = {}) {
   const maxDepth = opts.maxDepth ?? 10
   const entryBudget = opts.entryBudget ?? 1_000_000
   const hits = []
@@ -477,7 +477,7 @@ export function scanForNestedGit(root, opts = {}) {
  * **只**在两处动笔墨、一处也不动归属桶:① 腐烂红原句后面追加病因与出路;② 未到期却已无命中的
  * 条目按状态透出供大声打印。不传 ⇒ 行为与加装刀一之前**逐字相同**(旧调用方/镜像测试不受影响)。
  */
-export function evaluateResult(scan, opts = {}) {
+function evaluateResult(scan, opts = {}) {
   const entries = opts.entries ?? []
   const sites = opts.sites ?? []
   const checkStale = opts.checkStale === true
@@ -532,7 +532,7 @@ export function evaluateResult(scan, opts = {}) {
 }
 
 /** CLI 主体:返回进程退出码。 */
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help') || argv.includes('-h')) {
     console.info('用法: node scripts/check-no-nested-git.mjs [--root <目录>]')
     console.info('守门 208(blocking): 仓库工作树内出现任何嵌套 .git(目录/gitfile)即红。')

@@ -34,7 +34,7 @@ const SUBAGENT_FRAME_KINDS: ReadonlySet<string> = new Set([
 ])
 
 /** 读侧一帧的最小可辨形状:kind/id/timestamp 三键齐 + 关键枚举合法才算数。 */
-export interface ElementPackFrame {
+interface ElementPackFrame {
   readonly kind: string
   readonly id: string
   readonly timestamp: string

@@ -54,7 +54,7 @@ function fadeStopsCss(color: string, stops: readonly FadeStop[]): string {
 const TOP_FADE_STOPS = buildEdgeFadeStops('top')
 const BOTTOM_FADE_STOPS = buildEdgeFadeStops('bottom')
 
-export interface ScrollEdgeFadesProps {
+interface ScrollEdgeFadesProps {
   /** 可滚动元素的 ref(用于监听 scroll / 计算溢出) */
   scrollRef: React.RefObject<HTMLElement | null>
   /** 淡出条高度,默认 24px(多端一致规格,非必要不要改) */

@@ -23,7 +23,7 @@ import { BlockList, isIP } from 'node:net'
 import { config } from '../config/index.js'
 import { logger } from '../utils/logger.js'
 
-export type LoginRegionVerdict = 'known' | 'novel' | 'unknown'
+type LoginRegionVerdict = 'known' | 'novel' | 'unknown'
 
 const KEY_PREFIX = 'login:regions:'
 const keyOf = (userId: string): string => `${KEY_PREFIX}${userId}`

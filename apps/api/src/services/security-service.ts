@@ -17,7 +17,7 @@ import type IORedis from 'ioredis'
 // RateLimiter - Redis 滑动窗口限流
 // =============================================================================
 
-export interface RateLimitResult {
+interface RateLimitResult {
   allowed: boolean
   message?: string
   retryAfter?: number

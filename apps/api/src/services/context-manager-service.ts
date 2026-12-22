@@ -10,7 +10,7 @@ import { logger } from '../utils/logger.js';
 // =============================================================================
 
 /** 对话角色。 */
-export type ChatRole = 'user' | 'assistant' | 'system' | 'tool'
+type ChatRole = 'user' | 'assistant' | 'system' | 'tool'
 
 /** 对话消息（模型可接受格式）。 */
 export interface ChatMessage {
@@ -94,7 +94,7 @@ export function estimateTokens(text: string): number {
 /**
  * 估算单条消息的 token 数。
  */
-export function estimateMessageTokens(message: ChatMessage): number {
+function estimateMessageTokens(message: ChatMessage): number {
   const contentTokens = estimateTokens(message.content)
   // role 标签的开销（约 4 token）
   return contentTokens + 4
@@ -103,7 +103,7 @@ export function estimateMessageTokens(message: ChatMessage): number {
 /**
  * 估算消息列表的总 token 数。
  */
-export function estimateMessagesTokens(messages: ChatMessage[]): number {
+function estimateMessagesTokens(messages: ChatMessage[]): number {
   return messages.reduce((sum, m) => sum + estimateMessageTokens(m), 0)
 }
 
@@ -271,37 +271,5 @@ export async function getConversationHistory(input: GetHistoryInput): Promise<Ch
  * @param currentProblem 当前问题
  * @param options 选项（chatId / maxTokens / historyLimit）
  */
-export async function buildContext(
-  userUuid: string,
-  modelName: string,
-  currentProblem: string,
-  options?: {
-    chatId?: string | null
-    maxTokens?: number
-    historyLimit?: number
-  },
-): Promise<{
-  messages: ChatMessage[]
-  estimatedTokens: number
-}> {
-  const history = await getConversationHistory({
-    userUuid,
-    modelName,
-    chatId: options?.chatId ?? null,
-    limit: options?.historyLimit ?? 5,
-  })
 
-  const formatted = formatContextForModel(history, {
-    maxTokens: options?.maxTokens,
-    modelName,
-  })
-
-  // 追加当前问题
-  const messages: ChatMessage[] = [...formatted, { role: 'user', content: currentProblem }]
-
-  return {
-    messages,
-    estimatedTokens: estimateMessagesTokens(messages),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

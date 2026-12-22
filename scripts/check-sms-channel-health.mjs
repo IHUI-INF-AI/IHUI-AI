@@ -63,7 +63,7 @@ const DAY_MS = 24 * HOUR_MS
  * @param {{ rows: Array<{ status: string, reason?: string|null, createdAt: Date|string }>, now?: Date }} input
  * @returns {{ verdict: 'ok'|'breach'|'unjudged', detail: string, attempts: number, success: number, lastHourAttempts: number }}
  */
-export function judgeSmsChannelHealth({ rows, now = new Date() }) {
+function judgeSmsChannelHealth({ rows, now = new Date() }) {
   const nowMs = now.getTime()
   const norm = (rows ?? [])
     .map((r) => ({

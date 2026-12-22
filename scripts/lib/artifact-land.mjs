@@ -43,9 +43,8 @@ const SIG_TRAILER = 'immutable-exempt-sig:'
 const SIG_V2_RE = /^v2:[0-9a-f]{40}:[0-9a-f]{64}$/i
 const MIN_REASON_CHARS = 10
 
-
 /** 代码级错误:带稳定 code,调用方按 code 分支,不解析中文。 */
-export class LandError extends Error {
+class LandError extends Error {
   constructor(code, message, detail = {}) {
     super(message)
     this.name = 'LandError'
@@ -55,7 +54,7 @@ export class LandError extends Error {
 }
 
 /** 路径归一:去首尾空白、反斜杠转正斜杠、去 `./` 前缀;空项直接拒。 */
-export function normalizePaths(paths) {
+function normalizePaths(paths) {
   const out = []
   for (const raw of paths ?? []) {
     const p = String(raw ?? '')
@@ -69,7 +68,7 @@ export function normalizePaths(paths) {
 }
 
 /** 从 `--sign-staged` 的 stdout 取最后两行;形状坏一律拒(不猜、不补)。 */
-export function parseSignStdout(text) {
+function parseSignStdout(text) {
   const lines = String(text ?? '')
     .split(/\r?\n/)
     .map((s) => s.trim())
@@ -87,7 +86,7 @@ export function parseSignStdout(text) {
 }
 
 /** 拼提交信息:标题 / 正文 / 两条 trailer 各就各位,trailer 只在末尾出现一次。 */
-export function composeCommitMessage({ subject, body = '', exemptLine, sigLine }) {
+function composeCommitMessage({ subject, body = '', exemptLine, sigLine }) {
   const s = String(subject ?? '').trim()
   if (!s) throw new LandError('empty-subject', '提交标题为空')
   if (s.includes('\n')) throw new LandError('multiline-subject', '提交标题不得含换行')
@@ -99,14 +98,14 @@ export function composeCommitMessage({ subject, body = '', exemptLine, sigLine }
 }
 
 /** 标题逐字自证:提交面第一行必须与签发 title 完全相等。 */
-export function assertSubjectMatches({ subject, message }) {
+function assertSubjectMatches({ subject, message }) {
   const first = String(message ?? '').split(/\r?\n/, 1)[0]
   if (first !== subject)
     throw new LandError('subject-mismatch', `标题不符:签发 «${subject}» / 提交 «${first}»`)
 }
 
 /** 声明集 ⊆ 提交改动集;缺一枚即拒,多出来的(派生件)只报不拒。 */
-export function assertDeclaredSubset({ declared, landed }) {
+function assertDeclaredSubset({ declared, landed }) {
   const set = new Set(landed ?? [])
   const missing = (declared ?? []).filter((p) => !set.has(p))
   if (missing.length)
@@ -118,7 +117,7 @@ export function assertDeclaredSubset({ declared, landed }) {
 }
 
 /** 密钥必须真取到;`resolveSigningKey` 返回 `{key:null}` 时 fail-closed。 */
-export function requireSigningKey(keyRes) {
+function requireSigningKey(keyRes) {
   const key = String(keyRes?.key ?? '')
   if (!key) throw new LandError('key-unavailable', `签发密钥取不到:${keyRes?.why ?? '未知原因'}`)
   return key
@@ -147,7 +146,7 @@ function gitOut(root, args, env) {
  * 用私有索引签发:read-tree HEAD → add 声明集 → `check-immutable-guard --sign-staged`。
  * 索引文件落 `<root>/.ihui-agent/tmp/artifact-land-<pid>.idx`,结束即删。
  */
-export function signDeclared({ root, subject, reason, paths, guardScript, log = console }) {
+function signDeclared({ root, subject, reason, paths, guardScript, log = console }) {
   const declared = normalizePaths(paths)
   if (!declared.length) throw new LandError('empty-paths', '声明集为空')
   if ([...String(reason ?? '')].length < MIN_REASON_CHARS)
@@ -189,7 +188,7 @@ export function signDeclared({ root, subject, reason, paths, guardScript, log = 
  * 唯一合法逃生口是 `IHUI_GATE_BODY_SOURCE=worktree`(显式声明、如实落痕)。本函数只认
  * "不同代 + 未判定"这一格;出现任何**判红**一律不重试(红是缺陷,不是环境)。
  */
-export function shouldRetryGateBody(stderr) {
+function shouldRetryGateBody(stderr) {
   const s = String(stderr ?? '')
   if (!s) return false
   const provenance = /门体与被判修订不同代|门体与被判树不同代/.test(s)
@@ -202,7 +201,7 @@ export function shouldRetryGateBody(stderr) {
  * 落地:签发 → 拼信息 → isolated-git commit -F → 提交面自证。
  * `env` 原样透传给 isolated-git(调用方可注 `IHUI_GATE_BODY_SOURCE=worktree` 等显式声明)。
  */
-export function landArtifact({
+function landArtifact({
   root = ROOT_DEFAULT,
   subject,
   body = '',
@@ -293,7 +292,7 @@ export function landArtifact({
 }
 
 /** 4 例自检:正常 / 标题不符 / 路径不等 / 无密钥(纯函数,不碰 git)。 */
-export function selfTest(log = console) {
+function selfTest(log = console) {
   let failed = 0
   const ok = (name, cond, detail = '') => {
     if (cond) log.info?.(`  ✅ ${name}`)
@@ -395,7 +394,7 @@ function parseArgv(argv) {
   return opts
 }
 
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const opts = parseArgv(argv)
   if (opts.selfTest) return selfTest(console)
   if (!opts.subject || !opts.reason) throw new LandError('missing-arg', '--subject 与 --reason 必填')

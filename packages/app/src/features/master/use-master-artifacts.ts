@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  */
 
 /** 后端 `/api/master/artifacts` 的原始行（字段形状以 Node 路由为准）。 */
-export interface RawMasterArtifactRow {
+interface RawMasterArtifactRow {
   id: string
   kind?: string | null
   name: string
@@ -51,7 +51,7 @@ export interface MasterArtifactView {
   runId: string | null
 }
 
-export function toMasterArtifactView(row: RawMasterArtifactRow): MasterArtifactView {
+function toMasterArtifactView(row: RawMasterArtifactRow): MasterArtifactView {
   const status = row.status === 'published' || row.status === 'draft' ? row.status : 'other'
   return {
     id: row.id,
@@ -66,12 +66,12 @@ export function toMasterArtifactView(row: RawMasterArtifactRow): MasterArtifactV
   }
 }
 
-export interface UseMasterArtifactsOptions {
+interface UseMasterArtifactsOptions {
   /** 按会话 id 拉一页产物；宿主负责拼自己端的 api 基址。 */
   load: (sessionId: string) => Promise<MasterArtifactApiPayload>
 }
 
-export interface UseMasterArtifactsResult {
+interface UseMasterArtifactsResult {
   sessionId: string | null
   items: MasterArtifactView[]
   runCount: number

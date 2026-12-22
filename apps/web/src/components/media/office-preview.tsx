@@ -53,21 +53,15 @@ import {
 } from './office-preview-helpers'
 
 export {
-  OFFICE_LAZY_THRESHOLD,
-  OFFICE_HARD_MAX,
-  XLSX_PREVIEW_MAX_ROWS,
-  SUPPORTED_EXTS,
   officeSourceAvailability,
   extractOfficeSourceText,
   xlsxColumnRef,
-  OFFICE_REVIEW_MAX_BLOCKS,
-  OFFICE_REVIEW_MAX_CHARS,
   buildDocxReviewBlocks,
   buildXlsxReviewBlocks,
   buildXlsxWorkbookReviewBlocks,
   xlsxCellCss,
 } from './office-preview-helpers'
-export type { OfficePreviewStatus, XlsxReviewSheet } from './office-preview-helpers'
+export type { OfficePreviewStatus } from './office-preview-helpers'
 
 // ---------------------------------------------------------------- docx ----
 

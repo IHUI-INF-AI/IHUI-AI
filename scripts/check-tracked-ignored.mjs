@@ -77,7 +77,7 @@ function git(args, { input, okCodes = [0] } = {}, root = ROOT) {
  * 纯判据:新增路径里哪些被 ignore 命中。`ignoredSet` 由 `git check-ignore --stdin` 给,
  * 返回值保序(与入参同序),便于逐条点名与镜像测试。
  */
-export function classifyAdded(addedPaths, ignoredSet) {
+function classifyAdded(addedPaths, ignoredSet) {
   return addedPaths.filter((p) => ignoredSet.has(p))
 }
 
@@ -91,7 +91,7 @@ export function classifyAdded(addedPaths, ignoredSet) {
  *
  * `root` 可注入:镜像用例在自己那个 scratch 仓里跑同一段判据(§22c 不复制第二份)。
  */
-export function ignoredAmong(paths, { root = ROOT } = {}) {
+function ignoredAmong(paths, { root = ROOT } = {}) {
   if (paths.length === 0) return []
   const out = git(
     ['check-ignore', '--no-index', '--stdin', '-z'],
@@ -129,7 +129,7 @@ function loadLedger() {
  * 纯判据:把"新增且被 ignore 命中"的路径按台账分两桶。
  * 命中口径为**目录前缀**(台账的 dir 是目录),且到期日必须 ≥ 今天 —— 过期即回到 red。
  */
-export function classifyWithLedger(
+function classifyWithLedger(
   ignoredPaths,
   entries,
   today = new Date().toISOString().slice(0, 10),
@@ -173,7 +173,7 @@ function loadAdded(root) {
  * 全量档又只报数、永不判红。于是"重新被跟踪"这个真实回归路径没有任何一道门在看。
  * 本档只判"是否仍被索引跟踪",与存量口径无关,不会因别的 ignored 存量而恒红。
  */
-export const PROTECTED_TRACKED_PATHS = ['scripts/data/app-store-credentials.json']
+const PROTECTED_TRACKED_PATHS = ['scripts/data/app-store-credentials.json']
 
 /**
  * 关键忽略样例(2026-11-22 立)。`.gitignore` 是防泄露/防膨胀的第一道,但规则可以被
@@ -181,7 +181,7 @@ export const PROTECTED_TRACKED_PATHS = ['scripts/data/app-store-credentials.json
  * 每个样例都必须被 `git check-ignore --no-index` 命中,缺一条就判红。
  * 只对真仓生效(root===ROOT),scratch 镜像用例不受主仓规则漂移影响(§22c)。
  */
-export const CRITICAL_IGNORE_SAMPLES = [
+const CRITICAL_IGNORE_SAMPLES = [
   'apps/web/.env.qa',
   'apps/api/.npmrc.ci',
   'config/credentials.json',
@@ -209,7 +209,7 @@ export const CRITICAL_IGNORE_SAMPLES = [
 ]
 
 /** 纯判据:样例里哪些没被忽略。 */
-export function classifyMissingCritical(samples, ignoredSet) {
+function classifyMissingCritical(samples, ignoredSet) {
   return samples.filter((p) => !ignoredSet.has(p))
 }
 
@@ -221,7 +221,7 @@ function auditCriticalPatterns(root) {
 }
 
 /** 纯判据:给定 tracked 路径集合,返回仍被跟踪的保护项(保序)。 */
-export function classifyProtectedTracked(trackedPaths, protectedPaths = PROTECTED_TRACKED_PATHS) {
+function classifyProtectedTracked(trackedPaths, protectedPaths = PROTECTED_TRACKED_PATHS) {
   const set = new Set(trackedPaths)
   return protectedPaths.filter((p) => set.has(p))
 }
@@ -245,7 +245,7 @@ const STOCK_PRINT_CAP = 50
  *
  * 面纪律(§0.4):`--staged` 判**索引面新增**;全量档只判"存量清单取不取得到",**不判存量本身**。
  */
-export function evaluate(argv = [], { root = ROOT, ledger = null } = {}) {
+function evaluate(argv = [], { root = ROOT, ledger = null } = {}) {
   const staged = argv.includes('--staged')
   const strict = argv.includes('--strict')
   const face = staged ? 'staged' : 'head'
@@ -415,7 +415,7 @@ function fixtureGit(cwd, args) {
  * 正例证明"普通新增 ⇒ 绿"与"存量只报数不判红";反例证明"git add -f 把被忽略路径塞进索引
  * ⇒ 红并点名"、"台账未覆盖 ⇒ 不放行"、"取不到面 ⇒ exit 2 未判定"。判据本体一行未改。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const { t, report } = makeRegistrar()
   const dir = mkScratch('tracked-ignored-selftest-')
   const plain = mkScratch('tracked-ignored-undet-')
@@ -494,7 +494,7 @@ export function runSelfTest() {
   }
 }
 
-export function main(argv = process.argv.slice(2), opts = {}) {
+function main(argv = process.argv.slice(2), opts = {}) {
   if (argv.includes('--self-test')) return runSelfTest()
   const r = evaluate(argv, opts)
   for (const line of r.stdout) console.log(line)

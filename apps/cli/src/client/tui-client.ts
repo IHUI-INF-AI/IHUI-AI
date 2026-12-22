@@ -41,7 +41,7 @@ interface WsClientSocket {
 
 type WsClientCtor = new (url: string) => WsClientSocket;
 
-export interface TuiClientOptions {
+interface TuiClientOptions {
   url: string;
   token?: string;
 }

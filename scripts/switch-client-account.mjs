@@ -16,7 +16,7 @@
  *   · 其它平台 → apps/api/scripts/relay-login-local-verified.ts(tsx --env-file=.env)
  * 退出码透传 0 成功 / 1 业务失败 / 2 未判定;派发失败(ENOENT 等)⇒ 2 并点名。
  */
-import fs from 'node:fs'
+
 import { resolveTsxCli } from './lib/tsx-cli.mjs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -98,7 +98,7 @@ const USAGE =
   '  其它平台的 --list/--current:relay-login-local-verified.ts 不支持,如实 exit 2 并给出巡检入口\n'
 
 /** 平台名归一(纯函数):不查任何环境,未知一律 ok:false,由调用方报用法错 */
-export function normalizeProvider(raw) {
+function normalizeProvider(raw) {
   const input = typeof raw === 'string' ? raw.trim() : ''
   if (input === '') return { ok: false, reason: 'empty', input }
   const key = input.toLowerCase().replace(/[\s_]+/g, '-')
@@ -108,7 +108,7 @@ export function normalizeProvider(raw) {
 }
 
 /** 产品面字面比较(大小写/连续空白不敏感) */
-export function sameProductName(a, b) {
+function sameProductName(a, b) {
   const norm = (v) =>
     String(v ?? '')
       .trim()
@@ -128,7 +128,7 @@ function readValue(argv, index, flag) {
 }
 
 /** 参数解析(纯函数):只管形状与互斥,不判断平台是否支持 */
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const opts = {
     action: null,
     to: null,
@@ -259,7 +259,8 @@ function buildSwitchPlan(opts) {
   const n = normalizeProvider(opts.providerRaw)
   if (!n.ok) return unknownProvider(n)
   if (n.provider === 'trae') {
-    if (opts.profileRaw) return fail('Trae 不支持 --profile(它走 with-chat 产品面,不切 Chromium profile)')
+    if (opts.profileRaw)
+      return fail('Trae 不支持 --profile(它走 with-chat 产品面,不切 Chromium profile)')
     if (opts.productRaw && n.product && !sameProductName(opts.productRaw, n.product)) {
       return fail(
         `--provider ${opts.providerRaw} 已固定产品面 ${n.product},与 --product ${opts.productRaw} 冲突(不猜)`,
@@ -297,13 +298,13 @@ function buildSwitchPlan(opts) {
 }
 
 /** 参数 → 派发计划(纯函数):测试直接断言 target 与 argv,不启动子进程 */
-export function buildPlan(parsed) {
+function buildPlan(parsed) {
   if (!parsed.ok) return parsed
   return parsed.opts.action !== null ? buildReadPlan(parsed.opts) : buildSwitchPlan(parsed.opts)
 }
 
 /** 一条龙纯函数:argv → 派发计划 */
-export function planCli(argv) {
+function planCli(argv) {
   return buildPlan(parseArgs(argv))
 }
 
@@ -329,7 +330,7 @@ function spawnAndWait(command, args, cwd) {
  * 只读打开/复制都 EBUSY(2026-11-24 本机实测)。写回腿本来也要关端,所以把关闭
  * 提前到派发前,导出读完再由本层统一拉起;dry-run 不关。
  */
-export function needsDoubaoPreClose(plan) {
+function needsDoubaoPreClose(plan) {
   if (!plan?.ok || plan.target !== 'login-verified') return false
   const i = plan.args?.indexOf('--provider') ?? -1
   if (i < 0 || plan.args[i + 1] !== 'doubao') return false
@@ -366,7 +367,11 @@ async function dispatch(plan) {
       )
     }
     const spec = TARGETS[plan.target]
-    return await spawnAndWait(process.execPath, [path.join(ROOT, spec.scriptRel), ...plan.args], ROOT)
+    return await spawnAndWait(
+      process.execPath,
+      [path.join(ROOT, spec.scriptRel), ...plan.args],
+      ROOT,
+    )
   }
 
   if (!needsDoubaoPreClose(plan)) return await run()
@@ -404,15 +409,26 @@ async function dispatch(plan) {
  * 豆包写完后拉起:即使切号前没开也拉。exe 经 resolveProductExe 解析(进程没开时落 .lnk 兜底)。
  * @returns {{attempted:boolean, restarted:boolean, error:string, via:string}}
  */
-export async function relaunchDoubao() {
+async function relaunchDoubao() {
   const tpc = await import(
     pathToFileURL(path.join(ROOT, 'scripts', 'lib', 'trae-client-process.mjs')).href
   )
   const exePath = tpc.resolveProductExe('Doubao')
-  if (!exePath) return { attempted: true, restarted: false, error: '拿不到豆包 exe 路径(.lnk 兜底也未命中)', via: '' }
+  if (!exePath)
+    return {
+      attempted: true,
+      restarted: false,
+      error: '拿不到豆包 exe 路径(.lnk 兜底也未命中)',
+      via: '',
+    }
   const helperPath = path.join(ROOT, 'apps', 'api', 'scripts', 'run-as-user.ps1')
   const launched = tpc.launchProduct(exePath, { product: 'Doubao', helperPath })
-  return { attempted: true, restarted: launched.launched === true, error: launched.error || '', via: launched.via || '' }
+  return {
+    attempted: true,
+    restarted: launched.launched === true,
+    error: launched.error || '',
+    via: launched.via || '',
+  }
 }
 
 async function main(argv) {

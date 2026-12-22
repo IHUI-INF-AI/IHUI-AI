@@ -298,7 +298,7 @@ export function main(argv = process.argv, deps = {}) {
  * 但 `-t -A` 组合在某些错误路径上仍返回 0 而把 ERROR 打在 stderr —— 所以 stderr 里有
  * ERROR: 也算没跑通。(只看 rc 会把"报错但有输出"读成通过,那是本工具最不该犯的错。)
  */
-export function spawnPsql(exe, args, env) {
+function spawnPsql(exe, args, env) {
   const r = spawnSync(exe, args, {
     encoding: 'utf8',
     timeout: 40_000,

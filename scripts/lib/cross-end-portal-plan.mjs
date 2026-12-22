@@ -27,8 +27,8 @@
  */
 
 /** 门户维收敛的两个族。族名是**人可读的追责标签**,出现在结论行点名里。 */
-export const PORTAL_FAMILY_PER_ROW = '逐条族'
-export const PORTAL_FAMILY_PREFIX = '段级族'
+const PORTAL_FAMILY_PER_ROW = '逐条族'
+const PORTAL_FAMILY_PREFIX = '段级族'
 
 /**
  * 台账行的"生效面"键集合 —— 幂等与让位闸共用这一把(§0.6:同口径只许一份实现)。
@@ -42,7 +42,7 @@ export const PORTAL_FAMILY_PREFIX = '段级族'
  * @param {Array<{web?:string,status?:string}>} rows
  * @returns {{ all:Set<string>, portal:Set<string> }}
  */
-export function effectiveWebSets(rows) {
+function effectiveWebSets(rows) {
   const all = new Set()
   const portal = new Set()
   for (const r of rows ?? []) {
@@ -77,7 +77,7 @@ export function effectiveWebSets(rows) {
  * @param {string} p.today 落盘日期戳
  * @returns {{ plan:Array<{row:object,family:string,detail:string}>, skips:string[], supersede:string[] }}
  */
-export function planPerRowFamily({ mapRows, portalCarried, effectivePortalWebs, today }) {
+function planPerRowFamily({ mapRows, portalCarried, effectivePortalWebs, today }) {
   const plan = []
   const skips = []
   const supersede = []
@@ -127,7 +127,7 @@ export function planPerRowFamily({ mapRows, portalCarried, effectivePortalWebs, 
  * @param {string} p.today 落盘日期戳
  * @returns {{ plan:Array<{row:object,family:string,detail:string}>, skips:string[] }}
  */
-export function planPrefixFamily({ prefixItems, effectiveAnyWebs, today }) {
+function planPrefixFamily({ prefixItems, effectiveAnyWebs, today }) {
   const plan = []
   const skips = []
   // 同键不许两行(维四):两枚段级豁免罩着同一条路由时只补一行。
@@ -174,7 +174,7 @@ export function planPrefixFamily({ prefixItems, effectiveAnyWebs, today }) {
  * @param {string} p.today 落盘日期戳
  * @returns {{ rows:Array<object>, families:Array<object>, skipped:string[], undetermined:string[] }}
  */
-export function planPortalConverge({
+function planPortalConverge({
   mapRows,
   portalCarried,
   effectiveAnyWebs,

@@ -90,7 +90,7 @@ function renderStatus(info: StatusInfo, cols: number): FrameLine {
 }
 
 /** 输入行:`❯ ` 前缀 + 草稿;空草稿时给占位提示。 */
-export function renderInput(info: InputInfo, cols: number): FrameLine {
+function renderInput(info: InputInfo, cols: number): FrameLine {
   const prefix = { text: '❯ ', tone: 'accent' as Tone }
   if (info.text === '') {
     return fitLine({ segs: [prefix, { text: info.placeholder, tone: 'dim' }] }, cols)

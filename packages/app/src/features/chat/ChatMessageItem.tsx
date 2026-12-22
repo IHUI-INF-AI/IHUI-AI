@@ -50,8 +50,6 @@ const I = Image as unknown as (props: LooseProps) => ReactElement
 /** 端侧矢量图标注入 —— 单一源在 @ihui/types,本处保留历史导出名 */
 export type RenderIcon = ChatMessageItemRenderIcon
 
-export type { ChatMessageItemViewProps } from '@ihui/types'
-
 interface ContentSegment {
   type: 'header' | 'link' | 'text'
   value: string

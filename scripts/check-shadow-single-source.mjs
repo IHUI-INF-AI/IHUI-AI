@@ -93,7 +93,7 @@ const RN_SOURCE_PREFIXES = ['apps/mobile-rn/src/', 'packages/app/src/', 'package
  * RN 端允许消费投影常量的**非模态悬浮构件**台账(2026-12-18 定档)。
  * 静息卡片/页面容器一律零投影;新增悬浮构件投影必须先在这里登记,否则守门判红。
  */
-export const RN_FLOATING_SHADOW_FILES = Object.freeze({
+const RN_FLOATING_SHADOW_FILES = Object.freeze({
   'apps/mobile-rn/src/components/DevErrorToast.tsx': '开发者错误浮条(Toast)',
   'apps/mobile-rn/src/components/GlobalFloatBox.tsx': '全局非阻塞轻提示(Toast)',
   'apps/mobile-rn/src/components/NotificationPanel.tsx': '通知悬浮面板',
@@ -111,7 +111,7 @@ export const RN_FLOATING_SHADOW_FILES = Object.freeze({
  * `line: 1` 表示**整文件**登记(只给唯一源本体/适配层用)。
  * 这些是**确认合理**的残留(非层级投影),不是"待修债务";新增条目必须写明理由。
  */
-export const ALLOWLIST = Object.freeze([
+const ALLOWLIST = Object.freeze([
   // ─── 唯一源本体 / 适配层(整文件) ─────────────────────────────
   {
     file: 'packages/design-tokens/src/elevation.ts',
@@ -189,7 +189,7 @@ function stripFunctions(value) {
 }
 
 /** 抽取 box-shadow 值的几何档:offset-x / offset-y / blur / spread。 */
-export function geometryOf(value) {
+function geometryOf(value) {
   const bare = stripFunctions(String(value))
   const lengths = []
   LENGTH_RE.lastIndex = 0
@@ -207,7 +207,7 @@ export function geometryOf(value) {
 const LITERAL_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/
 
 /** 值是否为"纯 var(--shadow-elevation-*) 消费"(单源形态)。 */
-export function isTokenOnly(value) {
+function isTokenOnly(value) {
   const v = String(value).trim()
   if (!v) return false
   const stripped = v
@@ -218,7 +218,7 @@ export function isTokenOnly(value) {
 }
 
 /** @keyframes 块的行区间(含起止行)。 */
-export function keyframesRanges(text) {
+function keyframesRanges(text) {
   const ranges = []
   const re = /@keyframes\s+[\w-]+\s*\{/g
   for (const m of text.matchAll(re)) {
@@ -270,7 +270,7 @@ function cssContext(masked, lines, index, line) {
  * @param {string} text 原文(与 maskComments 等长)
  * @returns {{violations:Array, hits:number}}
  */
-export function judgeFile(rel, text) {
+function judgeFile(rel, text) {
   const masked = maskComments(text)
   const lines = text.split('\n')
   const kf = keyframesRanges(masked)
@@ -532,7 +532,7 @@ function innermostBraceBlock(masked, index) {
 }
 
 /** 全仓不得重新定义 --lift-shadow(浮起阴影已并入 elevation 阶梯)。 */
-export function findLiftShadowRedefinition(rel, text) {
+function findLiftShadowRedefinition(rel, text) {
   const masked = maskComments(text)
   const out = []
   const re = /--lift-shadow[\w-]*\s*:/g
@@ -552,7 +552,7 @@ export function findLiftShadowRedefinition(rel, text) {
 /** 反向断言:--shadow-premium* / --global-box-shadow / Tailwind 默认档
  *  (--shadow-2xs|xs|sm|md|lg|xl|2xl)在 tokens.css 与小程序派生的 app.css 里
  *  **一个都不准再定义**(2026-11-11 起只保留 --shadow-elevation-* 一个族)。 */
-export function judgeTokensCss(rel, text) {
+function judgeTokensCss(rel, text) {
   const masked = maskComments(text)
   const out = []
   const re =
@@ -587,7 +587,7 @@ function readFaceTexts(top, face) {
   return { texts, skippedMissing, files: files.filter((f) => texts.has(f)) }
 }
 
-export async function run({ staged = false, head = false, worktree = false, json = false } = {}) {
+async function run({ staged = false, head = false, worktree = false, json = false } = {}) {
   const top = assertRepoRoot(ROOT, '投影唯一源守门')
   const picked = selectFace({ staged, worktree: worktree || (!staged && !head), def: 'worktree' })
   if (picked.error) {
@@ -671,7 +671,7 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
  * **变异验证**(删掉中文豁免注释后必须由绿转红)——只断言"写了注释就绿"而不验"没注释该红",
  * 判据可以被随手加注释满足,尺子就废了(2026-11-12 在号池守门上踩过同型坑)。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const count = (text) => judgeFile('__fixture__.tsx', text).violations.length
   const cases = [
     ['正例:CSS 结构投影消费唯一源', count('.a{box-shadow: var(--shadow-elevation-md);}') === 0],
@@ -750,15 +750,4 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = {
-  ALLOWLIST,
-  EXEMPT_COMMENT_RE,
-  RN_FLOATING_SHADOW_FILES,
-  judgeFile,
-  judgeTokensCss,
-  findLiftShadowRedefinition,
-  geometryOf,
-  isTokenOnly,
-  keyframesRanges,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

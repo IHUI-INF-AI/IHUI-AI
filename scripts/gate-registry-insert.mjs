@@ -72,15 +72,14 @@ const REPO_ROOT = resolve(HERE, '..')
 const MAX_CAS_ATTEMPTS = 12
 const DEFAULT_TARGET = 'scripts/guardian-runner.mjs'
 /** 定级值域恰好这两个(与 runner 里既有条目同形:4 空格缩进 + 单引号字符串,由 jsQ 生成,不得再写死)。 */
-export const GATE_MODES = ['blocking', 'warn']
+const GATE_MODES = ['blocking', 'warn']
 /** 缺省档 = 本工具上线以来的既有行为,不得因引入 GATE_MODE 而变。 */
-export const DEFAULT_GATE_MODE = 'blocking'
+const DEFAULT_GATE_MODE = 'blocking'
 const ANCHOR_RE = /^\s*\/\/ --- info \(1 项\) ---\s*$/
 const ID_RE = /^\s*id:\s*(['"])(.*?)\1[,\s]*$/
 
-
 /** 单引号 JS 字符串字面量(仓内风格);禁止 JSON.stringify —— 那会产出双引号形态(见头注 ②)。 */
-export function jsQ(s) {
+function jsQ(s) {
   return `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r/g, '\\r')}'`
 }
 
@@ -90,7 +89,7 @@ export function jsQ(s) {
  * 实测教训(2026-10-16):旧的 `^\s*id:...\s*$` 看不见单行形态条目
  * `{ id: '212', label: ..., script: ... }`,于是把已占用的 212 又发了一次,由守门 89 R5 当场判红。
  */
-export function nextIdOf(text) {
+function nextIdOf(text) {
   const used = idsOfRegistry(text).filter((v) => /^\d+$/.test(v)).map(Number)
   const dupes = used.filter((v, i) => used.indexOf(v) !== i)
   return { nextId: String((used.length ? Math.max(...used) : 0) + 1), used: used.length, takenIds: new Set(used), dupes }
@@ -101,7 +100,7 @@ export function nextIdOf(text) {
  * 只有「**未设**」才落缺省档;设了就必须逐字落在 GATE_MODES 内(空串也算设了且非法)。
  * 非法 ⇒ 返回 error,由 main 走业务拒绝 exit 1;**不静默回落**,那等于把"没判"写成"判过了"。
  */
-export function normalizeGateMode(raw) {
+function normalizeGateMode(raw) {
   if (raw === undefined) return { mode: DEFAULT_GATE_MODE }
   if (GATE_MODES.includes(raw)) return { mode: raw }
   return { error: `GATE_MODE=${JSON.stringify(raw)} 不在值域 {${GATE_MODES.join(' | ')}} ⇒ 拒绝执行(不静默回落缺省档 ${DEFAULT_GATE_MODE})` }
@@ -137,7 +136,7 @@ export function buildEntry({ id, section, label, script, skipEnv, triggers = [],
  * 组装 + 结构等值自证(唯一的零损失判据,禁止重复行计数):
  * next == base[0..anchorIdx) ⊕ entry ⊕ base[anchorIdx..)。锚点必须恰好一处。
  */
-export function spliceInto(baseLines, entry, anchorRe = ANCHOR_RE) {
+function spliceInto(baseLines, entry, anchorRe = ANCHOR_RE) {
   const hits = baseLines.map((l, i) => (anchorRe.test(l) ? i : -1)).filter((i) => i >= 0)
   if (hits.length !== 1) return { ok: false, reason: hits.length === 0 ? 'no-anchor' : `multi-anchor:${hits.length}` }
   const at = hits[0]
@@ -148,7 +147,7 @@ export function spliceInto(baseLines, entry, anchorRe = ANCHOR_RE) {
 }
 
 /** `node --check` 自证语法(注册表坏了 = 整条 pre-commit 中止,必须在写盘之前判)。 */
-export function checkSyntax(file) {
+function checkSyntax(file) {
   try {
     execFileSync(process.execPath, ['--check', file], {
       encoding: 'utf8',
@@ -163,7 +162,7 @@ export function checkSyntax(file) {
   }
 }
 
-export function readGateArgs(env = process.env) {
+function readGateArgs(env = process.env) {
   const root = env.GATE_ROOT ? resolve(env.GATE_ROOT) : REPO_ROOT
   const target = env.GATE_TARGET || DEFAULT_TARGET
   const label = env.GATE_LABEL ?? ''

@@ -43,7 +43,7 @@ import {
 const APPROVAL_TTL_MS = 10 * 60 * 1000
 const DELETE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
-export interface AgentApprovalView {
+interface AgentApprovalView {
   id: string
   action: 'delete' | 'purge' | 'rollback'
   status: ApprovalStatus
@@ -59,7 +59,7 @@ export interface AgentApprovalView {
   errorMessage: string | null
 }
 
-export interface DeleteApprovalResult {
+interface DeleteApprovalResult {
   approvalId: string
   status: 'pending'
   expiresAt: string
@@ -73,7 +73,6 @@ interface ApproveApprovalResult {
   auditId: string
   purged?: boolean
 }
-
 
 /**
  * 读时派生过期状态（2026-12-13）。

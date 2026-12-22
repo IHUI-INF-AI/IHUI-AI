@@ -37,7 +37,7 @@ export interface VersionView {
   createdAt: string
 }
 
-export interface ApiBody<T> {
+interface ApiBody<T> {
   code: number
   message: string
   errorCode?: string

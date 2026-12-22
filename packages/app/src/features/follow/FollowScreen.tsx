@@ -15,7 +15,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Avatar, Button, Refreshable } from '@ihui/ui-native'
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
-export type { FollowScreenProps, FollowTab, FollowUserItem }
 
 const TABS: FollowTab[] = ['following', 'fans']
 

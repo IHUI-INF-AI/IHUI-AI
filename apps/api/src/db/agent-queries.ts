@@ -11,16 +11,6 @@ import { agents, agentTasks, type Agent, type AgentTask } from '@ihui/database'
  * - status: 'published' / 'offline' / 'pending' / 'rejected'。
  * - published=true 时同步 status='published' 与 publishedAt=now()。
  */
-export async function publishAgent(agentId: string, publish: boolean): Promise<Agent | undefined> {
-  const status = publish ? 'published' : 'offline'
-  const set: Record<string, unknown> = {
-    status,
-    updatedAt: new Date(),
-  }
-  if (publish) set.publishedAt = new Date()
-  const rows = await db.update(agents).set(set).where(eq(agents.agentId, agentId)).returning()
-  return rows[0]
-}
 
 /**
  * 查询智能体详情。

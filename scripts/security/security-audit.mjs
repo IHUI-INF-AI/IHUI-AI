@@ -32,7 +32,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..', '..')
 const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
 
-export const GATES = Object.freeze([
+const GATES = Object.freeze([
   { id: 'entry-exposure', script: 'check-entry-exposure.mjs', label: '入口暴露面（8801/防火墙/edge guard/限流）' },
   { id: 'dependency-vuln', script: 'check-dependency-vuln.mjs', label: '依赖漏洞（Next/React 修复线）' },
   { id: 'dangerous-sinks', script: 'check-dangerous-sinks.mjs', label: '危险 sink（eval/命令/SQL/SSRF/JWT）' },
@@ -71,7 +71,7 @@ export const GATES = Object.freeze([
   { id: 'security-events', script: 'security-event-intake.mjs', supportsBaseline: false, label: '取证落盘（增量抽取/高危事件/日志窗口）' },
 ])
 
-export function runGate(gate, root = ROOT, extraArgs = []) {
+function runGate(gate, root = ROOT, extraArgs = []) {
   const dir = gate.dir ? join(root, gate.dir) : HERE
   const r = spawnSync(process.execPath, [join(dir, gate.script), ...extraArgs], {
     cwd: root,
@@ -143,5 +143,4 @@ function main() {
 const IS_MAIN = process.argv[1] && process.argv[1].endsWith('security-audit.mjs')
 if (IS_MAIN) process.exit(main())
 
-export const __test__ = { GATES, runGate, score }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

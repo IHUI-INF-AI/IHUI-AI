@@ -44,14 +44,14 @@ const SYNC_TS = path.join(API_DIR, 'scripts', 'relay-qoder-session-sync.ts')
 const CAPTURE_PS1 = path.join(API_DIR, 'scripts', 'qoder-capture.ps1')
 
 // 参数解析走 scripts/lib/dash-args.mjs(单一真相源,2026-12-15 三族 20 份副本收成一份)
-export const parseArgs = parseSyncSessionArgs
+const parseArgs = parseSyncSessionArgs
 
 /**
  * 本机 Qoder 客户端进程镜像名(2026-11-05 现读 = `Qoder CN.exe` ⇒ 国内版;国际版按
  * `Qoder.exe` 一并探测,免得换版后心跳静默断供)。tasklist 解析判据单源 =
  * scripts/lib/trae-client-process.listProductPids,本层只给清单、不写第二份解析(§0.6)。
  */
-export const QODER_PRODUCTS = Object.freeze(['Qoder CN', 'Qoder'])
+const QODER_PRODUCTS = Object.freeze(['Qoder CN', 'Qoder'])
 
 /**
  * 客户端此刻在不在跑 —— 三态绝不并桶(§0.3):true = 任一产品在跑;false = 都不在;
@@ -60,7 +60,7 @@ export const QODER_PRODUCTS = Object.freeze(['Qoder CN', 'Qoder'])
  * 永久保活的号即接管续票,当场把机主正在用的 Qoder 顶下线,而这条号掉线后要手机
  * 验证码才能登回来(不可逆)。判据与 Trae 腿同一型(见 sync-trae-client-session.mjs)。
  */
-export function probeQoderClientActive(env = process.env) {
+function probeQoderClientActive(env = process.env) {
   let unknown = false
   for (const product of QODER_PRODUCTS) {
     const pids = listProductPids(product, env)
@@ -73,9 +73,8 @@ export function probeQoderClientActive(env = process.env) {
   return unknown ? null : false
 }
 
-
 /** 捕获结果 → 同步脚本的 stdin 载荷(纯函数,测试锁形状;凭据与账号身份键只走管道面,不进输出)。 */
-export function buildPayload(sessions, meta, heartbeatAt = null) {
+function buildPayload(sessions, meta, heartbeatAt = null) {
   const accounts = (Array.isArray(sessions) ? sessions : [])
     .map((s) => {
       const uid = str(s?.uid)
@@ -167,8 +166,6 @@ function captureSessions() {
     }
   }
 }
-
-
 
 async function main(argv) {
   const parsed = parseArgs(argv)

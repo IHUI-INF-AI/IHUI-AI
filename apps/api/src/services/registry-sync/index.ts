@@ -11,7 +11,6 @@ import { customRegistryAdapter } from './custom-registry-adapter.js'
 import type { RawRegistryItem, RegistryAdapter, SyncOptions } from './types.js'
 
 export * from './types.js'
-export { githubAdapter, npmAdapter, mcpMarketplaceAdapter, customRegistryAdapter }
 
 const ADAPTERS: Record<RegistryUpstreamSource, RegistryAdapter> = {
   github: githubAdapter,

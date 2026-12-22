@@ -45,12 +45,12 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..', '..')
 
 /** 默认锁落点:与 `git-guardian.log` / `git-guardian.pid` 同目录,便于验证脚本一把量完。 */
-export const DEFAULT_LOCK_PATH = join(REPO_ROOT, '.ihui-agent', 'state', 'git-guardian.lock')
+const DEFAULT_LOCK_PATH = join(REPO_ROOT, '.ihui-agent', 'state', 'git-guardian.lock')
 export const DEFAULT_STALE_MS = 5 * 60 * 1000
 /** 启动时刻比对容差(DG-07):Windows 取进程 StartTime 与本进程 uptime 推算有秒级抖动。 */
-export const DEFAULT_START_TIME_TOLERANCE_MS = 5_000
-export const DEFAULT_IO_RETRIES = 3
-export const DEFAULT_IO_RETRY_DELAY_MS = 25
+const DEFAULT_START_TIME_TOLERANCE_MS = 5_000
+const DEFAULT_IO_RETRIES = 3
+const DEFAULT_IO_RETRY_DELAY_MS = 25
 /** 回收门自己的陈旧判定:持有回收门的 pid 已死即可清;pid 读不出时按锁龄兜底。 */
 const RECLAIM_GUARD_UNKNOWN_STALE_MS = 10_000
 const IO_RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES'])
@@ -78,7 +78,7 @@ export function lockMode(env = process.env) {
 }
 
 /** 显式 path 优先于 env;env 优先于默认落点。相对路径按当前工作目录解析。 */
-export function resolveLockPath({ path = null, env = process.env } = {}) {
+function resolveLockPath({ path = null, env = process.env } = {}) {
   if (typeof path === 'string' && path.trim() !== '') return resolve(path)
   const fromEnv = String(env?.[LOCK_PATH_ENV] ?? '').trim()
   if (fromEnv !== '') return resolve(fromEnv)
@@ -87,13 +87,12 @@ export function resolveLockPath({ path = null, env = process.env } = {}) {
 
 /** EPERM 在 Windows 上也可能是"进程存在但拿不到句柄",按**活着**处理;ESRCH 才是死。 */
 
-
 /**
  * 读**当前**进程的真实启动时刻(epoch ms)。DG-07 的解药:机器重启后 pid 会被无关进程复用,
  * `kill(pid,0)` 判活就再也收不掉旧锁。读不出(平台不支持/进程消失/超时)一律返回 0,
  * 调用方据此**保守维持旧行为**,绝不凭"读不到"判死。
  */
-export function readPidStartTime(pid) {
+function readPidStartTime(pid) {
   const n = Number(pid)
   if (!Number.isInteger(n) || n <= 0) return 0
   try {
@@ -665,20 +664,6 @@ export function inspectGuardianLock({ path = null, env = process.env, staleMs = 
   }
 }
 
-export const __test__ = {
-  nonce,
-  sleepSync,
-  readLockSnapshot,
-  isPidAlive,
-  readPidStartTime,
-  isPidStartTimeMismatched,
-  tryCreate,
-  reclaimDeadLock,
-  clearStaleReclaimGuard,
-  heldCount: () => held.size,
-  LOCK_PATH_ENV,
-  MODE_ENV,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export const isPidAlive = isPidAliveShared

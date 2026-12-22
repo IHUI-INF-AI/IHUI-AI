@@ -41,7 +41,7 @@ interface AccountMeta {
   parentCode: string | null
 }
 
-export interface BalanceRow {
+interface BalanceRow {
   code: string
   name: string
   category: string

@@ -4,12 +4,8 @@
 
 import { and, gte, lte, sql } from 'drizzle-orm'
 import { db } from './index.js'
-import { funnelEvents, type FunnelEvent } from '@ihui/database'
-import {
-  FUNNEL_STAGES,
-  resolveFunnelStage,
-  type FunnelStage,
-} from '@ihui/shared'
+import { funnelEvents } from '@ihui/database'
+import { FUNNEL_STAGES, resolveFunnelStage, type FunnelStage } from '@ihui/shared'
 
 /** 写一条漏斗事件。stage 认不出时返回 null 且不入库——归错层会让漏斗数据说谎，宁可丢也不要错。 */
 interface RecordFunnelEventInput {
@@ -22,7 +18,7 @@ interface RecordFunnelEventInput {
 }
 
 export async function recordFunnelEvent(
-  input: RecordFunnelEventInput
+  input: RecordFunnelEventInput,
 ): Promise<FunnelStage | null> {
   const stage = resolveFunnelStage(input.stage)
   if (!stage) return null
@@ -41,14 +37,14 @@ export async function recordFunnelEvent(
 }
 
 /** 单层聚合结果：事件条数 + 实收金额合计（分）。 */
-export interface FunnelStageStat {
+interface FunnelStageStat {
   stage: FunnelStage
   events: number
   amountCents: number
 }
 
 /** 相邻两层转化：上一层事件数 → 下一层事件数，rate 为百分比（保留一位小数）。 */
-export interface FunnelConversion {
+interface FunnelConversion {
   from: FunnelStage
   to: FunnelStage
   fromEvents: number
@@ -56,7 +52,7 @@ export interface FunnelConversion {
   rate: number
 }
 
-export interface FunnelSummary {
+interface FunnelSummary {
   from: string
   to: string
   stages: FunnelStageStat[]
@@ -68,10 +64,7 @@ export interface FunnelSummary {
  * 按时间窗汇总漏斗。五个阶段无论有没有数据都会返回一行（events 0），
  * 否则前端画不出完整漏斗、也看不出断在哪一层。
  */
-export async function getFunnelSummary(params: {
-  from: Date
-  to: Date
-}): Promise<FunnelSummary> {
+export async function getFunnelSummary(params: { from: Date; to: Date }): Promise<FunnelSummary> {
   const rows = await db
     .select({
       stage: funnelEvents.stage,
@@ -79,12 +72,7 @@ export async function getFunnelSummary(params: {
       amountCents: sql<number>`coalesce(sum(${funnelEvents.amountCents})::int, 0)`,
     })
     .from(funnelEvents)
-    .where(
-      and(
-        gte(funnelEvents.createdAt, params.from),
-        lte(funnelEvents.createdAt, params.to)
-      )
-    )
+    .where(and(gte(funnelEvents.createdAt, params.from), lte(funnelEvents.createdAt, params.to)))
     .groupBy(funnelEvents.stage)
 
   const byStage = new Map<string, { events: number; amountCents: number }>()
@@ -105,10 +93,7 @@ export async function getFunnelSummary(params: {
   for (let i = 1; i < stages.length; i += 1) {
     const prev = stages[i - 1]!
     const cur = stages[i]!
-    const rate =
-      prev.events > 0
-        ? Math.round((cur.events / prev.events) * 1000) / 10
-        : 0
+    const rate = prev.events > 0 ? Math.round((cur.events / prev.events) * 1000) / 10 : 0
     conversions.push({
       from: prev.stage,
       to: cur.stage,
@@ -152,15 +137,11 @@ export async function getFunnelDaily(params: {
       and(
         sql`${funnelEvents.stage} = ${params.stage}`,
         gte(funnelEvents.createdAt, params.from),
-        lte(funnelEvents.createdAt, params.to)
-      )
+        lte(funnelEvents.createdAt, params.to),
+      ),
     )
-    .groupBy(
-      sql`to_char(${funnelEvents.createdAt} at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`
-    )
-    .orderBy(
-      sql`to_char(${funnelEvents.createdAt} at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`
-    )
+    .groupBy(sql`to_char(${funnelEvents.createdAt} at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`)
+    .orderBy(sql`to_char(${funnelEvents.createdAt} at time zone 'Asia/Shanghai', 'YYYY-MM-DD')`)
 
   return rows.map((r) => ({
     day: String(r.day),
@@ -169,5 +150,4 @@ export async function getFunnelDaily(params: {
   }))
 }
 
-export type { FunnelEvent }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

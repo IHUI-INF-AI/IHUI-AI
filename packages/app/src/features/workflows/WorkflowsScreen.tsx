@@ -17,7 +17,7 @@ import {
 
 import { cardSurface, Refreshable } from '@ihui/ui-native'
 /** 工作流运行状态(对齐 @ihui/api-client AutomationStatus;徽章配色由共享层按状态计算) */
-export type WorkflowStatus = 'active' | 'paused'
+type WorkflowStatus = 'active' | 'paused'
 
 /** 工作流列表项(平台注入;展示文本[状态标签/调度/时间/结果摘要]均由平台算好传入) */
 export interface WorkflowItem {

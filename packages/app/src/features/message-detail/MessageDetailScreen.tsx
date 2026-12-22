@@ -7,14 +7,13 @@ import { useMemo } from 'react'
 import { Reply } from 'lucide-react-native'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
+import type { MessageDetailScreenProps } from '@ihui/types'
 
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
-export type { MessageDetailData, MessageDetailScreenProps }
 
 /**
  * 消息详情共享屏 — props 注入式跨端组件

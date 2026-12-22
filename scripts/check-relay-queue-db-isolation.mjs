@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 门 276 —— 换库必须换队列隔离(「换库不换 Redis/队列」事故的机器牙)
  *
@@ -215,7 +214,7 @@ function skipRegexLiteral(str, start) {
  *   ⑤ 正则字面量 `/['"]/` 里的引号不是字符串开头(否则状态机整片带偏)。
  * 偏移量语义:返回值与入参同一坐标系,调用方可直接 `indexOf`/切片定位行号。
  */
-export function extractBalanced(str, startIndex) {
+function extractBalanced(str, startIndex) {
   if (typeof str !== 'string' || startIndex < 0 || startIndex >= str.length) return null
   if (str[startIndex] !== '{') return null
   let depth = 0
@@ -449,7 +448,7 @@ function findEnvBlocks(src) {
 }
 
 /** 路径级豁免(第①档):返回原因字符串或 null。 */
-export function pathExemptReason(file) {
+function pathExemptReason(file) {
   const p = String(file).replace(/\\/g, '/')
   if (/(^|\/)apps\/api\/tests\//.test(p)) return '路径在 apps/api/tests/ 下(纯单测,不起 worker)'
   if (/\.test\.[^/]+$/.test(p)) return '文件名是 *.test.*(纯单测,不起 worker)'
@@ -481,7 +480,7 @@ function noWorkerReason(text) {
  * 顺序有意为之:先判路径豁免(整文件不扫),再判块内标记/只读豁免,**最后**才判违规 ——
  * 否则"带豁免标记但确实没隔离"会被记成红,而豁免的语义就是"这一处人工认过了"。
  */
-export function scanSource(src, options = {}) {
+function scanSource(src, options = {}) {
   const file = options.file ?? '<inline>'
   const result = { file, rewritten: 0, violations: [], skips: [] }
   if (typeof src !== 'string' || src.length === 0) return result
@@ -559,7 +558,7 @@ const FACE_BY_FLAG = { '--staged': 'staged', '--all': 'head', '--worktree': 'wor
  * 绝不静默降级成"某一枚旗看起来更像"(旧实现把未知旗落进 else = 索引档,操作者以为判的是工作树,
  * 实际判的是索引 —— 抬头还照打 `--staged`,这一型没有牙)。
  */
-export function parseArgv(argv) {
+function parseArgv(argv) {
   const out = { errors: [], mode: 'run', face: 'head', faceFlag: '--all(默认)', files: [], root: null }
   const unknown = [...new Set(argv.filter((a) => a.startsWith('-') && !KNOWN_FLAGS.has(a)))]
   const given = FACE_FLAGS.filter((f) => argv.includes(f))
@@ -604,7 +603,7 @@ export function parseArgv(argv) {
 }
 
 /** 纯函数:某枚路径属不属于本门的启动器目录(与旧的静态清单 + 「apps/某一端/scripts」运行时枚举同形)。 */
-export function inScanScope(rel) {
+function inScanScope(rel) {
   const p = String(rel).replace(/\\/g, '/')
   if (ALL_SCAN_DIRS.some((dir) => p === dir || p.startsWith(`${dir}/`))) return true
   // 旧实现用 fs.readdirSync('apps') 追加 `apps/<name>/scripts`;HEAD 面不能读磁盘来"知道有哪些端",
@@ -613,7 +612,7 @@ export function inScanScope(rel) {
 }
 
 /** 纯函数:判定面 → `cat-file` 规格形状(工作树档不走它,直接读盘)。 */
-export function faceSpecOf(face, rel) {
+function faceSpecOf(face, rel) {
   if (face === 'head') return `HEAD:${rel}`
   if (face === 'staged') return `:${rel}`
   throw new Undetermined(`faceSpecOf 不接受判定面 ${String(face)}(worktree/files 走磁盘读取入口)`)
@@ -625,7 +624,7 @@ export function faceSpecOf(face, rel) {
  * 第③档以前只有工作树档靠 `readWorktreeFile` 天然挡住,HEAD/索引档的 `catBatch` 不筛 ——
  * 于是同一份二进制在三个面上"两个面被当成正文扫、一个面被当成不可读",面一致性就是假绿。
  */
-export function normalizeBlobText(text) {
+function normalizeBlobText(text) {
   if (text === null || text === undefined) return null
   if (text.includes('\u0000')) return null
   if (Buffer.byteLength(text) > MAX_BYTES) return null
@@ -694,7 +693,7 @@ function collectAllFromDisk(root) {
  * 是运行时才知道有哪些端,而"运行时枚举"若靠 `fs.readdirSync('apps')` 就把磁盘面偷偷混进了
  * HEAD 档的清单(§0.4 清单与内容同面)。
  */
-export function collectHeadFace(root) {
+function collectHeadFace(root) {
   return listFaceFiles(root, 'head')
     .filter((rel) => inScanScope(rel) && isCandidate(rel))
     .sort()
@@ -716,7 +715,7 @@ function collectStaged(root) {
  * 层的 `catBatch` 读不到某个对象回 null;派生本身失败(截断/缓冲区/仓库坏了)**抛**
  * `Undetermined` ⇒ 由调用方折成 exit 2「未判定」,**绝不回落另一个面**。
  */
-export function readFaceContents(root, face, files) {
+function readFaceContents(root, face, files) {
   const map = new Map()
   if (face === 'worktree' || face === 'files') {
     for (const rel of files) {

@@ -50,7 +50,7 @@ import { renderRnCategoryIcon, rnCategoryPrimitives } from './rn-primitives'
  * 数据映射成 CategoryItem[] 后经本入口渲染。旧横滑条与旧下拉窗两个名字及其实现已整体删除,
  * 新接入一律 CategoryMenu。
  */
-export interface CategoryMenuProps {
+interface CategoryMenuProps {
   /** 选项(必填) */
   items: readonly CategoryItem[]
   /** 当前选中 id(必填,可为 null 表示全未选) */
@@ -83,7 +83,7 @@ export interface CategoryMenuProps {
   testID?: string
 }
 
-export interface AnchorRect {
+interface AnchorRect {
   x: number
   y: number
   width: number

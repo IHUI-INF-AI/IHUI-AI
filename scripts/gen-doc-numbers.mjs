@@ -47,7 +47,7 @@ import { Undetermined, catBatch, gitRaw } from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
-export const ROOT = resolve(HERE, '..')
+const ROOT = resolve(HERE, '..')
 
 const GIT_TIMEOUT = 60000
 
@@ -56,7 +56,7 @@ const GIT_TIMEOUT = 60000
  * `ext` 是筛子;`content: true` 表示这条前缀**要读正文**(判数据在文件里),
  * 只数文件的指标(i18n / 清单 / CLI)不必进 catBatch。
  */
-export const SOURCES = {
+const SOURCES = {
   dbSchema: { prefix: 'packages/database/src/schema', ext: /\.ts$/, content: true },
   apiSrc: { prefix: 'apps/api/src', ext: /\.ts$/, content: true },
   apiRoutes: { prefix: 'apps/api/src/routes', ext: /\.ts$/ },
@@ -69,7 +69,7 @@ export const SOURCES = {
 }
 
 /** 单个文件就够算出来的数字 */
-export const SINGLE_FILES = {
+const SINGLE_FILES = {
   compose: 'docker-compose.yml',
   defaultModels: 'apps/ai-service/app/data/default_models.json',
   guardianRunner: 'scripts/guardian-runner.mjs',
@@ -85,7 +85,7 @@ export const BLOCK_END = '<!-- END GENERATED NUMBERS -->'
  * 剥掉行注释与块注释,但**保留字符串**(路由动词落在字符串里,连字符串一起抹会直接失明)。
  * 与守门 134 记的"两处遮噪方向不同"是同一条:判写链要保字符串,判 import 说明符要抹字符串。
  */
-export function maskCommentsOnly(src) {
+function maskCommentsOnly(src) {
   let out = ''
   let i = 0
   let mode = 'code' // code | line | block | squote | dquote | template
@@ -168,7 +168,7 @@ const PLATFORM_ID_RE = /^\s*platformId:\s*['"]([^'"]+)['"]/gm
  * 刻意不用 YAML 解析器(零第三方依赖是硬要求),也刻意**不**按"2 空格缩进键"全文件扫 ——
  * 那会把 `volumes:` / `networks:` 段的结构名算成服务(实测根 compose 有 ihui-net/pgdata 等)。
  */
-export function countComposeServices(text) {
+function countComposeServices(text) {
   const lines = text.split(/\r?\n/)
   let inServices = false
   let n = 0
@@ -191,7 +191,7 @@ export function countComposeServices(text) {
  * @param {{list:(prefix:string)=>string[], read:(rel:string)=>string|null}} face 取材器
  * @returns {{numbers:Record<string,number>, sources:Record<string,string>, undetermined:{key:string,reason:string}[]}}
  */
-export function deriveNumbers(face) {
+function deriveNumbers(face) {
   const numbers = {}
   const sources = {}
   const undetermined = []
@@ -430,7 +430,7 @@ export function specOf(face, rel) {
  * 面名归一(§0.4:"判定面"是唯一真源,别名只许一对一)。
  * `index` 是 `staged` 的对外写法 —— 两者都是"索引面",不许各算一套。
  */
-export const FACE_ALIASES = { head: 'head', worktree: 'worktree', staged: 'staged', index: 'staged' }
+const FACE_ALIASES = { head: 'head', worktree: 'worktree', staged: 'staged', index: 'staged' }
 
 /**
  * 解析面旗。**这是本轮修的那个真缺陷**:此前 `--face=head` 谁都没解析,工具按默认值落回
@@ -478,7 +478,7 @@ export function parseFaceArg(argv, { def = 'worktree' } = {}) {
  *   worktree ⇒ `ls-files --cached --others --exclude-standard`(索引跟踪 ∪ 未跟踪且未被忽略),
  *              再由 `memoLister` 按盘上存在性过滤 = **工作树真实文件枚举**(暂存删除/盘上缺失不计)
  */
-export function faceListArgs(face) {
+function faceListArgs(face) {
   if (face === 'head') return ['ls-tree', '-r', '--name-only', headRef()]
   if (face === 'worktree') return ['ls-files', '--cached', '--others', '--exclude-standard']
   if (face === 'staged') return ['ls-files', '--cached']
@@ -486,7 +486,7 @@ export function faceListArgs(face) {
 }
 
 /** 面的清单原语:按面选命令(`faceListArgs`),**一次列全再按前缀筛** —— 同一次采集里记忆化复用。 */
-export function memoLister(root, face) {
+function memoLister(root, face) {
   let cache = null
   return (prefix) => {
     if (cache === null) {
@@ -504,7 +504,7 @@ export function memoLister(root, face) {
  * 这样清单与内容同面同轮(并行会话推进的瞬间不会产出自洽却错位的尺子);
  * 逐文件派生 git 在真仓是上千次进程创建,所以绝不在 read 里现场派生。
  */
-export function makeFaceAccessors({ root = ROOT, face = 'worktree', paths, list } = {}) {
+function makeFaceAccessors({ root = ROOT, face = 'worktree', paths, list } = {}) {
   const ls = list ?? memoLister(root, face)
   if (face === 'worktree') {
     return {
@@ -538,7 +538,7 @@ export function makeFaceAccessors({ root = ROOT, face = 'worktree', paths, list 
  * **必须按各源声明的扩展名收窄**:不筛就把前缀下的资产/数据 JSON 一起 catBatch
  * (真仓实测:不筛 15.7s / 筛后约 5s),而这堆文件里没有任何一条判据要读的内容。
  */
-export function pathsNeededForDerivation(list) {
+function pathsNeededForDerivation(list) {
   const need = new Set(Object.values(SINGLE_FILES))
   for (const s of Object.values(SOURCES)) {
     if (!s.content) continue // 只按清单计数的前缀(i18n / 各 package.json / CLI 文件数)不必读正文
@@ -583,7 +583,7 @@ export const ORDER = [
   'trackedFiles',
 ]
 
-export const LABELS = {
+const LABELS = {
   dbTables: ['数据库表', 'Drizzle `pgTable` 声明'],
   dbSchemaFiles: ['schema 文件', 'packages/database/src/schema/*.ts'],
   apiRoutes: ['API 路由', 'Fastify 注册点'],
@@ -608,7 +608,7 @@ export const LABELS = {
   trackedFiles: ['跟踪文件', 'git 清单'],
 }
 
-export function toMarkdown(result, { date = new Date().toISOString().slice(0, 10) } = {}) {
+function toMarkdown(result, { date = new Date().toISOString().slice(0, 10) } = {}) {
   const { numbers, undetermined } = result
   const rows = ORDER.filter((k) => Number.isFinite(numbers[k])).map(
     (k) => `| ${LABELS[k]?.[0] ?? k} | ${numbers[k]} | \`${k}\` |`,
@@ -629,7 +629,7 @@ export function toMarkdown(result, { date = new Date().toISOString().slice(0, 10
   ].join('\n')
 }
 
-export function toDescription(result) {
+function toDescription(result) {
   const n = result.numbers
   return `Eight-platform full-stack AI operating system - unifies ${n.llmModels} catalogued LLMs via LangGraph + MCP + A2A. Multi-tenant RLS over ${n.dbTables} tables, RAG knowledge base, agent marketplace. Web/API/CLI/Desktop/Extension/Mobile/Miniapp. Apache 2.0.`
 }

@@ -30,13 +30,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { gitRaw, readFace as readFaceShared } from './lib/face-reader.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -54,7 +48,7 @@ const LEASE_SYMBOL_RE =
   /\b(?:PermissionLease|activePermissionLease|grantPermissionLease|resolveLeaseRelaxation|viaLease)\b/
 const SINGLE_EXIT_FILE = 'apps/cli/src/tools/permissions.ts'
 
-export function classify(file) {
+function classify(file) {
   return SCAN_DIRS.some((d) => file.startsWith(`${d}/`)) && SRC_RE.test(file) && !SKIP_RE.test(file)
 }
 
@@ -187,7 +181,7 @@ function readFace(face, files) {
 }
 
 /** baseline=null ⇒ 全量档(无"之前",一切命中都问责);否则吃该文件 HEAD 自身计数棘轮 */
-export function aggregate(files, contents, baseline) {
+function aggregate(files, contents, baseline) {
   const reds = []
   const undetermined = []
   for (const f of files) {

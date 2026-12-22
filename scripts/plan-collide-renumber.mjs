@@ -90,14 +90,14 @@ import {
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(HERE, '..')
-export const PLAN_DOC = 'PROJECT_PLAN.md'
-export const ARCHIVE_DIR = '.ihui-agent/archive'
+const PLAN_DOC = 'PROJECT_PLAN.md'
+const ARCHIVE_DIR = '.ihui-agent/archive'
 /** 归档件的**选择**启发(不是判据):留痕件优先,其次按名字取最新。
  *  「什么算一条归档凭据」的判据住在 `check-plan-line-loss.archivedCopy` 那一份实现里,本器不抄。 */
 const ARCHIVE_PICK_RE = /^PROJECT_PLAN_.*\.md$/
 const ARCHIVE_PREFER_RE = /yielded-ids/
 const GIT_TIMEOUT = 120000
-export const JUMP_ENV = 'IHUI_RENUMBER_JUMP'
+const JUMP_ENV = 'IHUI_RENUMBER_JUMP'
 const BLOB_OUT = '.ihui-agent/tmp/o81-resume/agentB'
 
 const eolOf = (s) => (String(s ?? '').includes('\r\n') ? '\r\n' : '\n')
@@ -202,7 +202,7 @@ function readFaces(root, oursRev, theirsRev) {
 
 /** ── 三、编排(报告档与 --apply 档共用同一套判据)───────────────────── */
 
-export function buildPlan({
+function buildPlan({
   root,
   oursRev = 'HEAD',
   theirsRev,
@@ -316,14 +316,14 @@ export function buildPlan({
  * 搬法是**依赖注入**:自检模块不 import 本器,由这里把函数表交给它 —— 否则就是
  * `本器 ⇄ 自检模块` 的循环,而循环只在"两边都只有函数声明"时看起来能跑(§22c 第二真相同族)。
  */
-export async function selfTest() {
+async function selfTest() {
   const { runSelfTest } = await import('./lib/plan-collide-renumber-selftest.mjs')
   return runSelfTest(__test__)
 }
 
 /** ── 六、CLI ───────────────────────────────────────────────────── */
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const out = {
     theirs: '',
     apply: false,

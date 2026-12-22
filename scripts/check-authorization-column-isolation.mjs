@@ -65,13 +65,7 @@ import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { gitRaw, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..')
@@ -255,7 +249,7 @@ function selectList(sql) {
 }
 
 /** 把列清单切成列名(处理 `DISTINCT`、别名 `AS`、表前缀 `t.`, 以及函数调用形态)。 */
-export function splitColumns(listSql) {
+function splitColumns(listSql) {
   const body = listSql.replace(/^\s*DISTINCT\s+/i, '')
   const cols = []
   let depth = 0
@@ -275,7 +269,7 @@ export function splitColumns(listSql) {
 }
 
 /** 一个列清单片段是不是"展示型列"。逐词等值 + 归属轴前缀豁免。 */
-export function isDisplayColumn(colText) {
+function isDisplayColumn(colText) {
   const raw = colText.trim()
   if (!raw) return null
   // 函数调用形态(COUNT(*) / MAX(x) / COALESCE(...))⇒ 聚合，不是展示载荷
@@ -299,7 +293,7 @@ export function isDisplayColumn(colText) {
 }
 
 /** 有没有归属轴谓词。 */
-export function hasOwnerAxis(sql) {
+function hasOwnerAxis(sql) {
   const w = whereClause(sql)
   if (!w.trim()) return false
   return OWNER_AXIS_COLUMNS.some((c) => new RegExp(`\\b${c}\\b`, 'i').test(w))
@@ -326,7 +320,7 @@ function inWhereClause(sql, col) {
  * 列表端点里那种 `for r in rows:` / `rows = await conn.fetch(...)` 后面跟的
  * `if r["status"] == 'active':` 一律不算 —— 那是业务分支不是存在性判决。
  */
-export function hasExistenceVerdict(codeAfter) {
+function hasExistenceVerdict(codeAfter) {
   if (!codeAfter) return false
   const patterns = [
     /if\s+(?:not\s+)?[A-Za-z_]\w*\s+is\s+(?:None|null)\s*:/i,
@@ -341,7 +335,7 @@ export function hasExistenceVerdict(codeAfter) {
 // ---------------------------------------------------------------------------
 // 逐文件扫描
 // ---------------------------------------------------------------------------
-export function scanFile(rel, text) {
+function scanFile(rel, text) {
   const findings = []
   let considered = 0
   let ownerAxisQueries = 0

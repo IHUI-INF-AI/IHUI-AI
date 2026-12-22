@@ -80,7 +80,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // ⚠️ 本段原先还写着"台账与帧清单同面,不存在'表读磁盘 + 内容读 HEAD'的错面" —— 那句是**假的**:
 // readData() 一直是裸 readFileSync(磁盘),而并发会话改这个台账不需要碰任何被审代码。
 // 2026-09-26 由 readLedger() 收口,台账现与帧清单同面同轮取。
-import { catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 // 合并提交的“本次新增”判据(唯一一份):父集 = HEAD ∪ MERGE_HEAD;非合并时父集只有 HEAD。
 import { deltaParents, newOccurrences, readParentTexts } from './lib/merge-delta.mjs'
@@ -139,7 +139,7 @@ export function resolveFrameCallbacks(source, toolCallbacks) {
  * @returns {Map<string, {canonical: string, eps: Set<string>, why: string, anchor: string}>}
  *   key = 端内别名,value.canonical = client.ts 的规范帧名
  */
-export function resolveAliases(data) {
+function resolveAliases(data) {
   const out = new Map()
   for (const [alias, spec] of Object.entries(data.dispatchAliases ?? {})) {
     if (!spec || typeof spec !== 'object') continue
@@ -159,7 +159,7 @@ export function resolveAliases(data) {
  * 别名登记自检:**每条必须 why + anchor 齐备,且 canonical 必须是真帧名**。
  * 这一层只判形状;anchor 的"真在源码里"由调用方按被审面现读核对(见 `verifyAliasAnchors`)。
  */
-export function validateAliases(data, callbacks) {
+function validateAliases(data, callbacks) {
   const errors = []
   const known = new Set(callbacks)
   for (const [alias, spec] of Object.entries(data.dispatchAliases ?? {})) {
@@ -281,7 +281,7 @@ export function evaluateDispatchParity({ hit, callbacks, known, data, parentMiss
  * 那样"别名①"验的就成了仓库内容而不是折算判据(自检必须与仓库状态无关)。
  * 这里直接构造命中并走与 `collectHitMap` **同一段**别名折算逻辑。
  */
-export function collectHitMapFromFixture(data, callbacks, fileBodies) {
+function collectHitMapFromFixture(data, callbacks, fileBodies) {
   const hit = {}
   for (const ep of Object.keys(data.endpoints ?? {})) hit[ep] = new Set()
   const aliases = resolveAliases(data)
@@ -303,7 +303,7 @@ export function collectHitMapFromFixture(data, callbacks, fileBodies) {
 /**
  * 自检专用:anchor 核对的内存夹具版(正文来自入参,不读盘)。
  */
-export function verifyAliasAnchorsWithFixture(data, fileBodies) {
+function verifyAliasAnchorsWithFixture(data, fileBodies) {
   const errors = []
   for (const [alias, spec] of resolveAliases(data)) {
     const sep = spec.anchor.indexOf('::')
@@ -335,7 +335,7 @@ export function verifyAliasAnchorsWithFixture(data, fileBodies) {
  *
  * @returns {string[]} 不通过清单(空 = 全部验过)
  */
-export function verifyAliasAnchors(data, basis = 'head') {
+function verifyAliasAnchors(data, basis = 'head') {
   const errors = []
   const aliases = resolveAliases(data)
   if (aliases.size === 0) return errors
@@ -411,7 +411,7 @@ export function collectHitMap(data, callbacks, basis = 'head', readBody = null) 
  * 合并档的父面缺帧集合:每一枚父提交各自从 `client.ts@rev` 取帧清单、各自 grep@rev 取命中,
  * 得到 `{ 端: 缺帧名[] }`。只有 >1 父(合并未收口)才由调用方传给纯判据;非合并不传。
  */
-export function collectParentMissing(data, parents, root = ROOT) {
+function collectParentMissing(data, parents, root = ROOT) {
   const texts = readParentTexts({ root, rels: [API_CLIENT_PATH], parents })
   const out = []
   for (const p of parents) {
@@ -471,7 +471,7 @@ function confirmedFrameHits(data, callbacks, basis, readBody = null) {
  * @param readBody file → 正文(string|null;null=读不到)
  * @returns 复核后的命中;`undetermined` 计数挂在返回数组的 .undetermined 上
  */
-export function filterHitsToCodeFace(hits, readBody) {
+function filterHitsToCodeFace(hits, readBody) {
   const masked = new Map()
   const undetermined = []
   const out = []
@@ -660,7 +660,7 @@ function describeUnreadable(basis, reason) {
  * @param basis 'head' | 'index'
  * @param batch 注入点:自检用它构造"同一路径两面不同"的现场,不真改仓库
  */
-export function readLedger(basis = 'head', batch = null) {
+function readLedger(basis = 'head', batch = null) {
   const label = basis === 'index' ? '暂存区' : basis === 'worktree' ? '工作树' : 'HEAD'
   if (basis === 'worktree') {
     try {

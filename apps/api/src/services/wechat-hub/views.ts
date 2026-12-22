@@ -34,9 +34,9 @@ import type {
 export type JsonRecord = Record<string, unknown>
 export type AccountRow = typeof wechatHubAccounts.$inferSelect
 export type ConversationRow = typeof wechatHubConversations.$inferSelect
-export type MessageRow = typeof wechatHubMessages.$inferSelect
+type MessageRow = typeof wechatHubMessages.$inferSelect
 type AnalysisRow = typeof wechatHubAnalysisRuns.$inferSelect
-export type ActionRow = typeof wechatHubActionLogs.$inferSelect
+type ActionRow = typeof wechatHubActionLogs.$inferSelect
 
 export const BACKEND_CAPABILITIES: WechatBackendCapability[] = [
   {

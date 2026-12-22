@@ -31,7 +31,7 @@ const DEFAULT_TOKENS = resolve(ROOT, 'packages/design-tokens/src/rn-tokens.ts')
 /**
  * @param {{ pairsPath?: string, tokensPath?: string }} [opts]
  */
-export function checkTokenPairs(opts = {}) {
+function checkTokenPairs(opts = {}) {
   const pairsPath = opts.pairsPath ?? DEFAULT_PAIRS
   const tokensPath = opts.tokensPath ?? DEFAULT_TOKENS
 

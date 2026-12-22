@@ -44,14 +44,7 @@ import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitErrText,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFaceMap,
-} from './lib/face-reader.mjs'
+import { gitErrText, gitRaw, readWorktreeFile, readFaceMap } from './lib/face-reader.mjs'
 import { findBlindOutputSpawns } from './lib/spawn-output-channel.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -95,7 +88,7 @@ function readFace(face, files) {
 }
 
 /** 面旗矛盾/枚举失败/空枚举一律判死,不当"没有违规"。 */
-export function decide({ files, contents, changedSet, face, strict }) {
+function decide({ files, contents, changedSet, face, strict }) {
   const hits = []
   const undetermined = []
   const skippedSelf = []
@@ -396,5 +389,4 @@ if (isDirectRun) {
   if (code !== 0) process.exit(code)
 }
 
-export const __test__ = { decide, selfTest, SELF_EXEMPT, SCAN_DIRS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

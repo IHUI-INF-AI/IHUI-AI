@@ -131,7 +131,6 @@ export function dispatchToolApprovalRequest(
 // ---------------------------------------------------------------------------
 
 export {
-  DANGEROUS_COMMAND_PATTERNS,
   GRANT_RULE_TOKENS,
   extractRunCommandArgv,
   isDangerousCommand,

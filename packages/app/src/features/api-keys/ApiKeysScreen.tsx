@@ -49,7 +49,6 @@ import { FieldError } from '../../components/FieldError'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** ApiKeys 共享屏:RN / 小程序 / web 三端同源渲染;平台件全部由宿主注入 */
-export type { ApiKeyUsage }
 
 /** 脱敏展示:保留首尾(与两端现有实现同形) */
 function maskKey(key: string): string {

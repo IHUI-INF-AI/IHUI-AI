@@ -71,10 +71,10 @@ if (isHelp) {
 }
 
 /** THEME_CHROME 的六个"色值字段"(两份副本共用这套语义键;JSON 键名经 JSON_KEY_TO_FIELD 映射)。 */
-export const CHROME_FIELDS = ['navBg', 'navFront', 'windowBg', 'tabColor', 'tabSelected', 'tabBg']
+const CHROME_FIELDS = ['navBg', 'navFront', 'windowBg', 'tabColor', 'tabSelected', 'tabBg']
 
 /** theme.json 的微信键名 → chrome 字段。本表之外的键:非色枚举只计数,色值键判未登记红。 */
-export const JSON_KEY_TO_FIELD = {
+const JSON_KEY_TO_FIELD = {
   navBgColor: 'navBg',
   bgColor: 'windowBg',
   tabColor: 'tabColor',
@@ -97,7 +97,7 @@ export const JSON_KEY_TO_FIELD = {
  *   (未选中 text.tertiary / 选中 text.primary),也与小程序 custom-tab-bar 的
  *   var(--color-text-tertiary) / var(--color-foreground) 同源。
  */
-export const CHROME_DERIVATION = {
+const CHROME_DERIVATION = {
   light: {
     navBg: '--color-card',
     navFront: '--color-primary',
@@ -119,7 +119,7 @@ export const CHROME_DERIVATION = {
  * `nearToken` = "本来最接近的那个源头档",登记值一旦与它重新同值,这条就不再是分歧
  * (登记表腐烂)⇒ 生成器与守门都大声红,逼人把字段挪回派生面。
  */
-export const CHROME_DECLARED_DIVERGENCE = {
+const CHROME_DECLARED_DIVERGENCE = {
   light: {},
   dark: {
     navBg: {
@@ -148,7 +148,7 @@ const CANON_HEX_RE = /^#[0-9a-f]{6}$/
  *   undeclared     字段在 CHROME_FIELDS 里却两张表都不覆盖(登记表被静默摘除的落点)⇒ 红
  *   undetermined   源头缺档 / 归一后不是 #rrggbb(原生表达不了,绝不静默写坏)
  */
-export function planField(theme, field, tables) {
+function planField(theme, field, tables) {
   const derivedTok = CHROME_DERIVATION[theme]?.[field]
   if (derivedTok) {
     const raw = tables[theme].get(derivedTok)
@@ -172,7 +172,7 @@ export function planField(theme, field, tables) {
 }
 
 /** 单字段判定:undefined = 绿;否则 {kind, info}。判据与写回共用它,不分两套。 */
-export function judgeField(plan, current) {
+function judgeField(plan, current) {
   if (plan.kind === 'derive') {
     if (crossEnd.colorsAgree(current, plan.hex)) return undefined
     return { kind: 'drifted', info: { want: plan.hex, token: plan.token } }
@@ -231,7 +231,7 @@ function valueSpan(raw) {
  * visit(theme, jsonKey, field|null, current, isHex) 返回**新值字符串或 undefined**(=保留原字节)。
  * 返回 { text(若有改写), fields: 访问记录 }。
  */
-export function walkThemeJson(jsonText, visit) {
+function walkThemeJson(jsonText, visit) {
   const edits = []
   // 同 walkThemeTs:两个顶层对象的 edits 一律按 jsonText 原文坐标收集,最后倒序应用。
   // 中途重写会让第二个主题块的坐标全体错位(写门时的自造缺陷类,由 S4/S7 幂等例钉死)。
@@ -269,7 +269,7 @@ export function walkThemeJson(jsonText, visit) {
  * 走一遍 theme.ts 的 THEME_CHROME:只进对象字面量,块外(§5c 横幅、注释、其余导出)一字节不碰 ——
  * sync-miniapp-tokens.mjs 重铸整文件抹掉横幅那一课的同形防线。visit 签名同 walkThemeJson。
  */
-export function walkThemeTs(tsText, visit) {
+function walkThemeTs(tsText, visit) {
   const decl = /\bconst THEME_CHROME\b[^=]*=\s*\{/.exec(tsText)
   if (!decl) throw new Error('lib/theme.ts 找不到 `const THEME_CHROME ... = {`')
   const [rootStart, rootEnd] = balancedObjectBody(tsText, decl.index + decl[0].length - 1)
@@ -347,7 +347,7 @@ export function checkChrome({ tokensCss, themeJson, themeTs }) {
 // ─────────────────────────── 写回入口(生成器 main 用) ───────────────────────────
 
 /** 对两份副本跑判定并生成新文本:能靠写回修的(drifted/thirdValue)修,不能的进 blocking/undetermined。 */
-export function syncCopies({ tokensCss, themeJson, themeTs }) {
+function syncCopies({ tokensCss, themeJson, themeTs }) {
   const tables = sourceTables(tokensCss)
   const blocking = []
   const undetermined = []

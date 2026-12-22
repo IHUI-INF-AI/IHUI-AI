@@ -9,8 +9,6 @@
  */
 export {
   ALWAYS_ON_INTERVAL_MINUTES,
-  ALWAYS_ON_MAX_MEMBERS,
-  ALWAYS_ON_TITLE_PREFIX,
   EXPAND_PROMPT,
   MASTER_EXPAND_KITS,
   TEAM_MAX_AGENTS,
@@ -21,13 +19,8 @@ export {
   kitExistingNames,
   kitMissingRoles,
   teamProposalsOf,
-  withSafetyBoundary,
-  type AgentRegistryRole,
   type AlwaysOnMember,
-  type AlwaysOnSchedulePayload,
   type ExpandHireResult,
   type ExpandKit,
-  type ExpandKitRole,
-  type RoleDefinitionBody,
   type TeamProposal,
 } from '@ihui/shared/master'

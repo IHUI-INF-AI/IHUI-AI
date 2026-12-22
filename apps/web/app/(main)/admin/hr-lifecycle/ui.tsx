@@ -36,8 +36,6 @@ export function Badge({ status }: { status: string }) {
   )
 }
 
-export const th = 'px-2 py-1 text-left text-size-caption font-medium text-muted-foreground'
-export const td = 'px-2 py-1 text-xs'
 export const btnGhost =
   'inline-flex items-center gap-1 rounded-md px-2 py-1 text-size-caption hover:bg-muted'
 

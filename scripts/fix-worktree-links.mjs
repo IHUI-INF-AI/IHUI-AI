@@ -78,7 +78,7 @@ const EXIT_OK = 0
 const EXIT_FAILED = 1
 
 /** 本仓纪律明令禁止触碰的检出(项目硬约束)。 */
-export const DEFAULT_PROTECTED = [
+const DEFAULT_PROTECTED = [
   'D:/IHUI-AI-wt-close', // 隔离收口树,禁止纳入任何改动
   'D:/IHUI-AI-ci-probe', // CI 探针树,禁止改动
 ]
@@ -86,9 +86,8 @@ export const DEFAULT_PROTECTED = [
 /** 会被认作"正在使用某 worktree"的进程名;其余进程即使 cwd 命中也不算占用。 */
 const BUSY_PROCESS_RE = /^(node|pnpm|tsc|tsx|vite|next|jest|vitest|esbuild)(\.exe|\.cmd)?$/i
 
-
 /** 建立 worktree 内的包名 → 包目录索引(packages/* 与 apps/*)。 */
-export function indexLocalPackages(worktreeRoot) {
+function indexLocalPackages(worktreeRoot) {
   const map = new Map()
   for (const area of ['packages', 'apps']) {
     const areaDir = join(worktreeRoot, area)
@@ -119,7 +118,7 @@ export function indexLocalPackages(worktreeRoot) {
  * 生成单个 worktree 的修复计划(纯读,不写盘)。
  * @returns {{changes:Array, unfixable:Array, whitelisted:number, violations:number, links:number}}
  */
-export function planWorktree(worktreeRoot, { whitelist = new Set(DEFAULT_WHITELIST), knownRoots }) {
+function planWorktree(worktreeRoot, { whitelist = new Set(DEFAULT_WHITELIST), knownRoots }) {
   const scan = scanWorktree(worktreeRoot, { whitelist, knownRoots })
   const localIndex = indexLocalPackages(worktreeRoot)
   const changes = []
@@ -264,7 +263,7 @@ foreach ($proc in (Get-CimInstance Win32_Process -ErrorAction SilentlyContinue))
  * 检测占用中的 worktree。
  * @returns {{ok:boolean, error?:string, busy:Map<string, Array<{pid,name,cwd}>>}}
  */
-export function detectBusyWorktrees(worktreeRoots) {
+function detectBusyWorktrees(worktreeRoots) {
   const busy = new Map()
   if (process.platform !== 'win32') return { ok: false, error: '仅支持 win32 进程 cwd 探测', busy }
   const tmpFile = join(tmpdir(), `ihui-wt-busy-${process.pid}-${Date.now()}.ps1`)
@@ -306,7 +305,7 @@ export function detectBusyWorktrees(worktreeRoots) {
  * 安全替换一条软链:先建临时软链验证权限,再摘旧链、rename 就位;失败恢复原目标。
  * 相对路径优先;相对软链失败退绝对 junction。
  */
-export function replaceLink(change) {
+function replaceLink(change) {
   const linkPath = change.absoluteLink
   const tmpLink = `${linkPath}.ihui-fix-${process.pid}`
   let mode = ''
@@ -359,7 +358,6 @@ export function replaceLink(change) {
   }
 }
 
-
 /** 只删除软链本身;若目标是真实目录/文件则拒绝(绝不误删仓库内容)。 */
 function removeLinkOnly(p) {
   let st
@@ -390,7 +388,7 @@ function formatBusyReason(list) {
  *   - @ihui/<pkg> 重建为指向本树 `packages|apps/<pkg>` 的相对软链。
  * 这样既不碰别的工作树,又让本树的 tsc/测试真正解析到自己的代码。
  */
-export function buildMaterializationPlan(
+function buildMaterializationPlan(
   worktreeRoot,
   { knownRoots, whitelist = new Set(DEFAULT_WHITELIST) },
 ) {
@@ -506,7 +504,7 @@ function populateShadowNodeModules(item) {
 }
 
 /** 对单个 external node_modules 做原子替换:先建 shadow,校验,再 rename 换位。 */
-export function rebuildOneSharedNodeModules(item) {
+function rebuildOneSharedNodeModules(item) {
   const shadow = populateShadowNodeModules(item)
   const backup = `${item.nodeModules}.ihui-orig-${process.pid}`
   try {
@@ -554,7 +552,7 @@ export function rebuildOneSharedNodeModules(item) {
  * @param {Array} [opts.entries] 显式扫描根(测试注入;默认走 git worktree list)
  * @returns {{worktrees:Array, knownRoots:Array}}
  */
-export function runFixPlan({
+function runFixPlan({
   repoRoot = ROOT,
   whitelist = new Set(DEFAULT_WHITELIST),
   protectedPaths = DEFAULT_PROTECTED,

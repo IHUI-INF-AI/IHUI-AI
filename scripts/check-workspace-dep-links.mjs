@@ -80,9 +80,8 @@ import { makeThunkCasePusher } from './lib/selftest-registrant.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
 
-
 /** 解析 pnpm-workspace.yaml 的 packages: 列表(支持 * 与 **,忽略 ! 取反项) */
-export function parseWorkspacePatterns(yamlText) {
+function parseWorkspacePatterns(yamlText) {
   return yamlText
     .split('\n')
     .map((l) => l.trim())
@@ -97,7 +96,7 @@ export function parseWorkspacePatterns(yamlText) {
 }
 
 /** 从 rootDir 按 pattern 展开候选包目录(只用 readdirSync,不依赖 pnpm) */
-export function expandPatterns(rootDir, patterns) {
+function expandPatterns(rootDir, patterns) {
   const out = new Set()
   const step = (dir, segs) => {
     if (segs.length === 0) {
@@ -125,7 +124,7 @@ export function expandPatterns(rootDir, patterns) {
 }
 
 /** 一个包目录里所有 `workspace:` 协议声明的依赖名 */
-export function workspaceDepsOf(pkgJson) {
+function workspaceDepsOf(pkgJson) {
   const merged = {
     ...(pkgJson.dependencies || {}),
     ...(pkgJson.devDependencies || {}),
@@ -140,7 +139,7 @@ export function workspaceDepsOf(pkgJson) {
  * 核心判据。rootDir 下没有 node_modules 时返回 null —— 那是"还没装依赖",
  * 不是"装歪了",由调用方显式提示,既不计红也不静默通过。
  */
-export function findMissingLinks(rootDir, pkgDirs) {
+function findMissingLinks(rootDir, pkgDirs) {
   if (!existsSync(join(rootDir, 'node_modules'))) return null
   const missing = []
   for (const dir of pkgDirs) {
@@ -177,7 +176,7 @@ export function findMissingLinks(rootDir, pkgDirs) {
  * 只查 `workspace:` 协议(非 workspace 的外部依赖由第六维覆盖,避免重复判红)。
  * 根目录没有 node_modules 时返回 null,与 findMissingLinks 同语义(未安装 ≠ 装歪)。
  */
-export function findMissingRootLinks(rootDir) {
+function findMissingRootLinks(rootDir) {
   if (!existsSync(join(rootDir, 'node_modules'))) return null
   let pkgJson
   try {
@@ -219,7 +218,7 @@ export function findMissingRootLinks(rootDir) {
  * 闪缺,而本门在提交链上是 blocking ⇒ **默认档只报数,`--strict`(check:all / CI)才判红**。
  * 今天真仓基线 = 420 条声明 / 0 条断链。
  */
-export function externalDepsOf(pkgJson) {
+function externalDepsOf(pkgJson) {
   const merged = {
     ...(pkgJson.dependencies || {}),
     ...(pkgJson.devDependencies || {}),
@@ -239,7 +238,7 @@ export function externalDepsOf(pkgJson) {
  * (publicHoist 兼容)即算链接成立;existsSync 跟随符号链接,**悬空链接同样判红**。
  * rootDir 下没有 node_modules 时返回 null(未安装 ≠ 装歪),由调用方显式提示。
  */
-export function findMissingExternalLinks(rootDir, pkgDirs) {
+function findMissingExternalLinks(rootDir, pkgDirs) {
   if (!existsSync(join(rootDir, 'node_modules'))) return null
   const missing = []
   let scanned = 0
@@ -293,7 +292,7 @@ export function findMissingExternalLinks(rootDir, pkgDirs) {
  * 如实计数 —— 把中间态判成债务就是逼人跳门。浅扫/深扫的扫描面**分列**报告,不得合成一个数,
  * 否则"扫到 0 条判红"的反空扫护栏失去意义。
  */
-export function findGuttedLinks(
+function findGuttedLinks(
   rootDir,
   pkgDirs,
   { deep = false, lockFace = null, host = null } = {},
@@ -480,7 +479,7 @@ const NON_SHIMMED_COMMANDS = new Set([
   'true',
 ])
 
-export function lintStagedCommands(pkgJson) {
+function lintStagedCommands(pkgJson) {
   const cfg = pkgJson && pkgJson['lint-staged']
   const out = []
   const walk = (v) => {
@@ -494,7 +493,7 @@ export function lintStagedCommands(pkgJson) {
     .filter((tok) => tok && !NON_SHIMMED_COMMANDS.has(tok) && !tok.startsWith('-'))
 }
 
-export function findUnresolvableHookCommands(rootDir, cmds) {
+function findUnresolvableHookCommands(rootDir, cmds) {
   const bad = []
   for (const cmd of new Set(cmds || [])) {
     const winShim = join(rootDir, 'node_modules', '.bin', `${cmd}.CMD`)
@@ -528,7 +527,7 @@ export function findUnresolvableHookCommands(rootDir, cmds) {
 const SHIM_HOST_BASENAMES = new Set(['node.exe', 'node', 'deno.exe', 'deno', 'bun.exe', 'bun'])
 
 /** 从 shim 文本里抽全部"入口相对路径"候选(Windows `.CMD` 与 POSIX sh 两种模板) */
-export function shimEntryCandidates(shimText) {
+function shimEntryCandidates(shimText) {
   const out = []
   const push = (rel) => {
     const clean = String(rel)
@@ -545,7 +544,7 @@ export function shimEntryCandidates(shimText) {
   return out
 }
 
-export function resolveShimEntry(rootDir, cmd) {
+function resolveShimEntry(rootDir, cmd) {
   const nmDir = join(rootDir, 'node_modules')
   const shimWin = join(nmDir, '.bin', `${cmd}.CMD`)
   const shimPosix = join(nmDir, '.bin', cmd)
@@ -608,7 +607,7 @@ export function resolveShimEntry(rootDir, cmd) {
 }
 
 /** 返回 { missing, scanned };判据失效一律 exit(1),不返绿灯 */
-export function audit({ staged = false, root = REPO, strict = false } = {}) {
+function audit({ staged = false, root = REPO, strict = false } = {}) {
   const yamlPath = join(root, 'pnpm-workspace.yaml')
   if (!existsSync(yamlPath)) fail('找不到 pnpm-workspace.yaml,判据无法成立')
   const all = expandPatterns(root, parseWorkspacePatterns(readFileSync(yamlPath, 'utf8')))

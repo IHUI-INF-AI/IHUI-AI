@@ -41,7 +41,7 @@ import {
   IA_TOKEN_ROW_GAP_PX,
 } from '@ihui/shared/ui/intelligent-assistant-spec'
 
-export interface IntelligentAssistantProps {
+interface IntelligentAssistantProps {
   /** 剩余智汇值(对齐原 tokenQuantity) */
   tokenQuantity?: number
   /** 是否已登录;false 时只显示登录引导文案并隐藏充值(与小程序端同名 prop 同义,默认 true) */

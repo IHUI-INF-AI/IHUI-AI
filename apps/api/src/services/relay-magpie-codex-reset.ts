@@ -80,7 +80,7 @@ function parseExpiry(value: unknown): number | null {
 }
 
 /** 从厂商返回体容错读取 credit 列表与可用数量（兼容顶层/ data 包裹与多种命名）。 */
-export function extractCodexCredits(payload: unknown): CodexCreditList {
+function extractCodexCredits(payload: unknown): CodexCreditList {
   const root = asRecord(payload)
   const data = asRecord(root['data'])
   const rawList =
@@ -130,7 +130,7 @@ function creditUsable(credit: CodexResetCredit, now: number): boolean {
  * - 未指定：可用 credit 中最早到期优先（无到期时间排最后）；
  * - 列表为空但 available_count > 0：返回 undefined，表示允许不带 credit_id 消费。
  */
-export function pickCodexResetCredit(
+function pickCodexResetCredit(
   list: CodexCreditList,
   requestedId: string | undefined,
   now: number,
@@ -158,7 +158,7 @@ interface CodexConsumeOutcome {
 }
 
 /** 解析 consume 响应：识别成功/无额度/无可重置；未知结果保持 unknown 由调用方报错。 */
-export function extractCodexConsumeOutcome(payload: unknown): CodexConsumeOutcome {
+function extractCodexConsumeOutcome(payload: unknown): CodexConsumeOutcome {
   const root = asRecord(payload)
   const data = asRecord(root['data'])
   const raw = text(
@@ -201,7 +201,7 @@ export function extractCodexConsumeOutcome(payload: unknown): CodexConsumeOutcom
 }
 
 /** 从 `/wham/usage` 响应统计当前实际存在的限流窗口数量。 */
-export function countCodexUsageWindows(payload: unknown): number {
+function countCodexUsageWindows(payload: unknown): number {
   const root = asRecord(payload)
   const data = asRecord(root['data'])
   const rate = asRecord(

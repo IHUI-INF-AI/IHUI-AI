@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_CASES = process.env.IHUI_CODE_CASES || 'D:/DevEnv/private-eval/code-cases/code-cases.mjs'
 
-export function parseEvalOutput(text = '') {
+function parseEvalOutput(text = '') {
   const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean)
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     if (!lines[i].startsWith('{')) continue

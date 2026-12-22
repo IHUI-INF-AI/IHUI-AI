@@ -2,10 +2,17 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow } from '@/lib/api';
+import { apiOrThrow } from '@/lib/api'
 
-import type { Mention, TableSchema, SymbolResult, ContextSource, VisualizationData, CompressionStats, TrackVisualizationInput, ContextType } from '@ihui/shared/context/index';
-
+import type {
+  Mention,
+  TableSchema,
+  SymbolResult,
+  ContextSource,
+  VisualizationData,
+  CompressionStats,
+  ContextType,
+} from '@ihui/shared/context/index'
 
 export function fetchMentions(
   q: string,
@@ -15,8 +22,6 @@ export function fetchMentions(
   const qs = new URLSearchParams({ q, type, limit: String(limit) })
   return apiOrThrow(`/api/context/mentions?${qs.toString()}`)
 }
-
-
 
 export function fetchTableSchema(table: string): Promise<TableSchema> {
   return apiOrThrow(`/api/context/database/schema/${encodeURIComponent(table)}`)
@@ -30,10 +35,8 @@ export function fetchSymbols(
   return apiOrThrow(`/api/context/symbols?${qs.toString()}`)
 }
 
-
-
 /** GET /sources 响应(含用户偏好合并后的源列表 + 默认预算) */
-export interface ContextSourcesResult {
+interface ContextSourcesResult {
   sources: ContextSource[]
   defaultBudget: number
 }
@@ -52,13 +55,6 @@ export function updateSources(
   })
 }
 
-export function trackVisualization(input: TrackVisualizationInput): Promise<{ recorded: boolean }> {
-  return apiOrThrow('/api/context/visualization/track', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
-
 export function fetchVisualization(conversationId = '', userId = ''): Promise<VisualizationData> {
   const qs = new URLSearchParams()
   if (conversationId) qs.set('conversationId', conversationId)
@@ -72,10 +68,4 @@ export function fetchCompressionStats(userId = ''): Promise<CompressionStats> {
   return apiOrThrow(`/api/context/compression-stats${qs.toString() ? `?${qs.toString()}` : ''}`)
 }
 
-
-
-export function clearSessionMemory(conversationId: string): Promise<{ cleared: boolean }> {
-  const qs = new URLSearchParams({ conversationId })
-  return apiOrThrow(`/api/context/memory?${qs.toString()}`, { method: 'DELETE' })
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

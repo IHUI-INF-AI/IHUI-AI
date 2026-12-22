@@ -44,12 +44,12 @@ import {
   isLaunchFailureText,
 } from './lib/autonomy-runner.mjs'
 
-export const CAPS_PATH = join(ROOT, 'scripts', 'data', 'cost-caps.json')
-export const LEDGER_PATH = join(ROOT, '.ihui-agent', 'state', 'cost-ledger.jsonl')
+const CAPS_PATH = join(ROOT, 'scripts', 'data', 'cost-caps.json')
+const LEDGER_PATH = join(ROOT, '.ihui-agent', 'state', 'cost-ledger.jsonl')
 
-export const EXIT_ALLOW = 0
-export const EXIT_UNKNOWN = 2
-export const EXIT_DENY = 3
+const EXIT_ALLOW = 0
+const EXIT_UNKNOWN = 2
+const EXIT_DENY = 3
 const HOUR_MS = 3600_000
 const DAY_MS = 24 * HOUR_MS
 const CAP_KEYS = [
@@ -67,7 +67,7 @@ const CAP_KEYS = [
  */
 const FAILURE_CAP_KEY = 'failChargeCapMinutes'
 const EXEMPT_FAILED_KEY = 'exemptFailedRounds'
-export const CHARGE_OUTCOMES = ['ok', 'fail', 'unknown']
+const CHARGE_OUTCOMES = ['ok', 'fail', 'unknown']
 
 /** 配置形状锁:每个 kind 至少一条 cap,数值必须是正数;坏形状抛。 */
 export function loadCaps(rawText) {
@@ -107,7 +107,7 @@ export function loadCaps(rawText) {
 }
 
 /** 该类别的失败轮记账封顶;没配 ⇒ null(旧口径:失败轮也按整轮墙钟全额记账)。 */
-export function failureChargeCap(caps, kind) {
+function failureChargeCap(caps, kind) {
   const k = caps?.kinds?.[kind]
   if (!k) throw new Error(`未配置的成本类别:${kind}`)
   const cap = k[FAILURE_CAP_KEY]
@@ -249,7 +249,7 @@ export function chargeLine({
   return `${JSON.stringify(row)}\n`
 }
 
-export function exitCodeOf(res) {
+function exitCodeOf(res) {
   return res.allowed ? EXIT_ALLOW : EXIT_DENY
 }
 
@@ -468,7 +468,7 @@ function selfTest() {
  * stderr —— 两者形态不同这件事,我在 `d13019e` 的提交信息里已写明(审计者回放台账须先剥前缀)。
  * 这里就是那次"剥前缀":正则只吃行首的 `exit=<码> [stderr=]` 这一段,不吃内容,也不放宽结构判据本身。
  */
-export function stripLedgerWhyPrefix(why) {
+function stripLedgerWhyPrefix(why) {
   return String(why ?? '').replace(/^exit=\S+\s+(stderr=|stdout=)?/i, '')
 }
 
@@ -486,15 +486,15 @@ export function stripLedgerWhyPrefix(why) {
  * @param {{costRows:Array<object>,dispatchRows:Array<object>,now?:number}} p
  * @returns {{plan:Array<{i:number,ts:string,rule:string}>,kept:number,reasons:object}}
  */
-export const RECLASS_MAX_MINUTES = 0.02
-export const RECLASS_PAIR_WINDOW_MS = 5_000
-export const RECLASS_BLOCKED_ACTIONS = [
+const RECLASS_MAX_MINUTES = 0.02
+const RECLASS_PAIR_WINDOW_MS = 5_000
+const RECLASS_BLOCKED_ACTIONS = [
   'session-failed',
   'runner-unavailable',
   'runner-undetermined',
 ]
 
-export function planBlockedReclass({ costRows, dispatchRows, now = Date.now() } = {}) {
+function planBlockedReclass({ costRows, dispatchRows, now = Date.now() } = {}) {
   const CR = Array.isArray(costRows) ? costRows : []
   const DR = Array.isArray(dispatchRows) ? dispatchRows : []
   const plan = []

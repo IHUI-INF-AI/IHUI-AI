@@ -56,7 +56,7 @@ export interface AgreementPayload {
 }
 
 /** 共享屏 AgreementScreen 消费的视图模型(结构对齐 packages/app 的 AgreementContentView)。 */
-export interface AgreementContentView {
+interface AgreementContentView {
   title?: string | null
   content: string
   version?: string | null

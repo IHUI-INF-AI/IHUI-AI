@@ -14,64 +14,30 @@ import {
   type AgentCoreOptions,
   type AgentEvent,
   type SendMessageResult,
-} from '../server/agent-core.js';
-import { connectToServer, type TuiClient } from './tui-client.js';
+} from '../server/agent-core.js'
+import { type TuiClient } from './tui-client.js'
 
-export type AgentMode = 'local' | 'remote';
+type AgentMode = 'local' | 'remote'
 
-export interface CreateAgentOptions {
-  mode: AgentMode;
+interface CreateAgentOptions {
+  mode: AgentMode
   /** remote 模式必填 */
-  url?: string;
-  token?: string;
+  url?: string
+  token?: string
   /** local 模式必填 */
-  workspacePath?: string;
-  model?: string;
-  apiUrl?: string;
-  apiKey?: string;
-  maxIterations?: number;
-  permissionMode?: AgentCoreOptions['permissionMode'];
-  enableMcp?: boolean;
-  allowDangerous?: boolean;
+  workspacePath?: string
+  model?: string
+  apiUrl?: string
+  apiKey?: string
+  maxIterations?: number
+  permissionMode?: AgentCoreOptions['permissionMode']
+  enableMcp?: boolean
+  allowDangerous?: boolean
 }
 
-export type AgentHandle =
-  | { mode: 'local'; core: AgentCore }
-  | { mode: 'remote'; client: TuiClient };
-
-export async function createAgent(opts: CreateAgentOptions): Promise<AgentHandle> {
-  if (opts.mode === 'remote') {
-    if (!opts.url) throw new Error('remote 模式需要 url');
-    const client = await connectToServer({ url: opts.url, token: opts.token });
-    return { mode: 'remote', client };
-  }
-
-  if (!opts.workspacePath) throw new Error('local 模式需要 workspacePath');
-  if (!opts.model) throw new Error('local 模式需要 model');
-  if (!opts.apiUrl) throw new Error('local 模式需要 apiUrl');
-
-  const core = new AgentCore({
-    workspacePath: opts.workspacePath,
-    model: opts.model,
-    apiUrl: opts.apiUrl,
-    apiKey: opts.apiKey,
-    maxIterations: opts.maxIterations,
-    permissionMode: opts.permissionMode,
-    enableMcp: opts.enableMcp,
-    allowDangerous: opts.allowDangerous,
-  });
-  return { mode: 'local', core };
-}
+type AgentHandle = { mode: 'local'; core: AgentCore } | { mode: 'remote'; client: TuiClient }
 
 /** 统一发送消息接口:无论 local/remote,都返回流式事件回调注册器 + 完成 Promise */
-export interface UnifiedAgent {
-  send(
-    text: string,
-    onEvent: (event: AgentEvent) => void,
-    opts?: { sessionId?: string },
-  ): Promise<SendMessageResult>;
-  close(): void;
-}
 
 export async function sendUnified(
   handle: AgentHandle,
@@ -80,7 +46,7 @@ export async function sendUnified(
   opts?: { sessionId?: string },
 ): Promise<SendMessageResult> {
   if (handle.mode === 'local') {
-    return handle.core.sendMessage(text, onEvent, opts);
+    return handle.core.sendMessage(text, onEvent, opts)
   }
   // remote 模式:WebSocket client
   // G-814408 单一写者:这里**必须**走 per-turn sink(装钩 → send → finally 摘钩),不得再用
@@ -88,10 +54,10 @@ export async function sendUnified(
   // 第二次 send 起同一条事件就被两个写者各写一次(且第一次的 sink 还在收后面所有回合的事件)。
   // 现在第二条写者(含常驻渲染器)存在时,这次 attach 会被判据拒掉并点名对方。
   // client 先落成局部常量:闭包里读联合类型的判别属性不会被 TS 保留收窄。
-  const client = handle.client;
+  const client = handle.client
   await client.runWithPerTurnSink(onEvent, () => client.send(text), {
     label: 'sendUnified:remote',
-  });
+  })
   // remote 模式无法同步返回 SendMessageResult(client 通过 done event 传递),
   // 这里返回一个占位结果,实际结果通过 onEvent 的 done 事件获取
   return {
@@ -100,6 +66,6 @@ export async function sendUnified(
     iterations: 0,
     usage: { promptTokens: 0, completionTokens: 0, totalTokens: 0, estimatedCostUsd: 0 },
     assistantText: '',
-  };
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

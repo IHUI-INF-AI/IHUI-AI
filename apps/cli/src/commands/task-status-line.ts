@@ -53,7 +53,7 @@ import { clipToWidth } from '../util/text-width.js';
  * `PlanUpdateEvent['plan']` 的步骤 id 是可选的(后端 v2 起必发,旧事件可能缺),
  * 而 `PlanStep.id` 必填 —— 这里补索引兜底,顺带把 error 标记原样透传。
  */
-export function toPlanSteps(plan: PlanUpdateEvent['plan']): PlanStep[] {
+function toPlanSteps(plan: PlanUpdateEvent['plan']): PlanStep[] {
   return plan.map((step, idx) => ({
     id: step.id ?? `step-${idx}`,
     step: step.step,

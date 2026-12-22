@@ -83,9 +83,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** 仓库根:脚本住在 <root>/scripts/ 下,向上两级。测试夹具把本文件拷进 <tmp>/scripts/ 即可整树替换。 */
-export const REPO_ROOT = resolve(HERE, '..')
+const REPO_ROOT = resolve(HERE, '..')
 
-export const TOKENS_CSS_REL = 'packages/design-tokens/src/styles/tokens.css'
+const TOKENS_CSS_REL = 'packages/design-tokens/src/styles/tokens.css'
 export const SPACING_REL = 'packages/design-tokens/src/spacing.ts'
 export const TYPOGRAPHY_REL = 'packages/design-tokens/src/typography.ts'
 export const ELEVATION_REL = 'packages/design-tokens/src/elevation.ts'
@@ -95,7 +95,7 @@ export const MANAGED_BEGIN = '/* css-tokens:managed:begin */'
 export const MANAGED_END = '/* css-tokens:managed:end */'
 
 /** 三个族的固定顺序与说明(说明进 CSS 注释,人打开 tokens.css 就知道这行从哪来)。 */
-export const FAMILIES = [
+const FAMILIES = [
   ['spacing', '间距档(源:spacing.ts 的 SPACING_STEPS)→ p-md / gap-md / m-md / size-md'],
   ['type', '字号三连档(源:typography.ts 的 TYPE_STEPS + FONT_WEIGHTS)→ text-body / font-medium'],
   ['glyph', '字形盒档(源:typography.ts 的 GLYPH_BOX_SIZES)→ glyph-md / glyph-hero;非文字排版,页面正文禁用'],
@@ -198,7 +198,7 @@ export function parseObjectLiteral(src, i = 0) {
 }
 
 /** 取 `export const NAME = {…}` 的 `{…}` 文本(类型注解与 `as const` 一并跳过);取不到返回 null。 */
-export function extractTableText(src, name) {
+function extractTableText(src, name) {
   const m = new RegExp(`export\\s+const\\s+${name}\\b`).exec(src)
   if (!m) return null
   const eq = src.indexOf('=', m.index + m[0].length)
@@ -275,7 +275,7 @@ export function cssStepName(step) {
  * prettier 不认,`prettier --check` 与 `sync-css-tokens --check` 就会互相判对方红。
  * 生成与对账都过这一个函数,于是"写进去的"与"期望的"永远是同一个形态。
  */
-export function normalizeCssValue(value) {
+function normalizeCssValue(value) {
   return value
     .replace(/\s+/g, ' ')
     .trim()
@@ -326,7 +326,7 @@ export function buildEntries({
 
 // ─────────────────────────── @theme / 受管块的定位与渲染 ───────────────────────────
 /** 从 openIdx(指向 '{')找配对的 '}',跳过注释与字符串。 */
-export function matchBrace(css, openIdx) {
+function matchBrace(css, openIdx) {
   let depth = 0
   for (let i = openIdx; i < css.length; i += 1) {
     const c = css[i]
@@ -354,7 +354,7 @@ export function matchBrace(css, openIdx) {
 /** 注释置空(**等长替换**,下标不变):定位 @theme 时不会被注释里的 `@theme {` 骗到。 */
 
 /** 定位落点 @theme 块(取第一个**无条件**的 @theme,即 `@theme {`;`@theme inline` 等不作为落点)。 */
-export function findThemeBlock(css) {
+function findThemeBlock(css) {
   const masked = maskCssComments(css)
   const re = /@theme\s*\{/g
   let m
@@ -422,7 +422,7 @@ export function diffManaged(vars, entries) {
  * @returns {{ok:true, text:string, changed:boolean, mode:'replace'|'insert', themeRange:{open:number,close:number}}
  *          |{ok:false, reason:string}}
  */
-export function planSync(css, entries) {
+function planSync(css, entries) {
   const block = renderManagedBlock(entries)
   const theme = findThemeBlock(css)
   const beginIdx = css.indexOf(MANAGED_BEGIN)
@@ -455,7 +455,7 @@ export function planSync(css, entries) {
 }
 
 // ─────────────────────────── 取源与 CLI ───────────────────────────
-export function readSources(root) {
+function readSources(root) {
   const read = (rel) => {
     const p = join(root, rel)
     if (!existsSync(p)) throw new UndeterminedSource(`${rel} 不存在(取不到源 ⇒ 未判定)`)
@@ -570,11 +570,4 @@ if (isDirectRun) {
   process.exit(0)
 }
 
-export const __test__ = {
-  skipTrivia,
-  readManagedVars,
-  diffManaged,
-  planSync,
-  renderManagedBlock,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

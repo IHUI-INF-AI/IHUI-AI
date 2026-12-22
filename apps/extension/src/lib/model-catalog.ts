@@ -29,13 +29,13 @@ import type { LlmModel } from '@ihui/api-client'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 
 /** 分组后的模型集合 */
-export interface ModelCategoryGroup<M> {
+interface ModelCategoryGroup<M> {
   category: ModelUsageCategory
   items: M[]
 }
 
 /** 拆分结果:默认展示的 latest/standard 对话模型 + 折叠区按用途分组的历史模型 */
-export interface ModelCatalogSplit<M> {
+interface ModelCatalogSplit<M> {
   /** 默认展示(tier=latest/standard 且用途为对话类;2026-10-21 起 standard 不再折叠) */
   primary: M[]
   /** 折叠区:按用途分类排序,组内 standard 在前 legacy 在后 */
@@ -72,12 +72,12 @@ const EXT_MESSAGES: Record<Locale, Messages> = {
 }
 
 /** 读取模型用途分类(后端字段缺失时按"对话"兜底,宁可多显示也不误藏) */
-export function categoryOf<M extends Pick<LlmModel, 'category'>>(model: M): ModelUsageCategory {
+function categoryOf<M extends Pick<LlmModel, 'category'>>(model: M): ModelUsageCategory {
   return normalizeCategory(model.category)
 }
 
 /** 读取模型代次档位(后端字段缺失时按"最新"兜底) */
-export function tierOf<M extends Pick<LlmModel, 'model_tier'>>(model: M): ModelTier {
+function tierOf<M extends Pick<LlmModel, 'model_tier'>>(model: M): ModelTier {
   return normalizeTier(model.model_tier)
 }
 

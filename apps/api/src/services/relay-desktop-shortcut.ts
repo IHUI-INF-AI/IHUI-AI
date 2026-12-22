@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 /** 与 relay-local-login.ts:38 同口径的仓库根推导(env 覆盖 + 自身位置向上取)。 */
-export const DEFAULT_REPO_ROOT =
+const DEFAULT_REPO_ROOT =
   process.env.IHUI_REPO_ROOT?.trim() || resolve(HERE, '..', '..', '..', '..')
 
 /** 仓内安装器 ps1(唯一真相源,不在本端复制任何快捷方式判据)。 */

@@ -14,7 +14,7 @@ import { useDocumentColorScheme } from '@/hooks/use-document-color-scheme'
 import { ONE_DARK, ONE_LIGHT, PLAIN_TEXT_LANGS } from '@/lib/code-highlight-style'
 import type { Prism as PrismType } from 'react-syntax-highlighter'
 
-export interface CodeBlockProps {
+interface CodeBlockProps {
   code: string
   language?: string
 }

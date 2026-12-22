@@ -21,7 +21,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
 
-export interface SessionMessage {
+interface SessionMessage {
   role: string
   content: string
   createdAt: string

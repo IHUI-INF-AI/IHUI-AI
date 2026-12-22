@@ -23,7 +23,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /** 扫描式入口的强文案(至少命中 2 条才判 scan-apps,防单条通用词误判) */
-export const SCAN_MARKERS = Object.freeze([
+const SCAN_MARKERS = Object.freeze([
   '正在扫描你安装的应用',
   '查看我的电脑，找到需要导入的 AI 应用',
   '导入其他 AI 应用',
@@ -31,7 +31,7 @@ export const SCAN_MARKERS = Object.freeze([
   '企业应用',
 ])
 /** 文件式入口的强文案(至少命中 2 条才判 file-pick) */
-export const FILE_MARKERS = Object.freeze(['选择文件', '上传文件', '拖拽文件', '导入 ZIP', '选择备份文件'])
+const FILE_MARKERS = Object.freeze(['选择文件', '上传文件', '拖拽文件', '导入 ZIP', '选择备份文件'])
 
 const REL_BUNDLE = path.join(
   'local_webcontents',
@@ -54,7 +54,7 @@ function defaultAppDirs(env = process.env) {
 }
 
 /** bundle 里的中文多以 `\uXXXX` 转义存储;先还原再匹配,否则永远 0 命中 */
-export function decodeBundleText(text) {
+function decodeBundleText(text) {
   const s = String(text ?? '')
   return s
     .replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, hex) => {
@@ -132,5 +132,4 @@ export function probeDoubaoImportSurface(opts = {}) {
   }
 }
 
-export const __test__ = { SCAN_MARKERS, FILE_MARKERS, defaultAppDirs, decodeBundleText, probeDoubaoImportSurface }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

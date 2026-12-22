@@ -67,7 +67,7 @@ const SOURCE_MIN_LEN = 10 // 同类器 --retire --reason「≥10 字定向说明
  * 凭据进会话的事故,失效方向恒为"多要一次定向说明",绝不"多放一条疑似凭据落盘"(§0.10)。
  * 返回点名理由(绝不回显值本身),合法返回 null。
  */
-export function looksLikeRawSecret(v) {
+function looksLikeRawSecret(v) {
   const s = String(v ?? '')
   if (s.includes('://')) return '含 URL/连接串形态(://)'
   if (s.includes('@')) return '含 @ (疑似带凭据 userinfo 的 DSN/邮箱形)'
@@ -77,7 +77,7 @@ export function looksLikeRawSecret(v) {
 }
 
 /** 校验登记三参数,返回错误数组(空数组=合法)。错误信息只报形态与长度,绝不回显值。 */
-export function validateRegister({ fp = '', source = '', expires = '' } = {}) {
+function validateRegister({ fp = '', source = '', expires = '' } = {}) {
   const errors = []
   const f = String(fp).trim().toLowerCase()
   if (f === '') errors.push('缺 --fp(sha256 摘要前缀,8–64 位十六进制;本器只收摘要、不收明文口令)')
@@ -99,7 +99,7 @@ export function validateRegister({ fp = '', source = '', expires = '' } = {}) {
 }
 
 /** 解析 --register 的 argv(取值一律吃下一枚,同类器 parseArgs 同风格)。 */
-export function parseRegisterArgs(argv = []) {
+function parseRegisterArgs(argv = []) {
   const o = { fp: '', source: '', expires: '', error: null }
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i]
@@ -119,7 +119,7 @@ export function parseRegisterArgs(argv = []) {
  * 重归一不丢历史交代)。读取方向与 guardian 巡检腿同判序:在位而解析不出条目 ⇒ unreadable(未判定),
  * 绝不猜成"无条目"(§0.3)。
  */
-export function readPendingState(file = PENDING_FILE) {
+function readPendingState(file = PENDING_FILE) {
   if (!existsSync(file)) return { state: 'absent', entries: [] }
   let parsed
   try {
@@ -149,7 +149,7 @@ export function readPendingState(file = PENDING_FILE) {
 }
 
 /** 指纹尺等值:两侧各取较短者长度(≥8)前缀相等即命中(登记侧 fp 允许比 sha12 长或短)。 */
-export function fpMatch(a, b) {
+function fpMatch(a, b) {
   const x = String(a ?? '').toLowerCase()
   const y = String(b ?? '').toLowerCase()
   const n = Math.min(x.length, y.length)
@@ -162,7 +162,7 @@ export function fpMatch(a, b) {
  * 写失败先把原文件原样留着并点名;权限/位置沿用 .ihui-agent/state/ 现盘那枚。
  * 同 fp 幂等:重复登记不产生第二条(镜像测试成对钉"不同 fp 会加一条"的正向对照)。
  */
-export function register({
+function register({
   fp = '',
   source = '',
   expires = '',
@@ -219,7 +219,7 @@ export function register({
  * 本档从本器物自己的消费面清单派生,判据与 --plan 同一把尺(readEnvDsn/isLocalDsn/sha12)。
  * 退出码:0 无欠账/文件面全部不命中;1 某消费面现值仍等于已登记暴露值;2 未判定。
  */
-export function verifyRegistered({
+function verifyRegistered({
   pendingFile = PENDING_FILE,
   root = ROOT,
   logger = (m) => console.log(m),
@@ -283,7 +283,7 @@ function cliRegister(argv) {
 }
 
 /** 只做展示用脱敏:口令整段替换为 ***,其余保留。 */
-export function maskDsn(dsn) {
+function maskDsn(dsn) {
   try {
     const u = new URL(dsn)
     if (u.password) u.password = '***'
@@ -293,7 +293,7 @@ export function maskDsn(dsn) {
   }
 }
 
-export function parseDsn(dsn) {
+function parseDsn(dsn) {
   const u = new URL(dsn)
   return {
     user: decodeURIComponent(u.username),
@@ -304,7 +304,7 @@ export function parseDsn(dsn) {
   }
 }
 
-export function isLocalDsn(dsn) {
+function isLocalDsn(dsn) {
   try {
     const p = parseDsn(dsn)
     return ['localhost', '127.0.0.1', '::1'].includes(p.host)
@@ -314,14 +314,14 @@ export function isLocalDsn(dsn) {
 }
 
 /** 把 DSN 里的口令换成新值(保留 URL 编码与原结构)。 */
-export function replaceDsnPassword(dsn, newPassword) {
+function replaceDsnPassword(dsn, newPassword) {
   const u = new URL(dsn)
   u.password = newPassword
   return u.toString()
 }
 
 /** 读一个 .env 文件,返回 { dsn, lineIndex, key, value } —— 只认第一条 `DATABASE_URL=`。 */
-export function readEnvDsn(text) {
+function readEnvDsn(text) {
   const lines = String(text).split(/\r?\n/)
   for (let i = 0; i < lines.length; i += 1) {
     const m = /^(\s*(?:export\s+)?)(DATABASE_URL)\s*=\s*(.*)$/.exec(lines[i])
@@ -333,7 +333,7 @@ export function readEnvDsn(text) {
   return null
 }
 
-export function rewriteEnvDsn(text, newDsn) {
+function rewriteEnvDsn(text, newDsn) {
   const found = readEnvDsn(text)
   if (!found) return null
   const lines = String(text).split(/\r?\n/)
@@ -342,7 +342,7 @@ export function rewriteEnvDsn(text, newDsn) {
   return lines.join('\n')
 }
 
-export function collectConsumers(root = ROOT, exists = existsSync) {
+function collectConsumers(root = ROOT, exists = existsSync) {
   return CONSUMERS.map((rel) => join(root, rel)).filter((abs) => exists(abs))
 }
 

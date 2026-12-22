@@ -96,7 +96,7 @@ function raiseDegradedAlert({ streak, code, limit }) {
 const DEGRADED_FILE = join(STATE, 'push-degraded.json')
 const DEGRADED_LIMIT = 12
 
-export function parseJsonOutput(out = '') {
+function parseJsonOutput(out = '') {
   const text = String(out || '').trim()
   try {
     // 先按整段解析：push-dual / autonomy-kpi 的 --json 是缩进多行。

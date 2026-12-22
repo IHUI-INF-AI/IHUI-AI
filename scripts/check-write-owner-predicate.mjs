@@ -100,7 +100,6 @@
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import {
-  closeBrace,
   closeParen,
   enclosingBody,
   pushFunctionBody,
@@ -115,7 +114,6 @@ import {
   catBatch,
   gitRaw,
   readWorktreeFile,
-  selectFace,
 } from './lib/face-reader.mjs'
 import { blankByMask, maskCommentsAndStrings, maskedSpans, scanSpans } from './lib/code-mask.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -131,11 +129,11 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不写死盘符);`--root` 只作镜像测试的临时仓通道。 */
 let ROOT = resolve(HERE, '..')
 
-export const GATE = 'check-write-owner-predicate'
+const GATE = 'check-write-owner-predicate'
 /** 应急跳过变量名(接线时由主会话写进 runner 条目;本脚本自身不读 env —— 没有跑不通的出路)。 */
-export const SELF_SKIP = 'HUSKY_SKIP_WRITE_OWNER_PREDICATE'
+const SELF_SKIP = 'HUSKY_SKIP_WRITE_OWNER_PREDICATE'
 /** 覆盖面只有这两面(与守门 134 同面)。扩面必须同批改「枚举表 + 判据」两半 —— AGENTS §4 记过同型。 */
-export const SCAN_DIRS = ['apps/api/src/db', 'apps/api/src/routes']
+const SCAN_DIRS = ['apps/api/src/db', 'apps/api/src/routes']
 /**
  * **证据面**(不是审判面):票面 ② 要求"上游一跳预查询已限定(沿 import 解析,同守门 134 的 B2 口径)",
  * 而"上游"绝大多数住在 `apps/api/src/routes/**` 之外的别处(services / 其它路由子目录),只看 SCAN_DIRS
@@ -144,7 +142,7 @@ export const SCAN_DIRS = ['apps/api/src/db', 'apps/api/src/routes']
  * SCAN_DIRS**,且证据与站点**同面同轮**(都走 face-reader 的同一次档;面里取不到 ⇒ 判不了,不回落)。
  * 两条有界护栏(超过就承认判不了,绝不猜合规):单模块的调用方文件数、单函数的调用点数。
  */
-export const HOP_EVIDENCE_DIR = 'apps/api/src'
+const HOP_EVIDENCE_DIR = 'apps/api/src'
 const HOP_MAX_IMPORTER_FILES = 24
 const HOP_MAX_CALL_SITES = 40
 const FILE_RE = /\.(ts|mts|cts)$/
@@ -173,7 +171,7 @@ const DB_RECEIVERS = new Set(['db', 'tx', 'trx', 'dbScoped', 'dbReadScoped', 'db
  * 名单**不收** `conversationId` / `messageId` / `agentId` 这类"内容引用":它们标识的是被操作的行,
  * 不是"这一行属于谁";把它们当归属列等于给任何按 id 的写发合格证。
  */
-export const OWNER_COLUMNS = Object.freeze([
+const OWNER_COLUMNS = Object.freeze([
   'userId',
   'ownerId',
   'memberId',
@@ -232,7 +230,7 @@ const USAGE = `用法:
  * 等长由 `upperSameLength` 逐字符保证;归一后的面**只用于找链**,取回的区间再回原文那一档读
  * (谓词大小写敏感的东西一律不吃归一面)。
  */
-export function upperInsideStringsOnly(src) {
+function upperInsideStringsOnly(src) {
   const s = String(src || '')
   if (!s) return ''
   let out = ''
@@ -254,7 +252,7 @@ export function upperInsideStringsOnly(src) {
  * (结构档配平出的区间要能直接喂进保留字符串那一档取模板内容),一次长度漂移就让所有行号与
  * 区间整体错位 —— 而错位表现为"判出来了",这是最难发现的那种错。
  */
-export function upperSameLength(s) {
+function upperSameLength(s) {
   const src = String(s || '')
   let out = ''
   for (const ch of src) {
@@ -271,7 +269,7 @@ export function upperSameLength(s) {
  * 实现只做一件事:把 `maskedSpans()`(lib 的那一台分词器)给出的注释区间交给 `blankByMask()`。
  * 这里**没有第二台词法机** —— 由镜像测试锁住(不得再出现自写的字符串/注释状态机)。
  */
-export function blankCommentsOnly(src) {
+function blankCommentsOnly(src) {
   if (typeof src !== 'string' || src.length === 0) return ''
   const mask = new Uint8Array(src.length)
   // maskedSpans() 同时给注释与字符串两类区间;这里**只要注释那一类** —— 字符串留着,
@@ -287,7 +285,7 @@ export function blankCommentsOnly(src) {
 /* ------------------------------ 结构扫描 ------------------------------ */
 
 /** 下标 → 行号(从 1 起)。两档遮噪都逐字符保位,所以同一个下标对两档都成立。 */
-export function lineAt(src, idx) {
+function lineAt(src, idx) {
   let n = 1
   const limit = Math.min(idx, src.length)
   for (let i = 0; i < limit; i++) if (src[i] === '\n') n++
@@ -298,7 +296,7 @@ export function lineAt(src, idx) {
  * 函数体 = `=>` 后紧跟 `{`,或 `function` 头部之后的第一个顶层 `{`(沿用门 134 的理由:取"最小
  * 同时包住两件事的花括号块"会让兄弟 handler 互相借证据 —— 那等于把判据建立在几何上)。
  */
-export function findFunctionBodies(code) {
+function findFunctionBodies(code) {
   const bodies = []
   let m
   const arrow = /=>/g
@@ -364,7 +362,7 @@ function walkLinks(code, fromMatchEnd) {
 }
 
 /** 接收者 + 动词命中的一条链(drizzle 形态)。`rawSql:false` 与门 134 的返回形态同构,便于对照。 */
-export function findWriteChains(code) {
+function findWriteChains(code) {
   const out = []
   const re = /\.(delete|update)\s*\(/g
   let m
@@ -522,7 +520,7 @@ const SQL_NOISE = new Set([
  *  - 裸 SQL 链:SQL 文本里 `WHERE` 之后的那一段(条件集读不全时如实返回不可读)。
  * @returns {{preds:{text:string,rawText:string,identsText:string,mode:'sql'|'drizzle'}[], noPredicate:boolean, opaqueWhy:string}}
  */
-export function predicatesOf({ code, raw, chain, span }) {
+function predicatesOf({ code, raw, chain, span }) {
   if (chain.rawSql) {
     const sqlText = typeof raw === 'string' ? raw.slice(chain.start, chain.end) : ''
     const at = sqlText.search(/\bWHERE\b/i)
@@ -571,7 +569,7 @@ export function predicatesOf({ code, raw, chain, span }) {
  * 取"值侧"标识符:跳过属性名(`input.sessionID` 只取 `input`)、函数调用名(`max(…`)、
  * SQL 关键字与归属列本身(归属列名是**主体的名字**,不是"被写哪一行"的名字)。
  */
-export function valueIdentifiers(text) {
+function valueIdentifiers(text) {
   const out = new Set()
   const src = String(text || '')
   for (const m of src.matchAll(/[A-Za-z_$][\w$]*/g)) {
@@ -591,7 +589,7 @@ export function valueIdentifiers(text) {
  * 退到"标识符全集"的松判据会让 `eq` / `and` / `id` 这类人人皆写的名字把两次无关的查询判成
  * "同一批 id",于是敞口被洗成 pre-scoped —— 那是本门最贵的一种错(它表现为"门一切正常")。
  */
-export function rootsOf(preds) {
+function rootsOf(preds) {
   const roots = new Set()
   for (const p of preds || []) {
     if (p.mode === 'sql') {
@@ -610,7 +608,7 @@ export function rootsOf(preds) {
  * 只吃结构档会把 `db.execute(sql\`… where user_id = ?\`)` 整型隐身;只吃保留字符串档会把
  * 注释里写的那句"应当带 user_id 条件"当成归属 —— 两个方向都会错,所以必须分档各认各的形态。
  */
-export function hasOwnerPredicate(structText, rawText) {
+function hasOwnerPredicate(structText, rawText) {
   if (typeof structText !== 'string') return { hit: false, why: '取不到 where 文本' }
   if (OWNER_SQL_RE.test(structText)) return { hit: true, why: 'drizzle 谓词含归属列' }
   if (typeof rawText === 'string' && (OWNER_RAW_RE.test(rawText) || OWNER_INTERP_RE.test(rawText)))
@@ -623,7 +621,7 @@ export function hasOwnerPredicate(structText, rawText) {
  * `and(...conds)` 里的 spread、以及值来自形参(函数外部)⇒ **判不了**,不得猜成合规也不得猜成违规。
  * @returns {{readable:boolean, text:string, why:string}}
  */
-export function resolveWhereText(code, span, link) {
+function resolveWhereText(code, span, link) {
   const raw = link.text
   const spread = /\.\.\./.test(raw)
   const idOnly = /^\s*([A-Za-z_$][\w$]*)\s*$/.exec(raw)
@@ -650,7 +648,7 @@ export function resolveWhereText(code, span, link) {
 }
 
 /** 被写的 id 根:谓词里等值/in 的**值侧**标识符(`eq(t.id, id)` ⇒ `id`)。 */
-export function collectIdRoots(whereText) {
+function collectIdRoots(whereText) {
   const roots = new Set()
   const re = /\b(?:eq|inArray)\s*\(\s*[\w$]*(?:\.[\w$]+)*\.([\w$]+)\s*,\s*([A-Za-z_$][\w$]*)/g
   let m
@@ -668,7 +666,7 @@ export function collectIdRoots(whereText) {
  *  ② 裸 SQL 里 `${…}` 插值的对象名;
  *  ③ 那条读链的结果变量(`const owned = await db.select()…` ⇒ `owned`)。
  */
-export function readKeys(r, rText, rRaw, decls) {
+function readKeys(r, rText, rRaw, decls) {
   const out = new Set()
   for (const x of collectIdRoots(rText)) out.add(x)
   const interp = [...String(rRaw || '').matchAll(/\$\{([^{}]*)\}/g)].map((x) => x[1]).join(' ')
@@ -678,11 +676,6 @@ export function readKeys(r, rText, rRaw, decls) {
 }
 
 /** 谓词文本里出现过的标识符(取样报告用;判据不吃它,判据只吃 readKeys / rootsOf)。 */
-export function identifiersOf(text) {
-  const out = new Set()
-  for (const m of String(text || '').matchAll(/[A-Za-z_$][\w$]*/g)) out.add(m[0])
-  return out
-}
 
 /**
  * O1 单站点判据(纯函数,输入一份文件的三档文本与一条写链)。
@@ -696,7 +689,7 @@ export function identifiersOf(text) {
  * 靠判据失灵刷红的门,把它并进 ② 就是给敞口发合格证。
  * @returns {{state:'sql-scoped'|'pre-scoped'|'missing'|'undetermined', why:string, evidence?:string}}
  */
-export function judgeOwner({ code, raw, chain, span, readChains, decls }) {
+function judgeOwner({ code, raw, chain, span, readChains, decls }) {
   if (chain.broken) return { state: 'undetermined', why: '写链括号配平不到,谓词读不全' }
   const { preds, noPredicate, opaqueWhy } = predicatesOf({ code, raw, chain, span })
   if (noPredicate)
@@ -784,7 +777,7 @@ function traceToRead(code, span, decls, read, root, depth) {
  * 与 O2 同为只报数:两道门互指同一格是本仓最贵的一类事故,所以 CAS 也不进 violations/decide。
  * @returns {{cas:'cas-present'|'cas-absent'|'not-applicable'|'undetermined', why:string}}
  */
-export function judgeCas({ code, raw, chain, span }) {
+function judgeCas({ code, raw, chain, span }) {
   const setCols = new Set()
   let opaque = false
   if (chain.rawSql) {
@@ -878,7 +871,7 @@ export function judgeCas({ code, raw, chain, span }) {
  * `undetermined`(判不了)。
  * **本维永不判红** —— 布尔/计数诚实性归守门 134,两道门互指同一格是本仓最贵的一类事故。
  */
-export function judgeReportFace({ code, raw, chain, span }) {
+function judgeReportFace({ code, raw, chain, span }) {
   // 取材按链的形态分档:drizzle 的结构住在代码面(`.returning(` 是代码),
   // 裸 SQL 的 RETURNING / changes 住在**保留字符串那一档**(模板串的内容在代码面被抹平了)。
   // 两档都给会把 `.set({ note: 'RETURNING' })` 这种字符串内容当成库确认 —— 报告维度也要宁缺毋滥。
@@ -973,7 +966,7 @@ function connectToPreQuery({ code, raw, span, reads, decls, idRoots, beforeEnd }
 /* ------------------------------ 判据 O1 的上游一跳(沿 import,票面 ②) ------------------------------ */
 
 /** 具名导出名单(跑在遮蔽后的代码面上:注释里的 `// export function del()` 不得算导出)。 */
-export function exportedNamesOf(code) {
+function exportedNamesOf(code) {
   const out = new Set()
   for (const m of String(code || '').matchAll(
     /\bexport\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/g,
@@ -998,7 +991,7 @@ export function exportedNamesOf(code) {
  * 这是对的:上游一跳要回答的是"db 层的具名导出函数被谁、带着什么 id 调用",
  * 匿名回调的那份证据本就该在同一个函数体里(由本文件判定负责)。
  */
-export function enclosingFunctionName(code, bodyStart) {
+function enclosingFunctionName(code, bodyStart) {
   const src = String(code || '')
   if (src[bodyStart] !== '{') return null
   const cands = []
@@ -1026,7 +1019,7 @@ export function enclosingFunctionName(code, bodyStart) {
  * 一个名字在某个文件里的**调用点**(不含定义处、不含 `obj.name(` 的属性形态)。
  * 括号配平不到 ⇒ `broken`(调用实参读不出,由上游一跳那一层落判不了,不猜)。
  */
-export function callSitesOf(code, name) {
+function callSitesOf(code, name) {
   const out = []
   const src = String(code || '')
   const re = new RegExp(`\\b${name}\\s*(?:<[^<>\n]{0,60}>)?\\(`, 'g')
@@ -1049,7 +1042,7 @@ export function callSitesOf(code, name) {
 }
 
 /** import 说明符 → 该说明符解析到的仓内路径(候选生成引门 134 那份;解析不到如实报)。 */
-export function resolveSpecPath(spec, fromFile, knownPaths) {
+function resolveSpecPath(spec, fromFile, knownPaths) {
   const r = moduleSpecCandidates(spec, fromFile)
   if (r.outside) return null
   for (const c of r.candidates) if (knownPaths.has(c)) return c
@@ -1062,7 +1055,7 @@ export function resolveSpecPath(spec, fromFile, knownPaths) {
  * nsImporters —— 命名空间转发的 ns.fnName( 形态本尺认不出调用点,所以它不构成放行证据,只把该
  * 模块的结论压成判不了(把看不见写成确信没有是本仓最高频失效型)。
  */
-export function buildImportGraph(index, knownPaths) {
+function buildImportGraph(index, knownPaths) {
   const graph = new Map()
   const nsImporters = new Map()
   const starExporters = new Map()
@@ -1108,7 +1101,7 @@ export function buildImportGraph(index, knownPaths) {
  * 仍然可以被另一个不守法的调用方拿到(那才是本尺要看的敞口)。
  * @returns {{action:'promote'|'keep'|'undetermined', why:string, evidence?:string, calls?:number, scoped?:number}}
  */
-export function hopVerdict({ site, index, importersOf, nsImportersOf, starExportersOf }) {
+function hopVerdict({ site, index, importersOf, nsImportersOf, starExportersOf }) {
   const name = site.fnName
   const selfCtx = index.get(site.file)
   if (!name || !selfCtx || !selfCtx.exports.has(name))
@@ -1216,7 +1209,7 @@ export function hopVerdict({ site, index, importersOf, nsImportersOf, starExport
  * @param {string} rel
  * @param {string} text
  */
-export function scanFileText(rel, text) {
+function scanFileText(rel, text) {
   const code = maskCommentsAndStrings(text)
   const raw = blankCommentsOnly(text)
   const bodies = findFunctionBodies(code)
@@ -1296,7 +1289,7 @@ export function scanFileText(rel, text) {
 }
 
 /** 一整个面的跑法:清单与内容同面同轮。 */
-export function scanFaceBundle(root, face, paths, texts) {
+function scanFaceBundle(root, face, paths, texts) {
   return paths.map((p) => {
     const t = texts.get(p)
     if (typeof t !== 'string')
@@ -1309,7 +1302,7 @@ export function scanFaceBundle(root, face, paths, texts) {
  * 一份文件的三档预处理(上游一跳要在调用方文件里跑同一套判据,所以每个证据文件都得有这一份)。
  * `declsFor` 按体区间缓存 `declarationsOf` —— 同一件事在一轮里算两遍就会漂(本仓通用禁令)。
  */
-export function makeFileCtx(path, text) {
+function makeFileCtx(path, text) {
   const code = maskCommentsAndStrings(text)
   const raw = blankCommentsOnly(text)
   const cache = new Map()
@@ -1334,7 +1327,7 @@ export function makeFileCtx(path, text) {
  * 反向图只对**面里解析得到**的说明符建(`moduleSpecCandidates` 出候选、`knownPaths` 验在不在),
  * 解析不到不建边 —— 但也不因此放行:被审函数若一条边都没建起来,hopVerdict 落"找不到调用点 ⇒ 判不了"。
  */
-export function buildFaceIndex(entries) {
+function buildFaceIndex(entries) {
   const index = new Map()
   for (const [p, t] of entries) index.set(p, makeFileCtx(p, t))
   const knownPaths = new Set(index.keys())
@@ -1352,7 +1345,7 @@ export function buildFaceIndex(entries) {
  * "写链根本没有 where"的全表写**不可能**被调用方的 id 集限死,放行它等于给最危险的一族发合格证)。
  * 就地改写站点结论,并留 `hop` 台账(判据吃了哪条证据、调用点总数/带证据数),`--explain` 逐条点名。
  */
-export function runHopPass(perFile, hopCtx) {
+function runHopPass(perFile, hopCtx) {
   const promoted = []
   const demoted = []
   const notes = []
@@ -1388,7 +1381,7 @@ export function runHopPass(perFile, hopCtx) {
 
 /* ------------------------------ 枚举与取材(O3) ------------------------------ */
 
-export function listCandidates(root, face) {
+function listCandidates(root, face) {
   return enumerate(root, face, SCAN_DIRS)
 }
 
@@ -1396,7 +1389,7 @@ export function listCandidates(root, face) {
  * 证据面清单(上游一跳找调用方用)。**只用来读证据,不用来判站点** —— 被审判的站点仍只有
  * SCAN_DIRS 那两面(改射程属决策,不得由找证据这一层顺手扩)。
  */
-export function listEvidenceCandidates(root, face) {
+function listEvidenceCandidates(root, face) {
   return enumerate(root, face, [HOP_EVIDENCE_DIR])
 }
 
@@ -1415,7 +1408,7 @@ function enumerate(root, face, dirs) {
 }
 
 /** 一次 `cat-file --batch` 把同一面全部候选读满。 */
-export function readCandidates(root, face, paths) {
+function readCandidates(root, face, paths) {
   const map = new Map()
   if (!paths.length) return map
   if (face === 'worktree') {
@@ -1446,7 +1439,7 @@ export function readCandidates(root, face, paths) {
  * 锚点粒度 = **文件 × 状态**:`missing` 的额度顶不掉 `sql-scoped` 的改动(把一处 missing 改写成
  * 另一处 missing 会净零逃逸,所以还要看"新站点是不是 HEAD 里没有的函数体位置"—— 见 ratchet)。
  */
-export function exceedsAnchor({ headCount, currentCount }) {
+function exceedsAnchor({ headCount, currentCount }) {
   return currentCount > headCount
 }
 
@@ -1454,7 +1447,7 @@ export function exceedsAnchor({ headCount, currentCount }) {
  * 逐文件把 `missing` 与 HEAD 自身存量对齐。返回"超出额度的站点"(新增),按行序取尾部 ——
  * 谁的改动是新增,尾部的就是新增;拿不到 HEAD 正文(新文件)按存量 0 处理(新文件没有欠账可豁免)。
  */
-export function ratchet(perFile, headPerFile) {
+function ratchet(perFile, headPerFile) {
   const out = []
   for (const r of perFile) {
     const cur = r.sites.filter((s) => s.o1 === 'missing')
@@ -1468,7 +1461,7 @@ export function ratchet(perFile, headPerFile) {
 
 /* ------------------------------ 汇总与判读 ------------------------------ */
 
-export function tally(perFile) {
+function tally(perFile) {
   const c = {
     files: perFile.length,
     sites: 0,
@@ -1525,7 +1518,7 @@ export function tally(perFile) {
  *  - **问责档(`--strict`)⇒ 有未判定先 exit 2 拒绝出具合格证**;判红集合 = staged 用棘轮新增、
  *    全量用 missing。
  */
-export function decide({ face, strict, missing, undetermined, ratcheted }) {
+function decide({ face, strict, missing, undetermined, ratcheted }) {
   if (!strict) {
     if (face === 'staged') return ratcheted > 0 ? 1 : 0
     return 0
@@ -1544,7 +1537,7 @@ export function decide({ face, strict, missing, undetermined, ratcheted }) {
  * @param {'head'|'staged'|'worktree'} face
  * @param {{strict?:boolean, onlyFiles?:string[]|null, noHop?:boolean}} opts
  */
-export function analyze(root, face, opts = {}) {
+function analyze(root, face, opts = {}) {
   assertRepoRoot(root, GATE)
   const paths = opts.onlyFiles
     ? opts.onlyFiles.filter((p) => FILE_RE.test(p) && !SELF_EXEMPT.includes(p))
@@ -1635,7 +1628,7 @@ const FACE_TXT = {
   worktree: '工作树(人工逃生舱,提交链不走这档)',
 }
 
-export function formatReport(out, limit = 12) {
+function formatReport(out, limit = 12) {
   const L = []
   const c = out.counts
   L.push(
@@ -1697,7 +1690,7 @@ export function formatReport(out, limit = 12) {
  *  `apps/api/src/routes/other/business-card-routes.ts` 的 DELETE /business-card/:id(:294-307)。
  * 其余为构造面,每条判据都有成对反例。
  */
-export const FIXTURES = {
+const FIXTURES = {
   /** 真仓形状:先 select 比 userId 再按 id 写 ⇒ pre-scoped(不得判红) */
   realPreSelectThenWrite: `export async function updateConversationTitle(
   id: string,
@@ -1897,7 +1890,7 @@ export const boot = rows`,
  *  H-NOCALLER 面里找不到调用点 ⇒ undetermined(调用方在射程外 ≠ 已核实安全)
  *  H-FULLTABLE 无 where 的全表写,即便调用方限死了 id 也**不得**被一跳放行
  */
-export const BUNDLE_FIXTURES = {
+const BUNDLE_FIXTURES = {
   helperFile: 'apps/api/src/db/hop-helper.ts',
   helper: `export async function deleteConversationsByIds(ids: string[]): Promise<number> {
   const rows = await db
@@ -1978,7 +1971,7 @@ function relateTo(fromDir, toPath) {
  * 刻意不复用 analyze 的 git 取材 —— 构造面要零副作用、可在任何机器上跑(§22c 夹具那一型)。
  * 但它走的**必须是同一条判定链**,否则自检证明的是另一台尺子。
  */
-export function scanBundleWithHop(entries) {
+function scanBundleWithHop(entries) {
   const list = entries instanceof Map ? [...entries.entries()] : entries
   const texts = new Map(list)
   const paths = list.map(([p]) => p)
@@ -1988,14 +1981,14 @@ export function scanBundleWithHop(entries) {
 }
 
 /** 名单的**正向证明**:每个归属列名都必须真能命中(否则名单可以是张死表 —— 守门 120 那一型)。 */
-export function rosterFixture(col) {
+function rosterFixture(col) {
   return `async function f(t: { id: string }) {
   return db.update(chatConversations).set({ a: 1 }).where(eq(chatConversations.${col}, t.id)).returning()
 }`
 }
 
 /** O2 的名单正向证明同样不能省:库面/请求侧/不回计数 三态各一条构造面。 */
-export const O2_FIXTURES = {
+const O2_FIXTURES = {
   fromLib: `export async function del(userId: string, ids: string[]) {
   const rows = await db
     .delete(chatConversations)
@@ -2013,7 +2006,7 @@ export const O2_FIXTURES = {
 }
 
 /** 判据吃到的"结论"抽成纯函数,方便镜像测试与自检共用一份(不得在测试里再抄判据)。 */
-export function judgeFixture(text) {
+function judgeFixture(text) {
   const per = scanFileText('fixture.ts', text)
   return per.sites
 }

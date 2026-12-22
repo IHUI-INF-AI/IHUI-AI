@@ -38,7 +38,7 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { cardSurface, Sheet, Button, Tappable, Refreshable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** MemoryScreen props(注入式:wrapper 保留 fetchApi/Alert/导航/登录态) */
-export interface MemoryScreenProps {
+interface MemoryScreenProps {
   t: TFunction
   /** 登录态:false 时渲染「请先登录」提示(对齐原屏 user 空判断) */
   loggedIn: boolean

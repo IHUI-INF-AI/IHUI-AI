@@ -34,7 +34,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { dirname, join, posix, relative } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch } from './lib/face-reader.mjs'
@@ -47,11 +47,13 @@ const CONFIG_REL = 'apps/miniapp-taro/config/index.ts'
 const MP_PKG = 'apps/miniapp-taro/package.json'
 
 /** 从构建配置里现读别名键(单源)。返回精确键与可前缀匹配的键。 */
-export function parseAliases(configText) {
+function parseAliases(configText) {
   const exact = new Set()
   const prefix = new Set()
   // 形如: 'react-native$': path.resolve(...) / react: path.resolve(...) / '@ihui/rn-app': path.resolve(...)
-  for (const m of String(configText).matchAll(/^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*path\.resolve/gm)) {
+  for (const m of String(configText).matchAll(
+    /^\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_$][\w$]*))\s*:\s*path\.resolve/gm,
+  )) {
     const raw = m[1] ?? m[2] ?? m[3]
     if (!raw) continue
     const hasDollar = raw.endsWith('$')
@@ -64,13 +66,13 @@ export function parseAliases(configText) {
 }
 
 /** 一条 import spec 归到哪个"根模块"。 */
-export function moduleRoot(spec) {
+function moduleRoot(spec) {
   if (spec.startsWith('@')) return spec.split('/').slice(0, 2).join('/')
   return spec.split('/')[0]
 }
 
 /** spec 是否被别名覆盖(精确键或前缀键)。 */
-export function isAliased(spec, aliases) {
+function isAliased(spec, aliases) {
   if (aliases.exact.has(spec)) return true
   for (const p of aliases.prefix) {
     if (spec === p || spec.startsWith(`${p}/`)) return true
@@ -80,13 +82,19 @@ export function isAliased(spec, aliases) {
 
 const IMPORT_RE = /^\s*(?:import|export)\s+(?!type\b)[\s\S]*?from\s*'([^']+)'/gm
 /** 纯函数:抽出运行时 import spec(跳过 `import type`,它在构建时被擦除)。 */
-export function importsOf(text) {
+function importsOf(text) {
   const out = []
   for (const m of String(text).matchAll(IMPORT_RE)) out.push(m[1])
   return out
 }
 
-const REL_CANDIDATES = (base) => [base, `${base}.tsx`, `${base}.ts`, `${base}/index.tsx`, `${base}/index.ts`]
+const REL_CANDIDATES = (base) => [
+  base,
+  `${base}.tsx`,
+  `${base}.ts`,
+  `${base}/index.tsx`,
+  `${base}/index.ts`,
+]
 
 function listFaceFiles(face) {
   const dirs = [SCREENS_ROOT, APP_ROOT, 'apps/mobile-rn/src']
@@ -124,7 +132,7 @@ function listFaceFiles(face) {
  * 核心:给定已读到的文件内容表,算逐屏就绪与缺口。
  * 纯函数(零 IO),供自检与镜像测试直接喂夹具。
  */
-export function judgeReadiness({ files, textOf, aliases, mpDeps }) {
+function judgeReadiness({ files, textOf, aliases, mpDeps }) {
   const fileSet = new Set(files)
   const followRoots = [SCREENS_ROOT + '/', APP_ROOT + '/', 'apps/mobile-rn/src/']
   const resolveRel = (from, spec) => {
@@ -132,7 +140,13 @@ export function judgeReadiness({ files, textOf, aliases, mpDeps }) {
     for (const c of REL_CANDIDATES(base)) if (fileSet.has(c)) return c
     return null
   }
-  const ALLOWED = new Set(['react', 'react/jsx-runtime', '@tarojs/components', '@tarojs/taro', '@tarojs/runtime'])
+  const ALLOWED = new Set([
+    'react',
+    'react/jsx-runtime',
+    '@tarojs/components',
+    '@tarojs/taro',
+    '@tarojs/runtime',
+  ])
   const screenFiles = files.filter((f) => f.startsWith(`${SCREENS_ROOT}/`) && f.endsWith('.tsx'))
 
   const blockedByModule = new Map()
@@ -273,17 +287,25 @@ function selfTest() {
   const a = parseAliases(cfg)
   const cases = [
     ['react-native 精确命中', isAliased('react-native', a) === true],
-    ['@ihui/rn-app 子路径按前缀命中', isAliased('@ihui/rn-app/features/about/AboutScreen', a) === true],
+    [
+      '@ihui/rn-app 子路径按前缀命中',
+      isAliased('@ihui/rn-app/features/about/AboutScreen', a) === true,
+    ],
     ['expo-audio 未命中', isAliased('expo-audio', a) === false],
     ['moduleRoot scoped', moduleRoot('@ihui/shared/x') === '@ihui/shared'],
     ['import type 不算运行时依赖', importsOf("import type { A } from 'expo-audio'").length === 0],
     ['运行时 import 算', importsOf("import { play } from 'expo-audio'").length === 1],
   ]
-  const files = ['apps/mobile-rn/src/screens/A.tsx', 'apps/mobile-rn/src/screens/B.tsx', 'apps/mobile-rn/src/x.ts']
+  const files = [
+    'apps/mobile-rn/src/screens/A.tsx',
+    'apps/mobile-rn/src/screens/B.tsx',
+    'apps/mobile-rn/src/x.ts',
+  ]
   const texts = {
-    'apps/mobile-rn/src/screens/A.tsx': "import { View } from 'react-native'\nimport { X } from './x'",
+    'apps/mobile-rn/src/screens/A.tsx':
+      "import { View } from 'react-native'\nimport { X } from './x'",
     'apps/mobile-rn/src/screens/B.tsx': "import { Audio } from 'expo-audio'",
-    'apps/mobile-rn/src/x.ts': "export const X = 1",
+    'apps/mobile-rn/src/x.ts': 'export const X = 1',
   }
   const r = judgeReadiness({
     files,
@@ -291,9 +313,18 @@ function selfTest() {
     aliases: a,
     mpDeps: new Set(),
   })
-  cases.push(['A 就绪(react-native 已别名 + 相对闭包)', r.screens.find((s) => s.screen.endsWith('A.tsx'))?.ready === true])
-  cases.push(['B 缺 expo-audio', r.screens.find((s) => s.screen.endsWith('B.tsx'))?.blocked.includes('expo-audio') === true])
-  cases.push(['缺口按屏计数', r.blockedModules.find((x) => x.module === 'expo-audio')?.screens === 1])
+  cases.push([
+    'A 就绪(react-native 已别名 + 相对闭包)',
+    r.screens.find((s) => s.screen.endsWith('A.tsx'))?.ready === true,
+  ])
+  cases.push([
+    'B 缺 expo-audio',
+    r.screens.find((s) => s.screen.endsWith('B.tsx'))?.blocked.includes('expo-audio') === true,
+  ])
+  cases.push([
+    '缺口按屏计数',
+    r.blockedModules.find((x) => x.module === 'expo-audio')?.screens === 1,
+  ])
   const pass = cases.filter(([, ok]) => ok).length
   for (const [n, ok] of cases) console.log(`  ${ok ? '✓' : '✗'} ${n}`)
   return { pass, total: cases.length }
@@ -329,16 +360,23 @@ async function main() {
     process.exit(2)
   }
   if (json) {
-    console.log(JSON.stringify({ ...result, screens: result.screens.map((s) => ({ ...s })) }, null, 1))
+    console.log(
+      JSON.stringify({ ...result, screens: result.screens.map((s) => ({ ...s })) }, null, 1),
+    )
   } else {
     console.log(`RN 壳复用就绪尺 · 面=${result.face}`)
-    console.log(`  屏 ${result.total} · 就绪 ${result.ready}(${(result.readyRatio ?? 0) * 100}%) · 含 @/ 语义风险 ${result.hazardScreens}`)
+    console.log(
+      `  屏 ${result.total} · 就绪 ${result.ready}(${(result.readyRatio ?? 0) * 100}%) · 含 @/ 语义风险 ${result.hazardScreens}`,
+    )
     console.log(`  未覆盖模块 ${result.blockedModules.length} 个,按解锁屏数排:`)
     for (const b of result.blockedModules.slice(0, top))
       console.log(`    ${String(b.screens).padStart(4)} 屏  ${b.module}`)
     if (result.atAliasHits.length)
-      console.log(`  ⚠ @/ 绑定风险(会静默指向小程序树):${result.atAliasHits.map(([k, n]) => `${k}(${n})`).join(' / ')}`)
-    if (result.unresolvedCount) console.log(`  ⚠ 相对导入解析不到 ${result.unresolvedCount} 处(见 --json)`)
+      console.log(
+        `  ⚠ @/ 绑定风险(会静默指向小程序树):${result.atAliasHits.map(([k, n]) => `${k}(${n})`).join(' / ')}`,
+      )
+    if (result.unresolvedCount)
+      console.log(`  ⚠ 相对导入解析不到 ${result.unresolvedCount} 处(见 --json)`)
     console.log(`  逐屏明细:--json`)
   }
 }

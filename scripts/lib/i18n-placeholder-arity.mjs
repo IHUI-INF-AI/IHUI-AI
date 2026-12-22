@@ -18,10 +18,9 @@
 import { stripJsCommentsLoose } from './scan-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
-import { mergeMessages } from './i18n-tree.mjs'
 
 /** web 端 app + src;其他端由门显式追加,未覆盖即报"未覆盖"而不是静默放绿 */
-export const DEFAULT_ROOTS = ['apps/web/app', 'apps/web/src']
+const DEFAULT_ROOTS = ['apps/web/app', 'apps/web/src']
 export const ALL_ROOTS = [
   ...DEFAULT_ROOTS,
   'apps/mobile-rn/src',
@@ -52,7 +51,7 @@ export function walkSources(roots, out = []) {
 }
 
 /** 点号展开取叶子串 */
-export function getByPath(obj, dotted) {
+function getByPath(obj, dotted) {
   return dotted.split('.').reduce((a, b) => (a && typeof a === 'object' ? a[b] : undefined), obj)
 }
 
@@ -72,7 +71,7 @@ export function placeholdersOf(value) {
 }
 
 /** 文件里 `const x = useTranslations('ns')` / `getTranslations('ns')` 的词根表 */
-export function translationStems(src) {
+function translationStems(src) {
   const stems = []
   const re =
     /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(['"`])([^'"`]*)\2/g
@@ -113,7 +112,7 @@ function argObjectAt(src, from) {
 }
 
 /** 参数对象第一层提供的键名(支持 `k: v` 与简写 `k`);含展开时 spread=true */
-export function providedKeys(objText) {
+function providedKeys(objText) {
   const body = stripComments(objText.slice(1, -1))
   const pieces = []
   let depth = 0
@@ -204,7 +203,7 @@ export function judgeCalls(calls, messages) {
   return out
 }
 
-export function scanSource(src, messages) {
+function scanSource(src, messages) {
   return judgeCalls(extractCalls(src), messages)
 }
 
@@ -230,18 +229,6 @@ export function extractTemplateCalls(srcIn) {
     out.push({ ns: stem.namespace, template: m[2], line: src.slice(0, m.index).split('\n').length })
   }
   return out
-}
-
-export function scanAll(roots = ALL_ROOTS, messages) {
-  const files = walkSources(roots)
-  const findings = []
-  for (const f of files) {
-    if (/__tests__/.test(f) || /\.test\.[tj]sx?$/.test(f)) continue
-    findings.push(
-      ...scanSource(fs.readFileSync(f, 'utf8'), messages).map((x) => ({ ...x, file: f })),
-    )
-  }
-  return { files: files.length, findings }
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

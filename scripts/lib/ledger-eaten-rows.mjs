@@ -70,9 +70,9 @@ import { readPlan } from '../plan-tasks.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 /** 被审文档(与 `plan-tasks.mjs` 的 readPlan 同一个路径,不另开一条取材口)。 */
-export const PLAN_REL = 'PROJECT_PLAN.md'
+const PLAN_REL = 'PROJECT_PLAN.md'
 
-export const FACE_LABEL = {
+const FACE_LABEL = {
   head: 'HEAD blob',
   staged: '索引 blob',
   worktree: '工作树(人工逃生舱)',
@@ -89,10 +89,10 @@ const MARK_SEP = new Set([' ', '\t', ':', '：'])
 
 /** 型②认成的"连接符收尾"字符集:半角/全角的逗号、分号,以及顿号。
  *  只收**句内连接符**;不收 `。`/`.`(那本就是完整句的收尾,收了会把整仓的正常句子读成残行)。 */
-export const TRAILING_CONNECTORS = [',', '，', ';', '；', '、']
+const TRAILING_CONNECTORS = [',', '，', ';', '；', '、']
 
 /** 逐条点名时行原文的截断长度(整行可达数百字;截断必须带 `…(+N 字)` 计数,不得静默)。 */
-export const REPORT_CLIP = 180
+const REPORT_CLIP = 180
 
 const firstLine = (e) => String(e?.message ?? e ?? '(无异常文本)').split('\n')[0]
 
@@ -102,7 +102,7 @@ const firstLine = (e) => String(e?.message ?? e ?? '(无异常文本)').split('\
  * @returns {{row:boolean, empty:boolean, unbalanced:boolean, rest:string}}
  *   `row=false` = 不是登记行(不参与判定);`rest` = 剥完标记后剩下的正文段(未剥成功时是停在哪儿的那一段)。
  */
-export function emptyBodyOf(line) {
+function emptyBodyOf(line) {
   const body = bodyOfRow(stripHeader(String(line ?? '')))
   if (body === null) return { row: false, empty: false, unbalanced: false, rest: '' }
   let cur = body
@@ -121,7 +121,7 @@ export function emptyBodyOf(line) {
 }
 
 /** 剥掉行尾的空白与 markdown 强调/行内代码记号,露出真正的"最后一个字符"。 */
-export function stripTrailingNoise(line) {
+function stripTrailingNoise(line) {
   let s = String(line ?? '').replace(/\s+$/, '')
   for (;;) {
     const m = /([*`]+)$/.exec(s)
@@ -135,7 +135,7 @@ export function stripTrailingNoise(line) {
  * 型②判据:正文是否以连接符收尾(半句被吃掉)。
  * @returns {{row:boolean, hit:boolean, tail:string, char:string|null}} `tail` = 剥完行尾噪音后的末尾片段(点名用)
  */
-export function truncatedTailOf(line) {
+function truncatedTailOf(line) {
   const body = bodyOfRow(String(line ?? ''))
   if (body === null) return { row: false, hit: false, tail: '', char: null }
   const t = stripTrailingNoise(line)
@@ -150,7 +150,7 @@ function rowTag(r) {
 }
 
 /** 行原文截断到 REPORT_CLIP 字,并**如实报出被截掉的字数**(静默截断等于谎报现场)。 */
-export function clipRow(raw) {
+function clipRow(raw) {
   const one = String(raw ?? '')
     .replace(/\s+/g, ' ')
     .trim()
@@ -162,7 +162,7 @@ export function clipRow(raw) {
  * 两型判定。**纯函数**:输入是已解析好的行集,不碰 git、不碰盘 ——
  * 这样镜像测试与 `--self-test` 能用同一份实现跑构造面,而不是另抄一套判据(§22c)。
  */
-export function judge(rows) {
+function judge(rows) {
   const empty = []
   const truncated = []
   let unbalanced = 0
@@ -187,7 +187,7 @@ export function judge(rows) {
  * 结论。**只有 0 与 2 两档退出码**:命中的是历史存量,与本次提交内容无关(§12e)。
  * `scanned === 0` = 尺子什么都没看见 ⇒ 未判定,不得读成"没有残行"(§0.3)。
  */
-export function verdict(v, face) {
+function verdict(v, face) {
   if (v.scanned === 0) {
     return {
       state: 'undetermined',
@@ -219,7 +219,7 @@ function undeterminedLines(why, face, rows = 'NA') {
  * 拆出这一层的唯一目的是让"构造面"能原样走**同一条**判定与出报通道 ——
  * 测试不许自己拼一份报告,否则报告面上写的结论与真跑时读到的可能不是同一句话。
  */
-export function judgeText(text, face) {
+function judgeText(text, face) {
   if (text === null || text === undefined || text === '')
     return {
       code: 2,

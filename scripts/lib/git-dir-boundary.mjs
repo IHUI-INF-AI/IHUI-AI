@@ -45,7 +45,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path'
  *
  * 只做路径解析(纯函数,零 IO);越界判定仍由 assertLockDirInsideRepoTree 负责。
  */
-export const WRITE_LOCK_REL_DIR = ['.ihui-agent', 'state']
+const WRITE_LOCK_REL_DIR = ['.ihui-agent', 'state']
 
 export function resolveWriteLockDir(repoRoot = resolve(process.cwd())) {
   return join(resolve(repoRoot), ...WRITE_LOCK_REL_DIR, 'ihui-git-write.lock')

@@ -15,7 +15,7 @@
 
 export type DriftStatus = 'ok' | 'warning' | 'error' | 'unavailable'
 
-export interface SpecDriftIssue {
+interface SpecDriftIssue {
   level: 'error' | 'warning'
   code: string
   message: string

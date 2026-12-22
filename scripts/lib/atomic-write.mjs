@@ -63,7 +63,7 @@ import { randomBytes } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 
 /** rename 在这些错误码下**值得重试**(Windows 共享冲突族 + 父目录被并发删走);其余码一次即失败。 */
-export const RETRYABLE_RENAME_CODES = Object.freeze(['EPERM', 'EBUSY', 'EACCES', 'ENOENT'])
+const RETRYABLE_RENAME_CODES = Object.freeze(['EPERM', 'EBUSY', 'EACCES', 'ENOENT'])
 
 /**
  * 退避表(毫秒),9 次尝试、总预算 ≈ 1.55s。
@@ -77,13 +77,13 @@ export const RETRYABLE_RENAME_CODES = Object.freeze(['EPERM', 'EBUSY', 'EACCES',
  * 一次 10ms 退避就够);预算上限 1.55s 仍远小于 git 心跳间隔(5s)与 acquire 的 120s,
  * 不会把调用方挂住。
  */
-export const RENAME_BACKOFF_MS = Object.freeze([10, 20, 40, 80, 150, 250, 400, 600])
+const RENAME_BACKOFF_MS = Object.freeze([10, 20, 40, 80, 150, 250, 400, 600])
 
 /** 临时文件名形态:`.<目标名>.tmp-<pid>-<序号>-<随机>`(前导点 ⇒ 隐藏;固定中缀 ⇒ 可被巡检认出)。 */
-export const TMP_INFIX = '.tmp-'
+const TMP_INFIX = '.tmp-'
 
 /** 目标本身是链接/重解析点 ⇒ 拒绝写入(绝不穿透改真身)。 */
-export class SymlinkTargetError extends Error {
+class SymlinkTargetError extends Error {
   constructor(absPath, target) {
     super(
       `拒绝写入符号链接:${absPath} 是指向 ${target} 的重解析点。` +
@@ -98,7 +98,7 @@ export class SymlinkTargetError extends Error {
 }
 
 /** 临时文件已写出,但 rename 反复失败(句柄长期被占用等)—— 目标**未被改动**。 */
-export class AtomicReplaceFailedError extends Error {
+class AtomicReplaceFailedError extends Error {
   constructor(absPath, attempts, cause, cleanupError) {
     const reason = `${cause?.code ?? cause?.name ?? '?'} ${cause?.message ?? cause ?? ''}`.trim()
     super(
@@ -131,7 +131,7 @@ const nodeFs = {
  * 默认注入面(镜像测试**只覆盖那一个函数**来证某条失败分支,不得在测试里手抄一整份 fs 袋 ——
  * 抄的那份与真实袋漂开,失败分支断言就落在一个生产代码不走的对象上,§22c 同一条禁令)。
  */
-export const NODE_FS = nodeFs
+const NODE_FS = nodeFs
 
 let tmpSeq = 0
 
@@ -146,7 +146,7 @@ function nextSeq() {
  * 而不是在测试里再拼一遍 `.meta.json.tmp-…`(拼错的那份断言永远绿 —— 与
  * `lock-atomic-init.mjs` 的 `pendingPathFor` 同一条理由)。
  */
-export function tmpPathFor(
+function tmpPathFor(
   targetPath,
   { pid = process.pid, seq = nextSeq(), rnd = randomBytes(4).toString('hex') } = {},
 ) {
@@ -341,7 +341,7 @@ export function atomicWriteFileSync(targetPath, data, opts = {}) {
  *   - 一次性现场说明(`scene-note.txt` / `stale-claim-note.*`):写在**新建的**归档目录里,
  *     没有并发读者,也没有判据在它上面判活。
  */
-export const DEFAULT_BARE_WRITE_SHAPES = Object.freeze([
+const DEFAULT_BARE_WRITE_SHAPES = Object.freeze([
   { name: 'writeFileSync(metaFile(…)', re: /writeFileSync\s*\(\s*metaFile\s*\(/g },
   {
     name: "writeFileSync(join(…, 'meta.json')",
@@ -370,7 +370,7 @@ export const DEFAULT_BARE_WRITE_SHAPES = Object.freeze([
  * @param {{bareWriteShapes?:Array<{name:string,re:RegExp}>}} [opts] 要管的裸写形态(默认上面那份名单)
  * @returns {string[]} 问题清单;空数组 = 合规
  */
-export function auditAtomicWriteSource(
+function auditAtomicWriteSource(
   src,
   label,
   { bareWriteShapes = DEFAULT_BARE_WRITE_SHAPES } = {},

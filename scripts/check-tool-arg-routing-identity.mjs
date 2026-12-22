@@ -44,33 +44,25 @@ import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import {
-  Undetermined,
-  assertRepoRoot,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-} from './lib/face-reader.mjs'
+import { Undetermined, assertRepoRoot, gitRaw } from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 const ROOT = resolve(HERE, '..')
 
-export const SELF_SKIP = 'HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY'
+const SELF_SKIP = 'HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY'
 /** 工具注册面:模型可见参数集合的实际出生地 */
-export const SCAN_ROOT = 'apps/cli/src/tools'
+const SCAN_ROOT = 'apps/cli/src/tools'
 /** 键清单唯一源(不得在别处再抄一份) */
-export const NAME_SOURCE = 'packages/types/src/tool-contract.ts'
+const NAME_SOURCE = 'packages/types/src/tool-contract.ts'
 /** 投影出口:本门对它做**静态**的名称保全审计,不执行项目代码 */
-export const PROJECTION_SOURCE = 'packages/types/src/schema-projection.ts'
-export const BASELINE_REL = 'scripts/tool-arg-routing-identity-baseline.json'
+const PROJECTION_SOURCE = 'packages/types/src/schema-projection.ts'
+const BASELINE_REL = 'scripts/tool-arg-routing-identity-baseline.json'
 const GIT_TIMEOUT = 120000
-export const readFace = makeFaceReader(GIT_TIMEOUT)
+const readFace = makeFaceReader(GIT_TIMEOUT)
 /** 值对象字面量的第 1 层键 = 会进模型可见 schema 的参数名(两处同形:`parameters` 映射与 `properties` 映射) */
-export const HOLDER_KEYS = new Set(['parameters', 'properties'])
+const HOLDER_KEYS = new Set(['parameters', 'properties'])
 /**
  * 豁免标记的字面量**拼出来写**（`'…-exempt' + ':'`），原因不是风格问题：
  * 守门 108 `check-exemption-expiry.mjs` 的 `MARKER_RE` 会扫全仓"族名 + 冒号"形态并判
@@ -78,7 +70,7 @@ export const HOLDER_KEYS = new Set(['parameters', 'properties'])
  * 上一版就是被它当场判红 6 处才改成现在这样（同族先例：`scripts/module-context.mjs` 的帮助文本）。
  * **判据本体不受影响**：下面 `exemptedLines()` 照样只认"带原因 + 带 `until YYYY-MM-DD`"的标记。
  */
-export const EXEMPT_MARK_TEXT = 'routing-identity-exempt' + ':'
+const EXEMPT_MARK_TEXT = 'routing-identity-exempt' + ':'
 const EXEMPT_UNTIL_RE = /\buntil\s*(\d{4}-\d{2}-\d{2})/
 const FACE_NAME = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(逃生舱)' }
 
@@ -86,7 +78,7 @@ const FACE_NAME = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作�
  * 归一化:小写 + 去 `_`/`-`/空白 ⇒ `sessionId` / `session_id` / `SessionID` / `session-id` 同视。
  * 判据(含这条归一化)唯一在本文件;清单唯一在 packages/types,两边各写一遍必然漂移。
  */
-export function normalizeKey(raw) {
+function normalizeKey(raw) {
   return String(raw ?? '')
     .toLowerCase()
     .replace(/[_\-\s]/g, '')
@@ -101,7 +93,7 @@ export function normalizeKey(raw) {
  * 所以只在"前一个非空字符是 `{`/`,` 且后一个是 `:`"时保留内容,其余字符串一律糊成空格。
  * 模板串里的 `${…}` 插值**不遮蔽**(里面的对象字面量仍可能被下游读到)。
  */
-export function maskNoise(text) {
+function maskNoise(text) {
   const out = text.split('')
   const blank = makeBlankSpan(out)
   const prevNonSpace = (i) => {
@@ -191,7 +183,7 @@ export function maskNoise(text) {
 }
 
 /** 从 tool-contract.ts 的源码文本里取 `ROUTING_IDENTITY_KEYS` 数组字面量的键。 */
-export function parseNameList(text, label = NAME_SOURCE) {
+function parseNameList(text, label = NAME_SOURCE) {
   if (typeof text !== 'string') throw new Undetermined(`${label} 在本判定面取不到 ⇒ 键清单无从取得`)
   const at = text.search(/export\s+const\s+ROUTING_IDENTITY_KEYS\b/)
   if (at < 0)
@@ -225,7 +217,7 @@ export function parseNameList(text, label = NAME_SOURCE) {
 const KEY_TOKEN_RE = /^('[^']*'|"[^"]*"|[A-Za-z_$][A-Za-z0-9_$]*)/
 
 /** 一个对象字面量(给定其 `{` 的位置)的第 1 层键。 */
-export function topLevelKeys(masked, openBrace) {
+function topLevelKeys(masked, openBrace) {
   const keys = []
   let depth = 0
   for (let i = openBrace; i < masked.length; i++) {
@@ -265,7 +257,7 @@ export function topLevelKeys(masked, openBrace) {
  *    结构上没有静态形状可取,计进 `dynamic` 并**逐条如实报数**(禁静默绿),同样不判红 ——
  *    MCP/hub 那类透传工具永远长这样,判红等于一台与改动无关的恒红门(§12e 同型)。
  */
-export function collectSchemaKeys(masked) {
+function collectSchemaKeys(masked) {
   const found = []
   const dynamic = []
   const typeAnnotations = []
@@ -317,7 +309,7 @@ export function collectSchemaKeys(masked) {
  * 行内豁免：同行或紧邻上一行有标记才算，且**必须同时带原因与 `until YYYY-MM-DD` 到期日**
  * （到期日由守门 108 统一管账：不带到期日的豁免本门一律不认，否则本门就成了"永久豁免"的生产者）。
  */
-export function exemptedLines(text) {
+function exemptedLines(text) {
   const lines = text.split('\n')
   const ok = new Set()
   for (let i = 0; i < lines.length; i++) {
@@ -356,7 +348,7 @@ export function exemptedLines(text) {
  * 刻意不用 `-exempt` 这个词:那是守门 108 的豁免族命名,豁免要带到期日 ——
  * 而"这个 id 是宿主铸造的"是**结构事实**,不是会过期的债务。
  */
-export const HANDLE_MARK_TEXT = 'routing-handle' + ':'
+const HANDLE_MARK_TEXT = 'routing-handle' + ':'
 const HANDLE_KEY_RE = /\bkey\s*=\s*([A-Za-z0-9_$]+)/
 const HANDLE_MINT_RE = /\bminted-by\s*=\s*([A-Za-z0-9_$]+)/
 const HANDLE_REGISTRY_RE = /\bregistry\s*=\s*([A-Za-z0-9_$]+)/
@@ -365,7 +357,7 @@ const HANDLE_REJECT_RE =
   /(不存在|无效|已退出|not[ _]found|unknown|未找到|return\s*\{[^}]*success:\s*false|throw\b|errorType|if\s*\(\s*!\w+\s*\)\s*return\s+(null|undefined))/i
 
 /** 抽出本文件里所有句柄声明(语法不合规的声明不静默丢,由 handleRot 之外的调用方计错)。 */
-export function handleDeclarations(text) {
+function handleDeclarations(text) {
   const out = []
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {
@@ -398,7 +390,7 @@ export function handleDeclarations(text) {
  * 全部在**已遮噪**的文本上判(注释与字符串里的同名标识符不算见证 —— 反向也要防:
  * 见证行本身写成注释就等于没写)。
  */
-export function handleWitnessFailure(maskedLines, decl) {
+function handleWitnessFailure(maskedLines, decl) {
   const bad = []
   if (!decl.key) bad.push('缺 key=')
   if (!decl.mint) bad.push('缺 minted-by=')
@@ -439,7 +431,7 @@ export function handleWitnessFailure(maskedLines, decl) {
 }
 
 /** 单文件判据:违规 / 已豁免 / 句柄见证成立 / 句柄判红 / 取不到(致命) / 动态形态(报数) / 类型标注(报数)。 */
-export function scanFile(rel, text, keySet) {
+function scanFile(rel, text, keySet) {
   const violations = []
   const exempted = []
   const dynamic = []
@@ -523,7 +515,7 @@ export function scanFile(rel, text, keySet) {
  * **逐字保留** —— 只有这一点成立,"声明侧扫过的键集"才等价于"投影输出的键集",出口侧才真的被判到。
  * 判不出 ⇒ 返回 undetermined,由主判据计 exit 2;绝不把"没看"写成"没问题"。
  */
-export function auditProjection(text) {
+function auditProjection(text) {
   if (typeof text !== 'string') return { verdict: 'undetermined', why: '投影源在本判定面取不到' }
   const src = maskNoise(text)
   const entries = /Object\.entries\(\s*([A-Za-z_$][\w$.]*)\s*\)/.exec(src)
@@ -541,7 +533,7 @@ export function auditProjection(text) {
   return { verdict: 'name-preserving', why: `输出键名逐字取自 ${entries[1]}` }
 }
 
-export function loadBaseline(root) {
+function loadBaseline(root) {
   const abs = join(root, BASELINE_REL)
   if (!existsSync(abs)) return { counts: {}, absent: true }
   let raw
@@ -566,7 +558,7 @@ export function loadBaseline(root) {
  * 棘轮 + 退出码聚合(纯函数,自检与镜像测试都靠**构造输入**证明它有牙)。
  * 优先级:无法判定(2)> 判红(1)> 通过(0)。基线缺项 = 额度 0(零容忍)。
  */
-export function decide({
+function decide({
   violations,
   baseline = {},
   undetermined = [],
@@ -623,11 +615,11 @@ export function decide({
   }
 }
 
-export function inScanRoot(p) {
+function inScanRoot(p) {
   return p.startsWith(SCAN_ROOT + '/') && /\.ts$/.test(p)
 }
 
-export function listFace(root, face) {
+function listFace(root, face) {
   if (face === 'head')
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
       .split('\0')
@@ -651,7 +643,7 @@ export function listFace(root, face) {
  * 若只读 HEAD 就会让那枚提交被自己判红 ⇒ 逼人 `--no-verify` ⇒ 全部守门作废。
  * 故降级到工作树是允许的,但**必须在结论里点名用了哪一面**(口径同守门 103 的策略表)。
  */
-export function readRulerSource(root, face, rel, requireMarker = null) {
+function readRulerSource(root, face, rel, requireMarker = null) {
   const order = face === 'staged' ? ['staged', 'head', 'worktree'] : ['head', 'staged', 'worktree']
   const notices = []
   const missed = []
@@ -689,7 +681,7 @@ export function readRulerSource(root, face, rel, requireMarker = null) {
 
 const hasListMarker = (text) => /export\s+const\s+ROUTING_IDENTITY_KEYS\b/.test(text)
 
-export function analyze(root, face) {
+function analyze(root, face) {
   const all = listFace(root, face)
   const tools = all.filter(inScanRoot)
   let effFace = face
@@ -756,7 +748,7 @@ export function analyze(root, face) {
   return { ...res, keys, notices: rulerNotices, dynamic, typeAnnotations }
 }
 
-export function main(argv) {
+function main(argv) {
   // G-322:给了 --root 却没收到合法值 ⇒ 点名拒绝,不得静默落 ROOT 出"通过"。
   const rootArg = requireFlagValue(argv, '--root', { noun: '目录参数', fallback: null })
   if (rootArg.error) {

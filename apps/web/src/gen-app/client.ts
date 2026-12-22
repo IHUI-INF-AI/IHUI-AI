@@ -15,7 +15,6 @@ import type {
   GenAppNotificationItem,
   GenAppNotifyConfigItem,
   GenAppPermissionItem,
-  GenAppPlan,
   GenAppPublicPayload,
   GenAppRecordList,
   GenAppSquareAuthor,
@@ -101,10 +100,6 @@ export async function uploadGenAppAsset(id: string, file: File): Promise<GenAppA
   })
   if (!result.success) throw new Error(result.error || '文件上传失败')
   return result.data
-}
-
-export async function planGenApp(prompt: string): Promise<GenAppPlan> {
-  return apiOrThrow(`${BASE}/plan`, jsonInit('POST', { prompt }))
 }
 
 export async function updateGenApp(
@@ -240,16 +235,6 @@ export async function setNotifyConfig(
 
 export async function listNotifications(id: string): Promise<GenAppNotificationItem[]> {
   return apiOrThrow(`${BASE}/${encodeURIComponent(id)}/notifications`)
-}
-
-export async function markNotificationRead(
-  id: string,
-  notificationId: string,
-): Promise<{ read: boolean }> {
-  return apiOrThrow(
-    `${BASE}/${encodeURIComponent(id)}/notifications/${encodeURIComponent(notificationId)}/read`,
-    jsonInit('POST'),
-  )
 }
 
 export async function listExternalRequests(id: string): Promise<GenAppExternalRequestItem[]> {

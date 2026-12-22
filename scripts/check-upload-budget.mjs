@@ -34,14 +34,13 @@ import { requireWorktreeFace } from './lib/face-reader.mjs'
 const __faceDirectRun = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(process.argv[1]).href
 if (__faceDirectRun) requireWorktreeFace()
 
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 const ROUTE_FILE = 'apps/api/src/routes/chunked-upload.ts'
 const LIMITS_FILE = 'apps/api/src/services/upload-integrity.ts'
 
 /** 判据(可注入源码文本,--self-test 复用):预算检与常量登记是否在位。 */
-export function judgeUploadBudget(routeSrc, limitsSrc) {
+function judgeUploadBudget(routeSrc, limitsSrc) {
   const problems = []
   if (!routeSrc || !limitsSrc) {
     problems.push('源码为空(文件不存在或未读取)')

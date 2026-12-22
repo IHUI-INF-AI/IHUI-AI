@@ -50,7 +50,7 @@ const MOCKS_REL = 'tests/__mocks__'
  * 还必须吃下**无引号 key**(config 里 `nativewind:` 就是无引号书写 —— 首版只认带引号 key,
  * 真仓现读漏掉 1 条替身面命中,镜像测试前当场咬出,已补;判据的"没扫到=失明"课再记一笔)。
  */
-export function parseAliasEntries(configCode) {
+function parseAliasEntries(configCode) {
   const re = /['"]?([^\s:'"()]+)['"]?\s*:\s*resolve\(\s*__dirname\s*,\s*'([^']+)'\s*,?\s*\)/g
   const entries = []
   for (const m of configCode.matchAll(re)) entries.push({ key: m[1], target: m[2] })
@@ -63,7 +63,7 @@ function isUnder(child, parent) {
 }
 
 /** ①落点:别名目标是否落在 <rnDir>/tests/__mocks__/ 下。 */
-export function isMockTarget(absTarget, rnDir) {
+function isMockTarget(absTarget, rnDir) {
   return isUnder(resolve(absTarget), join(resolve(rnDir), ...MOCKS_REL.split('/')))
 }
 
@@ -71,7 +71,7 @@ export function isMockTarget(absTarget, rnDir) {
  * workspace 包名 → { dir, exports }。扫 apps 与 packages 两面的 package.json,
  * 以 `"name"` 字段为准(不猜目录名 = 包名)。
  */
-export function loadWorkspacePackages(root) {
+function loadWorkspacePackages(root) {
   const map = new Map()
   for (const top of ['apps', 'packages']) {
     const dir = join(resolve(root), top)
@@ -96,7 +96,7 @@ export function loadWorkspacePackages(root) {
  * 拆"包名 / 子路径":带 scope 的包名(@scope/name)必须吃到第二个斜杠,
  * 否则 `@ihui/fakepkg/utils` 会被拆成 `@ihui` + `/fakepkg/utils`(第一版实测咬到这条)。
  */
-export function splitPkgAndSub(aliasKey) {
+function splitPkgAndSub(aliasKey) {
   if (!aliasKey.startsWith('@')) {
     const i = aliasKey.indexOf('/')
     return i < 0 ? [aliasKey, ''] : [aliasKey.slice(0, i), aliasKey.slice(i)]
@@ -113,7 +113,7 @@ export function splitPkgAndSub(aliasKey) {
  * 子路径匹配口径:exports 键逐字等值(`./utils`),或键带 `/*` 尾且子路径落在该前缀下
  * (`./hooks/*` 覆盖 `./hooks/use-x`);裸包名只认 `.` 键。
  */
-export function exportsExists(aliasKey, packages) {
+function exportsExists(aliasKey, packages) {
   if (!aliasKey.startsWith('@ihui/')) return null
   const [pkgName, sub] = splitPkgAndSub(aliasKey)
   const pkg = packages.get(pkgName)
@@ -143,7 +143,7 @@ function isWatermarkLine(line) {
  * ③头注面:替身文件剥掉水印行后的前导注释(首个代码行之前)。
  * 返回 { lines, first } —— lines 为空 = 头注没写理由(报 no)。
  */
-export function leadingReasonComment(source) {
+function leadingReasonComment(source) {
   const src = source.split('\n')
   const lines = []
   for (let i = 0; i < src.length; i += 1) {
@@ -180,7 +180,7 @@ export function leadingReasonComment(source) {
  * 纯函数盘点:给定仓库根,产出逐条清单行。
  * blind ≠ null 时 rows 为空(config 取不到 / alias 解析为 0),判失明如实上报。
  */
-export function audit(root = REPO_ROOT) {
+function audit(root = REPO_ROOT) {
   const rnDir = join(resolve(root), RN_DIR_REL)
   const configFile = join(rnDir, CONFIG_REL)
   if (!existsSync(configFile)) {
@@ -221,7 +221,7 @@ const C = {
 }
 
 /** 主入口:观测档恒 0(只报名,绝不判红 —— §12e/§12f)。 */
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   // G-322(本站):`--root` 被下一枚旗标顶值 ⇒ 在一棵不存在的树上"报名清单为空";裸形态 resolve(undefined)
   // 崩裸栈。本门是观测档(只报名不判红),但**观测面错了就等于没观测**,而输出看起来照样正常。
   const rootFlag = requireFlagValue(argv, '--root', { noun: '目录' })

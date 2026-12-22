@@ -21,9 +21,9 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export type MemorySourceKind = 'conversation' | 'internal' | 'unknown'
+type MemorySourceKind = 'conversation' | 'internal' | 'unknown'
 
-export interface MemorySource {
+interface MemorySource {
   kind: MemorySourceKind
   /** 真对话时给，可直接拿去跳转/回查 */
   conversationId?: string

@@ -36,7 +36,7 @@ const TONE_CLASS: Record<string, string> = {
   danger: 'bg-red-500/30 text-red-700 dark:text-red-400',
 }
 
-export interface CreditsHeatmapCardProps {
+interface CreditsHeatmapCardProps {
   /** 按日消耗映射(dateKey → 次数);缺省/空 ⇒ 本卡不渲染任何内容(无数据不占位) */
   dayCounts?: Record<string, number>
   /** 会话明细映射(会话标识 → 次数);会话视图的数据面,缺省渲染显式空态 */

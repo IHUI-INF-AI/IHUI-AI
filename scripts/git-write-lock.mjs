@@ -82,7 +82,7 @@ function isStale(info) {
 // 原先回收陈旧锁后 `return tryAcquire(...)` 递归重试。并发腿在毫秒级重建同一个锁文件时，
 // 每次读到的都是"陈旧"（读不出内容 ⇒ 判陈旧）⇒ 删除 → 重建 → 再删，递归直到爆栈。
 // 改成有界循环：最多试 3 次，仍拿不到就如实返回 false，交给上层等待循环处理。
-export function tryAcquire(repoRoot, name) {
+function tryAcquire(repoRoot, name) {
   const p = lockPathOf(repoRoot);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -124,7 +124,7 @@ export function tryAcquire(repoRoot, name) {
   return false;
 }
 
-export function release(repoRoot) {
+function release(repoRoot) {
   const p = lockPathOf(repoRoot);
   const info = readLock(p);
   if (info && info.pid === process.pid) {
@@ -147,41 +147,11 @@ export function release(repoRoot) {
   }
 }
 
-export function status(repoRoot) {
+function status(repoRoot) {
   const p = lockPathOf(repoRoot);
   const info = readLock(p);
   if (!info) return { held: false, path: p };
   return { held: true, path: p, pid: info.pid, name: info.name, ageMs: Date.now() - info.at, stale: isStale(info) };
-}
-
-export async function withGitWriteLock(name, fn, opts = {}) {
-  // 可重入：同进程内的嵌套调用直接执行，避免自锁（land-file 里再调 push 是常见形态）
-  if (HELD_IN_PROCESS) return fn();
-  const repoRoot = opts.repoRoot || process.cwd();
-  const waitMs = opts.waitMs ?? DEFAULT_WAIT_MS;
-  const deadline = Date.now() + waitMs;
-  let waited = 0;
-  while (!tryAcquire(repoRoot, name)) {
-    if (Date.now() > deadline) {
-      const info = readLock(lockPathOf(repoRoot));
-      throw new Error(
-        `仓库写锁等待超时(${waitMs}ms)：持锁者=${info?.name || '?'}(pid ${info?.pid || '?'})`,
-      );
-    }
-    if (waited === 0) {
-      const info = readLock(lockPathOf(repoRoot));
-      process.stderr.write(`[git-write-lock] 等待中，当前持锁者=${info?.name || '?'}(pid ${info?.pid || '?'})\n`);
-    }
-    waited += POLL_MS;
-    await new Promise((r) => setTimeout(r, POLL_MS));
-  }
-  HELD_IN_PROCESS = true;
-  try {
-    return await fn();
-  } finally {
-    HELD_IN_PROCESS = false;
-    release(repoRoot);
-  }
 }
 
 // 同步版（供 land-file 这类顶层顺序执行的脚本使用）。

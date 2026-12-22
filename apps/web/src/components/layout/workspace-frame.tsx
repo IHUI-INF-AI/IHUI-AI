@@ -38,7 +38,7 @@ const WORKSPACE_SCROLL_AREA_CLASS =
 const WORKSPACE_TOOLBAR_CLASS =
   'flex min-w-0 shrink-0 flex-wrap items-center justify-between gap-2 py-2'
 
-export interface WorkspaceToolbarProps extends React.ComponentPropsWithoutRef<'div'> {
+interface WorkspaceToolbarProps extends React.ComponentPropsWithoutRef<'div'> {
   leading?: React.ReactNode
   actions?: React.ReactNode
   /** 长页面吸顶时开启；默认随页面滚动，避免遮挡内容。 */

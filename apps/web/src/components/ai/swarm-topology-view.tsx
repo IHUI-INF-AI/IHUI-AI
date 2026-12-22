@@ -629,8 +629,4 @@ export function SwarmTopologyView({
 }
 
 export default SwarmTopologyView
-export {
-  CollaborationStream,
-  TopologyRecommendation,
-  EvolutionTimeline,
-} from './swarm-topology-extras'
+

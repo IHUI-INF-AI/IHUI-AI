@@ -47,7 +47,7 @@ import { TextField } from '../../components/TextField'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { badgeBox, cardSurface, Avatar, Button, buttonForeground, Loading } from '@ihui/ui-native'
-export type GroupFilter = 'all' | 'mine'
+type GroupFilter = 'all' | 'mine'
 
 export interface GroupView {
   id: string
@@ -70,7 +70,7 @@ export interface GroupConfirmOptions {
   destructive?: boolean
 }
 
-export interface GroupsScreenProps {
+interface GroupsScreenProps {
   /** 宿主注入的翻译函数(键族统一为 eduAi.groups.*) */
   t: TFunction
   colorScheme?: 'light' | 'dark'

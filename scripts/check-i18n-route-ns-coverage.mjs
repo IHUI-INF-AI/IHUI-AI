@@ -25,7 +25,7 @@ import { buildRouteNamespaceMap } from './gen-route-i18n-map.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 对比「现算路由命名空间」与「已提交映射」,返回缺口 */
-export function diffRouteCoverage(computed, existing) {
+function diffRouteCoverage(computed, existing) {
   const missingRoutes = []
   const missingNamespaces = []
   for (const [route, ns] of Object.entries(computed)) {
@@ -42,7 +42,7 @@ export function diffRouteCoverage(computed, existing) {
 }
 
 /** 对比壳层首屏/延迟词库:首屏缺失必判,延迟命名空间在首屏或延迟任一处有即可 */
-export function diffShellCoverage(
+function diffShellCoverage(
   computedShell,
   computedDeferred,
   existingShell,

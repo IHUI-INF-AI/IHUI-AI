@@ -34,7 +34,6 @@ import { randomBytes } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
   renameSync,
   rmSync,
@@ -45,20 +44,14 @@ import {
 } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { resolveGitBin } from './gitdir.mjs'
-import {
-  canonicalJson,
-  pidAlive,
-  sha256Hex,
-  sleepSync,
-  tryAcquireLock,
-} from './gate-cache.mjs'
+import { canonicalJson, pidAlive, sha256Hex, sleepSync, tryAcquireLock } from './gate-cache.mjs'
 import { readJsonOrNull as safeJson } from './json-file.mjs'
 
-export const TREE_CACHE_REL = join('ihui-gate-cache', 'trees', 'v1')
-export const READY_SUFFIX = '.ready'
-export const LEASE_SUFFIX = '.leases'
-export const DEFAULT_MATERIALIZE_WAIT_MS = 600_000
-export const POLL_MS = 150
+const TREE_CACHE_REL = join('ihui-gate-cache', 'trees', 'v1')
+const READY_SUFFIX = '.ready'
+const LEASE_SUFFIX = '.leases'
+const DEFAULT_MATERIALIZE_WAIT_MS = 600_000
+const POLL_MS = 150
 
 /** 树清单内存缓存(treeSha → Map<rel, {mode,type,sha,size}>) */
 const manifestCache = new Map()
@@ -83,7 +76,7 @@ export function cleanGitEnv(env = process.env) {
   return next
 }
 
-export function treeCacheRoot({ gitDir, cacheRoot } = {}) {
+function treeCacheRoot({ gitDir, cacheRoot } = {}) {
   if (cacheRoot) return cacheRoot
   if (!gitDir) throw new Error('tree-materialize: 需要 gitDir 或 cacheRoot')
   return join(gitDir, TREE_CACHE_REL)
@@ -108,7 +101,13 @@ export function normalizePathSpecs(paths) {
     if (p.endsWith('/')) dirs.add(p)
     else files.add(p)
   }
-  return 'set:' + [...dirs].sort().concat([...files].sort()).join('|')
+  return (
+    'set:' +
+    [...dirs]
+      .sort()
+      .concat([...files].sort())
+      .join('|')
+  )
 }
 
 export function pathSetKey(paths) {
@@ -130,7 +129,7 @@ export function matchesSpecSet(rel, specs) {
   return false
 }
 
-export function specsList(specs) {
+function specsList(specs) {
   if (specs === 'full') return 'full'
   return normalizePathSpecs(specs).slice(4).split('|')
 }
@@ -163,10 +162,6 @@ export function listTreeEntries(repo, treeSha) {
   }
   manifestCache.set(treeSha, entries)
   return entries
-}
-
-export function forgetTreeEntries(treeSha) {
-  manifestCache.delete(treeSha)
 }
 
 /**
@@ -207,8 +202,10 @@ function archiveToDir({ repo, treeSha, target, pathspecs }) {
     let tarCode = null
     const settle = () => {
       if (archiveCode === null || tarCode === null) return
-      if (archiveCode !== 0) return reject(new Error(`archive 失败(rc=${archiveCode}): ${archiveErr.split('\n')[0]}`))
-      if (tarCode !== 0) return reject(new Error(`解包失败(rc=${tarCode}): ${tarErr.split('\n')[0]}`))
+      if (archiveCode !== 0)
+        return reject(new Error(`archive 失败(rc=${archiveCode}): ${archiveErr.split('\n')[0]}`))
+      if (tarCode !== 0)
+        return reject(new Error(`解包失败(rc=${tarCode}): ${tarErr.split('\n')[0]}`))
       resolve()
     }
     archive.on('error', reject)
@@ -252,7 +249,7 @@ function buildFull({ repo, treeSha, target }) {
 }
 
 /** 隔离仓环境(确定性、只读共享对象库)。 */
-export function isoEnvFor({ extractDir, gitDir }) {
+function isoEnvFor({ extractDir, gitDir }) {
   const isoGitDir = join(extractDir, '.git')
   return {
     ...cleanGitEnv(),
@@ -281,12 +278,16 @@ function scaffoldIsoGit({ extractDir, gitDir, treeSha }) {
       env: env ?? cleanGitEnv(),
     })
     if ((res.status ?? 1) !== 0) {
-      throw new Error(`隔离仓 ${args[0]} 失败(rc=${res.status}): ${String(res.stderr ?? '').split('\n')[0]}`)
+      throw new Error(
+        `隔离仓 ${args[0]} 失败(rc=${res.status}): ${String(res.stderr ?? '').split('\n')[0]}`,
+      )
     }
     return String(res.stdout ?? '')
   }
   git(['init', '--quiet'])
-  const commit = git(['commit-tree', treeSha, '-m', `gate-cache tree ${treeSha}`], { env: isoEnv }).trim()
+  const commit = git(['commit-tree', treeSha, '-m', `gate-cache tree ${treeSha}`], {
+    env: isoEnv,
+  }).trim()
   git(['update-ref', 'refs/heads/gate-cache', commit], { env: isoEnv })
   git(['symbolic-ref', 'HEAD', 'refs/heads/gate-cache'], { env: isoEnv })
   git(['read-tree', 'HEAD'], { env: isoEnv })
@@ -324,7 +325,7 @@ function acquireLease({ treeRoot, key }) {
   }
 }
 
-export function hasLiveLease({ treeRoot, key }) {
+function hasLiveLease({ treeRoot, key }) {
   const dir = join(treeRoot, `${key}${LEASE_SUFFIX}`)
   let names
   try {
@@ -355,7 +356,6 @@ export function otherLiveLease(entryDir) {
     return pid !== process.pid && pidAlive(pid)
   })
 }
-
 
 function summarizeDir(dir) {
   let files = 0
@@ -471,7 +471,8 @@ export async function materializeTree({
   waitMs = DEFAULT_MATERIALIZE_WAIT_MS,
   onProgress,
 } = {}) {
-  if (!repo || !gitDir || !treeSha) throw new Error('tree-materialize: repo / gitDir / treeSha 必填')
+  if (!repo || !gitDir || !treeSha)
+    throw new Error('tree-materialize: repo / gitDir / treeSha 必填')
   const specs = normalizePathSpecs(paths)
   const key = pathSetKey(specs)
   const root = treeCacheRoot({ gitDir, cacheRoot })
@@ -527,7 +528,9 @@ export async function materializeTree({
     // 有构建者:等它发布(ready 在 entry 之外,不污染门的目录枚举面)。
     while (Date.now() - startedAt <= waitMs) {
       if (existsSync(readyPath) && existsSync(entry)) {
-        onProgress?.(`TREE_CACHE_WAIT_HIT tree=${treeSha} set=${key} waitMs=${Date.now() - startedAt}`)
+        onProgress?.(
+          `TREE_CACHE_WAIT_HIT tree=${treeSha} set=${key} waitMs=${Date.now() - startedAt}`,
+        )
         return makeHandle(true)
       }
       sleepSync(POLL_MS)
@@ -554,7 +557,14 @@ export async function materializeTree({
     const tmpReady = join(treeRoot, `${key}.tmp-ready-${process.pid}`)
     writeFileSync(
       tmpReady,
-      JSON.stringify({ treeSha, key, specs, files: stat.files, bytes: stat.bytes, builtAt: new Date().toISOString() }),
+      JSON.stringify({
+        treeSha,
+        key,
+        specs,
+        files: stat.files,
+        bytes: stat.bytes,
+        builtAt: new Date().toISOString(),
+      }),
       'utf8',
     )
     renameSync(tmpReady, readyPath)
@@ -577,7 +587,13 @@ export async function materializeTree({
  *   · 按最久未用优先,直到缓存总字节数回到预算内。
  * @returns {{removed:Array<{dir:string,bytes:number}>, keptBytes:number, skippedLive:number}}
  */
-export function pruneTreeCache({ gitDir, cacheRoot, maxBytes = 4 * 1024 ** 3, dryRun = false, staleTmpMs = 60 * 60 * 1000 } = {}) {
+export function pruneTreeCache({
+  gitDir,
+  cacheRoot,
+  maxBytes = 4 * 1024 ** 3,
+  dryRun = false,
+  staleTmpMs = 60 * 60 * 1000,
+} = {}) {
   const root = treeCacheRoot({ gitDir, cacheRoot })
   const removed = []
   const skippedLive = []

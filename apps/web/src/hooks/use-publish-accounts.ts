@@ -19,7 +19,6 @@ import { apiOrThrow, isAbortError, type ApiFailure } from '@/lib/api';
 
 import { useToast } from '@/hooks/use-toast';
 
-
 type PublishAccountStatus = 'active' | 'disabled' | 'expired'
 
 export interface PublishAccount {
@@ -203,23 +202,6 @@ export function usePublishAccounts() {
 // =============================================================================
 // 内容模板 hook(2026-08-01 新增)— 从 ContentTemplateLibrary 抽取,可复用
 // =============================================================================
-
-export interface ContentTemplate {
-  readonly id: string
-  readonly name: string
-  readonly title: string
-  readonly content: string
-  readonly tags: readonly string[]
-  readonly coverHint: string
-  readonly preset?: boolean
-}
-
-
-
-
-
-
-
 
 /**
  * 内容模板管理 hook — 封装 localStorage 自定义模板的 CRUD。

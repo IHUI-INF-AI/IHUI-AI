@@ -269,7 +269,7 @@ function readDoc(root, rev, docRel) {
  * 主判据:面 + 窗口 + 三态分桶。任何"取不到输入"都抛 `Undetermined`,由调用方折成 exit 2。
  * 纯判据不在本文件(§22c 单源)—— 这里只做取材、做差、归档、点名。
  */
-export function analyze(opts = {}) {
+function analyze(opts = {}) {
   const root = opts.root || ROOT
   const face = opts.face || 'head'
   const horizonDays = Number.isFinite(opts.horizonDays)
@@ -471,7 +471,7 @@ export function analyze(opts = {}) {
  * 三态:present=false 且无 error ⇒ 基线件不存在,退回旧语义;**有 error ⇒ 未判定**,
  * 绝不因为读不懂就当没有基线放过(§0.3「没判绝不写成判过」)。
  */
-export function loadBaseline(root) {
+function loadBaseline(root) {
   const p = join(root, BASELINE_REL)
   let src
   try {
@@ -502,7 +502,7 @@ export function loadBaseline(root) {
  *  - 有基线(§0.5 差值棘轮):**现测 > 额度** ⇒ 1;现测 ≤ 额度 ⇒ 不因存量判红(存量只报数);
  *  - `--strict`:未判定与别称桶也计入非零 —— 不许"靠未判定躲过去"。
  */
-export function decideExit(out, { strict = false, baseline = null } = {}) {
+function decideExit(out, { strict = false, baseline = null } = {}) {
   const missing = out.counts.missing
   if (baseline && Number.isFinite(baseline.missing)) {
     if (missing > baseline.missing) return 1
@@ -596,7 +596,7 @@ function printReport(out, { strict } = {}) {
 
 /* ─────────────────────────── 构造夹具(--self-test 与镜像测试共用) ─────────────────────────── */
 
-export const FIXTURES = {
+const FIXTURES = {
   readmeCovered: [
     '# IHUI-AI',
     '能力:商品可选列表走 `/api/goods/select`,报名记录走 `/api/sign-ups`。',
@@ -784,7 +784,7 @@ function gateSource() {
 
 /* ───────────────────────────────── CLI ───────────────────────────────── */
 
-export function parseArgs(argv) {
+function parseArgs(argv) {
   const horizon = requireFlagValue(argv, '--horizon-days', { noun: '天数(正数)' })
   const since = requireFlagValue(argv, '--since', { noun: '提交/引用' })
   const root = requireFlagValue(argv, '--root', { noun: '目录' })

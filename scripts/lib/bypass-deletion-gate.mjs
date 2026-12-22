@@ -41,7 +41,7 @@ import { readFileDeletionNotices, isDeletionDeclared } from './intentional-file-
 import { findReferencersInRev } from './rev-reference-graph.mjs'
 
 /** 只有生产代码/包产物/运行时配置才值得把"删了会不会打断构建"抬成硬门。 */
-export const GUARDED_DELETE_RE = /^(?:apps|packages|config)\//
+const GUARDED_DELETE_RE = /^(?:apps|packages|config)\//
 
 /**
  * @param {{root:string, rev:string, deletedPaths:string[], notices?:object, timeout?:number}} a
@@ -117,5 +117,4 @@ export function judgeBypassDeletions({
   return { ok: blocked.length === 0, guarded: guarded.length, blocked, unguarded, hits: ref.hits, undetermined: ref.undetermined }
 }
 
-export const __test__ = { GUARDED_DELETE_RE, judgeBypassDeletions }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

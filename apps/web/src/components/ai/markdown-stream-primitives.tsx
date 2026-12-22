@@ -14,7 +14,7 @@ import type { Prism as PrismType } from 'react-syntax-highlighter'
 
 export const CodeBlockIcon = streamKindIcon('code')
 
-export { ONE_DARK, ONE_LIGHT, PLAIN_TEXT_LANGS, stripBackground } from '@/lib/code-highlight-style'
+export { ONE_DARK, ONE_LIGHT } from '@/lib/code-highlight-style'
 
 // 流式正文三处 ReactMarkdown 共享同一份插件引用,避免每帧新建数组触发重解析。
 export const STREAM_REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [
@@ -30,7 +30,7 @@ export const MermaidDiagram = dynamic(() => import('@/components/media/MermaidDi
 })
 
 // 语法高亮组件懒加载,避免首屏 bundle 过大
-export type PrismComponent = typeof PrismType
+type PrismComponent = typeof PrismType
 // 2026-12-17 对标 Chrome:Prism 全量版经 refractor/all 打包全部 300+ 语言;
 // 改走 prism-light 只注册常用语言(code-highlighter-light.ts),首条代码块分包大幅瘦身。
 export const SyntaxHighlighter = dynamic(

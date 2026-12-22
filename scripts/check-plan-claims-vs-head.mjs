@@ -187,7 +187,7 @@ const OUR_ROOTS = new Set(['apps', 'packages', 'scripts', 'docs', 'deploy', 'e2e
 
 /** 花括号集合 `a/{b,c}.ts` 是"多条路径的缩写",不是单一路径:展开后逐条判。
  *  不展开就会把 15 条正常引用一口气判成缺(第一版就这么误判了 79 条里的绝大多数)。 */
-export function expandBraces(token, cap = 16) {
+function expandBraces(token, cap = 16) {
   const m = token.match(/^(.*?)\{([^{}]*)\}(.*)$/)
   if (!m) return [token]
   const [, pre, inner, post] = m
@@ -236,7 +236,7 @@ function isSymbolClaim(token) {
  *                     现读"缺 11 条"全部误报的机制:11/11 都不在登记行本体上)。
  * 已勾行 `- [x]` 整行不参与判定(§1 完成即删)。
  */
-export function extractClaims(docText) {
+function extractClaims(docText) {
   const claims = []
   const stat = { openRows: 0, withClaims: 0, undetermined: 0, symbolsSkipped: 0, narrativeClaims: 0 }
   const rows = docText.split(/\r?\n/)
@@ -288,7 +288,7 @@ export function extractClaims(docText) {
 /** 去重:同一 target 在多条行里被反复引用时只判一次,但保留全部出处。
  *  归属取**登记行优先**:同一 target 只要在任何登记行本体上出现过一次,它就归 `'row'`
  *  (判红射程内);只在叙述里出现过的才归 `'narrative'`(判不准档,点名不判红)。 */
-export function groupClaims(claims) {
+function groupClaims(claims) {
   const byTarget = new Map()
   for (const c of claims) {
     const key = `${c.kind}:${c.target}`
@@ -308,7 +308,7 @@ export function groupClaims(claims) {
  * 叙述行上的"缺实物"降为判不准,**保留原始 evidence**(不许把"从未在 HEAD 史出现"洗掉),
  * 登记行上的照原样返回 —— 判红面一条不减,只是不再让散文替别人背票号。
  */
-export function resolveVerdict(entry, verdict) {
+function resolveVerdict(entry, verdict) {
   if (entry.source === 'narrative' && verdict.verdict === 'missing') {
     return {
       verdict: 'undetermined',
@@ -327,7 +327,7 @@ export function resolveVerdict(entry, verdict) {
  *   - 只有存量 ⇒ 存量逐条点名前 `cap` 条 + 其余计数;
  *   - 无基线 ⇒ 只列事实,不据以判红判绿。
  */
-export function chooseListing({ added, missing, cap = 15 }) {
+function chooseListing({ added, missing, cap = 15 }) {
   const addedSet = new Set(added)
   const limit = added.length > 0 ? added.length + cap : cap
   const order =
@@ -347,7 +347,7 @@ export function chooseListing({ added, missing, cap = 15 }) {
  * 两个探针是**注入**的:judge 层不碰 git,镜像测试才能既验命中也验"探针哑了"那一档(§22c)。
  * 探针约定返回 true|false|null,`undefined` 视为探针未接线(跳过该问,不改变既有判序)。
  */
-export function judgeEntry(entry, { catFile, grepHead, migrationDirs, isIgnored, removedSha }) {
+function judgeEntry(entry, { catFile, grepHead, migrationDirs, isIgnored, removedSha }) {
   const t = entry.target
   if (entry.kind === 'path') {
     if (catFile(t)) return { verdict: 'ok' }

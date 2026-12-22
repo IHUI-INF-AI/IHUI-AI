@@ -3,7 +3,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * check-workspace-hygiene.mjs v2 — 彻底根治项目外路径违规
  *
@@ -182,7 +181,7 @@ function isLineWhitelisted(line) {
   return false;
 }
 
-export function scanContent(relPath, content) {
+function scanContent(relPath, content) {
   // 文件级白名单跳过
   if (FILE_WHITELIST.some(re => re.test(relPath))) return [];
 
@@ -219,25 +218,22 @@ function scanFileFromDisk(filePath, root = ROOT) {
   return { violations: scanContent(relPath, content), unreadable: 0 };
 }
 
-
 /** 旧出口保留(镜像测试在用):磁盘读 + 判据本体。 */
 function scanFile(filePath) {
   return scanFileFromDisk(filePath).violations;
 }
 
-
 /** 被审面的 rev 规格:head = HEAD:rel;staged = :rel(索引 blob)。 */
-export function faceSpecOf(face, rel) {
+function faceSpecOf(face, rel) {
   return (face === 'staged' ? ':' : 'HEAD:') + rel;
 }
-
 
 /**
  * 在册件一律按被审面取内容(§0.4 同面同轮:一次 catBatch,绝不逐文件回落磁盘)。
  * 取不到 = 未判定,单列计数,既不记绿也不冒红(§0.3)—— 共享工作树的磁盘副本常年滞后 HEAD,
  * 按磁盘判会把别人没提交的旧态钉成本次的红(本仓记过多次的那一型)。
  */
-export function scanSetFromFace(root, face, relPaths) {
+function scanSetFromFace(root, face, relPaths) {
   const specs = new Set(relPaths.map((r) => faceSpecOf(face, r)));
   // catBatch 在取面超时 / 派生失败时会**抛**。此前未捕获 ⇒ 进程 rc=1,而落地器把 blocking 门的
   // rc=1 读成"判红" ⇒ 一次取面超时冒充成"项目外路径违规"。§0.3:整批取不到 = 未判定(exit 2)。
@@ -415,7 +411,6 @@ function main() {
       );
     }
   }
-
 
   const faceRes = scanSetFromFace(ROOT, isStaged ? 'staged' : 'head', faceFiles);
   // 整批取不到被审面 ⇒ 未判定(exit 2),不记绿也不冒红(§0.3)。

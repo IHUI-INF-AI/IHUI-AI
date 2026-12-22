@@ -57,7 +57,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
-import { countByVerdict, recordVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
+import { countByVerdict, makeVerdictChecker } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -72,7 +72,7 @@ const OIDC_SCOPE_STRING = 'openid profile email'
 // ────────────────────────────── 纯判据区(可 --self-test，无 IO 无网络) ──────────────────────────────
 
 /** .env 文本 → 行数组 + 「键 → 首次出现行号」索引(值不解析进日志)。 */
-export function parseEnvLines(text) {
+function parseEnvLines(text) {
   const lines = String(text ?? '').split(/\r?\n/)
   const index = new Map()
   lines.forEach((line, i) => {
@@ -95,7 +95,7 @@ export function envValueOf(text, key) {
  * 只改指定键，其余行逐字节保留；缺失的键追加到末尾(带一条分节注释)。
  * @returns {{text:string, changed:string[], backedUp:boolean}}
  */
-export function upsertEnv(text, values) {
+function upsertEnv(text, values) {
   const { lines, index } = parseEnvLines(text)
   const eol = /\r\n/.test(text) ? '\r\n' : '\n'
   const changed = []
@@ -118,7 +118,7 @@ export function upsertEnv(text, values) {
 }
 
 /** 密钥脱敏:长度 + sha256 指纹前 12 位(可跨轮对账，不可反推)。 */
-export function maskSecret(value) {
+function maskSecret(value) {
   if (typeof value !== 'string' || value.length === 0) return '(空)'
   const fp = crypto.createHash('sha256').update(value).digest('hex').slice(0, 12)
   return `len=${value.length} fp=${fp}`
@@ -131,7 +131,7 @@ export function maskId(value) {
 }
 
 /** 按 discovery 自造 authorize URL —— 必须与 packages/auth 的实现同参数同顺序。 */
-export function buildExpectedAuthorizeUrl(discovery, clientId, redirectUri, state) {
+function buildExpectedAuthorizeUrl(discovery, clientId, redirectUri, state) {
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -143,13 +143,13 @@ export function buildExpectedAuthorizeUrl(discovery, clientId, redirectUri, stat
 }
 
 /** discovery 必需字段判据(与 discoverEndpoints 的硬校验同集，另加 jwks_uri)。 */
-export function missingDiscoveryFields(doc) {
+function missingDiscoveryFields(doc) {
   const need = ['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint', 'jwks_uri']
   return need.filter((k) => typeof doc?.[k] !== 'string' || doc[k].length === 0)
 }
 
 /** OAuth 错误体判定:只看协议 `error` 字段，不信 HTTP 码单独说话。 */
-export function oauthErrorOf(res) {
+function oauthErrorOf(res) {
   const body = res.json
   if (body && typeof body.error === 'string') return body.error
   // api 侧统一信封 {code,message,data} 的端点(如 callback)不算 OAuth 形状
@@ -177,7 +177,7 @@ const OAUTH_ERROR_CODES = new Set([
  * 框架默认 404 体形如 `{message:"Route … not found", error:"Not Found", statusCode:404}`,
  * 它的 `error` 字段与 §5.2 错误码不同集合，正好可用来排除"catch-all 什么都答协议错误"。
  */
-export function isCleanHttpNotFound(res) {
+function isCleanHttpNotFound(res) {
   if (res?.status !== 404) return false
   const code = oauthErrorOf(res)
   if (code && OAUTH_ERROR_CODES.has(code)) return false
@@ -187,7 +187,7 @@ export function isCleanHttpNotFound(res) {
 }
 
 /** 三臂对账:阳性臂与阴性臂必须给出**不同**结局，否则存在性判定无效。 */
-export function armsDistinguishable(positive, negative) {
+function armsDistinguishable(positive, negative) {
   if (!positive || !negative) return false
   return positive.status !== negative.status || positive.error !== negative.error
 }
@@ -1013,19 +1013,6 @@ function selfTest() {
   )
   console.log(`SELF-TEST ${pass} 例通过 / ${fail} 失败`)
   process.exitCode = fail > 0 ? 1 : 0
-}
-
-export const __test__ = {
-  parseEnvLines,
-  envValueOf,
-  upsertEnv,
-  maskSecret,
-  maskId,
-  buildExpectedAuthorizeUrl,
-  missingDiscoveryFields,
-  oauthErrorOf,
-  isCleanHttpNotFound,
-  armsDistinguishable,
 }
 
 const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href

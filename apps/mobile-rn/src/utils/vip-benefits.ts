@@ -12,14 +12,6 @@
  * 取深层路径而非包根:`@ihui/shared` 根在 vitest 里被兜底替身接管,
  * 深层路径由配置按目录派生直指真源码(见 apps/mobile-rn/vitest.config.ts 的 SHARED_UTILS_ALIASES)。
  */
-export {
-  toVipBenefitItems,
-  isTranslatedVipBenefitKey,
-  VIP_TRANSLATED_BENEFIT_KEYS,
-} from '@ihui/shared/utils/vip-benefit-projection'
-export type {
-  VipLevelRow,
-  VipBenefitProjectionItem,
-  VipTranslatedBenefitKey,
-} from '@ihui/shared/utils/vip-benefit-projection'
+export { toVipBenefitItems } from '@ihui/shared/utils/vip-benefit-projection'
+export type { VipLevelRow } from '@ihui/shared/utils/vip-benefit-projection'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

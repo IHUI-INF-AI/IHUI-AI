@@ -4,10 +4,10 @@
 import { normalizeHm } from './normalize.js'
 
 /** 考勤四档封闭集(与 *_attendance_record.status 词表对齐;leave 属请假流,不在本判据射程) */
-export type AttendanceStatus = 'present' | 'late' | 'early' | 'absent'
+type AttendanceStatus = 'present' | 'late' | 'early' | 'absent'
 
 /** judgeStatus 入参(阈值 = 规则档,时刻 = 记录档) */
-export interface AttendanceJudgeInput {
+interface AttendanceJudgeInput {
   /** 迟到阈值 HH:MM;晚于此点算迟到。空串/null/undefined ⇒ 该维不判 */
   lateAfter?: string | null
   /** 早退阈值 HH:MM;早于此点算早退。空串/null/undefined ⇒ 该维不判 */
@@ -19,7 +19,7 @@ export interface AttendanceJudgeInput {
 }
 
 /** 判定明细;status 是契约封闭集,reason 让调用方区分"真判过"与"判不出" */
-export interface AttendanceJudgeResult {
+interface AttendanceJudgeResult {
   status: AttendanceStatus
   /** 'ok' | 'no-check-in' | 'late:...' | 'early:...' | 'unjudged:<子因>' */
   reason: string
@@ -116,23 +116,10 @@ export { normalizeHm }
 // dayFloorOf / absentCandidatePairsForRule / resolveBackfillDays / weekdayOfBizDayKey / isPastHm;
 // barrel 漏 export 时它们在运行时是 not a function(2026-11-10 契约锁抓到的真缺陷)。
 export {
-  BIZ_TIMEZONE,
-  DEFAULT_BACKFILL_DAYS,
-  MAX_BACKFILL_DAYS,
   isPastHm,
   resolveBackfillDays,
   buildBizDayWindow,
   dayFloorOf,
   absentCandidatePairsForRule,
   weekdayOfBizDayKey,
-  buildScopeScheduleGates,
-  gateDueDates,
-} from './algorithm.js'
-export type {
-  AbsentRunOptions,
-  AbsentCandidate,
-  ScheduleGateState,
-  ScheduleScopeGate,
-  ScheduleGateSummary,
-  GatedDueDates,
 } from './algorithm.js'

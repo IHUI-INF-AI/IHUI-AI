@@ -29,8 +29,6 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { assertRequiredPort } from '../../host/ports'
 import { PageShell } from '../../components/PageShell'
 
-export type { LearnDevelopEntry, LearnDevelopScreenProps }
-
 /**
  * LearnDevelopScreen 学习导航页(共享层,平台无关 UI)
  *

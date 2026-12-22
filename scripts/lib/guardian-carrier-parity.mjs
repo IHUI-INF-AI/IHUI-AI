@@ -47,7 +47,7 @@ function bodyEnd(lines, start) {
  * 两件事必须分开:unclassified 那一档专门收"名字不合规但签名是腿"的,若把名字判据折进来,
  * 它按构造就永远是空集(2026-11-04 自己踩到,P12 就是为此而设)。
  */
-export function hasLegSignature(line) {
+function hasLegSignature(line) {
   const m = TOP_FN_RE.exec(String(line ?? ''))
   if (!m) return false
   const rest = String(line).slice(m[0].length)
@@ -106,7 +106,7 @@ export function hasLegSignature(line) {
  * 刻意不用"调用点是否语句位"来分:那个写法太脆(赋值、await、Promise.all 里都会破),
  * 而判据一脆就会**漏计成假绿** —— 那比多报一条危险得多。
  */
-export function isLegDefinition(line) {
+function isLegDefinition(line) {
   const m = TOP_FN_RE.exec(String(line ?? ''))
   if (!m || !LEG_NAME_RE.test(m[1])) return false
   return hasLegSignature(line)
@@ -123,7 +123,7 @@ export function isLegDefinition(line) {
  *   · 缺 reason/owner/expires 或 reason 短于 10 字 ⇒ 视同没登记(不许白名单化入口)。
  * @returns {{kept:string[],expired:string[],rotting:string[],malformed:string[]}}
  */
-export function applyCarrierExemptions(darkList, exemptions, now = Date.now()) {
+function applyCarrierExemptions(darkList, exemptions, now = Date.now()) {
   const dark = new Set(darkList ?? [])
   const kept = []
   const expired = []
@@ -277,7 +277,7 @@ export function judgeCarrierParity({ source, exemptions = [], now = Date.now() }
  * 逐条成员关系(给 §7 装车表对账用)。**不另起一套划区**,只是把 judgeCarrierParity
  * 同一把扫描的两面集合换成集合形态交出去。判不出 ⇒ null,由调用方落未判定。
  */
-export function carrierMembership(source) {
+function carrierMembership(source) {
   const r = judgeCarrierParity({ source })
   if (r.state === 'unjudged' || !Array.isArray(r.daemonLegs)) return null
   return { main: new Set(r.mainLegs), daemon: new Set(r.daemonLegs), why: r.why }

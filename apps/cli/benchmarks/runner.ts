@@ -54,7 +54,7 @@ export interface TasksFile {
   tasks: BenchTask[];
 }
 
-export interface TaskResult {
+interface TaskResult {
   id: string;
   language: string;
   style: string;
@@ -165,7 +165,7 @@ function writeSolution(ws: string, task: BenchTask, code: string): void {
 }
 
 /** 解析 POSIX shell：优先 Git Bash，兜底 sh；显式排除 Windows 的 WSL 转发桩 bash.exe。 */
-export function resolveShell(): string {
+function resolveShell(): string {
   if (process.env.IHUI_BENCH_SHELL) return process.env.IHUI_BENCH_SHELL;
   if (process.platform === 'win32') {
     const candidates = [
@@ -225,7 +225,7 @@ export function prependPathEntry(
   return env;
 }
 
-export function verifyTask(ws: string, task: BenchTask): { exitCode: number | null; outputTail: string; error?: string } {
+function verifyTask(ws: string, task: BenchTask): { exitCode: number | null; outputTail: string; error?: string } {
   const env: Record<string, string | undefined> = {
     ...process.env,
     PYTHONDONTWRITEBYTECODE: '1',
@@ -406,7 +406,7 @@ function makeCliAgent(): RunAgentFn {
 
 // ==================== Orchestration ====================
 
-export interface RunOptions {
+interface RunOptions {
   runAgent?: RunAgentFn;
   tasks?: BenchTask[];
   outPath?: string;

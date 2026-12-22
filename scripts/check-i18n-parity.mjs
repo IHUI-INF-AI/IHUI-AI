@@ -49,7 +49,7 @@ const REQUIRED_LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
 // "是否受支持"仍由目录实测枚举决定(listTargets),不在这里抄一份"端名单"。
 const KNOWN_TARGET_ORDER = ['shared', 'web', 'miniapp-taro', 'mobile-rn', 'cli', 'extension', 'api']
 
-export function getAllKeys(obj, prefix = '') {
+function getAllKeys(obj, prefix = '') {
   const keys = []
   if (obj === null || typeof obj !== 'object' || Array.isArray(obj)) return keys
   for (const [key, value] of Object.entries(obj)) {
@@ -67,7 +67,7 @@ export function getAllKeys(obj, prefix = '') {
  * 端名单唯一来源 = 语言包目录实测枚举。
  * 只认"目录里至少有一份 .json"的目录 —— 空目录不是端;点了名的空目录 ⇒ 未判定(exit 2)。
  */
-export function listTargets(messagesRoot) {
+function listTargets(messagesRoot) {
   if (!fs.existsSync(messagesRoot)) {
     return { targets: [], error: `语言包根目录不存在:${messagesRoot}` }
   }
@@ -91,7 +91,7 @@ export function listTargets(messagesRoot) {
  * 单端判定。返回结构化结果(供 CLI 汇总与镜像测试直测,避免测试另抄一遍检测逻辑)。
  * code: 0 一致 / 1 缺失或多余 key / 2 无法判定。
  */
-export function checkTarget(target, { messagesRoot }) {
+function checkTarget(target, { messagesRoot }) {
   const dir = path.join(messagesRoot, target)
   const out = {
     target,
@@ -155,7 +155,7 @@ export function checkTarget(target, { messagesRoot }) {
 }
 
 /** 汇总行:每端「语言数 / 每语言 key 数 / 缺失 / 多余 / rc」。 */
-export function summarize(result) {
+function summarize(result) {
   const keyCols =
     result.languages.map((l) => `${l}=${result.keyCounts[l] ?? '?'}`).join(', ') || '(无语言包)'
   const missingTotal = result.missing.reduce((s, x) => s + x.keys.length, 0)
@@ -164,7 +164,7 @@ export function summarize(result) {
 }
 
 /** 明细行:缺失/多余逐键点名(夹具证明与人工排查都读这一段)。 */
-export function detailLines(result) {
+function detailLines(result) {
   const lines = [`\n=== ${result.target} ===`]
   lines.push(`语言文件 ${result.languages.length} 个: ${result.languages.join(', ') || '(无)'}`)
   for (const locale of result.languages)
@@ -196,7 +196,7 @@ export function detailLines(result) {
  * 全量跑比旧行为严格更强 —— 旧行为只读 mobile-rn,现在每端都读,任一端漂移即 exit 1,
  * 且结构上不存在"静默收窄射程"那一支。
  */
-export function runCheck({ root = REPO_ROOT, target = null } = {}) {
+function runCheck({ root = REPO_ROOT, target = null } = {}) {
   const messagesRoot = path.join(root, MESSAGES_REL)
   const listed = listTargets(messagesRoot)
   if (listed.error) {
@@ -288,7 +288,7 @@ function writeLocale(root, target, locale, data) {
  * 回归自测:夹具建在临时目录,经真实子进程跑门,断言的是**进程退出码**而非函数返回值。
  * 钉四件事:①缺 key ⇒ 1 且点名;②全齐 ⇒ 0;③未知 target ⇒ 2;④多余 key ⇒ 1(既有门同口径)。
  */
-export function runSelfTest() {
+function runSelfTest() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ihui-i18n-parity-selftest-'))
   const spawnGate = (args) =>
     spawnSync(process.execPath, [SCRIPT_PATH, '--root', root, ...args], {

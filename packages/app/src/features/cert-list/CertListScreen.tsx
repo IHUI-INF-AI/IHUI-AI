@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { Refreshable } from '@ihui/ui-native'
 /** 证书列表共享屏 — props 注入式跨端组件 */
-export type { CertListScreenProps }
 
 export function CertListScreen({
   t,

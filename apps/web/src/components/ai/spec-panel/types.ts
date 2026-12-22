@@ -16,7 +16,6 @@ export type {
   SpecSplitTasksResult,
   SpecEnhanceResult,
   SpecWatchStatusResult,
-  SpecPipelineStage,
   SpecFullPipelineResult,
   SpecPipelineStatusResult,
   SpecPipelineRollbackResult,

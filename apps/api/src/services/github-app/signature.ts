@@ -55,7 +55,7 @@ export function readWebhookSecret(env: NodeJS.ProcessEnv = process.env): string 
 }
 
 /** 从请求头里取出十六进制摘要;形态不符返回 null(视为无签名) */
-export function parseSignatureHeader(header: string | string[] | undefined): string | null {
+function parseSignatureHeader(header: string | string[] | undefined): string | null {
   const raw = Array.isArray(header) ? header[0] : header
   if (typeof raw !== 'string') return null
   const matched = raw.trim().match(SIGNATURE_PATTERN)

@@ -8,9 +8,9 @@ import type { PermissionModeId } from '@ihui/types/permission-mode'
 import { logger } from './logger.js'
 import { createClientId } from '@ihui/shared/utils/client-id'
 
-export type PermissionAction = 'read' | 'write' | 'execute' | 'delete' | 'admin'
+type PermissionAction = 'read' | 'write' | 'execute' | 'delete' | 'admin'
 
-export interface PermissionRule {
+interface PermissionRule {
   id: string
   role: string
   resource: string

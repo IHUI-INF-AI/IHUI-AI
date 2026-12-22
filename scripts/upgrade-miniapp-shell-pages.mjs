@@ -42,7 +42,7 @@ import { buildShellPage } from './gen-miniapp-mirror.mjs'
 import { pickCarrierShell } from './lib/rn-shell-refs.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 // 写盘申报账本(2026-11-03 立):落点判据/幂等/形状校验全在库内,本文件只调它(§0.6)。
-import { appendLanding, isRowComplete, readLanding, crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
+import { crossEndLandingFor } from './lib/cross-end-landing-ledger.mjs'
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(两侧算法不一致的后果是"永远 contested")。
 import { gitRaw } from './lib/face-reader.mjs'
@@ -119,14 +119,14 @@ const worktreeClean = (rel) => {
 const dirtyAgainstHead = (rel) => !worktreeClean(rel)
 
 /** 页面级分享钩子(转壳后必须由宿主页重新注册的那三句;端内 showShareMenu() 是 Taro.showShareMenu 的单一出口) */
-export const PAGE_LEVEL_SHARE_TOKENS = ['useShareAppMessage', 'useShareTimeline', 'showShareMenu']
+const PAGE_LEVEL_SHARE_TOKENS = ['useShareAppMessage', 'useShareTimeline', 'showShareMenu']
 
 /**
  * 旧页注册过、而新生成页没有的页面级分享钩子(§0.9「装了才算」的落地侧兜底)。
  * 规划器若因任何原因判错(屏没发布正文、生成器改了产出形态),这一层让整页**拒落**而不是
  * 落成一个丢了转发卡的壳承载页 —— 判据失效的方向必须是"多要一次定向说明",不是"多放一次"。
  */
-export function missingPageLevelHooks(pageText, newPageText) {
+function missingPageLevelHooks(pageText, newPageText) {
   const old = maskComments(String(pageText ?? ''))
   const next = maskComments(String(newPageText ?? ''))
   const miss = []
@@ -138,7 +138,7 @@ export function missingPageLevelHooks(pageText, newPageText) {
 }
 
 /** 纯判据:由规划器的 convertible 行 + 现读面,算出可落地的批(不写盘)。 */
-export function planUpgrades(face = 'head') {
+function planUpgrades(face = 'head') {
   const p = plan({ face })
   if (!p || !Array.isArray(p.rows)) return { ok: false, why: '规划器未返回行 ⇒ 未判定' }
   const convertible = p.rows.filter((x) => x.kind === 'convertible')
@@ -283,7 +283,13 @@ function main() {
       err = String(e?.stderr ?? e?.message ?? e).slice(0, 600)
     }
     const after = git(['rev-parse', 'HEAD']).trim()
-    landed = { pages: batch.length, ok: after !== before, headBefore: before.slice(0, 12), headAfter: after.slice(0, 12), err }
+    landed = {
+      pages: batch.length,
+      ok: after !== before,
+      headBefore: before.slice(0, 12),
+      headAfter: after.slice(0, 12),
+      err,
+    }
     // 落 HEAD 失败 ⇒ 把本批工作树副本退回 HEAD。
     // 不退回就自锁:本器为了落地先把生成的正文写进工作树,land 若没推进 HEAD(超时 / CAS 冲突 /
     // 陈旧守卫),那份正文就留在盘上;下一轮 planUpgrades 看到「工作树副本相对 HEAD 有改动」⇒
@@ -301,11 +307,15 @@ function main() {
     }
     if (landed.ok) {
       try {
-        execFileSync(process.execPath, [join(ROOT, 'scripts', 'gen-rn-shell-types.mjs'), '--head', '--write'], {
-          cwd: ROOT,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          windowsHide: true,
-        })
+        execFileSync(
+          process.execPath,
+          [join(ROOT, 'scripts', 'gen-rn-shell-types.mjs'), '--head', '--write'],
+          {
+            cwd: ROOT,
+            stdio: ['ignore', 'pipe', 'pipe'],
+            windowsHide: true,
+          },
+        )
       } catch {
         /* 生成失败不阻断:声明件落后由门 251 C9 兜底 */
       }
@@ -348,7 +358,11 @@ function main() {
         land,
         landed,
         upgradable: res.upgradable.length,
-        batch: batch.map((x) => ({ route: x.route, shell: x.shell, saved: x.beforeLines - x.afterLines })),
+        batch: batch.map((x) => ({
+          route: x.route,
+          shell: x.shell,
+          saved: x.beforeLines - x.afterLines,
+        })),
         refused: res.refused.length,
         savedLines: saved,
         landing: landingInfo.landing,
@@ -363,10 +377,19 @@ function main() {
   // 会让巡检/人读把"无可落地"当成"写盘腿坏了")。三态:land-empty / landed / land-failed。
   console.log(
     `UPGRADE-SHELL state=${
-      land ? (batch.length === 0 ? 'land-empty' : landed?.ok ? 'landed' : 'land-failed') : apply ? 'applied' : 'preview'
+      land
+        ? batch.length === 0
+          ? 'land-empty'
+          : landed?.ok
+            ? 'landed'
+            : 'land-failed'
+        : apply
+          ? 'applied'
+          : 'preview'
     } 可落地=${res.upgradable.length} 本批=${batch.length} 拒=${res.refused.length} 本批可删行=${saved} landing=${landingInfo.landing} skipLanded=${skipLanded}${landingInfo.landingError ? ` landingError=${landingInfo.landingError}` : ''}${landedRead.ok ? '' : ' ledger=unjudged'}`,
   )
-  for (const x of batch) console.log(`  ${x.route} | ${x.shell} | ${x.beforeLines}→${x.afterLines} 行`)
+  for (const x of batch)
+    console.log(`  ${x.route} | ${x.shell} | ${x.beforeLines}→${x.afterLines} 行`)
   for (const x of res.refused) console.log(`  拒 ${x.route} | ${x.why}`)
   if (land && landed)
     console.log(

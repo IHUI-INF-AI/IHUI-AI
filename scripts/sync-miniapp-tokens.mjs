@@ -42,9 +42,9 @@ const REPO_ROOT = resolve(__dirname, '..')
 const ROOT = resolve(REPO_ROOT, 'apps/miniapp-taro')
 
 export const TOKENS_SOURCE_REL = 'packages/design-tokens/src/styles/tokens.css'
-export const BASE_CSS_REL = 'packages/design-tokens/src/styles/base.css'
+const BASE_CSS_REL = 'packages/design-tokens/src/styles/base.css'
 export const APP_CSS_REL = 'apps/miniapp-taro/src/app.css'
-export const STYLE_TS_REL = 'apps/miniapp-taro/src/constants/style.ts'
+const STYLE_TS_REL = 'apps/miniapp-taro/src/constants/style.ts'
 const TOKENS_SOURCE = resolve(REPO_ROOT, TOKENS_SOURCE_REL)
 // 落点一律由上面的 REL 常量派生 —— 再写一遍字面量就是第二份真相(守门 36 与本文件共用同一组 REL)
 const BASE_CSS_SOURCE = resolve(REPO_ROOT, BASE_CSS_REL)
@@ -130,7 +130,7 @@ if (isHelp) {
  *   (谓词只认 `--color-` 族),但仍由本表决定生成器**不写**,所以留在表里 —— 一张表管两件事,
  *   而不是两张表。
  */
-export const MINIAPP_SKIP_PREFIXES = [
+const MINIAPP_SKIP_PREFIXES = [
   '--font-',
   '--animate-',
   '--breakpoint-',
@@ -161,7 +161,7 @@ export const MINIAPP_SKIP_PREFIXES = [
 ]
 
 /** 本表是否覆盖该档(生成器不写它 ⇒ 守门也不得判它缺)。 */
-export function isSkippedForMiniapp(name) {
+function isSkippedForMiniapp(name) {
   return MINIAPP_SKIP_PREFIXES.some((p) => name.startsWith(p))
 }
 
@@ -170,7 +170,7 @@ export function isSkippedForMiniapp(name) {
  * 只有 `--color-*` 族、且不在跳过表里,才既「该写」又「该判」。
  * 形状与 RN 侧 `isManagedForRn` 一致(`--color-` 前缀 ∧ 非跳过表),不另发明第二套概念。
  */
-export function isManagedForMiniapp(name) {
+function isManagedForMiniapp(name) {
   return name.startsWith('--color-') && !isSkippedForMiniapp(name)
 }
 
@@ -235,7 +235,7 @@ export const THEME_SELECTORS = ['@theme', '@theme static']
  */
 const THEME_SEMANTIC_EXCLUDE = new Set(['--text-vcenter-offset'])
 
-export function isThemeSemanticKey(name) {
+function isThemeSemanticKey(name) {
   if (THEME_SEMANTIC_EXCLUDE.has(name)) return false
   return (
     name === '--radius' ||
@@ -248,11 +248,11 @@ export function isThemeSemanticKey(name) {
 }
 
 /** px → rpx(唯一换算点;`0.05` 这类无单位成分不受影响,只吃 `<数>px`) */
-export function toTaroRpxLen(value) {
+function toTaroRpxLen(value) {
   return value.replace(/(-?\d*\.?\d+)px\b/g, (_, n) => `${Number(n) * 2}rpx`)
 }
 
-export function deriveThemeSemanticDecls(tokensCss) {
+function deriveThemeSemanticDecls(tokensCss) {
   return [...collectVars(tokensCss, ['@theme']).values()]
     .filter((d) => isThemeSemanticKey(d.name))
     .map((d) => ({ name: d.name, value: toTaroRpxLen(d.value) }))
@@ -451,7 +451,7 @@ function buildVarMap(lines) {
 // ─────────────────────────────────────────────────────────────────────────
 
 /** 取不到输入 / 结构判不出 ⇒ 抛它。调用方折成 exit 2「无法判定」,既不冒红也绝不记绿。 */
-export class Undetermined extends Error {}
+class Undetermined extends Error {}
 
 /**
  * 顶层块的花括号范围。先 `maskComments` 再配平 —— 注释里出现的 `{`/`}` 不得参与计数。
@@ -498,7 +498,7 @@ function markerRange(css, marker, label) {
  *   - 而注释里会出现 `--color-x: 说明文字` 这种散文行,不遮就会被当声明改写。
  *   遮罩与原文**等长**,所以命中下标可以直接切原文 —— 等价时原字节整体保留(含缩进与跨行排版)。
  */
-export function mergeDeclsInPlace(text, decls, label = '') {
+function mergeDeclsInPlace(text, decls, label = '') {
   const seen = new Set()
   const masked = maskComments(text)
   let out = ''
@@ -541,7 +541,7 @@ export function mergeDeclsInPlace(text, decls, label = '') {
  * 区间断点用**标记注释**定位,不靠「第几个 `:root` 块」这种位置计数 ——
  * 谁在 app.css 里再加一个 `:root` 块都不会把档写进错的区。
  */
-export function planAppCssRegions(css, maps) {
+function planAppCssRegions(css, maps) {
   const roots = topLevelRanges(css, ':root')
   const darks = topLevelRanges(css, '.dark')
   const themes = THEME_SELECTORS.flatMap((s) => topLevelRanges(css, s)).sort(
@@ -655,7 +655,7 @@ function normalizeCssWs(text) {
  * 折成 rpx(10px→20rpx),与 `taroType` 的 2 倍换算同一口径。
  * 只改 `--text-*:` 的自定义属性值;`font-size: var(--text-body, 14px)` 里的 fallback 不动。
  */
-export function projectFontVarsForWeapp(css) {
+function projectFontVarsForWeapp(css) {
   return String(css).replace(
     /(--text-[\w-]+):\s*(-?\d*\.?\d+)px;/g,
     (_all, name, value) => `${name}: ${toTaroRpxLen(`${value}px`)};`,
@@ -669,7 +669,7 @@ export function projectFontVarsForWeapp(css) {
  * 首次迁移(app.css 里还是跨包 `@import`)时整块插入 —— 背景:微信 IDE 以 dist 为根
  * 解析不到 `../../../packages/...` → [WXSS 文件编译错误]。
  */
-export function mergeAppCssBase(css, baseCss) {
+function mergeAppCssBase(css, baseCss) {
   const body = `\n${projectFontVarsForWeapp(projectSelectorsForWeapp(baseCss)).trim()}\n`
   const open = css.indexOf(BASE_OPEN)
   if (open >= 0) {
@@ -698,7 +698,7 @@ export function mergeAppCssBase(css, baseCss) {
  * 块内那条说明注释是**故意**留在体内的:它解释 `-rgb` 为什么不进来,而下一次运行按标记定位到
  * 同一个区、maskComments 认得它是注释 ⇒ 逐字留在原位(与端内自有档同一条待遇)。
  */
-export function renderThemeRegion(decls) {
+function renderThemeRegion(decls) {
   const body = [...decls].map(([name, value]) => `  ${name}: ${value};`).join('\n')
   return [
     `${THEME_REGION_MARK} tokens.css,勿手动编辑;变更后运行 sync-design-tokens.mjs)===== */`,
@@ -729,7 +729,7 @@ const THEME_ANCHORS = [
   /^@tailwind\s+base\s*;/m,
 ]
 
-export function insertThemeRegion(css, decls) {
+function insertThemeRegion(css, decls) {
   for (const re of THEME_ANCHORS) {
     const m = re.exec(css)
     if (!m) continue
@@ -748,7 +748,7 @@ export function insertThemeRegion(css, decls) {
  * 源头该组为空也什么都不做:没有档就没有落点,不得为"看着完整"去猜一个位置。
  * 标记重复不在这里判:交给 markerRange(它与另外 5 区共用同一个「重复即无法判定」出口)。
  */
-export function ensureThemeRegion(css, decls) {
+function ensureThemeRegion(css, decls) {
   if (!decls || decls.size === 0) return css
   if (css.indexOf(THEME_REGION_MARK) >= 0) return css
   return insertThemeRegion(css, decls)
@@ -759,7 +759,7 @@ export function ensureThemeRegion(css, decls) {
  * main() 与镜像测试**共用这一条**:测试若自己再拼一遍 6 个 map,拼错的那一份就会以
  * "夹具跑不通"的形态被下游读成"判据通过"(§22c 同型)。
  */
-export function buildAppCssMaps(tokensContent) {
+function buildAppCssMaps(tokensContent) {
   const themeRaw = extractThemeBlock(tokensContent)
   const darkRaw = extractDarkBlock(tokensContent)
   const themeMap = buildVarMap(themeRaw)
@@ -783,7 +783,7 @@ export function buildAppCssMaps(tokensContent) {
  * (同样推移下标),**最后才在最新文本上**重算 6 个 token 区 —— 不在区间变化后继续沿用旧下标
  * (那是越界改写的来源)。
  */
-export function mergeAppCss(css, maps, baseCss) {
+function mergeAppCss(css, maps, baseCss) {
   const withBase = mergeAppCssBase(css, baseCss)
   const withTheme = ensureThemeRegion(withBase, maps.theme)
   const plan = planAppCssRegions(withTheme, maps)
@@ -817,7 +817,7 @@ const renderColorRow = (r) => `${r.field}: { light: '${r.light}', dark: '${r.dar
  * (实测:首处差异就是横幅第 1 行,而 22 个字段的色值本就逐字节相同)。
  * 非受管字段(端内自加的)原样留下,缺的字段补到块尾。
  */
-export function mergeStyleColors(ts, fieldRows) {
+function mergeStyleColors(ts, fieldRows) {
   const head = ts.indexOf(COLORS_HEAD)
   if (head < 0) throw new Undetermined('style.ts 中找不到 export const COLORS')
   const bodyStart = head + COLORS_HEAD.length
@@ -857,7 +857,7 @@ export function mergeStyleColors(ts, fieldRows) {
  * style.ts 的 COLORS 应有的字段值。
  * 从 themeMap 取 light 值,darkMap 取 dark 值,变量缺失时降级为 light 值。
  */
-export function buildColorRows(themeMap, darkMap) {
+function buildColorRows(themeMap, darkMap) {
   const rows = []
   for (const [field, varName] of Object.entries(COLORS_MAPPING)) {
     const light = themeMap.get(varName)

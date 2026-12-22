@@ -73,7 +73,7 @@ function isStale(value, systemDrive) {
  * 对齐当前进程 env(含派生链)。
  * @returns {{changed: Array<{name: string, from: string, to: string}>, skipped: string[]}}
  */
-export function pinEnv() {
+function pinEnv() {
   const report = { changed: [], skipped: [] };
   if (process.platform !== 'win32' || pinnedOnce) return report;
   pinnedOnce = true;

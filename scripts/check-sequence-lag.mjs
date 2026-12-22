@@ -42,7 +42,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
  * 判据本体(纯函数,自检与镜像测试都打这里)。
  * @param {{table:string, column:string, sequence:string|null, maxId:bigint|number, lastValue:bigint|number, isCalled:boolean}} row
  */
-export function decide(row) {
+function decide(row) {
   const max = BigInt(row.maxId ?? 0)
   const last = BigInt(row.lastValue ?? 0)
   const next = last + (row.isCalled ? 1n : 0n)

@@ -29,14 +29,7 @@ import { PageShell } from '../../components/PageShell'
 import { CloseButton, badgeBox, cardSurface, buttonForeground, Button } from '@ihui/ui-native'
 import { formatDateYmd } from '@ihui/shared/utils/date-utils'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
-export type {
-  AiWorkspaceConvertResult,
-  AiWorkspaceFile,
-  AiWorkspaceMember,
-  AiWorkspaceProject,
-  AiWorkspaceProjectScreenProps,
-  AiWorkspaceTask,
-}
+export type { AiWorkspaceConvertResult, AiWorkspaceFile, AiWorkspaceMember, AiWorkspaceProject }
 
 /** ISO → `YYYY-MM-DD`（与 KnowledgeEntryReadingScreen 的 formatDate 同口径，RN 端统一短日期） */
 

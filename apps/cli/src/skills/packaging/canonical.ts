@@ -13,8 +13,8 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash, createPrivateKey, sign, verify, type KeyObject } from 'node:crypto'
-import * as fs from 'node:fs'
+import { createHash, sign, verify, type KeyObject } from 'node:crypto'
+
 import { SkillPackageError } from './errors.js'
 import { SKILL_TRUST_STORE_ALGORITHM, type TrustedKeyStore } from './trust-store.js'
 
@@ -79,7 +79,10 @@ export function parseChecksums(bytes: Buffer): ChecksumsDocument {
   }
   const doc = raw as Record<string, unknown> | null
   if (!doc || typeof doc !== 'object' || doc.algorithm !== 'sha256') {
-    throw new SkillPackageError('SKILL_PKG_CHECKSUMS_INVALID', 'checksums.json 的 algorithm 必须是 sha256')
+    throw new SkillPackageError(
+      'SKILL_PKG_CHECKSUMS_INVALID',
+      'checksums.json 的 algorithm 必须是 sha256',
+    )
   }
   const files = doc.files
   if (!files || typeof files !== 'object' || Array.isArray(files)) {
@@ -88,9 +91,13 @@ export function parseChecksums(bytes: Buffer): ChecksumsDocument {
   const normalized: Record<string, string> = {}
   for (const [file, digest] of Object.entries(files as Record<string, unknown>)) {
     if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest)) {
-      throw new SkillPackageError('SKILL_PKG_CHECKSUMS_INVALID', `checksums.files["${file}"] 不是 64 位小写 sha256`, {
-        file,
-      })
+      throw new SkillPackageError(
+        'SKILL_PKG_CHECKSUMS_INVALID',
+        `checksums.files["${file}"] 不是 64 位小写 sha256`,
+        {
+          file,
+        },
+      )
     }
     normalized[file] = digest
   }
@@ -132,7 +139,11 @@ export function parseSignature(bytes: Buffer): SignatureDocument {
 }
 
 /** 用私钥对 checksums.json 的**原始字节**签名(不是重新序列化的版本)。 */
-export function signChecksums(checksumsBytes: Buffer, privateKey: KeyObject, keyId: string): SignatureDocument {
+export function signChecksums(
+  checksumsBytes: Buffer,
+  privateKey: KeyObject,
+  keyId: string,
+): SignatureDocument {
   return {
     algorithm: SKILL_TRUST_STORE_ALGORITHM,
     keyId,
@@ -142,10 +153,6 @@ export function signChecksums(checksumsBytes: Buffer, privateKey: KeyObject, key
 }
 
 /** 读 PEM 私钥(CLI --signing-key 用)。 */
-export function loadPrivateKey(pemPath: string): KeyObject {
-  const text = fs.readFileSync(pemPath, 'utf8')
-  return createPrivateKey(text)
-}
 
 /**
  * 用 trustedKeys 校验签名。调用方必须先断言"签名文件存在"(否则本函数无法区分
@@ -171,9 +178,13 @@ export function verifyChecksumsSignature(
     ok = false
   }
   if (!ok) {
-    throw new SkillPackageError('SKILL_PKG_SIGNATURE_INVALID', `签名校验失败(keyId=${signature.keyId})`, {
-      keyId: signature.keyId,
-    })
+    throw new SkillPackageError(
+      'SKILL_PKG_SIGNATURE_INVALID',
+      `签名校验失败(keyId=${signature.keyId})`,
+      {
+        keyId: signature.keyId,
+      },
+    )
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,7 +23,7 @@ import {
   upsertPermission,
 } from '../db/workspace-permission-queries.js'
 
-export interface RuleTemplate {
+interface RuleTemplate {
   ruleType: 'path' | 'command' | 'tool'
   pattern: string
   operation?: string

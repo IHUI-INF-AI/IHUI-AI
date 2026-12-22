@@ -19,14 +19,6 @@ import { NewsResetActivityList } from '../NewsResetActivityList'
 import { NewsResetCrossTimeline } from '../NewsResetCrossTimeline'
 import { NewsResetRules } from '../NewsResetRules'
 
-export const PROVIDER_DESC_KEYS: Record<NewsResetProviderId, string> = {
-  codex: 'providerDescCodex',
-  antigravity: 'providerDescAntigravity',
-  claude: 'providerDescClaude',
-  'grok-bot': 'providerDescGrok',
-  minimax: 'providerDescMinimax',
-}
-
 export function NewsResetDesk({ locale }: { locale?: string }) {
   const t = useTranslations('aiNews')
   const [provider, setProvider] = useState<NewsResetProviderId>('codex')

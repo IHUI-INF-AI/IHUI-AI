@@ -12,7 +12,7 @@ import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihu
 import { cardSurface, Avatar, AppImage, Button, Tappable } from '@ihui/ui-native'
 import type { TFunction } from '../../types'
 
-export interface BusinessCardProps {
+interface BusinessCardProps {
   /** 翻译函数(跨端由调用方注入) */
   t: TFunction
   /** 头像 URL */

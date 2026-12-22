@@ -30,10 +30,10 @@ import { catBatch, catBatchOids, catBatchSizes, gitRaw } from './face-reader.mjs
 export const ANCESTOR_WINDOW_DEFAULT = 80
 
 /** 合法回滚的唯一声明标记(提交正文,行首,大小写不敏感)。 */
-export const REVERT_MARKER = 'intentional-revert'
+const REVERT_MARKER = 'intentional-revert'
 
 /** 声明必须带依据:去空白后至少这么多字符,空口"有意回退"不算。 */
-export const REVERT_MIN_RATIONALE = 8
+const REVERT_MIN_RATIONALE = 8
 
 /**
  * 文本 → git blob oid(与 `git hash-object <file>` 同一把尺:sha1("blob <len>\0"+bytes))。
@@ -167,7 +167,7 @@ export function headBlobBatch(rels, { root } = {}) {
  */
 const ANCESTOR_LIST_CACHE = new Map()
 
-export function ancestorCommitList(rel, { root, windowSize = ANCESTOR_WINDOW_DEFAULT, headOid = null } = {}) {
+function ancestorCommitList(rel, { root, windowSize = ANCESTOR_WINDOW_DEFAULT, headOid = null } = {}) {
   const win = Number(windowSize) || ANCESTOR_WINDOW_DEFAULT
   let head
   const hinted = typeof headOid === 'string' ? headOid.trim().toLowerCase() : ''
@@ -280,24 +280,24 @@ export function ancestorBlobsOfBatch(rels, blobOidByRel, { root, windowSize = AN
  * 为什么是这个口径:实测回写件的形态是"旧内容 + prettier/编辑器重排",逐字 oid 因此错开;
  * 而归一化流相等 ⇔ 两份内容在非空白字符层面逐字同形,不需要相似度阈值,也不引入新的判断面。
  */
-export function normalizeContentStream(text) {
+function normalizeContentStream(text) {
   return String(text ?? '').replace(/\s+/g, '')
 }
 
 /** 原始字节与去空白流的比例容差:重排只动空白,体积差应远小于这个带;超带宽直接不进比较 */
-export const NORMALIZED_SIZE_TOLERANCE = 0.25
+const NORMALIZED_SIZE_TOLERANCE = 0.25
 
 /**
  * 标识符集等值档的最小缺口:本档要求"本面比 HEAD 至少少这么多标识符"才算回退。
  * 立因:只看集合等值会误伤正当改动(换一个字符串字面量/删一个未用符号都可能让集合与某祖先相同);
  * 当天实测两件旧档相对 HEAD 分别缺 30 / 13 个 ⇒ 3 是既不误伤又抓得住的下限。
  */
-export const MIN_HEAD_IDENTIFIER_GAP = 3
+const MIN_HEAD_IDENTIFIER_GAP = 3
 
 /** 标识符尺(全仓一条正则,镜像测试 import 它,不再各写一份) */
-export const IDENTIFIER_RE = /[A-Za-z_$][A-Za-z0-9_$]{2,}/g
+const IDENTIFIER_RE = /[A-Za-z_$][A-Za-z0-9_$]{2,}/g
 
-export function identifierSetOf(text) {
+function identifierSetOf(text) {
   return new Set(String(text ?? '').match(IDENTIFIER_RE) || [])
 }
 
@@ -416,11 +416,11 @@ export function ancestorContentMatch(
  * ⇒ 只能报数不能判红(§12e:拿不准的判据升 blocking = 逼人跳门,废掉全部守门)。
  * 要求 `extra ≥ 1` 就是把"纯删码"排除出去:纯删无新增符号,不构成疑退形态。
  */
-export const STALE_SUSPECT_MIN = 10
-export const STALE_SUSPECT_RATIO = 2
+const STALE_SUSPECT_MIN = 10
+const STALE_SUSPECT_RATIO = 2
 
 /** 本面相对 HEAD 的标识符缺口(只量数,不下红判);取不到正文的一侧按空集,由调用方判未判定。 */
-export function identifierDeficit(headText, faceText) {
+function identifierDeficit(headText, faceText) {
   const a = identifierSetOf(faceText)
   const b = identifierSetOf(headText)
   let missing = 0

@@ -6,9 +6,8 @@
 import { ImageResponse } from 'next/og'
 import { rnRadius } from '@ihui/design-tokens'
 
-export const alt = 'IHUI AI'
-export const size = { width: 1200, height: 630 }
-export const contentType = 'image/png'
+const size = { width: 1200, height: 630 }
+
 export const dynamic = 'force-static'
 
 export default async function Image() {

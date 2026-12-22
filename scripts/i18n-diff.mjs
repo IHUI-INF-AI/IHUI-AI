@@ -577,35 +577,4 @@ if (isDirectRun) {
   }
 }
 
-export const __test__ = {
-  flagValue,
-  resolveTarget,
-  fatalUsage,
-  loadGlossary,
-  readMessageJson,
-  loadMessages,
-  collectLeafEntries,
-  getStagedLocales,
-  isUntranslated,
-  isAsciiFallback,
-  detectPending,
-  printReport,
-  main,
-  ROOT,
-  TARGET,
-  TARGET_CONFIG,
-  VALID_TARGETS,
-  TARGET_CFG,
-  MESSAGES_DIR,
-  DEFAULT_OUTPUT,
-  OUTPUT_FILE,
-  BASE_LANG,
-  TARGET_LANGS,
-  INTENTIONAL_SAME_VALUE_KEYS,
-  HAN_RE,
-  ASCII_RE,
-  isStaged,
-  isQuiet,
-  customOutput,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

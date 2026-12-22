@@ -26,7 +26,7 @@ import { RESIDENCY_INTERVAL_MINUTES, healthProbeUrl } from './lib/ai-service-res
 import { __test__ as poolRuntime } from './register-pool-sync-task.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-export const TASK_NAME = 'IHUI AI Service Signin Residency'
+const TASK_NAME = 'IHUI AI Service Signin Residency'
 const ENSURE_SCRIPT = path.join(ROOT, 'scripts', 'ensure-ai-service-residency.mjs')
 const VBS_PATH = path.join(ROOT, 'scripts', 'ai-service-residency-hidden.vbs')
 
@@ -64,7 +64,7 @@ function parseArgs(argv) {
 }
 
 /** ensure 的内层参数(稳定形态;日志由执行体自己落 .ihui-agent/state)。 */
-export function buildSigninTaskArgument() {
+function buildSigninTaskArgument() {
   return `"${ENSURE_SCRIPT}" --ensure --quiet`
 }
 

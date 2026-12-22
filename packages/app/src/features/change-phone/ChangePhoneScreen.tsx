@@ -23,7 +23,6 @@ import { Button, Tappable } from '@ihui/ui-native'
 
 /** 换绑手机共享屏 — props 注入式跨端组件(wrapper 负责 fetchApi + setInterval 倒计时)。
  *  用户可见文案一律走注入的 t(),键与 web 同源(门 291)。 */
-export type { ChangePhoneScreenProps }
 
 export function ChangePhoneScreen({
   t,

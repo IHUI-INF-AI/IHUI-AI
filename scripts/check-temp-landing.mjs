@@ -59,7 +59,7 @@ const CONFIG_REL = join('config', 'temp-landing.json')
  * 展开 `%VAR%`(HKCU 那三个值是 REG_EXPAND_SZ);统一分隔符;去尾分隔符;整体小写
  * (Windows 大小写不敏感 —— `d:\deventemp` 与 `D:\DevEnv\Temp` 是同一个落点,判成 drift 就是假红)。
  */
-export function normalizeLanding(p, env = process.env) {
+function normalizeLanding(p, env = process.env) {
   if (p === null || p === undefined) return ''
   let s = String(p)
   s = s.replace(/%([A-Za-z_][A-Za-z0-9_]*)%/g, (m, name) => (env[name] === undefined ? m : String(env[name])))
@@ -70,7 +70,7 @@ export function normalizeLanding(p, env = process.env) {
 }
 
 /** 纯函数:reg 输出 → { name: value }。按 tab/多空格分列,只认 ASCII 键名,非 ASCII 段不参与判定。 */
-export function parseRegValues(text, names) {
+function parseRegValues(text, names) {
   const out = {}
   const want = new Set(names.map((n) => String(n).toUpperCase()))
   const lines = String(text || '').split(/\r?\n/)
@@ -85,7 +85,7 @@ export function parseRegValues(text, names) {
 }
 
 /** REG_MULTI_SZ 形态的一整坨(如 Session Manager 的 Environment 值)按 \0 切开后取 NAME=data 对。 */
-export function parseMultiSz(blob, names) {
+function parseMultiSz(blob, names) {
   const out = {}
   const want = new Set(names.map((n) => String(n).toUpperCase()))
   for (const seg of String(blob || '').split(/\\0|\0|\u0000/)) {
@@ -103,7 +103,7 @@ export function parseMultiSz(blob, names) {
  *   error='rc:<n>'       reg 报"找不到键/值"                ⇒ 上层落 undetermined(不是"没改")
  *   values={}            键能读但里面没有要找的值            ⇒ 上层落 undetermined(空不是通过)
  */
-export function readRegistryTier(tier, { spawner = spawnSync } = {}) {
+function readRegistryTier(tier, { spawner = spawnSync } = {}) {
   const names = tier.values || []
   const key = tier.registryKey
   if (!key || !names.length) return { values: null, error: '表里该层缺 registryKey/values ⇒ 无法读' }
@@ -132,7 +132,7 @@ export function readRegistryTier(tier, { spawner = spawnSync } = {}) {
  * 判定一层(纯函数,三态永不并桶)。judged=false 的层也走同一函数,但 verdictOf() 不取它 ——
  * 这样"只报数"的层在载荷里仍带它自己的 state,读载荷的人看得见它到底量到了什么。
  */
-export function judgeTier(tier, read) {
+function judgeTier(tier, read) {
   const approved = tier.approved || []
   const base = { name: tier.name, label: tier.label || tier.name, judged: tier.judged !== false, approved }
   if (read.error) {
@@ -178,7 +178,7 @@ export function judgeTier(tier, read) {
  * 活进程读数(只报数)。**这一层的任何不等都不进 verdict**:注册表改动只到新终端/宿主,
  * 老进程持旧值是既成事实且重启自愈。它的作用是让人看见"要重开哪些宿主才真生效"。
  */
-export function liveProcessReadings({ env = process.env, tmp = tmpdir(), tiers = [], registryByKey = {} } = {}) {
+function liveProcessReadings({ env = process.env, tmp = tmpdir(), tiers = [], registryByKey = {} } = {}) {
   const interactive = tiers.find((t) => t.name === 'interactive-account')
   const names = (interactive && interactive.values) || ['TEMP', 'TMP', 'TMPDIR']
   const values = {}
@@ -211,7 +211,7 @@ export function liveProcessReadings({ env = process.env, tmp = tmpdir(), tiers =
  *   approved-skipped / absent / unreadable / quiet / writing(+truncated 标记)
  * "取不到"与"没有近期写入"绝不能同形 —— 那是本仓记过最多次的失效型(没跑 ≠ 跑过没候选)。
  */
-export function probeRecentWrites({
+function probeRecentWrites({
   roots = [],
   approved = [],
   now = Date.now(),
@@ -292,7 +292,7 @@ export function probeRecentWrites({
 }
 
 /** verdict 只看 judged!==false 的层。undetermined 压过 drift(未判定不出合格证)。 */
-export function verdictOf(tierResults) {
+function verdictOf(tierResults) {
   const judged = (tierResults || []).filter((t) => t.judged)
   if (!judged.length) return 'undetermined'
   if (judged.some((t) => t.state === 'undetermined')) return 'undetermined'
@@ -301,7 +301,7 @@ export function verdictOf(tierResults) {
 }
 
 /** 探针计数四态(供巡检载荷用,不并桶)。 */
-export function probeCounts(probes) {
+function probeCounts(probes) {
   const c = { writing: 0, quiet: 0, absent: 0, unreadable: 0, approvedSkipped: 0, roots: (probes || []).length }
   for (const p of probes || []) {
     if (p.state === 'writing') c.writing++
@@ -406,7 +406,7 @@ function printHuman(r) {
   console.log(`判定:${r.verdict}${r.verdict === 'undetermined' ? '(未判定不出合格证)' : ''}`)
 }
 
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeCaseFnRunner(cases)
   const tier = { name: 'interactive-account', label: 'x', registryKey: 'HKCU\\Environment', values: ['TEMP'], approved: ['D:\\DevEnv\\Temp'], judged: true }

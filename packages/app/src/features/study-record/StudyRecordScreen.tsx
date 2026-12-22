@@ -20,7 +20,6 @@ import { PageShell } from '../../components/PageShell'
 import { badgeBox, cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
-export type { StudyRecordItem, StudyRecordScreenProps, StudyRecordStats, StudyRecordStatus }
 
 /**
  * 学习记录共享屏 — props 注入式跨端组件

@@ -17,7 +17,7 @@ import { buildWsUrl } from '@/lib/ws-url'
  * 直接 queryClient.setQueryData 热替换,WS 断连时页面自动回落 30s 轮询。
  */
 
-export interface RelayOpsChannelMember {
+interface RelayOpsChannelMember {
   memberId: string
   keyPoolId: string
   weight: number
@@ -31,7 +31,7 @@ export interface RelayOpsChannelMember {
   createdAt: string | null
 }
 
-export interface RelayOpsGroupStat {
+interface RelayOpsGroupStat {
   group: {
     id: string
     name: string
@@ -45,7 +45,7 @@ export interface RelayOpsGroupStat {
   members: RelayOpsChannelMember[]
 }
 
-export interface RelayOpsSnapshot {
+interface RelayOpsSnapshot {
   ts: string
   alerts: {
     rules: Array<Record<string, unknown>>

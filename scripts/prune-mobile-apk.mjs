@@ -35,7 +35,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
 
 /** 版本副本命名:ihui-ai-<version>-<buildNumber>.apk。只认这一种形态,别的一律不碰。 */
-export const VERSION_APK_RE = /^ihui-ai-(\d+\.\d+\.\d+)-(\d+)\.apk$/
+const VERSION_APK_RE = /^ihui-ai-(\d+\.\d+\.\d+)-(\d+)\.apk$/
 
 /**
  * 纯函数:算出「删哪些 / 留哪些」,不做任何 IO 删除。便于单测直接喂文件列表。

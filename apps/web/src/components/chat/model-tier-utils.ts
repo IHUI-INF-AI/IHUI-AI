@@ -158,7 +158,7 @@ interface CapsVerified {
 /** tokens → 上下文规模标签(唯一实现已下沉 @ihui/shared 的 formatContextWindow) */
 export const formatContextTokens = formatContextWindow
 
-export type { ModelTier, ModelUsageCategory, ModelCapabilities, ModelCapabilityKey }
+export type { ModelTier, ModelUsageCategory, ModelCapabilityKey }
 
 /**
  * 一个模型 id 的全部"可命中写法"(2026-11-18 立)。
@@ -335,8 +335,7 @@ function isRawModelCode(value: string): boolean {
 
 /** 上游同步常把日期戳挂在 id 尾巴(`person-deepseek-v4-1-flash-261017`、`deepseek-v4-flash-0731`)，那不是模型名。
  *  4 位那种必须是合法 MMDD(`0731` 剥、`2508` 不剥，避免误伤版本号)。 */
-const TRAILING_DATE_STAMP_RE =
-  /[-_](?:\d{8}|\d{6}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/
+const TRAILING_DATE_STAMP_RE = /[-_](?:\d{8}|\d{6}|(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/
 
 /** 把裸模型代码整理成人类可读名:`deepseek-v4.1-flash` → `DeepSeek V4.1 Flash`。
  *  只在名称本身是裸代码时才用,已带大写/中文的展示名一律原样保留(不乱改品牌写法)。 */

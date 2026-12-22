@@ -22,7 +22,7 @@ import type { TraderScreenProps } from './TraderScreen.types'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
 
-export type { TraderApplyForm, TraderItem, TraderScreenProps } from './TraderScreen.types'
+export type { TraderApplyForm, TraderItem } from './TraderScreen.types'
 
 export function TraderScreen({
   t,

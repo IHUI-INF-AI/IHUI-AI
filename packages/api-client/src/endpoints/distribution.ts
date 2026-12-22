@@ -118,12 +118,6 @@ export async function requestWithdraw(input: {
   })
 }
 
-export async function getRanking(
-  query: { limit?: number; period?: string } = {},
-): Promise<ApiResult<CommissionRanking[]>> {
-  return fetchApi<CommissionRanking[]>(`/distribution/ranking${buildQs(query)}`)
-}
-
 interface DayMonthSummaryItem {
   /** 日期 YYYY-MM-DD 或月份 YYYY-MM */
   dateStr: string

@@ -30,16 +30,13 @@ import { PageShell } from '../../components/PageShell'
 import { readList } from './read-list'
 import { FieldError } from '../../components/FieldError'
 
-export { NEWSLETTER_INTERESTS, NEWSLETTER_RECOMMENDED } from '@ihui/shared/data/growth'
-export type { NewsletterInterest } from '@ihui/shared/data/growth'
-
 export interface NewsletterSubscribeInput {
   email: string
   interests: NewsletterInterest[]
   agreedPrivacy: boolean
 }
 
-export interface NewsletterScreenProps {
+interface NewsletterScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

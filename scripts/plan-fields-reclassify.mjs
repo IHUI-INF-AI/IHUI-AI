@@ -108,7 +108,7 @@ const canon = (o) => JSON.stringify(Object.keys(o ?? {}).sort().map((k) => [k, o
  * `bucket` 必填由调用方(形态校验)回答;这里只比**声明过的**字段 —— 没声明 = 不主张。
  * @returns {{field:string, declared:unknown, actual:unknown}[]} 空数组 = 声明与复算同形
  */
-export function bucketAssertionDrift(declared, actual) {
+function bucketAssertionDrift(declared, actual) {
   const out = []
   if (!declared || typeof declared !== 'object') return out
   for (const k of BUCKET_FIELDS) {
@@ -145,7 +145,7 @@ function bucketDeclError(b, which, n) {
  * @param {object[]} o.items 声明项 `[{key, owner?, waiting?, blocking?, why}]`
  * @returns {{error:string}|{items:object[],changes:object[],nextRecords:object[],declared:number}}
  */
-export function buildReclassifyPlan({
+function buildReclassifyPlan({
   rows,
   beforeFields,
   headFields = null,
@@ -273,7 +273,7 @@ export function buildReclassifyPlan({
  * 落盘后的回读自证:逐键逐字比(规范形 `canon`,字段插入顺序不是语义)。
  * 任一处不符 ⇒ 已写盘也要说清楚(不冒"落地成功")。
  */
-export function verifyLanded(root, records) {
+function verifyLanded(root, records) {
   const got = loadFields(root)
   if (got.undetermined) return { ok: false, why: `回读取不到侧车:${got.why}` }
   if (got.malformed > 0) return { ok: false, why: `回读见到 ${got.malformed} 条畸形行(改写不该造出看不懂的行)` }
@@ -302,7 +302,7 @@ const fmtBucket = (d) => `${d.bucket}(来源=${d.source}${d.conflict ? ',冲突=
  * "新版不对劲时旧版还在"。
  * @returns {string|null} 备份相对路径;源不存在 ⇒ null
  */
-export function backupFields(root, stamp, keep = 20) {
+function backupFields(root, stamp, keep = 20) {
   const src = path.join(root, FIELDS_REL)
   let text
   try {

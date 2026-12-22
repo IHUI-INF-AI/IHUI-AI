@@ -30,12 +30,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const POLICY_PATH = join(ROOT, 'scripts', 'data', 'autonomy-policy.json')
 
-export const EXIT_DECIDED = 0
-export const EXIT_UNKNOWN = 2
-export const EXIT_DEFERRED = 3
+const EXIT_DECIDED = 0
+const EXIT_UNKNOWN = 2
+const EXIT_DEFERRED = 3
 
 /** 四维与各维因子 —— 策略文件必须逐键对上(多一个少一个都判形状坏)。 */
-export const DIMENSIONS = ['benefit', 'risk', 'cost', 'urgency']
+const DIMENSIONS = ['benefit', 'risk', 'cost', 'urgency']
 export const FACTOR_KEYS = {
   benefit: ['impact', 'userValue'],
   risk: ['irreversible', 'externalDependency', 'ruleTouch'],
@@ -262,7 +262,7 @@ function hardBlockOf(policy, candidate) {
  * 单枚打分。总分 = 各维度加权贡献之和;每项的因子明细都带原始值 / 归一分 / 权重 / 贡献,
  * 所以"为什么这个分"可以逐格加得出来(可审计)。
  */
-export function scoreCandidate(policy, candidate) {
+function scoreCandidate(policy, candidate) {
   const contributions = []
   for (const dim of DIMENSIONS) {
     const dimWeight = policy.dimensions.weights[dim]
@@ -430,11 +430,11 @@ export function decide({ policy, candidates }) {
   }
 }
 
-export function exitCodeOf(result) {
+function exitCodeOf(result) {
   return result.state === 'decided' ? EXIT_DECIDED : EXIT_DEFERRED
 }
 
-export function formatReport(result) {
+function formatReport(result) {
   const policy = result.policy
   const lines = [
     `自治决策(策略 v${policy.version}):候选 ${result.counts.input} 枚 ⇒ ` +

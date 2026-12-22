@@ -40,8 +40,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-export const REPO_ROOT = resolve(__dirname, '..')
-export const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
+const REPO_ROOT = resolve(__dirname, '..')
+const TARGET_REL = 'apps/web/app/(main)/admin/monitor/wallboard/wallboard-view.tsx'
 const WEB = resolve(REPO_ROOT, 'apps/web')
 const TMP = resolve(REPO_ROOT, '.ihui-agent', 'tmp', 'wallboard-readout')
 
@@ -50,7 +50,7 @@ const TMP = resolve(REPO_ROOT, '.ihui-agent', 'tmp', 'wallboard-readout')
  * kind='实' = 生产现读到的量级(2026-10-24 大屏实测);kind='保' = 保守上界,未实测。
  * 未列出的格一律落 '保' ⇒ 输出里必须点名,免得被读成"已按真数据验过"。
  */
-export const WORST = {
+const WORST = {
   fmtDuration: { text: '365天23小时', kind: '保' },
   fmtBytes: { text: '12.3 GB', kind: '保' },
   fmtRate: { text: '1.5 MB/s', kind: '保' },
@@ -77,7 +77,7 @@ function worstDurationText(msgs) {
 }
 
 /** 把一个 value 表达式映射成最坏读数文本(按特征,不解析语法)。 */
-export function worstReadout(expr, labelKey, msgs) {
+function worstReadout(expr, labelKey, msgs) {
   const e = String(expr).replace(/\s+/g, ' ')
   const declared = []
   if (/poolKeySchedulable|poolAccountSchedulable/.test(labelKey ?? '')) {
@@ -106,7 +106,7 @@ export function worstReadout(expr, labelKey, msgs) {
 }
 
 /** JSX 属性值按花括号配平提取(模板串里的 ${} 自身配对,故配平成立)。 */
-export function extractAttr(blk, name) {
+function extractAttr(blk, name) {
   const at = blk.indexOf(`${name}={`)
   if (at < 0) return null
   let d = 0
@@ -123,7 +123,7 @@ export function extractAttr(blk, name) {
 }
 
 /** 从被审面解析出「面板 → 网格组 → 格」三层结构。 */
-export function parsePanels(src) {
+function parsePanels(src) {
   const panels = []
   // 用逐行扫描替代跨行正则(JSX 属性顺序不固定,跨行正则会漏 bodyClassName)
   const lines = src.split('\n')
@@ -166,7 +166,7 @@ export function parsePanels(src) {
   return panels
 }
 
-export function readFace(face) {
+function readFace(face) {
   if (face === 'worktree') {
     try {
       return readFileSync(resolve(REPO_ROOT, TARGET_REL), 'utf8')
@@ -202,14 +202,14 @@ function loadBuiltCss() {
 }
 
 /** unit 槽:走 i18n 的是词条,拼出来的是带箭头的复合读数。 */
-export function unitLabel(expr, msgs) {
+function unitLabel(expr, msgs) {
   if (!expr) return null
   const m = String(expr).match(/^\s*t\(\s*['"]([^'"]+)['"]\s*\)\s*$/)
   if (m) return msgs[m[1]] ?? m[1]
   return worstReadout(expr, '', msgs).text
 }
 
-export function buildDoc({ builtCss, wallCss, msgs, panels, hostW }) {
+function buildDoc({ builtCss, wallCss, msgs, panels, hostW }) {
   const zh = msgs
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
   const panelHtml = panels
@@ -244,7 +244,7 @@ export function buildDoc({ builtCss, wallCss, msgs, panels, hostW }) {
 <section class="wb-grid grid gap-2.5 p-4">${panelHtml}</section></div></body></html>`
 }
 
-export const MEASURE = () => {
+const MEASURE = () => {
   const textW = (el) => {
     const rg = document.createRange()
     rg.selectNodeContents(el)
@@ -464,17 +464,4 @@ if (isDirectRun) {
   })
 }
 
-export const __test__ = {
-  REPO_ROOT,
-  TARGET_REL,
-  WORST,
-  worstReadout,
-  extractAttr,
-  unitLabel,
-  parsePanels,
-  buildDoc,
-  MEASURE,
-  selfTest,
-  probeServer,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

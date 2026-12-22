@@ -82,7 +82,7 @@ const KEEP_LEDGER = process.env.IHUI_TMP_BLOAT_KEEP_JSON
   : path.join(WORKTREE, 'scripts', 'data', 'tmp-bloat-keep.json')
 
 /** 纯判据:单枚两档 + 总量两档取最严。零 IO,classify 与 applyKeep 共用(§22c 单实现)。 */
-export function stateOf(over50, over20, totalBytes) {
+function stateOf(over50, over20, totalBytes) {
   const total = Number(totalBytes) || 0
   if (over50.length > 0 || total > TOTAL_ALARM_BYTES) return 'alarm'
   if (over20.length > 0 || total > TOTAL_WATCH_BYTES) return 'watch'
@@ -90,7 +90,7 @@ export function stateOf(over50, over20, totalBytes) {
 }
 
 /** 纯判据:把一组枚记录归两档。不碰磁盘,供自检与镜像测试 import(§22c 单一实现)。 */
-export function classify(entries) {
+function classify(entries) {
   const over50 = []
   const over20 = []
   let totalBytes = 0
@@ -162,7 +162,7 @@ export function parseKeepLedger(rawText) {
 }
 
 /** 纯判据:把越阈单枚按台账分流成越阈/保留两栏。零 IO。 */
-export function applyKeep(result, entries, nowMs = Date.now()) {
+function applyKeep(result, entries, nowMs = Date.now()) {
   const all = [...(result?.over50 || []), ...(result?.over20 || [])]
   const kept = []
   const expired = []
@@ -186,7 +186,7 @@ export function applyKeep(result, entries, nowMs = Date.now()) {
   return { over50, over20, kept, expired, state }
 }
 
-/** 递归枚举目录下普通文件(跳过符号链接防环),返回 {rel, bytes}[]。读不到抛错由 main 兜。 */export function scanDir(dir) {
+/** 递归枚举目录下普通文件(跳过符号链接防环),返回 {rel, bytes}[]。读不到抛错由 main 兜。 */function scanDir(dir) {
   const out = []
   const walk = (abs, relBase) => {
     let entries

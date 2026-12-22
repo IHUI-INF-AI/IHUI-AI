@@ -40,7 +40,6 @@ export type {
   MasterChatMessage,
   MasterComposerSlotState,
   MasterSessionSummary,
-  SharedMasterScreenProps,
 } from './master-screen-types'
 
 export function MasterScreen(props: SharedMasterScreenProps) {

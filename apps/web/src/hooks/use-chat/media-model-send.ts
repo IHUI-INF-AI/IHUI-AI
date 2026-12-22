@@ -106,7 +106,7 @@ const VIDEO_POLL_MAX_TRIES = 40
  * 该模态档此刻**没有**可执行通道时返回一句明确说明(返回 null = 有通道,可继续);
  * 说明卡的语义是"告诉用户为什么这条路走不通",而不是伪造一次成功。
  */
-export function unavailableReason(kind: MediaModelKind, model: string): string | null {
+function unavailableReason(kind: MediaModelKind, model: string): string | null {
   const bare = bareModelId(model)
   if (kind === 'image') {
     if (IMAGE_CHANNEL_PREFIXES.some((p) => bare.startsWith(p))) return null

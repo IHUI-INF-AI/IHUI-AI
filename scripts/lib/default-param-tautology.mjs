@@ -75,7 +75,7 @@ function matchBrace(src, from) {
  * 只遮单行内闭合的引号对,不做跨行状态机 —— 跨行状态机遇到 JSX 文本里的孤引号(`it's`)会把后面
  * 整段真代码一路遮掉,那是把"看不见"制造成"确信没有"。
  */
-export function maskCode(src, { maskStrings = true } = {}) {
+function maskCode(src, { maskStrings = true } = {}) {
   const out = []
   let inBlock = false
   for (const line of (src || '').split('\n')) {

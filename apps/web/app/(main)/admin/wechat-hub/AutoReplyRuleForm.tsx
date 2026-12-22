@@ -54,7 +54,7 @@ const EMPTY_RULE_FORM: RuleForm = {
   enabled: false,
 }
 
-export function ruleToForm(rule: WechatAutoReplyRuleView): RuleForm {
+function ruleToForm(rule: WechatAutoReplyRuleView): RuleForm {
   return {
     name: rule.name,
     matchType: rule.matchType,

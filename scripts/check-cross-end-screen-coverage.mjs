@@ -537,7 +537,7 @@ function mirrorDeclarations(hay, idx) {
  * 第三项是 2026-10-30 补的:撤掉一条挂错屏的假声明是纠正,不是倒退;判过 not-applicable
  * 的屏(带证据)不再参与该判定。台账取不到时调用方传空集 ⇒ 照旧判红(失效方向不放松)。
  */
-export function lostMirroredSpecs(anchorSpecs, nowMirrored, notApplicable) {
+function lostMirroredSpecs(anchorSpecs, nowMirrored, notApplicable) {
   const now = new Set(nowMirrored || [])
   const exempt = notApplicable instanceof Set ? notApplicable : new Set(notApplicable || [])
   return [...(anchorSpecs || [])].filter((x) => !now.has(x) && !exempt.has(x))

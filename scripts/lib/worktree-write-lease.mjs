@@ -20,8 +20,8 @@ import { closeSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSyn
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 
-export const LEASE_REL = '.ihui-agent/state/worktree-write.lease.json'
-export const DEFAULT_TTL_MS = 45 * 60_000
+const LEASE_REL = '.ihui-agent/state/worktree-write.lease.json'
+const DEFAULT_TTL_MS = 45 * 60_000
 
 function leasePath(root) {
   return join(root, LEASE_REL)

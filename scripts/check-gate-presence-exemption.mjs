@@ -98,14 +98,7 @@ import { makeFacePathLister } from './lib/scan-utils.mjs'
 import { lineOf, faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  readFace as readFaceShared,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
+import { catBatch } from './lib/face-reader.mjs'
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -178,7 +171,7 @@ const FIXED_NEEDLE = 'isVerifiedInternalMachineCall'
  * 判序刻意固定:VERIFY 先于存在性("存在+验证"是 #23 修复后的正确形态,一眼放过);
  * 前导奇数个 `!` 判 absence(不适用即继续,合法);`!!` 是取反抵消 ⇒ 仍按存在性判。
  */
-export function classifyCondition(condRaw) {
+function classifyCondition(condRaw) {
   const cond = String(condRaw || '').trim()
   if (!CRED_RE.test(cond)) return { cls: 'none' }
   if (VERIFY_RE.test(cond)) return { cls: 'passed', reason: '条件含验证调用' }
@@ -226,7 +219,7 @@ function blockAllPass(frag) {
  * 配平只会被真代码打断 —— 配平失败(超 40 行窗口)一律落 undetermined 点名,绝不静默跳过。
  * @returns {{sites:Array, malformed:number}} site: {condIdx,cond,closeIdx,block:boolean,frag,lineIdx}
  */
-export function scanIfSites(masked, opts = {}) {
+function scanIfSites(masked, opts = {}) {
   const windowLines = opts.windowLines ?? 40
   const sites = []
   let malformed = 0
@@ -310,7 +303,7 @@ function depthOf(text) {
  * 嵌套解构(`const { req: { headers } } = …`)整条跳过 —— 猜它就是在给别的环境发合格证。
  * @returns {Map<string, string[]>} 一个名字可有多条(同名多处由调用方判"分不开",不猜)
  */
-export function collectDeclarations(masked) {
+function collectDeclarations(masked) {
   const decls = new Map()
   if (typeof masked !== 'string') return decls
   const push = (name, rhs) => {
@@ -356,7 +349,7 @@ export function collectDeclarations(masked) {
  * (那会让 --strict 永远出不了合格证,而"永远出不了合格证的问责档"与恒红门同罪,§12e)。
  * @returns {null|{kind:'single',cond:string,via:string}|{kind:'ambiguous',n:number,cond:string}}
  */
-export function traceIdentifierCondition(cond, decls) {
+function traceIdentifierCondition(cond, decls) {
   const m = IDENT_COND_RE.exec(String(cond || '').trim())
   if (!m) return null
   const [, bangs, name] = m
@@ -373,7 +366,7 @@ export function traceIdentifierCondition(cond, decls) {
  * 主判据:对一段源码文本做三态分类。
  * @returns {{hits:Array,passed:Array,undetermined:Array,absent:number,exempted:Array,malformed:number}}
  */
-export function findPresenceExemptions(text) {
+function findPresenceExemptions(text) {
   const out = { hits: [], passed: [], undetermined: [], absent: 0, exempted: [], malformed: 0 }
   if (typeof text !== 'string') return out
   const rawLines = text.split('\n')
@@ -462,7 +455,7 @@ export function findPresenceExemptions(text) {
 
 /* ------------------------------- 覆盖面 / 取材 ------------------------------- */
 
-export function inScope(p) {
+function inScope(p) {
   if (typeof p !== 'string' || !p) return false
   if (!SCAN_EXT.test(p)) return false
   if (!SCAN_ROOTS.some((d) => p.startsWith(d))) return false
@@ -475,13 +468,11 @@ export function inScope(p) {
 
 const listFacePaths = makeFacePathLister(ROOT, { timeout: GIT_TIMEOUT })
 
-
 /** 与守门 135 同一条兜底:文档类提交结构上没有射程内文件 ⇒ 回退全量,不判"无法判定"(否则恒挡)。 */
-export { shouldRetreatToHead }
 
 /* ------------------------------- 汇总判定 ------------------------------- */
 
-export function analyze(face, onlyFiles = null, strict = false) {
+function analyze(face, onlyFiles = null, strict = false) {
   let effFace = face
   let retreatReason = null
   if (

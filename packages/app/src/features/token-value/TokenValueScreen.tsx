@@ -6,13 +6,7 @@ import { useMemo } from 'react'
 import { View, Text, FlatList, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
-import type {
-  TokenRecordType,
-  TokenValueBalance,
-  TokenValuePackage,
-  TokenValueRecord,
-  TokenValueScreenProps,
-} from '../../types'
+import type { TokenRecordType, TokenValuePackage, TokenValueScreenProps } from '../../types'
 
 import {
   STROKE_WIDTH,
@@ -30,13 +24,6 @@ import { PageShell } from '../../components/PageShell'
 import { badgeBox, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 /** TokenValue 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
-export type {
-  TokenRecordType,
-  TokenValueBalance,
-  TokenValuePackage,
-  TokenValueRecord,
-  TokenValueScreenProps,
-}
 
 /** 充值档位（与统一账本一致：1 元 = 100 智汇值；tokens 账内 1 单位 = 1 智汇值，交给 formatZhihui 展示） */
 const PACKAGES: TokenValuePackage[] = [

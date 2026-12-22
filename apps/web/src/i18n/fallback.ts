@@ -31,7 +31,7 @@ function leafMessage(messages: AbstractIntlMessages, dotted: string): string | u
 }
 
 /** 该语言下的兜底文案(词库自带 + 硬兜底,保证永远不显示键路径) */
-export function fallbackText(messages: AbstractIntlMessages): string {
+function fallbackText(messages: AbstractIntlMessages): string {
   return leafMessage(messages, TEXT_UNAVAILABLE_KEY) ?? HARD_FALLBACK
 }
 

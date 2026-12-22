@@ -92,17 +92,16 @@ import { EXIT, __test__ as assetJudgement } from './check-installed-asset-catalo
 const PREFIX = '[plugin-integrity]'
 
 /** 与装机资产门同一组退出码(同一套"0 绿 / 1 红 / 2 未判定"语义,不自立一档)。 */
-export { EXIT }
 
 /** 台账字段名(写侧 `InstallRecord.fileDigests` 与本门读侧对账的同一契约键)。 */
-export const LEDGER_FIELD = 'fileDigests'
+const LEDGER_FIELD = 'fileDigests'
 
 /**
  * 本门自己的枚举熔断:撞上限一律 `unjudged`(点名上限),**绝不静默截断成一份"看起来一致"的清单**。
  * 写侧的台账上限住在 `apps/cli/src/plugins/installer.ts` 的 `DIGEST_LIMITS`;这里不是第二份判据,
  * 只是"盘上已经失控"时保护本门不把整块盘吞进内存的保险丝(量级比写侧上限更宽)。
  */
-export const WALK_FUSE = Object.freeze({ maxFiles: 5000 })
+const WALK_FUSE = Object.freeze({ maxFiles: 5000 })
 
 /** 上限维度对本门不适用(git clone 取源,无解包面)⇒ 交给比对判据的正无穷,不另写一份比对。 */
 const NO_SIZE_LIMITS = Object.freeze({
@@ -118,7 +117,7 @@ const NO_SIZE_LIMITS = Object.freeze({
  * 刻意不 import TS 侧实现:那是编译产物,本门在未构建时也必须能判;取值序实现只此一处,
  * 镜像测试经 `__test__.resolvePluginsRoot` 复用,不在测试里再抄一遍优先级。
  */
-export function resolvePluginsRoot(env = process.env, override = null) {
+function resolvePluginsRoot(env = process.env, override = null) {
   if (override) return { root: resolve(override), source: '--plugins-root' }
   const home = env.IHUI_HOME || env.HOME || env.USERPROFILE || homedir()
   return {
@@ -142,7 +141,7 @@ function errnoOf(e) {
 }
 
 /** 台账(registry.json)读取:读不到 / 不是对象 / records 不是数组 ⇒ 一律未判定并点名。 */
-export function readRegistry(pluginsRoot, fsa = DEFAULT_FSA) {
+function readRegistry(pluginsRoot, fsa = DEFAULT_FSA) {
   const file = join(pluginsRoot, 'registry.json')
   let text
   try {
@@ -165,7 +164,7 @@ export function readRegistry(pluginsRoot, fsa = DEFAULT_FSA) {
 // ==================== 台账侧(记录 → 逐文件摘要)====================
 
 /** 记录名能不能当目录名用:拒空、拒 `.`/`..`、拒分隔符、拒绝对路径、拒 NUL(防目录穿越计数)。 */
-export function usableRecordName(name) {
+function usableRecordName(name) {
   if (typeof name !== 'string' || name.trim() === '') {
     return { ok: false, reason: 'record-name-unusable' }
   }
@@ -184,7 +183,7 @@ const SHA_RE = /^[0-9a-f]{64}$/
  * `pending:true`)或 `ledger-entry-malformed`(形状坏)。
  * 越根路径(`..` / 绝对 / 空)判形状坏 —— 防的是"多出未登记文件"这一类被毁掉的路径当成正常档。
  */
-export function ledgerOf(record) {
+function ledgerOf(record) {
   const raw = record && record[LEDGER_FIELD]
   if (raw === undefined || raw === null) {
     return { ok: false, reason: 'ledger-field-absent', pending: true }
@@ -223,7 +222,7 @@ export function ledgerOf(record) {
  *
  * @returns {ok:true, files, links} 或 {ok:false, reason, errno?}
  */
-export function walkInstallRoot(rootDir, fsa = DEFAULT_FSA) {
+function walkInstallRoot(rootDir, fsa = DEFAULT_FSA) {
   const files = []
   const links = []
 
@@ -320,7 +319,7 @@ const short = (sha) => (typeof sha === 'string' ? `${sha.slice(0, 12)}…` : Str
  * 返回 `{ name, state, reason?, missing[], mismatch[], unlisted[], counts }`;
  * 三态在此定型:`ok` / `drift` / `unjudged`(老记录带 `pending:true`)。
  */
-export function judgeRecord(record, pluginsRoot, fsa = DEFAULT_FSA) {
+function judgeRecord(record, pluginsRoot, fsa = DEFAULT_FSA) {
   const name = record && record.name
   const nameVerdict = usableRecordName(name)
   if (!nameVerdict.ok) {
@@ -418,12 +417,12 @@ export function judgeRecord(record, pluginsRoot, fsa = DEFAULT_FSA) {
 // ==================== 整面判据(三态汇总 + 差值棘轮)====================
 
 /** 一条漂移项的稳定身份(差值棘轮的键):`<插件名>::<类别>::<路径>`。三类不共键 ⇒ 不并桶。 */
-export function driftKeyOf(name, klass, path) {
+function driftKeyOf(name, klass, path) {
   return `${name}::${klass}::${path}`
 }
 
 /** 把一条 drift 记录摊成漂移项清单。 */
-export function driftItemsOf(judged) {
+function driftItemsOf(judged) {
   const items = []
   for (const p of judged.missing ?? []) items.push(driftKeyOf(judged.name, 'missing', p))
   for (const m of judged.mismatch ?? []) items.push(driftKeyOf(judged.name, 'mismatch', m.path))
@@ -435,7 +434,7 @@ export function driftItemsOf(judged) {
  * 基线文本解析。**形状坏 ⇒ 棘轮未判定**,绝不把"读不懂基线"当成"存量为零"。
  * 形态:`{version:1, driftKeys:[ "<name>::<class>::<path>" ]}`(由 `--print-baseline` 产出)。
  */
-export function parseBaseline(text) {
+function parseBaseline(text) {
   let raw
   try {
     raw = JSON.parse(text)
@@ -453,7 +452,7 @@ export function parseBaseline(text) {
 }
 
 /** 基线只由调用方给路径;本门**永不写盘**。读不到 ⇒ 棘轮未判定。 */
-export function loadBaseline(file, fsa = DEFAULT_FSA) {
+function loadBaseline(file, fsa = DEFAULT_FSA) {
   let text
   try {
     text = fsa.readFileSync(file, 'utf8')
@@ -467,7 +466,7 @@ export function loadBaseline(file, fsa = DEFAULT_FSA) {
  * 整面判定。verdict ∈ `ok | drift | unjudged`;优先级 drift > unjudged > ok,而"枚举到 0 条记录"
  * 按 §0.3 落 unjudged(空面不等于绿)。
  */
-export function reconcile(records, pluginsRoot, fsa = DEFAULT_FSA) {
+function reconcile(records, pluginsRoot, fsa = DEFAULT_FSA) {
   const judged = records.map((r) => judgeRecord(r, pluginsRoot, fsa))
   const ok = judged.filter((j) => j.state === 'ok')
   const drift = judged.filter((j) => j.state === 'drift')
@@ -501,7 +500,7 @@ export function reconcile(records, pluginsRoot, fsa = DEFAULT_FSA) {
 }
 
 /** 差值棘轮:有基线才分得出"新增 vs 存量";无基线 ⇒ new 未判定(不拿 0 冒充"没有新增")。 */
-export function applyRatchet(result, baseline) {
+function applyRatchet(result, baseline) {
   if (!baseline) {
     return { mode: 'absent', new: null, stock: null, note: '未给 --baseline:新增 vs 存量无从判' }
   }
@@ -519,7 +518,7 @@ export function applyRatchet(result, baseline) {
 
 // ==================== 输出(只读,永不写盘)====================
 
-export function printHuman(result, ratchet) {
+function printHuman(result, ratchet) {
   const c = result.counts
   console.log(
     `${PREFIX} 面=装机(只读) 根=${result.pluginsRoot} 记录=${result.records} ` +
@@ -655,7 +654,7 @@ function fakeFsa(rootAbs, { entries, escape = [] }) {
  * 判据自检。三态各被钉住,特别是「老记录不得判 ok / 不得判 drift」独立成例(⑥)。
  * 盘上夹具一律落批准的 scratch(AGENTS §15b),绝不碰真装机面、绝不往仓库树里写。
  */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const push = (name, ok) => cases.push([name, ok === true])
   const scratch = mkScratch('plugin-integrity-')
@@ -1117,7 +1116,7 @@ export function selfTest() {
 }
 
 // ==================== CLI ====================
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help')) {
     console.log(
       [

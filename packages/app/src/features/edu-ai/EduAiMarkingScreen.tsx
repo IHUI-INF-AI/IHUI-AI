@@ -27,7 +27,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { createEduAiStyles, EDU_AI_PALETTE } from './edu-ai-styles'
 
 /** 逐题明细(与 api 代理 AiMarkingItem 同形) */
-export interface EduAiMarkingItem {
+interface EduAiMarkingItem {
   question: string
   studentAnswer: string
   correctAnswer: string
@@ -51,7 +51,7 @@ export interface EduAiMarkingResult {
   error?: string
 }
 
-export interface EduAiMarkingScreenProps {
+interface EduAiMarkingScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   onBack: () => void

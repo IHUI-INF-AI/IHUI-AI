@@ -24,12 +24,12 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path'
 
 /** 缓存 schema：结构一改就抬版本，旧件自然失效（不做迁移，宁可多跑）。 */
-export const CONCLUSION_SCHEMA = 1
+const CONCLUSION_SCHEMA = 1
 
-export const CACHE_SUBDIR = join('.ihui-agent', 'state', 'gate-conclusions')
+const CACHE_SUBDIR = join('.ihui-agent', 'state', 'gate-conclusions')
 
 /** 结论默认存活期：超过它的条目按"过期"处理（门的行为可能随环境漂移）。 */
-export const CONCLUSION_TTL_MS = 30 * 60 * 1000
+const CONCLUSION_TTL_MS = 30 * 60 * 1000
 
 /**
  * 摘要一个"输入面"。
@@ -48,7 +48,7 @@ export function digestOf(parts) {
 }
 
 /** 缓存文件绝对路径。 */
-export function conclusionPath(root, name) {
+function conclusionPath(root, name) {
   return join(root, CACHE_SUBDIR, `${name}.json`)
 }
 
@@ -127,7 +127,7 @@ export function captureStdout() {
 }
 
 /** 人类可读的时长（回放行用）。 */
-export function fmtAge(ms) {
+function fmtAge(ms) {
   const s = Math.max(0, Math.round(ms / 1000))
   if (s < 60) return `${s}s`
   const m = Math.round(s / 60)

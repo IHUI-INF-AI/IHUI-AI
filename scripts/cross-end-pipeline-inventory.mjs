@@ -39,12 +39,12 @@
  */
 
 import { posixDirname as posixDir } from './lib/script-utils.mjs'
-import { catBatch } from './lib/face-reader.mjs'
+
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
 import { __test__ as parity } from './check-web-rn-screen-parity.mjs'
 import { __test__ as probe } from './probe-web-rn-gap.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeFaceBatchReader, makeWorktreeHeadSpecResolver } from './lib/face-rel-paths.mjs'
 import { isSharedAppSpec } from './lib/scan-utils.mjs'
@@ -72,7 +72,14 @@ const RN_DIR = 'apps/mobile-rn/src'
 const REGISTRY_PATH = 'scripts/data/cross-end-screen-registry.json'
 
 /** 归属别条产线的屏:本总账只记账,不在此列里推荐抽屏(避免与并行开发撞车)。 */
-const OTHER_LINE_TOKENS = new Set(['favorite', 'coupon', 'address', 'help', 'notification', 'group'])
+const OTHER_LINE_TOKENS = new Set([
+  'favorite',
+  'coupon',
+  'address',
+  'help',
+  'notification',
+  'group',
+])
 /** 内部工具页(不是产品屏):单列,不混进四类分母。 */
 const NON_PRODUCT_ROUTES = new Set(['shared-pilot'])
 /** 已由别条产线接管的屏:只记账,不进抽屏候选(避免并行开发撞车)。 */
@@ -114,13 +121,20 @@ function importedNames(clause) {
   const braces = clause.match(/\{([\s\S]*?)\}/)
   if (braces) {
     for (const part of braces[1].split(',')) {
-      const name = part.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop()
+      const name = part
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)
+        .pop()
       if (/^[A-Za-z_$][\w$]*$/.test(name || '')) out.push(name)
     }
   }
   const star = clause.match(/\*\s+as\s+([\w$]+)/)
   if (star) out.push(star[1])
-  const def = clause.trim().split(/\s*,\s*|\s+from/)[0].replace(/^type\s+/, '')
+  const def = clause
+    .trim()
+    .split(/\s*,\s*|\s+from/)[0]
+    .replace(/^type\s+/, '')
   if (/^[A-Za-z_$][\w$]*$/.test(def) && !clause.trim().startsWith('{')) out.push(def)
   return [...new Set(out)]
 }
@@ -176,7 +190,10 @@ function selfTest() {
     [resolveMapRule('a/b', exact, prefixes)?.row?.status, 'excluded'],
     [resolveMapRule('b', exact, prefixes), null],
     [resolveLocal('apps/web/app/x/page.tsx', './Y', files), null],
-    [resolveLocal('apps/web/app/x/page.tsx', '@/components/X', files), 'apps/web/src/components/X.tsx'],
+    [
+      resolveLocal('apps/web/app/x/page.tsx', '@/components/X', files),
+      'apps/web/src/components/X.tsx',
+    ],
   ]
   const ruleBad = ruleChecks.filter(([a, b]) => a !== b).length
   if (bad.length || ruleBad) {
@@ -214,15 +231,48 @@ function renderPagesMd(p) {
     '- 行数 = 页面族有效内容行(不含空行/整行注释),仅用于候选排序,不是精确 LOC。',
     '',
   )
-  sec('已共享·整屏', p.buckets.sharedScreen, (r) => `- \`${r.route}\` ← ${r.symbols.filter((s) => /Screen$/.test(s)).join(', ')}  (${r.rel})`)
-  sec('已共享·仅局部组件', p.buckets.sharedPartial, (r) => `- \`${r.route}\` ← ${r.symbols.join(', ')}  (${r.rel})`)
-  sec('端侧各自·RN 已接共享屏', p.buckets.parallelSharedBacked, (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\`  (${r.layer})`)
-  sec('端侧各自·共享屏在但 RN 未接', p.buckets.parallelSharedOrphan, (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\``)
-  sec('端侧各自·两端都自实现', p.buckets.parallelBothNative, (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\``)
-  sec('只存在一端·web 未判定', p.buckets.webOnlyUndetermined, (r) => `- \`${r.route}\` — ${r.why} / rn \`${r.rn || '-'}\``)
-  sec('只存在一端·RN 独有(启发式)', p.buckets.rnOnly, (r) => `- \`${r.name}\` — ${r.loc} 行 / \`${r.rel}\``)
+  sec(
+    '已共享·整屏',
+    p.buckets.sharedScreen,
+    (r) =>
+      `- \`${r.route}\` ← ${r.symbols.filter((s) => /Screen$/.test(s)).join(', ')}  (${r.rel})`,
+  )
+  sec(
+    '已共享·仅局部组件',
+    p.buckets.sharedPartial,
+    (r) => `- \`${r.route}\` ← ${r.symbols.join(', ')}  (${r.rel})`,
+  )
+  sec(
+    '端侧各自·RN 已接共享屏',
+    p.buckets.parallelSharedBacked,
+    (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\`  (${r.layer})`,
+  )
+  sec(
+    '端侧各自·共享屏在但 RN 未接',
+    p.buckets.parallelSharedOrphan,
+    (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\``,
+  )
+  sec(
+    '端侧各自·两端都自实现',
+    p.buckets.parallelBothNative,
+    (r) => `- \`${r.route}\` — web ${r.loc} 行 / rn \`${r.rn}\``,
+  )
+  sec(
+    '只存在一端·web 未判定',
+    p.buckets.webOnlyUndetermined,
+    (r) => `- \`${r.route}\` — ${r.why} / rn \`${r.rn || '-'}\``,
+  )
+  sec(
+    '只存在一端·RN 独有(启发式)',
+    p.buckets.rnOnly,
+    (r) => `- \`${r.name}\` — ${r.loc} 行 / \`${r.rel}\``,
+  )
   sec('无法共享·WebView 门户承载', p.buckets.portalCarried, (r) => `- \`${r.route}\``)
-  sec('无法共享·平台特有(excluded)', p.buckets.platformExcluded, (r) => `- \`${r.route}\`［${r.ruledBy || '逐条'}］`)
+  sec(
+    '无法共享·平台特有(excluded)',
+    p.buckets.platformExcluded,
+    (r) => `- \`${r.route}\`［${r.ruledBy || '逐条'}］`,
+  )
   sec('内部工具页', p.buckets.toolPages, (r) => `- \`${r.route}\``)
   return L.join('\n')
 }
@@ -264,7 +314,9 @@ function run() {
   const siblingsOf = (rel) => {
     const dir = posixDir(rel)
     return webFiles
-      .filter((f) => posixDir(f) === dir && /\.(t|j)sx?$/.test(f) && !/page\.(tsx|jsx|ts|js)$/.test(f))
+      .filter(
+        (f) => posixDir(f) === dir && /\.(t|j)sx?$/.test(f) && !/page\.(tsx|jsx|ts|js)$/.test(f),
+      )
       .filter((f) => !/\.test\.|\/__tests__\//.test(f))
       .slice(0, 8)
   }
@@ -371,13 +423,15 @@ function run() {
     else if (r.status === 'portal') buckets.portalCarried.push(r)
     else if (r.status === 'aligned' && (r.layer === 'shared' || r.layer === 'shared-adapter'))
       buckets.parallelSharedBacked.push(r)
-    else if (r.status === 'aligned' && r.layer === 'shared-orphan') buckets.parallelSharedOrphan.push(r)
+    else if (r.status === 'aligned' && r.layer === 'shared-orphan')
+      buckets.parallelSharedOrphan.push(r)
     else if (r.status === 'aligned' && r.layer === 'rn-native') buckets.parallelBothNative.push(r)
     else if (r.status === 'aligned' && r.layer === 'missing') {
       mapRot++
       buckets.webOnlyUndetermined.push({ ...r, why: 'aligned 指向的 RN 屏不存在(登记腐烂)' })
     } else if (r.status === 'gap') buckets.webOnlyConfirmed.push(r)
-    else if (r.status === 'pending') buckets.webOnlyUndetermined.push({ ...r, why: 'pending 未验证' })
+    else if (r.status === 'pending')
+      buckets.webOnlyUndetermined.push({ ...r, why: 'pending 未验证' })
     else buckets.webOnlyUndetermined.push({ ...r, why: '登记表未登记(没人判过)' })
   }
 
@@ -390,7 +444,12 @@ function run() {
 
   /* ---------- RN 侧只存在于一端(启发式消歧) ---------- */
   const alignedSymbols = new Set(
-    [...alignedRnPaths].map((p) => p.split('/').pop().replace(/\.tsx$/, '')),
+    [...alignedRnPaths].map((p) =>
+      p
+        .split('/')
+        .pop()
+        .replace(/\.tsx$/, ''),
+    ),
   )
   for (const rn of rnScreens) {
     const name = rn.name
@@ -407,7 +466,8 @@ function run() {
   const nameTokens = (s) => new Set(String(s).toLowerCase().split(/[-_.]/).filter(Boolean))
   const touchesOtherLine = (r) => {
     for (const t of nameTokens(r.route)) if (OTHER_LINE_TOKENS.has(t)) return true
-    for (const t of nameTokens((r.rn ?? '').split('/').pop() ?? '')) if (OTHER_LINE_TOKENS.has(t)) return true
+    for (const t of nameTokens((r.rn ?? '').split('/').pop() ?? ''))
+      if (OTHER_LINE_TOKENS.has(t)) return true
     return false
   }
   const forkCount = (r) => {
@@ -420,22 +480,43 @@ function run() {
     return rnTextCache.get(rel)
   }
   const testHit = (r) => {
-    const base = (r.rn ?? '').split('/').pop()?.replace(/\.tsx$/, '') ?? ''
-    return testFiles.some((f) => (base && f.toLowerCase().includes(base.toLowerCase())) ||
-      f.toLowerCase().includes(r.route.split('/').pop().toLowerCase()))
+    const base =
+      (r.rn ?? '')
+        .split('/')
+        .pop()
+        ?.replace(/\.tsx$/, '') ?? ''
+    return testFiles.some(
+      (f) =>
+        (base && f.toLowerCase().includes(base.toLowerCase())) ||
+        f.toLowerCase().includes(r.route.split('/').pop().toLowerCase()),
+    )
   }
   const mkCandidate = (r, kind) => {
     const rnLoc = r.rn && allKnown.has(r.rn) ? rnTextOf(r.rn).split('\n').length : 0
     const forks = forkCount(r)
     const saving = r.loc + (kind === 'extract' ? rnLoc : 0)
     const score = saving - forks * 20 + (testHit(r) ? 40 : 0)
-    return { kind, route: r.route, shared: r.rn ?? null, layer: r.layer, locWeb: r.loc, locRn: rnLoc, forks, test: testHit(r), score, saving }
+    return {
+      kind,
+      route: r.route,
+      shared: r.rn ?? null,
+      layer: r.layer,
+      locWeb: r.loc,
+      locRn: rnLoc,
+      forks,
+      test: testHit(r),
+      score,
+      saving,
+    }
   }
   const candidates = []
   const notOurs = (r) => OTHER_LINE_ROUTES.has(r.route) || touchesOtherLine(r)
-  for (const r of buckets.parallelSharedBacked) if (!notOurs(r)) candidates.push(mkCandidate(r, 'adopt'))
-  for (const r of buckets.parallelSharedOrphan) if (!notOurs(r)) candidates.push(mkCandidate(r, 'adopt-orphan'))
-  for (const r of buckets.parallelBothNative) if (!notOurs(r)) candidates.push(mkCandidate(r, 'extract'))
+  for (const r of buckets.parallelSharedBacked)
+    if (!notOurs(r)) candidates.push(mkCandidate(r, 'adopt'))
+  for (const r of buckets.parallelSharedOrphan)
+    if (!notOurs(r)) candidates.push(mkCandidate(r, 'adopt-orphan'))
+  for (const r of buckets.parallelBothNative)
+    if (!notOurs(r)) candidates.push(mkCandidate(r, 'extract'))
   candidates.sort((a, b) => b.score - a.score)
 
   const registry = (() => {
@@ -489,13 +570,23 @@ function run() {
   const log = (...a) => console.info(...a)
   log(`取材面        : ${FACE_LABEL}`)
   log(`web 路由      : ${webRoutes.length}(登记表 ${mapRows.length} 行,坏行 ${badRows.length})`)
-  log(`共享屏        : ${sharedScreens.length};RN 端内屏 ${rnScreens.length};三端登记三元组 ${registry ?? '未判定'}`)
+  log(
+    `共享屏        : ${sharedScreens.length};RN 端内屏 ${rnScreens.length};三端登记三元组 ${registry ?? '未判定'}`,
+  )
   log('')
   log('四类总账(互斥):')
-  log(`  已共享         : ${count.sharedScreen} 整屏 + ${count.sharedPartial} 仅局部组件 = ${count.sharedScreen + count.sharedPartial}`)
-  log(`  端侧各自实现   : ${count.parallelSharedBacked + count.parallelSharedOrphan + count.parallelBothNative}  (RN 已接共享屏 ${count.parallelSharedBacked} / 共享屏在但 RN 未接 ${count.parallelSharedOrphan} / 两端都自实现 ${count.parallelBothNative})`)
-  log(`  只存在于一端   : web 确缺 ${count.webOnlyConfirmed} + web 未判定 ${count.webOnlyUndetermined} + RN 独有(启发式)${count.rnOnly}`)
-  log(`  无法共享       : ${count.platformExcluded} 条 excluded + ${count.portalCarried} 条 WebView 门户承载`)
+  log(
+    `  已共享         : ${count.sharedScreen} 整屏 + ${count.sharedPartial} 仅局部组件 = ${count.sharedScreen + count.sharedPartial}`,
+  )
+  log(
+    `  端侧各自实现   : ${count.parallelSharedBacked + count.parallelSharedOrphan + count.parallelBothNative}  (RN 已接共享屏 ${count.parallelSharedBacked} / 共享屏在但 RN 未接 ${count.parallelSharedOrphan} / 两端都自实现 ${count.parallelBothNative})`,
+  )
+  log(
+    `  只存在于一端   : web 确缺 ${count.webOnlyConfirmed} + web 未判定 ${count.webOnlyUndetermined} + RN 独有(启发式)${count.rnOnly}`,
+  )
+  log(
+    `  无法共享       : ${count.platformExcluded} 条 excluded + ${count.portalCarried} 条 WebView 门户承载`,
+  )
   log(`  内部工具页     : ${count.toolPages}(不计入四类分母)`)
   if (mapRot) log(`⚠ 登记腐烂 ${mapRot} 条(aligned 指向不存在的屏)已计入「web 未判定」,不算已共享`)
   log('')
@@ -509,20 +600,49 @@ function run() {
     if (!listMode && list.length > n) log(`  … 另 ${list.length - n} 条(用 --list 看全量)`)
     log('')
   }
-  printRows('已共享·整屏', buckets.sharedScreen, 12, (r) => `${r.route}  <- ${r.symbols.filter((s) => /Screen$/.test(s)).join(',')}`)
-  printRows('已共享·仅局部组件', buckets.sharedPartial, 12, (r) => `${r.route}  <- ${r.symbols.join(',')}`)
-  printRows('端侧各自·RN 已接共享屏', buckets.parallelSharedBacked, 12, (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`)
-  printRows('端侧各自·共享屏在但 RN 未接', buckets.parallelSharedOrphan, 12, (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`)
-  printRows('端侧各自·两端都自实现', buckets.parallelBothNative, 12, (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`)
+  printRows(
+    '已共享·整屏',
+    buckets.sharedScreen,
+    12,
+    (r) => `${r.route}  <- ${r.symbols.filter((s) => /Screen$/.test(s)).join(',')}`,
+  )
+  printRows(
+    '已共享·仅局部组件',
+    buckets.sharedPartial,
+    12,
+    (r) => `${r.route}  <- ${r.symbols.join(',')}`,
+  )
+  printRows(
+    '端侧各自·RN 已接共享屏',
+    buckets.parallelSharedBacked,
+    12,
+    (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`,
+  )
+  printRows(
+    '端侧各自·共享屏在但 RN 未接',
+    buckets.parallelSharedOrphan,
+    12,
+    (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`,
+  )
+  printRows(
+    '端侧各自·两端都自实现',
+    buckets.parallelBothNative,
+    12,
+    (r) => `${r.route}  web ${r.loc} 行 / rn ${r.rn}`,
+  )
   printRows('只存在于一端·web 确缺(gap)', buckets.webOnlyConfirmed, 12)
   printRows('只存在于一端·RN 独有(启发式)', buckets.rnOnly, 12, (r) => `${r.name}  ${r.rel}`)
 
   if (candidatesMode || listMode) {
-    log(`── 抽屏候选排序(${candidates.length};排除别条产线屏:${[...OTHER_LINE_TOKENS].join('/')}) ──`)
+    log(
+      `── 抽屏候选排序(${candidates.length};排除别条产线屏:${[...OTHER_LINE_TOKENS].join('/')}) ──`,
+    )
     log('  kind=adopt: web 接现成共享屏;kind=extract: 抽新共享屏(web+RN 同时减行)')
     log('  score = 可减行数 - 平台分叉×20 + 既有测试×40')
     for (const c of candidates.slice(0, listMode ? candidates.length : 20)) {
-      log(`  ${String(c.score).padStart(6)}  ${c.kind.padEnd(7)} ${c.route}  web=${c.locWeb} rn=${c.locRn} forks=${c.forks} test=${c.test ? 'Y' : 'N'}`)
+      log(
+        `  ${String(c.score).padStart(6)}  ${c.kind.padEnd(7)} ${c.route}  web=${c.locWeb} rn=${c.locRn} forks=${c.forks} test=${c.test ? 'Y' : 'N'}`,
+      )
     }
     log('')
   }
@@ -534,5 +654,5 @@ const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process
 
 if (isDirectRun) process.exit(selfTestMode ? selfTest() : run())
 
-export const __test__ = { sharedImportsOf, resolveMapRule, resolveLocal, importedNames, renderPagesMd }
+const __test__ = { sharedImportsOf, resolveMapRule, resolveLocal, importedNames, renderPagesMd }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

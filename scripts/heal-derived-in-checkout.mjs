@@ -51,13 +51,13 @@ import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { FACE_LABEL, Undetermined, selectFace } from './lib/face-reader.mjs'
+import { FACE_LABEL, Undetermined } from './lib/face-reader.mjs'
 import { digestInputs, parsePin } from './lib/generated-input-pin.mjs'
 import { classifyCopyDelta, mayOverwrite } from './lib/derived-copy-state.mjs'
 import { hashText } from './lib/land-derived-blobs.mjs'
 import { landBlobs } from './lib/land-derived-blobs.mjs'
 /** 离线包一次生成的全部落点(7 份):钉/清单/内联包互相引用 version,4 份 CDN 载荷与钉同批 ⇒ 必须一次带走 */
-export const I18N_OUTPUTS = [
+const I18N_OUTPUTS = [
   'apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts',
   'apps/miniapp-taro/src/i18n/generated/remote-locale-manifest.gen.ts',
   'apps/miniapp-taro/src/i18n/generated/zh-cn-pack.gen.ts',
@@ -71,14 +71,14 @@ import { __test__ as gate105 } from './check-miniapp-generated.mjs'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 检出落点:仓库根直属 `.worktrees/`(§12h),门 208 对深度 1 的 linked worktree 是有意豁免 */
-export const CHECKOUT_SLOT = 'derived-heal'
-export const checkoutPathOf = (root = ROOT, slot = CHECKOUT_SLOT) => join(root, '.worktrees', slot)
+const CHECKOUT_SLOT = 'derived-heal'
+const checkoutPathOf = (root = ROOT, slot = CHECKOUT_SLOT) => join(root, '.worktrees', slot)
 
 /** 一次判定的输入族:离线包、四端 ui-routes、样式派生面(tokens) */
-export const FAMILIES = ['i18n', 'ui-routes', 'tokens']
+const FAMILIES = ['i18n', 'ui-routes', 'tokens']
 
 /** 离线包一次重生成的量级上限:整包重写 ≈ 955 KB,留一倍余量;超过就是口径异常,不自动背书 */
-export const MAX_I18N_BYTES = 2_500_000
+const MAX_I18N_BYTES = 2_500_000
 
 function git(args, cwd = ROOT, opts = {}) {
   return execFileSync('git', ['-c', 'safe.directory=*', '-C', cwd, ...args], {
@@ -96,7 +96,7 @@ function git(args, cwd = ROOT, opts = {}) {
  * 建 detached 检出并交给 work 使用;**保证**收尾摘除(异常也摘)。
  * 已有同名检出 ⇒ 先摘旧的(它只可能是上一轮崩溃的残留:本器从不往里提交)。
  */
-export function withHeadCheckout({
+function withHeadCheckout({
   root = ROOT,
   slot = CHECKOUT_SLOT,
   work,
@@ -195,7 +195,7 @@ function runGeneratorIn(dir, generatorRel, args = [], timeoutMs = 20 * 60 * 1000
  * 与基线全等的那几份,面上已经是生成器会写出的字节,落与不落同一张脸。
  * 返回 `error` 时调用方必须拒落 —— 生成后读不回一份,就没有"整批自洽"这回事。
  */
-export function partitionIdenticalOutputs({ rels, readDisk, readFace }) {
+function partitionIdenticalOutputs({ rels, readDisk, readFace }) {
   const changed = []
   const identical = []
   let bytesAll = 0
@@ -352,7 +352,7 @@ export function prefetchUiInputs(reader) {
   return specs
 }
 
-export function healUiRoutesFamily({ face = 'head', root: _root = ROOT, dir, reader = null }) {
+function healUiRoutesFamily({ face = 'head', root: _root = ROOT, dir, reader = null }) {
   // 同 healI18nFamily:期望值与生成器读的是同一棵检出树(不可变),并发推进活 HEAD 不会误杀
   const rd = reader || gate105.makeReader('worktree', dir)
   const specs = prefetchUiInputs(rd)
@@ -435,11 +435,11 @@ export function healUiRoutesFamily({ face = 'head', root: _root = ROOT, dir, rea
  *   · 变更集必须逐条落在该腿登记的 file 面内(生成器动了不该动的文件 ⇒ 整批不落);
  *   · 一次写回字节 > MAX_TOKENS_BYTES ⇒ 异常量级,不自动背书。
  */
-export const MAX_TOKENS_BYTES = 2_000_000
-export const HOOK_REL = 'scripts/lib/pre-commit-hook.js'
+const MAX_TOKENS_BYTES = 2_000_000
+const HOOK_REL = 'scripts/lib/pre-commit-hook.js'
 
 /** 字符串位感知的括号配平:从 open 的 '[' 找配对的 ']',跳过 '…' / "…" / `…` 字面量。 */
-export function matchBracket(text, open) {
+function matchBracket(text, open) {
   const t = String(text ?? '')
   let depth = 0
   let q = ''
@@ -469,7 +469,7 @@ export function matchBracket(text, open) {
  * 返回 { ok, legs, why }:ok=false 一律由调用方落「未判定」——枚举不到腿就等于没有尺子。
  * 字段用逐行 `key: '值'` 形态取(登记表就是这个形制写成的);注释行不参与取值。
  */
-export function tokenLegsFrom(text) {
+function tokenLegsFrom(text) {
   const t = String(text ?? '')
   const anchor = t.indexOf('const TOKEN_SYNC_TARGETS')
   if (anchor < 0)
@@ -510,7 +510,7 @@ export function tokenLegsFrom(text) {
  * 检出里没有 pnpm 安装态(依赖是机器态、不入库)⇒ `pnpm --filter <pkg> <script>` 取该包
  * package.json 的 script 体,以包目录为 cwd 直接跑;命令串里出现 shell 结构(&& | >)⇒ 不跑,点名。
  */
-export function legArgvAt(
+function legArgvAt(
   dir,
   cmd,
   readJson = (p) => JSON.parse(readFileSync(p, 'utf8')),
@@ -601,9 +601,9 @@ function runAt(dir, argv, timeoutMs = 20 * 60 * 1000) {
 }
 
 /** 只判不修:被审面(只支持 head)上哪几条 tokens 派生腿的校验不过。返回 {state, stale, why}。 */
-export const TOKENS_SOURCE_REL = 'packages/design-tokens/src/styles/tokens.css'
+const TOKENS_SOURCE_REL = 'packages/design-tokens/src/styles/tokens.css'
 /** 机器态(不入库):上一轮判完时样式源头是哪一枚 blob */
-export const tokensStatePathOf = (root = ROOT) =>
+const tokensStatePathOf = (root = ROOT) =>
   join(root, '.ihui-agent', 'state', 'tokens-heal-source-sha.json')
 
 /**
@@ -612,7 +612,7 @@ export const tokensStatePathOf = (root = ROOT) =>
  * 会被读成一切正常 ⇒ 永不建检出 ⇒ 样式派生面在 HEAD 上长期欠着,而账面安静(§12f)。
  * 现读法:源头 blob 与上一轮判完时不同 ⇒ 无论 check 报什么,都建检出在 HEAD 等价面上复判。
  */
-export function tokensSourceSha(root = ROOT) {
+function tokensSourceSha(root = ROOT) {
   try {
     return String(git(['rev-parse', '--verify', `HEAD:${TOKENS_SOURCE_REL}`], root)).trim()
   } catch {
@@ -620,7 +620,7 @@ export function tokensSourceSha(root = ROOT) {
   }
 }
 
-export function judgeTokensFace(face, root, rd, deps = {}) {
+function judgeTokensFace(face, root, rd, deps = {}) {
   const { sourceSha = tokensSourceSha(root), readState = tokensStateRead, run = runAt } = deps
   if (face !== 'head')
     return { state: 'undetermined', stale: [], why: `tokens 一族只判 HEAD 面(给了 ${face})` }
@@ -667,7 +667,7 @@ export function judgeTokensFace(face, root, rd, deps = {}) {
 }
 
 /** 读上一轮的源头 sha(读不到 = 没有记录 ⇒ 视为需要重判,宁多跑一轮检出) */
-export function tokensStateRead(root = ROOT) {
+function tokensStateRead(root = ROOT) {
   try {
     return JSON.parse(readFileSync(tokensStatePathOf(root), 'utf8'))
   } catch {
@@ -676,7 +676,7 @@ export function tokensStateRead(root = ROOT) {
 }
 
 /** 写本轮判完的源头 sha(机器态,失败不改变判定结论,只让下一轮多判一次) */
-export function tokensStateWrite(root, sourceSha, extra = {}) {
+function tokensStateWrite(root, sourceSha, extra = {}) {
   try {
     writeFileSync(
       tokensStatePathOf(root),
@@ -695,7 +695,7 @@ export function tokensStateWrite(root, sourceSha, extra = {}) {
  * 文件" —— 2026-10-27 第一次真跑实测:HEAD 上的 app.css 确实落后,却被这把坏尺子判成越界、整族拒落。
  * 三型都要吃到:`M `(仅索引改)、` M`(仅工作树改)、`??`(未跟踪);改名取箭头后的新路径。
  */
-export function porcelainPaths(out) {
+function porcelainPaths(out) {
   const out2 = []
   for (const raw of String(out ?? '').split('\n')) {
     const l = raw.replace(/\r$/, '')
@@ -720,7 +720,7 @@ export function porcelainPaths(out) {
  *   · 一次写回字节 > MAX_TOKENS_BYTES ⇒ 异常量级,不自动背书。
  * deps 全可注入(镜像测试不建真检出、不跑真生成器)。
  */
-export function healTokensFamily({
+function healTokensFamily({
   face = 'head',
   root = ROOT,
   dir,
@@ -822,7 +822,7 @@ export function healTokensFamily({
  *     裸跑它 = 写回模式往主工作树落字节 ⇒ 写判一体的腿必须显式带 --check 才允许被本档派出;
  *   · 取材面:缺省 HEAD blob;--staged 判索引面;--worktree 只在本档被调用方显式点名时透传(§0.4)。
  */
-export function reportCheckArgv({ dir, check, cmd, face = 'head' }) {
+function reportCheckArgv({ dir, check, cmd, face = 'head' }) {
   const argv = [process.execPath, join(dir, 'scripts', check)]
   const checkBase = String(check).split(/[\\/]/).pop()
   const dualMode = String(cmd || '')
@@ -844,7 +844,7 @@ export function reportCheckArgv({ dir, check, cmd, face = 'head' }) {
  * 三态如实(§0.3):源头 blob/登记表取不到、枚举到 0 条腿、任何一腿判不出
  * ⇒ state=undetermined,不记绿也不冒红。deps 全可注入,镜像测试不派生真子进程。
  */
-export function reportTokensTier(opts = {}) {
+function reportTokensTier(opts = {}) {
   const {
     face = 'head',
     root = ROOT,
@@ -945,7 +945,7 @@ const LAND_MSG_LINES = [
 /**
  * 一轮闭环。deps 全可注入(镜像测试不建真检出、不跑真生成器、不落真 HEAD)。
  */
-export function healDerivedInCheckout(opts = {}) {
+function healDerivedInCheckout(opts = {}) {
   const {
     face = 'head',
     root = ROOT,
@@ -1115,7 +1115,7 @@ export function healDerivedInCheckout(opts = {}) {
 }
 
 /** 只判不修:面上离线包钉新不新(clean / stale / undetermined) */
-export function judgeI18nFace(face, root, rd) {
+function judgeI18nFace(face, root, rd) {
   const bundleRel = gate105.I18N_BUNDLE
   if (!rd.has(bundleRel)) return 'undetermined'
   rd.prefetch([bundleRel, ...gate105.bundleInputRels(gate105.REMOTE_LOCALES, (rel) => rd.has(rel))])
@@ -1126,7 +1126,7 @@ export function judgeI18nFace(face, root, rd) {
 }
 
 /** 只判不修:面上哪几端 ui-routes 的钉落后(返回 rel 清单) */
-export function judgeUiRoutesFace(face, root, rd) {
+function judgeUiRoutesFace(face, root, rd) {
   const specs = prefetchUiInputs(rd)
   const out = []
   for (const art of specs) {
@@ -1146,7 +1146,7 @@ export function judgeUiRoutesFace(face, root, rd) {
  * 立因:本门头注此前就写着 `--self-test` 而**没有这条实现** —— 带着这面旗会静默落回主流程
  * (建检出、可能落 HEAD),既是"文档写的出路跑不通"(§0.8),也是"旗号与行为不同形"(§12f)。
  */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const P = (name, pass, got = '') =>
     cases.push({ name, pass: !!pass, got: String(got ?? '').slice(0, 140) })

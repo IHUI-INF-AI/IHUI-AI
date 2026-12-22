@@ -333,7 +333,7 @@ export function parseLeases(content, family) {
  * 恰等于段尾不同,判重**不要求主键自洽**:漂移行同样是"这段被写了两遍",只是 drift 另计。
  * 返回 `null` 表示这一行不是可判重的租约(没 marker / 没 checkbox 主键 / 段或机读不回)。
  */
-export function leaseIdentityOf(raw) {
+function leaseIdentityOf(raw) {
   const line = String(raw ?? '')
   if (!line.includes(LEASE_MARK)) return null
   const key = keyOfRow(line)
@@ -542,7 +542,7 @@ export const EXHAUST_STAGE = Object.freeze({
  * 出路措辞必须与实测同形(§0.8:文档不许写跑不通的出路):散点归档对这一型 Δ=0(引用不离开
  * 归档面),真正出路是按 2026-10-24 拍板"族满开新字母族、永不升位数"。
  */
-export function describeScanFaceExhaustion(ex = {}) {
+function describeScanFaceExhaustion(ex = {}) {
   const poolMax = Number.isFinite(ex.poolMax) ? ex.poolMax : LEASE_POOL_MAX
   const segmentSize = Number.isFinite(ex.segmentSize) ? ex.segmentSize : LEASE_SEGMENT_SIZE
   const candidates = Number.isFinite(ex.candidates) ? `${ex.candidates} 枚` : '未量到'

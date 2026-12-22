@@ -45,7 +45,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = join(HERE, '..', '..')
 
 /** 生产 checkout 在 DevEnv 根下的目录名（唯一一份，各消费方不得自写字面量）。 */
-export const PROD_CHECKOUT_BASENAME = 'ihui-prod'
+const PROD_CHECKOUT_BASENAME = 'ihui-prod'
 
 export function prodCheckoutRoot(repoRoot = REPO, exists = existsSync, env = process.env) {
   const candidate = join(devEnvRoot(repoRoot), PROD_CHECKOUT_BASENAME)
@@ -63,7 +63,7 @@ export function prodDeployLoopLog(repoRoot = REPO, exists = existsSync, env = pr
 }
 
 /** web 蓝绿态状态文件(部署环每轮写),用于判「此刻哪一色在服务」。 */
-export function prodWebBlueGreenStatePath(prodRoot) {
+function prodWebBlueGreenStatePath(prodRoot) {
   return join(prodRoot, 'deploy', 'run', 'web-bluegreen.json')
 }
 

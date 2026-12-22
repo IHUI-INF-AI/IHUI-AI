@@ -40,19 +40,11 @@
  *   node scripts/check-web-empty-state-single-source.mjs --self-test      判据自检
  */
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  hideComments,
-  listFaceFiles,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { hideComments } from './lib/face-reader.mjs'
 import { judge, loadFaceTexts, readBaseline, repoRoot } from './lib/web-single-source-face.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -98,7 +90,7 @@ function hasNearbyEmptyCopy(text, index, window = 600) {
  * 逐文件计数:同一规则在一个文件里命中多处只记 1 次(与 RN 门 344 R31 同口径,
  * 这样基线数字读的是「几个文件在犯」,而不是「犯了几次」,清存量时按文件推进)。
  */
-export function countWebEmpty(text, file = '') {
+function countWebEmpty(text, file = '') {
   const out = { W1: 0, W2: 0, W3: 0 }
   if (SELF_FILES.has(file)) return out
   /* 豁免判原文:empty-exempt 本身就写在注释里,hideComments 之后会被一并抹掉 ——

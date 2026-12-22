@@ -23,7 +23,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { buttonForeground, AppModal, Button } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
-export type { AccountCancelScreenProps }
 
 export function AccountCancelScreen({
   t,

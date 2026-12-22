@@ -73,13 +73,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 // 取材只走这一层:绝对路径 git、safe.directory、quotepath、windowsHide、maxBuffer、
 // "输出被截断 ⇒ 无法判定" —— 这几处易错点各门自己写一遍就会各漏一遍(AGENTS §4 / 守门 118)。
-import {
-  Undetermined,
-  catBatch,
-  gitBinary,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitBinary, readWorktreeFile } from './lib/face-reader.mjs'
 import { collectDecls, extractAllBlocks, isDesignTokenVarName } from './lib/design-token-blocks.mjs'
 // 三份输入的路径常量与写回侧生成器同源(§0.6):门里不得再抄第二份 `apps/miniapp-taro/...` 字面量。
 import { APP_CSS_REL, TOKENS_SOURCE_REL } from './sync-miniapp-tokens.mjs'
@@ -126,7 +120,7 @@ const UNDET_TXT = '无法判定(未判定 ⇒ 既不记绿也不冒红)'
  * 纯函数:argv → 判定面(默认 head)。导出是为了让"默认档不是磁盘"这一格能被构造面证明,
  * 而不是等人跑一次真仓看一眼结论行 —— 结论行会被人改,函数不会。
  */
-export const faceFromArgv = faceFromArgvOf
+const faceFromArgv = faceFromArgvOf
 
 /**
  * 按判定面取**全部三份**输入,一次 `cat-file --batch` 同面同轮读完。
@@ -134,7 +128,7 @@ export const faceFromArgv = faceFromArgvOf
  * **不回落**到另一个面。root/face 都是入参:镜像测试因此能在临时 git 仓里造
  * "索引≠磁盘"的现场,而不依赖真仓瞬时状态(真仓三面同结论是常态,拿它取证等于什么都没测)。
  */
-export function readFaceInputs(repoRoot, face) {
+function readFaceInputs(repoRoot, face) {
   const out = {}
   if (face === 'worktree') {
     for (const rel of FACE_RELS) {
@@ -162,7 +156,7 @@ export function readFaceInputs(repoRoot, face) {
  * (注释自述"本块不会被覆盖"),它不归 tokens.css 管,合并进来就是一堆假红。
  * 取块与取声明都走 lib 那一份实现(§0.6),本文件不再自己解析花括号。
  */
-export function collectTokenVars(css, selectors, { firstOnly = false } = {}) {
+function collectTokenVars(css, selectors, { firstOnly = false } = {}) {
   const vars = {}
   for (const sel of selectors) {
     const blocks = extractAllBlocks(css, sel)
@@ -179,7 +173,7 @@ export function collectTokenVars(css, selectors, { firstOnly = false } = {}) {
  *   checked = 真的进入比对的档数(0 ⇒ 空扫 ⇒ 调用方判"未判定",不得记绿);
  *   source  = 源头侧同名并集大小(0 ⇒ 判据无输入 ⇒ 同样"未判定")。
  */
-export function compare({ tokensCss, appCss }) {
+function compare({ tokensCss, appCss }) {
   const appRoot = collectTokenVars(appCss, [':root'], { firstOnly: true })
   const appDark = collectTokenVars(appCss, ['.dark'], { firstOnly: true })
   const tokRoot = collectTokenVars(tokensCss, ['@theme', ':root'])
@@ -206,7 +200,7 @@ export function compare({ tokensCss, appCss }) {
  * 原生导航栏/tabBar 无法用 CSS var,所以这条路不是债,只是需要被看见。
  * @returns {Array<{line:number,value:string,context:string}>}
  */
-export function extractHardcodedColors(content) {
+function extractHardcodedColors(content) {
   const lines = content.split('\n')
   const results = []
   const colorRe = /(#(?:[0-9a-fA-F]{3,8})\b|rgba?\([^)]+\)|hsla?\([^)]+\))/g
@@ -768,7 +762,7 @@ function usage() {
 `)
 }
 
-export function run(argv) {
+function run(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return (usage(), 0)
   if (argv.includes('--self-test')) return selfTest()
   const quiet = argv.includes('--quiet') || argv.includes('-q')

@@ -39,7 +39,7 @@ import {
 // 响应类型(精确,对齐前端 apps/web/src/hooks/use-earnings.ts)
 // =============================================================================
 
-export interface EarningsOverview {
+interface EarningsOverview {
   todayIncome: number
   todayIncomeTrend: number
   byokIncome: number
@@ -50,21 +50,21 @@ export interface EarningsOverview {
   conversionTrend: number
 }
 
-export interface ByokIncomePoint {
+interface ByokIncomePoint {
   date: string
   amount: number
 }
 
-export type ReferralChannelCode = 'free-model' | 'publish' | 'direct'
+type ReferralChannelCode = 'free-model' | 'publish' | 'direct'
 
-export interface ReferralChannelStat {
+interface ReferralChannelStat {
   channel: ReferralChannelCode
   count: number
 }
 
-export type ConversionStageCode = 'register' | 'active' | 'byok' | 'vip'
+type ConversionStageCode = 'register' | 'active' | 'byok' | 'vip'
 
-export interface ConversionStageStat {
+interface ConversionStageStat {
   stage: ConversionStageCode
   count: number
 }

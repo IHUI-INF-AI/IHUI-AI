@@ -73,7 +73,7 @@ async function postJson(pathname, token, platform, fetchImpl = globalThis.fetch)
 }
 
 /** 结果三态:ok / finding(量到了但状态不对) / undetermined(取不到 ⇒ §0.3 不记绿也不冒红) */
-export function judgeBalance(res) {
+function judgeBalance(res) {
   if (res.status === 401 || res.status === 403) return { verdict: 'finding', code: 'AUTH_EXPIRED' }
   if (res.status !== 200 || !res.body || res.body.code !== 0 || !res.body.data) {
     return { verdict: 'undetermined', code: `HTTP_${res.status}` }
@@ -89,7 +89,7 @@ export function judgeBalance(res) {
   }
 }
 
-export function judgeTasks(res) {
+function judgeTasks(res) {
   if (res.status === 401 || res.status === 403) return { verdict: 'finding', code: 'AUTH_EXPIRED' }
   if (res.status !== 200 || !res.body || res.body.code !== 0 || !res.body.data) {
     return { verdict: 'undetermined', code: `HTTP_${res.status}` }
@@ -107,7 +107,7 @@ export function judgeTasks(res) {
  * 发放响应判定。`granted=true` 才是真到账;`granted=false` 是幂等"已领",
  * **不是失败**——这一点必须与余额面区分开,否则号池会把已领账号误标红。
  */
-export function judgeGrant(res) {
+function judgeGrant(res) {
   if (res.status === 401 || res.status === 403) return { verdict: 'finding', code: 'AUTH_EXPIRED' }
   if (res.status !== 200 || !res.body || res.body.code !== 0 || !res.body.data) {
     return { verdict: 'undetermined', code: `HTTP_${res.status}` }
@@ -132,7 +132,7 @@ export function judgeGrant(res) {
  * verdict: ok(拿到合法 status) / absent(字段缺失 ⇒ 调用方回落旧 grant) /
  *          undetermined(HTTP 或业务码异常) / finding(401/403)。
  */
-export function judgeDailyClaim(res) {
+function judgeDailyClaim(res) {
   if (res.status === 401 || res.status === 403) return { verdict: 'finding', code: 'AUTH_EXPIRED' }
   if (res.status !== 200 || !res.body || res.body.code !== 0 || !res.body.data) {
     return { verdict: 'undetermined', code: `HTTP_${res.status}` }
@@ -146,7 +146,7 @@ export function judgeDailyClaim(res) {
   return { verdict: 'ok', enabled, status, points }
 }
 
-export function judgeBills(res) {
+function judgeBills(res) {
   if (res.status === 401 || res.status === 403) return { verdict: 'finding', code: 'AUTH_EXPIRED' }
   if (res.status !== 200 || !res.body || res.body.code !== 0 || !res.body.data) {
     return { verdict: 'undetermined', code: `HTTP_${res.status}` }
@@ -164,7 +164,7 @@ export function judgeBills(res) {
 }
 
 /** 下一步建议(人读;按任务态与余额给出) */
-export function suggestNext(balance, tasks, grant, dailyClaim = null) {
+function suggestNext(balance, tasks, grant, dailyClaim = null) {
   const out = []
   if (balance.verdict === 'finding' && balance.code === 'AUTH_EXPIRED') {
     out.push('令牌已失效/过期 ⇒ 在小浣熊客户端重新登录一次,再跑 --from raccoon 覆盖入池')

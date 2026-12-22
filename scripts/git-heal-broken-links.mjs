@@ -81,7 +81,7 @@ function git(args, opts = {}) {
  *  fsck 有**两种书写形态**,都必须认(只认一种会把"有病"读成"对象图完整" = 本器最坏的失效方向):
  *   ① `broken link from  tree <oid> (refs/tags/x~4:dir/)` + 下一行 `to blob <oid> (…:file)` —— 父对象可读;
  *   ② `missing blob <oid> (:a.txt)` —— 直查缺失,名字里常常**没有 ref 前缀**,归属要靠 resolveOwner 补问。 */
-export function parseBrokenLinks(text) {
+function parseBrokenLinks(text) {
   const rows = []
   const undetermined = []
   let pending = null
@@ -142,7 +142,7 @@ function finalizeRow(r) {
 
 /** 给"名字里没有 ref 归属"的 missing 行补问owner:`owns(refExpr, path, oid)` 由调用方给(通常是
  *  `git rev-parse <ref>:<path>` 逐候选问一遍)。问不到就返回 '' ⇒ 上层落未判定,**绝不猜 HEAD**。 */
-export function resolveOwner(row, refCandidates, owns) {
+function resolveOwner(row, refCandidates, owns) {
   if (row.refExpr) return row.refExpr
   if (!row.path) return ''
   for (const ref of refCandidates || []) {
@@ -157,7 +157,7 @@ export function resolveOwner(row, refCandidates, owns) {
 
 /** 该 ref 表达式需要抓到第几代:`~13` ⇒ 14,`^`/`^^` ⇒ 代数,裸 ref ⇒ 1。
  *  深度算少了会拿不到那一层的 tree,算多了只是白花时间 —— 两种都比"猜"好,所以按字面量算而不放宽。 */
-export function depthOf(refExpr) {
+function depthOf(refExpr) {
   const tilde = refExpr.match(/~(\d+)$/)
   if (tilde) return Number(tilde[1]) + 1
   const caret = (refExpr.match(/\^/g) || []).length
@@ -165,7 +165,7 @@ export function depthOf(refExpr) {
 }
 
 /** 基 ref(剥掉 ~N / ^)与按基 ref 的取回计划。 */
-export function planFetches(rows) {
+function planFetches(rows) {
   const plan = new Map()
   for (const r of rows) {
     if (!r.refExpr) continue
@@ -178,7 +178,7 @@ export function planFetches(rows) {
 
 /** 断链对象里"当前检出的树需要"的那一部分:命中即属仓库内容级损坏(必须马上处理),
  *  没命中的只是备份标签里的历史版本(可延后,但仍要登记)。判据由调用方注入 `inCheckout(oid)`。 */
-export function classifyNeeds(rows, inCheckout) {
+function classifyNeeds(rows, inCheckout) {
   const needed = []
   const backupOnly = []
   const seen = new Set()
@@ -192,7 +192,7 @@ export function classifyNeeds(rows, inCheckout) {
 
 /** 三态分流:`restored`(算出的 oid 与点名一致)/ `mismatch`(内容不符,计入失败)/
  *  `failed`(取回或写库动作本身没成)。纯函数,便于不联网就证明判读正确。 */
-export function decideWrite(expectedOid, writtenOid, err) {
+function decideWrite(expectedOid, writtenOid, err) {
   if (err)
     return {
       state: 'failed',
@@ -213,13 +213,13 @@ const EMPTY_OID_BY_KIND = {
 }
 
 /** 空取回 = "没取到",不是"内容不符"。空 blob/空 tree 各有确定的 oid,只有期望 oid 不是那个空对象 oid 时才算空取回。 */
-export function isEmptyFetch(buf, kind, expectedOid) {
+function isEmptyFetch(buf, kind, expectedOid) {
   const len = buf && typeof buf.length === 'number' ? buf.length : -1
   return len === 0 && expectedOid !== EMPTY_OID_BY_KIND[kind]
 }
 
 /** 探针仓(空仓 + origin)的建法与清理,抽成一对便于 self-test 不碰网络。 */
-export function makeProbe(keep) {
+function makeProbe(keep) {
   // 探针仓基座:显式 IHUI_HEAL_PROBE_DIR > §26 scratch 根。不再走 os.tmpdir() ——
   // 活进程 TEMP 可能仍钉 C 盘,且它与本仓 scratch 根不同盘时探针与主仓跨卷(头注要求的"同盘临时落点")。
   const dir = mkdtempSync(join(process.env.IHUI_HEAL_PROBE_DIR || scratchRoot(), 'ihui-git-heal-'))
@@ -236,7 +236,7 @@ export function makeProbe(keep) {
 
 /** 远端是否**确认**没有这个 ref:ls-remote 现读为空 ⇒ absent(可作"确属已丢"的依据);
  *  派生失败 ⇒ undetermined(绝不返回 absent)。 */
-export function refOnRemote(url, ref) {
+function refOnRemote(url, ref) {
   try {
     const out = git(['ls-remote', url, ref], { timeout: 120000 })
     const t = String(out).trim()
@@ -536,7 +536,7 @@ function applyHeal(opts) {
 }
 
 /** 自检:全部走构造面与真实 fsck 文本样本,不联网、不写主仓对象库。 */
-export function selfTest() {
+function selfTest() {
   let pass = 0
   const fails = []
   const t = (name, cond) => {

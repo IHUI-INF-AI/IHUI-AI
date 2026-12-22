@@ -24,7 +24,6 @@ import { PageShell } from '../../components/PageShell'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 问答详情共享屏 — props 注入式跨端组件 */
-export type { AskDetailScreenProps }
 
 export function AskDetailScreen({
   t,

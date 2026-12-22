@@ -12,16 +12,9 @@ import type {
   ImportConflictStrategy,
   ImportHistoryItem,
   ImportPreview,
-  ImportedProvider,
 } from '@ihui/types'
 
-export type {
-  CliConfigSource,
-  ImportConflictStrategy,
-  ImportHistoryItem,
-  ImportPreview,
-  ImportedProvider,
-}
+export type { CliConfigSource, ImportConflictStrategy, ImportHistoryItem, ImportPreview }
 
 /** GET /cli-import/sources 响应 */
 export interface SourceInfo {

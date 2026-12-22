@@ -5,7 +5,6 @@
 // 模型页辅助函数与数据(厂商分组 / 兜底模型 / 收藏 / 元数据)
 // 本文件已拆分为子模块(providers / fallback-models / model-meta / models-api / favorites),对外 API 通过再导出保持兼容。
 
-export { VENDOR_LABEL as PROVIDER_LABEL } from '@/components/chat/fallback-models'
 export {
   PROVIDER_GROUP_LABEL,
   PROVIDER_GROUP_ORDER,
@@ -14,19 +13,9 @@ export {
   SORT_KEY,
   QUICK_FILTER_KEY,
 } from './helpers/providers'
-export { FALLBACK_MODELS } from './helpers/fallback-models'
-export {
-  HIGHLIGHT_MODEL_IDS,
-  MODEL_DESCRIPTIONS,
-  PRESET_PROMPTS,
-  LIVE_2026_MODELS,
-} from './helpers/model-meta'
-export {
-  enrichModels,
-  fetchModels,
-  fetchRelayPeakWindows,
-  type RelayPeakWindow,
-} from './helpers/models-api'
-export { getFavoriteModelIds, setFavoriteModelIds, toggleFavoriteModel } from './helpers/favorites'
-export { formatContextLength, isFreeModel } from './helpers/models-format'
+
+export { LIVE_2026_MODELS } from './helpers/model-meta'
+export { fetchModels, fetchRelayPeakWindows, type RelayPeakWindow } from './helpers/models-api'
+export { getFavoriteModelIds, toggleFavoriteModel } from './helpers/favorites'
+export { isFreeModel } from './helpers/models-format'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -82,7 +82,7 @@ const SHA40 = /^[0-9a-f]{40}$/
  * 的 `gitRaw` —— 代理腿退化的换腿判据住在那一处,本器不另写一份(§0.6)。
  * @returns {{ok:true,sha:string}|{ok:false,why:string}}
  */
-export function resolveRemoteTip({ remote = 'origin', branch = 'main', run = (a) => gitRaw(a, ROOT) } = {}) {
+function resolveRemoteTip({ remote = 'origin', branch = 'main', run = (a) => gitRaw(a, ROOT) } = {}) {
   let out = ''
   try {
     out = String(run(['ls-remote', remote, `refs/heads/${branch}`]) ?? '')
@@ -104,7 +104,7 @@ export function resolveRemoteTip({ remote = 'origin', branch = 'main', run = (a)
  * 拿不到 ⇒ 补取一趟;补取后仍拿不到 ⇒ ok:false,由调用方落未判定 —— 不回落 HEAD 面(§0.4)。
  * @returns {{ok:true,sha:string,fetched:boolean}|{ok:false,why:string}}
  */
-export function resolveDeployFace({ remote = 'origin', branch = 'main', run = (a) => gitRaw(a, ROOT) } = {}) {
+function resolveDeployFace({ remote = 'origin', branch = 'main', run = (a) => gitRaw(a, ROOT) } = {}) {
   const tip = resolveRemoteTip({ remote, branch, run })
   if (!tip.ok) return tip
   const has = () => {
@@ -133,7 +133,7 @@ export function resolveDeployFace({ remote = 'origin', branch = 'main', run = (a
  * @param manifestRaw 清单正文;null/抛错 ⇒ 未判定
  * @param readRel (rel:string)=>string|null  取不到必须返回 null,不得回落另一个面
  */
-export function judge({ manifestRaw, readRel }) {
+function judge({ manifestRaw, readRel }) {
   if (typeof manifestRaw !== 'string') {
     return { state: 'undetermined', reason: '清单正文取不到(面上无该文件或读失败)' }
   }
@@ -197,7 +197,7 @@ function blameLastCommit(rel, rev = '') {
 }
 
 /** 主判定:--staged 比「索引 vs HEAD」两面;全量档只判 HEAD(⇒ 存量档,报数不拦)。 */
-export function decide(face = 'head', rev = '') {
+function decide(face = 'head', rev = '') {
   if (!['staged', 'head', 'worktree', 'remote'].includes(face)) {
     return { exit: 2, lines: [`未知判定面 ${face}(只认 staged / head / worktree / remote)`] }
   }
@@ -326,7 +326,7 @@ function runSelfTest() {
   return bad === 0 ? 0 : 1
 }
 
-export async function main(argv = process.argv.slice(2)) {
+async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--self-test')) return runSelfTest()
   const remoteIdx = argv.indexOf('--against-remote')
   const remoteName = remoteIdx >= 0 ? String(argv[remoteIdx + 1] ?? '').trim() : ''

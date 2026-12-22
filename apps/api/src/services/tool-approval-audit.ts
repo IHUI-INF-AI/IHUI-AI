@@ -55,7 +55,6 @@ const toolApprovalAuditFactSchema = z
     cause: z.enum(TOOL_APPROVAL_DENY_CAUSES).optional(),
   })
   .strict()
-export type ToolApprovalAuditFact = z.infer<typeof toolApprovalAuditFactSchema>
 
 export const toolApprovalAuditIngestSchema = z
   .object({

@@ -23,7 +23,7 @@ type ToolApprovalMode = 'auto' | 'ask' | 'deny'
 type ToolPermissionScope = 'tool' | 'subagent' | 'session'
 type ToolPermissionKind = 'allow' | 'deny' | 'ask' | 'auto'
 
-export interface PermissionDecision {
+interface PermissionDecision {
   readonly scope: ToolPermissionScope
   readonly kind: ToolPermissionKind
   readonly sessionId: string

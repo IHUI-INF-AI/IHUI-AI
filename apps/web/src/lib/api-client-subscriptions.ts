@@ -63,7 +63,7 @@ interface ActiveSubscription {
 }
 
 /** 订阅历史记录。 */
-export interface SubscriptionRecord {
+interface SubscriptionRecord {
   orderId: string
   orderNo: string
   planId: string
@@ -74,7 +74,7 @@ export interface SubscriptionRecord {
 }
 
 /** 用户订阅状态。 */
-export interface UserSubscriptionStatus {
+interface UserSubscriptionStatus {
   activePlan: PlanInfo | null
   remainingTokens: number
   history: SubscriptionRecord[]

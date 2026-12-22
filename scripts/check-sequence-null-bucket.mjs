@@ -39,7 +39,7 @@ const REPO_ROOT = resolve(HERE, '..')
 const MIG_DIR_REL = 'packages/database/drizzle'
 
 /** 枚举 <root>/<MIG_DIR_REL> 恰好一层的 .sql(B1 同款口径:只认一层)。 */
-export function listMigrationSqlFiles(root = REPO_ROOT) {
+function listMigrationSqlFiles(root = REPO_ROOT) {
   const dir = join(root, MIG_DIR_REL)
   return readdirSync(dir, { withFileTypes: true })
     .filter((d) => d.isFile() && d.name.endsWith('.sql'))
@@ -47,7 +47,7 @@ export function listMigrationSqlFiles(root = REPO_ROOT) {
 }
 
 /** 纯函数:剥掉 `--` 行注释(判据只看语句形态,注释里的例子词不得参与判定)。 */
-export function stripSqlComments(sql) {
+function stripSqlComments(sql) {
   return sql
     .split('\n')
     .map((l) => l.replace(/--.*$/, ''))
@@ -56,7 +56,7 @@ export function stripSqlComments(sql) {
 
 /** 纯函数:把 dollar-quoted 函数体(DO $$…$$ / CREATE FUNCTION … $$…$$)替换成占位,
  *  防 `;` 切分把函数体内的语句错当顶层语句(归属回填/取号误判)。 */
-export function blankDollarQuotedBodies(sql) {
+function blankDollarQuotedBodies(sql) {
   return sql.replace(/\$[\w]*\$[\s\S]*?\$\$[\w]*/g, ' /* dollar-quoted body */ ')
 }
 
@@ -67,7 +67,7 @@ const SQL_KEYWORDS = new Set([
 
 /** 纯函数:语句是否是"取号"形态 —— 窗口函数(ROW_NUMBER/COUNT … OVER)或 COALESCE(MAX(col)…)。
  *  判据语义:补号 = 给序号列算号,不是任意"回填 NULL 列"(归属/默认值回填不算,G-817 只管序号)。 */
-export function isNumberingStatement(stmt, col) {
+function isNumberingStatement(stmt, col) {
   if (/\bOVER\s*\(/i.test(stmt) || /\bROW_NUMBER\s*\(/i.test(stmt) || /\bCOALESCE\s*\(\s*MAX\s*\(/i.test(stmt)) {
     return true
   }
@@ -81,7 +81,7 @@ export function isNumberingStatement(stmt, col) {
  * ("只写 IS NULL 行"的成立条件)+ 取号形态(见 isNumberingStatement)。
  * 语句 = 剥注释、屏蔽 dollar-quoted 体后按 `;` 切分。
  */
-export function findBackfilledColumns(sql) {
+function findBackfilledColumns(sql) {
   const text = blankDollarQuotedBodies(stripSqlComments(sql))
   const hits = new Map()
   for (const stmt of text.split(';')) {
@@ -107,7 +107,7 @@ export function findBackfilledColumns(sql) {
  *       … WHEN (NEW."<列>" IS NULL) … EXECUTE FUNCTION <函数名>()
  * 返回 [{ trigger, table, col, fnName }]。
  */
-export function findTriggerBuckets(sql) {
+function findTriggerBuckets(sql) {
   const out = []
   for (const m of sql.matchAll(
     /CREATE\s+(?:OR\s+REPLACE\s+)?TRIGGER\s+"?(\w+)"?\s+(?:BEFORE|AFTER)\s+INSERT\s+ON\s+(?:ONLY\s+)?"?(\w+)"?([\s\S]*?);/gi,
@@ -126,7 +126,7 @@ export function findTriggerBuckets(sql) {
  *   BEFORE 型赋值  NEW."<列>" := …
  *   AFTER 型回写   … SET "<列>" = (SELECT … COALESCE(MAX("<列>"), -1) + 1 …)
  */
-export function functionAssignsColumn(fnBody, col) {
+function functionAssignsColumn(fnBody, col) {
   const esc = col.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const assign = new RegExp(`NEW\\s*\\.\\s*"?${esc}"?\\s*:=`, 'i')
   const setWrite = new RegExp(`SET\\s+"?${esc}"?\\s*=`, 'i')
@@ -137,7 +137,7 @@ export function functionAssignsColumn(fnBody, col) {
  * 纯函数:对一份盘点面 {files:[{name, text}]} 产出判定结果。
  * @returns {{backfills:[{table,col,file}], covered:Array, uncovered:Array}}
  */
-export function audit(files) {
+function audit(files) {
   const backfills = []
   const triggerBuckets = []
   const notNullBuckets = []
@@ -180,7 +180,7 @@ const C = {
 }
 
 /** 主入口:返回退出码(0 绿 / 1 红);--report-only 恒 0。 */
-export function main(argv = process.argv.slice(2)) {
+function main(argv = process.argv.slice(2)) {
   const reportOnly = argv.includes('--report-only')
   // G-322(本站):旧写法 `rootIdx >= 0 ? resolve(argv[rootIdx+1]) : REPO_ROOT` —— 顶值那支得到假根,
   // 下面 `listMigrationSqlFiles(root)` 扫空目录 ⇒ "新 NULL 产不出来"报绿;裸形态 resolve(undefined) 崩。

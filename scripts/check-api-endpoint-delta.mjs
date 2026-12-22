@@ -90,7 +90,7 @@ function makeFaceReader(root, face) {
  * 扫描三端 + 共享端点(同一面、同一次批量取正文)。
  * @returns {{ ends: Record<string, object>, shared: object, unique: Record<string,string[]> }}
  */
-export function scan(root, face, depth = DEPTH) {
+function scan(root, face, depth = DEPTH) {
   const sharedReader = makeFaceReader(root, face)(SHARED_ENDPOINT_DIR)
   const shared = extractSharedEndpoints(root, { listFiles: sharedReader.listFiles, readFile: sharedReader.readFile })
   if (shared.paths.length === 0) throw new Undetermined(`共享端点清单为空(${SHARED_ENDPOINT_DIR},${face} 面)⇒ 差集不可判`)
@@ -112,7 +112,7 @@ export function scan(root, face, depth = DEPTH) {
 }
 
 /** 台账键:端 + 前缀(深度固定写进台账来源口径)。 */
-export function ledgerKey(row) {
+function ledgerKey(row) {
   return `${row?.end ?? '?'}\u0000${row?.prefix ?? '?'}`
 }
 
@@ -135,7 +135,7 @@ function reasonLen(s) {
  * @param {{unique: Record<string,string[]>, ends: object}} current scan 结果
  * @param {object[]} ledger
  */
-export function evaluateRatchet(current, ledger) {
+function evaluateRatchet(current, ledger) {
   const reds = []
   const advisories = []
   const ledgerByKey = new Map(ledger.map((r) => [ledgerKey(r), r]))

@@ -34,7 +34,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { sha1Hex, sha1Prefix as fp12 } from './script-utils.mjs'
+import { sha1Prefix as fp12 } from './script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -42,7 +42,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const extract = await import(pathToFileURL(path.join(HERE, 'doubao-auth-extract.mjs')).href)
 const profileResolver = await import(pathToFileURL(path.join(HERE, 'doubao-profile.mjs')).href)
 
-export const DOUBAO_FACE_APP_KEY = 'doubao'
+const DOUBAO_FACE_APP_KEY = 'doubao'
 const LABEL = '豆包(登录态 cookie 族面)'
 
 /** 短指纹(与 switch-continuity-check 的 fp 同形:sha1 前 12;纯格式化,不承载判据) */
@@ -58,7 +58,7 @@ function faceRowsOf(entries) {
 }
 
 /** 有效会话族 entries ⇒ 与 snapshotApp ok 形同构的快照对象(纯函数,供测试直调) */
-export function buildDoubaoFace(valid, meta = {}) {
+function buildDoubaoFace(valid, meta = {}) {
   const ids = [...new Set(valid.map((e) => `${e.host}/${e.key}`))].sort()
   const seed = faceRowsOf(valid).join('\n')
   const digest = crypto.createHash('sha1').update(seed).digest('hex').slice(0, 16)
@@ -88,7 +88,7 @@ export function buildDoubaoFace(valid, meta = {}) {
  * 任一候选 0 命中/读失败都不冒 ok,统一落 undetermined 并逐条点名。
  * @param {{userDataDir?: string, profile?: string, env?: NodeJS.ProcessEnv}} [opts] 仅测试注入用
  */
-export function snapshotDoubaoFace(opts = {}) {
+function snapshotDoubaoFace(opts = {}) {
   const env = opts.env ?? process.env
   const dirs = opts.userDataDir ? [opts.userDataDir] : extract.candidateUserDataDirs(env)
   const existing = dirs.filter((d) => fs.existsSync(d))
@@ -101,7 +101,10 @@ export function snapshotDoubaoFace(opts = {}) {
   }
   const errs = []
   for (const dir of existing) {
-    const resolved = profileResolver.resolveDoubaoProfile({ userDataDir: dir, profile: opts.profile })
+    const resolved = profileResolver.resolveDoubaoProfile({
+      userDataDir: dir,
+      profile: opts.profile,
+    })
     if (!resolved.ok) {
       errs.push(`${dir}: [${resolved.code}] ${resolved.message}`)
       continue
@@ -158,11 +161,4 @@ if (isDirectRun) {
   process.exitCode = selfTest()
 }
 
-export const __test__ = {
-  DOUBAO_FACE_APP_KEY,
-  buildDoubaoFace,
-  snapshotDoubaoFace,
-  faceRowsOf,
-  fp12,
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

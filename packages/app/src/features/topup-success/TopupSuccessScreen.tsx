@@ -21,7 +21,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** Props 类型 re-export(单一来源 @ihui/types) */
-export type { TopupSuccessScreenProps }
 
 /**
  * 充值成功共享屏 — 纯 UI 渲染,平台无关

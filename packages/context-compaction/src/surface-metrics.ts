@@ -12,7 +12,7 @@
 import { estimateMessagesTokens } from './token-estimate.js'
 import type { SurfaceNode } from './session-surface.js'
 
-export interface SurfaceMeasurement {
+interface SurfaceMeasurement {
   totalTokens: number
   nodes: Array<{ nodeId: string; seq: number; tokens: number }>
 }
@@ -24,14 +24,14 @@ export interface SurfaceMeasurement {
  * 这里保留同一语义:`deltaTokens = after - before`,负数就是"这次替换省下来的"。
  * 不做百分比/取整,避免把"省了多少"变成第二个估算器。
  */
-export interface ReplacementMeasurement {
+interface ReplacementMeasurement {
   beforeTokens: number
   afterTokens: number
   deltaTokens: number
 }
 
 /** 投影计价:逐节点求和,结果确定,可直接进缓存(revision = 最后一条事件 seq) */
-export function measureSurface(nodes: readonly SurfaceNode[]): SurfaceMeasurement {
+function measureSurface(nodes: readonly SurfaceNode[]): SurfaceMeasurement {
   let totalTokens = 0
   const measured: SurfaceMeasurement['nodes'] = []
   for (const node of nodes) {
@@ -44,11 +44,4 @@ export function measureSurface(nodes: readonly SurfaceNode[]): SurfaceMeasuremen
 }
 
 /** 带符号增量价:after − before;缩减替换为负,扩写为正。 */
-export function measureReplacement(
-  before: readonly SurfaceNode[],
-  after: readonly SurfaceNode[],
-): ReplacementMeasurement {
-  const beforeTokens = measureSurface(before).totalTokens
-  const afterTokens = measureSurface(after).totalTokens
-  return { beforeTokens, afterTokens, deltaTokens: afterTokens - beforeTokens }
-}
+

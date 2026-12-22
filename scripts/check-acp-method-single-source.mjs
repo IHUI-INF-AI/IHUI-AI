@@ -91,7 +91,7 @@ function hasLiteralInCode(file) {
   return METHOD_LITERALS.some((lit) => code.includes(lit))
 }
 
-export function main() {
+function main() {
   const files = grepFiles().filter(isSourceFile).filter(hasLiteralInCode)
   let sdk = 0
   let test = 0

@@ -44,7 +44,7 @@ const MARKER = 'export const DESKTOP_LATEST'
 const PLATFORM = 'windows-x86_64'
 
 /** 从生成的 TS 里取出 DESKTOP_LATEST 对象(纯 JSON;尾部水印行不影响)。 */
-export function extractGeneratedObject(text) {
+function extractGeneratedObject(text) {
   const at = String(text ?? '').indexOf(MARKER)
   if (at < 0) return null
   const start = String(text).indexOf('{', at)
@@ -77,7 +77,7 @@ export function extractGeneratedObject(text) {
 }
 
 /** 从现有 Gitee Windows URL 派生新版本 URL:owner/repo 不变,tag 与资产名换新。 */
-export function deriveGiteeUrl({ existingUrl, tag, assetName }) {
+function deriveGiteeUrl({ existingUrl, tag, assetName }) {
   if (!existingUrl || !tag || !assetName) return null
   let u
   try {
@@ -93,13 +93,13 @@ export function deriveGiteeUrl({ existingUrl, tag, assetName }) {
 }
 
 /** 构造 Gitee 直链:owner/repo 由调用方显式给出,不依赖“旧文件里先有一条 Gitee 直链”。 */
-export function buildGiteeUrl({ owner, repo, tag, assetName }) {
+function buildGiteeUrl({ owner, repo, tag, assetName }) {
   if (!owner || !repo || !tag || !assetName) return null
   return `https://gitee.com/${owner}/${repo}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`
 }
 
 /** 从任意下载直链里取资产名(URL 编码还原);解析不出返回空串。 */
-export function assetNameOf(url) {
+function assetNameOf(url) {
   try {
     return decodeURIComponent(new URL(String(url)).pathname.split('/').pop() || '')
   } catch {
@@ -108,7 +108,7 @@ export function assetNameOf(url) {
 }
 
 /** 从已烘焙文件的首条 Gitee 直链里取 owner/repo;没有则 null(用于迁移期兼容)。 */
-export function detectGiteeRepo(existing) {
+function detectGiteeRepo(existing) {
   for (const p of Object.values(existing?.platforms ?? {})) {
     const u = p?.url
     if (typeof u !== 'string') continue
@@ -127,7 +127,7 @@ export function detectGiteeRepo(existing) {
 }
 
 /** 纯函数:决定 Windows URL 归属,绝不静默改写。 */
-export function bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl }) {
+function bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl }) {
   const data = JSON.parse(JSON.stringify(latest))
   const win = data?.platforms?.[PLATFORM]
   if (!win || typeof win.url !== 'string') {
@@ -159,7 +159,7 @@ export function bakeDesktopLatest({ latest, githubSize, giteeSize, giteeUrl }) {
  * 「Gitee 存在且字节与 GitHub 原件一致」才改写;否则保留 GitHub 并逐条记原因。
  * 一个平台都不改也返回 changed=0(不是失败);只有 latest.json 完全没有 platforms 才 blocked。
  */
-export function bakeDesktopPlatforms({ latest, tag, githubSizes, giteeSizes, owner, repo }) {
+function bakeDesktopPlatforms({ latest, tag, githubSizes, giteeSizes, owner, repo }) {
   const data = JSON.parse(JSON.stringify(latest))
   const decisions = {}
   let changed = 0
@@ -207,7 +207,7 @@ const canon = (x) => {
 }
 
 /** --check 的判定:只比数据对象,不把头部注释/水印算成漂移。 */
-export function checkAgainstExisting({ existing, expected }) {
+function checkAgainstExisting({ existing, expected }) {
   if (!existing) return { ok: false, reason: '现有烘焙文件解析不出 DESKTOP_LATEST 对象' }
   if (JSON.stringify(canon(existing)) === JSON.stringify(canon(expected))) return { ok: true, reason: '一致' }
   const diffs = []
@@ -221,7 +221,7 @@ export function checkAgainstExisting({ existing, expected }) {
   return { ok: false, reason: diffs.join('; ') || '对象有差异' }
 }
 
-export function serializeGenerated(data) {
+function serializeGenerated(data) {
   return (
     '// AUTO-GENERATED — 由 scripts/bake-desktop-latest.mjs 从 Release 的 latest.json 烘焙。\n' +
     '// 用法与验收见 docs/RELEASE.md 发版流程第 5 步。\n' +

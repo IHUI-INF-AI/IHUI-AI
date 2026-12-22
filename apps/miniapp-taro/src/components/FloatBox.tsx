@@ -22,7 +22,6 @@ import { onToast } from '@/host/on-toast';
 
 import { useTt } from '@/i18n';
 
-
 /**
  * FloatBox 浮动组件 — 对齐原项目 FloatBox.vue
  * - 固定定位右下角，白色圆角矩形
@@ -31,7 +30,7 @@ import { useTt } from '@/i18n';
  * - 含 3 个**纯图标**按钮：赚米（分享/推广）、客服、反馈
  *   （2026-11-23 用户定档：按钮下方不再带功能说明文字，语义只由 ariaLabel 承担）
  */
-export interface FloatBoxProps {
+interface FloatBoxProps {
   /** 首次渲染是否展开（默认 true，对齐原项目）；社区首屏卡片密集，传 false 避免压住内容 */
   defaultOpen?: boolean
   /** 分享按钮点击回调（默认提示） */

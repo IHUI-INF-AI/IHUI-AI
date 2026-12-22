@@ -32,10 +32,10 @@ import type { WriteBaseline } from '../util/atomic-write.js';
  * 与 tools/todo-write.ts TodoItem.status、plan/structured.ts PlanStepStatus 同批同词表;
  * 与 Kanban 六档 AGENT_TASK_STATUSES 刻意并存,不得混写。
  */
-export type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'blocked';
-export type TaskPriority = 'high' | 'medium' | 'low';
+type TaskStatus = 'pending' | 'in_progress' | 'completed' | 'cancelled' | 'blocked';
+type TaskPriority = 'high' | 'medium' | 'low';
 
-export interface TaskItem {
+interface TaskItem {
   /** 唯一 ID(自增整数字符串) */
   id: string;
   /** 任务内容 */
@@ -207,7 +207,7 @@ export function addTask(
 }
 
 /** 标记任务完成(id 不存在返回 null) */
-export function markDone(workspacePath: string, id: string): TaskItem | null {
+function markDone(workspacePath: string, id: string): TaskItem | null {
   const { store, baseline } = loadStore();
   const ws = store.workspaces[workspacePath];
   if (!ws) return null;
@@ -259,7 +259,7 @@ function markUndone(workspacePath: string, id: string): TaskItem | null {
 }
 
 /** 删除任务 */
-export function removeTask(workspacePath: string, id: string): TaskItem | null {
+function removeTask(workspacePath: string, id: string): TaskItem | null {
   const { store, baseline } = loadStore();
   const ws = store.workspaces[workspacePath];
   if (!ws) return null;
@@ -271,7 +271,7 @@ export function removeTask(workspacePath: string, id: string): TaskItem | null {
 }
 
 /** 清空指定 workspace 的所有任务 */
-export function clearTasks(workspacePath: string): number {
+function clearTasks(workspacePath: string): number {
   const { store, baseline } = loadStore();
   const ws = store.workspaces[workspacePath];
   if (!ws || ws.tasks.length === 0) return 0;

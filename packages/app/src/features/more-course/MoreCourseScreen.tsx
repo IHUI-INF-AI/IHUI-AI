@@ -32,10 +32,9 @@ import { Button, cardSurface, AppImage, Tappable, Refreshable } from '@ihui/ui-n
 import { PageShell } from '../../components/PageShell'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
-export type { MoreCourseScreenProps }
 
 /** 知识星球资讯条目（由薄壳用 `/api/knowledge-planet/news` 映射后注入） */
-export interface MoreCoursePlanetItem {
+interface MoreCoursePlanetItem {
   id: string
   title: string
   cover?: string
@@ -44,7 +43,7 @@ export interface MoreCoursePlanetItem {
 }
 
 /** 知识星球区块：items 为空也保留标题栏与「进入星球」入口（与旧端内组件一致） */
-export interface MoreCoursePlanetSection {
+interface MoreCoursePlanetSection {
   items: readonly MoreCoursePlanetItem[]
   onEnter?: () => void
   onItemPress?: (id: string) => void

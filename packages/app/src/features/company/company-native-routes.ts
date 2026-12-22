@@ -20,7 +20,7 @@
  *   ④ departments.ts 的每条 href 都有去向（接入本表；BROWSER_ONLY 保持 0），不许漏。
  */
 
-export interface CompanyNativeTarget {
+interface CompanyNativeTarget {
   /** RootStack 注册的路由名 */
   route: string
   /** 路由参数（字符串值，调用方按目标屏的参数表消费） */

@@ -35,7 +35,6 @@ import {
 import { wrapFocusInk } from '../../hooks/use-wrap-focus'
 
 import { AppImage, Button, Input, Tappable } from '@ihui/ui-native'
-export type { MessageInputAgentVariable, MessageInputFile, MessageInputProps }
 
 const VOICE_BAR_COUNT = 30
 

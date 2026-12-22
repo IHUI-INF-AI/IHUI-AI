@@ -22,7 +22,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { EmptyState } from '../../components/ScreenStates'
 import { createCompanyStyles } from './company-styles'
 
-export interface CompanyDepartmentScreenProps {
+interface CompanyDepartmentScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   /** 要看的部门 id（对齐 web 动态路由 `/company/departments/[dept]`）。 */

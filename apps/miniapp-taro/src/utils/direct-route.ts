@@ -26,12 +26,12 @@ import Taro from '@tarojs/taro'
 import { BASE_URL } from './api-config'
 
 /** IPv6 直连入口(仅 AAAA 记录,国内可达;不带 /api) */
-export const FAST_DIRECT_ORIGIN = 'https://fast.aizhs.top:8443'
+const FAST_DIRECT_ORIGIN = 'https://fast.aizhs.top:8443'
 
-export const DIRECT_PROBE_PATH = '/api/health'
-export const DIRECT_PROBE_TIMEOUT_MS = 2_000
-export const DIRECT_TRY_TIMEOUT_MS = 5_000
-export const DIRECT_RETRY_COOLDOWN_MS = 60_000
+const DIRECT_PROBE_PATH = '/api/health'
+const DIRECT_PROBE_TIMEOUT_MS = 2_000
+const DIRECT_TRY_TIMEOUT_MS = 5_000
+const DIRECT_RETRY_COOLDOWN_MS = 60_000
 
 /** 可被自动切到直连入口的自有代理域名(无端口;带端口的开发/测试地址不重写) */
 const PROXY_API_HOSTS = new Set(['www.aizhs.top', 'aizhs.top', 'api.aizhs.top'])

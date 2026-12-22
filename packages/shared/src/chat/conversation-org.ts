@@ -31,7 +31,7 @@ import {
 } from '../utils/conversation-org'
 
 // 类型、常量与同名原语同源 re-export:唯一实现都在 utils/conversation-org,本文件零复制。
-export type { ConversationOrgMeta, ConversationOrgMap } from '../utils/conversation-org'
+
 export {
   ORG_FOLDER_MAX_LENGTH,
   ORG_TAG_MAX_LENGTH,

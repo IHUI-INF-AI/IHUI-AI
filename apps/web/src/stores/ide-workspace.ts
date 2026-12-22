@@ -127,7 +127,7 @@ function updateTreeChildren(nodes: FileNode[], folderId: string, children: FileN
   })
 }
 
-export interface GitCommit {
+interface GitCommit {
   id: string
   message: string
   author: string

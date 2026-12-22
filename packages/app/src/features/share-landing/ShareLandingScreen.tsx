@@ -21,7 +21,7 @@ import { Avatar, cardSurface, AppImage, Button, ShareButton, Tappable } from '@i
 import { PageShell } from '../../components/PageShell'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
-export type ShareLandingState = 'loading' | 'error' | 'ready'
+type ShareLandingState = 'loading' | 'error' | 'ready'
 
 export interface ShareLandingVideo {
   url: string
@@ -37,7 +37,7 @@ export interface ShareLandingAudio {
   duration?: number
 }
 
-export interface ShareLandingListItem {
+interface ShareLandingListItem {
   type: 'text' | 'image' | 'video' | 'audio'
   content: string
 }
@@ -51,7 +51,7 @@ interface ShareLandingToolCall {
   durationMs?: number
 }
 
-export interface ShareLandingAnswer {
+interface ShareLandingAnswer {
   thinking?: string
   text?: string
   images?: string[]
@@ -74,7 +74,7 @@ export interface ShareLandingContent {
   userName?: string | null
 }
 
-export interface ShareLandingScreenProps {
+interface ShareLandingScreenProps {
   /** 沿用 `share.creation.*` / `common.*` 既有 key，小程序端零改文案 */
   t: TFunction
   state: ShareLandingState
@@ -101,7 +101,7 @@ export interface ShareLandingScreenProps {
   footer?: ReactNode
 }
 
-export function formatShareTime(iso?: string): string {
+function formatShareTime(iso?: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso

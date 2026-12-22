@@ -52,7 +52,7 @@ const trim = (l) => l.trim()
 // 本文件顶层就是 CLI 主流程(没有 §22d 的 isDirectRun 守卫),谁 `import` 谁就被 `process.exit`
 // 打断 —— 2026-09-25 实测把 `check-task-claims.mjs` 弄死过一次,故把纯函数抽出去而不是被 import。
 // 这里**原样再导出**同名符号,既有调用方(`SIM_THRESHOLD` / `tokenize` / `jaccard`)一字不变。
-export { SIM_THRESHOLD, jaccard, tokenize } from './lib/live-doc-similarity.mjs'
+
 import { SIM_THRESHOLD, jaccard, squash, tokenize } from './lib/live-doc-similarity.mjs'
 
 /**
@@ -68,7 +68,7 @@ import { SIM_THRESHOLD, jaccard, squash, tokenize } from './lib/live-doc-similar
  * `function classifyMissing(` / `function anchorKey(` 的第二份实现。
  */
 import { anchorKey, archiveOwnerFor, classifyMissing } from './lib/live-doc-classify.mjs'
-export { anchorKey, classifyMissing }
+
 // 归档移出凭据(2026-10-25,守门 207 第二刀①):§1 的「整区逐字移入 archive + 原位留指针」
 // 是合法处置,不是丢行。判据住 lib(与 union-converge 的期望表同一份),本文件只做取材。
 // `selectMovedOutForDisposition`(2026-10-28,票 gb22 根因档)= 同一份判据的**处置侧取材出口**
@@ -91,7 +91,7 @@ import { selectMovedOut, selectMovedOutForDisposition } from './lib/live-doc-arc
  * 都逐字存活在结果里,所以这不是丢弃,而是不再抄第二遍。锚点搜索用的 `wtSet` 保持纯净
  * (追加进来的行不是工作树原有行,不得反过来当锚点用,否则后段的插回位置会被本轮自己改动)。
  */
-export function mergeByAnchors(headLines, wtLines, verdict) {
+function mergeByAnchors(headLines, wtLines, verdict) {
   const out = wtLines.slice()
   const wtSet = new Set(wtLines.map(trim).filter(Boolean))
   const present = new Set(wtSet)
@@ -151,7 +151,7 @@ export function mergeByAnchors(headLines, wtLines, verdict) {
   return { out, segments, lines, unanchored, dupSkipped }
 }
 
-export function dupLong(lines, min = 60) {
+function dupLong(lines, min = 60) {
   const m = new Map()
   for (const l of lines) {
     const t = trim(l)

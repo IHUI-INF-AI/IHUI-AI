@@ -79,13 +79,7 @@ import { readFileSync } from 'node:fs'
 import { dirname as pDirname, resolve as pResolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import {
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-  listFacePathsFor,
-} from './lib/face-reader.mjs'
+import { catBatch, gitRaw, readWorktreeFile, listFacePathsFor } from './lib/face-reader.mjs'
 import { blankStrings, maskCommentsAndStrings } from './lib/code-mask.mjs'
 // DC 的计数实现与守门 108 共用**同一份** `scanFile()`(两处算同一件事必漂移,本仓最高频失效型);
 // "到期日当天仍有效、次日才判红"这条方向也直接取它那份 `isPast()` —— 守门 108 的作者在写它时
@@ -335,7 +329,7 @@ const mkMatcher = (patterns) => {
 const relDir = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
 
 /** 仓库相对路径下的 `..` 归一(不依赖 node:path 的平台语义:表里的路径恒为正斜杠) */
-export function relFrom(fromDir, spec) {
+function relFrom(fromDir, spec) {
   const segs = fromDir.split('/').filter(Boolean)
   for (const s of spec.split('/')) {
     if (s === '' || s === '.') continue
@@ -352,7 +346,7 @@ function braceDepth(line) {
   const s = line.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g, '""')
   return (s.match(/\{/g) || []).length - (s.match(/\}/g) || []).length
 }
-export function extractSpecs(text) {
+function extractSpecs(text) {
   const lines = text.split('\n')
   const out = []
   let tick = 0
@@ -394,7 +388,7 @@ export function extractSpecs(text) {
 }
 
 // ── 策略装载 ───────────────────────────────────────────────────────────────────────────
-export function loadPolicy(doc) {
+function loadPolicy(doc) {
   if (!doc || typeof doc !== 'object' || Array.isArray(doc))
     throw new YamlError('策略表根节点必须是映射')
   if (typeof doc.version !== 'number') throw new YamlError('策略表缺 version(或不是数字)')
@@ -468,13 +462,13 @@ const exHit = (P, rule, file) =>
   )
 /** 一条都没命中的例外 = 清单腐烂候补(豁免的存在理由已经消失,却还挂在表上)。
  *  只在**全量面**报:暂存面里绝大多数例外天然不命中,按暂存面判会让每次提交都喊。 */
-export function unusedExceptions(P, hitIds, face) {
+function unusedExceptions(P, hitIds, face) {
   if (face !== 'HEAD') return []
   return (P.exceptions || []).filter((e) => e && e.id && !hitIds.has(e.id)).map((e) => e.id)
 }
 
 /** 例外条目的 `until` 是否是合法日期字符串(格式 + 月日值域;见 UNTIL_RE 的 NaN 禁令)。 */
-export function validUntil(v) {
+function validUntil(v) {
   if (typeof v !== 'string') return false
   const m = UNTIL_RE.exec(v.trim())
   if (!m) return false
@@ -484,14 +478,14 @@ export function validUntil(v) {
 }
 
 /** 一张表里"没有合法到期日"的例外 id 集合 —— X1 的锚点面与判据面共用这一份实现(两处各算必漂移)。 */
-export function undatedExceptionIds(P) {
+function undatedExceptionIds(P) {
   return new Set(
     (P.exceptions || []).filter((e) => e && e.id && !validUntil(e.until)).map((e) => e.id),
   )
 }
 
 /** DC 的廉价预筛(必须是判据字面量的超集,见 SUPPRESS_PREFILTER)。 */
-export function mayHaveSuppression(text) {
+function mayHaveSuppression(text) {
   return typeof text === 'string' && SUPPRESS_PREFILTER.some((k) => text.includes(k))
 }
 
@@ -503,14 +497,14 @@ export function mayHaveSuppression(text) {
  * (真仓实测:`scripts/tests/check-ts-ignore.test.mjs` 原始面 34 处 / 清空后 3 处)。
  * 与守门 108 的 E3 读数因此**刻意可以不同**(它按原始面只报数),但**计数规则只有一份**。
  */
-export function suppressionCount(text) {
+function suppressionCount(text) {
   if (!mayHaveSuppression(text)) return 0
   const sup = scanExemptionLedger('virtual', blankStrings(text)).suppressions
   return Object.values(sup).reduce((a, b) => a + (Number(b) || 0), 0)
 }
 
 /** 抑制条目的多重集 key:按规则名重复 `suppressionCount` 次,长度与读数严格一致。 */
-export function suppressionKeys(text) {
+function suppressionKeys(text) {
   if (!mayHaveSuppression(text)) return []
   const sup = scanExemptionLedger('virtual', blankStrings(text)).suppressions
   const out = []
@@ -521,7 +515,7 @@ export function suppressionKeys(text) {
 }
 
 /** 合并档的 DC 锚点:`结果读数 − newOccurrences(...)`,判据 `> anchor` 一个字不动。 */
-export function suppressionAnchorWithParents(currentKeys, parentKeyLists) {
+function suppressionAnchorWithParents(currentKeys, parentKeyLists) {
   if ((parentKeyLists?.length ?? 0) <= 1) return parentKeyLists?.[0]?.length ?? 0
   return effectiveAnchorCount(
     currentKeys.length,
@@ -541,7 +535,7 @@ export function suppressionAnchorWithParents(currentKeys, parentKeyLists) {
 const PUBLIC_METHOD_RE =
   /^\s*export\s+(?:default\s+)?(?:async\s+)?(?:function|class|const|let|var)\b/
 
-export function publicMethodCount(text) {
+function publicMethodCount(text) {
   if (typeof text !== 'string' || !text) return 0
   let n = 0
   for (const line of maskCommentsAndStrings(text).split('\n')) if (PUBLIC_METHOD_RE.test(line)) n++
@@ -567,7 +561,7 @@ export function publicMethodCount(text) {
  * @param {{anchorUndatedIds?:Set<string>|null,today:string,strict?:boolean}} opts
  *   anchorUndatedIds=null 表示锚点面(HEAD 那份表)取不到/解不开
  */
-export function auditExceptionExpiry(P, opts = {}) {
+function auditExceptionExpiry(P, opts = {}) {
   const today = typeof opts.today === 'string' ? opts.today.trim() : ''
   // `today` 自身不合法 ⇒ "过期与否"这一维**判不了**。绝不冒红,也绝不记成"未过期"(那正是把没判
   // 写成判过了);它进 expiryUndetermined 计数并由输出面大声报名(与本仓"取不到判无法判定"同一条)。
@@ -630,7 +624,7 @@ export function auditExceptionExpiry(P, opts = {}) {
 }
 
 /** public_entrypoints 是"子路径白名单":'.' 只对应裸包名(不走本判据),'./x' 精确、'./x/*' 前缀 */
-export function matchEntrypoint(m, sub) {
+function matchEntrypoint(m, sub) {
   return m.entrypoints.some((p) => {
     const pat = p === '.' ? null : String(p).replace(/^\./, '')
     if (pat === null || pat === '') return false
@@ -642,7 +636,7 @@ export function matchEntrypoint(m, sub) {
 }
 
 // ── T1:表与现实对账 ────────────────────────────────────────────────────────────────────
-export function auditPolicy(P, existingPaths) {
+function auditPolicy(P, existingPaths) {
   const v = []
   const existing = new Set(existingPaths)
   const push = (msg) =>
@@ -915,7 +909,7 @@ export function auditDeclarations(P, ctx, opts = {}) {
 }
 
 // ── 核心判定(纯函数:files = Map<相对路径, 文本>) ──────────────────────────────────────
-export function analyze(P, files, opts = {}) {
+function analyze(P, files, opts = {}) {
   const trial = new Set(opts.trialModules || [])
   const isManaged = (m) => !!m && (m.managed || trial.has(m.id))
   // DC 的锚点面:null ⇒ 锚点与内容同面(全量档 / 空暂存回退档的内容就是 HEAD,因此恒不等值上升);
@@ -1162,7 +1156,7 @@ export function analyze(P, files, opts = {}) {
  * 兼容旧调用:`'HEAD'` / `''`(索引)两种 rev 串仍是合法输入,`scripts/module-context.mjs`
  * 就是用它调 `declarationContext` 的,不得因为换参数形态而把它改坏。
  */
-export function revToFace(revOrFace) {
+function revToFace(revOrFace) {
   if (revOrFace === 'HEAD') return 'head'
   if (revOrFace === '') return 'staged'
   if (FACES.includes(revOrFace)) return revOrFace
@@ -1182,7 +1176,7 @@ const gitAt = (root, args) => gitRaw(args, root, { timeout: GIT_TIMEOUT, maxBuff
  * 工作树档用同一份清单而**不**去枚举磁盘,是为了让"面"只改变内容来源、不改变射程:
  * 未跟踪文件不在任何面的射程内(必须在结论行如实写明),否则读报告的人会把它当成"连新文件也审了"。
  */
-export function listFacePaths(root, faceOrRev) {
+function listFacePaths(root, faceOrRev) {
   return listFacePathsFor(root, root, { timeout: GIT_TIMEOUT })
 }
 
@@ -1193,7 +1187,7 @@ export function listFacePaths(root, faceOrRev) {
  * catBatch 那两档的既有形状不变:**只收命中的**,missing 不占位(`files.size` 直接打进结论行,
  * 把 null 塞进去等于凭空把 N 涨成"所有请求数")。
  */
-export function readFaceDetailed(faceOrRev, paths, root = ROOT) {
+function readFaceDetailed(faceOrRev, paths, root = ROOT) {
   const face = revToFace(faceOrRev)
   const out = new Map()
   const missed = []
@@ -1228,7 +1222,7 @@ const treePaths = (rev, root = ROOT) => listFacePaths(root, rev)
  * 白名单与"谁能吃位置参数"共用 `VALUE_FLAGS` 这一份名单:分两处写迟早出现"旗标认识、
  * 值被当成未知位置参数"的自相矛盾(那道拒绝误用的判据会把自己的合法用法拒了)。
  */
-export function inspectArgs(list) {
+function inspectArgs(list) {
   const unknown = []
   const notes = []
   for (let i = 0; i < list.length; i++) {
@@ -1246,7 +1240,7 @@ export function inspectArgs(list) {
 }
 
 /** 面选择(纯函数,便于用构造面证明)。两面旗同给 = 矛盾,由 `selectFace` 给 error。 */
-export function pickFace(argv) {
+function pickFace(argv) {
   const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) return { face: null, error: picked.error }
   if (!FACES.includes(picked.face))
@@ -1258,7 +1252,7 @@ export function pickFace(argv) {
 }
 
 /** `--managed-trial` 的值清单(只吃紧随其后的非旗标 token)。 */
-export function trialModulesFrom(argv) {
+function trialModulesFrom(argv) {
   const ti = argv.indexOf('--managed-trial')
   return ti >= 0 ? argv.slice(ti + 1).filter((a) => !a.startsWith('--')) : []
 }
@@ -1330,7 +1324,7 @@ export function declarationContext(P, facePaths, rev) {
  *  退到工作树仍须**大声说明**,镜像测试钉的是"每个面各自的档位顺序不得回退"。
  *  `--worktree` 档**不降级**:那一档的定义就是"审磁盘这一份",取不到即无法判定,
  *  回落 HEAD 等于把"没判到"写成"判过了"(与本仓对回落的那条禁令同一条)。 */
-export function pickPolicySource(cands) {
+function pickPolicySource(cands) {
   for (const [label, text] of cands)
     if (typeof text === 'string' && text.trim()) return { label, text }
   return null
@@ -1355,7 +1349,7 @@ export function pickPolicySource(cands) {
  * 永远拿到"跑通了"而不是"跑错了"。
  * @param {'head'|'staged'|'worktree'|'HEAD'|''|boolean} faceOrRev 面名 / 旧 rev 串 / 旧布尔
  */
-export function policyFaceOrder(faceOrRev) {
+function policyFaceOrder(faceOrRev) {
   const legacy = typeof faceOrRev === 'boolean' ? (faceOrRev ? 'staged' : 'head') : faceOrRev
   const face = revToFace(legacy)
   if (face === 'worktree') return ['工作树']
@@ -1385,7 +1379,7 @@ export function policyFaceOrder(faceOrRev) {
  * 而删除恰恰是修复动作,对着修复前的快照问责等于惩罚修复。排除只认 D 清单(不认任何宽泛条件),
  * 且**必须打印排除了哪些**(静默排除 = 判据失效)。
  */
-export function planStagedScope(srcPathsInFace, stagedSet, opts = {}) {
+function planStagedScope(srcPathsInFace, stagedSet, opts = {}) {
   const { headSrcPaths = [], deletedSet = new Set() } = opts
   const picked = srcPathsInFace.filter((p) => stagedSet.has(p))
   if (picked.length) return { mode: 'staged', paths: picked, keep: picked, droppedDeleted: [] }
@@ -1422,7 +1416,7 @@ export function planStagedScope(srcPathsInFace, stagedSet, opts = {}) {
 //      秒级耗时,单元测试不许真建一次图。生产调用不传该参 —— 缝只开在"怎么建图"这一层。
 // @param {string[]} seedPaths 窄口径暂存源文件(已过 SRC_RE)
 // @returns {{paths:string[], added:string[], widened:boolean, reason:string}}
-export function widenStagedScopeOverDependents(
+function widenStagedScopeOverDependents(
   seedPaths,
   { buildGraph = buildFileGraph, root = ROOT } = {},
 ) {
@@ -1476,7 +1470,7 @@ export function widenStagedScopeOverDependents(
  * @param {{requestedFace?:string}} [opts] 本次调用要求的档(决定"工作树"是正常取材还是降级)
  * @returns {null|{level:'info'|'warn', msg:string}}
  */
-export function policyFaceNotice(pickedLabel, oids = {}, opts = {}) {
+function policyFaceNotice(pickedLabel, oids = {}, opts = {}) {
   const head = oids.HEAD ?? null
   const index = oids['索引'] ?? null
   if (pickedLabel === 'HEAD') return null
@@ -1981,7 +1975,7 @@ function main(argv) {
 /** 从 guardian-runner 的注册表里按**结构位**取出某道门的注册块。
  *  镜像测试要钉的是"凡登记的都必须被判定成立"这类不变量,而不是"第 N 行有这句话" ——
  *  整块文本搜、相邻文本搜都会在合规代码上恒红(本仓踩过),故这里按数组元素边界切块。 */
-export function registrationOf(runnerText, scriptName) {
+function registrationOf(runnerText, scriptName) {
   const lines = runnerText.split('\n')
   const hits = []
   for (let i = 0; i < lines.length; i++) {
@@ -2017,7 +2011,7 @@ export function registrationOf(runnerText, scriptName) {
  *  若某人上一枚提交把表改坏了却没人再碰它,此后每一枚无关提交都会被这道门拦红 ——
  *  与本仓"存量红不得转嫁给无关提交"的同一条铁律(守门 77/83/98 的锚点都是 HEAD 自身)。
  *  全量档不套这层:它跑在 check:all / CI,正是"表又坏了"的哨兵。 */
-export function filterNewTableDefects(violations, baselineMessages) {
+function filterNewTableDefects(violations, baselineMessages) {
   return violations.filter((v) => !v.soft && !baselineMessages.has(v.msg))
 }
 
@@ -2026,13 +2020,13 @@ export function filterNewTableDefects(violations, baselineMessages) {
  * 结果面的缺陷只要出现在任一父里就归因该父;非合并(父集只有 HEAD)与 `filterNewTableDefects`
  * 逐字等价(基线是同一条 `msg` 集合)。
  */
-export function newTableDefects(violations, parentMsgLists) {
+function newTableDefects(violations, parentMsgLists) {
   const parentSets = (parentMsgLists || []).map((list) => new Set(list))
   return violations.filter((v) => !v.soft && !parentSets.some((s) => s.has(v.msg)))
 }
 
 /** 合并档的 X1 锚点:结果面 id 中「每一枚父提交都没有」的才是本次新登记,其余是存量。 */
-export function anchorUndatedWithParents(resultIds, parentIdLists) {
+function anchorUndatedWithParents(resultIds, parentIdLists) {
   const result = [...(resultIds || [])]
   const parentLists = parentIdLists || []
   if (parentLists.length <= 1) return new Set(parentLists[0] ?? [])

@@ -16,7 +16,7 @@ import {
 import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
+import type { ApiSettingsScreenProps } from '../../types'
 import { Check, X } from 'lucide-react-native'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
@@ -25,7 +25,6 @@ import { PageShell } from '../../components/PageShell'
 
 import { cardSurface, Button } from '@ihui/ui-native'
 /** API 设置共享屏 — props 注入式跨端组件 */
-export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
 
 export function ApiSettingsScreen({
   t,

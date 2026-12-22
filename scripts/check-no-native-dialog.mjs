@@ -79,7 +79,7 @@ check-no-native-dialog.mjs — 原生弹窗守门(alert / confirm / prompt)
   process.exit(0)
 }
 
-export async function run({ staged, worktree }) {
+async function run({ staged, worktree }) {
   const top = assertRepoRoot(ROOT, '原生弹窗守门')
   const picked = selectFace({ staged, worktree, def: 'head' })
   if (picked.error) {
@@ -189,7 +189,7 @@ export async function run({ staged, worktree }) {
  * 判据自检。每一型"放过"都必须配一型"照判"——旧门的病就是防误伤的守卫把真阳也防掉了,
  * 只测不误伤会测出一道永远绿的空门。
  */
-export function selfTest() {
+function selfTest() {
   const cases = []
   const t = makeCheckCasePusher(cases)
   const linesOf = (text) => scanNativeCalls(text).map((h) => `${h.form}:${h.name}@${h.line}`)

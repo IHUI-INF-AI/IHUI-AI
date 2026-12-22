@@ -24,7 +24,7 @@ interface ChunkerOptions {
   overlap?: number
 }
 
-export interface Chunk {
+interface Chunk {
   text: string
   startLine: number
   endLine: number

@@ -48,20 +48,20 @@ import {
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
-export type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
+type TeamKnowledgeRole = 'viewer' | 'editor' | 'owner'
 export type TeamKnowledgeKind = 'memory' | 'wiki' | 'card'
-export type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
+type TeamKnowledgeStatus = 'draft' | 'published' | 'archived'
 type TeamKnowledgeVisibility = 'team' | 'restricted'
 
 /** 共享屏只渲染这些字段;宿主持有完整 DTO,按需注入富交互面板 */
-export interface TeamKnowledgeSpaceView {
+interface TeamKnowledgeSpaceView {
   id: string
   name: string
   myRole: TeamKnowledgeRole
   visibility: string
 }
 
-export interface TeamKnowledgeMemberView {
+interface TeamKnowledgeMemberView {
   userId: string
   role: TeamKnowledgeRole
 }
@@ -92,7 +92,7 @@ export interface TeamKnowledgeConfirmOptions {
   destructive?: boolean
 }
 
-export interface TeamKnowledgeScreenProps {
+interface TeamKnowledgeScreenProps {
   /** 宿主注入的翻译函数(键族统一为 teamKnowledge.*) */
   t: TFunction
   colorScheme?: 'light' | 'dark'

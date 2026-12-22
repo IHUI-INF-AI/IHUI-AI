@@ -44,12 +44,12 @@ import { Button, DIALOG_HEIGHT_RATIOS, OptionChip, Sheet } from '@ihui/ui-native
  * 发起不新造 LLM 调用链:onSubmit 抛出一条**普通用户消息**,由 RN 端接既有 streamChat
  * (与 P1.4 网页链接 `send(url)` 同一出口),历史里的导入消息即本轮上下文。
  */
-export type ImportAnalysisTFunction = (
+type ImportAnalysisTFunction = (
   key: string,
   params?: Record<string, string | number>,
 ) => string
 
-export interface ImportAnalysisSheetProps {
+interface ImportAnalysisSheetProps {
   readonly visible: boolean
   readonly onClose: () => void
   /** 导入来源(决定推荐场景);null = 非导入会话,只给全库 */
