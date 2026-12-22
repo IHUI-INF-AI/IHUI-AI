@@ -25372,7 +25372,12 @@
     "icpRecordPublicSecurity": "Public Security Filing Number",
     "icpRecordEntityTypeValue": "Enterprise",
     "connectedAccountsLoginRequired": "Please sign in to view linked accounts",
-    "connectedAccountsLoadFailed": "Failed to load linked accounts. Please try again."
+    "connectedAccountsLoadFailed": "Failed to load linked accounts. Please try again.",
+    "accountDeletionLoginRequired": "Please sign in to manage account deletion",
+    "authorizationsLoginRequired": "Please sign in to view sign-in sessions",
+    "securityLogLoginRequired": "Please sign in to view the security log",
+    "loginSecurityLoginRequired": "Please sign in to manage sign-in security",
+    "dataExportLoginRequired": "Please sign in to export your personal data"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",

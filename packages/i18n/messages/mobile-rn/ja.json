@@ -6322,7 +6322,8 @@
     "confirmHint": "「{s}」を入力して解約確認",
     "failRetry": "送信失敗。再試行",
     "okTitle": "解約完了",
-    "okBody": "アカウントを解約しました"
+    "okBody": "アカウントを解約しました",
+    "loginRequired": "アカウントを削除するにはログインしてください"
   },
   "subPkg": {
     "devTitle": "開発者登録",

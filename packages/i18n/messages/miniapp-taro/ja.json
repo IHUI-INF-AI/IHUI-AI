@@ -7580,5 +7580,8 @@
   "banner": {
     "carouselLabel": "カルーセル",
     "carouselItemLabel": "カルーセル {index}"
+  },
+  "account": {
+    "loginRequired": "アカウントを削除するにはログインしてください"
   }
 }

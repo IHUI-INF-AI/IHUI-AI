@@ -7580,5 +7580,8 @@
   "banner": {
     "carouselLabel": "캐러셀",
     "carouselItemLabel": "캐러셀 {index}"
+  },
+  "account": {
+    "loginRequired": "계정을 삭제하려면 로그인하세요"
   }
 }

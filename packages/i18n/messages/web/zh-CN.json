@@ -25397,7 +25397,12 @@
     "icpRecordPublicSecurity": "公网安备号",
     "icpRecordEntityTypeValue": "企业",
     "connectedAccountsLoginRequired": "请先登录后查看账号绑定",
-    "connectedAccountsLoadFailed": "加载账号绑定失败，请稍后重试"
+    "connectedAccountsLoadFailed": "加载账号绑定失败，请稍后重试",
+    "accountDeletionLoginRequired": "请先登录后管理账号注销",
+    "authorizationsLoginRequired": "请先登录后查看登录会话",
+    "securityLogLoginRequired": "请先登录后查看安全日志",
+    "loginSecurityLoginRequired": "请先登录后管理登录安全",
+    "dataExportLoginRequired": "请先登录后导出个人数据"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",

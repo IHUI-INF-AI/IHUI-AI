@@ -5,15 +5,16 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FileJson, FileText, Download, RefreshCw, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-import { formatZhDateTimeOrRaw as formatTime } from '@/lib/format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 interface ExportTask {
   taskId: string | null
@@ -32,9 +33,11 @@ interface ExportResult {
 
 export default function DataExportPage() {
   const t = useTranslations('settings')
-  // 2026-10-15 登录态门(与 /settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求也不展示导出按钮
+  const { ready, allow } = useAuthGate()
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
   const [lastExport, setLastExport] = React.useState<ExportTask>({
     taskId: null,
     status: null,
@@ -45,6 +48,16 @@ export default function DataExportPage() {
   const [loading, setLoading] = React.useState(true)
   const [creatingFormat, setCreatingFormat] = React.useState<'json' | 'csv' | null>(null)
   const [error, setError] = React.useState('')
+  const [reloadKey, setReloadKey] = React.useState(0)
+
+  React.useEffect(() => {
+    if (!ready || allow) return
+    // 退出登录后清掉上一账号的导出链接与状态，避免隐私残留
+    setLastExport({ taskId: null, status: null, url: null, exportedAt: null })
+    setExpiresAt(null)
+    setError('')
+    setLoading(false)
+  }, [ready, allow])
 
   React.useEffect(() => {
     if (!allow) return
@@ -69,10 +82,10 @@ export default function DataExportPage() {
     return () => {
       cancelled = true
     }
-  }, [t, allow])
+  }, [t, allow, reloadKey])
 
   const handleExport = async (format: 'json' | 'csv') => {
-    if (creatingFormat) return
+    if (!allow || creatingFormat) return
     setCreatingFormat(format)
     try {
       const res = await fetchApi<ExportResult>('/settings/export', {
@@ -99,7 +112,7 @@ export default function DataExportPage() {
   }
 
   const handleDownload = (url: string) => {
-    window.open(url, '_blank')
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const hasExport = Boolean(lastExport.url)
@@ -108,106 +121,130 @@ export default function DataExportPage() {
     <PageShell className="space-y-4">
       <Alert variant="info" title={t('exportScope')} description={t('exportScopeDesc')} />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileJson className="h-4 w-4" />
-            {t('exportJson')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">{t('exportJsonDesc')}</span>
-            <Button
-              size="sm"
-              onClick={() => handleExport('json')}
-              disabled={creatingFormat !== null}
-            >
-              {creatingFormat === 'json' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileJson className="h-4 w-4" />
-              )}
-              {creatingFormat === 'json' ? t('exportCreating') : t('download')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FileText className="h-4 w-4" />
-            {t('exportCsv')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">{t('exportCsvDesc')}</span>
-            <Button
-              size="sm"
-              onClick={() => handleExport('csv')}
-              disabled={creatingFormat !== null}
-            >
-              {creatingFormat === 'csv' ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )}
-              {creatingFormat === 'csv' ? t('exportCreating') : t('download')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {!allow ? (
-        <AuthGatePrompt message={tGate('loginRequired')} />
-      ) : loading ? (
-        <p className="py-4 text-center text-body text-muted-foreground">{t('activityLoading')}</p>
-      ) : error ? (
-        <p className="py-4 text-center text-body text-destructive">{error}</p>
-      ) : hasExport ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Download className="h-4 w-4" />
-              {t('exportLastExport')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-col gap-2 text-body">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{t('exportLastExport')}</span>
-                <span>{formatTime(lastExport.exportedAt)}</span>
-              </div>
-              {expiresAt && (
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{t('exportExpiresAt')}</span>
-                  <span>{formatTime(expiresAt)}</span>
-                </div>
-              )}
-            </div>
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => lastExport.url && handleDownload(lastExport.url)}>
-                <Download className="h-4 w-4" />
-                {t('download')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => handleExport('json')}
-                disabled={creatingFormat !== null}
-              >
-                <RefreshCw className="h-4 w-4" />
-                {t('exportRecreate')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {!ready ? (
+        <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('activityLoading')}
+        </p>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('dataExportLoginRequired')} />
       ) : (
-        <p className="py-4 text-center text-body text-muted-foreground">{t('exportNoHistory')}</p>
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileJson className="h-4 w-4" />
+                {t('exportJson')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <span className="text-body text-muted-foreground">{t('exportJsonDesc')}</span>
+                <Button
+                  size="sm"
+                  onClick={() => handleExport('json')}
+                  disabled={creatingFormat !== null}
+                >
+                  {creatingFormat === 'json' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <FileJson className="h-4 w-4" />
+                  )}
+                  {creatingFormat === 'json' ? t('exportCreating') : t('download')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileText className="h-4 w-4" />
+                {t('exportCsv')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <span className="text-body text-muted-foreground">{t('exportCsvDesc')}</span>
+                <Button
+                  size="sm"
+                  onClick={() => handleExport('csv')}
+                  disabled={creatingFormat !== null}
+                >
+                  {creatingFormat === 'csv' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
+                  {creatingFormat === 'csv' ? t('exportCreating') : t('download')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {loading ? (
+            <p className="py-4 text-center text-body text-muted-foreground">
+              {t('activityLoading')}
+            </p>
+          ) : error ? (
+            <ErrorState
+              message={t('activityLoadFailed')}
+              hint={error}
+              onRetry={() => setReloadKey((k) => k + 1)}
+              retryLabel={tc('retry')}
+            />
+          ) : hasExport ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Download className="h-4 w-4" />
+                  {t('exportLastExport')}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex flex-col gap-2 text-body">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">{t('exportLastExport')}</span>
+                    <span>
+                      {lastExport.exportedAt
+                        ? formatWithDateFormatterOrRaw(lastExport.exportedAt, dateFmt, '-')
+                        : '-'}
+                    </span>
+                  </div>
+                  {expiresAt && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">{t('exportExpiresAt')}</span>
+                      <span>{formatWithDateFormatterOrRaw(expiresAt, dateFmt, '-')}</span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => lastExport.url && handleDownload(lastExport.url)}
+                  >
+                    <Download className="h-4 w-4" />
+                    {t('download')}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleExport('json')}
+                    disabled={creatingFormat !== null}
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    {t('exportRecreate')}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="py-4 text-center text-body text-muted-foreground">
+              {t('exportNoHistory')}
+            </p>
+          )}
+        </>
       )}
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

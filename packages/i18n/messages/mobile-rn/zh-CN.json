@@ -6322,7 +6322,8 @@
     "confirmHint": "请输入「{s}」确认注销",
     "failRetry": "提交失败，请稍后重试",
     "okTitle": "注销成功",
-    "okBody": "您的账号已注销"
+    "okBody": "您的账号已注销",
+    "loginRequired": "请先登录后注销账号"
   },
   "subPkg": {
     "devTitle": "开发者入驻",

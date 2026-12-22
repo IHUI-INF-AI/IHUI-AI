@@ -25196,7 +25196,12 @@
     "icpRecordPublicSecurity": "公安備案番号",
     "icpRecordEntityTypeValue": "企業",
     "connectedAccountsLoginRequired": "連携アカウントを表示するにはログインしてください",
-    "connectedAccountsLoadFailed": "連携アカウントの読み込みに失敗しました。後でもう一度お試しください。"
+    "connectedAccountsLoadFailed": "連携アカウントの読み込みに失敗しました。後でもう一度お試しください。",
+    "accountDeletionLoginRequired": "アカウント削除を管理するにはログインしてください",
+    "authorizationsLoginRequired": "ログインセッションを表示するにはログインしてください",
+    "securityLogLoginRequired": "セキュリティログを表示するにはログインしてください",
+    "loginSecurityLoginRequired": "ログインセキュリティを管理するにはログインしてください",
+    "dataExportLoginRequired": "個人データをエクスポートするにはログインしてください"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",

@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
 import { KeyRound, ShieldCheck, LogOut } from 'lucide-react'
@@ -32,7 +32,7 @@ import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common
 import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
-import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 interface SessionInfo {
   id: string
@@ -46,9 +46,9 @@ const PAGE_SIZE = 20
 export default function AuthorizationsPage() {
   const t = useTranslations('settings')
   const tc = useTranslations('common')
-  // 登录态门(与 settings/{privacy,notifications} 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const locale = useLocale()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
   const [sessions, setSessions] = React.useState<SessionInfo[]>([])
   const [total, setTotal] = React.useState(0)
   const [page, setPage] = React.useState(1)
@@ -60,8 +60,21 @@ export default function AuthorizationsPage() {
   const [logoutAllOpen, setLogoutAllOpen] = React.useState(false)
   const [logoutAllBusy, setLogoutAllBusy] = React.useState(false)
 
-  const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
+  const dateFormatter = React.useMemo(
+    () => createDateFormatter(locale, 'yearMonthDayTime'),
+    [locale],
+  )
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  // 退出登录后清掉上一账号的会话列表，避免残留数据与分页条继续显示
+  React.useEffect(() => {
+    if (!ready || allow) return
+    setSessions([])
+    setTotal(0)
+    setPage(1)
+    setError('')
+    setLoading(false)
+  }, [ready, allow])
 
   React.useEffect(() => {
     if (!allow) return
@@ -163,7 +176,7 @@ export default function AuthorizationsPage() {
             <KeyRound className="h-4 w-4" />
             {t('authorizationsTitle')}
           </CardTitle>
-          {allow && !loading && !error && sessions.length > 0 && (
+          {ready && allow && !loading && !error && sessions.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => setLogoutAllOpen(true)}>
               <LogOut className="h-4 w-4" />
               {t('sessionLogoutAll')}
@@ -171,8 +184,12 @@ export default function AuthorizationsPage() {
           )}
         </CardHeader>
         <CardContent>
-          {!allow ? (
-            <AuthGatePrompt message={tGate('loginRequired')} />
+          {!ready ? (
+            <p className="py-8 text-center text-body text-muted-foreground">
+              {t('activityLoading')}
+            </p>
+          ) : !allow ? (
+            <AuthGatePrompt message={t('authorizationsLoginRequired')} />
           ) : loading ? (
             <p className="py-8 text-center text-body text-muted-foreground">
               {t('activityLoading')}
@@ -182,7 +199,7 @@ export default function AuthorizationsPage() {
               message={t('activityLoadFailed')}
               hint={error}
               onRetry={() => setReloadKey((k) => k + 1)}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
             />
           ) : sessions.length === 0 ? (
             <p className="py-8 text-center text-body text-muted-foreground">
@@ -205,10 +222,10 @@ export default function AuthorizationsPage() {
                     return (
                       <TableRow key={s.id}>
                         <TableCell className="whitespace-nowrap text-label">
-                          {formatWithDateFormatter(s.createdAt, dateFormatter)}
+                          {formatWithDateFormatterOrRaw(s.createdAt, dateFormatter, '-')}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-label">
-                          {formatWithDateFormatter(s.expiresAt, dateFormatter)}
+                          {formatWithDateFormatterOrRaw(s.expiresAt, dateFormatter, '-')}
                         </TableCell>
                         <TableCell>
                           {isCurrent ? (
@@ -235,7 +252,7 @@ export default function AuthorizationsPage() {
             </div>
           )}
 
-          {!loading && !error && sessions.length > 0 && (
+          {ready && allow && !loading && !error && sessions.length > 0 && (
             <ListPager
               summary={t('activityPageInfo', { page, totalPages })}
               page={page}

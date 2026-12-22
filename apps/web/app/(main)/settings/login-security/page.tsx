@@ -8,7 +8,6 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
-import { toast as sonnerToast } from 'sonner'
 import {
   LogIn,
   RefreshCw,
@@ -42,7 +41,7 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast as sonnerToast } from '@/components/common'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
   fetchLoginPreferences,
@@ -133,9 +132,8 @@ interface PasskeyCredentialItem {
 export default function LoginSecurityPage() {
   const t = useTranslations('settings')
   const s = useTranslations('eduAi.security')
-  // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
 
   const [prefs, setPrefs] = React.useState<LoginPreferences>({
     autoLogin: false,
@@ -431,10 +429,21 @@ export default function LoginSecurityPage() {
     }
   }
 
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <div className="empty-state-center py-10">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <span>{t('activityLoading')}</span>
+        </div>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <AuthGatePrompt message={tGate('loginRequired')} />
+        <AuthGatePrompt message={t('loginSecurityLoginRequired')} />
       </PageShell>
     )
   }
