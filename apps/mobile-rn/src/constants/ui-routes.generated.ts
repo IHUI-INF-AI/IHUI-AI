@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 8560045c4b2f0e972f7a4dbb568479dd9ccde7ad
-// inputsSha256: 8c4b3592f3e3e82948d5dd1e8130278ee52262c8f34bc6ac30def2905361ffd4
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 0570c986947fd08ca4e9c7265851149bce356c8b11499d746af34ee3c36f8152
+// sourceCommit: unknown
+// inputsSha256: 5da4dbce4dafcb6e0913cbf904cc3c0796ca238edc422340432d3ed6523e4c7e
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 720d198a5a489f5b6d9a7622fa861123b3c742d37b3dd559d83529bf9f5fab94
 // input: apps/mobile-rn/src/navigation/linking.ts 3db6a8c3ea8d8664cb54e18c637405bf918b124d92883ef727fb3ca0069c3928
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-22T02:05:36.469Z
+// generatedAt: 2026-12-22T06:14:34.580Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 441 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -346,6 +346,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'PostDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'PostCreate', tab: false, requiresParams: true, requiredParams: ['name'] },
   { name: 'CircleDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
+  { name: 'CirclePostDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'CircleCreate', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CircleMember', tab: false, requiresParams: true, requiredParams: ['circleId'] },
   { name: 'CircleChat', tab: false, requiresParams: true, requiredParams: ['circleId', 'name'] },
