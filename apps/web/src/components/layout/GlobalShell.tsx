@@ -626,7 +626,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
                 - WebWorkPanel 内部 absolute inset-0 覆盖 children(MainShell 工作区卡片)
                 - open=false 时 WebWorkPanel return null,children 正常显示
                 - open=true 时 WebWorkPanel 替换展示工作区内容(非右列独立窗口) */}
-              <div className="relative flex min-h-0 flex-1 flex-col">
+              <div data-work-area-content="" className="relative flex min-h-0 flex-1 flex-col">
                 {/*
                   内容区加载覆盖层 —— 2026-09-13 已下沉为独立叶子组件 NavLoadingOverlay。
                   原因:覆盖层需要订阅 pending,而 GlobalShell 包着整棵路由树(children),
