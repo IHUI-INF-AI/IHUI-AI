@@ -35,6 +35,11 @@ interface TopicGroupsProps {
   onOpen: (url: string) => void
 }
 
+function topicGroupLabel(group: NewsFeedTopicGroup, t: TFunction): string {
+  const key = GROUP_LABEL_KEYS[group.id]
+  return key ? t(key) : group.label
+}
+
 /** 主题流分组列表：与 Web 共用 buildNewsFeedTopicGroups，每个主题可复制或打开。 */
 export function NewsSubscriptionTopicGroups({
   t,
@@ -57,9 +62,7 @@ export function NewsSubscriptionTopicGroups({
       {groups.map((group) => (
         <View key={group.id} style={styles.topicGroup}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.cardLabel}>
-              {GROUP_LABEL_KEYS[group.id] ? t(GROUP_LABEL_KEYS[group.id]) : group.label}
-            </Text>
+            <Text style={styles.cardLabel}>{topicGroupLabel(group, t)}</Text>
             <Text style={styles.sectionCount}>
               {t('aiNews.subscriptionDesk.countShort', { count: group.topics.length })}
             </Text>
