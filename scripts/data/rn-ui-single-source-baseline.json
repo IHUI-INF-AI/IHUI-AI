@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "note": "HEAD 面逐文件计数;只拦新增,存量只报数。更新:node scripts/check-rn-ui-single-source.mjs --update-baseline",
-  "generatedAt": "2026-12-19T18:43:06.222Z",
-  "fileCount": 1392,
+  "generatedAt": "2026-12-22T10:57:12.813Z",
+  "fileCount": 1415,
   "rules": [
     {
       "id": "R1",
@@ -251,7 +251,7 @@
     "R3": 0,
     "R4": 0,
     "R5": 0,
-    "R6": 13,
+    "R6": 0,
     "R7": 0,
     "R8": 0,
     "R9": 0,
@@ -263,7 +263,7 @@
     "R15": 0,
     "R16": 0,
     "R17": 0,
-    "R18": 4,
+    "R18": 0,
     "R19": 0,
     "R20": 0,
     "R21": 0,
@@ -271,7 +271,7 @@
     "R23": 0,
     "R24": 0,
     "R25": 0,
-    "R26": 1,
+    "R26": 0,
     "R27": 0,
     "R28": 0,
     "R29": 0,
@@ -291,7 +291,7 @@
     "R43": 0,
     "R44": 0,
     "R45": 0,
-    "R46": 12,
+    "R46": 0,
     "R47": 0,
     "R48": 0
   },
@@ -301,12 +301,7 @@
     "R3": {},
     "R4": {},
     "R5": {},
-    "R6": {
-      "packages/app/src/features/news/NewsDailyBoard.tsx": 2,
-      "packages/app/src/features/news/NewsDeskHeader.tsx": 6,
-      "packages/app/src/features/news/NewsHotBoard.tsx": 2,
-      "packages/app/src/features/news/NewsIntelPanels.tsx": 3
-    },
+    "R6": {},
     "R7": {},
     "R8": {},
     "R9": {},
@@ -318,11 +313,7 @@
     "R15": {},
     "R16": {},
     "R17": {},
-    "R18": {
-      "packages/app/src/features/news/NewsDailyBoard.tsx": 2,
-      "packages/app/src/features/news/NewsHotBoard.tsx": 1,
-      "packages/app/src/features/news/NewsIntelPanels.tsx": 1
-    },
+    "R18": {},
     "R19": {},
     "R20": {},
     "R21": {},
@@ -330,9 +321,7 @@
     "R23": {},
     "R24": {},
     "R25": {},
-    "R26": {
-      "packages/app/src/features/news/NewsHotBoard.tsx": 1
-    },
+    "R26": {},
     "R27": {},
     "R28": {},
     "R29": {},
@@ -352,11 +341,7 @@
     "R43": {},
     "R44": {},
     "R45": {},
-    "R46": {
-      "packages/app/src/features/community/SearchHistoryScreen.tsx": 2,
-      "packages/app/src/features/groups/GroupsScreen.tsx": 6,
-      "packages/app/src/features/workflows/WorkflowListScreen.tsx": 4
-    },
+    "R46": {},
     "R47": {},
     "R48": {}
   }
