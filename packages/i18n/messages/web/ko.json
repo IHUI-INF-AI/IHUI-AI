@@ -11578,7 +11578,10 @@
       "archiveTitlePlain": "지난 호",
       "archiveEmpty": "지난 아카이브가 없습니다",
       "backToDesk": "← 뉴스룸으로 돌아가기",
-      "readTime": "약 {count}분 소요"
+      "readTime": "약 {count}분 소요",
+      "firstPartyCount": "{count}건 1차 발표",
+      "firstPartyBadge": "1차",
+      "sectionItems": "{count}건"
     },
     "newsEngine": {
       "title": "자체 소스 레이더",
@@ -35974,7 +35977,10 @@
       "pageTitle": "AI 뉴스",
       "pageSubtitle": "24/7 글로벌 AI 인텔리전스 — 엄선 뉴스, 핫 이벤트, 모델 순위, 데일리를 한 화면에서"
     },
-    "readMinutes": "약 {count}분 소요"
+    "readMinutes": "약 {count}분 소요",
+    "firstPartyCount": "{count}건 1차 발표",
+    "firstPartyBadge": "1차",
+    "sectionItems": "{count}건"
   },
   "supportNewTicketForm": {
     "errTitleMin": "제목은 최소 2자 이상이어야 합니다",

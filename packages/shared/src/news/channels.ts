@@ -251,3 +251,30 @@ export const NEWS_FIRST_PARTY_NAME_PATTERNS: readonly string[] = [
   '：News',
   '：Research',
 ]
+
+/**
+ * 判断一条资讯是否来自一手来源（官网域名或官方口径来源名）。
+ * Web / RN 日报统计与「一手」徽标共用此判定，避免端内各写一套。
+ */
+export function isNewsFirstPartySource(input: {
+  sourceName?: string | null
+  sourceUrl?: string | null
+}): boolean {
+  const rawUrl = typeof input.sourceUrl === 'string' ? input.sourceUrl.trim() : ''
+  if (rawUrl) {
+    try {
+      const host = new URL(rawUrl).hostname.toLowerCase().replace(/^www\./, '')
+      if (
+        host &&
+        NEWS_FIRST_PARTY_HOSTS.some((official) => host === official || host.endsWith(`.${official}`))
+      ) {
+        return true
+      }
+    } catch {
+      // 非合法 URL 时继续按来源名兜底判定
+    }
+  }
+  const name = typeof input.sourceName === 'string' ? input.sourceName.trim() : ''
+  if (!name) return false
+  return NEWS_FIRST_PARTY_NAME_PATTERNS.some((pattern) => name.includes(pattern))
+}

@@ -11548,7 +11548,10 @@
       "archiveTitlePlain": "往期",
       "archiveEmpty": "暫無往期歸檔",
       "backToDesk": "← 回到情報臺",
-      "readTime": "約 {count} 分鐘讀完"
+      "readTime": "約 {count} 分鐘讀完",
+      "firstPartyCount": "{count} 件一手發布",
+      "firstPartyBadge": "一手",
+      "sectionItems": "{count} 件"
     },
     "newsEngine": {
       "title": "自有信源雷達",
@@ -37739,7 +37742,10 @@
       "pageTitle": "AI 資訊",
       "pageSubtitle": "7×24 小時全球 AI 情報 · 精選要聞、熱點事件、模型榜與日報一站掌握"
     },
-    "readMinutes": "約 {count} 分鐘讀完"
+    "readMinutes": "約 {count} 分鐘讀完",
+    "firstPartyCount": "{count} 件一手發布",
+    "firstPartyBadge": "一手",
+    "sectionItems": "{count} 件"
   },
   "supportNewTicketForm": {
     "errTitleMin": "標題至少 2 個字符",

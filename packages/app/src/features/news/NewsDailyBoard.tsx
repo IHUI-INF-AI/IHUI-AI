@@ -19,6 +19,7 @@ import {
   groupNewsReportArchive,
   NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
+  isNewsFirstPartySource,
   newsReportToMarkdown,
   pickExternalNewsUrl,
   type NewsReportItem,
@@ -74,7 +75,17 @@ function ReportItemCard({
           {item.summary}
         </Text>
       ) : null}
-      {item.sourceName ? <Text style={styles.itemSource}>{item.sourceName}</Text> : null}
+      {item.sourceName ? (
+        <View style={styles.itemMeta}>
+          <Text style={styles.itemSource}>{item.sourceName}</Text>
+          {isNewsFirstPartySource({
+            sourceName: item.sourceName,
+            sourceUrl: item.originalUrl,
+          }) ? (
+            <Text style={styles.itemFirstParty}>{t('newsDesk.firstPartyBadge')}</Text>
+          ) : null}
+        </View>
+      ) : null}
       {url ? (
         <Text
           style={styles.itemLink}
@@ -275,6 +286,9 @@ export function NewsDailyBoard({
               <Text style={styles.statsLine}>
                 {t('newsDesk.statsArticles')} {report.stats.articleCount} ·{' '}
                 {t('newsDesk.statsSources')} {report.stats.sourceCount}
+                {report.stats.firstPartyCount > 0
+                  ? ` · ${t('newsDesk.firstPartyCount', { count: report.stats.firstPartyCount })}`
+                  : ''}
                 {report.stats.readMinutes > 0
                   ? ` · ${t('newsDesk.readMinutes', { count: report.stats.readMinutes })}`
                   : ''}
@@ -309,6 +323,9 @@ export function NewsDailyBoard({
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionNumber}>{String(sIdx + 1).padStart(2, '0')}</Text>
                 <Text style={styles.sectionTitle}>{section.label}</Text>
+                <Text style={styles.sectionCount}>
+                  {t('newsDesk.sectionItems', { count: section.items.length })}
+                </Text>
               </View>
               {section.items.map((item, idx) => (
                 <ReportItemCard
@@ -560,6 +577,13 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
+    sectionCount: {
+      marginLeft: 'auto',
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
+    },
     itemCard: {
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
@@ -577,10 +601,26 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
+    itemMeta: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
     itemSource: {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.medium,
+    },
+    itemFirstParty: {
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadiusFor.chip,
+      overflow: 'hidden',
+      fontSize: rnType.badge.size,
+      lineHeight: rnType.badge.lineHeight,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brandAccent.deep,
+      backgroundColor: tk.surface.muted,
     },
     itemLink: {
       fontSize: rnType.caption.size,
