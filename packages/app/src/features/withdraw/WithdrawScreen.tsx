@@ -105,7 +105,7 @@ export function WithdrawScreen({
             <Text style={styles.label}>{tx.amountLabel ?? t('wallet.withdrawAmount')}</Text>
             {seg.showFillAll ? (
               <Tappable accessibilityRole="button" onPress={onFillAll}>
-                <Text style={styles.fillAll}>{tx.fillAll ?? '全部提现'}</Text>
+                <Text style={styles.fillAll}>{tx.fillAll ?? t('withdraw.fillAll')}</Text>
               </Tappable>
             ) : null}
           </View>
@@ -121,7 +121,7 @@ export function WithdrawScreen({
 
           {seg.showMethods && methods ? (
             <>
-              <Text style={styles.label}>{tx.methodLabel ?? '提现方式'}</Text>
+              <Text style={styles.label}>{tx.methodLabel ?? t('withdraw.methodLabel')}</Text>
               <View style={styles.methodRow}>
                 {methods.map((m) => (
                   <OptionChip
@@ -142,7 +142,7 @@ export function WithdrawScreen({
 
           {method === 'bank' && bankCards && bankCards.length > 0 && onSelectBankCard ? (
             <>
-              <Text style={styles.label}>{tx.bankCardLabel ?? '选择银行卡'}</Text>
+              <Text style={styles.label}>{tx.bankCardLabel ?? t('withdraw.bankCardLabel')}</Text>
               <View style={styles.bankCardRow}>
                 {bankCards.map((card) => {
                   const active = card.id === selectedBankCardId
@@ -153,7 +153,7 @@ export function WithdrawScreen({
                       variant="outline"
                       inactiveSurface="muted"
                       selected={active}
-                      label={card.isDefault ? `${card.label} · 默认` : card.label}
+                      label={card.isDefault ? `${card.label} · ${t('withdraw.defaultSuffix')}` : card.label}
                       onPress={() => onSelectBankCard(card.id)}
                       style={styles.bankCardChip}
                       textStyle={styles.bankCardChipText}
@@ -166,7 +166,7 @@ export function WithdrawScreen({
                     variant="outline"
                     inactiveSurface="muted"
                     selected={false}
-                    label="手动输入"
+                    label={t('withdraw.manualInput')}
                     onPress={() => onSelectBankCard('')}
                     style={styles.bankCardChip}
                     textStyle={styles.bankCardChipText}
@@ -178,13 +178,13 @@ export function WithdrawScreen({
 
           {seg.showAccount && !(method === 'bank' && selectedBankCardId) ? (
             <>
-              <Text style={styles.label}>{tx.accountLabel ?? '收款账户'}</Text>
+              <Text style={styles.label}>{tx.accountLabel ?? t('withdraw.accountLabel')}</Text>
               <TextField
                 colorScheme={colorScheme}
                 style={styles.input}
                 value={accountInfo ?? ''}
                 onChangeText={(text: string) => onAccountInfoChange?.(text)}
-                placeholder={tx.accountPlaceholder ?? '请输入收款账户'}
+                placeholder={tx.accountPlaceholder ?? t('withdraw.accountPlaceholder')}
                 placeholderTextColor={tk.text.secondary}
               />
             </>

@@ -1355,7 +1355,8 @@
     "treeLevelLabel": "Level {level}",
     "treeLoadFailed": "Failed to load tree",
     "treeRetry": "Retry",
-    "treeCollapseHint": "Tap a node for details"
+    "treeCollapseHint": "Tap a node for details",
+    "qrPrompt": "My invitation QR code has not been generated yet. Help me check how to get the invite link and why it is unavailable."
   },
   "about": {
     "ctaDesc": "Sign up and get 1,000 credits, free trial of all models, no credit card required.",
@@ -4983,7 +4984,8 @@
     "serviceRating": "Service Rating",
     "ratingCommentPlaceholder": "Rating comment (optional)",
     "submitRating": "Submit Rating",
-    "ratingFailed": "Failed to submit rating"
+    "ratingFailed": "Failed to submit rating",
+    "rateStars": "{n}-star rating"
   },
   "tagsPage": {
     "title": "Tags",
@@ -5713,7 +5715,14 @@
     "feeHint": "Withdrawal fee {fee}%",
     "submit": "Submit",
     "submitting": "Submitting...",
-    "title": "Withdraw"
+    "title": "Withdraw",
+    "fillAll": "Withdraw all",
+    "methodLabel": "Withdrawal method",
+    "bankCardLabel": "Select bank card",
+    "defaultSuffix": "Default",
+    "manualInput": "Enter manually",
+    "accountLabel": "Receiving account",
+    "accountPlaceholder": "Enter receiving account"
   },
   "agentDetail": {
     "creator": "Creator",
@@ -7883,7 +7892,24 @@
     "reasonLabel": "Reason code",
     "disclaimer": "Public verification is not a trusted timestamp or write-once evidence; it only proves the export matches what the matching private key signed.",
     "offlineTitle": "Offline check",
-    "offlineDesc": "If you do not trust this site, run the CLI locally with the same public key — no API, database or server key needed."
+    "offlineDesc": "If you do not trust this site, run the CLI locally with the same public key — no API, database or server key needed.",
+    "reasonOk": "Hash, signature and export package structure all passed",
+    "reasonPackageInvalid": "Not a valid export package object",
+    "reasonExportedAtInvalid": "Invalid exportedAt field",
+    "reasonTotalEventsInvalid": "Invalid totalEvents field",
+    "reasonPagesInvalid": "Invalid pages field",
+    "reasonPageInvalid": "A page is missing specId / total / events",
+    "reasonPageTotalMismatch": "A page’s total does not match its events count",
+    "reasonTotalMismatch": "totalEvents does not match the total events across pages",
+    "reasonHashMismatch": "Recomputed sha256 from stable serialization differs from exportHash",
+    "reasonSignatureMissing": "Export package has no HMAC or Ed25519 signature",
+    "reasonHmacSignatureMissing": "Export package has no HMAC signature",
+    "reasonHmacSignatureInvalid": "HMAC signature verification failed",
+    "reasonPublicSignatureMissing": "Export package has no Ed25519 public-key signature",
+    "reasonPublicKeyMismatch": "publicKeyId does not match the current public key",
+    "reasonPublicSignatureInvalid": "Ed25519 public-key signature verification failed",
+    "reasonStructureInvalid": "Invalid export package structure",
+    "unknownReason": "Unrecognized verification failure: {reason}"
   },
   "repoWiki": {
     "needRepoName": "Please enter a repository name",
@@ -8076,5 +8102,50 @@
   "aiNewsFeed": {
     "collapseCoverage": "Collapse coverage",
     "expandCoverage": "Expand coverage"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "Fascia chain",
+      "fascia": "Fascia",
+      "tendon": "Tendon",
+      "ligament": "Ligament",
+      "aponeurosis": "Aponeurosis",
+      "retinaculum": "Retinaculum"
+    },
+    "model3d": "3D model",
+    "structureList": "Structure list",
+    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}"
+  },
+  "topupSuccess": {
+    "title": "Top-up result",
+    "amount": "Top-up amount",
+    "orderNo": "Order number",
+    "time": "Top-up time",
+    "viewOrder": "View order",
+    "goHome": "Back to home",
+    "faq": "FAQ"
+  },
+  "topupFail": {
+    "title": "Top-up result",
+    "defaultReason": "Top-up was not completed. Please try again later."
+  },
+  "devEnterCover": {
+    "title": "Become a developer",
+    "desc": "Become a platform developer, publish agents, courses and services, and earn commissions.",
+    "choosePlan": "Choose a plan",
+    "monthlyPlan": "Monthly plan",
+    "monthPrice": "¥99/month",
+    "yearlyPlan": "Annual plan",
+    "yearPrice": "¥999/year",
+    "loading": "Loading...",
+    "next": "Next"
+  },
+  "agentTeams": {
+    "statusActive": "Active",
+    "statusDissolved": "Dissolved",
+    "memberBadge": "P"
+  },
+  "subPackageIndex": {
+    "title": "More features"
   }
 }

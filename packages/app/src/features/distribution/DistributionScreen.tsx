@@ -383,7 +383,7 @@ export function DistributionScreen({
                 <>
                   <Text style={styles.qrPlaceholder}>{qrSheet.emptyText ?? ''}</Text>
                   <InlineAiAsk
-                    prompt="我的邀请二维码还没有生成,帮我看看邀请链接怎么来、为什么拿不到"
+                    prompt={t('distribution.qrPrompt')}
                     colorScheme={colorScheme}
                   />
                 </>

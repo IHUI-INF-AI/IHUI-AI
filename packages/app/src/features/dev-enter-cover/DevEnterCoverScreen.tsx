@@ -28,15 +28,15 @@ export function DevEnterCoverScreen({
   return (
     <PageShell
       style={styles.container}
-      title="开发者入驻"
+      title={t('devEnterCover.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
       <View style={styles.content}>
-        <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>
+        <Text style={styles.desc}>{t('devEnterCover.desc')}</Text>
         <View style={styles.planSection}>
-          <Text style={styles.planLabel}>选择入驻方案</Text>
+          <Text style={styles.planLabel}>{t('devEnterCover.choosePlan')}</Text>
           <View style={styles.planList}>
             <Tappable
               accessibilityRole="button"
@@ -44,10 +44,10 @@ export function DevEnterCoverScreen({
               onPress={() => onSelectPlan('month')}
             >
               <Text style={[styles.planName, planType === 'month' && styles.planNameActive]}>
-                月度方案
+                {t('devEnterCover.monthlyPlan')}
               </Text>
               <Text style={[styles.planPrice, planType === 'month' && styles.planPriceActive]}>
-                ¥99/月
+                {t('devEnterCover.monthPrice')}
               </Text>
             </Tappable>
             <Tappable
@@ -56,16 +56,16 @@ export function DevEnterCoverScreen({
               onPress={() => onSelectPlan('year')}
             >
               <Text style={[styles.planName, planType === 'year' && styles.planNameActive]}>
-                年度方案
+                {t('devEnterCover.yearlyPlan')}
               </Text>
               <Text style={[styles.planPrice, planType === 'year' && styles.planPriceActive]}>
-                ¥999/年
+                {t('devEnterCover.yearPrice')}
               </Text>
             </Tappable>
           </View>
         </View>
         <Button variant="default" onPress={onNavigate} disabled={loading}>
-          <Text style={styles.submitBtnText}>{loading ? '加载中...' : '下一步'}</Text>
+          <Text style={styles.submitBtnText}>{loading ? t('devEnterCover.loading') : t('devEnterCover.next')}</Text>
         </Button>
       </View>
     </PageShell>
