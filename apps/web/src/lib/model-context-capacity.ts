@@ -11,6 +11,7 @@
  */
 
 export {
+  DEFAULT_CONTEXT_CAPACITY,
   getExactModelContextCapacity,
   getModelContextCapacity,
   normalizeContextLength,
