@@ -69,6 +69,7 @@ import {
 } from '../services/llm-connectivity-test.js'
 import { pickChatModelCandidates } from '../services/provider-model-discovery.js'
 import { fetchProviderBalance } from '../services/provider-balance.js'
+import { providerRuntimeMode } from '../services/ai-provider-metadata.js'
 
 // =============================================================================
 // 常量
@@ -440,8 +441,9 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
       }
     }
 
-    // 管理员专属：附带平台公共通道（owner_uuid IS NULL）的只读概览，
+    // 管理员专属：附带平台公共直连通道（owner_uuid IS NULL）的只读概览，
     // 避免管理员在个人配置页误以为此前在管理后台配置的密钥丢失。
+    // 反代账号池/本机桥/Mock 不在这里展示：它们分别在反代账号池与管理后台内统一管理。
     let platform:
       | {
           total: number
@@ -478,6 +480,10 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
         .where(isNull(aiModelConfig.ownerUuid))
         .orderBy(desc(aiModelConfig.enabled), asc(aiModelConfig.sortOrder), asc(aiModelConfig.id))
 
+      const publicHttpRows = platformRows.filter(
+        (p) => providerRuntimeMode(p.providerCode, { hasApiKey: p.hasApiKey === true }) === 'http',
+      )
+
       const modelCountByConfig = new Map<number, number>()
       if (platformRows.length > 0) {
         try {
@@ -497,10 +503,10 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
       }
 
       platform = {
-        total: platformRows.length,
-        enabledCount: platformRows.filter((p) => p.enabled).length,
-        keyedCount: platformRows.filter((p) => p.hasApiKey).length,
-        items: platformRows.map((p) => ({
+        total: publicHttpRows.length,
+        enabledCount: publicHttpRows.filter((p) => p.enabled).length,
+        keyedCount: publicHttpRows.filter((p) => p.hasApiKey).length,
+        items: publicHttpRows.map((p) => ({
           id: p.id,
           name: p.name,
           providerCode: p.providerCode,
