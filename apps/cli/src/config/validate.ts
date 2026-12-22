@@ -21,6 +21,7 @@
 import type { Settings } from '../commands/settings.js'
 import {
   PROJECT_KEY_VALIDATORS,
+  enumOf,
   isBoolean,
   isNonEmptyString,
   isPlainObject,
@@ -29,10 +30,6 @@ import {
 
 const isUrlLike: ProjectKeyValidator = (v) =>
   typeof v === 'string' && /^https?:\/\//.test(v) ? null : '期望 http(s):// 开头的 URL'
-const enumOf =
-  (list: readonly string[]): ProjectKeyValidator =>
-  (v) =>
-    typeof v === 'string' && list.includes(v) ? null : `期望 ${list.map((x) => `'${x}'`).join(' | ')}`
 
 /**
  * 全局层可写、项目层禁写的键的规则(凭据域 / 沙箱 / 批准面 / MCP 装配面)。

@@ -439,6 +439,85 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
       }
     }
 
+<<<<<<< HEAD
+    // 管理员专属：附带平台公共通道（owner_uuid IS NULL）的只读概览，
+    // 避免管理员在个人配置页误以为此前在管理后台配置的密钥丢失。
+    let platform:
+      | {
+          total: number
+          enabledCount: number
+          keyedCount: number
+          items: Array<{
+            id: number
+            name: string
+            providerCode: string
+            baseUrl: string
+            apiFormat: string
+            enabled: boolean
+            keyConfigured: boolean
+            lastTestStatus: string | null
+            lastTestedAt: Date | string | null
+            modelCount: number
+          }>
+        }
+      | undefined
+    if (isSystemAdmin(request, { includeInternalChannel: false })) {
+      const platformRows = await db
+        .select({
+          id: aiModelConfig.id,
+          name: aiModelConfig.name,
+          providerCode: aiModelConfig.providerCode,
+          baseUrl: aiModelConfig.baseUrl,
+          apiFormat: aiModelConfig.apiFormat,
+          enabled: aiModelConfig.enabled,
+          hasApiKey: sql<boolean>`${aiModelConfig.apiKeyEnc} IS NOT NULL`,
+          lastTestStatus: aiModelConfig.lastTestStatus,
+          lastTestedAt: aiModelConfig.lastTestedAt,
+        })
+        .from(aiModelConfig)
+        .where(isNull(aiModelConfig.ownerUuid))
+        .orderBy(desc(aiModelConfig.enabled), asc(aiModelConfig.sortOrder), asc(aiModelConfig.id))
+
+      const modelCountByConfig = new Map<number, number>()
+      if (platformRows.length > 0) {
+        try {
+          const countRes = await db.execute(sql`
+            SELECT config_id, count(*)::int AS n
+            FROM ai_model_config_models
+            WHERE config_id IN (SELECT id FROM ai_model_config WHERE owner_uuid IS NULL)
+            GROUP BY config_id
+          `)
+          const countRows = resultRows<{ config_id: number | string; n: number | string }>(countRes)
+          for (const row of countRows) {
+            modelCountByConfig.set(Number(row.config_id), Number(row.n) || 0)
+          }
+        } catch (e) {
+          if (!isSchemaMissingError(e)) throw e
+        }
+      }
+
+      platform = {
+        total: platformRows.length,
+        enabledCount: platformRows.filter((p) => p.enabled).length,
+        keyedCount: platformRows.filter((p) => p.hasApiKey).length,
+        items: platformRows.map((p) => ({
+          id: p.id,
+          name: p.name,
+          providerCode: p.providerCode,
+          baseUrl: p.baseUrl,
+          apiFormat: p.apiFormat,
+          enabled: p.enabled,
+          // 字段名避开 response-sanitizer 的 apiKey 子串规则，否则布尔值会被洗成 "***"
+          keyConfigured: p.hasApiKey,
+          lastTestStatus: p.lastTestStatus,
+          lastTestedAt: p.lastTestedAt,
+          modelCount: modelCountByConfig.get(Number(p.id)) ?? 0,
+        })),
+      }
+    }
+
+=======
+>>>>>>> origin/main
     return reply.send(
       success({
         groups: Array.from(groupMap.values()),
