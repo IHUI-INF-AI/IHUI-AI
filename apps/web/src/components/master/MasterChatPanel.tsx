@@ -212,6 +212,8 @@ export function MasterChatPanel({
         messageListProps={{
           emptyTitle: t('emptyTitle', { name: displayName }),
           emptyHint: t('emptyHint'),
+          // 今日总账 + 欢迎语块较高：中等高度下让空态隐去吉祥物/口号/提示，避免正文被输入框裁切
+          emptyExtraDense: true,
           emptyExtra: (
             <div className="space-y-2">
               <MasterTodayBoard />

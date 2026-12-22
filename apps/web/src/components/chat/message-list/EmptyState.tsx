@@ -18,6 +18,8 @@ export interface EmptyStateProps {
   emptyHint: string
   /** 空态附加内容(总管等宿主追加开屏提示;不改变空态主体与交互模板)。 */
   extra?: ReactNode
+  /** 附加内容较多时(如总管开屏:今日总账 + 欢迎语)在中等高度收紧装饰件,把空间让给正文。 */
+  denseExtra?: boolean
   /** 深链锚点失败等场景置 false:只显示空态文案,不渲染「开始新任务」模板。 */
   showTemplates?: boolean
   onTemplateSelect?: (content: string) => void
@@ -53,6 +55,7 @@ export function EmptyState({
   emptyTitle,
   emptyHint,
   extra,
+  denseExtra = false,
   showTemplates = true,
   onTemplateSelect,
   brandSlogan,
@@ -139,7 +142,10 @@ export function EmptyState({
     // 压进输入卡片(用户实报「内容重叠错乱」)。外层可滚动兜底,内层 min-h-full 保证
     // 内容不足时仍居中;compact 档隐去装饰件,保住标题与提示词 chips。
     // 高容器(2026-12-10):tall 档贴上方 10% 起步,把下半屏让给输入区。
-    <div data-testid="empty-state-box" className="ihui-empty-box h-full overflow-y-auto">
+    <div
+      data-testid="empty-state-box"
+      className={`ihui-empty-box${denseExtra && extra && !isLoading ? ' ihui-empty-rich' : ''} h-full overflow-y-auto`}
+    >
       <div className="ihui-empty-inner">
         {/* 品牌吉祥物「小方」接入空态(2026-11-15):AI 对话的"在场者"由品牌角色承担,
             替代此前的纯图标版 logo.png。这里用原始「招手」动图,空态是唯一需要"打招呼"的位;
@@ -154,7 +160,7 @@ export function EmptyState({
         ) : (
           <div className="space-y-1">
             <p className="ihui-empty-title font-medium text-base">{emptyTitle}</p>
-            <p className="max-w-xs text-body text-muted-foreground">{emptyHint}</p>
+            <p className="ihui-empty-hint max-w-xs text-body text-muted-foreground">{emptyHint}</p>
           </div>
         )}
         {!isLoading && brandSlogan && (

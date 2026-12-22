@@ -428,6 +428,12 @@ export async function assertMagpieFullAccess(caller: MagpieGatewayCaller): Promi
   throw new MagpieGatewayApiError('该操作需要完整权限的网关 Key', 403, 'gateway_key_held')
 }
 
+/** 判断网关 Key 是否完整权限（未受预算/模型/有效期/禁用限制），供会话路由状态做归属隔离。 */
+export async function isMagpieCallerFullAccess(caller: MagpieGatewayCaller): Promise<boolean> {
+  const row = await getGatewayKeyRow(caller.id)
+  return buildLimitPayload(row, []).full === true
+}
+
 /** 配额卡片刷新冷却判据（对齐 Magpie：同一张卡 30 秒内最多重读一次）。 */
 export const QUOTA_REFRESH_COOLDOWN_MS = 30_000
 

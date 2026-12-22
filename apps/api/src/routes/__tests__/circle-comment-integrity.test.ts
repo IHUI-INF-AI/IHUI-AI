@@ -247,6 +247,32 @@ describe('GET /circles 读面 isJoined', () => {
     await app.close()
   })
 
+  it('帖子详情返回作者昵称与当前登录用户的点赞态', async () => {
+    resetState()
+    state.tokenUserId = ME
+    state.post = {
+      id: POST_ID,
+      circleId: '88888888-8888-4888-8888-888888888888',
+      userId: PARENT_AUTHOR,
+      title: '帖子标题',
+      content: '帖子正文',
+      status: 1,
+      replyCount: 0,
+      authorName: '张三',
+    }
+    state.selectRows = [[{ id: 'like-1' }]]
+
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/circles/posts/${POST_ID}`,
+      headers: { authorization: 'Bearer test-token' },
+    })
+
+    expect(res.statusCode, res.body).toBe(200)
+    expect(res.json().data.post.authorName).toBe('张三')
+    expect(res.json().data.liked).toBe(true)
+  })
+
   it('把登录主体交给查询层,并原样返回 isJoined 行', async () => {
     state.tokenUserId = ME
     vi.mocked(findCircles).mockResolvedValue({

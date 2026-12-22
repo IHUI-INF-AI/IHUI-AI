@@ -24,6 +24,7 @@ interface ApiCirclePost {
   id: string
   circleId: string
   userId?: string
+  authorName?: string | null
   title: string
   content?: string | null
   images?: string[] | string | null
@@ -91,7 +92,7 @@ export function CirclePostDetailScreen() {
     setCommentsLoading(true)
     try {
       const [postRes, commentsRes] = await Promise.all([
-        fetchApi<{ post: ApiCirclePost }>(`/api/circles/posts/${encodeURIComponent(id)}`),
+        fetchApi<{ post: ApiCirclePost; liked?: boolean }>(`/api/circles/posts/${encodeURIComponent(id)}`),
         fetchApi<{ list: ApiComment[]; total: number }>('/api/circles/dynamic/comments', {
           params: { dynamicId: id, page: 1, pageSize: 50 },
         }),
@@ -105,14 +106,16 @@ export function CirclePostDetailScreen() {
           title: post.title,
           content: post.content ?? '',
           images: normalizeImages(post.images),
-          authorName: null,
+          authorName: post.authorName ?? null,
           likeCount: post.likeCount ?? 0,
           viewCount: post.viewCount ?? 0,
           replyCount: post.replyCount ?? 0,
           createdAt: post.createdAt ?? '',
         })
+        setLiked(Boolean(postRes.data.liked))
       } else {
         setItem(null)
+        setLiked(false)
         setError(apiFailureToText(postRes, t('circlePostDetail.loadFailed')))
       }
       if (commentsRes.success && commentsRes.data) {
@@ -170,7 +173,6 @@ export function CirclePostDetailScreen() {
     if (res.success && res.data?.comment) {
       const c = res.data.comment
       setComments((prev) => [
-        ...prev,
         {
           id: c.id,
           userId: c.userId,
@@ -178,6 +180,7 @@ export function CirclePostDetailScreen() {
           content: c.content,
           createdAt: c.createdAt ?? '',
         },
+        ...prev,
       ])
       setItem((prev) => (prev ? { ...prev, replyCount: prev.replyCount + 1 } : prev))
       setCommentText('')

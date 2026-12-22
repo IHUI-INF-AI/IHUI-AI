@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
+import { usePathname } from 'next/navigation'
 
 import { readMasterPage, subscribeMasterPage, type MasterPageView } from '@/lib/master-page-bridge'
 import { entityIdFromPath, pageNameFromPath } from '@/lib/page-context'
@@ -27,6 +28,15 @@ const HIDDEN_PREFIXES = ['/master', '/master-float'] as const
 
 function isHiddenPath(pathname: string): boolean {
   return HIDDEN_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+}
+
+/**
+ * 当前窗口是不是 /master 工作台本身（含子路由；不含独立悬浮窗 /master-float）。
+ * 工作台一律不报「正在看」—— 悬浮窗 /master-float 仍靠广播读取主窗口的页面，不能一起关掉。
+ */
+export function isMasterWorkspacePath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  return pathname === '/master' || pathname.startsWith('/master/')
 }
 
 /**
@@ -49,6 +59,7 @@ export function masterPageContextOf(view: MasterPageView | null): MasterChatPage
 }
 
 export function useMasterPageContext(): MasterChatPageContext | null {
+  const pathname = usePathname()
   const [view, setView] = useState<MasterPageView | null>(null)
 
   useEffect(() => {
@@ -58,5 +69,12 @@ export function useMasterPageContext(): MasterChatPageContext | null {
     return subscribeMasterPage(setView)
   }, [])
 
-  return useMemo(() => masterPageContextOf(view), [view])
+  return useMemo(() => {
+    // 当前窗口本身就是 /master 工作台时一律不报：广播要等水合后才发，在那之前
+    // localStorage 里可能还存着上一页或别的标签页留下的旧广播，会让 /master 顶部
+    // 先闪出一条过期的「正在看 XX」。独立悬浮窗 /master-float 靠广播看主窗口的
+    // 页面，不在 isMasterWorkspacePath 里，不受此限。
+    if (isMasterWorkspacePath(pathname)) return null
+    return masterPageContextOf(view)
+  }, [view, pathname])
 }

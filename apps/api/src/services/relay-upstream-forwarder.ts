@@ -41,6 +41,10 @@ import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-eg
 import { isRelayOutboundProxyInstalled } from './relay-outbound-proxy.js'
 import { detectEnvelopeError, type EnvelopeError } from './upstream-envelope-error.js'
 import { beginGatewayRequest, endGatewayRequest } from './relay-magpie-concurrency.js'
+import {
+  touchMagpieSessionRoute,
+  type MagpieRouteTry,
+} from './relay-magpie-route-state.js'
 // 连接期守卫(守卫②)必须走包 undici 的 fetch:内置 globalThis.fetch 用自己那份 undici 实例,
 // npm undici 的 Agent 递进 dispatcher 会被拒(见 relay-account-forwarder.ts 同款注释)。
 import { fetch as undiciFetch } from 'undici'
@@ -143,6 +147,10 @@ export interface UpstreamForwardRequest {
   poolScope?: 'personal' | 'ops'
   /** session-affinity 亲和性 key(建议传 apiKeyId) */
   affinityKey?: string
+  /** 会话路由状态标识（第 239 批，来自 X-Magpie-Session 等会话头，仅用于 /v1/magpie/route） */
+  routeSession?: string
+  /** 发起请求的网关 Key id（用于受限 Key 只看自己会话的路由） */
+  routeCallerId?: string
   /**
    * Key 级出口绑定(2026-11-17):整把 Key 默认走哪一区。
    * 消费方 = relay-account-forwarder 的选号管线:模型名三段前缀优先,其次是本字段。
@@ -645,6 +653,18 @@ async function callRoutingClassifierModel(args: {
   }
 }
 
+function routeTriesOf(attempts: RelayForwardAttempt[] | undefined): MagpieRouteTry[] {
+  const rows = (attempts ?? []).filter((a) => a.status !== 'skipped')
+  return rows.map((a, i) => ({
+    provider: a.provider_code,
+    model: a.model,
+    ...(i > 0 && a.status === 'failed' ? { fallback: true } : {}),
+    ...(a.status === 'failed'
+      ? { fail: a.error || (a.http_status ? `http ${a.http_status}` : 'failed') }
+      : {}),
+  }))
+}
+
 // 在途请求登记包装（第 191 批，对标 Magpie `/v1/magpie/concurrency`）：只有最外层请求登记，
 // 路由组嵌套成员不重复计数；结束（含异常）即在快照中移除。
 export async function forwardToChannel(
@@ -659,11 +679,35 @@ export async function forwardToChannel(
     session: req.affinityKey ?? '',
     phase: 'upstream',
   })
+  const recordSessionRoute = (result: ForwardResult) => {
+    if (!req.routeSession) return
+    const ok = result?.ok ? result : null
+    const tries = routeTriesOf(result?.attempts)
+    const model = ok
+      ? `${ok.channel.providerCode}/${ok.channel.upstreamModel || req.model}`
+      : tries.length > 0
+        ? `${tries[tries.length - 1]?.provider}/${tries[tries.length - 1]?.model}`
+        : req.model
+    if (ok && tries.length > 0) tries[tries.length - 1]!.wire = ok.channel.upstreamModel
+    touchMagpieSessionRoute(req.routeSession, {
+      ...(req.routeCallerId ? { callerId: req.routeCallerId } : {}),
+      asked: req.model,
+      group: parseRoutingGroupModel(req.model) ?? null,
+      model,
+      effort: req.reasoningEffort !== undefined ? String(req.reasoningEffort) : null,
+      tries,
+      done: !ok,
+      status: ok ? 'running' : result === null ? 'no_channel' : 'error',
+      served: ok ? model : null,
+    })
+  }
   let outcomeStatus: number | null = null
   let outcomeFailed = false
   let outcomeDropped = false
+  let lastResult: ForwardResult = null
   try {
     const result = await forwardToChannelInner(req, routingGroupDepth)
+    lastResult = result
     if (result === null) {
       outcomeFailed = true
       outcomeDropped = true
@@ -679,6 +723,7 @@ export async function forwardToChannel(
     outcomeFailed = true
     throw err
   } finally {
+    recordSessionRoute(lastResult)
     endGatewayRequest(trackingId, {
       status: outcomeStatus,
       failed: outcomeFailed,

@@ -52,7 +52,9 @@ export function fetchCirclePosts(
 }
 
 export function fetchPost(id: string) {
-  return apiOrThrow<{ post: CommunityPost }>(`/api/circles/posts/${encodeURIComponent(id)}`)
+  return apiOrThrow<{ post: CommunityPost; liked?: boolean }>(
+    `/api/circles/posts/${encodeURIComponent(id)}`,
+  )
 }
 
 export function fetchPostComments(

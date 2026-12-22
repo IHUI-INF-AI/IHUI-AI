@@ -109,6 +109,8 @@ interface MessageListProps {
   emptyHint: string
   /** 空态附加内容(总管等宿主追加开屏提示;不改变空态主体与交互模板)。 */
   emptyExtra?: React.ReactNode
+  /** 附加内容较多时收紧空态装饰件(见 EmptyState denseExtra)。 */
+  emptyExtraDense?: boolean
   /** 深链锚点失败时用 anchor-unresolved:空态不渲染「开始新任务」模板。 */
   emptyKind?: 'welcome' | 'anchor-unresolved'
   assistantLabel: string
@@ -228,6 +230,7 @@ export function MessageList({
   emptyTitle,
   emptyHint,
   emptyExtra,
+  emptyExtraDense,
   emptyKind = 'welcome',
   assistantLabel,
   loadingLabel,
@@ -1079,6 +1082,7 @@ export function MessageList({
         emptyTitle={emptyTitle}
         emptyHint={emptyHint}
         extra={emptyExtra}
+        denseExtra={emptyExtraDense}
         onTemplateSelect={emptyKind === 'anchor-unresolved' ? undefined : onTemplateSelect}
         brandSlogan={emptyKind === 'welcome' ? tCommon('brandSlogan') : undefined}
         t={t}
