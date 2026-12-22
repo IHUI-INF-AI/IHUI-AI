@@ -311,14 +311,18 @@ export function deriveGatewayUsageMetadata(
   // 请求侧服务档位（Magpie 用量行 tier_asked）：显式 service_tier 优先，其次 Claude fast speed。
   const directTier = metaText(probe, ['service_tier', 'serviceTier'])
   const speedRaw = metaText(probe, ['speed']).toLowerCase()
-  const tierAsked =
-    directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
+  const tierAsked = directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
   if (tierAsked) out.tier_asked = tierAsked
   const requestType =
-    opts.stream !== undefined ? (opts.stream ? 'stream' : 'sync') : metaRequestType(probe, undefined)
+    opts.stream !== undefined
+      ? opts.stream
+        ? 'stream'
+        : 'sync'
+      : metaRequestType(probe, undefined)
   if (requestType) out.request_type = requestType
   const up = opts.upstreamStatus
-  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599) out.upstream_status = up
+  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599)
+    out.upstream_status = up
   if (opts.usageUnknown === true) out.usage_unknown = true
   return out
 }
@@ -505,12 +509,18 @@ function bucketAdd(
   bucket: Record<string, { requests: number; tokens: number }>,
   key: string,
   tokens: number,
+  countRequest = true,
 ): void {
   const k = key || 'unknown'
   const cur = bucket[k] ?? { requests: 0, tokens: 0 }
-  cur.requests += 1
+  if (countRequest) cur.requests += 1
   cur.tokens += tokens
   bucket[k] = cur
+}
+
+/** Magpie 语义：被厂商拒绝/退回的 try 保留独立行（handed_on），计费与 token 计入，但不计为一次请求。 */
+function isHandedOnRow(row: UsageRow): boolean {
+  return row.handed_on === true
 }
 
 export function summarizeUsageRows(rows: UsageRow[]): {
@@ -537,6 +547,7 @@ export function summarizeUsageRows(rows: UsageRow[]): {
   let cacheWrite = 0
   let cost = 0
   let failed = 0
+  let requests = 0
   const sessionMap = new Map<
     string,
     {
@@ -550,26 +561,28 @@ export function summarizeUsageRows(rows: UsageRow[]): {
     }
   >()
   for (const row of rows) {
+    const counted = !isHandedOnRow(row)
+    if (counted) requests += 1
     inTokens += row.in
     outTokens += row.out
     tokens += row.tokens
     cacheRead += row.cache_read
     cacheWrite += row.cache_write
     cost += row.cost
-    if (row.failed) failed += 1
-    bucketAdd(by.agent, row.agent, row.tokens)
-    bucketAdd(by.model, row.model, row.tokens)
-    bucketAdd(by.provider, row.provider, row.tokens)
-    bucketAdd(by.callerKey, row.callerKey, row.tokens)
+    if (row.failed && counted) failed += 1
+    bucketAdd(by.agent, row.agent, row.tokens, counted)
+    bucketAdd(by.model, row.model, row.tokens, counted)
+    bucketAdd(by.provider, row.provider, row.tokens, counted)
+    bucketAdd(by.callerKey, row.callerKey, row.tokens, counted)
     const sessionId = row.conversationId || row.id
     const existing = sessionMap.get(sessionId)
     if (existing) {
       existing.tokens += row.tokens
-      existing.requests += 1
+      if (counted) existing.requests += 1
       existing.models.add(row.model)
       if (row.time < existing.started) existing.started = row.time
       if (row.time > existing.last) existing.last = row.time
-    } else {
+    } else if (counted) {
       sessionMap.set(sessionId, {
         id: sessionId,
         agent: row.agent,
@@ -584,7 +597,7 @@ export function summarizeUsageRows(rows: UsageRow[]): {
   const allSessions = [...sessionMap.values()].sort((a, b) => b.tokens - a.tokens)
   return {
     total: {
-      requests: rows.length,
+      requests,
       failed,
       tokens,
       in: inTokens,
@@ -619,14 +632,15 @@ function usageThroughAndDirect(rows: UsageRow[]): {
   let reportedRequests = 0
   let reportedTokens = 0
   for (const row of rows) {
+    const counted = !isHandedOnRow(row)
     if (row.origin === 'gateway') {
-      throughRequests += 1
+      if (counted) throughRequests += 1
       throughTokens += row.tokens
     } else {
-      directRequests += 1
+      if (counted) directRequests += 1
       directTokens += row.tokens
       if (row.origin === 'reported') {
-        reportedRequests += 1
+        if (counted) reportedRequests += 1
         reportedTokens += row.tokens
       }
     }
@@ -752,7 +766,11 @@ export function resolveUsageCursor(
     )
   }
   if (feedToken && payload.k && payload.k !== feedToken) {
-    throw new MagpieGatewayApiError('账本 feed 已重置，请用 cursor=start 重新读取', 410, 'cursor_reset')
+    throw new MagpieGatewayApiError(
+      '账本 feed 已重置，请用 cursor=start 重新读取',
+      410,
+      'cursor_reset',
+    )
   }
   if (now - payload.at > USAGE_CURSOR_MAX_AGE_MS) {
     throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
@@ -786,10 +804,7 @@ export function assertUsageCursorFeedWindow(
   }
 }
 
-function compareUsageKey(
-  a: { time: string; id: string },
-  b: { time: string; id: string },
-): number {
+function compareUsageKey(a: { time: string; id: string }, b: { time: string; id: string }): number {
   return a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
 }
 
@@ -980,9 +995,7 @@ export async function getMagpieUsageRequestsForCaller(
   const rawCursor = typeof query.cursor === 'string' ? query.cursor.trim() : ''
   const feedPath = usageFeedFilePath()
   const feedBefore = await readUsageFeed(feedPath, now).catch(() => null)
-  const cursor = rawCursor
-    ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId)
-    : null
+  const cursor = rawCursor ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId) : null
   if (cursor) assertUsageCursorFeedWindow(cursor, feedBefore?.prunedBefore ?? null)
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
@@ -994,7 +1007,9 @@ export async function getMagpieUsageRequestsForCaller(
     feedPath,
     ledger.shadowRows.map((r) => ({ id: r.id, seq: r.seq })),
     now,
-  ).catch(() => ({ ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }) }))
+  ).catch(() => ({
+    ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }),
+  }))
   let cursorDeletedLast: { time: number; id: string } | undefined
   const cursorDeleted = (() => {
     if (!cursor || cursor.mode === 'start' || cursor.mode === 'now') return []

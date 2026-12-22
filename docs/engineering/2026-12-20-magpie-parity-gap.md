@@ -955,3 +955,12 @@
   - `openaiBody` 写入 `service_tier` 与 Claude 原生 `speed` 字段，随参数覆盖与 ai-service 回退链路一并下发；流式 `streamResponses` opts 新增 `serviceTier`，并在渠道 `forwardToChannel` 请求中透传；非流式两条 `forwardToChannel` 调用同样透传 `serviceTier`，使上游收到档位、转发层 route tries 记录 `tier`。
 - **验证读数**：隔离 TypeScript 检查 `v1-responses.ts`，3 条诊断（`coerceUsageTokenCount`、`privacyMaskMeta`、Fastify `compress` 存量依赖）与 `origin/main` 基线完全一致，新增改动 **0 错**；改动文件 Prettier 通过。
 - **边界说明**：fast mode 的档位解析与下发现已在 chat / Messages / Responses 三个主要入口一致；`handed_on` 独立行与汇总排除仍在后续批次，历史条目以最新批次为准。
+
+### 第 252 批（2026-12-22）：用量账本 `handed_on` 行按 Magpie 语义排除请求计数
+
+- **缺口与目标**：Magpie 参考文档明确「被厂商拒绝/退回的 try 保留独立行（记录计费与原因）并标记 handed_on，不计入 requests」；平台 `UsageRow` 已映射 `handed_on`，但 `summarizeUsageRows` / `buildUsageSummary` 仍把它当作普通请求计入 requests、failed、分组排行、会话请求数和 through/direct 请求数。
+- **实现（`apps/api/src/services/relay-magpie-usage.ts`）**：
+  - 新增内部判定 `isHandedOnRow`；`summarizeUsageRows` 对 `handed_on:true` 行保留 token、cache、cost 汇总，但不计入 `total.requests`、`failed`，分组 `requests` 不增加（`tokens` 仍累计）；仅有 handed_on 行的会话不再新建，已有会话只累加 token 不计请求数。
+  - `usageThroughAndDirect` 对 handed_on 行同样不计 through/direct/reported 请求数，token 仍保留。
+- **验证读数**：新增用例覆盖 handed_on 行与非 handed_on 行混排、仅 handed_on 会话不生成、token/cost 保留且请求/失败/分组/会话请求数排除；隔离 Vitest `relay-magpie-usage.test.ts` **13/13 通过**；改动文件 Prettier 通过。
+- **边界说明**：本批修正用量汇总口径；转发层「每次失败尝试额外落一条 handed_on 独立日志行」涉及调用日志写入与计费流水拆分，尚未在本批改动，保留为后续独立批次评估。

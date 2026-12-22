@@ -257,6 +257,47 @@ describe('Magpie 用量账本纯函数', () => {
     expect(usageSseFrame('rows', { rows: [] }, 'c1')).toContain('id: c1')
   })
 
+  it('handed_on 行保留计费与 token，但不计入 requests / failed / 会话请求数', () => {
+    const normal = mapCallLogToUsageRow(
+      log('normal', '2026-12-22T04:00:00.000Z', {
+        metadata: { agent: 'claude-code', conversationId: 'conv-1' },
+      }),
+    )
+    const handed = mapCallLogToUsageRow(
+      log('handed', '2026-12-22T04:00:01.000Z', {
+        status: 'failed',
+        metadata: { agent: 'claude-code', handed_on: true, conversationId: 'conv-1' },
+      }),
+    )
+    const handedOnly = mapCallLogToUsageRow(
+      log('handed-only', '2026-12-22T04:00:02.000Z', {
+        status: 'failed',
+        conversationId: 'conv-only-handed',
+        metadata: { agent: 'codex', handed_on: true },
+      }),
+    )
+    expect(handed.handed_on).toBe(true)
+    const rows = [normal, handed, handedOnly]
+    const summary = summarizeUsageRows(rows)
+    expect(summary.total).toMatchObject({
+      requests: 1,
+      failed: 0,
+      tokens: 45,
+      in: 30,
+      out: 15,
+    })
+    expect(summary.by.agent['claude-code']).toEqual({ requests: 1, tokens: 30 })
+    expect(summary.by.agent.codex).toEqual({ requests: 0, tokens: 15 })
+    expect(summary.sessions.map((s) => s.id)).toEqual(['conv-1'])
+    expect(summary.sessions[0]?.requests).toBe(1)
+    expect(summary.sessions[0]?.tokens).toBe(30)
+    expect(summary.sessionCount).toBe(1)
+    expect(buildUsageSummary(rows, 'today')).toMatchObject({
+      through: { requests: 1, tokens: 45 },
+      direct: { requests: 0, tokens: 0 },
+    })
+  })
+
   it('游标编码解码与四类稳定错误码', () => {
     const now = Date.UTC(2026, 11, 22, 12, 0, 0)
     const start = resolveUsageCursor('start', { agent: 'claude-code' }, now)
@@ -300,12 +341,13 @@ describe('Magpie 用量账本纯函数', () => {
 
 describe('网关调用日志 Magpie 四附加字段写入来源', () => {
   it('从请求体提取 asked_effort 与 request_type，并校验响应侧结果字段', () => {
-    expect(
-      deriveGatewayUsageMetadata({ reasoning_effort: 'high' }, { stream: true }),
-    ).toEqual({ asked_effort: 'high', request_type: 'stream' })
-    expect(
-      deriveGatewayUsageMetadata({ reasoning: { effort: 'low' } }, { stream: false }),
-    ).toEqual({ asked_effort: 'low', request_type: 'sync' })
+    expect(deriveGatewayUsageMetadata({ reasoning_effort: 'high' }, { stream: true })).toEqual({
+      asked_effort: 'high',
+      request_type: 'stream',
+    })
+    expect(deriveGatewayUsageMetadata({ reasoning: { effort: 'low' } }, { stream: false })).toEqual(
+      { asked_effort: 'low', request_type: 'sync' },
+    )
     expect(
       deriveGatewayUsageMetadata({ thinking: { type: 'enabled', budget_tokens: 4096 } }, {}),
     ).toEqual({ asked_effort: 'medium' })
@@ -361,23 +403,21 @@ describe('Magpie 在途并发快照', () => {
         metadata: { agent: 'claude-code', message_id: 'msg-1', response_id: 'resp-1' },
       }),
     )
-    const servedSession =
-      storedExtraRecordToUsageRow(
-        { model: 'claude-sonnet', t: '2026-12-22T03:00:01.000Z', message_id: 'msg-1' },
-        'session',
-        'f1',
-      )!
-    const siblingSession =
-      storedExtraRecordToUsageRow(
-        {
-          model: 'claude-sonnet',
-          t: '2026-12-22T03:05:00.000Z',
-          message_id: 'msg-2',
-          native_session_id: 'native-1',
-        },
-        'session',
-        'f1',
-      )!
+    const servedSession = storedExtraRecordToUsageRow(
+      { model: 'claude-sonnet', t: '2026-12-22T03:00:01.000Z', message_id: 'msg-1' },
+      'session',
+      'f1',
+    )!
+    const siblingSession = storedExtraRecordToUsageRow(
+      {
+        model: 'claude-sonnet',
+        t: '2026-12-22T03:05:00.000Z',
+        message_id: 'msg-2',
+        native_session_id: 'native-1',
+      },
+      'session',
+      'f1',
+    )!
     const gatewaySameNative = mapCallLogToUsageRow(
       log('gw-2', '2026-12-22T03:04:00.000Z', {
         metadata: { native_session_id: 'native-1', message_id: 'msg-3' },
@@ -430,8 +470,18 @@ describe('用量行扩展归因与重试信息（第 237 批）', () => {
           provider_key_id: 'kp-1',
           provider_key_name: 'Claude 主账号 #1',
           otel_attempts: [
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'failed', latency_ms: 10 },
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'success', latency_ms: 20 },
+            {
+              provider_code: 'anthropic',
+              model: 'claude-sonnet-4.6',
+              status: 'failed',
+              latency_ms: 10,
+            },
+            {
+              provider_code: 'anthropic',
+              model: 'claude-sonnet-4.6',
+              status: 'success',
+              latency_ms: 20,
+            },
           ],
         },
       }),
