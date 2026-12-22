@@ -6,6 +6,8 @@
 https://:8444 {
 	tls C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.crt C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.key
 	reverse_proxy http://127.0.0.1:8445 {
+		# 流式响应（SSE/对话）立即冲刷，避免 HTTP/3 路径上首个分片被缓冲拖延首字延迟。
+		flush_interval -1
 		# 上游 Node 内部边缘 keepAliveTimeout=65s；Caddy 侧显式 30s 先收掉空闲连接，
 		# 避免复用刚被上游关闭的连接产生 400/重试抖动；128 个空闲连接覆盖并发峰值。
 		transport http {
