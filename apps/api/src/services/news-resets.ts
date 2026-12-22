@@ -42,6 +42,7 @@ export interface NewsResetDetailPayload {
 
 export interface NewsResetRecentPayload {
   provider: NewsResetProviderId
+  historyFrom: string | null
   checkedAt: string | null
   fetchedAt: string | null
   stale: boolean
@@ -125,6 +126,7 @@ export async function getNewsResetRecent(providerSlug: unknown): Promise<NewsRes
   )
   return {
     provider: detail.provider,
+    historyFrom: cutoffDay ? `${cutoffDay}T00:00:00+08:00` : null,
     checkedAt: detail.snapshot.checkedAt,
     fetchedAt: detail.fetchedAt,
     stale: detail.stale,

@@ -450,7 +450,6 @@ export function buildNewsAgentOpenApi(): Record<string, unknown> {
               enum: ['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'],
             },
           },
-          formatParameter,
         ],
       }),
       ...Object.fromEntries(
@@ -474,7 +473,7 @@ export function buildNewsAgentOpenApi(): Record<string, unknown> {
                 summary: `${provider} 近 7 天重置轮询窗口`,
                 description:
                   '与 /api/news/agent/resets/{provider}/recent 同源同数据的 AIHOT /recent 兼容别名，返回待生效预告与近 7 天事件/动态 JSON，支持 ETag 304。',
-                parameters: [formatParameter],
+                parameters: [],
               }),
             ],
           ] as const
