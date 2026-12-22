@@ -99,7 +99,7 @@ const flightLiveCache = new Map()
 const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
 const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
 const flightI18nAssetCache = new Map()
-const FLIGHT_I18N_CACHE_MAX_ENTRIES = 160
+const FLIGHT_I18N_CACHE_MAX_ENTRIES = 320
 const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
 const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
 let flightI18nCoreKeys = null
@@ -2368,7 +2368,7 @@ const LOGIN_CACHE_REFRESH_MS = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_REFRESH_
 const loginCache = new Map()
 const loginInflight = new Map()
 // 首页 / 登录页 / 公开页（各语言×币种桶）共用此池；公开页扩容后热点桶更多，上限提到 192 并按命中刷新 LRU。
-const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 320)
+const LOGIN_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_LOGIN_CACHE_MAX || 480)
 
 // R36（2026-12-19）：蓝绿切流后旧构建的边缘内存缓存必须立即失效。
 // 之前边缘进程启动时读一次 HTML 缓存与 bundle manifest，切到新构建后仍把旧 HTML/旧 flight
@@ -3083,6 +3083,7 @@ function matchPublicPagePath(path) {
 // 只缓存纯公开内容页；登录后应用页、分享页、OAuth、直播等仍逐请求回源，防止串登录态。
 const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/news/[id]',
+  '/news/story/[id]',
   '/news/articles/[id]',
   '/news/ai-world/[id]',
   '/news/announcements/[id]',
@@ -3091,7 +3092,7 @@ const PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS = new Set([
   '/help/[slug]',
   '/download/[platform]',
 ])
-const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 80)
+const PUBLIC_DYNAMIC_CACHE_MAX_ENTRIES = Number(process.env.IHUI_LOCAL_EDGE_PUBLIC_DYNAMIC_CACHE_MAX || 160)
 // 只剥离明确的投放/分享追踪参数；其余 query 参数原样参与匹配，命中不了名单就绕过缓存，避免串页。
 const PUBLIC_TRACKING_PARAMS = new Set([
   'gclid', 'gbraid', 'wbraid', 'fbclid', 'msclkid', 'dclid', 'ttclid', 'twclid', 'yclid',
@@ -3158,13 +3159,11 @@ function htmlVariantSuffix(req) {
 }
 
 /**
- * 公开页路由归一化：先精确匹配名单；未命中时只剥掉 utm_* 与明确投放/分享追踪参数后重试，
- * 让外部带追踪参数分享出去的链接也能吃到同一份边缘缓存。剩余 query 必须精确命中名单，否则返回 null 绕过缓存。
+ * 剥掉 utm_* 与明确的投放/分享追踪参数；未剥到追踪参数时返回 null。
+ * 返回保留其它 query 的规范地址；只剩路径时直接返回 pathname，供公开页与动态详情页共用。
  */
-function publicPageRouteForUrl(url) {
-  const exact = PUBLIC_PAGE_ROUTES.get(url)
-  if (exact) return exact
-  if (!url.includes('?')) return matchPublicPagePath(url)
+function stripTrackingQuery(url) {
+  if (!url.includes('?')) return url
   try {
     const parsed = new URL(url, 'https://edge.invalid')
     let stripped = false
@@ -3177,18 +3176,34 @@ function publicPageRouteForUrl(url) {
     }
     if (!stripped) return null
     const qs = parsed.searchParams.toString()
-    const canonical = qs ? `${parsed.pathname}?${qs}` : parsed.pathname
-    return PUBLIC_PAGE_ROUTES.get(canonical) || (qs ? null : matchPublicPagePath(canonical))
+    return qs ? `${parsed.pathname}?${qs}` : parsed.pathname
   } catch {
     return null
   }
 }
 
+/**
+ * 公开页路由归一化：先精确匹配名单；未命中时只剥掉 utm_* 与明确投放/分享追踪参数后重试，
+ * 让外部带追踪参数分享出去的链接也能吃到同一份边缘缓存。剩余 query 必须精确命中名单，否则返回 null 绕过缓存。
+ */
+function publicPageRouteForUrl(url) {
+  const exact = PUBLIC_PAGE_ROUTES.get(url)
+  if (exact) return exact
+  if (!url.includes('?')) return matchPublicPagePath(url)
+  const canonical = stripTrackingQuery(url)
+  if (!canonical) return null
+  const qs = canonical.includes('?') ? canonical.slice(canonical.indexOf('?') + 1) : ''
+  return PUBLIC_PAGE_ROUTES.get(canonical) || (qs ? null : matchPublicPagePath(canonical))
+}
+
 function publicDynamicCachePath(url) {
-  if (!url || url.includes('?') || url.includes('|')) return null
-  const key = resolveBundleRouteKey(url)
-  if (!key || key === url) return null
-  return PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(key) ? { path: url, key } : null
+  if (!url || url.includes('|')) return null
+  const canonical = url.includes('?') ? stripTrackingQuery(url) : url
+  // 动态详情只接受只剩路径的规范地址；带非追踪 query 的页面仍绕过缓存，避免串页。
+  if (!canonical || canonical.includes('?')) return null
+  const key = resolveBundleRouteKey(canonical)
+  if (!key || key === canonical) return null
+  return PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(key) ? { path: canonical, key } : null
 }
 
 /**
@@ -4056,9 +4071,11 @@ function requestLoginEntry(url, headers, opts = {}) {
             raw = await runTransformStage(() => rewriteXiaofangResponsiveHtml(rewriteCssBundleHtml(raw, routePath)), lowPriority)
             raw = await runTransformStage(() => {
               let next = injectDirectRouteBootHtml(raw)
-              // 动态详情缓存页保留飞行脚本内联：缓存命中/304 后无需再额外拉一次 flight 请求，
-              // 首屏总请求数更少；精确公开营销页继续外置以复用跨页不可变脚本。
-              if (bundleKey === routePath) next = externalizeFlightHtml(next, false, bundleKey)
+              // 精确公开页与公开动态详情页统一外置 flight：HTML 仅 ~14KB，词库核心跨页共享
+              // 且 flight/i18n 资产 immutable 缓存，后续进入其它动态详情页可复用，避免每页重复 130KB。
+              if (bundleKey === routePath || PUBLIC_DYNAMIC_CACHE_BUNDLE_KEYS.has(bundleKey)) {
+                next = externalizeFlightHtml(next, false, bundleKey)
+              }
               return next
             }, lowPriority)
             raw = await runTransformStage(() => {
@@ -5144,12 +5161,12 @@ let apiCacheBytes = 0
 // R28：根路径公共 JSON 资产（非 /api 前缀）同样纳入微缓存。上游已声明 public + s-maxage + stale-while-revalidate，
 // 但只有兜到这层才不会被 Next 重建后的冷缓存拖到 1-3 秒，且顺带拿到 Brotli 预压缩。
 const API_CACHE_EXTRA_JSON_RE = /^\/(?:github-stars|downloads)\.json(?:\?|$)/
-const FLIGHT_CACHE_MAX_ENTRIES = 64
+const FLIGHT_CACHE_MAX_ENTRIES = 384
 // HTML 缓存最长 stale 窗口 30 分钟：比它更老的 flight 包不会再被任何缓存 HTML 引用，才允许淘汰。
 const FLIGHT_CACHE_PROTECT_MS = 45 * 60 * 1000
 // R45：登录后动态应用页 flight 不进共享缓存，浏览器侧 private immutable 已承担重复访问；
 // 边缘最多留 32 份、10 分钟内优先保护，防止大量动态路由把常驻内存撑大。
-const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 32
+const FLIGHT_LIVE_CACHE_MAX_ENTRIES = 128
 const FLIGHT_LIVE_CACHE_PROTECT_MS = 10 * 60 * 1000
 
 // R57：只有这些「上游会声明 public 缓存」的公开内容 API 才进公共微缓存通道；
