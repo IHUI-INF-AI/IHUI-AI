@@ -4,7 +4,18 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { masterPageContextOf } from '../use-master-page-context'
+import { isMasterWorkspacePath, masterPageContextOf } from '../use-master-page-context'
+
+describe('isMasterWorkspacePath', () => {
+  it('/master 工作台及其子路由不显示页面上下文，独立悬浮窗与普通页面不受影响', () => {
+    expect(isMasterWorkspacePath('/master')).toBe(true)
+    expect(isMasterWorkspacePath('/master/approvals')).toBe(true)
+    expect(isMasterWorkspacePath('/master-float')).toBe(false)
+    expect(isMasterWorkspacePath('/orders/12345')).toBe(false)
+    expect(isMasterWorkspacePath(null)).toBe(false)
+    expect(isMasterWorkspacePath(undefined)).toBe(false)
+  })
+})
 
 describe('masterPageContextOf', () => {
   it('没有广播时返回 null，不编造当前页', () => {
