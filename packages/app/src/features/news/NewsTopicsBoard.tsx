@@ -18,36 +18,22 @@ import {
   type NewsTrendCatalogTopic,
   type NewsTrendRange,
 } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTopicsStyles } from './news-topics-styles'
+import { formatNewsTime as formatTime } from './news-format'
 import { NewsTopicChronicleModal } from './NewsTopicChronicleModal'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onOpenArticle?: (id: string) => void
   onSelectTopic?: (slug: string) => void
 }
 
-function formatTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return ''
-  }
-}
-
 /** RN 版「AI 主题总览」：与 Web 主题页共用 useNewsTrends + buildNewsTopicOverview，支持分组/周期/排序/搜索与大事记。 */
-export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, onSelectTopic }: Props) {
+export function NewsTopicsBoard({ t, colorScheme = 'light', header, onOpenArticle, onSelectTopic }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsTopicsStyles(tk), [tk])
   const [groupFilter, setGroupFilter] = useState('all')
@@ -75,6 +61,24 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
   const warmingCount = data.topicCatalog.filter((topic) => (topic.momentum?.delta ?? 0) > 0).length
   const showInitialSkeleton = isLoading && activeCount === 0
+  const SORT_LABEL_KEYS: Record<string, string> = {
+    hot: 'sortHot',
+    rising: 'sortRising',
+    latest: 'sortLatest',
+  }
+  const GROUP_META_KEYS: Record<string, { label: string; desc: string }> = {
+    companies: { label: 'groupCompanies', desc: 'groupCompaniesDesc' },
+    directions: { label: 'groupDirections', desc: 'groupDirectionsDesc' },
+    formats: { label: 'groupFormats', desc: 'groupFormatsDesc' },
+  }
+  const groupLabel = (group: { id: string; label: string }) => {
+    const meta = GROUP_META_KEYS[group.id]
+    return meta ? t(`aiNews.subscriptionTopics.${meta.label}`) : group.label
+  }
+  const groupDesc = (group: { id: string; description: string }) => {
+    const meta = GROUP_META_KEYS[group.id]
+    return meta ? t(`aiNews.subscriptionTopics.${meta.desc}`) : group.description
+  }
 
   return (
     <>
@@ -84,24 +88,27 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
       >
         {header}
         <View style={styles.hero}>
-          <Text style={styles.title}>AI 主题总览</Text>
+          <Text style={styles.title}>{t('aiNews.newsTopics.rnTitle')}</Text>
           <Text style={styles.desc}>
-            {data.topicCatalog.length} 个主题 · 近 {rangeDays} 天 · 按主题看热度、动能与最新一条资讯。
+            {t('aiNews.newsTopics.rnDesc', {
+              count: data.topicCatalog.length,
+              days: rangeDays,
+            })}
           </Text>
           <SearchInput
             colorScheme={colorScheme}
             value={query}
             onChangeText={setQuery}
-            placeholder="搜索主题名称、关键词或 slug"
-            accessibilityLabel="搜索主题"
+            placeholder={t('aiNews.newsTopics.searchPlaceholder')}
+            accessibilityLabel={t('aiNews.newsTopics.searchAria')}
           />
           <View style={styles.chipRow}>
-            <Text style={styles.filterLabel}>分组</Text>
+            <Text style={styles.filterLabel}>{t('aiNews.newsTopics.groupAria')}</Text>
             <OptionChip
               selected={groupFilter === 'all'}
               role="tab"
               variant="soft"
-              label="全部"
+              label={t('aiNews.newsTopics.all')}
               onPress={() => setGroupFilter('all')}
             />
             {NEWS_TOPIC_GROUPS.map((group) => (
@@ -110,63 +117,70 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
                 selected={groupFilter === group.id}
                 role="tab"
                 variant="soft"
-                label={group.label}
+                label={groupLabel(group)}
                 onPress={() => setGroupFilter(group.id)}
               />
             ))}
           </View>
           <View style={styles.chipRow}>
-            <Text style={styles.filterLabel}>周期</Text>
+            <Text style={styles.filterLabel}>{t('aiNews.newsTopics.rnRangeLabel')}</Text>
             {NEWS_TOPIC_RANGE_OPTIONS.map((days) => (
               <OptionChip
                 key={days}
                 selected={rangeDays === days}
                 role="tab"
                 variant="soft"
-                label={`近 ${days} 天`}
+                label={t('aiNews.newsTopics.rangeDays', { days })}
                 onPress={() => setRangeDays(days)}
               />
             ))}
-            <Text style={styles.filterLabel}>排序</Text>
+            <Text style={styles.filterLabel}>{t('aiNews.newsTopics.rnSortLabel')}</Text>
             {NEWS_TOPIC_SORT_OPTIONS.map((option) => (
               <OptionChip
                 key={option.value}
                 selected={sort === option.value}
                 role="tab"
                 variant="soft"
-                label={option.label}
+                label={SORT_LABEL_KEYS[option.value] ? t(`aiNews.newsTopics.${SORT_LABEL_KEYS[option.value]}`) : option.label}
                 onPress={() => setSort(option.value)}
               />
             ))}
           </View>
           <Text style={styles.metaLine}>
-            近 {rangeDays} 天共 {data.total} 条 · 活跃主题 {activeCount}/{data.topicCatalog.length} · 升温主题{' '}
-            {warmingCount}
+            {t('aiNews.newsTopics.rnMeta', {
+              days: rangeDays,
+              total: data.total,
+              active: activeCount,
+              totalTopics: data.topicCatalog.length,
+              warming: warmingCount,
+            })}
             {data.changePercent !== null
-              ? ` · 环比 ${data.changePercent > 0 ? '+' : ''}${data.changePercent}%`
+              ? t('aiNews.newsTopics.rnMetaChange', {
+                  change: `${data.changePercent > 0 ? '+' : ''}${data.changePercent}%`,
+                })
               : ''}
           </Text>
         </View>
 
         {showInitialSkeleton ? (
           <View style={styles.stateCard}>
-            <Text style={styles.stateText}>正在加载主题情报…</Text>
+            <Text style={styles.stateText}>{t('aiNews.newsTopics.rnLoading')}</Text>
           </View>
         ) : error && activeCount === 0 ? (
           <View style={styles.stateCard}>
             <Text style={styles.stateText}>{error}</Text>
             <View style={styles.actionRow}>
               <Button variant="tertiary" size="mini" onPress={refresh}>
-                <Text style={styles.actionText}>重试</Text>
+                <Text style={styles.actionText}>{t('aiNews.newsTopics.reload')}</Text>
               </Button>
             </View>
           </View>
         ) : groups.length === 0 ? (
           <View style={styles.stateCard}>
-            <Text style={styles.stateText}>没有找到与“{query.trim()}”匹配的主题。</Text>
+            <Text style={styles.stateText}>{t('aiNews.newsTopics.empty', { query: query.trim() })}</Text>
             <View style={styles.actionRow}>
               <Button variant="tertiary" size="mini" onPress={() => setQuery('')}>
-                <Text style={styles.actionText}>清空搜索</Text>
+                <Text style={styles.actionText}>{t('aiNews.newsTopics.clearSearch')}</Text>
               </Button>
             </View>
           </View>
@@ -174,12 +188,13 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
           groups.map((group) => (
             <View key={group.id} style={styles.groupHead}>
               <Text style={styles.groupTitle}>
-                {group.label} · {group.topics.length}
+                {groupLabel(group)} · {group.topics.length}
               </Text>
-              <Text style={styles.groupDesc}>{group.description}</Text>
+              <Text style={styles.groupDesc}>{groupDesc(group)}</Text>
               {group.topics.map((topic) => (
                 <TopicCard
                   key={topic.slug}
+                  t={t}
                   topic={topic}
                   styles={styles}
                   onChronicle={() => setChronicleTopic({ slug: topic.slug, label: topic.label })}
@@ -191,10 +206,11 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
         )}
 
         <Text style={styles.metaLine}>
-          统计按北京时间自然日分桶；动量 = 近 3 日资讯量对比前 3 日，样本不足 6 天时自动缩小窗口。
+          {t('aiNews.newsTopics.rnFootnote')}
         </Text>
       </ScrollView>
       <NewsTopicChronicleModal
+        t={t}
         topic={chronicleTopic}
         days={rangeDays as NewsTopicChronicleDays}
         colorScheme={colorScheme}
@@ -206,11 +222,13 @@ export function NewsTopicsBoard({ colorScheme = 'light', header, onOpenArticle, 
 }
 
 function TopicCard({
+  t,
   topic,
   styles,
   onChronicle,
   onSelect,
 }: {
+  t: TFunction
   topic: NewsTrendCatalogTopic
   styles: ReturnType<typeof createNewsTopicsStyles>
   onChronicle: () => void
@@ -219,10 +237,17 @@ function TopicCard({
   const momentum = topic.momentum
   const momentumText =
     momentum && (momentum.delta !== 0 || momentum.recentCount > 0)
-      ? `近 ${momentum.recentDays} 日 ${momentum.recentCount} 条 · 前 ${momentum.recentDays} 日 ${momentum.priorCount} 条 · ${
-          momentum.delta > 0 ? '+' : ''
-        }${momentum.delta}${momentum.changePercent !== null ? ` (${momentum.changePercent > 0 ? '+' : ''}${momentum.changePercent}%)` : ''}`
-      : '近 3 日暂无新增'
+      ? t('aiNews.newsTopics.rnMomentum', {
+          days: momentum.recentDays,
+          recent: momentum.recentCount,
+          prior: momentum.priorCount,
+          delta: `${momentum.delta > 0 ? '+' : ''}${momentum.delta}`,
+          pct:
+            momentum.changePercent !== null
+              ? ` (${momentum.changePercent > 0 ? '+' : ''}${momentum.changePercent}%)`
+              : '',
+        })
+      : t('aiNews.newsTopics.rnMomentumEmpty')
   const rising = (momentum?.delta ?? 0) > 0
   const falling = (momentum?.delta ?? 0) < 0
   return (
@@ -245,17 +270,17 @@ function TopicCard({
             {topic.latest.title}
           </Text>
           <Text style={styles.latestMeta}>
-            {topic.latest.sourceName || '未知来源'} · {formatTime(topic.latest.publishedAt)}
+            {topic.latest.sourceName || t('aiNews.newsTopics.rnUnknownSource')} · {formatTime(topic.latest.publishedAt)}
           </Text>
         </View>
       ) : null}
       <View style={styles.actionRow}>
         <Button variant="secondary" size="mini" onPress={onChronicle}>
-          <Text style={styles.secondaryActionText}>主题大事记</Text>
+          <Text style={styles.secondaryActionText}>{t('aiNews.newsTopics.rnChronicle')}</Text>
         </Button>
         {onSelect ? (
           <Button variant="tertiary" size="mini" onPress={onSelect}>
-            <Text style={styles.actionText}>看该主题资讯</Text>
+            <Text style={styles.actionText}>{t('aiNews.newsTopics.viewTopic')}</Text>
           </Button>
         ) : null}
       </View>
