@@ -51,7 +51,7 @@ import {
   setMagpieSessionRouteTryTierServed,
   touchMagpieSessionRoute,
 } from '../services/relay-magpie-route-state.js'
-import { normalizeServedServiceTier } from '../services/relay-fast-mode.js'
+import { normalizeServedServiceTier, resolveFastModePlan } from '../services/relay-fast-mode.js'
 // 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
 // 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
@@ -518,6 +518,8 @@ async function streamResponses(
     /** Magpie 会话路由状态:session 标识与受限调用者 key */
     routeSession?: string
     routeCallerId?: string
+    /** fast mode 实际发出的服务档位（供转发层记录 route tries tier 与上游 service_tier） */
+    serviceTier?: string
   },
 ): Promise<void> {
   reply.hijack()
@@ -738,6 +740,7 @@ async function streamResponses(
           ...(opts.routeSession
             ? { routeSession: opts.routeSession, routeCallerId: opts.routeCallerId }
             : {}),
+          ...(opts.serviceTier !== undefined ? { serviceTier: opts.serviceTier } : {}),
           signal: controller.signal,
         })
         if (fwd && fwd.ok) {
@@ -1310,6 +1313,22 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       if (apiKey?.name) magpieUsageMeta.gateway_key_name = apiKey.name
       const routeSession = routeSessionOf(request.headers)
       const routeCallerId = apiKey?.id
+      const rawRequest = (request.body ?? {}) as Record<string, unknown>
+      const fastModePlan = resolveFastModePlan({
+        requestedServiceTier:
+          typeof rawRequest['service_tier'] === 'string'
+            ? rawRequest['service_tier']
+            : typeof rawRequest['serviceTier'] === 'string'
+              ? rawRequest['serviceTier']
+              : undefined,
+        requestedSpeed: typeof rawRequest['speed'] === 'string' ? rawRequest['speed'] : undefined,
+        headerValue: request.headers['x-ihui-fast-mode'],
+        envValue: process.env['RELAY_FAST_MODE'],
+        model,
+      })
+      if (fastModePlan.serviceTier !== undefined && !magpieUsageMeta.tier_sent) {
+        magpieUsageMeta.tier_sent = fastModePlan.serviceTier
+      }
       if (routeSession) {
         touchMagpieSessionRoute(routeSession, {
           ...(routeCallerId ? { callerId: routeCallerId } : {}),
@@ -1396,6 +1415,8 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
       // 构造 ai-service OpenAI 格式请求体(max_output_tokens → max_tokens)
       const openaiBody: Record<string, unknown> = { messages: outboundMessages, model }
+      if (fastModePlan.serviceTier !== undefined) openaiBody.service_tier = fastModePlan.serviceTier
+      if (fastModePlan.anthropicSpeed) openaiBody.speed = fastModePlan.anthropicSpeed
       if (max_output_tokens !== undefined) openaiBody.max_tokens = max_output_tokens
       if (temperature !== undefined) openaiBody.temperature = temperature
       // 内置工具透传(ai-service 上游自行决定是否处理 web_search/file_search/code_interpreter)
@@ -1448,6 +1469,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           magpieUsageMeta,
           routeSession,
           routeCallerId,
+          serviceTier: fastModePlan.serviceTier,
         })
       }
 
@@ -1492,6 +1514,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                 ? { caller: callerFromHeaders(request.headers) }
                 : {}),
               ...(routeSession ? { routeSession, routeCallerId } : {}),
+              ...(fastModePlan.serviceTier !== undefined
+                ? { serviceTier: fastModePlan.serviceTier }
+                : {}),
             })
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
@@ -1558,6 +1583,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                     ? { caller: callerFromHeaders(request.headers) }
                     : {}),
                   ...(routeSession ? { routeSession, routeCallerId } : {}),
+                  ...(fastModePlan.serviceTier !== undefined
+                    ? { serviceTier: fastModePlan.serviceTier }
+                    : {}),
                 })
                 if (fwdStream && fwdStream.ok) {
                   finalUpstreamStatus = fwdStream.response.status

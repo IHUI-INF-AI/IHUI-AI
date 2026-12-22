@@ -946,3 +946,12 @@
   - fast mode 计算出的实际生效 `fastModePlan.serviceTier` 写入用量 `tier_sent`（已有显式值不覆盖）；流式逐行解析 `data:` 帧读取 `service_tier`/`serviceTier`，非流式读取响应 JSON 同名字段，经 `normalizeServedServiceTier` 归一后写入流式/非流式调用日志 `tier_served` 并调用 `setMagpieSessionRouteTryTierServed` 回填路由尝试。
 - **验证读数**：隔离 TypeScript 检查 `v1-messages.ts`，1 条诊断（`privacyMaskMeta` 依赖版本来源）与 `origin/main` 基线完全一致，新增改动 **0 错**；改动文件 Prettier 通过；会话路由状态单测沿用第 248 批 6/6 通过。
 - **边界说明**：本批补齐 Messages 的会话路由完成态与档位写入；该入口当前走 ai-service/pi 直转、不经过渠道 `forwardToChannel`，因此路由 `tries` 仍为空数组（served 也为 null），若后续 Messages 接入渠道转发会自动填充；`handed_on` 独立行仍待后续批次，历史条目以最新批次为准。
+
+### 第 251 批（2026-12-22）：Responses 入口接入 fast mode 与档位下发
+
+- **缺口与目标**：第 247 批把 fast mode 的 `tier_sent`/`tier_served` 接进 chat 与 Messages，但 `POST /v1/responses` 仍未调用 `resolveFastModePlan`，`X-IHUI-Fast-Mode` / `RELAY_FAST_MODE` 与客户端 `service_tier`/`serviceTier`/`speed` 不会下发给上游，route tries 也拿不到实际服务档位。本批补齐 Responses 入口。
+- **实现（`apps/api/src/routes/v1-responses.ts`）**：
+  - 入口按请求体 `service_tier`/`serviceTier`、`speed`、请求头 `X-IHUI-Fast-Mode` 与环境变量 `RELAY_FAST_MODE` 解析 `fastModePlan`；实际生效 `serviceTier` 写入 `magpieUsageMeta.tier_sent`（已有显式值不覆盖）。
+  - `openaiBody` 写入 `service_tier` 与 Claude 原生 `speed` 字段，随参数覆盖与 ai-service 回退链路一并下发；流式 `streamResponses` opts 新增 `serviceTier`，并在渠道 `forwardToChannel` 请求中透传；非流式两条 `forwardToChannel` 调用同样透传 `serviceTier`，使上游收到档位、转发层 route tries 记录 `tier`。
+- **验证读数**：隔离 TypeScript 检查 `v1-responses.ts`，3 条诊断（`coerceUsageTokenCount`、`privacyMaskMeta`、Fastify `compress` 存量依赖）与 `origin/main` 基线完全一致，新增改动 **0 错**；改动文件 Prettier 通过。
+- **边界说明**：fast mode 的档位解析与下发现已在 chat / Messages / Responses 三个主要入口一致；`handed_on` 独立行与汇总排除仍在后续批次，历史条目以最新批次为准。
