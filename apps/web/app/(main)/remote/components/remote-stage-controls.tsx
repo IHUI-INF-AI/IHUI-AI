@@ -48,11 +48,12 @@ export function RemoteStageControls({
     sendInput({ type: 'key', code, down: true })
     sendInput({ type: 'key', code, down: false })
   }
-  const pressCtrl = (code: string) => {
-    sendInput({ type: 'key', code: 'ControlLeft', down: true })
+  const pressCombo = (mods: string[], code: string) => {
+    for (const mod of mods) sendInput({ type: 'key', code: mod, down: true })
     pressKey(code)
-    sendInput({ type: 'key', code: 'ControlLeft', down: false })
+    for (const mod of [...mods].reverse()) sendInput({ type: 'key', code: mod, down: false })
   }
+  const pressCtrl = (code: string) => pressCombo(['ControlLeft'], code)
   const specialKeys: Array<{ label: string; run: () => void }> = [
     { label: tr('keyEnter'), run: () => pressKey('Enter') },
     { label: tr('keyBackspace'), run: () => pressKey('Backspace') },
@@ -65,6 +66,10 @@ export function RemoteStageControls({
     { label: 'Ctrl+C', run: () => pressCtrl('KeyC') },
     { label: 'Ctrl+V', run: () => pressCtrl('KeyV') },
     { label: 'Ctrl+Z', run: () => pressCtrl('KeyZ') },
+    { label: 'Alt+Tab', run: () => pressCombo(['AltLeft'], 'Tab') },
+    { label: 'Alt+F4', run: () => pressCombo(['AltLeft'], 'F4') },
+    { label: 'Ctrl+Alt+Del', run: () => pressCombo(['ControlLeft', 'AltLeft'], 'Delete') },
+    { label: '⊞ Win', run: () => pressKey('MetaLeft') },
   ]
   const phoneDeck = isPhoneUi && immersive
 
@@ -150,8 +155,8 @@ export function RemoteStageControls({
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
           className={
-            'flex flex-col gap-2 rounded-2xl bg-[#0b0d12]/95 p-2.5 text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
-            (phoneDeck ? 'absolute bottom-2 left-2 right-[4.5rem] z-30' : 'relative z-20 w-full')
+            'flex flex-col gap-2 rounded-2xl bg-[#171b24]/95 p-2.5 text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
+            (phoneDeck ? 'absolute bottom-2 left-2 right-16 z-30' : 'relative z-20 w-full')
           }
         >
           <div className="flex items-center gap-1.5">
