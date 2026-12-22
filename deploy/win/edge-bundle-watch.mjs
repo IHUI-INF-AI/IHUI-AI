@@ -335,6 +335,17 @@ async function serviceState(serviceName) {
   return await queryServiceState(serviceName)
 }
 
+async function waitDeployIdle(maxMs) {
+  if (!isDeployInProgress()) return true
+  log('deploy in progress -> waiting for deploy to finish before edge code sync')
+  const deadline = Date.now() + maxMs
+  while (Date.now() < deadline) {
+    await sleep(3000)
+    if (!isDeployInProgress()) return true
+  }
+  return false
+}
+
 async function syncEdgeScriptVersion() {
   let current
   try { current = edgeScriptHash() } catch (err) { log('edge code hash failed: ' + err.message); return }
@@ -375,7 +386,7 @@ async function syncEdgeScriptVersion() {
     }
     log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
     if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
-    if (isDeployInProgress()) {
+    if (!(await waitDeployIdle(300000))) {
       log(`deploy in progress -> defer edge code restart ${target.service} until deploy finishes`)
       continue
     }
