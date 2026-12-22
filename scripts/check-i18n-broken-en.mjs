@@ -69,7 +69,7 @@ const WHITELIST_TOKENS = [
   'UI', 'UX', 'QA', 'QC', 'CI', 'CD', 'CRUD', 'ORM', 'SQL', 'NoSQL',
   'M3', 'M4', 'GPT4', 'GPT5', 'GPT3.5', 'DALL-E', 'DALL·E',
   'iOS', 'Android', 'macOS', 'tvOS', 'watchOS',
-  'Copilot', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Whisper',
+  'Copilot', 'ChatGPT', 'Claude', 'Gemini', 'Grok', 'Whisper', 'NetNewsWire', 'Feedly', 'Inoreader',
   'TTS', 'STT', 'ASR', 'NER', 'RAG', 'MCP',
   '3D', '2D', 'VR', 'AR', 'XR', 'MR',
   'B2B', 'B2C', 'C2C', 'O2O',

@@ -4,17 +4,18 @@
 
 # verify-deploy-facts.ps1 —— 部署后功能验收(fail-closed,2026-11-04 立)
 #
-# 由 deploy/win/ihui-deploy.ps1 在「api/ai 重启之后、部署完成之前」调用。三条断言:
+# 由 deploy/win/ihui-deploy.ps1 在「api/ai 重启之后、部署完成之前」调用。四条断言:
 #   a) checkin_midnight   ai-service 启动日志在重启之后出现 checkin_daily_midnight=5 0 * * * (0:05 窗口注册)
 #   b) writeback_403      重启之后不再新增「凭证回写失败」的 403 行;尚未覆盖一个回写周期 ⇒ undetermined
 #   c) entry_layer_hash   仓库 deploy\win\lib\edge-admission.mjs 与 prod 副本 sha256 一致(证明入口层变更已随部署落地)
+#   d) i18n_fallback      抓取本机 Web 全量路由页面,可见文本不得出现「文案暂不可用」等五语兜底(调用 scripts/check-i18n-live-fallback.mjs)
 #
 # 契约:
 #   stdout 逐行 VERIFY|id=<id>|state=<ok|fail|undetermined>|detail=<ascii-key=value; ...>
 #   末行   VERIFY|summary|ok=<n>|fail=<n>|undetermined=<n>
 #   退出码:任一 fail ⇒ 1;否则 0(undetermined 不是通过,但按既有语义只 warn,由调用方摘要单列)。
 #
-# 只读证据面:ai-service 日志(NSSM 落点)与两个文件的哈希。不读 .env、不连库、不 psql、不写 D:\DevEnv。
+# 只读证据面:ai-service 日志(NSSM 落点)、两个文件的哈希与本机 Web 页面只读 GET。不读 .env、不连库、不 psql、不写 D:\DevEnv。
 
 [CmdletBinding()]
 param(
@@ -26,6 +27,7 @@ param(
     [string]$AiServiceName = '',
     [string]$AiLogOut = '',
     [string]$AiLogErr = '',
+    [string]$WebBaseUrl = 'http://127.0.0.1:8801',
     [switch]$SkipCheckinMidnight
 )
 
@@ -305,6 +307,52 @@ if ($srcFull -eq $prodFull) {
     } catch {
         Emit-Pass $idC 'undetermined' "hash_error=$($_.Exception.Message)"
         $undetCount++; $undetLines += $idC
+    }
+}
+
+# ── d) i18n_fallback ────────────────────────────────────────────────────────────
+$idD = 'i18n_fallback'
+$fallbackScript = Join-Path $ProdRoot 'scripts\check-i18n-live-fallback.mjs'
+$nodeCmd = Get-Command node -ErrorAction SilentlyContinue | Select-Object -First 1
+$nodeExe = if ($nodeCmd) { $nodeCmd.Source } else { '' }
+if (-not $nodeExe) {
+    foreach ($cand in @(
+        (Join-Path $env:ProgramFiles 'nodejs\node.exe'),
+        'C:\Program Files\nodejs\node.exe'
+    )) {
+        if ($cand -and (Test-Path -LiteralPath $cand)) { $nodeExe = $cand; break }
+    }
+}
+if (-not (Test-Path -LiteralPath $fallbackScript)) {
+    Emit-Pass $idD 'undetermined' "script_missing; path=$fallbackScript"
+    $undetCount++; $undetLines += $idD
+} elseif (-not $nodeExe) {
+    Emit-Pass $idD 'undetermined' "node_missing; cannot_run=$fallbackScript"
+    $undetCount++; $undetLines += $idD
+} else {
+    try {
+        $fbRaw = @(& $nodeExe $fallbackScript --base $WebBaseUrl --json 2>$null)
+        $fbRc = $LASTEXITCODE
+        $fbText = (@($fbRaw) -join "`n").Trim()
+        $fb = $null
+        try { $fb = $fbText | ConvertFrom-Json } catch {}
+        if ($null -eq $fb) {
+            Emit-Pass $idD 'undetermined' "report_unreadable; rc=$fbRc; base=$WebBaseUrl"
+            $undetCount++; $undetLines += $idD
+        } elseif ($fbRc -eq 1 -or @($fb.bad).Count -gt 0) {
+            $badRoutes = @($fb.bad | Select-Object -First 8 | ForEach-Object { $_.route }) -join ','
+            Emit-Pass $idD 'fail' "fallback_visible=$(@($fb.bad).Count); routes=$badRoutes; base=$WebBaseUrl"
+            $failCount++; $failLines += $idD
+        } elseif ($fbRc -eq 0 -and @($fb.bad).Count -eq 0 -and [int]$fb.failedCount -eq 0 -and [int]$fb.checked -gt 0) {
+            Emit-Pass $idD 'ok' "checked=$($fb.checked); skipped=$($fb.skipped); bad=0; failed=0; base=$WebBaseUrl"
+            $okCount++
+        } else {
+            Emit-Pass $idD 'undetermined' "probe_incomplete; rc=$fbRc; checked=$($fb.checked); failed=$($fb.failedCount); aborted=$($fb.aborted); base=$WebBaseUrl"
+            $undetCount++; $undetLines += $idD
+        }
+    } catch {
+        Emit-Pass $idD 'undetermined' "run_error=$($_.Exception.Message); base=$WebBaseUrl"
+        $undetCount++; $undetLines += $idD
     }
 }
 
