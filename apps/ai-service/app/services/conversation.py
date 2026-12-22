@@ -1353,6 +1353,17 @@ def _is_read_only_tool_call(record: Any) -> bool:
     return action in allowed
 
 
+def _read_only_summary_budget_due(start: float) -> bool:
+    """只读查询成功后是否该收紧预算：链预算已用掉一半才收紧。
+
+    2026-12-22 晚实测（read-agent-registry-schema）：只读成功不代表已是末轮——
+    模型还会继续调下一个只读工具（先 list 再 schema）。固定 60 秒短预算在模型
+    单轮超过 60 秒时把下一步调用截断，整题失败（89.7 秒判失败）。所以只在链
+    预算快见底、再不收口就会撞 220 秒上限时，才切到短预算收口。
+    """
+    return time.monotonic() - start >= _model_chain_budget_seconds() / 2.0
+
+
 _PRECHECK_DOMAIN_LABELS = {
     "runs": "运行",
     "dispatch": "派单",
@@ -2738,6 +2749,7 @@ class ConversationService:
                             getattr(tc, "ok", False) and _is_read_only_tool_call(tc)
                             for tc in tool_calls
                         )
+                        and _read_only_summary_budget_due(start)
                     ):
                         deadline_override = (
                             time.monotonic() + _model_fallback_attempt_timeout_seconds()

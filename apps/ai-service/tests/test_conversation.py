@@ -1167,6 +1167,9 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     monkeypatch.setattr(
         conversation_module, "_model_fallback_attempt_timeout_seconds", lambda: 0.2
     )
+    monkeypatch.setattr(
+        conversation_module, "_read_only_summary_budget_due", lambda _start: True
+    )
     started = time.monotonic()
     result = await ConversationService().chat(
         user_input="请查看我的智能体清单。",
@@ -1187,6 +1190,16 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     assert '"items"' not in result.final_response
     assert "末轮模型总结不可用" not in result.final_response
     assert _tool_receipt_summary(result.tool_calls) == result.final_response
+
+
+def test_read_only_summary_budget_only_shrinks_late_in_chain() -> None:
+    """只读成功后不立刻收紧预算：链预算过半才收紧，防截断下一个只读工具调用。"""
+    import time
+
+    from app.services.conversation import _read_only_summary_budget_due
+
+    assert _read_only_summary_budget_due(time.monotonic()) is False
+    assert _read_only_summary_budget_due(time.monotonic() - 10_000) is True
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
