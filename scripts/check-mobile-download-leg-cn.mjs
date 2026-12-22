@@ -30,6 +30,7 @@
  * 由 .github/workflows/mobile-download-leg.yml 的 workflow_dispatch 手动触发。
  */
 import { readFileSync } from 'node:fs'
+import https from 'node:https'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
@@ -136,6 +137,90 @@ async function probeTotal(url, fetchImpl = globalThis.fetch, timeoutMs = PROBE_T
   }
 }
 
+/**
+ * 旧别名必须绕开本机 hosts(生产机把 www.aizhs.top 指到 127.0.0.1 IHUI-LOCAL-EDGE),
+ * 先用 AliDNS DoH 取真实公网 A 记录,再直连该 IP,SNI/Host 仍写 www.aizhs.top,
+ * 这样验到的是 Cloudflare 边缘规则本身,而不是本机加速器。
+ */
+async function resolvePublicA(hostname, timeoutMs = PROBE_TIMEOUT_MS) {
+  const res = await fetch(`https://223.5.5.5/resolve?name=${encodeURIComponent(hostname)}&type=A`, {
+    signal: AbortSignal.timeout(Math.min(timeoutMs, 8000)),
+  })
+  if (!res.ok) throw new Error(`DoH HTTP ${res.status}`)
+  const json = await res.json()
+  const ip = (Array.isArray(json?.Answer) ? json.Answer : []).find((a) => Number(a?.type) === 1)?.data
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(String(ip || ''))) throw new Error('DoH 未返回 A 记录')
+  return String(ip)
+}
+
+function probeTotalViaResolvedEdge(url, timeoutMs = PROBE_TIMEOUT_MS) {
+  return new Promise((resolve) => {
+    let u
+    try { u = new URL(url) } catch { resolve(null); return }
+    resolvePublicA(u.hostname, timeoutMs).then((ip) => {
+      const req = https.request(
+        {
+          host: ip,
+          port: Number(u.port) || 443,
+          servername: u.hostname,
+          path: `${u.pathname}${u.search}`,
+          method: 'GET',
+          headers: { Host: u.host, Range: 'bytes=0-0', 'User-Agent': 'ihui-mobile-download-leg-gate' },
+          timeout: timeoutMs,
+        },
+        (res) => {
+          const status = res.statusCode || 0
+          if ([301, 302, 303, 307, 308].includes(status)) {
+            const location = res.headers.location
+            res.resume()
+            res.destroy()
+            if (!location) {
+              console.log(`[probe-public-edge] ${url} -> HTTP ${status} 无 Location`)
+              resolve(null)
+              return
+            }
+            let nextUrl = null
+            try { nextUrl = new URL(String(location), u).toString() } catch {}
+            if (!nextUrl) {
+              console.log(`[probe-public-edge] ${url} -> 非法 Location: ${location}`)
+              resolve(null)
+              return
+            }
+            console.log(`[probe-public-edge] ${url} -> HTTP ${status} -> ${nextUrl}`)
+            probeTotal(nextUrl, globalThis.fetch, timeoutMs).then(resolve)
+            return
+          }
+          if (status !== 200 && status !== 206) {
+            console.log(`[probe-public-edge] ${url} -> HTTP ${status}`)
+            res.resume()
+            res.destroy()
+            resolve(null)
+            return
+          }
+          const total = parseTotalFromContentRange(res.headers['content-range'])
+          const len = Number(res.headers['content-length'])
+          res.resume()
+          res.destroy()
+          resolve(total !== null ? total : Number.isFinite(len) && len > 0 ? len : null)
+        },
+      )
+      req.on('timeout', () => {
+        console.log(`[probe-public-edge] ${url} -> 超时`)
+        req.destroy()
+        resolve(null)
+      })
+      req.on('error', (e) => {
+        console.log(`[probe-public-edge] ${url} -> 网络异常: ${e?.message ?? e}`)
+        resolve(null)
+      })
+      req.end()
+    }).catch((e) => {
+      console.log(`[probe-public-edge] ${url} -> 解析失败: ${e?.message ?? e}`)
+      resolve(null)
+    })
+  })
+}
+
 function selfTest() {
   assert.equal(parseTotalFromContentRange('bytes 0-0/87559925'), 87559925)
   assert.equal(parseTotalFromContentRange('bytes 0-0/*'), null)
@@ -179,7 +264,7 @@ async function main(argv = process.argv.slice(2)) {
   const [cnBytes, siteBytes, legacyBytes] = await Promise.all([
     probeTotal(cnLegUrl),
     probeTotal(downloadUrl),
-    probeTotal(legacyUrl),
+    probeTotalViaResolvedEdge(legacyUrl),
   ])
   const min = Number(minApkBytes)
   const baseVerdict = judgeCnLegParity(cnBytes, siteBytes, min)

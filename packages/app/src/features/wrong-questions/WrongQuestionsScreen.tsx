@@ -12,7 +12,6 @@ import { FlatList,
 import { CheckCircle2,
   Sparkles } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
