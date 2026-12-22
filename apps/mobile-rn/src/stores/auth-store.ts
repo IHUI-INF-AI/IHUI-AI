@@ -63,7 +63,7 @@ import { createAsyncStorageTransport } from './storage-adapter'
  * - userTransport:本端 AsyncStorage transport(只持久化 user;isAuthenticated 由 token 派生,不落盘)
  * - userPersistKey:与 web 端同名 'ihui-auth-user',便于调试 + 未来跨端数据共享
  */
-export const rnAuthStore = createAuthStore({
+export const rnAuthStore: ReturnType<typeof createAuthStore<AuthUser>> = createAuthStore({
   tokenStore,
   userTransport: createAsyncStorageTransport(),
   userPersistKey: 'ihui-auth-user',
