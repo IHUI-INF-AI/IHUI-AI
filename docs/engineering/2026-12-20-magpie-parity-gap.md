@@ -1557,3 +1557,16 @@
   - 新增 `apps/api/tests/relay-magpie-file-lock.test.ts` 3 条：锁占用返回 `busy`/释放后可获取/陈旧锁回收/不误删他人锁；信箱发帖等待他进程持锁并在释放后追加、陈旧锁自动回收；共享记忆保存等待持锁并在释放后成功写入且清锁。
 - **验证读数**：隔离 Vitest 共 **31/31 通过**（新增文件锁 3 条 + 既有 28 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 20 MY_DIAGS 0`）；Prettier 通过。
 - **边界说明**：纯后端存储并发边界，无 Web/RN 管理页改动、无页面截图；文件锁只解决本机多进程互斥，不替代数据库事务，不跨机器共享；持锁操作超时按忙碌报错，不做无限等待；不写生产库、不外发网络。
+
+### 第 307 批（2026-12-23）：Artifacts 页面房间 WebSocket（room）与运行时事件地址修复
+
+- **缺口与目标**：第 302/304 批台账登记 `room` 能力只记录声明、`use("room")` 返回 null；同时发现运行时 SSE 连接地址拼成 `/a/<id>/events`，与路由 `/a/<id>/_api/events` 不一致。本批对标上游 `internal/gateway/artifacts_room.go` 与 `runtime.js` 房间段，补齐页面内多标签实时房间，并修正 SSE 地址。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-room.ts`：进程内 `ArtifactRoomHub` 管理大厅 `""` 与命名房间（`^[a-z0-9][a-z0-9_.-]{0,47}$`）；`connect` 发送 `hi`，`handleRaw` 处理 `join/leave/emit/presence`，输出 `joined/peer/gone/msg/error`；限制每页 16 个房间、每房间 200 个连接、data 与 presence 4096 字节且 8 层、单条消息 64KiB、emit 约 40 条/秒突发 80（超限发 `rate_limited` 一次）；presence 合并 null 删除键并对每个接收方标记 `sameTab`（发送者自己为 true），peer 固定 `kind="viewer"`、`isMe=true`、`guest=false`、声明 `user` 时 `by="owner"`；断开自动退出并广播 `gone`。`attachArtifactRoomSocket` 复用 `openRuntime` 校验回环 Host、页面令牌与版本声明的 `room` 能力，失败发 error 帧并关闭。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：导出 `openRuntime` 供房间入口复用，不复制鉴权与版本解析。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：在已注册 WebSocket 的实例上注册 `GET /a/:ref/_api/live`（`@fastify/websocket`），未启用 WebSocket 插件的测试实例不注册该路由；沿用既有 `/a/:ref/_api/*` 路由位置与回环门禁。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`window.claude.use("room")` 返回大厅能力（emit/on/presence/peers/onPeers/connected/onConnection/join/leave，以及 sendToClaudeSession 拒绝与 canSendToClaudeSession 返回 unsupported）；自动连接 `/a/<id>/_api/live?t=<token>`、自动加入大厅、加入命名房间时等待 `joined`（10 秒超时）、断线 1 秒到 30 秒退避重连并重进房间、收到 4001 结束房间；同时把 `onSnapshot` 的 EventSource 地址改为 `C.api+"/_api/events?t=..."`。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-mcp.ts` 的 `artifact_guide`：如实说明 `room` 已实现，其余 sample/comments/downloads/tts/dictation/mcp/files 仍返回 null。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-room.test.ts` 4 条：hub 限额/数据深度与字节/限速/断开清理；WebSocket 鉴权、加入、双连接 peer/emit/presence 与 sameTab、非法房间、断开 gone、未声明 room 拒绝；VM 运行时验证连接地址、大厅自动加入、命名房间 join、emit 发送与消息回调，以及 SSE 地址断言。
+- **验证读数**：隔离 Vitest 共 **35/35 通过**（7 个测试文件，新增房间 4 条）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 21 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：纯后端与页面运行时契约，无 Web/RN 管理页改动、无页面截图；房间只做单进程内存广播，不跨进程/跨机器同步，也不落盘；制品删除后的 4001 关闭仅保留运行时接收分支，服务端尚未在删除瞬间主动踢掉已有连接；presence 立即广播未做上游 33ms 合并节流；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
