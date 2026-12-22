@@ -8,6 +8,16 @@ import { fireEvent, render } from '@testing-library/react'
 import { emptyNewsTrends, type NewsTrendsPayload } from '@ihui/shared/news'
 import { NewsStoriesBoard } from '../src/features/news/NewsStoriesBoard'
 import { NewsTopicsBoard } from '../src/features/news/NewsTopicsBoard'
+import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
+
+const dict = zhCN as Record<string, unknown>
+const t = (key: string, params?: Record<string, string | number>): string => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const archive = {
   entries: [
@@ -207,11 +217,11 @@ vi.mock('react-native', () => ({
 
 describe('RN 事件库与主题总览', () => {
   it('事件库展示状态统计与条目，并可打开原生事件情报室', () => {
-    const { container } = render(createElement(NewsStoriesBoard))
+    const { container } = render(createElement(NewsStoriesBoard, { t }))
     const text = container.textContent || ''
     expect(text).toContain('AI 事件库')
     expect(text).toContain('某公司发布新一代模型')
-    expect(text).toContain('已收录 3 · AI 88')
+    expect(text).toContain('站内已收录 3 篇 · AI 88')
     expect(text).toContain('第 1 / 2 页 · 共 31 条')
 
     const open = Array.from(container.querySelectorAll('button')).find(
@@ -227,7 +237,7 @@ describe('RN 事件库与主题总览', () => {
 
   it('主题总览按分组展示主题与动能，并可打开主题大事记', () => {
     const onSelectTopic = vi.fn()
-    const { container } = render(createElement(NewsTopicsBoard, { onSelectTopic }))
+    const { container } = render(createElement(NewsTopicsBoard, { onSelectTopic, t }))
     const text = container.textContent || ''
     expect(text).toContain('AI 主题总览')
     expect(text).toContain('公司与模型 · 20')
@@ -242,7 +252,7 @@ describe('RN 事件库与主题总览', () => {
     expect(container.textContent || '').toContain('大事记事件一')
 
     const selectBtn = Array.from(container.querySelectorAll('button')).find(
-      (btn) => btn.textContent === '看该主题资讯',
+      (btn) => btn.textContent === '查看主题资讯',
     )
     expect(selectBtn).toBeTruthy()
     fireEvent.click(selectBtn as Element)
