@@ -8846,7 +8846,9 @@
     "firstPartyCount": "官方 {count} 則",
     "sectionItems": "{count} 則",
     "readMinutes": "約 {count} 分鐘讀完",
-    "tocTitle": "目錄"
+    "tocTitle": "目錄",
+    "copyLink": "複製本期連結",
+    "copiedLink": "連結已複製"
   },
   "aiNews": {
     "newsStories": {

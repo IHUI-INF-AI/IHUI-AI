@@ -8822,7 +8822,9 @@
     "firstPartyCount": "官方 {count} 条",
     "sectionItems": "{count} 条",
     "readMinutes": "约 {count} 分钟读完",
-    "tocTitle": "目录"
+    "tocTitle": "目录",
+    "copyLink": "复制本期链接",
+    "copiedLink": "链接已复制"
   },
   "aiDraft": {
     "toneLabel": "语气"
