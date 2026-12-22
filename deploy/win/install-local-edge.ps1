@@ -160,6 +160,7 @@ $ErrorActionPreference = 'Continue'
 & $nssm set $ServiceName AppStderr (Join-Path $edgeDir 'local-edge.log.err')
 & $nssm set $ServiceName AppExit Default Restart
 & $nssm set $ServiceName AppRestartDelay 2000
+& $nssm set $ServiceName AppStopMethodConsole 45000
 & $nssm set $ServiceName Start SERVICE_AUTO_START
 # 2026-12-21: 不再设置对 IHUI-WEB-ROUTER 的服务依赖。Windows 会在 router 重启时级联停掉
 # 依赖服务,把 443 本机入口一起打死(健康门禁/缓存预热全 unknown);本机加速器自身会重试上游。

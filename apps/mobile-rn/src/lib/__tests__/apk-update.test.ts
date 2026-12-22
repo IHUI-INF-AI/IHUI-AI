@@ -103,6 +103,19 @@ vi.mock('../apk-download-legs', () => ({
       return false
     }
   },
+  isSelfHostedApkDownloadUrl: (raw: string) => {
+    try {
+      const u = new URL(raw)
+      return (
+        u.protocol === 'https:' &&
+        u.origin === 'https://fast.aizhs.top:8443' &&
+        ((u.pathname.startsWith('/downloads/mobile/') && u.pathname.endsWith('.apk')) ||
+          u.pathname === '/api/app-version/download/latest')
+      )
+    } catch {
+      return false
+    }
+  },
   resolveApkDownloadUrl: async (primary: string) => ({
     url: legChoice.url ?? primary,
     leg: legChoice.url ? 'cn' : 'site',
@@ -457,6 +470,31 @@ describe('下载 + 安装', () => {
     expect(mod.apkSnapshot().connections).toBe(1)
   })
 
+  it('快腿瞬时断连(边缘重启/网络抖动)⇒ 同一条 fast 直链自动重试成功,不掉进 Gitee 慢腿', async () => {
+    h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
+    h.downloadAsync
+      .mockRejectedValueOnce(new Error('连接被重置'))
+      .mockResolvedValueOnce({ uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk` })
+    h.createDownloadResumable.mockReturnValue({
+      downloadAsync: h.downloadAsync,
+      pauseAsync: vi.fn().mockResolvedValue(undefined),
+    })
+    h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
+    h.startActivity.mockResolvedValue(undefined)
+    parts.impl = async () => {
+      throw new Error('快腿重试成功时不该走 Gitee 分片')
+    }
+    setNativeLauncher(true)
+
+    const mod = await freshModule()
+    await mod.checkApkUpdate()
+    await expect(mod.applyApkUpdate()).resolves.toBe('installing')
+
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(2)
+    expect(parts.calls).toBe(0)
+    expect(mod.apkSnapshot().downloadLeg).toBe('site')
+  })
+
   it('下完写真实均速与源主机:均速按落盘字节÷墙钟算,不拿瞬时窗口冒充', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
     const TOTAL = 5_000_000
@@ -492,9 +530,9 @@ describe('下载 + 安装', () => {
     expect(snap.progress).toBe(100)
   })
 
-  it('自建直出源不可达 ⇒ 回退 Gitee 分片腿兜底,不抢跑主单流', async () => {
+  it('自建直出源不可达 ⇒ 先在快腿重试 3 次再回退 Gitee 分片腿兜底', async () => {
     h.checkAppVersion.mockResolvedValue(updateResponse({ latestBuildNumber: 103402000 }))
-    h.downloadAsync.mockRejectedValueOnce(new Error('IPv6 不可达'))
+    h.downloadAsync.mockRejectedValue(new Error('IPv6 不可达'))
     h.createDownloadResumable.mockReturnValue({
       downloadAsync: h.downloadAsync,
       pauseAsync: vi.fn().mockResolvedValue(undefined),
@@ -513,7 +551,8 @@ describe('下载 + 安装', () => {
     await expect(mod.applyApkUpdate()).resolves.toBe('installing')
 
     expect(parts.calls).toBe(1)
-    expect(h.createDownloadResumable).toHaveBeenCalledTimes(1)
+    // 2026-12-23 根治:瞬时断连先在同一条 fast 直链重试,最多 3 次仍不通才降级 Gitee
+    expect(h.createDownloadResumable).toHaveBeenCalledTimes(3)
     expect(mod.apkSnapshot().downloadLeg).toBe('cn')
   })
 
