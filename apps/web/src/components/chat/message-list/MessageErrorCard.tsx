@@ -45,7 +45,7 @@ import {
 } from './retry-countdown'
 import { Button } from '@ihui/ui-react'
 
-export interface MessageErrorCardProps {
+interface MessageErrorCardProps {
   messageId: string
   /** 错误正文(已剥离 shared 层附加的 ⚠ 前缀) */
   content: string

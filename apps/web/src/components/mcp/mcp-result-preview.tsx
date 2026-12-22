@@ -11,7 +11,7 @@ import { toMediaImageUrl } from '@/lib/media-proxy'
 
 import { McpDataStructure } from './mcp-data-structure'
 
-export interface McpResultPreviewProps {
+interface McpResultPreviewProps {
   result: unknown
   mimeType?: string
 }

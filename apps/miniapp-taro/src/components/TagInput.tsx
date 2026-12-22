@@ -7,7 +7,7 @@ import { View, Text } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 import { useState } from 'react'
 
-export interface TagInputProps {
+interface TagInputProps {
   value?: string[]
   placeholder?: string
   max?: number

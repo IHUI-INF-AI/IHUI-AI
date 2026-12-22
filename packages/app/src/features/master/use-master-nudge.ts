@@ -22,7 +22,7 @@ import {
 
 import type { MasterChatStorage, MasterRequest } from './master-chat-types'
 
-export interface MasterNudgeRun extends NudgeRunLike {
+interface MasterNudgeRun extends NudgeRunLike {
   goal?: string | null
   definitionName?: string | null
   errorMessage?: string | null
@@ -31,20 +31,20 @@ export interface MasterNudgeRun extends NudgeRunLike {
   createdAt?: string | null
 }
 
-export interface MasterNudgeView {
+interface MasterNudgeView {
   tone: 'green' | 'red' | 'gold'
   title: string
   detail: string
 }
 
 /** 本会话任务坞摘要（2026-12-17 对齐 Web 的 MasterSessionTasks 折叠条）。 */
-export interface MasterSessionTaskDock {
+interface MasterSessionTaskDock {
   total: number
   active: number
   latestStatus: string | null
 }
 
-export interface UseMasterNudgeOptions {
+interface UseMasterNudgeOptions {
   request: MasterRequest
   storage?: MasterChatStorage
   sessionId?: string | null

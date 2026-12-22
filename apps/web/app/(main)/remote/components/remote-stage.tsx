@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { GAME_KEY_MAP, type Phase, type RemoteStats, type TouchMode } from '../remote-shared'
 
-export interface RemoteStageProps {
+interface RemoteStageProps {
   immersive: boolean
   pan: { x: number; y: number }
   zoom: number

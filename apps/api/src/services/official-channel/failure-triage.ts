@@ -8,7 +8,7 @@
  * 一旦进入提交步骤，无论什么错都不自动重试，先让用户去官方网厅核实结果，杜绝重复申报。
  */
 
-export type OfficialFailureKind =
+type OfficialFailureKind =
   | 'committed'
   | 'session'
   | 'business'
@@ -16,14 +16,14 @@ export type OfficialFailureKind =
   | 'calibration'
   | 'unknown'
 
-export interface OfficialFailureContext {
+interface OfficialFailureContext {
   /** 失败时是否已经进入提交步骤 */
   committed?: boolean
   /** 是否已经自动重试过一次 */
   autoRetried?: boolean
 }
 
-export interface OfficialFailureTriage {
+interface OfficialFailureTriage {
   kind: OfficialFailureKind
   label: string
   guidance: string

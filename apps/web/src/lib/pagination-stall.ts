@@ -51,16 +51,16 @@
  */
 
 /** 游标维的四种结论(见头注"三态绝不并桶")。 */
-export type CursorAdvanceOutcome = 'advanced' | 'stalled' | 'chain-exhausted' | 'undetermined'
+type CursorAdvanceOutcome = 'advanced' | 'stalled' | 'chain-exhausted' | 'undetermined'
 
 /** 窗口首行复核维的三种结论。 */
-export type WindowFrontOutcome = 'intact' | 'moved' | 'undetermined'
+type WindowFrontOutcome = 'intact' | 'moved' | 'undetermined'
 
 /**
  * 判定所依据的每一条理由。闭集 —— 导出它不是为了好看:调用方要能把"这一维到底是被什么
  * 判成这个结论的"逐条报出来,而 `verdict` 本身不携带这个信息。
  */
-export type PageAdvanceReason =
+type PageAdvanceReason =
   /** 响应游标 ≠ 请求游标:正常推进。 */
   | 'cursor-advanced'
   /** 响应游标 == 请求游标:本次没有任何前进信息 ⇒ 卡住。 */
@@ -97,7 +97,7 @@ interface WindowFrontReread {
   readonly fromAuthority: true
 }
 
-export interface PageAdvanceInput {
+interface PageAdvanceInput {
   /** 本次请求实际带出去的游标;`null` = 没带(首屏 / 整段重建)。 */
   readonly requestCursor: string | null
   /**
@@ -114,7 +114,7 @@ export interface PageAdvanceInput {
   readonly windowFront?: WindowFrontReread
 }
 
-export interface PageAdvanceResult {
+interface PageAdvanceResult {
   readonly cursor: CursorAdvanceOutcome
   readonly frontCheck: WindowFrontOutcome
   readonly reasons: readonly PageAdvanceReason[]

@@ -84,7 +84,7 @@ export interface PlanStepItem {
 }
 
 /** Plan 事件折叠结果(步骤快照 + 整体 explanation) */
-export interface PlanReduceResult {
+interface PlanReduceResult {
   steps: PlanStepItem[]
   explanation?: string
 }
@@ -215,7 +215,7 @@ export function applyPlanUpdate(event: PlanUpdateEvent): PlanReduceResult {
 }
 
 /** 折叠终端任务开始事件(纯函数):按 terminalId 新增或原地重置为 running */
-export function applyTerminalStart(
+function applyTerminalStart(
   list: readonly TerminalTaskItem[] | undefined,
   event: TerminalStartEvent,
   nowMs: number = Date.now(),

@@ -61,7 +61,7 @@ export interface BridgeSnapshot {
   dedupSuppressed: number | null
 }
 
-export interface EdgeLegSnapshot {
+interface EdgeLegSnapshot {
   ok: boolean
   status: number | null
   totalMs: number | null
@@ -165,7 +165,7 @@ export interface TrafficSnapshot {
   pageDwell?: Array<{ url: string; avgDwellSec: number | null; samples: number }> | null
 }
 
-export interface TrafficPageRow {
+interface TrafficPageRow {
   url: string
   scope: string
   platform: string
@@ -173,7 +173,7 @@ export interface TrafficPageRow {
   uv: number
 }
 
-export interface TrafficPlatformRow {
+interface TrafficPlatformRow {
   platform: string
   pv: number
   uv: number
@@ -182,7 +182,7 @@ export interface TrafficPlatformRow {
   lastSeenAt: string | null
 }
 
-export interface SessionQuality {
+interface SessionQuality {
   sessions: number
   singlePageSessions: number
   singlePageRate: number | null
@@ -199,13 +199,13 @@ export interface VisitSource {
   splitInternal: boolean
 }
 
-export interface VisitTransition {
+interface VisitTransition {
   totalMoves: number
   distinctPairs: number
   top: Array<{ fromUrl: string; toUrl: string; n: number }>
 }
 
-export interface EngagementSnapshot {
+interface EngagementSnapshot {
   events: Array<{ event: string; n: number }>
   clickTop: Array<{ label: string; n: number }>
   avgPageTimeSec: number | null

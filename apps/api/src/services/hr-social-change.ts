@@ -18,7 +18,7 @@ import { db } from '../db/index.js'
 import { hrEmployee, hrInsuranceRateConfig, hrSocialInsuranceChange } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
 
-export type SocialChangeType = 'increase' | 'decrease' | 'adjust'
+type SocialChangeType = 'increase' | 'decrease' | 'adjust'
 
 /** 空值守卫:基数类字段 null 与 undefined 同义,eqeqeq 纪律下不写 == null */
 function isNil(value: unknown): value is null | undefined {

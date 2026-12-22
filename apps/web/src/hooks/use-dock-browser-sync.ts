@@ -38,7 +38,7 @@ import { useAuthStore } from '@/stores/auth'
 const AUTO_SYNC_DEBOUNCE_MS = 1200
 const AUTO_PULL_INTERVAL_MS = 60_000
 
-export type DockSyncRunState = 'signed_out' | 'idle' | 'syncing' | 'synced' | 'error'
+type DockSyncRunState = 'signed_out' | 'idle' | 'syncing' | 'synced' | 'error'
 export type DockSyncErrorCode =
   | 'not_desktop'
   | 'unauthorized'
@@ -56,7 +56,7 @@ export interface DockBrowserSyncController {
   syncNow: () => Promise<void>
 }
 
-export function pickDockSyncPreferences(settings: BrowserSettings): DockSyncPreferences {
+function pickDockSyncPreferences(settings: BrowserSettings): DockSyncPreferences {
   return {
     homePage: settings.homePage,
     searchEngine: settings.searchEngine,
@@ -109,7 +109,7 @@ class DockSyncApplyError extends Error {
   }
 }
 
-export interface UseDockBrowserSyncOptions {
+interface UseDockBrowserSyncOptions {
   library: DockBrowserData
   libraryLoaded: boolean
   settings: BrowserSettings | null

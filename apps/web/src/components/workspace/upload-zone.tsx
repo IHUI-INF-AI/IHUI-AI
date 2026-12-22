@@ -16,7 +16,7 @@ const DEFAULT_MAX_SIZE = 50 * 1024 * 1024
 /** 默认单次选择数量上限:20 */
 const DEFAULT_MAX_COUNT = 20
 
-export interface UploadZoneProps {
+interface UploadZoneProps {
   uploading?: boolean
   onFiles: (files: File[]) => void
   /** 单文件大小上限(字节),默认 50MB */

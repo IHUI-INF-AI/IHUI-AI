@@ -59,19 +59,19 @@ export interface PiProviderView {
   nativeStream: boolean
 }
 
-export interface PiProviderListResult {
+interface PiProviderListResult {
   providers: PiProviderView[]
   errors: { plugin: string; error: string }[]
 }
 
-export interface PiLoginPrompt {
+interface PiLoginPrompt {
   message: string
   placeholder?: string
   type: 'text' | 'password' | 'select'
   options?: { label: string; value: string }[]
 }
 
-export interface PiLoginAuthInfo {
+interface PiLoginAuthInfo {
   url?: string
   instructions?: string
   method?: string

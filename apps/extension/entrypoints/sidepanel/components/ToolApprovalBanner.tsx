@@ -38,7 +38,7 @@ export const APPROVAL_NO_SESSION = 'no-session'
 export const APPROVAL_BUTTON_KINDS = ['approve', 'reject'] as const
 
 /** 按钮种类(由 APPROVAL_BUTTON_KINDS 反推,不得另抄一份字面量联合) */
-export type ApprovalButtonKind = (typeof APPROVAL_BUTTON_KINDS)[number]
+type ApprovalButtonKind = (typeof APPROVAL_BUTTON_KINDS)[number]
 
 /** 装配出的决策参数:与 postToolApprovalResponse 的 decision / scope 两字段同形 */
 export interface ApprovalAction {
@@ -92,7 +92,7 @@ const BUTTON_BY_KIND: Record<ApprovalButtonKind, { className: string; labelKey: 
   },
 }
 
-export interface ToolApprovalBannerProps {
+interface ToolApprovalBannerProps {
   event: ToolApprovalEvent | null
   onResolve: (decision: 'approve' | 'reject', scope?: 'once' | 'session') => void | Promise<void>
 }

@@ -25,9 +25,9 @@ export const AI_CATALOG_MEDIA_TYPE = 'application/ai-catalog+json';
 const CARD_NAME_RE = /^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/;
 const REMOTE_URL_RE = /^(https?:\/\/[^\s]+|\{[a-zA-Z_][a-zA-Z0-9_]*\}[^\s]*)$/;
 
-export type McpServerCardTransport = 'sse' | 'streamable-http';
+type McpServerCardTransport = 'sse' | 'streamable-http';
 
-export interface McpServerCardRemote {
+interface McpServerCardRemote {
   type: McpServerCardTransport;
   url: string;
   supportedProtocolVersions?: string[];
@@ -49,7 +49,7 @@ export interface McpServerCard {
   _meta?: Record<string, unknown>;
 }
 
-export interface McpServerCardValidation {
+interface McpServerCardValidation {
   ok: boolean;
   errors: string[];
   card?: McpServerCard;
@@ -235,7 +235,7 @@ async function readLimitedBody(resp: Response, maxBytes: number): Promise<string
   return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8');
 }
 
-export interface FetchMcpServerCardOptions {
+interface FetchMcpServerCardOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   maxBytes?: number;
@@ -248,7 +248,7 @@ async function assertCardUrlOutbound(url: string, trust?: SelfHostedTrust): Prom
   if (!verdict.safe) throw new Error(formatSsrfRejection(verdict));
 }
 
-export interface FetchMcpServerCardResult extends McpServerCardValidation {
+interface FetchMcpServerCardResult extends McpServerCardValidation {
   url: string;
 }
 
@@ -302,19 +302,19 @@ export async function fetchMcpServerCard(
  * `application/mcp-server-card+json` 条目、把条目里的 url/data 交给 Server Card 校验。
  * 不做域名爬取、不自动连接、不把目录声明的身份当安全凭据。
  */
-export interface McpAiCatalogEntry {
+interface McpAiCatalogEntry {
   identifier: string;
   type: string;
   url?: string;
   data?: unknown;
 }
 
-export interface McpAiCatalog {
+interface McpAiCatalog {
   specVersion: string;
   entries: McpAiCatalogEntry[];
 }
 
-export interface McpAiCatalogValidation {
+interface McpAiCatalogValidation {
   ok: boolean;
   errors: string[];
   catalog?: McpAiCatalog;
@@ -394,14 +394,14 @@ export function parseMcpAiCatalog(value: unknown): McpAiCatalogValidation {
   };
 }
 
-export interface FetchMcpAiCatalogOptions {
+interface FetchMcpAiCatalogOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
   maxBytes?: number;
   trust?: SelfHostedTrust;
 }
 
-export interface FetchMcpAiCatalogResult extends McpAiCatalogValidation {
+interface FetchMcpAiCatalogResult extends McpAiCatalogValidation {
   url: string;
 }
 
@@ -436,13 +436,13 @@ export async function fetchMcpAiCatalog(
   }
 }
 
-export interface DiscoverMcpServerCardsOptions extends FetchMcpAiCatalogOptions {
+interface DiscoverMcpServerCardsOptions extends FetchMcpAiCatalogOptions {
   /** 目录条目里的卡片 URL 是远端下发，默认不享受自托管信任。 */
   cardTrust?: SelfHostedTrust;
   maxCards?: number;
 }
 
-export interface McpServerCardDiscovery {
+interface McpServerCardDiscovery {
   identifier: string;
   url?: string;
   ok: boolean;

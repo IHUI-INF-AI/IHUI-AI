@@ -31,7 +31,7 @@ export function buildChatWsUrl(token: string | null): string {
   return `${proto}//${window.location.host}${path}?token=${encodeURIComponent(credential)}`
 }
 
-export function isWsChatMsg(d: unknown): d is WsChatMsg {
+function isWsChatMsg(d: unknown): d is WsChatMsg {
   return typeof d === 'object' && d !== null && ('type' in d || 'event' in d)
 }
 

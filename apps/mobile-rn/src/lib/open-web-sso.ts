@@ -25,7 +25,7 @@ function isSameWebOrigin(url: string): boolean {
 }
 
 /** 纯函数形态：给定目标 URL 返回最终要交给系统浏览器的 URL（测试可直接钉住） */
-export async function resolveWebSsoUrl(url: string): Promise<string> {
+async function resolveWebSsoUrl(url: string): Promise<string> {
   if (!isSameWebOrigin(url)) return url
   try {
     await ensureFreshToken()

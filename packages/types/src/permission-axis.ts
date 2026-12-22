@@ -89,7 +89,7 @@ export const GRANULAR_APPROVAL_KEYS = [
   'mcp_elicitations',
 ] as const
 
-export type GranularApprovalKey = (typeof GRANULAR_APPROVAL_KEYS)[number]
+type GranularApprovalKey = (typeof GRANULAR_APPROVAL_KEYS)[number]
 
 /**
  * granular 审批配置的取值形态(2026-10-25 运行时接线补)。
@@ -98,7 +98,7 @@ export type GranularApprovalKey = (typeof GRANULAR_APPROVAL_KEYS)[number]
  * `false`(更严一侧)结算 —— 只写 `{ sandbox_approval: true }` 的档案在 rules /
  * skill / permissions / mcp 四类上自动拒绝,这是"没写 = 不许问"的 fail-closed 方向。
  */
-export type GranularApprovalConfig = Partial<Record<GranularApprovalKey, boolean>>
+type GranularApprovalConfig = Partial<Record<GranularApprovalKey, boolean>>
 
 /** approval_policy 的完整取值形态:字符串档位,或 granular 对象形态策略(Codex AskForApproval)。 */
 export type ApprovalPolicySpec = ApprovalPolicyId | { granular: GranularApprovalConfig }
@@ -110,7 +110,7 @@ export type ApprovalPolicySpec = ApprovalPolicyId | { granular: GranularApproval
  * 端内工具名;端内只做"工具名/危险级 → 类别"的映射,判定本身留在本注册表,
  * 两侧共用一份(§0.6,第二份判定必然漂移)。
  */
-export const AXIS_TOOL_KINDS = ['read', 'write', 'command', 'skill', 'mcp'] as const
+const AXIS_TOOL_KINDS = ['read', 'write', 'command', 'skill', 'mcp'] as const
 
 export type AxisToolKind = (typeof AXIS_TOOL_KINDS)[number]
 
@@ -135,7 +135,7 @@ export const GRANULAR_APPROVAL_TOOL_KIND: Readonly<Record<GranularApprovalKey, A
 }
 
 /** granular 对象归一:键必须在 GRANULAR_APPROVAL_KEYS 内、值必须是 boolean;否则 null(不猜)。 */
-export function normalizeGranularApproval(raw: unknown): GranularApprovalConfig | null {
+function normalizeGranularApproval(raw: unknown): GranularApprovalConfig | null {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null
   const rec = raw as Record<string, unknown>
   const out: GranularApprovalConfig = {}
@@ -161,9 +161,9 @@ export function normalizeApprovalPolicySpec(raw: unknown): ApprovalPolicySpec | 
 }
 
 /** 轴闸的三态裁决(与 CLI 的 permission_denied 分流:deny 直接拒,ask 进人工确认,allow 放行)。 */
-export type AxisGateDecision = 'allow' | 'ask' | 'deny'
+type AxisGateDecision = 'allow' | 'ask' | 'deny'
 
-export interface AxisGateInput {
+interface AxisGateInput {
   /** 沙箱轴;非法/缺失值按更严一侧(read-only)结算并在 reason 点名。 */
   sandboxMode: SandboxModeId | string | null | undefined
   /** 审批轴;非法/缺失值按更严一侧(untrusted)结算并在 reason 点名。 */

@@ -46,7 +46,7 @@ const CN_PHONE_RE = /^1[3-9]\d{9}$/
  */
 const PHONE_MASK_RE = /^(\d{3})\*{2,8}(\d{2,4})$/
 
-export interface PhoneMaskShape {
+interface PhoneMaskShape {
   /** 掩码原文(如 180******69) */
   mask: string
   /** 明文前缀(前 3 位) */
@@ -156,7 +156,7 @@ function readAccountKeyPath(row: Record<string, unknown>, path: string): string 
   return cstr(cur)
 }
 
-export interface RelayAccountNameInput {
+interface RelayAccountNameInput {
   providerCode: RelayProviderCode
   /** 归一化后的账号载荷(`normalizeForeignAccountShape` 的输出) */
   payload: Record<string, unknown>
@@ -450,7 +450,7 @@ export function credentialShapeIssue(
  * 库内既有密文;提供了新值则照常覆盖(显式输入永远优先)。默认 false = 保持存量导入
  * 语义(缺字段即清空),不让普通导入静默变成"永远删不掉旧票"。
  */
-export interface OverwriteRefreshDecision {
+interface OverwriteRefreshDecision {
   /** true ⇒ 更新时不写 refresh_token_enc 列(保留库内既有密文) */
   preserve: boolean
   /** 结果项人话(null = 无需额外说明) */
@@ -727,7 +727,7 @@ export function foreignPassthroughMetadata(acc: Record<string, unknown>): Record
  * - nested:嵌套容器内的键(如 codex 的 tokens.access_token、opencode 的 auth.key);
  * - prefix:前缀族键(如 zcode 的 project-key-location:v1:*)。
  */
-export interface RelayCredentialSlot {
+interface RelayCredentialSlot {
   top?: string[]
   nested?: { parent: string; keys: string[] }[]
   prefix?: string[]
@@ -832,7 +832,7 @@ const RELAY_IMPORT_SHAPE_ISSUE_CODE: Record<RelayProviderCode, string> = {
 }
 
 /** 凭据槽位命中(只报键名;值由调用方自行加密,不得回显) */
-export interface RelayCredentialHit {
+interface RelayCredentialHit {
   /** 命中的键路径(顶层键名 / 容器.键 / 前缀族实际键名) */
   keyPath: string
   value: string
@@ -889,7 +889,7 @@ export function resolveRelayCredentialSlots(
 }
 
 /** 导入形状判定结果(只报键名与形状,绝不回显凭据字符) */
-export interface ImportShapeVerdict {
+interface ImportShapeVerdict {
   /** 本仓是否认得这个平台的这套形状(认得 ≠ 一定导得进去) */
   recognized: boolean
   /** 是否能取到明文凭据(形状认得但取不到 ⇒ 导不进号池,如 GrokBot 密封串) */

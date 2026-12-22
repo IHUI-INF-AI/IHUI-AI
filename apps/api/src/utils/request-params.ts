@@ -26,7 +26,7 @@ export const strictIdParamSchema = z.object({
 export const looseIdParamSchema = z.object({ id: z.string() })
 
 /** 校验 query；失败时保持路由层旧行为：发 400 并返回 null 让处理函数提前结束。 */
-export function parseQueryOrReply<T>(
+function parseQueryOrReply<T>(
   schema: z.ZodType<T>,
   request: FastifyRequest,
   reply: FastifyReply,
@@ -40,7 +40,7 @@ export function parseQueryOrReply<T>(
 }
 
 /** 校验路径参数；失败时由调用方提前 return null。 */
-export function parseParamsOrReply<T>(
+function parseParamsOrReply<T>(
   schema: z.ZodType<T>,
   request: FastifyRequest,
   reply: FastifyReply,

@@ -22,7 +22,7 @@ import { CheckBenefitList } from './common/CheckBenefitList'
  * 主按钮改走共享 Button 唯一档(原自搓的 primaryButton 第三份按钮档已删)。
  * 视觉差异:标题由居中改为底座统一的左对齐标题栏(带关闭 X),与全端底部弹层同脸。
  */
-export interface PurchaseNoticePopUpProps {
+interface PurchaseNoticePopUpProps {
   visible: boolean
   title?: string
   subtitle?: string

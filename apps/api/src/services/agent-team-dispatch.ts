@@ -33,7 +33,7 @@ const DISPATCH_TIMEOUT_MS = 120_000
 const MAX_REPLY_CHARS = 20_000
 
 /** 全队研讨最多同时拉几个智能体（与定时任务/团队编排的 9 人上限对齐，防一次点爆成本）。 */
-export const MAX_DISCUSSION_AGENTS = 9
+const MAX_DISCUSSION_AGENTS = 9
 
 /** 全队研讨默认轮数：两轮刚好让摘要回传并产生接力，再多轮会成倍拉长等待。 */
 export const DISCUSSION_ROUNDS = 2
@@ -41,16 +41,16 @@ export const DISCUSSION_ROUNDS = 2
 /** 写值班汇报的超时上限：汇报是收尾增强项，失败不能拖住研讨结果返回。 */
 const REPORT_TIMEOUT_MS = 15_000
 
-export type TeamDispatchState = 'completed' | 'failed'
+type TeamDispatchState = 'completed' | 'failed'
 
-export interface TeamDispatchOutcome {
+interface TeamDispatchOutcome {
   state: TeamDispatchState
   /** 写回条目的 id；失败时也有（失败说明本身是一条条目） */
   entryId?: string
   error?: string
 }
 
-export interface TeamDispatchInput {
+interface TeamDispatchInput {
   request: FastifyRequest | null
   /** 调用方已抓下来的 Authorization 头（后台执行时 request 已结束，不能再从它身上取） */
   authHeader?: string
@@ -63,7 +63,7 @@ export interface TeamDispatchInput {
   sourceEntryId: string
 }
 
-export interface TeamDiscussionInput {
+interface TeamDiscussionInput {
   request: FastifyRequest | null
   authHeader?: string
   actorUserId: string
@@ -78,7 +78,7 @@ export interface TeamDiscussionInput {
   rounds?: number
 }
 
-export interface TeamDiscussionOutcome {
+interface TeamDiscussionOutcome {
   state: TeamDispatchState
   rounds: number
   agentCount: number
@@ -281,7 +281,7 @@ function buildRoundSummary(replies: Array<{ label: string; text: string }>): str
 }
 
 /** 第 2 轮提示词：保留原任务 + 上一轮全队摘要 + 明确的接力要求。 */
-export function buildDiscussionRoundPrompt(
+function buildDiscussionRoundPrompt(
   original: string,
   summary: string,
   round: number,
@@ -297,7 +297,7 @@ export function buildDiscussionRoundPrompt(
 }
 
 /** 全队研讨收尾摘要：一眼看清几轮、几人、最终结论要点，给人和总管 list_inbox 共用。 */
-export function buildDiscussionDigest(
+function buildDiscussionDigest(
   rounds: number,
   agentCount: number,
   replyCount: number,
@@ -333,7 +333,7 @@ function compactTask(text: string): string {
   return clean.length > 120 ? `${clean.slice(0, 120)}…` : clean
 }
 
-export interface DiscussionReportInput {
+interface DiscussionReportInput {
   ok: boolean
   task: string
   rounds: number
@@ -344,7 +344,7 @@ export interface DiscussionReportInput {
 }
 
 /** 写进总管值班汇报的正文：控制长度，让值班汇报摘要一眼能看清结论。 */
-export function buildDiscussionReportText(input: DiscussionReportInput): string {
+function buildDiscussionReportText(input: DiscussionReportInput): string {
   const task = compactTask(input.task)
   if (!input.ok) {
     const reason = (input.error || '未知原因').replace(/\s+/g, ' ').trim()

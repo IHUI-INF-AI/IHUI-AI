@@ -142,7 +142,7 @@ export interface ToolParameter {
  * `undefined` / `null`），任意一组满足即通过。空串算"在场"——`replace: ""` 是合法的删除动作，
  * 不能因为"看着像没填"被判成漏组。
  */
-export interface ToolArgGroup {
+interface ToolArgGroup {
   readonly anyOf: ReadonlyArray<ReadonlyArray<string>>;
   /** 违反时回给模型的单行修复提示（只写字段名与组结构，绝不带入参值）。 */
   readonly hint: string;
@@ -316,8 +316,8 @@ export const TOOL_RESULT_MODEL_CONTENT_BUDGET_BYTES = 100_000;
  * (`TOOL_RESULT_DISPLAY_LIMIT_BYTES`)。这些上限**只**管 display,不回灌模型侧。
  */
 export const TOOL_RESULT_DISPLAY_LINE_LIMIT = 160;
-export const TOOL_RESULT_DISPLAY_FIELD_COUNT = 4;
-export const TOOL_RESULT_DISPLAY_FIELD_BYTES = 16 * 1024;
+const TOOL_RESULT_DISPLAY_FIELD_COUNT = 4;
+const TOOL_RESULT_DISPLAY_FIELD_BYTES = 16 * 1024;
 export const TOOL_RESULT_DISPLAY_TEXT_BUDGET_BYTES =
   TOOL_RESULT_DISPLAY_FIELD_COUNT * TOOL_RESULT_DISPLAY_FIELD_BYTES;
 
@@ -331,7 +331,7 @@ export const TOOL_RESULT_DISPLAY_TEXT_BUDGET_BYTES =
  *   - `retryable: false`:**自动**重试等于把同一次挂死再跑一遍(与 `abortedByExecBudget`
  *     阻断 executeWithRetry 重试的既有纪律同一条理由,见上文字段注)。
  */
-export interface ToolExecTimeoutContext {
+interface ToolExecTimeoutContext {
   idleMs: number;
   totalMs: number;
   absoluteCapMs: number;
@@ -707,7 +707,7 @@ export type DangerousConfirmationCallback = (
  * 确认回调契约的三种可观测结局(测试面按 `kind` 断言,不从布尔反推"到底有没有渠道")。
  * 互斥且必居其一:任何一次 dangerous 调用只能落在其中一档。
  */
-export type DangerousConfirmationOutcome =
+type DangerousConfirmationOutcome =
   | { readonly kind: 'approved'; readonly via: 'callback' }
   | { readonly kind: 'declined'; readonly via: 'callback' }
   | { readonly kind: 'no-channel'; readonly via: 'absent' };
@@ -1076,7 +1076,7 @@ const PLAN_FIRST_DIRECTIVE = `## 任务规划(必须先规划后执行)
 规划完成后再逐步执行工具调用。每完成一步,简要说明进度并继续下一步。若规划需调整,先输出新的 plan 块再继续。`;
 
 /** `buildSystemPrompt` 的可选装配参数。 */
-export interface BuildSystemPromptOptions {
+interface BuildSystemPromptOptions {
   /**
    * 延迟工具目录文本(「名字 — 一句话描述」,不含参数 schema)。
    * 显式给出(含空串)= 工具面已由调用方切好(典型:`prompts/compose.ts` 经 `buildToolSurface`),
@@ -2547,7 +2547,7 @@ async function gatePermissionAxis(
 
 // ==================== P1-4 Rate limiting(滑动窗口计数)====================
 
-export interface RateLimitOptions {
+interface RateLimitOptions {
   windowMs?: number;
   maxCalls?: number;
 }

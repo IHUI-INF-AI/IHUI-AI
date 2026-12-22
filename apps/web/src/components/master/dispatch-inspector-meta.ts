@@ -8,7 +8,7 @@
 import type { SubagentDispatch } from '@ihui/shared/subagents'
 import { formatDateTimeFields } from '@/lib/format'
 
-export type DispatchT = (key: string, values?: Record<string, string | number>) => string
+type DispatchT = (key: string, values?: Record<string, string | number>) => string
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
   pending: 'statusPending',

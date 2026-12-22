@@ -26,7 +26,7 @@ export const DIFF_COMMENT_LINE_TEXT_MAX = 200
 export const DIFF_REVIEW_BLOCK_MAX = 8000
 
 /** 单个文件的意见条数上限(极端场景兜底,正常交互远达不到)。 */
-export const DIFF_REVIEW_MAX_PER_FILE = 20
+const DIFF_REVIEW_MAX_PER_FILE = 20
 
 /** XML 标签名(与 _inject_* 系列注入块命名风格一致)。 */
 export const DIFF_REVIEW_TAG = 'diff_review'

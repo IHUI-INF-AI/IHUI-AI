@@ -65,7 +65,7 @@ export interface AgentListItem {
   prologue?: string
 }
 
-export interface AgentListProps {
+interface AgentListProps {
   items: AgentListItem[]
   onItemClick: (id: string) => void
   /** 当前选中项 id(对齐 Uniapp agentPitch) */

@@ -29,12 +29,12 @@ export interface AiInputImage {
   name?: string
 }
 
-export interface AiInputModelOption {
+interface AiInputModelOption {
   id: string
   name: string
 }
 
-export interface AiInputBarProps {
+interface AiInputBarProps {
   value: string
   onChange: (value: string) => void
   onSubmit: () => void

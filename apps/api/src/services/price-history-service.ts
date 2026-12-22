@@ -44,7 +44,7 @@ import { stripLiteLLMPrefix } from '../utils/litellm-prefix.js'
 // 类型定义
 // =============================================================================
 
-export interface RecordPriceChangeInput {
+interface RecordPriceChangeInput {
   modelId: string
   inputTokenPriceCents: number
   outputTokenPriceCents: number
@@ -53,7 +53,7 @@ export interface RecordPriceChangeInput {
   changedBy?: string
 }
 
-export interface PriceHistoryEntry {
+interface PriceHistoryEntry {
   effectiveAt: Date
   inputTokenPriceCents: number
   outputTokenPriceCents: number
@@ -61,7 +61,7 @@ export interface PriceHistoryEntry {
   reason: string | null
 }
 
-export interface PricingSuggestion {
+interface PricingSuggestion {
   modelId: string
   currentMultiplier: number
   suggestedMultiplier: number
@@ -81,7 +81,7 @@ export interface PricingSuggestion {
 }
 
 /** 7d 聚合行(dbRead 结果;numeric 可能以字符串返回) */
-export interface PricingAggregateRow {
+interface PricingAggregateRow {
   modelId: string
   /** 平均单次实付(分,仅 relay 行);null 表示窗口内没有「成功、cost_cents 非空且非 BYOK」的调用 */
   avgRevenueCents: number | string | null
@@ -372,7 +372,7 @@ export async function getPricingSuggestions(): Promise<PricingSuggestion[]> {
 // 5. admin 辅助:折扣调度 CRUD
 // =============================================================================
 
-export interface CreateDiscountInput {
+interface CreateDiscountInput {
   name: string
   modelId?: string | null
   discountMultiplier: number
@@ -382,7 +382,7 @@ export interface CreateDiscountInput {
   createdBy?: string
 }
 
-export interface UpdateDiscountInput {
+interface UpdateDiscountInput {
   name?: string
   modelId?: string | null
   discountMultiplier?: number

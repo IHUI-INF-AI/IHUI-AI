@@ -11,21 +11,21 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { generateCompactId } from '../../utils/crypto-random.js'
 
-export interface AsrRequest {
+interface AsrRequest {
   audio: Buffer
   format: 'wav' | 'mp3' | 'ogg' | 'pcm'
   sampleRate?: number
   language?: string
 }
 
-export interface AsrResult {
+interface AsrResult {
   text: string
   confidence: number
   language: string
   duration: number
 }
 
-export interface TtsRequest {
+interface TtsRequest {
   text: string
   voice?: string
   speed?: number
@@ -39,7 +39,7 @@ export interface TtsResult {
   duration: number
 }
 
-export interface Voiceprint {
+interface Voiceprint {
   id: string
   userId: string
   embedding: number[]

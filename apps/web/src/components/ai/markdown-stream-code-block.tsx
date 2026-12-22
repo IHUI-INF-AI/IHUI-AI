@@ -76,7 +76,7 @@ export { PLAIN_TEXT_LANGS }
 // G-842(2026-09-29):代码块 header —— 文件图标 + 语言名映射出的示例文件名。
 // 形态对齐上游 ai-elements/code-block.tsx 的「language → 示例文件名映射 + header」结构
 // (结构对齐,条目为本仓自拟,非上游文案);未收录语言兜底 code.<lang>,无语言兜底 code.txt。
-export const CODE_FILE_NAME_BY_LANGUAGE: Record<string, string> = {
+const CODE_FILE_NAME_BY_LANGUAGE: Record<string, string> = {
   bash: 'script.sh',
   c: 'main.c',
   cpp: 'main.cpp',
@@ -112,17 +112,17 @@ export const CODE_FILE_NAME_BY_LANGUAGE: Record<string, string> = {
 }
 
 /** G-842:语言名 → header 显示文件名(未收录兜底 code.<lang>,空语言兜底 code.txt) */
-export function resolveCodeFileName(language?: string): string {
+function resolveCodeFileName(language?: string): string {
   const normalized = (language ?? '').trim().toLowerCase()
   return CODE_FILE_NAME_BY_LANGUAGE[normalized] ?? `code.${normalized || 'txt'}`
 }
 
 // P0-4(2026-09-13):inline 预览守卫——仅当 content 以 <!DOCTYPE html / <html / <svg 开头
 // 才渲染迷你预览条(WorkBuddy 即时可视化风格),避免流式期间无谓 iframe 抖动
-export const INLINE_PREVIEW_RE = /^\s*(<!DOCTYPE\s+html|<html[\s>]|<svg[\s>])/i
+const INLINE_PREVIEW_RE = /^\s*(<!DOCTYPE\s+html|<html[\s>]|<svg[\s>])/i
 
 /** html/svg 代码块的 inline 迷你预览条:沙箱 iframe(~160px)+「在画布打开」按钮 */
-export function InlineHtmlPreview({ code }: { code: string }) {
+function InlineHtmlPreview({ code }: { code: string }) {
   const t = useTranslations('chat')
   const openCanvas = useCanvasStore((s) => s.openCanvas)
   return (
@@ -158,7 +158,7 @@ export function InlineHtmlPreview({ code }: { code: string }) {
 // P1 #28(2026-09-16):代码块运行结果内联输出面板。
 // 2026-11-21 用户口径:过程类容器不画底色、不画描边 —— 本面板不再套 bg-muted-soft / line-container 外框,
 // 命令行、合并输出、exitCode 徽章直接落在画布上,层级靠缩进与字号表达。
-export function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => void }) {
+function CodeRunOutput({ result, onClose }: { result: RunResult; onClose: () => void }) {
   const t = useTranslations('chat')
   const isSuccess = result.status === 'success'
   const isRunning = result.status === 'running'

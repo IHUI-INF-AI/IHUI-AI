@@ -36,7 +36,7 @@ import type { MicErrorKind, SummaryView } from '@ihui/shared/chat/voice-subtitle
 
 const VOICE_HANDSFREE_EVENT = 'ihui-voice-handsfree-changed'
 
-export interface VoiceCompanionState {
+interface VoiceCompanionState {
   recording: boolean
   micError: MicErrorKind | null
   playback: boolean

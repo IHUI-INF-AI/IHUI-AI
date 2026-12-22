@@ -178,7 +178,7 @@ function readSessionForWrite(id: string): SessionWriteSnapshot {
  * "根本没有这场会话(missing)"分开。修前两者都塌成 null,resume 只能说
  * "不存在",列表也静默 continue(无 warn、无证据、无自愈)。
  */
-export type SessionLoadResult =
+type SessionLoadResult =
   | { kind: 'ok'; session: SessionState }
   | { kind: 'missing'; id: string; path: string }
   | { kind: 'corrupt'; id: string; path: string; reason: string; message: string };
@@ -326,7 +326,7 @@ export function saveSession(state: SessionState, expected?: string): void {
  * max(文件现值, now),未声明列一律不动(读侧加工不出现在写回路)。
  * id 是文件身份、updatedAt 归单调钟,都不归调用方所有。
  */
-export type SessionOwnedFields = Partial<Omit<SessionState, 'id' | 'updatedAt'>>;
+type SessionOwnedFields = Partial<Omit<SessionState, 'id' | 'updatedAt'>>;
 
 /**
  * G-820(2026-10-07)维护性写入入口;F-034(2026-11-12)起为真正的 CAS。

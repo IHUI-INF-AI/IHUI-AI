@@ -51,9 +51,9 @@ export const BATCH_INPUT_KEY_PREFIX = 'batch:input:'
  * 任务体(`batch:task:`)本身是"整份读改写",不适合承载每条结果(大任务会退化成
  * O(n²) 重写);断点因此按条目独立成键:一条一次 SET,重跑按 index 命中即跳过。
  */
-export const BATCH_ITEM_KEY_PREFIX = 'batch:item:'
+const BATCH_ITEM_KEY_PREFIX = 'batch:item:'
 
-export const BATCH_TTL_SECONDS = 30 * 24 * 60 * 60 // 30 天 = 2,592,000 秒
+const BATCH_TTL_SECONDS = 30 * 24 * 60 * 60 // 30 天 = 2,592,000 秒
 
 // =============================================================================
 // 类型定义(OpenAI/Anthropic 兼容,inline 定义避免污染 @ihui/types)
@@ -64,10 +64,10 @@ export type BatchTaskStatus =
   'validating' | 'in_progress' | 'finalizing' | 'completed' | 'failed' | 'expired' | 'cancelled'
 
 /** OpenAI Batch 支持的端点 */
-export type OpenAIEndpoint = '/v1/chat/completions' | '/v1/embeddings' | '/v1/completions'
+type OpenAIEndpoint = '/v1/chat/completions' | '/v1/embeddings' | '/v1/completions'
 
 /** OpenAI Batch 请求计数 */
-export interface BatchRequestCounts {
+interface BatchRequestCounts {
   total: number
   completed: number
   failed: number
@@ -103,7 +103,7 @@ export interface OpenAIBatchTask {
 }
 
 /** Anthropic Batch 请求计数 */
-export interface AnthropicRequestCounts {
+interface AnthropicRequestCounts {
   processing: number
   succeeded: number
   errored: number
@@ -169,7 +169,7 @@ export interface AnthropicBatchTask {
 }
 
 /** Batch 任务联合类型 */
-export type BatchTask = OpenAIBatchTask | AnthropicBatchTask
+type BatchTask = OpenAIBatchTask | AnthropicBatchTask
 
 // =============================================================================
 // Queue Job Payload(最小化,完整数据从 Redis 读取)

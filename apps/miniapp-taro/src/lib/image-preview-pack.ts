@@ -36,7 +36,7 @@ interface TaroAsyncOutcome {
 }
 
 /** 一次传输动作的结论:成败 + 全限定文案键(渲染层交给 t(),本文件不产文案)。 */
-export interface TaroImageTransferOutcome {
+interface TaroImageTransferOutcome {
   readonly kind: ImageTransferKind
   readonly result: ImageTransferResult
   /** `ai.pane.elementPack.imagePreview.<kind><Result>`,由 `elementPackKey` 单点拼出 */

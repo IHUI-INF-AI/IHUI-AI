@@ -40,7 +40,7 @@ import { getBrowserAutomation } from './browser.js'
 /** 单个用户的对话历史上限(直聊与渠道路径共用同一裁剪口径) */
 const MAX_CONVERSATION_HISTORY = 100
 
-export interface ClawdbotConfig {
+interface ClawdbotConfig {
   gateway?: Partial<GatewayConfig>
   channels?: ChannelConfig[]
   autoEvolve?: boolean
@@ -57,7 +57,7 @@ export interface ClawdbotConfig {
   }
 }
 
-export interface ClawdbotStatus {
+interface ClawdbotStatus {
   initialized: boolean
   gateway: { connected: boolean; activeChannels: number }
   tools: { registered: number; available: string[] }

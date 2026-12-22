@@ -14,10 +14,10 @@
  */
 
 /** 关闭按钮的行为档位。 */
-export const DESKTOP_CLOSE_BEHAVIORS = ['hide', 'quit', 'ask'] as const
+const DESKTOP_CLOSE_BEHAVIORS = ['hide', 'quit', 'ask'] as const
 
 /** 托盘单击的行为档位。 */
-export const DESKTOP_TRAY_SINGLE_CLICKS = ['menu', 'toggle_window'] as const
+const DESKTOP_TRAY_SINGLE_CLICKS = ['menu', 'toggle_window'] as const
 
 export type DesktopCloseBehavior = (typeof DESKTOP_CLOSE_BEHAVIORS)[number]
 export type DesktopTraySingleClick = (typeof DESKTOP_TRAY_SINGLE_CLICKS)[number]
@@ -53,13 +53,13 @@ export type DesktopPrefs = {
  * `enabled:false` 时 `prefs` 一律为 `null` —— 漫游关着的行**不是**权威值,
  * 端上必须回落到本地那份(契约写在这里,免得各端各自"顺手"读那个对象)。
  */
-export type DesktopPrefsPayload = {
+type DesktopPrefsPayload = {
   enabled: boolean
   prefs: DesktopPrefs | null
 }
 
 /** 校验结果:成功带回**归一后**的对象,失败带回可直接进响应体的原因。 */
-export type DesktopPrefsCheck = { ok: true; value: DesktopPrefs } | { ok: false; reason: string }
+type DesktopPrefsCheck = { ok: true; value: DesktopPrefs } | { ok: false; reason: string }
 
 /** 允许出现的键位清单(拒绝多余键用;新增字段时这里与下方构造必须同笔改)。 */
 export const DESKTOP_PREFS_KEYS = [

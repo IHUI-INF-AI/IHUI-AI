@@ -38,7 +38,7 @@ export async function findLiveCategoryById(id: string): Promise<LiveCategory | u
   return rows[0]
 }
 
-export interface CreateLiveCategoryInput {
+interface CreateLiveCategoryInput {
   name: string
   pid?: string | null
   sort?: number
@@ -60,7 +60,7 @@ export async function createLiveCategory(data: CreateLiveCategoryInput): Promise
   return row
 }
 
-export interface UpdateLiveCategoryInput {
+interface UpdateLiveCategoryInput {
   name?: string
   pid?: string | null
   sort?: number
@@ -88,7 +88,7 @@ export async function deleteLiveCategory(id: string): Promise<void> {
 // 频道
 // =============================================================================
 
-export interface FindLiveChannelsOpts {
+interface FindLiveChannelsOpts {
   page: number
   pageSize: number
   search?: string
@@ -145,7 +145,7 @@ export async function findLiveChannelsByIds(ids: string[]): Promise<LiveChannel[
     .orderBy(desc(liveChannels.id))
 }
 
-export interface CreateLiveChannelInput {
+interface CreateLiveChannelInput {
   title: string
   coverImage?: string | null
   intro?: string | null
@@ -187,7 +187,7 @@ export async function createLiveChannel(data: CreateLiveChannelInput): Promise<L
   return row
 }
 
-export interface UpdateLiveChannelInput {
+interface UpdateLiveChannelInput {
   title?: string
   coverImage?: string | null
   intro?: string | null
@@ -262,7 +262,7 @@ export async function updateLiveChannelStatusByStreamName(
 // 讲师
 // =============================================================================
 
-export interface FindLecturersOpts {
+interface FindLecturersOpts {
   page: number
   pageSize: number
   name?: string
@@ -299,7 +299,7 @@ export async function findLecturerById(id: string): Promise<LiveLecturer | undef
   return rows[0]
 }
 
-export interface CreateLecturerInput {
+interface CreateLecturerInput {
   name: string
   avatar?: string | null
   title?: string | null
@@ -325,7 +325,7 @@ export async function createLecturer(data: CreateLecturerInput): Promise<LiveLec
   return row
 }
 
-export interface UpdateLecturerInput {
+interface UpdateLecturerInput {
   name?: string
   avatar?: string | null
   title?: string | null

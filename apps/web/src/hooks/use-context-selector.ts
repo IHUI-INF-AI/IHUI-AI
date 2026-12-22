@@ -62,7 +62,7 @@ function dimensionOf(category: ContextSelectorCategory): MentionDimension | unde
   return dimensionsForSigil('#').find((d) => d.id === category.dimensionId)
 }
 
-export interface UseContextSelectorResult {
+interface UseContextSelectorResult {
   open: boolean
   query: string
   filtered: ContextSelectorCategory[]

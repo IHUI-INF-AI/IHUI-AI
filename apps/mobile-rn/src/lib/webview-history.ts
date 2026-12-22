@@ -14,7 +14,7 @@
  * SSO 初始链的上一页是 `/sso/mobile-auth`,天然不命中;真正站内下钻才命中。
  * 纯函数、无 IO,便于单测钉住;不承担鉴权,越权仍由 Web/后端判。
  */
-export function isAdminConsoleUrl(raw: string, baseUrl: string): boolean {
+function isAdminConsoleUrl(raw: string, baseUrl: string): boolean {
   try {
     const target = new URL(raw)
     const base = new URL(baseUrl)

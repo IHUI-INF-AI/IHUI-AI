@@ -15,7 +15,7 @@ const logger = pino({
 // 干净检出构建会直接断在模块解析。这里显式保留并做本笔改动，防止下一次 union 合并
 // 把「对侧删除 ∧ 本侧未改动」的删除传播又写回来。
 
-export interface EnterpriseLeadMailInput {
+interface EnterpriseLeadMailInput {
   id: string
   companyName: string
   contactName: string

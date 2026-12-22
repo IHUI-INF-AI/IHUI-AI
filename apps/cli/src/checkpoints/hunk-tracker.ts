@@ -16,7 +16,7 @@
 
 import * as crypto from 'node:crypto';
 
-export type ChangeSource = 'agent' | 'external' | 'unknown';
+type ChangeSource = 'agent' | 'external' | 'unknown';
 
 export interface HunkRecord {
   id: string;
@@ -29,12 +29,12 @@ export interface HunkRecord {
   content?: string;
 }
 
-export interface HunkTrackerOptions {
+interface HunkTrackerOptions {
   maxHistoryPerFile: number;
   cooldownMs: number;
 }
 
-export interface HunkTrackerStats {
+interface HunkTrackerStats {
   totalHunks: number;
   agentHunks: number;
   externalHunks: number;

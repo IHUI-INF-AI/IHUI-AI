@@ -89,7 +89,7 @@ export function compactionLabelOf(code: FailureCode): string {
 // ───────────────────────── 文案档(数据驱动,只兜底) ─────────────────────────
 
 /** 文案档的一条规则:needles 任一子串命中(小写包含)或 patterns 任一正则命中。 */
-export interface FailureTextRule {
+interface FailureTextRule {
   /** 改前标签(压缩面进 `[label]` 文案;工具面 = 码名) */
   label: string;
   code: FailureCode;
@@ -135,7 +135,7 @@ function rulesForSite(site: string): readonly FailureTextRule[] {
 
 // ───────────────────────── 抛出方给码 ─────────────────────────
 
-export type ToolErrorDetail = Record<string, string | number | boolean>;
+type ToolErrorDetail = Record<string, string | number | boolean>;
 
 const sanitizeDetail = (detail: Record<string, unknown>): ToolErrorDetail => {
   const out: ToolErrorDetail = {};
@@ -247,7 +247,7 @@ export function structuredFailureCodeOf(input: unknown): FailureCode | undefined
 
 // ───────────────────────── 兜底台账(可观测性) ─────────────────────────
 
-export interface FailureFallbackStats {
+interface FailureFallbackStats {
   /** 兜底被读的总次数(未命中也计 —— "兜底在硬扛"的证据) */
   total: number;
   /** 站点 → 读次 */
@@ -330,7 +330,7 @@ export function classifyFailureText(
   return { code: 'unknown' };
 }
 
-export interface ResolvedFailureCode {
+interface ResolvedFailureCode {
   code: FailureCode;
   /** structured = 码位说了算;text-fallback = 无码,读的是被计数的文案档 */
   via: 'structured' | 'text-fallback';
@@ -357,19 +357,19 @@ export function resolveFailureCode(err: unknown, site: string): ResolvedFailureC
  */
 
 /** 沙箱一层能自证的终态:只有"被超时中止"。正常跑完(哪怕非零退出)不产出终态标记。 */
-export type SandboxTerminalStatus = 'timed_out';
+type SandboxTerminalStatus = 'timed_out';
 
 /**
  * 投影输入。刻意收成"调用方手上真有的那一个字段"(`SandboxResult.timedOut`),
  * 而不是接收整个 SandboxResult:那样本模块会顺手依赖 stdout/exitCode 的形状,
  * 而那两个字段归沙箱层演进,不属于终态词汇。
  */
-export interface SandboxTerminalInput {
+interface SandboxTerminalInput {
   timedOut?: boolean;
 }
 
 /** 归档结果:写进 `ToolResult` 的两个字段(`terminalState` / `interrupted`)。 */
-export interface SandboxTerminalState {
+interface SandboxTerminalState {
   status: SandboxTerminalStatus;
   /** 副作用不确定:调用方/模型不得把这一档读成"干净终态"。 */
   interrupted: true;

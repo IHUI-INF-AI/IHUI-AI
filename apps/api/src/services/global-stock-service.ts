@@ -14,7 +14,7 @@ export type GlobalStockMarketKey = 'cn' | 'hk' | 'us' | 'jp' | 'kr' | 'tw' | 'uk
 export type GlobalStockSort =
   'change' | 'price' | 'volume' | 'amount' | 'turnover' | 'amplitude' | 'marketCap'
 
-export interface GlobalStockMarketDef {
+interface GlobalStockMarketDef {
   key: GlobalStockMarketKey
   name: string
   exchange: string
@@ -23,7 +23,7 @@ export interface GlobalStockMarketDef {
   fs: string
 }
 
-export interface GlobalStockQuote {
+interface GlobalStockQuote {
   secid: string
   code: string
   name: string
@@ -45,7 +45,7 @@ export interface GlobalStockQuote {
   marketCap: number | null
 }
 
-export interface GlobalStockMarketSummary {
+interface GlobalStockMarketSummary {
   key: GlobalStockMarketKey
   name: string
   exchange: string
@@ -55,7 +55,7 @@ export interface GlobalStockMarketSummary {
   top: GlobalStockQuote | null
 }
 
-export interface GlobalStockOverview {
+interface GlobalStockOverview {
   markets: GlobalStockMarketSummary[]
   indices: GlobalStockQuote[]
   totals: {
@@ -69,7 +69,7 @@ export interface GlobalStockOverview {
   stale: boolean
 }
 
-export interface GlobalStockListResult {
+interface GlobalStockListResult {
   market: GlobalStockMarketDef
   total: number
   page: number
@@ -82,7 +82,7 @@ export interface GlobalStockListResult {
   stale: boolean
 }
 
-export interface GlobalStockSearchResult {
+interface GlobalStockSearchResult {
   query: string
   quotes: GlobalStockQuote[]
   source: string
@@ -171,7 +171,7 @@ export const GLOBAL_STOCK_MARKETS: readonly GlobalStockMarketDef[] = [
   },
 ] as const
 
-export const GLOBAL_INDEX_MARKET: GlobalStockMarketDef = {
+const GLOBAL_INDEX_MARKET: GlobalStockMarketDef = {
   key: 'cn',
   name: '全球指数',
   exchange: '全球主要指数',

@@ -37,7 +37,7 @@ export interface DeadLetter {
 }
 
 /** 死信队列配置. */
-export interface DLQConfig {
+interface DLQConfig {
   /** 进入死信的最小尝试次数, 默认 5 */
   maxAttempts: number
   /** 队列最大容量, 默认 10000 */

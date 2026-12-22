@@ -22,7 +22,7 @@ export function resolvePublishUnitPriceCents(): number {
   return Number.isInteger(raw) && raw >= 0 ? raw : 0
 }
 
-export interface RecordPublishUsageInput {
+interface RecordPublishUsageInput {
   apiKeyId: string
   userId: string
   taskId: string

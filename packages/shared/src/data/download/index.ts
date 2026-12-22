@@ -22,7 +22,7 @@ export type DownloadPlatformKey =
 export type DownloadIconName =
   'globe' | 'monitor' | 'apple' | 'android' | 'smartphone' | 'wechat' | 'puzzle' | 'terminal'
 
-export interface DownloadPlatformEntry {
+interface DownloadPlatformEntry {
   key: DownloadPlatformKey
   /** 词包键（nav 命名空间下的 download* 键） */
   labelKey: string

@@ -20,14 +20,14 @@ import { userThirdPartyAccounts } from '@ihui/database'
 import { getAccessToken, isWechatMiniConfigured } from './oauth-providers.js'
 
 /** 订阅消息下发结果(微信即使失败也返回 HTTP 200,需检查 body.errcode) */
-export interface SubscribeSendResult {
+interface SubscribeSendResult {
   ok: boolean
   errcode?: number
   errmsg?: string
 }
 
 /** 订阅消息模板 data 字段值(微信对 thing 类型限 20 字符,超长截断) */
-export type SubscribeMessageData = Record<string, { value: string }>
+type SubscribeMessageData = Record<string, { value: string }>
 
 /** 催费提醒订阅是否已完整配置(小程序凭证 + 模板 ID) */
 export function isSubscribeMessageConfigured(): boolean {

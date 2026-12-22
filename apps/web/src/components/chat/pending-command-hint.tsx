@@ -15,7 +15,7 @@ import { FoldableSection } from '@/components/ai/progress-sections/foldable-sect
 import { listPendingSends } from '@/hooks/use-chat/pending-send'
 import type { PendingCommandRecord } from '@ihui/shared/chat/pending-command-registry'
 
-export interface PendingCommandHintProps {
+interface PendingCommandHintProps {
   conversationId: string | null
   /** 流式开关等会改账本的事实;变化时重读,不另开发送链。 */
   revision: boolean

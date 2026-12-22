@@ -29,7 +29,7 @@
 import { finiteNumberOrUndefined as asFiniteNumber } from './number-guard'
 import { asOptionalString as asString } from './string-guards'
 
-export type ViewFailureStage =
+type ViewFailureStage =
   | 'register'
   | 'activate'
   | 'install'
@@ -59,9 +59,9 @@ export type ViewFailureKind =
 
 /** 回落通用态:不属于 15 类,不得用它冒充任何一类的结论。 */
 export const UNKNOWN_FAILURE_KIND = 'unknown' as const
-export type ViewFailureKindOrUnknown = ViewFailureKind | typeof UNKNOWN_FAILURE_KIND
+type ViewFailureKindOrUnknown = ViewFailureKind | typeof UNKNOWN_FAILURE_KIND
 
-export interface ViewFailureEntry {
+interface ViewFailureEntry {
   kind: ViewFailureKindOrUnknown
   /** 稳定分类码(埋点 / 日志用,与 i18n 键解耦,永不改名)。 */
   code: string
@@ -198,7 +198,7 @@ export const VIEW_FAILURE_BY_KIND: Readonly<Record<ViewFailureKindOrUnknown, Vie
   } as Record<ViewFailureKindOrUnknown, ViewFailureEntry>)
 
 /** 归位来源:用于"是否真判出"的可观测性,回落必须记 fallback。 */
-export type ViewFailureMatchedBy =
+type ViewFailureMatchedBy =
   'errorCode' | 'jsonRpcCode' | 'httpStatus' | 'errorName' | 'message' | 'fallback'
 
 export interface ViewFailureSignal {
@@ -213,7 +213,7 @@ export interface ViewFailureSignal {
   message?: string
 }
 
-export interface ViewFailureResolution {
+interface ViewFailureResolution {
   entry: ViewFailureEntry
   kind: ViewFailureKindOrUnknown
   titleKey: string
@@ -230,7 +230,7 @@ export interface ViewFailureResolution {
 
 
 /** JSON-RPC 错误码带判定(MCP 回包用的就是这个负数段)。 */
-export function isJsonRpcErrorBand(code: number | undefined): code is number {
+function isJsonRpcErrorBand(code: number | undefined): code is number {
   return code !== undefined && code <= -32000 && code >= -32999
 }
 

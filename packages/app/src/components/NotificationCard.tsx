@@ -10,7 +10,7 @@ import type { AppThemeTokens } from '../theme/tokens'
 
 import { cardSurface, Button, Tappable } from '@ihui/ui-native'
 /** 消息/通知卡片统一形状(MessageCenterItem 与 NotificationListItem 的公共字段)。 */
-export interface CardItemLike {
+interface CardItemLike {
   id: string
   title: string
   content: string

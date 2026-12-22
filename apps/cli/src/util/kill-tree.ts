@@ -24,7 +24,7 @@ import { spawn } from 'node:child_process';
 import * as os from 'node:os';
 
 /** killProcessTree 的可选项(平台注入口只为单测驱动分支,生产不传)。 */
-export interface KillProcessTreeOptions {
+interface KillProcessTreeOptions {
   /** 平台判定注入(缺省 os.platform())。 */
   platform?: NodeJS.Platform;
 }

@@ -57,7 +57,7 @@ export interface TeacherReview {
 }
 
 /** 讲师列表查询参数(分页 + 关键词) */
-export interface TeacherListQuery {
+interface TeacherListQuery {
   page?: number
   pageSize?: number
   keyword?: string

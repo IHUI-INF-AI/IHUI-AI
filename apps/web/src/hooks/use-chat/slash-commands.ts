@@ -34,7 +34,7 @@ import { useSessionDiffStore } from '@/stores/session-diff'
 //   taskId: wechat_daily | koubo_daily(仅这 2 个内置任务可配置)
 //   时间格式: HH:MM(24 小时制),默认 09:00
 //   titleTemplate: 可选,仅 wechat_daily 用,支持 {date} 占位符
-export const SELF_MEDIA_SLASH_MAP = {
+const SELF_MEDIA_SLASH_MAP = {
   '/wechat-article': {
     endpoint: '/api/self-media/wechat/generate', // method: POST
     parseArgs: (rest: string) => ({ title: rest || '今日公众号文章' }),
@@ -89,7 +89,7 @@ export const SELF_MEDIA_SLASH_MAP = {
  *  示例:/auto-task wechat_daily 09:00
  *        /auto-task koubo_daily 08:00
  *  说明:直接调 /api/self-media/automation/tasks/:taskId/config,不走 LLM chat 流 */
-export async function tryHandleAutoTaskSlash(
+async function tryHandleAutoTaskSlash(
   text: string,
   onResult: (assistantContent: string) => void,
 ): Promise<boolean> {
@@ -170,7 +170,7 @@ export async function tryHandleAutoTaskSlash(
 /** 审查目标:未提交改动 / 指定分支对比 HEAD / 指定 commit。 */
 type ReviewTargetKind = 'uncommitted' | 'branch' | 'commit'
 
-export interface ReviewTargetSpec {
+interface ReviewTargetSpec {
   kind: ReviewTargetKind
   /** branch 为分支名,commit 为 SHA;uncommitted 恒为 null */
   ref: string | null
@@ -533,7 +533,7 @@ export async function tryHandleBtwSlash(
 /** D75 生命周期挂点(2026-11-01 装腿):调用方把手交给即答执行器,由它写状态、端内不再判过期。
  *  - `conversationId`:落在哪个会话的侧问桶(缺省 ⇒ 本条不落任何生命周期记录,行为同装腿前);
  *  - `itemId`:桶里已存在的条目(补答路径);即答路径没有条目 ⇒ 留空,流末另登记一枚。 */
-export interface SideAnswerLifecycleHandle {
+interface SideAnswerLifecycleHandle {
   conversationId?: string
   itemId?: string
 }
@@ -711,7 +711,7 @@ export async function tryHandleCommitSlash(
  *  格式:/bestof <任务描述> [#N]  N=副本数 1-5,默认 3
  *  直调 POST /api/best-of-n/run(经 web 代理 → ai-service 8803),不走 LLM chat 流。
  *  耗时可达分钟级(N 副本同步执行 + 评审),timeoutMs 放大到 180s。 */
-export async function tryHandleBestOfSlash(
+async function tryHandleBestOfSlash(
   text: string,
   // P3 #36(2026-09-16 立):onResult 增加可选 extra —— bestOfRunId 写入 assistant 消息
   // meta,消息流内按 runId 渲染并排对比卡(数据源 best-of store.results 映射)
@@ -798,7 +798,7 @@ export async function tryHandleSelfMediaSlash(
  *  上下文占用口径:最后一条成功 assistant 消息的 provider promptTokens / 模型窗口容量
  *  —— 与 context-usage-ring 的「总量校准」同源(服务端装配后的真实 prompt 占用),
  *  不在浏览器端复刻归因分解(那是 ring 弹窗的职责)。 */
-export interface SessionStatusInput {
+interface SessionStatusInput {
   model: string
   conversationId: string | null
   permissionMode: string | null

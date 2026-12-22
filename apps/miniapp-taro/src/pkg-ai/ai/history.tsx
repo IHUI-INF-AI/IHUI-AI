@@ -64,7 +64,7 @@ type FilterType = 'all' | 'chat' | 'image' | 'voice' | 'agent'
 /** 与 web 侧栏同源的日历桶键(today / thisWeek(周一起) / thisMonth(1 号起) / earlier) */
 type GroupKey = ConversationDateGroupKey
 /** 列表当前的数据来源:server=服务端会话(可置顶);local=本机快照(兜底,不可置顶) */
-export type HistorySource = 'server' | 'local'
+type HistorySource = 'server' | 'local'
 
 export interface HistoryItem {
   id: string
@@ -224,7 +224,7 @@ export function mergeHistoryRows(
 }
 
 /** 「上拉加载更多」该做的三件事之一(noop=本轮无事可做,finish=到此为止并收起手) */
-export type LoadMoreAction = 'noop' | 'advance-page' | 'fetch-server' | 'finish'
+type LoadMoreAction = 'noop' | 'advance-page' | 'fetch-server' | 'finish'
 
 /**
  * 上拉时该做什么 —— 本侧还没展示完就先展示,展示完了且服务端还有才去取,
@@ -270,7 +270,7 @@ export async function deleteServerConversation(deps: {
 export const SERVER_CLEAR_CONCURRENCY = 3
 
 /** clearServerConversations 的执行结果:成功/失败按会话 id 分桶(失败桶原样保留、可重试) */
-export interface ServerClearOutcome {
+interface ServerClearOutcome {
   okIds: string[]
   failedIds: string[]
 }
@@ -397,12 +397,12 @@ export function itemGroupTime(h: HistoryItem): number | null {
  * 所以"这两档也变了"在小程序界面上结构上无处呈现 —— 正因如此才必须喊
  * `chat.meta.pullOnly`,而不是静默盖一半就当同步完成。
  */
-export function overlayBroadcastTitle(item: HistoryItem): HistoryItem {
+function overlayBroadcastTitle(item: HistoryItem): HistoryItem {
   const title = conversationMetaLedger.titleFor(item.id, item.title)
   return title === item.title ? item : { ...item, title }
 }
 
-export function overlayBroadcastTitles(items: readonly HistoryItem[]): HistoryItem[] {
+function overlayBroadcastTitles(items: readonly HistoryItem[]): HistoryItem[] {
   return items.map(overlayBroadcastTitle)
 }
 

@@ -29,7 +29,7 @@ export interface Violation {
 }
 
 /** 聚合统计. */
-export interface AuditStats {
+interface AuditStats {
   totalQueries: number
   auditedQueries: number
   violations: number
@@ -42,7 +42,7 @@ export interface AuditStats {
 }
 
 /** 默认带 tenant_id 的表 (业务表). 注: orders/users 等 6 表的租户隔离已于迁移 0214 清理,从清单移除. */
-export const DEFAULT_TENANT_TABLES = new Set<string>([
+const DEFAULT_TENANT_TABLES = new Set<string>([
   'zhs_order',
   'user_info',
   'agents',
@@ -62,7 +62,7 @@ export const DEFAULT_TENANT_TABLES = new Set<string>([
 ])
 
 /** 系统表 / 不需要 tenant_id 的表. */
-export const DEFAULT_SKIP_TABLES = new Set<string>([
+const DEFAULT_SKIP_TABLES = new Set<string>([
   'admin_user',
   'admin_role',
   'admin_menu',

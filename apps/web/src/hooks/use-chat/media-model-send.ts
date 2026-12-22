@@ -27,7 +27,7 @@ import type { ToolCall } from '@ihui/types/chat'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 import { createPrefixedClientId } from '@/lib/client-id'
 
-export type MediaModelKind = 'image' | 'video' | 'speech' | 'asr' | 'ocr'
+type MediaModelKind = 'image' | 'video' | 'speech' | 'asr' | 'ocr'
 
 /** 图像档命名特征:image / imagen / seedream / flux / recraft / dall-e / ideogram / stable-diffusion */
 const IMAGE_ID_RE =
@@ -67,7 +67,7 @@ export function mediaKindOfModel(modelId: string | null | undefined): MediaModel
 }
 
 /** 供 send-message 注入的最小依赖面(不把 store 类型搬进本模块,避免循环依赖)。 */
-export interface MediaSendDeps {
+interface MediaSendDeps {
   addMessage: (msg: {
     role: 'user' | 'assistant'
     content: string

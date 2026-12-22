@@ -55,10 +55,10 @@ async function fetchJson(url: string): Promise<unknown> {
 }
 
 /** 单条写入的结局:新增 / 更新 / 空词跳过(不计入任何统计)。 */
-export type HotWordWriteOutcome = 'inserted' | 'updated' | 'skipped'
+type HotWordWriteOutcome = 'inserted' | 'updated' | 'skipped'
 
 /** 写入函数(可注入,便于测试替换真实 DB)。 */
-export type HotWordWriter = (word: string, position: number) => Promise<HotWordWriteOutcome>
+type HotWordWriter = (word: string, position: number) => Promise<HotWordWriteOutcome>
 
 /**
  * 热搜词去重 upsert:存在则更新排序(越小越靠前),不存在则插入。
@@ -184,7 +184,7 @@ async function fetchBaiduHot(): Promise<string[]> {
 }
 
 /** 单个源的同步结果:写入统计与实际写入一一对应。 */
-export interface HotWordSyncSourceResult {
+interface HotWordSyncSourceResult {
   source: string
   inserted: number
   updated: number
@@ -197,7 +197,7 @@ export interface HotWordSyncSourceResult {
   errors: string[]
 }
 
-export interface HotWordSyncOptions {
+interface HotWordSyncOptions {
   /** 写入函数,默认 upsertHotWord;测试可注入假实现 */
   write?: HotWordWriter
 }

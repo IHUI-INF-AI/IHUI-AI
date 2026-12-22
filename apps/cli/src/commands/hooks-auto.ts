@@ -41,9 +41,9 @@ import { captureWriteBaseline, commitAtomicWrite } from '../util/atomic-write.js
 
 // ==================== 类型定义 ====================
 
-export type HookType = 'pre_tool' | 'post_tool' | 'pre_session' | 'post_session' | 'on_error';
+type HookType = 'pre_tool' | 'post_tool' | 'pre_session' | 'post_session' | 'on_error';
 
-export interface HookDefinition {
+interface HookDefinition {
   /** 从文件路径生成的唯一 id(<sourceLabel>:<filename>) */
   id: string;
   /** hook 名称(frontmatter.name 或文件名 stem) */
@@ -69,7 +69,7 @@ export interface HookDefinition {
   metadata: Record<string, unknown>;
 }
 
-export interface HookExecutionContext {
+interface HookExecutionContext {
   hookType: HookType;
   toolName?: string;
   toolArgs?: Record<string, unknown>;
@@ -80,7 +80,7 @@ export interface HookExecutionContext {
   timestamp: number;
 }
 
-export interface HookExecutionResult {
+interface HookExecutionResult {
   hookId: string;
   status: 'success' | 'failed' | 'timeout' | 'skipped';
   output: string;
@@ -679,7 +679,7 @@ type HookFunction = (ctx: HookExecutionContext, requireFn: (mod: string) => unkn
  * Hook 沙箱执行器:JS/TS 用 new Function 包装 + 只读 require 白名单;shell 用 exec + 超时 kill。
  * 失败/超时不影响主流程(除非 pre_tool 返回 shouldAbort)。
  */
-export class HookExecutor {
+class HookExecutor {
   /** 执行单个 hook */
   async execute(hook: HookDefinition, ctx: HookExecutionContext): Promise<HookExecutionResult> {
     const start = Date.now();

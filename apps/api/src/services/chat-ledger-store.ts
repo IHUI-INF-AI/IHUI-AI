@@ -38,7 +38,7 @@ import {
 } from '@ihui/shared'
 
 /** 只依赖 debug/warn 两个方法:Fastify request.log 与单测假 logger 都直接可用。 */
-export interface LedgerLogger {
+interface LedgerLogger {
   debug: (obj: unknown, msg?: string) => void
   warn: (obj: unknown, msg?: string) => void
 }
@@ -135,7 +135,7 @@ interface LedgerContext {
   messageId?: string | null
 }
 
-export interface RecordContextLedgerInput extends LedgerContext {
+interface RecordContextLedgerInput extends LedgerContext {
   ledger: ContextLedger
   /** 帧未携带轮次时写 0(default 已在 DDL 里,这里显式传保持一致) */
   turnIndex?: number | null
@@ -218,7 +218,7 @@ export async function recordContextLedger(
   }
 }
 
-export interface RecordBudgetStopInput extends LedgerContext {
+interface RecordBudgetStopInput extends LedgerContext {
   level: string
   reasonCode: string
   scope: string
@@ -284,7 +284,7 @@ export async function recordBudgetStop(
   }
 }
 
-export interface RecordCompactionBoundaryInput extends LedgerContext {
+interface RecordCompactionBoundaryInput extends LedgerContext {
   boundary: CompactBoundary
 }
 

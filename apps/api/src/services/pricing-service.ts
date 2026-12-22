@@ -24,7 +24,7 @@ function invalidateBillingCaches(): void {
 // 类型定义
 // =============================================================================
 
-export interface CalculateCostParams {
+interface CalculateCostParams {
   modelId: string
   inputTokens: number
   outputTokens: number
@@ -45,7 +45,7 @@ export interface CalculateCostResult {
   pricingEffectiveAt: Date | null
 }
 
-export interface UpsertPricingInput {
+interface UpsertPricingInput {
   modelId: string
   inputTokenPrice: number
   outputTokenPrice: number

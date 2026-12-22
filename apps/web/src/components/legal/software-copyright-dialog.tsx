@@ -41,7 +41,7 @@ const FIELDS = [
   { key: 'authority', value: SOFTWARE_COPYRIGHT.authority },
 ] as const
 
-export function SoftwareCopyrightDialog({
+function SoftwareCopyrightDialog({
   open,
   onOpenChange,
 }: {

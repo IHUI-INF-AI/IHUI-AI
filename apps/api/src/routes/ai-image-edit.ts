@@ -81,11 +81,11 @@ export const POLLINATIONS_IMAGE_BASE =
  *
  * 403 是匿名 kudos 门槛（高峰对大尺寸/高步数拒收），要把上游原话透出去。
  */
-export const AIHORDE_BASE = process.env.AIHORDE_BASE ?? 'https://aihorde.net/api/v2'
-export const AIHORDE_ANON_KEY = process.env.AIHORDE_ANON_KEY ?? '0000000000'
-export const AIHORDE_CLIENT_AGENT = 'ihui-ai:1.0:https://aizhs.top'
-export const HORDE_MAX_WAIT_MS = Number(process.env.HORDE_MAX_WAIT_MS ?? 300_000)
-export const HORDE_POLL_INTERVAL_MS = Number(process.env.HORDE_POLL_INTERVAL_MS ?? 5_000)
+const AIHORDE_BASE = process.env.AIHORDE_BASE ?? 'https://aihorde.net/api/v2'
+const AIHORDE_ANON_KEY = process.env.AIHORDE_ANON_KEY ?? '0000000000'
+const AIHORDE_CLIENT_AGENT = 'ihui-ai:1.0:https://aizhs.top'
+const HORDE_MAX_WAIT_MS = Number(process.env.HORDE_MAX_WAIT_MS ?? 300_000)
+const HORDE_POLL_INTERVAL_MS = Number(process.env.HORDE_POLL_INTERVAL_MS ?? 5_000)
 
 /**
  * 匿名通道的 kudos 门槛与画质台阶。
@@ -134,7 +134,7 @@ export function buildHordeLadder(width: number, height: number, steps: number) {
 const HORDE_MODELS_TTL_MS = 3_600_000
 let hordeModelsCache: { at: number; names: string[] } | null = null
 
-export async function fetchHordeImageModels(): Promise<string[]> {
+async function fetchHordeImageModels(): Promise<string[]> {
   if (hordeModelsCache && Date.now() - hordeModelsCache.at < HORDE_MODELS_TTL_MS) {
     return hordeModelsCache.names
   }
@@ -194,7 +194,7 @@ export function parsePollinationsSize(size: string | undefined): { width: number
  * 三个图像模型：`agnes-image-2.0-flash` / `2.1-flash` / `2.5-flash`，
  * 实测 2.5-flash 在 16s 内返回 1024×1024 PNG（910KB）。
  */
-export const AGNES_IMAGE_BASE =
+const AGNES_IMAGE_BASE =
   process.env.AGNES_IMAGE_BASE ?? 'https://apihub.agnes-ai.com/v1'
 export const AGNES_IMAGE_MODELS = new Set([
   'agnes-image-2.0-flash',

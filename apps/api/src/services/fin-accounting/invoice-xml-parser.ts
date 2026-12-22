@@ -23,7 +23,7 @@ import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 
-export interface ParsedInvoiceXml {
+interface ParsedInvoiceXml {
   direction: 'input' | 'output'
   invoiceType: 'special' | 'general' | 'electronic' | 'electronic_special'
   invoiceCode?: string
@@ -43,12 +43,12 @@ export interface ParsedInvoiceXml {
   remark?: string
 }
 
-export interface InvoiceXmlItem {
+interface InvoiceXmlItem {
   name?: string
   xml: string
 }
 
-export interface InvoiceXmlBatchResult {
+interface InvoiceXmlBatchResult {
   invoices: ParsedInvoiceXml[]
   skipped: Array<{ name: string; reason: string }>
   warnings: string[]
@@ -141,7 +141,7 @@ function pick(idx: TagIndex, key: string): string | undefined {
 }
 
 /** 20260105 / 2026/01/05 / 2026-01-05 10:20:30 ⇒ 2026-01-05 */
-export function normalizeInvoiceDate(raw: string): string | null {
+function normalizeInvoiceDate(raw: string): string | null {
   const s = raw.trim()
   const dashed = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s)
   if (dashed) {

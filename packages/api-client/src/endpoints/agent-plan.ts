@@ -26,7 +26,7 @@ import { fetchApi } from '../client.js'
 export type AgentPlanStatus = 'draft' | 'approved' | 'rejected' | 'executing' | 'done' | 'failed'
 
 /** 创建计划草稿的响应数据 */
-export interface AgentPlanCreateResult {
+interface AgentPlanCreateResult {
   /** 计划 ID */
   plan_id: string
   /** 生成的计划 markdown(可编辑) */
@@ -63,7 +63,7 @@ export interface AgentPlanDetail {
 }
 
 /** 决策(批准/拒绝)的响应数据 */
-export interface AgentPlanDecisionResult {
+interface AgentPlanDecisionResult {
   plan_id: string
   status: AgentPlanStatus
   result: AgentPlanResult | null
@@ -80,7 +80,7 @@ export interface CreateAgentPlanInput {
 }
 
 /** 决策入参 */
-export interface DecideAgentPlanInput {
+interface DecideAgentPlanInput {
   /** true=批准执行,false=拒绝 */
   approve: boolean
   /** 用户编辑后的计划 markdown(批准时以此为准) */

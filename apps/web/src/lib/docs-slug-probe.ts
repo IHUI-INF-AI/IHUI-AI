@@ -43,9 +43,9 @@ export const DOC_PROBE_REVALIDATE_SECONDS = 60
  * `/api/docs/:slug` 拦成 401(线上 2026-11-03 实测),那是「判不出」而不是「后端坏了」,
  * 更不是「文档不存在」——单独一桶,才能既不给匿名访客假 404,也不把鉴权面伪装成 500。
  */
-export type DocProbeState = 'found' | 'missing' | 'unknown' | 'unauthorized'
+type DocProbeState = 'found' | 'missing' | 'unknown' | 'unauthorized'
 
-export interface DocProbeResult {
+interface DocProbeResult {
   state: DocProbeState
   /** 仅 'found' 时非空;'unknown'/'missing' 恒为 null */
   detail: DocDetail | null

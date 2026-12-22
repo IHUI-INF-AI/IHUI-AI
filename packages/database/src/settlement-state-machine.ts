@@ -29,7 +29,7 @@ import type { UserAutomation } from './schema/user-automations.js'
 /** 结算状态机四大状态的封闭集。字面量联合,TS/zod 直接复用,不另起枚举。 */
 export const SETTLEMENT_STATES = ['pending_claim', 'processing', 'backing_off', 'terminal'] as const
 
-export type SettlementState = (typeof SETTLEMENT_STATES)[number]
+type SettlementState = (typeof SETTLEMENT_STATES)[number]
 
 /**
  * 合法转移表(邻接表)。终态是吸收态 —— terminal 的出边为空,
@@ -59,7 +59,7 @@ export function canTransition(from: SettlementState, to: SettlementState): boole
  * - fixed:每次恒定 baseMs(同样被 maxMs 截断)
  * attempt<=0 视为"无需退避",返回 0。
  */
-export type BackoffStrategy = 'exponential' | 'fixed'
+type BackoffStrategy = 'exponential' | 'fixed'
 
 export interface BackoffOptions {
   strategy?: BackoffStrategy

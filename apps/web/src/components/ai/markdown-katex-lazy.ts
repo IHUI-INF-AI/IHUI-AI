@@ -32,7 +32,7 @@ function getServerSnapshot(): RehypePlugins | null {
   return null
 }
 
-export function loadRehypeKatexOnce(): void {
+function loadRehypeKatexOnce(): void {
   if (loadedPlugins || loadPromise) return
   loadPromise = import('rehype-katex')
     .then((mod) => {

@@ -30,7 +30,7 @@ import type { DiffHunk, DiffLine } from './hunk-diff'
  *  - `both-same`  两侧改动结果相同(取任一侧)
  *  - `conflict`   两侧改动到同一段 base 且结果不同 —— 必须人裁
  */
-export type ThreeWayKind = 'stable' | 'ours' | 'theirs' | 'both-same' | 'conflict'
+type ThreeWayKind = 'stable' | 'ours' | 'theirs' | 'both-same' | 'conflict'
 
 /** 冲突块的来源选择 */
 export type MergeChoice = 'ours' | 'theirs' | 'both'

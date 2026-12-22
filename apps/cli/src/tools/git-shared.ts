@@ -36,7 +36,7 @@ import type { ToolResult } from './index.js';
 const NETWORK_VERBS: ReadonlySet<string> = new Set(['clone', 'fetch', 'pull', 'push', 'ls-remote']);
 
 /** 超时/超输出被杀时的封顶诊断(四字段名是验收契约,不得改名) */
-export interface GitCappedDiagnostics {
+interface GitCappedDiagnostics {
   /** 实际耗时(ms) */
   elapsed: number;
   /** 封顶阈值(ms 或字节数换算的时限) */
@@ -53,14 +53,14 @@ export interface GitCappedDiagnostics {
  * git **根本没跑起来**时的诊断档(F-020):ENOENT/EACCES 这类派生层失败既没有 exitCode
  * 也没有 stderr,不单独成档就只能落成 status=null + 空 stderr 的"无输出"。
  */
-export interface GitSpawnErrorDiagnostics {
+interface GitSpawnErrorDiagnostics {
   /** 派生层结构化错误码:ENOENT(git 不存在)/ EACCES(权限被拒)/ 其它 errno */
   code: string;
   /** 派生层原始说明(已脱敏;此档没有 git 输出,因为进程没起来) */
   message: string;
 }
 
-export interface GitExecResult {
+interface GitExecResult {
   stdout: string;
   stderr: string;
   exitCode: number | null;
@@ -70,7 +70,7 @@ export interface GitExecResult {
   spawnError?: GitSpawnErrorDiagnostics;
 }
 
-export interface GitExecOptions {
+interface GitExecOptions {
   /** 显式超时覆盖(不传 ⇒ 按 git-runner 档位:网络族 120s,其余 90s) */
   timeoutMs?: number;
   /**

@@ -99,7 +99,7 @@ export function statusTone(status: string): string {
   }
 }
 
-export interface GenAppPalette {
+interface GenAppPalette {
   primary: string
   primarySoft: string
   primaryText: string
@@ -151,7 +151,7 @@ const PALETTES: Record<string, GenAppPalette> = {
   },
 }
 
-export function resolvePalette(name: string | undefined): GenAppPalette {
+function resolvePalette(name: string | undefined): GenAppPalette {
   return PALETTES[name ?? ''] ?? PALETTES['education-green']!
 }
 

@@ -26,7 +26,7 @@ import { SHARED_QUICK_ACTION_BORDER_CLASS } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 
-export interface WorkbenchWelcomeProps {
+interface WorkbenchWelcomeProps {
   /** 回填本窗格草稿(draftInput)的统一出口,宿主用 chatStore.setState 实现 */
   onPrefill: (text: string) => void
 }

@@ -22,20 +22,20 @@ import {
   type StreamableMcpToolDefinition,
 } from './mcp-streamable.js'
 
-export const NEWS_MCP_SERVER_NAME = 'ihui-ai-news'
-export const NEWS_MCP_SERVER_TITLE = 'IHUI AI 情报 MCP'
-export const NEWS_MCP_SERVER_VERSION = '1.0.0'
+const NEWS_MCP_SERVER_NAME = 'ihui-ai-news'
+const NEWS_MCP_SERVER_TITLE = 'IHUI AI 情报 MCP'
+const NEWS_MCP_SERVER_VERSION = '1.0.0'
 export const NEWS_MCP_LATEST_PROTOCOL_VERSION = '2025-06-18'
-export const NEWS_MCP_PROTOCOL_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18'] as const
+const NEWS_MCP_PROTOCOL_VERSIONS = ['2024-11-05', '2025-03-26', '2025-06-18'] as const
 
-export interface NewsMcpToolAnnotations {
+interface NewsMcpToolAnnotations {
   readOnlyHint: boolean
   destructiveHint: boolean
   idempotentHint: boolean
   openWorldHint: boolean
 }
 
-export interface NewsMcpToolDefinition {
+interface NewsMcpToolDefinition {
   name: string
   title: string
   description: string
@@ -43,13 +43,13 @@ export interface NewsMcpToolDefinition {
   annotations: NewsMcpToolAnnotations
 }
 
-export interface NewsMcpToolRequest {
+interface NewsMcpToolRequest {
   tool: string
   method: 'GET'
   url: string
 }
 
-export interface NewsMcpJsonRpcError {
+interface NewsMcpJsonRpcError {
   code: number
   message: string
   data?: unknown
@@ -461,7 +461,7 @@ function withQuery(
   return query ? `${path}?${query}` : path
 }
 
-export function negotiateNewsMcpProtocolVersion(requested: unknown): string {
+function negotiateNewsMcpProtocolVersion(requested: unknown): string {
   if (
     typeof requested === 'string' &&
     (NEWS_MCP_PROTOCOL_VERSIONS as readonly string[]).includes(requested)
@@ -757,7 +757,7 @@ export async function dispatchNewsMcpMessage(
   return dispatchMcpMessage(raw, newsMcpDispatchConfig(runTool))
 }
 
-export function buildNewsMcpInstructions(): string {
+function buildNewsMcpInstructions(): string {
   return [
     'IHUI AI 情报 MCP：只读、匿名、无需 API Key。',
     '优先用 news_overview 了解全局，再用 news_latest / news_search / news_ask 取具体情报；热点事件用 news_hot + news_story 追脉络；日报/周报/月报用 news_daily / news_weekly / news_monthly 或 news_reports 查归档。',

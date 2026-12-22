@@ -24,7 +24,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { failureBriefPrompt, isFailureRun } from './master-failure-brief'
 
 /** 够用的最小运行形状：两份任务详情（Web / 共享屏）的 run 字段都能直接传进来。 */
-export interface MasterReviewFailureSource {
+interface MasterReviewFailureSource {
   status: string
   goal?: string | null
   errorMessage?: string | null
@@ -34,7 +34,7 @@ export interface MasterReviewFailureSource {
   metadata?: { leadAgent?: string | null } | null
 }
 
-export interface MasterReviewFailureButtonProps {
+interface MasterReviewFailureButtonProps {
   run: MasterReviewFailureSource
   /** 预填后要不要顺手关掉当前弹层（详情里通常要，避免面板被压在下面）。 */
   onDone?: () => void

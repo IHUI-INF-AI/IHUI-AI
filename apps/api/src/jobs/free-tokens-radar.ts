@@ -56,7 +56,7 @@ const JUDGE_MODEL = process.env.FREE_TOKEN_JUDGE_MODEL?.trim() || undefined
 const JUDGE_MAX_TOKENS = 900
 
 /** 一轮采集的结果，便于日志与治理页观测。 */
-export interface RadarResult {
+interface RadarResult {
   sources: number
   fetched: number
   failed: number

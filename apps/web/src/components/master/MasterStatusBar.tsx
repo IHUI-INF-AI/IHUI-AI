@@ -54,7 +54,7 @@ function StatusBadge({
   )
 }
 
-export interface MasterStatusBarProps {
+interface MasterStatusBarProps {
   className?: string
   /**
    * 落在墨色顶栏上时置 true（2026-12-14 /master 页头收口）。

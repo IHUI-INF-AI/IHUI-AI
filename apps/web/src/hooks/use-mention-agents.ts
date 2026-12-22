@@ -21,7 +21,7 @@ import { apiOrThrow } from '@ihui/api-client'
 
 import type { UnifiedAgentPayload } from '@/components/master/master-types'
 
-export interface MentionAgentOption {
+interface MentionAgentOption {
   /** 智能体定义 id（= 往后 dispatch 时认的那个主键） */
   id: string
   /** 用户看得懂的中文名 */

@@ -15,7 +15,7 @@
  * - limit 只截断展示条数，不改变基准：基准取截断前的最大值，否则截断后图形会骗人。
  */
 
-export interface BarInput {
+interface BarInput {
   key: string
   label: string
   value: number

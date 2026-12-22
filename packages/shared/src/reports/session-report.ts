@@ -12,13 +12,13 @@ import { isRecord } from '../utils/record-guard'
  * 新载荷解析失败时保留上一份报告，不擦成空报告。
  */
 
-export interface SessionReportKpi {
+interface SessionReportKpi {
   name: string
   used: number | null
   budget: number | null
 }
 
-export interface SessionReportStage {
+interface SessionReportStage {
   id: string
   hit: boolean | null
 }
@@ -28,18 +28,18 @@ export interface SessionReport {
   stages: SessionReportStage[]
 }
 
-export interface KpiJudgement {
+interface KpiJudgement {
   disposition: 'within' | 'over' | 'unjudged'
   reason: string
   ratio: number | null
 }
 
-export interface StageJudgement {
+interface StageJudgement {
   disposition: 'hit' | 'miss' | 'unjudged'
   reason: string
 }
 
-export interface ReportApplication {
+interface ReportApplication {
   disposition: 'rendered' | 'unjudged'
   reason: string
   report: SessionReport | null

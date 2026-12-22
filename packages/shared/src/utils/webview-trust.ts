@@ -37,12 +37,12 @@ export const FIRST_PARTY_WEBVIEW_HOSTS: readonly string[] = [
 ]
 
 /** 第一方域后缀:子域默认同权(与小程序端既有 `endsWith('.aizhs.top')` 同语义)。 */
-export const FIRST_PARTY_WEBVIEW_DOMAIN_SUFFIX = '.aizhs.top'
+const FIRST_PARTY_WEBVIEW_DOMAIN_SUFFIX = '.aizhs.top'
 
 /** 仅开发态放行的回环主机(http 也只在这里被允许)。 */
 const LOOPBACK_WEBVIEW_HOSTS: readonly string[] = ['localhost', '127.0.0.1', '::1']
 
-export interface WebviewTrustPolicy {
+interface WebviewTrustPolicy {
   /** 端侧追加信任的第三方域(精确主机名,不做子域通配)。 */
   extraHosts?: readonly string[]
   /** 覆盖第一方域后缀(测试与非本站部署形态用)。 */

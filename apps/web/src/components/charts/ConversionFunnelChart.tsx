@@ -9,12 +9,12 @@ import type { EChartsOption } from 'echarts'
 import { EChart } from './EChart'
 import { CHART_INDIGO_RAMP, CHART_BG_LIGHT } from '@ihui/design-tokens'
 
-export interface ConversionFunnelStage {
+interface ConversionFunnelStage {
   name: string
   value: number
 }
 
-export interface ConversionFunnelChartProps {
+interface ConversionFunnelChartProps {
   data?: ConversionFunnelStage[]
   height?: number
 }

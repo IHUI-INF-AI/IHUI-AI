@@ -44,17 +44,17 @@ import type {
 } from './relay-upstream-adapters.js'
 
 /** 建连超时缺省值(与转发层 UPSTREAM_TIMEOUT_MS 区别:这是"连上"的时限,不是"说完"的时限) */
-export const DEFAULT_SOCKET_CONNECT_TIMEOUT_MS = 15_000
+const DEFAULT_SOCKET_CONNECT_TIMEOUT_MS = 15_000
 
 /**
  * WS 心跳间隔。为什么必须有:号池走 CDN/网关出网,空闲 60s 左右被中间设备静默掐断是常态,
  * 而 TCP 半开时 `ws` 的 close 事件永远不会触发 —— 上层 for-await 就永久阻塞在那个 Promise 上,
  * 请求既不成功也不超时(比报错更糟:占着号池槽位、客户端一直转圈)。
  */
-export const DEFAULT_SOCKET_HEARTBEAT_MS = 30_000
+const DEFAULT_SOCKET_HEARTBEAT_MS = 30_000
 
 /** 连续多少个心跳周期没收到 pong 判定连接已死 */
-export const SOCKET_HEARTBEAT_MISS_LIMIT = 2
+const SOCKET_HEARTBEAT_MISS_LIMIT = 2
 
 /**
  * 上游空闲超时:建连成功后连续这么久没有新帧,判定上游卡死并结束通道。
@@ -72,7 +72,7 @@ export const DEFAULT_SOCKET_IDLE_TIMEOUT_MS = 300_000
  * 上限不是"丢帧"(丢帧会静默截断正文),而是**判流中断**:结束通道并让消费侧
  * 按既有语义罚号/回滚,把内存问题转成一次可观测的失败。
  */
-export const DEFAULT_SOCKET_MAX_QUEUED_FRAMES = 4096
+const DEFAULT_SOCKET_MAX_QUEUED_FRAMES = 4096
 
 /**
  * 建连失败(含 sse 模式上游直接回 4xx/5xx)。
@@ -528,7 +528,7 @@ async function openSseSocket(
 // 工厂
 // =============================================================================
 
-export interface RelaySocketFactoryDeps {
+interface RelaySocketFactoryDeps {
   /** fetch 注入点(sse 模式用;转发层传自己的 poolFetch 以复用账号代理与出口守卫) */
   fetchImpl?: typeof fetch
 }

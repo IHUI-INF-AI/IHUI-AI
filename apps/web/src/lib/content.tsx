@@ -95,7 +95,7 @@ export function excerptFromContent(content?: string, max = 150): string {
 }
 
 // ---------------- Docs ----------------
-export type DocCategory = 'api' | 'guide' | 'development' | 'faq'
+type DocCategory = 'api' | 'guide' | 'development' | 'faq'
 
 export interface DocSummary {
   slug: string

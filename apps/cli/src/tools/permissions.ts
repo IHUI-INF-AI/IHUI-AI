@@ -242,7 +242,7 @@ function matchRulesOnly(
  * 折叠层已无必要(且有害),故改为恒等。函数保留是为了让"cli 档 ≠ 线上档"
  * 这类差异再次出现时,单测会先红。
  */
-export type BackendPermissionMode = PermissionModeId
+type BackendPermissionMode = PermissionModeId
 
 export function mapCliModeToBackendMode(mode: PermissionMode): BackendPermissionMode {
   return mode
@@ -442,7 +442,7 @@ export function checkPermissionWithLease(
  * 工具清单判定与 dangerLevel,而这两者在旧 2 参重载里拿不到一起。
  * 无租约 ⇒ 走 `matchRulesOnly` 原路径(返回体逐字同旧实现)。
  */
-export interface LeaseAwareCheckResult extends PermissionCheckResult {
+interface LeaseAwareCheckResult extends PermissionCheckResult {
   /** true = 这一格仍需人来批准(租约没覆盖到 / 已到期 / 属高危 / 内容已漂移) */
   requiresApproval?: boolean;
   /** true = 本次放行来自租约(审计与 UI 披露读它,不读它 = 来自旧语义) */

@@ -21,9 +21,9 @@ import { CustomSkillItem, SkillEditDialog, AiSkillItem, AiSkillInvokeDialog, AiS
 
 export { AiSkillInvokeDialog, AiSkillResultDialog } from './skill-library-dialogs'
 
-export type BuiltinSkillSource = 'template' | 'slash' | 'self-media'
+type BuiltinSkillSource = 'template' | 'slash' | 'self-media'
 
-export interface BuiltinSkill {
+interface BuiltinSkill {
   id: string
   name: string
   desc: string
@@ -33,7 +33,7 @@ export interface BuiltinSkill {
   source: BuiltinSkillSource
 }
 
-export interface SkillLibraryProps {
+interface SkillLibraryProps {
   onSelect: (template: string) => void
   onClose: () => void
   onSendToChat?: (content: string) => void

@@ -13,7 +13,7 @@ import { getNewsEngineOverview } from '@ihui/api-client'
 
 import { normalizeNewsEngineOverview, type NewsEngineOverview } from '../news/engine'
 
-export interface UseNewsEngineResult {
+interface UseNewsEngineResult {
   data: NewsEngineOverview | null
   isLoading: boolean
   error: string | null

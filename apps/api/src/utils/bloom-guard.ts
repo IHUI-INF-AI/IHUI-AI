@@ -18,7 +18,7 @@ import { createHash } from 'node:crypto'
 import type IORedis from 'ioredis'
 
 /** 布隆过滤器配置。 */
-export interface BloomGuardOptions {
+interface BloomGuardOptions {
   /** 位图大小（位数），默认 100000 */
   size?: number
   /** hash 函数数量，默认 7 */

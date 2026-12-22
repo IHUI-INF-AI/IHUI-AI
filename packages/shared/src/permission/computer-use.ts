@@ -62,7 +62,7 @@ for (const rule of COMPUTER_USE_RULES) {
   }
 }
 
-export interface ComputerUseRequest extends ApprovalRequest {
+interface ComputerUseRequest extends ApprovalRequest {
   /** 目标应用名(如 `Notepad`、`chrome`),缺失即 ask */
   args: Record<string, unknown> & { appName?: string }
 }

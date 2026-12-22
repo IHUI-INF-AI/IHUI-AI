@@ -147,13 +147,13 @@ export const SSE_FRAME_SCHEMAS: Record<string, zod.ZodTypeAny> = {
 }
 
 /** 字段级校验失败的 typed fault(不是静默丢弃,也不是放行)。 */
-export interface SseFrameSchemaFault {
+interface SseFrameSchemaFault {
   code: 'SCHEMA_MISMATCH'
   event: string
   issues: readonly string[]
 }
 
-export type SseFrameSchemaResult =
+type SseFrameSchemaResult =
   { ok: true; data: unknown } | { ok: false; fault: SseFrameSchemaFault }
 
 /**

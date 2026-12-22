@@ -18,9 +18,9 @@
  */
 import { createHash, createHmac } from 'node:crypto'
 
-export type SignatureProtocol = 'hmac-sha256' | 'aws-sigv4' | 'oauth1a' | 'jwt-hs256'
+type SignatureProtocol = 'hmac-sha256' | 'aws-sigv4' | 'oauth1a' | 'jwt-hs256'
 
-export const SIGNATURE_PROTOCOLS: readonly SignatureProtocol[] = [
+const SIGNATURE_PROTOCOLS: readonly SignatureProtocol[] = [
   'hmac-sha256',
   'aws-sigv4',
   'oauth1a',
@@ -54,7 +54,7 @@ export function signHmacSha256(input: {
 // AWS SigV4(公开标准,四步派生)
 // ============================================================================
 
-export interface SigV4Input {
+interface SigV4Input {
   accessKeyId: string
   secretAccessKey: string
   region: string
@@ -74,7 +74,7 @@ export interface SigV4Input {
   signedPayloadEmptyHash?: boolean
 }
 
-export interface SigV4Result {
+interface SigV4Result {
   authorization: string
   canonicalRequest: string
   stringToSign: string
@@ -121,7 +121,7 @@ export function signAwsSigV4(input: SigV4Input): SigV4Result {
 // OAuth 1.0a(RFC 5849)
 // ============================================================================
 
-export interface OAuth1aInput {
+interface OAuth1aInput {
   method: string
   url: string
   consumerKey: string
@@ -135,7 +135,7 @@ export interface OAuth1aInput {
   timestamp?: string
 }
 
-export interface OAuth1aResult {
+interface OAuth1aResult {
   header: string
   signatureBase: string
   signature: string

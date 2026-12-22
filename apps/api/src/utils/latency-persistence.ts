@@ -17,7 +17,7 @@
  */
 import type { ElapsedSample } from './elapsed-ms.js'
 
-export interface PersistableLatency {
+interface PersistableLatency {
   /** 可信 ⇒ elapsedMs 取整;不可信 ⇒ 0(列非空兜底,按 latencyTrusted 过滤掉) */
   readonly latencyMs: number
   /** 随行落进 metadata.latencyTrusted 的真相旗 */

@@ -20,7 +20,7 @@ import { useChat } from '@/hooks/use-chat'
 import { Button } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
-export interface WorkbenchPaneHeaderProps {
+interface WorkbenchPaneHeaderProps {
   /** 当前会话标题(新任务态由壳传 t('newConversation')) */
   title: string
   /** 大屏模式当前态(布局由壳负责,顶栏只负责开关) */

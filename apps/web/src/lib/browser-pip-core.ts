@@ -26,11 +26,11 @@ export const PIP_DEFAULT_HEIGHT = 280
 /** 帧龄超过此值判"画面停了"(后端 ~3fps,15s 已是异常) */
 export const PIP_STALL_MS = 15_000
 /** 浮窗尺寸记忆键:用户拖过的大小下次沿用 */
-export const PIP_SIZE_STORAGE_KEY = 'ihui-browser-pip-size'
+const PIP_SIZE_STORAGE_KEY = 'ihui-browser-pip-size'
 /** 服务端没下发任务级上限时的兜底:15 分钟,与 browser_task 默认常量一致 */
-export const DEFAULT_CHECKPOINT_TIMEOUT_SECONDS = 15 * 60
+const DEFAULT_CHECKPOINT_TIMEOUT_SECONDS = 15 * 60
 
-export interface PipSize {
+interface PipSize {
   width: number
   height: number
 }
@@ -77,7 +77,7 @@ export function storePipSize(size: PipSize, storage?: WritableStorage | null): v
 export type BrowserPipPhase = 'running' | 'waiting' | 'gate' | 'error'
 
 /** 任务检查点状态(服务端 browser_task 同名字面量) */
-export type BrowserPipCheckpointStatus = 'pending' | 'active' | 'done'
+type BrowserPipCheckpointStatus = 'pending' | 'active' | 'done'
 
 export interface BrowserPipCheckpoint {
   id: string
@@ -92,7 +92,7 @@ export interface BrowserPipCheckpoint {
   timedOut: boolean
 }
 
-export interface BrowserPipTask {
+interface BrowserPipTask {
   taskId: string
   templateId: string | null
   goal: string
@@ -181,7 +181,7 @@ export function resolveBrowserPipTaskView(raw: unknown): BrowserPipTaskView | nu
 export type BrowserPipStatusKind =
   'connecting' | 'running' | 'stalled' | 'waiting' | 'gate' | 'error'
 
-export interface BrowserPipStatusInput {
+interface BrowserPipStatusInput {
   /** WebSocket 是否已连上 */
   connected: boolean
   /** 会话层状态:AI 暂停等人工 / 连接报错 */
@@ -193,7 +193,7 @@ export interface BrowserPipStatusInput {
   now: number
 }
 
-export interface BrowserPipStatusView {
+interface BrowserPipStatusView {
   kind: BrowserPipStatusKind
   /** 距最近一帧的秒数(0 = 还没收到帧) */
   stalledSeconds: number

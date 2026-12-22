@@ -16,7 +16,7 @@ export const NEWS_PIPELINE_VERSION = 2
 
 export type NewsPipelineStep = 'prefilter' | 'scoreFirst' | 'scoreSecond' | 'write' | 'factCheck'
 
-export interface NewsPipelineModels {
+interface NewsPipelineModels {
   prefilter: string
   scoreFirst: string
   scoreSecond: string
@@ -40,13 +40,13 @@ export const NEWS_PIPELINE_STEP_LABELS: Record<NewsPipelineStep, string> = {
   factCheck: '事实核验',
 }
 
-export const NEWS_PIPELINE_TIER_THRESHOLDS: Record<NewsEngineSourceTier, number> = {
+const NEWS_PIPELINE_TIER_THRESHOLDS: Record<NewsEngineSourceTier, number> = {
   T1: 84,
   T1_5: 82,
   T2: 80,
 }
 
-export const NEWS_PIPELINE_DEFAULT_CONFIG: NewsPipelineConfig = {
+const NEWS_PIPELINE_DEFAULT_CONFIG: NewsPipelineConfig = {
   enabled: true,
   useModel: false,
   models: {
@@ -113,7 +113,7 @@ const NUMBER_DETECT_PATTERN = /\d+(?:\.\d+)?/
 const NUMBER_GLOBAL_PATTERN = /\d+(?:\.\d+)?/g
 const CJK_PATTERN = /[\u3400-\u9fff]/
 
-export interface NewsPipelinePrefilterResult {
+interface NewsPipelinePrefilterResult {
   passed: boolean
   score: number
   reason: string
@@ -282,7 +282,7 @@ export function scoreNewsPipelineHeuristic(input: NewsPipelineInput): NewsPipeli
   )
 }
 
-export function isForeignNewsText(title: string, summary: string): boolean {
+function isForeignNewsText(title: string, summary: string): boolean {
   const text = `${title} ${summary}`.trim()
   if (!text || CJK_PATTERN.test(text)) return false
   return /[a-z]{3,}/i.test(text)
@@ -321,7 +321,7 @@ const COMPANY_LEXICON = [
   '商汤',
 ] as const
 
-export interface NewsPipelineFacts {
+interface NewsPipelineFacts {
   companies: string[]
   products: string[]
   numbers: string[]
@@ -538,7 +538,7 @@ export interface NewsPipelineJudgment {
   humanReview?: NewsPipelineHumanReview
 }
 
-export type NewsSelectBenchExpectedDecision = 'select' | 'reject' | 'either'
+type NewsSelectBenchExpectedDecision = 'select' | 'reject' | 'either'
 
 export interface NewsSelectBenchSample {
   id?: string
@@ -550,7 +550,7 @@ export interface NewsSelectBenchSample {
   expectedDecision?: NewsSelectBenchExpectedDecision
 }
 
-export interface NewsSelectBenchPrediction {
+interface NewsSelectBenchPrediction {
   index: number
   id: string
   expectedSelected: boolean
@@ -561,7 +561,7 @@ export interface NewsSelectBenchPrediction {
   threshold: number
 }
 
-export interface NewsSelectBenchThresholdPoint {
+interface NewsSelectBenchThresholdPoint {
   threshold: number
   selected: number
   truePositive: number
@@ -592,7 +592,7 @@ export interface NewsSelectBenchResult {
   configHash: string
 }
 
-export interface NewsSelectBenchPredictionInput {
+interface NewsSelectBenchPredictionInput {
   score: number
   prefilterPassed: boolean
   selected?: boolean
@@ -736,12 +736,12 @@ export function evaluateNewsSelectBench(
   }
 }
 
-export interface NewsSelectBenchRankable {
+interface NewsSelectBenchRankable {
   model: string
   report: NewsSelectBenchResult
 }
 
-export interface NewsSelectBenchRankedEntry extends NewsSelectBenchRankable {
+interface NewsSelectBenchRankedEntry extends NewsSelectBenchRankable {
   rank: number
   f1GapFromBest: number
 }

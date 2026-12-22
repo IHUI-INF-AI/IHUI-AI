@@ -95,7 +95,7 @@ export interface WebhookDispatchQueue {
   readonly closed: boolean
 }
 
-export interface WebhookDispatchQueueOptions {
+interface WebhookDispatchQueueOptions {
   concurrency?: number
   maxPending?: number
   /** 后台派发节拍(缺省 setImmediate;测试可注入微任务或手动泵) */

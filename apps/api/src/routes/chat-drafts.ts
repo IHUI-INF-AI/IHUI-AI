@@ -35,7 +35,7 @@ const DRAFT_MAX_TEXT = 20_000
 const DRAFT_NEW_KEY = 'new'
 const DRAFT_SOURCES = ['web', 'rn', 'miniapp'] as const
 
-export interface ChatDraftPayload {
+interface ChatDraftPayload {
   text: string
   attachments?: unknown[]
   updatedAt: string | null

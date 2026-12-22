@@ -21,7 +21,7 @@ import { decryptJSON, encryptJSON, type EncryptedPayload } from '../utils/crypto
 import { ensureSafeFetchUrl, safeFetch } from '../utils/ssrf-guard.js'
 import { FALLBACK_MODEL_PRICE_PER_1K } from './relay-model-price-fallback.js'
 
-export interface ImportEndpoints {
+interface ImportEndpoints {
   chat?: string
   responses?: string
   anthropic?: string
@@ -48,7 +48,7 @@ export interface ImportPreview {
   needsKey: boolean
 }
 
-export interface ResolvedImport extends Omit<ImportPreview, 'hasKey' | 'keyMasked' | 'needsKey'> {
+interface ResolvedImport extends Omit<ImportPreview, 'hasKey' | 'keyMasked' | 'needsKey'> {
   key: string
 }
 
@@ -77,7 +77,7 @@ function resolveImportLinkModulePath(): string {
   return found
 }
 
-export function loadImportLinkModule(): Promise<ImportLinkModule> {
+function loadImportLinkModule(): Promise<ImportLinkModule> {
   if (!importLinkModulePromise) {
     importLinkModulePromise = import(
       /* @vite-ignore */ pathToFileURL(resolveImportLinkModulePath()).href
@@ -134,7 +134,7 @@ export async function previewImportLinkRequest(input: {
   }
 }
 
-export interface BuildImportLinkResult {
+interface BuildImportLinkResult {
   link: string
   preview: ImportPreview
 }
@@ -287,7 +287,7 @@ export function createRelayImportStore(): RelayImportStore {
   }
 }
 
-export interface DownloadedIcon {
+interface DownloadedIcon {
   saved: boolean
   path?: string
   error?: string
@@ -349,7 +349,7 @@ export async function downloadImportIcon(iconUrl: string, id: string): Promise<D
   }
 }
 
-export interface CommitImportResult {
+interface CommitImportResult {
   provider: {
     id: number
     code: string
@@ -365,7 +365,7 @@ export interface CommitImportResult {
   warnings: string[]
 }
 
-export interface CommitImportDeps {
+interface CommitImportDeps {
   store?: RelayImportStore
   downloadIcon?: (iconUrl: string, id: string) => Promise<DownloadedIcon>
 }
@@ -507,7 +507,7 @@ function iconMimeOfExt(ext: string): string | null {
   }
 }
 
-export interface ImportedProviderView {
+interface ImportedProviderView {
   configId: number
   code: string
   name: string
@@ -744,14 +744,14 @@ function parseBalanceSegment(segment: string): ParsedBalanceSegment {
   return { raw: segment.trim(), ...(label ? { label } : {}), kind, expr: rest }
 }
 
-export interface ImportBalanceMatch {
+interface ImportBalanceMatch {
   path: string
   value: unknown
   label?: string
   kind?: 'value' | 'time'
 }
 
-export interface ImportBalanceResult {
+interface ImportBalanceResult {
   code: string
   ok: boolean
   status: number
@@ -760,7 +760,7 @@ export interface ImportBalanceResult {
   error?: string
 }
 
-export interface ImportBalanceDeps {
+interface ImportBalanceDeps {
   loadSource?: (code: string) => Promise<{
     url: string
     method: 'GET' | 'POST'

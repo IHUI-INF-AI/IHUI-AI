@@ -18,7 +18,7 @@
  */
 
 /** 一次平移的结论(相对视口中心的位移,单位与视口同一坐标系 = px)。 */
-export interface ImagePreviewOffset {
+interface ImagePreviewOffset {
   readonly x: number
   readonly y: number
 }

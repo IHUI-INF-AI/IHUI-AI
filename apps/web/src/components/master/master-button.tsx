@@ -109,7 +109,7 @@ export const MasterButton = React.forwardRef<HTMLButtonElement, MasterButtonProp
   },
 )
 
-export interface MasterDeleteButtonProps extends Omit<MasterButtonProps, 'tone'> {
+interface MasterDeleteButtonProps extends Omit<MasterButtonProps, 'tone'> {
   /** 垃圾桶图标尺寸类名，默认与 master 行内操作按钮一致。 */
   iconClassName?: string
 }

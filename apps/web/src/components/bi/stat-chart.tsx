@@ -19,16 +19,16 @@ import { EChart } from '@/components/charts/EChart'
  * 画布与统一提示气泡皮肤复用 EChart,不另起第二套 echarts-for-react 实例。
  */
 
-export type StatChartType = 'line' | 'bar' | 'pie' | 'area'
+type StatChartType = 'line' | 'bar' | 'pie' | 'area'
 
-export interface StatChartPoint {
+interface StatChartPoint {
   label: string
   value: number
   /** pie 图可指定 series 名,默认 'value' */
   group?: string
 }
 
-export interface StatChartProps {
+interface StatChartProps {
   type: StatChartType
   data: StatChartPoint[]
   height?: number

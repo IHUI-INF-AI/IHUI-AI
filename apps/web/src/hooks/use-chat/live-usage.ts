@@ -8,7 +8,7 @@
  * 即时估算 completion tokens,UI 先行以半透明徽章(estimated)展示,流结束权威值到达后被覆盖。
  * 估算公式:cjk 字符 ×0.6 + 其他字符 /4,向上取整(自实现 cjk 计数,不依赖外部库)。
  */
-export interface LiveUsageEstimate {
+interface LiveUsageEstimate {
   /** 输入侧估算(历史上下文 + 本轮用户输入);调用方未传时为 undefined */
   promptTokens?: number
   /** 思考 token(已含在 completionTokens 内,徽章单独拆开展示) */

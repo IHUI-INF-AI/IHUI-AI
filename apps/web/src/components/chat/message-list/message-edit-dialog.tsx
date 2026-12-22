@@ -5,7 +5,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, Button, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 
-export interface MessageEditDialogProps {
+interface MessageEditDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   draft: string

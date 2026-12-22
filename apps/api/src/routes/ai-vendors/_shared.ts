@@ -358,7 +358,7 @@ export async function fetchWithTimeout(
   }
 }
 
-export interface VendorConfig {
+interface VendorConfig {
   name: string
   keyEnv: string
   secretKeyEnv?: string

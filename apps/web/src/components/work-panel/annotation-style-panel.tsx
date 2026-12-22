@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 import { ADD_TEXT_REFERENCE_EVENT } from '@/components/chat/annotation-anchor'
 
 /** 可编辑样式字段族(与注入端 computedStyle 采集按行为规格,i18n 键同名) */
-export const VISUAL_STYLE_FIELDS = [
+const VISUAL_STYLE_FIELDS = [
   'color',
   'backgroundColor',
   'border',
@@ -31,8 +31,8 @@ export const VISUAL_STYLE_FIELDS = [
   'padding',
 ] as const
 
-export type VisualStyleField = (typeof VISUAL_STYLE_FIELDS)[number]
-export type VisualStyleSnapshot = Partial<Record<VisualStyleField, string>>
+type VisualStyleField = (typeof VISUAL_STYLE_FIELDS)[number]
+type VisualStyleSnapshot = Partial<Record<VisualStyleField, string>>
 
 /** CDP 点选注入端回传的被点选元素(签名 = 选择器 + 文本指纹) */
 export interface PickedVisualElement {
@@ -51,7 +51,7 @@ export interface VisualAnnotationReferenceDetail {
   note: string
 }
 
-export interface AnnotationStylePanelProps {
+interface AnnotationStylePanelProps {
   /** 当前点选的元素(null 面板不渲染) */
   element: PickedVisualElement | null
   /** stale 重查(面板打开 + 发送前各一次);返回 true 表示元素已变化 */

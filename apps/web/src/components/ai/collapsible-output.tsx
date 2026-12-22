@@ -16,7 +16,7 @@ import {
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-export interface CollapsibleOutputProps {
+interface CollapsibleOutputProps {
   title: React.ReactNode
   status?: 'running' | 'success' | 'error' | 'idle'
   lines?: string[]

@@ -22,7 +22,7 @@ export { formatFileSize } from '@ihui/shared/utils/format'
 /* 分片上传（chunkUpload）                                             */
 /* ------------------------------------------------------------------ */
 
-export interface ChunkUploadOptions {
+interface ChunkUploadOptions {
   chunkSize?: number
   concurrent?: number
   onProgress?: (uploaded: number, total: number) => void
@@ -37,7 +37,7 @@ export interface ChunkUploadOptions {
   uploadId?: string
 }
 
-export interface ChunkUploadResult {
+interface ChunkUploadResult {
   fileId: string
   url: string
   size: number
@@ -374,7 +374,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
  * 分享记录(对齐后端 POST /api/files/:id/share 的返回体,
  * apps/api/src/routes/files.ts::createShareSchemaDoc)。
  */
-export interface ShareLink {
+interface ShareLink {
   id: string
   shareToken: string
   permissions: 'view' | 'edit'
@@ -462,7 +462,7 @@ export async function uploadNewVersion(
 /* 文件夹上传（folderUpload）                                          */
 /* ------------------------------------------------------------------ */
 
-export interface FolderUploadEntry {
+interface FolderUploadEntry {
   file: File
   relativePath: string
 }

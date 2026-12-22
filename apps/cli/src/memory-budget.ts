@@ -26,9 +26,9 @@ export const DEFAULT_MEMORY_PROMPT_MAX_BYTES = 2400;
  * 标题开销："## Memory(跨会话记忆)\n" + 可能的两节标题（长期/项目）—— 实测约 50 字节，
  * 预留 96 留够余量（中文标题按字节计，写小了会让最终拼接溢出预算）。
  */
-export const MEMORY_HEADER_RESERVE_BYTES = 96;
+const MEMORY_HEADER_RESERVE_BYTES = 96;
 
-export type MemoryTier = 'always' | 'working' | 'ondemand';
+type MemoryTier = 'always' | 'working' | 'ondemand';
 
 const TIER_RANK: Record<MemoryTier, number> = { always: 0, working: 1, ondemand: 2 };
 
@@ -49,20 +49,20 @@ export interface MemoryCandidate {
   priority?: number;
 }
 
-export interface MemoryDropRecord {
+interface MemoryDropRecord {
   id: string;
   text: string;
   reason: 'empty' | 'ondemand' | 'duplicate' | 'budget';
 }
 
-export interface MemoryIncludedRecord {
+interface MemoryIncludedRecord {
   id: string;
   text: string;
   tier: MemoryTier;
   category: string;
 }
 
-export interface MemoryInjectionPlan {
+interface MemoryInjectionPlan {
   /** 可直接拼进系统提示的文本；无可用条目时为空串（调用方据此不注入） */
   text: string;
   bytes: number;

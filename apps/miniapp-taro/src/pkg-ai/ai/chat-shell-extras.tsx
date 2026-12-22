@@ -56,7 +56,7 @@ import type { ChatScreenMessage, ChatScreenProps } from '@ihui/rn-app'
 
 // 端内壳上下文:页级状态/回调按页内局部名 shorthand 传入。
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type ChatShellCtx = Record<string, any>
+type ChatShellCtx = Record<string, any>
 
 /**
  * 装配共享屏 props:所有节点在共享层槽位上挂载,顺序由共享层固定

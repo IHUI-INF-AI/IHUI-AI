@@ -12,7 +12,7 @@
 export type RepairTaskState = 'pending' | 'claimed' | 'running' | 'fixed' | 'failed'
 
 /** 输入源三分型(与 apps/api automations/types.ts 的 ScanSource 同形,此处为跨端契约侧副本) */
-export type RepairTaskSourceKind = 'issue' | 'code-scanning' | 'workflow-run'
+type RepairTaskSourceKind = 'issue' | 'code-scanning' | 'workflow-run'
 
 /** 一次状态迁移的审计条目:who(by)/when(at)/结论摘要(note) */
 export interface RepairTaskTransition {

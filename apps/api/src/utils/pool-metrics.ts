@@ -29,7 +29,7 @@ interface PostgresClientInternals {
   }
 }
 
-export type PoolMetricsSample =
+type PoolMetricsSample =
   | {
       available: true
       size: number
@@ -44,7 +44,7 @@ export type PoolMetricsSample =
     }
 
 /** 可注入的 metrics 写入面(便于夹具不启动定时器直接验证映射) */
-export type PoolMetricSink = (opts: {
+type PoolMetricSink = (opts: {
   available: boolean
   size?: number
   inUse?: number

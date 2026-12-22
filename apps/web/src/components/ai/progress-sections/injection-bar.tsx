@@ -11,7 +11,7 @@
 import { useTranslations } from 'next-intl'
 import { ContextInjectionList, type ContextInjectionItem } from '@ihui/ui-react'
 
-export type InjectionBarProps = {
+type InjectionBarProps = {
   injections: ContextInjectionItem[]
   className?: string
 }

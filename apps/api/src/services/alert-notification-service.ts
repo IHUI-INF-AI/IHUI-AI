@@ -79,7 +79,7 @@ export interface AlertNotification {
   metadata?: Record<string, unknown>
 }
 
-export interface AlertPushResult {
+interface AlertPushResult {
   dingtalk: boolean
   wechat: boolean
   feishu: boolean
@@ -402,7 +402,7 @@ interface PagerDutyEventParams {
  * 推送 PagerDuty Events API v2 事件。
  * 支持 trigger / acknowledge / resolve 三种 event_action。
  */
-export async function pushPagerDutyEvent(params: PagerDutyEventParams): Promise<boolean> {
+async function pushPagerDutyEvent(params: PagerDutyEventParams): Promise<boolean> {
   const {
     routingKey,
     title,

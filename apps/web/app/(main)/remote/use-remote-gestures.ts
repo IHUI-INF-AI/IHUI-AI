@@ -7,7 +7,7 @@
 import * as React from 'react'
 import type { TouchMode } from './remote-shared'
 
-export interface RemoteGesturesContext {
+interface RemoteGesturesContext {
   canvasRef: { current: HTMLCanvasElement | null }
   videoRef: { current: HTMLVideoElement | null }
   surfaceRef: { current: HTMLDivElement | null }

@@ -62,7 +62,7 @@ export interface PageLimits {
  * 那属主会话的决定 —— 本票不擅自往枚举里塞值。跨用户/跨族的隔离由 `ownerKey` 承担,
  * 安全性不因此减弱:A 的游标在 B 的请求里仍解不开(`foreign-scope`)。
  */
-export const RUNS_CURSOR_KIND: CursorKind = CURSOR_KIND.threadRuns
+const RUNS_CURSOR_KIND: CursorKind = CURSOR_KIND.threadRuns
 
 /** 把"谁在看哪个族"折成游标绑定;`ownerKey` 必须是该列表**实际的过滤维度**。 */
 export function cursorBinding(
@@ -72,7 +72,7 @@ export function cursorBinding(
   return { kind, ownerKey: String(ownerKey) }
 }
 
-export type PageQueryParse = { ok: true; request: PageRequest } | { ok: false; message: string }
+type PageQueryParse = { ok: true; request: PageRequest } | { ok: false; message: string }
 
 /** 解析 `limit` + `after`:非法游标 → 错误消息(由路由回 400,**绝不**降级成"从头开始")。 */
 export function readPageQuery(input: {
@@ -90,13 +90,13 @@ export function readPageQuery(input: {
   })
 }
 
-export interface CursorPageData<T> {
+interface CursorPageData<T> {
   items: T[]
   has_more: boolean
   next_cursor: string | null
 }
 
-export interface CursorPageResult<T> {
+interface CursorPageResult<T> {
   envelope: ApiSuccess<CursorPageData<T>>
   /**
    * `after` 给了却在集合里找不到锚点(记录过期 / 被删)。

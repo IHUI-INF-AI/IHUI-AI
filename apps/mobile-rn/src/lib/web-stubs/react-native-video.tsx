@@ -30,7 +30,7 @@ export interface VideoRef {
 export type OnLoadData = unknown
 export type OnProgressData = unknown
 
-export interface VideoStubProps {
+interface VideoStubProps {
   source?: { uri?: string }
   style?: StyleProp<ViewStyle>
 }

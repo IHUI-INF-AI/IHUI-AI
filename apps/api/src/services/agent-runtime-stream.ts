@@ -18,7 +18,7 @@ import type { FastifyRequest } from 'fastify'
 import { aiServiceFetchStream } from '../utils/ai-service-fetch.js'
 
 /** SSE 流中摘取的执行结果 */
-export interface AgentStreamCapture {
+interface AgentStreamCapture {
   summary: string | null
   contentTail: string
   errorMessage: string | null
@@ -54,7 +54,7 @@ function normalizeOutputText(value: unknown): string {
 }
 
 /** 新建一份空的捕获结果(流消费与单测共用) */
-export function createAgentStreamCapture(): AgentStreamCapture {
+function createAgentStreamCapture(): AgentStreamCapture {
   return {
     summary: null,
     contentTail: '',
@@ -70,7 +70,7 @@ export function createAgentStreamCapture(): AgentStreamCapture {
  * F-345:解析单条 SSE data 事件。
  * 上游 done 帧真实字段为 success/stop_reason/output/goal_status(旧帧仍有 summary/content/message)。
  */
-export function applyAgentStreamEvent(
+function applyAgentStreamEvent(
   capture: AgentStreamCapture,
   data: Record<string, unknown>,
 ): void {

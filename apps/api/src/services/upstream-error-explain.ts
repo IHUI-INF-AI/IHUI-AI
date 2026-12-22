@@ -18,7 +18,7 @@
  * - **audit 必须明说不罚号**:这是给用户的承诺,也是给运维的判据(不冷却、不摘号)。
  */
 
-export type UpstreamErrorCategory =
+type UpstreamErrorCategory =
   | 'audit'
   | 'auth'
   | 'rate'
@@ -30,7 +30,7 @@ export type UpstreamErrorCategory =
   | 'network'
   | 'unknown'
 
-export interface UpstreamErrorExplain {
+interface UpstreamErrorExplain {
   category: UpstreamErrorCategory
   /** 给用户看的中文一句话(不含内部实现细节,不泄露上游原文) */
   message_zh: string

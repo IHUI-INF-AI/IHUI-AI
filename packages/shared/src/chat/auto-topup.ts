@@ -31,10 +31,10 @@ export const AUTO_TOPUP_PHASES = [
   'succeeded',
   'failed',
 ] as const
-export type AutoTopupPhase = (typeof AUTO_TOPUP_PHASES)[number]
+type AutoTopupPhase = (typeof AUTO_TOPUP_PHASES)[number]
 
 /** 仍在进行中的相(未到终态,UI 应禁用重复提交) */
-export const ACTIVE_AUTO_TOPUP_PHASES = ['confirming', 'enabling', 'disabling', 'saving'] as const
+const ACTIVE_AUTO_TOPUP_PHASES = ['confirming', 'enabling', 'disabling', 'saving'] as const
 
 /** 终态相 */
 export const TERMINAL_AUTO_TOPUP_PHASES = ['succeeded', 'failed'] as const
@@ -66,15 +66,15 @@ export const AUTO_TOPUP_MESSAGE_KEYS = [
   'save.success',
   'save.error',
 ] as const
-export type AutoTopupMessageKey = (typeof AUTO_TOPUP_MESSAGE_KEYS)[number]
+type AutoTopupMessageKey = (typeof AUTO_TOPUP_MESSAGE_KEYS)[number]
 
 /** 失败相的错误消息键 */
-export const AUTO_TOPUP_ERROR_KEYS = ['enable.error', 'disable.error', 'save.error'] as const
-export type AutoTopupErrorKey = (typeof AUTO_TOPUP_ERROR_KEYS)[number]
+const AUTO_TOPUP_ERROR_KEYS = ['enable.error', 'disable.error', 'save.error'] as const
+type AutoTopupErrorKey = (typeof AUTO_TOPUP_ERROR_KEYS)[number]
 
 /** 确认框语义:`enable` = 首次开启;`update` = 已开启改参数(仍涉及自动扣款) */
-export const AUTO_TOPUP_DIALOG_CONTEXTS = ['enable', 'update'] as const
-export type AutoTopupDialogContext = (typeof AUTO_TOPUP_DIALOG_CONTEXTS)[number]
+const AUTO_TOPUP_DIALOG_CONTEXTS = ['enable', 'update'] as const
+type AutoTopupDialogContext = (typeof AUTO_TOPUP_DIALOG_CONTEXTS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('wallet.autoTopUp')`) */
 export const AUTO_TOPUP_NAMESPACE = 'wallet.autoTopUp' as const
@@ -267,7 +267,7 @@ export const THRESHOLD_ERROR_KEYS = [
 ] as const
 export type ThresholdErrorKey = (typeof THRESHOLD_ERROR_KEYS)[number]
 
-export interface FieldValidation<TErrorKey extends string> {
+interface FieldValidation<TErrorKey extends string> {
   readonly ok: boolean
   /** null = 通过 */
   readonly errorKey: TErrorKey | null
@@ -284,7 +284,7 @@ function parseWholeNumber(raw: string | number): number | null {
   return Number(text)
 }
 
-export interface TargetValidationContext {
+interface TargetValidationContext {
   /** 目标余额上限(额度数) */
   readonly maximumCredits: number
   /** 当前阈值;> 0 时要求 阈值 < 目标(minimumDifference) */
@@ -320,7 +320,7 @@ export function validateTarget(
   return { ok: true, errorKey: null, values: { targetCredits: parsed } }
 }
 
-export interface ThresholdValidationContext {
+interface ThresholdValidationContext {
   /** 目标余额(仅用于文档语义;cross-check 由 target 侧 minimumDifference 承担) */
   readonly target?: number
 }
@@ -352,7 +352,7 @@ export function validateThreshold(
 // ---------------------------------------------------------------------------
 
 export const AUTO_TOPUP_EQUIVALENT_PHASES = ['loading', 'loaded', 'error'] as const
-export type AutoTopupEquivalentPhase = (typeof AUTO_TOPUP_EQUIVALENT_PHASES)[number]
+type AutoTopupEquivalentPhase = (typeof AUTO_TOPUP_EQUIVALENT_PHASES)[number]
 
 export interface AutoTopupEquivalentState {
   readonly phase: AutoTopupEquivalentPhase
@@ -362,7 +362,7 @@ export interface AutoTopupEquivalentState {
   readonly amount?: string
 }
 
-export interface EquivalentView {
+interface EquivalentView {
   readonly phase: AutoTopupEquivalentPhase
   /** `wallet.autoTopUp` 内的键(`text` = 加载完成的价格换算句) */
   readonly key: 'target.equivalent.loading' | 'target.equivalent.text' | 'target.equivalent.error'
@@ -411,7 +411,7 @@ export type AutoTopupRecoveryAction = (typeof AUTO_TOPUP_RECOVERY_ACTIONS)[numbe
 export type AutoTopupImmediateFailure =
   { readonly kind: 'amount'; readonly amount: string } | { readonly kind: 'generic' }
 
-export interface FailureRecoveryView {
+interface FailureRecoveryView {
   readonly kind: 'amount' | 'generic'
   /** `wallet.autoTopUp` 内的消息键 */
   readonly messageKey: 'immediateTopUpFailure.amount' | 'immediateTopUpFailure.generic'

@@ -40,7 +40,7 @@ import { registerAllRelayAdapters } from './upstream-adapters/index.js'
 // =============================================================================
 
 export const PROBE_PROVIDERS = ['trae', 'workbuddy', 'codearts'] as const
-export type ProbeProvider = (typeof PROBE_PROVIDERS)[number]
+type ProbeProvider = (typeof PROBE_PROVIDERS)[number]
 
 /** 总开关:必须显式 =1 才运行 */
 export const PROBE_ENABLE_ENV = 'RELAY_LIVE_PROBE'
@@ -83,7 +83,7 @@ export function probeTimeoutMs(env: NodeJS.ProcessEnv = process.env): number {
  * - CodeArts: token=security_token;secrets 需 accessKeyId/secretAccessKey/dpopPrivateKeyJwk/
  *   codeVerifier/domainId 等;model 必填(大小写敏感)
  */
-export interface ProbeCredential {
+interface ProbeCredential {
   token: string
   uid?: string
   name?: string
@@ -155,10 +155,10 @@ function resolveProbeModel(provider: ProbeProvider, cred: ProbeCredential): stri
 // 结果类型
 // =============================================================================
 
-export type ProbeStepStatus = 'pass' | 'fail' | 'skip'
+type ProbeStepStatus = 'pass' | 'fail' | 'skip'
 
 /** 探针步骤的错误分类:适配器富分类 + 探针自身的 timeout/network/parse/empty */
-export type ProbeFailureKind =
+type ProbeFailureKind =
   | 'auth'
   | 'credit'
   | 'session_dead'

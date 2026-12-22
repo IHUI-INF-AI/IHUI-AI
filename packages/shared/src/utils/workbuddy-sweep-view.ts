@@ -53,7 +53,7 @@ export type WbSweepStatusSnapshot = Pick<
 >
 
 /** 机读判定结果:呈现层据此选颜色、选文案键、决定是否追加详情。 */
-export interface WbSweepViewDecision {
+interface WbSweepViewDecision {
   tone: WbSweepTone
   messageKey: WbSweepMessageKey
   /** `sweep_minutes` 原值(有 `wb_tasks` 就是数,不猜);loading/unknown 无此数 ⇒ null。 */
@@ -171,7 +171,7 @@ export function deriveWbSweepView(
 }
 
 /** 端内注入的翻译出口形态(web 的 `t`、RN/小程序的 `t(key, params)` 都满足)。 */
-export type WbSweepTranslate = (key: string, params?: Record<string, string | number>) => string
+type WbSweepTranslate = (key: string, params?: Record<string, string | number>) => string
 
 /**
  * 判定 → 本端文案(仍不含任何 i18n 取值:`messageKeys` 由各端逐档登记自己的键)。

@@ -21,7 +21,7 @@ export function formatNewsSearchTime(iso: string | null | undefined, locale = 'z
   }
 }
 
-export interface ReportKindLabels {
+interface ReportKindLabels {
   daily: string
   weekly: string
   monthly: string

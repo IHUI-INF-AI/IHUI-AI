@@ -15,12 +15,12 @@
  * - 在自身节奏内的静默信源不列出。
  */
 
-export const NEWS_SOURCE_CADENCE_WINDOW_DAYS = 90
-export const NEWS_SOURCE_SILENCE_DAYS = 7
-export const NEWS_SOURCE_MIN_RHYTHM_DAYS = 4
-export const NEWS_SOURCE_OVERDUE_MULTIPLIER = 4
+const NEWS_SOURCE_CADENCE_WINDOW_DAYS = 90
+const NEWS_SOURCE_SILENCE_DAYS = 7
+const NEWS_SOURCE_MIN_RHYTHM_DAYS = 4
+const NEWS_SOURCE_OVERDUE_MULTIPLIER = 4
 
-export type NewsSourceCadenceStatus =
+type NewsSourceCadenceStatus =
   | 'active'
   | 'overdue'
   | 'within_rhythm'
@@ -28,19 +28,19 @@ export type NewsSourceCadenceStatus =
   | 'outside_window'
   | 'never_received'
 
-export interface NewsSourceCadenceArticle {
+interface NewsSourceCadenceArticle {
   publishedAt: string | null
   fetchedAt: string
   firstImportBatch?: boolean
 }
 
-export interface NewsSourceCadenceInput {
+interface NewsSourceCadenceInput {
   articles: NewsSourceCadenceArticle[]
   totalArticles: number
   now?: string | Date
 }
 
-export interface NewsSourceCadenceResult {
+interface NewsSourceCadenceResult {
   status: NewsSourceCadenceStatus
   silent7d: boolean
   /** 是否进入周报「7 天没有新内容」清单（在自身节奏内的不进入）。 */

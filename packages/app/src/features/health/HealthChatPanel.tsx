@@ -15,7 +15,7 @@ export interface HealthChatMessage {
   content: string
 }
 
-export interface HealthChatPanelProps {
+interface HealthChatPanelProps {
   t: (key: string, values?: Record<string, string | number>) => string
   styles: HealthStyles
   messages: HealthChatMessage[]

@@ -10,7 +10,7 @@
  * 占位符/键静态分析门（check-i18n-placeholder-arity）不会把模板拼接判成裸键。
  * 新增角色时：先加 AGENT_ROLE_VALUES，再同步这里与五语言词库。
  */
-export const MASTER_ROLE_LABEL_KEYS: Record<string, string> = {
+const MASTER_ROLE_LABEL_KEYS: Record<string, string> = {
   researcher: 'role.researcher',
   coder: 'role.coder',
   reviewer: 'role.reviewer',

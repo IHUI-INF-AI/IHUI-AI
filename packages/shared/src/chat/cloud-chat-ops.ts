@@ -50,7 +50,7 @@ export function isCloudChatOpPhase(value: string): value is CloudChatOpPhase {
   return PHASE_SET.has(value)
 }
 
-export interface CloudChatOpCellKeys {
+interface CloudChatOpCellKeys {
   /** 格标签键(`ai.pane.cloudChatOps` 之下) */
   readonly labelKey: string
   /** 格 aria 键:词包按规格只有卡级 ariaLabel,格内 aria 复用格标签,不另增 15 键 */
@@ -118,7 +118,7 @@ export const CLOUD_CHAT_OPS_EMPTY_KEY = 'empty'
 export const CLOUD_CHAT_OPS_WAITING_KEY = 'waitingUpstream'
 
 /** 聚合判定结果:rows 为通过类型守卫的有效行 */
-export interface CloudChatOpsView {
+interface CloudChatOpsView {
   readonly rows: readonly CloudChatOpEntry[]
   /** following 态行数;>0 时活动条渲染「等待上游动作」提示位 */
   readonly waitingOpCount: number

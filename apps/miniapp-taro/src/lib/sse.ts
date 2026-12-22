@@ -104,7 +104,7 @@ export class SSEStreamParser {
 }
 
 /** streamSSE 选项(D138:续传游标初值选项随自写层一并删除 —— 游标归 runner 独有) */
-export interface StreamSSEOptions {
+interface StreamSSEOptions {
   /** 完整请求地址(含 /ai/chat/stream) */
   url: string
   /** 请求体(自动 JSON 序列化) */

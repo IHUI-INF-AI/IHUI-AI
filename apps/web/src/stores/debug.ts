@@ -49,7 +49,7 @@ const BREAKPOINTS_KEY = 'ide:breakpoints'
 const WATCHES_KEY = 'ide:watches'
 const MAX_LOGS = 200
 
-export interface DebugStore {
+interface DebugStore {
   debugState: DebugState
   sessionId: string | null
   loading: boolean

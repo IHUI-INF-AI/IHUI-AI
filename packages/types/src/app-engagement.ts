@@ -136,13 +136,13 @@ export interface NotificationRowStatus {
 }
 
 /** 通知类型页签(宿主按词表给 label;value 是后端 type 过滤参数,all = 不传过滤) */
-export interface NotificationTabOption {
+interface NotificationTabOption {
   value: string
   label: string
 }
 
 /** 通知视图选项:列表 / 时间线(时间线由屏内渲染,宿主管切换) */
-export interface NotificationViewOption {
+interface NotificationViewOption {
   value: 'list' | 'timeline'
   label: string
 }

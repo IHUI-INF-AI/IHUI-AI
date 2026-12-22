@@ -20,10 +20,10 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-export const AGENT_TASK_ARCHIVE_MAX_BYTES = 1_000_000
+const AGENT_TASK_ARCHIVE_MAX_BYTES = 1_000_000
 export const AGENT_TASK_ARCHIVE_STEP_PREVIEW = 4_000
 
-export interface AgentTaskArchiveLike {
+interface AgentTaskArchiveLike {
   taskId: string
   userId: string
   status: string
@@ -32,7 +32,7 @@ export interface AgentTaskArchiveLike {
   [key: string]: unknown
 }
 
-export interface AgentTaskArchiveResult {
+interface AgentTaskArchiveResult {
   ok: boolean
   path?: string
   bytes?: number

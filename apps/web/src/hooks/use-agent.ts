@@ -18,7 +18,7 @@ export interface Agent {
   systemPrompt?: string
 }
 
-export interface UseAgentReturn {
+interface UseAgentReturn {
   agents: Agent[]
   currentAgent: Agent | null
   loading: boolean

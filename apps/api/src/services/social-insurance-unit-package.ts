@@ -25,16 +25,16 @@ import {
 } from '@ihui/database'
 import { db } from '../db/index.js'
 
-export type UnitPackageCheckLevel = 'block' | 'warn'
+type UnitPackageCheckLevel = 'block' | 'warn'
 
-export interface UnitPackageCheck {
+interface UnitPackageCheck {
   code: string
   level: UnitPackageCheckLevel
   message: string
   employeeIds?: string[]
 }
 
-export interface UnitPackageAmounts {
+interface UnitPackageAmounts {
   pensionEmployer: string
   pensionEmployee: string
   medicalEmployer: string
@@ -49,7 +49,7 @@ export interface UnitPackageAmounts {
   total: string
 }
 
-export interface UnitPackageEmployeeInput {
+interface UnitPackageEmployeeInput {
   id: string
   employeeNo: string
   name: string
@@ -58,7 +58,7 @@ export interface UnitPackageEmployeeInput {
   status: string
 }
 
-export interface UnitPackageChangeInput {
+interface UnitPackageChangeInput {
   employeeId: string
   changeType: string
   status: string
@@ -68,14 +68,14 @@ export interface UnitPackageChangeInput {
   platformRef: string | null
 }
 
-export interface UnitPackageSalaryInput {
+interface UnitPackageSalaryInput {
   employeeId: string
   insuranceBase: string | null
   effectiveFrom: string
   effectiveTo: string | null
 }
 
-export interface UnitPackageRateInput {
+interface UnitPackageRateInput {
   regionName: string
   effectiveYear: number
   pensionEmployer: string | null
@@ -92,7 +92,7 @@ export interface UnitPackageRateInput {
   fundBaseMax: string | null
 }
 
-export interface UnitPackageEmployee {
+interface UnitPackageEmployee {
   id: string
   employeeNo: string
   name: string
@@ -110,7 +110,7 @@ export interface UnitPackageEmployee {
   issues: string[]
 }
 
-export interface UnitPackageSummary {
+interface UnitPackageSummary {
   activeCount: number
   payableCount: number
   employeeTotal: string
@@ -125,14 +125,14 @@ export interface UnitPackageSummary {
   }
 }
 
-export interface UnitPackageCapability {
+interface UnitPackageCapability {
   key: string
   label: string
   status: 'ready' | 'blocked' | 'manual'
   detail: string
 }
 
-export interface UnitPackage {
+interface UnitPackage {
   period: string
   region: string | null
   rateYear: number
@@ -176,7 +176,7 @@ const RATE_LABELS: Record<(typeof SOCIAL_RATE_FIELDS)[number], string> = {
 const DISCLAIMER =
   '本办理包是内部核对底稿,不代替官方申报。真实申报、缴费、完税/缴费证明仍走吉林省电子税务局或单位社保费管理客户端;金额以人社、医保、税务核定为准。'
 
-export function monthBounds(period: string): { start: string; end: string } {
+function monthBounds(period: string): { start: string; end: string } {
   const [year, month] = period.split('-').map(Number)
   if (!year || !month) throw new Error(`账期格式错误: ${period}`)
   const end = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)

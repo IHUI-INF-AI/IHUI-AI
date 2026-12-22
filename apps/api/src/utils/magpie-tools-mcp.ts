@@ -239,7 +239,7 @@ function optionalStringArray(args: Record<string, unknown>, key: string, maxItem
   return v as string[]
 }
 
-export interface MagpieToolInvocation {
+interface MagpieToolInvocation {
   internalTool: string
   internalArgs: Record<string, unknown>
   /** generate_image 的 n 参数展开为多次调用 */
@@ -408,7 +408,7 @@ export function toMagpieMcpToolResult(data: unknown): StreamableMcpToolCallResul
   }
 }
 
-export function buildMagpieMcpInstructions(kind: MagpieMcpServerKind): string {
+function buildMagpieMcpInstructions(kind: MagpieMcpServerKind): string {
   if (kind === 'search') {
     return [
       'IHUI AI 网关搜索工具 MCP：Bearer API Key 鉴权。',

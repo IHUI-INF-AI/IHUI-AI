@@ -31,7 +31,7 @@ import { createDateFormatter } from '@ihui/shared/utils/date-format'
 
 type ApprovalKind = Exclude<AdminActionKind, LegacyAdminActionKind>
 
-export interface AdminApprovalDetailProps {
+interface AdminApprovalDetailProps {
   kind: ApprovalKind
   id: string
   initialRow?: ActionRow | null

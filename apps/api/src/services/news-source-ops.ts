@@ -26,7 +26,7 @@ import {
   type NewsEngineSourceConfig,
 } from './news-engine.js'
 
-export interface NewsSourceOpsView {
+interface NewsSourceOpsView {
   id: string
   name: string
   url: string
@@ -46,7 +46,7 @@ export interface NewsSourceOpsView {
   staleHours: number | null
 }
 
-export interface NewsSourceOpsAlert {
+interface NewsSourceOpsAlert {
   level: 'error' | 'warn' | 'info'
   code: string
   sourceId?: string

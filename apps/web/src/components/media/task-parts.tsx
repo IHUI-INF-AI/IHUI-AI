@@ -17,7 +17,7 @@ import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
  * 避免两处定义漂移(尤其 MediaTask 加 chat_id 后,两视图必须同源)。
  */
 
-export interface MediaTaskResult {
+interface MediaTaskResult {
   image_url?: string | null
   audio_url?: string | null
   video_url?: string | null

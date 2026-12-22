@@ -92,7 +92,7 @@ export interface RelayOtelCapture {
   metadata?: Record<string, unknown>
 }
 
-export interface RelayOtelExportStats {
+interface RelayOtelExportStats {
   sent: number
   failed: number
   dropped: number
@@ -101,7 +101,7 @@ export interface RelayOtelExportStats {
   lastError: string | null
 }
 
-export interface RelayOtelSendResult {
+interface RelayOtelSendResult {
   ok: true
   tracesStatus: number
   metricsStatus: number | null
@@ -149,7 +149,7 @@ function envDefaults(): RelayOtelSettings {
   }
 }
 
-export function otelConfigPath(): string {
+function otelConfigPath(): string {
   if (process.env['RELAY_OTEL_CONFIG']) return process.env['RELAY_OTEL_CONFIG']
   return join(homedir(), '.ihui-relay', 'observability.json')
 }
@@ -168,7 +168,7 @@ function decodeOtelHeaderValue(raw: string): string {
 }
 
 /** 严格校验 OTLP endpoint：http(s) 基础地址，不带凭据、查询串或片段。 */
-export function validateOtelEndpoint(endpoint: string): void {
+function validateOtelEndpoint(endpoint: string): void {
   if (!endpoint) return
   let url: URL
   try {
@@ -186,7 +186,7 @@ export function validateOtelEndpoint(endpoint: string): void {
 }
 
 /** 严格校验逗号分隔的 name=value 请求头串（保存/环境变量入口用）；解析时保持容错。 */
-export function validateOtelHeaderString(raw: string): void {
+function validateOtelHeaderString(raw: string): void {
   if (!raw.trim()) return
   for (const part of raw.split(',')) {
     const trimmed = part.trim()
@@ -278,7 +278,7 @@ export function parseOtelHeaders(raw: string): Record<string, string> {
   return out
 }
 
-export interface LangfuseOtelPresetInput {
+interface LangfuseOtelPresetInput {
   host: string
   publicKey: string
   secretKey: string
@@ -496,7 +496,7 @@ const REGISTERED_OTEL_AGENTS = new Set([
 ])
 
 /** 仅已注册的内置/插件智能体名写标准 gen_ai.agent.name；magpie 路由标签与库名/未知客户端标签不写。 */
-export function isRegisteredOtelAgentName(agent: string | undefined): boolean {
+function isRegisteredOtelAgentName(agent: string | undefined): boolean {
   const name = (agent ?? '').trim().toLowerCase()
   return !!name && name !== 'magpie' && !name.startsWith('library/') && REGISTERED_OTEL_AGENTS.has(name)
 }

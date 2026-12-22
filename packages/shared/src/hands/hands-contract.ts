@@ -82,7 +82,7 @@ type HandsStatus = 'success' | 'failure' | 'unsupported'
  * `uiTree` 在 snapshot 成功时附带;`screenshotAvailable` 为截屏占位(端侧暂不真正截屏,
  * 仅记录「是否具备采集意图/能力」,真机验证阶段再补 MediaProjection 实现)。
  */
-export interface HandsResult {
+interface HandsResult {
   id: string
   status: HandsStatus
   error?: string

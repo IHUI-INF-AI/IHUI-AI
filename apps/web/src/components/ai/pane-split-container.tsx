@@ -44,7 +44,7 @@ import { TapTarget } from '@ihui/ui-react'
 /** D22 通道键名(从判定层 re-export,组件测试与宿主统一从这里取,不再散落字面量) */
 export const PANE_DROP_CONVERSATION_TYPE = PANE_CONVERSATION_DRAG_TYPE
 
-export interface PaneSplitContainerProps {
+interface PaneSplitContainerProps {
   /**
    * 会话承载委托:宿主把既有会话渲染件传进来(复用 AISidePanel 等承载),
    * conversationId 为 null 即空窗格(宿主可渲染占位)。不传则空窗格渲染占位文案。

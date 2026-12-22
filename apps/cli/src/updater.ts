@@ -74,7 +74,7 @@ export function getCurrentVersion(): string {
  * 读取本地 package.json 的 `engines.minimumVersion` 字段(建议最低版本阈值)。
  * 与 registry 无关,由本项目维护。
  */
-export function getMinimumVersion(): string | undefined {
+function getMinimumVersion(): string | undefined {
   return readCliPackage(import.meta.url)?.minimumVersion;
 }
 
@@ -84,9 +84,9 @@ export function getMinimumVersion(): string | undefined {
  * 刻意不接受 `v` 前缀与 prerelease(`1.0.0-beta`):那一档真值是"本轮判不了",
  * 而不是"它等于 1.0.0"—— 闸门拿"等于"当放行,就会把拦不住写成合规(G-660)。
  */
-export const VERSION_TRIPLE_RE = /^\d+\.\d+\.\d+$/;
+const VERSION_TRIPLE_RE = /^\d+\.\d+\.\d+$/;
 
-export type VersionOrder = -1 | 0 | 1;
+type VersionOrder = -1 | 0 | 1;
 
 export function parseVersionTriple(version: unknown): [number, number, number] | null {
   if (typeof version !== 'string' || !VERSION_TRIPLE_RE.test(version)) return null;
@@ -392,7 +392,7 @@ export interface ServerMinVersionFacts {
 }
 
 /** 一次闸门的结论 —— 三个字段各自回答一条判据。 */
-export interface GateResult {
+interface GateResult {
   /** 问过没有(没问 ⇒ 连"放行"都不该写成结论)。 */
   asked: boolean;
   blocked: boolean;
@@ -416,7 +416,7 @@ interface GateCacheShape {
 }
 
 /** 闸门可注入面 —— 测试靠它把网络/时钟/退出这三件事隔开,生产全走默认值。 */
-export interface GateDeps {
+interface GateDeps {
   baseUrl?: string;
   currentVersion?: string;
   now?: number;
@@ -548,7 +548,7 @@ export function renderBlockMessage(r: GateResult): string {
 }
 
 /** 留痕行 —— 放行也要有,否则"闸门没起作用"与"闸门起了且判放行"在终端上长得一样。 */
-export function renderTrailLine(r: GateResult, endpoint: string): string {
+function renderTrailLine(r: GateResult, endpoint: string): string {
   // 三态不得并成两桶(G-660):"没判出来"打成 pass,读日志的人就以为闸门通过了这条版本检查。
   const verdict = r.blocked ? 'BLOCK' : r.determined ? 'pass' : 'UNDETERMINED';
   return `ℹ version gate [${verdict}] ${endpoint} → asked=${r.asked} source=${r.source} required=${r.requiredVersion ?? 'none'} current=${r.currentVersion} — ${r.reason}`;
@@ -727,7 +727,7 @@ export function notifyUpdates(deps: GateDeps = {}): void {
 //   - skip 语义:skipVersion 记住的版本在自动检查里不再催;手动检查清掉 skip。
 
 /** 检查状态机的状态:idle=可检查 / checking=在途(失败也回 idle,没有失败终态)。 */
-export type UpdateCheckMachineState = 'idle' | 'checking';
+type UpdateCheckMachineState = 'idle' | 'checking';
 
 /** 一次检查取回的事实(注入面自行决定来源;error 在场 = 本次失败)。 */
 export interface UpdateCheckFacts {
@@ -737,7 +737,7 @@ export interface UpdateCheckFacts {
   error?: string;
 }
 
-export interface UpdateCheckMachineDeps {
+interface UpdateCheckMachineDeps {
   currentVersion: string;
   /** 本进程的发布通道;结果的 channel 与之不符 ⇒ 丢弃 + 留痕。 */
   channel: string;
@@ -749,7 +749,7 @@ export interface UpdateCheckMachineDeps {
   notify?: (info: { currentVersion: string; latestVersion: string }) => void;
 }
 
-export interface UpdateCheckMachine {
+interface UpdateCheckMachine {
   readonly state: UpdateCheckMachineState;
   /** 已发起的最大检查代数(单调递增;stale 判定的对照面)。 */
   readonly generation: number;
@@ -895,7 +895,7 @@ export function decideUpdateHandoff(input: {
   return { disposition: 'apply', action: 'apply', reason: 'hash-match' };
 }
 
-export type RuntimeArtifactPlan = {
+type RuntimeArtifactPlan = {
   disposition: 'select' | 'unjudged' | 'refused';
   reason:
     | 'select'
@@ -911,7 +911,7 @@ export type RuntimeArtifactPlan = {
   sha256: string | null;
 };
 
-export type RuntimeCurrentPlan = {
+type RuntimeCurrentPlan = {
   disposition: 'use' | 'unjudged' | 'refused';
   reason: 'use' | 'current-unmeasured' | 'installed-unmeasured' | 'path-pointer' | 'not-installed';
   version: string | null;

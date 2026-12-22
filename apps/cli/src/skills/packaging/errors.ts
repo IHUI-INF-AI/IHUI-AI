@@ -12,7 +12,7 @@
  *     必须点名该文件,信息不能只藏在中文文案里。
  */
 
-export const SKILL_PACKAGE_ERROR_CODES = [
+const SKILL_PACKAGE_ERROR_CODES = [
   /** tar 结构不可解析(截断/头字段非法/长度不是 512 的倍数) */
   'SKILL_PKG_ARCHIVE_INVALID',
   /** 归档条目数/展开字节超出行内配额(物化之前中止;读数由 `plugins/archive-quota.ts` 那把尺给) */
@@ -59,9 +59,9 @@ export const SKILL_PACKAGE_ERROR_CODES = [
   'SKILL_PKG_EXPERT_SKILL_NOT_FOUND',
 ] as const
 
-export type SkillPackageErrorCode = (typeof SKILL_PACKAGE_ERROR_CODES)[number]
+type SkillPackageErrorCode = (typeof SKILL_PACKAGE_ERROR_CODES)[number]
 
-export interface SkillPackageErrorDetail {
+interface SkillPackageErrorDetail {
   /** 被点名的文件(相对包根) */
   file?: string
   /** 被点名的路径(路径安全阶段) */

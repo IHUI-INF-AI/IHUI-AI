@@ -16,7 +16,7 @@ import {
   type PreservedSegmentAnchor,
 } from '@ihui/shared'
 
-export interface CompactBoundaryAnchorLine {
+interface CompactBoundaryAnchorLine {
   slot: CompactBoundarySlot
   /** 槽位中文名(渲染标题用) */
   label: string

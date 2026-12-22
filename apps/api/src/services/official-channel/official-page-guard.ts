@@ -18,7 +18,7 @@ export interface OfficialPageInfo {
 }
 
 /** 拦截 disable-devtool 脚本请求(必须在页面重新加载前启用) */
-export async function enableOfficialDevtoolGuard(session: CdpSession): Promise<void> {
+async function enableOfficialDevtoolGuard(session: CdpSession): Promise<void> {
   session.onEvent('Fetch.requestPaused', (params) => {
     const requestId = (params as { requestId?: string })?.requestId
     if (!requestId) return
@@ -32,7 +32,7 @@ export async function enableOfficialDevtoolGuard(session: CdpSession): Promise<v
   ])
 }
 
-export function hrssReloadUrl(tag = 'ihui_keepalive'): string {
+function hrssReloadUrl(tag = 'ihui_keepalive'): string {
   return `https://ggfw.jlsi.jl.gov.cn/?${tag}=${Date.now()}#/personalServices`
 }
 

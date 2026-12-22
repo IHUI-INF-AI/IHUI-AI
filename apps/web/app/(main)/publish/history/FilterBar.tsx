@@ -39,7 +39,7 @@ const PLATFORMS = [
   'shipinhao',
 ] as const
 
-export interface FilterBarProps {
+interface FilterBarProps {
   readonly filterPlatform: string
   readonly onFilterPlatformChange: (v: string) => void
   readonly filterStatus: string

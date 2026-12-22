@@ -206,7 +206,7 @@ function resolveConversationTime(item: ConversationItem): number | null {
  * 留档到 `metadata.originalTitle`,此后自动重估只改 title、不再覆盖它。
  * 非法/缺失一律返回 null(侧栏据此不渲染历史提示,保持原样)。
  */
-export function resolveOriginalTitle(metadata: unknown): string | null {
+function resolveOriginalTitle(metadata: unknown): string | null {
   if (!metadata || typeof metadata !== 'object') return null
   const value = (metadata as Record<string, unknown>).originalTitle
   return typeof value === 'string' && value.trim().length > 0 ? value : null
@@ -231,7 +231,7 @@ export function groupByDate(
 }
 
 /** V3 #62:可搜索会话的最小结构(仅声明搜索所需字段,便于纯函数单测与泛型复用) */
-export interface SearchableConversation {
+interface SearchableConversation {
   id: string
   title: string
 }

@@ -35,7 +35,7 @@ function assertDate(value: string, field: string): string {
   return value
 }
 
-export interface ShiftInput {
+interface ShiftInput {
   departmentId: string
   name: string
   startTime: string
@@ -140,7 +140,7 @@ export async function deleteShift(id: string, today = new Date().toISOString().s
   return { id, deleted: true }
 }
 
-export interface AssignShiftInput {
+interface AssignShiftInput {
   employeeId: string
   shiftId: string
   /** 排班日期列表(YYYY-MM-DD),单次 ≤62 天 */

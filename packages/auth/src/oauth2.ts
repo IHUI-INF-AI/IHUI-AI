@@ -41,7 +41,7 @@ export interface OAuth2Client {
 // PKCE
 // ---------------------------------------------------------------------------
 
-export type PkceMethod = 'S256' | 'plain'
+type PkceMethod = 'S256' | 'plain'
 
 /** RFC 7636: verifier 43-128 字符，字符集 [A-Z]/[a-z]/[0-9]/"-"/"."/"_"/"~" */
 const PKCE_VERIFIER_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
@@ -172,7 +172,7 @@ export interface StoredAuthorizationCode {
  *  - 内存实现: 单实例开发/测试用
  *  - Redis 实现: 生产用，跨进程共享
  */
-export interface AuthorizationCodeStore {
+interface AuthorizationCodeStore {
   save(code: StoredAuthorizationCode): Promise<void>
   consume(code: string): Promise<StoredAuthorizationCode | null>
 }
@@ -255,7 +255,7 @@ export class RedisAuthorizationCodeStore implements AuthorizationCodeStore {
 // exchangeCodeForToken
 // ---------------------------------------------------------------------------
 
-export interface ExchangeCodeInput {
+interface ExchangeCodeInput {
   code: string
   codeVerifier?: string
   clientId: string
@@ -266,7 +266,7 @@ export interface ExchangeCodeInput {
 }
 
 /** validateAuthorizationCode 的策略入参(全部可选,保持对既有调用方向后兼容)。 */
-export interface ValidateCodeOptions {
+interface ValidateCodeOptions {
   policy?: PkcePolicy
   /** true = 该 client 无 secret(公开客户端),跳过 secret 校验但强制 PKCE */
   isPublicClient?: boolean
@@ -274,7 +274,7 @@ export interface ValidateCodeOptions {
   requirePkceForClient?: boolean
 }
 
-export interface ExchangeCodeResult {
+interface ExchangeCodeResult {
   accessToken: string
   refreshToken: string
 }
@@ -290,7 +290,7 @@ export interface ExchangeCodeResult {
  * @returns 校验通过返回 { userId, scopes }，调用方据此签发 JWT。
  *          校验失败抛错（invalid_grant / invalid_client）。
  */
-export interface ValidatedCode {
+interface ValidatedCode {
   userId: string
   scopes: string[]
   clientId: string
@@ -394,7 +394,7 @@ export async function exchangeCodeForToken(
 // 便捷: 生成完整的 authorization code 记录并持久化
 // ---------------------------------------------------------------------------
 
-export interface CreateAuthorizationCodeInput {
+interface CreateAuthorizationCodeInput {
   clientId: string
   userId: string
   redirectUri: string
@@ -480,7 +480,7 @@ export type OAuthErrorCode =
   | 'invalid_token'
 
 /** 错误码 → HTTP 状态码(RFC 6749 §5.2:token 端点错误统一 400;客户端凭证错 401)。 */
-export const OAUTH_ERROR_HTTP_STATUS: Record<OAuthErrorCode, number> = {
+const OAUTH_ERROR_HTTP_STATUS: Record<OAuthErrorCode, number> = {
   invalid_request: 400,
   invalid_client: 401,
   invalid_grant: 400,
@@ -525,7 +525,7 @@ export function buildOAuthErrorBody(
 }
 
 /** OAuth2Error 增强:携带 RFC 错误码 + HTTP 状态,路由侧直接 reply.status(err.status)。 */
-export class OAuth2RequestError extends Error {
+class OAuth2RequestError extends Error {
   readonly status: number
   constructor(
     readonly error: OAuthErrorCode,
@@ -570,9 +570,9 @@ export function resolveGrantedScopes(
 // 客户端凭证提取(RFC 7662/6749 §2.3.1:client_secret_basic + client_secret_post)
 // ---------------------------------------------------------------------------
 
-export type TokenEndpointAuthMethod = 'client_secret_basic' | 'client_secret_post' | 'none'
+type TokenEndpointAuthMethod = 'client_secret_basic' | 'client_secret_post' | 'none'
 
-export interface PresentedClientCredentials {
+interface PresentedClientCredentials {
   clientId: string | null
   clientSecret: string | null
   method: TokenEndpointAuthMethod
@@ -624,7 +624,7 @@ export function extractClientCredentials(input: {
 export const PUBLIC_CLIENT_SECRET = '!public'
 
 /** 我们自建的 hash 前缀;与 bcrypt($2*)/argon2($argon2*) 前缀互斥,便于双路校验。 */
-export const CLIENT_SECRET_HASH_PREFIX = 'v1hmac$'
+const CLIENT_SECRET_HASH_PREFIX = 'v1hmac$'
 
 /**
  * 口令派生域分隔常量:与用户密码哈希体系(password-crypto.ts argon2id)区分开。
@@ -643,7 +643,7 @@ export function hashClientSecret(plain: string): string {
 }
 
 /** 摘要是否为我们自建的 v1hmac 形态(区分 bcrypt/argon2/明文)。 */
-export function isHashedClientSecret(stored: string | null | undefined): boolean {
+function isHashedClientSecret(stored: string | null | undefined): boolean {
   return typeof stored === 'string' && stored.startsWith(CLIENT_SECRET_HASH_PREFIX)
 }
 
@@ -721,7 +721,7 @@ export function isModernOAuthClientApp(app: {
 // ---------------------------------------------------------------------------
 
 /** 授权码记录的最小结构(oauth_sessions 行 / StoredAuthorizationCode 都满足)。 */
-export interface PkceSessionRecord {
+interface PkceSessionRecord {
   codeChallenge?: string | null
   codeChallengeMethod?: string | null
 }
@@ -763,7 +763,7 @@ export function pkcePolicyFromEnv(env: NodeJS.ProcessEnv = process.env): PkcePol
   }
 }
 
-export type PkceEvaluation =
+type PkceEvaluation =
   { ok: true; enforced: boolean } | { ok: false; error: OAuthErrorCode; description: string }
 
 /**
@@ -906,9 +906,9 @@ export function validateRegistrationRedirectUris(uris: unknown): string | null {
 const JWT_ISSUER = 'ihui-ai'
 
 /** M2M token 的 type claim:verifyAccessToken 只拒绝 refresh/challenge,故可正常走 authenticate()。 */
-export const M2M_TOKEN_TYPE = 'm2m_access'
+const M2M_TOKEN_TYPE = 'm2m_access'
 
-export interface M2MAccessTokenClaims {
+interface M2MAccessTokenClaims {
   /** 绑定的资源所有者 = oauth_apps.owner_uuid(sub,使既有 authenticate() 直接可用) */
   sub: string
   clientId: string
@@ -988,7 +988,7 @@ async function verifySignedJwt(token: string): Promise<Record<string, unknown>> 
   }
 }
 
-export interface IntrospectedTokenClaims {
+interface IntrospectedTokenClaims {
   active: boolean
   /** RFC 7662 §2.2 */
   tokenType?: 'bearer'
@@ -1065,9 +1065,9 @@ export function isRefreshTokenExpired(record: { expiresAt?: Date | string | null
 export const OPENID_SCOPE = 'openid'
 
 /** ID Token 默认有效期(秒);OIDC 建议短于 access token 亦可,这里取 1h。 */
-export const ID_TOKEN_TTL_SECONDS = 3600
+const ID_TOKEN_TTL_SECONDS = 3600
 
-export interface IdTokenInput {
+interface IdTokenInput {
   issuer: string
   /** 用户标识(oauth token 的 sub,同一 OP 下对所有 client 相同 → subject_type=public) */
   subject: string
@@ -1111,10 +1111,10 @@ export async function signIdToken(
 }
 
 /** JWKS 单条(允许字段为 string | undefined,与 jose JWK 形状兼容)。 */
-export type JwkEntry = JWK & { kid: string; use: 'sig'; alg: 'RS256' }
+type JwkEntry = JWK & { kid: string; use: 'sig'; alg: 'RS256' }
 
 /** SPKI 公钥 PEM → JWK(RS256/sig + kid)。解析失败抛错,由调用方按 key 粒度跳过。 */
-export async function exportPublicJwk(publicKeyPem: string, kid: string): Promise<JwkEntry> {
+async function exportPublicJwk(publicKeyPem: string, kid: string): Promise<JwkEntry> {
   const key = await importSPKI(publicKeyPem, 'RS256')
   const jwk = await exportJWK(key)
   return { ...jwk, kid, use: 'sig', alg: 'RS256' } as JwkEntry
@@ -1195,7 +1195,7 @@ export interface OidcDiscoveryDocument extends OAuthServerMetadata {
 }
 
 /** metadata 构造入参:只允许传"已实现"的事实,由本函数统一决定字段取舍。 */
-export interface OAuthMetadataInput {
+interface OAuthMetadataInput {
   issuer: string
   /** 相对路径(以 / 开头),内部拼成绝对 URL */
   authorizationPath: string

@@ -6,7 +6,7 @@ import { eq, desc, sql } from 'drizzle-orm'
 import { dbRead } from './index.js'
 import { messagePrivateLetter, users } from '@ihui/database'
 
-export interface PrivateLetterAdminRow {
+interface PrivateLetterAdminRow {
   id: number
   senderId: string
   senderName: string | null
@@ -17,7 +17,7 @@ export interface PrivateLetterAdminRow {
   createdAt: Date
 }
 
-export interface PrivateLetterAdminListResult {
+interface PrivateLetterAdminListResult {
   list: PrivateLetterAdminRow[]
   total: number
 }

@@ -35,7 +35,7 @@ const EMPTY_INTELLIGENCE: NewsIntelligencePayload = {
   source: 'empty',
 }
 
-export interface UseNewsIntelligenceResult {
+interface UseNewsIntelligenceResult {
   data: NewsIntelligencePayload
   isLoading: boolean
   error: string | null
@@ -80,7 +80,7 @@ export function useNewsIntelligence(): UseNewsIntelligenceResult {
   return { data, isLoading, error, refresh }
 }
 
-export interface UseNewsReportResult {
+interface UseNewsReportResult {
   data: NewsReportResponse
   isLoading: boolean
   error: string | null

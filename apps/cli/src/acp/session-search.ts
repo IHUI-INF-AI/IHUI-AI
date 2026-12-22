@@ -32,7 +32,7 @@ import { listSessions, type Session } from '../commands/session.js';
 import type { ChatMessage } from '@ihui/types';
 
 /** 一条检索命中。对齐 Qoder 的"命中条目 + snippet"输出形状。 */
-export interface SessionSearchHit {
+interface SessionSearchHit {
   readonly sessionId: string;
   readonly messageId: string;
   readonly role: ChatMessage['role'];
@@ -44,7 +44,7 @@ export interface SessionSearchHit {
   readonly createdAt: number;
 }
 
-export interface SessionSearchOptions {
+interface SessionSearchOptions {
   /** 返回上限,默认 50。 */
   limit?: number;
   /** snippet 上下文窗口(命中 token 前后各取多少字符),默认 40。 */

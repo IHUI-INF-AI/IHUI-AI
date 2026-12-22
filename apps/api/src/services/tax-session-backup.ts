@@ -89,7 +89,7 @@ export function readTaxSessionBackup(file: string, accountKey?: string): TaxSess
 }
 
 /** 多账号离线备份目录内文件名：只暴露账号键的哈希，不把用户标识直接写进文件名。 */
-export function accountBackupFileName(accountKey: string): string {
+function accountBackupFileName(accountKey: string): string {
   return `acct-${createHash('sha256').update(accountKey).digest('hex').slice(0, 24)}.enc`
 }
 

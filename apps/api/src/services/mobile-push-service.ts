@@ -36,7 +36,7 @@ import { createRedisClient, FAST_FAIL_REDIS_OPTIONS } from '../plugins/redis.js'
 import type { Redis } from 'ioredis'
 import { randomUUID } from 'node:crypto'
 
-export interface MobilePushInput {
+interface MobilePushInput {
   userId: string
   title: string
   body: string
@@ -54,7 +54,7 @@ export interface MobilePushInput {
   sensitive?: boolean
 }
 
-export interface MobilePushResult {
+interface MobilePushResult {
   /** 至少一条发到上游 */
   sent: boolean
   /** 没有可发目标（未注册/推送关闭） */

@@ -33,7 +33,7 @@ const BOOL_TOKEN_RE = /^(true|false|1|0|yes|no|on|off)$/i
  * 解析布尔字符串;非法值抛错(zod 内使用)。
  * @param v 环境变量原始值
  */
-export function parseBooleanString(v: string): boolean {
+function parseBooleanString(v: string): boolean {
   if (!BOOL_TOKEN_RE.test(v)) {
     throw new Error(`布尔值非法: "${v}"(仅接受 true/false/1/0/yes/no/on/off)`)
   }
@@ -44,7 +44,7 @@ export function parseBooleanString(v: string): boolean {
  * zod schema:把字符串按显式白名单解析为 boolean。
  * 与 z.coerce.boolean() 不同,"false"/"0" 会正确解析为 false,非法值直接失败。
  */
-export const booleanStringSchema: z.ZodType<boolean> = z
+const booleanStringSchema: z.ZodType<boolean> = z
   .string()
   .refine((v) => BOOL_TOKEN_RE.test(v), {
     message: '布尔配置仅接受 true/false/1/0/yes/no/on/off',

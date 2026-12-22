@@ -128,7 +128,7 @@ function RowCommentButton({
 // unified(单栏)渲染体
 // ============================================================================
 
-export interface UnifiedDiffBodyProps {
+interface UnifiedDiffBodyProps {
   entries: UnifiedEntry[]
   /** 变更段小标题注入(hunkId 变化时调用一次);返回 undefined 即不渲染 */
   renderHunkHeader?: (hunkId: number) => React.ReactNode
@@ -259,7 +259,7 @@ function SplitCellView({
   )
 }
 
-export interface SplitDiffBodyProps {
+interface SplitDiffBodyProps {
   entries: SplitEntry[]
   renderHunkHeader?: (hunkId: number) => React.ReactNode
   onRowComment?: (line: number, lineText: string) => void
@@ -609,7 +609,7 @@ function AutoBlock({
   )
 }
 
-export interface ThreeWayMergeViewProps {
+interface ThreeWayMergeViewProps {
   base: string
   ours: string
   theirs: string

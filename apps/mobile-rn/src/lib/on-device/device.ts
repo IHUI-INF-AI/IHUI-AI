@@ -13,7 +13,7 @@ import { MIN_ANDROID_API, MIN_IOS_MAJOR, MIN_MEMORY_GB, ON_DEVICE_DISABLED } fro
  * 内存读不到(NaN/0)时按“可尝试”处理:宁可先加载失败再由引擎报错,也不因为
  * 一次读不到传感器就把所有设备一刀切禁掉。
  */
-export interface DeviceCapability {
+interface DeviceCapability {
   platform: 'ios' | 'android' | 'other'
   osVersion: string
   apiLevel: number | null

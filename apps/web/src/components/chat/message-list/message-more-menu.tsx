@@ -26,7 +26,7 @@ import { ACTION_BTN_CLASS } from './message-item-parts'
 import { TapTarget } from '@ihui/ui-react'
 
 /** 菜单图标:lucide 图标或共享 ShareGlyph 均可 */
-export type MessageMoreMenuIcon = React.ComponentType<{
+type MessageMoreMenuIcon = React.ComponentType<{
   className?: string
   'aria-hidden'?: boolean | 'true' | 'false'
 }>
@@ -46,7 +46,7 @@ export interface MessageMoreMenuItem {
   danger?: boolean
 }
 
-export interface MessageMoreMenuProps {
+interface MessageMoreMenuProps {
   /** 触发按钮的本地化名称(chat.message.moreActions) */
   label: string
   items: readonly MessageMoreMenuItem[]

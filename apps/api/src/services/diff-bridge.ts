@@ -26,9 +26,9 @@ const TIMEOUT_MS = 120_000
 /** 与 diff-service 的 LCS 预算同值；由本模块单点导出，两边不得各写一份。 */
 export const MAX_DIFF_LCS_CELLS = 4_000_000
 
-export type DiffMode = 'off' | 'shadow' | 'on'
+type DiffMode = 'off' | 'shadow' | 'on'
 
-export interface RustDiffLine {
+interface RustDiffLine {
   lineNumber: number
   content: string
   diffType: 'add' | 'delete'

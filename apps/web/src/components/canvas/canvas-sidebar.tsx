@@ -10,7 +10,7 @@ import { Layers, Plus, Search, Sparkles, Workflow, X } from 'lucide-react'
 import { Button, Input, TapTarget } from '@ihui/ui-react'
 import { groupCanvasNodeSpecs, type CanvasProjectSummary } from '@ihui/shared/canvas'
 
-export interface CanvasSidebarProps {
+interface CanvasSidebarProps {
   projects: CanvasProjectSummary[]
   currentProjectId: string | null
   onOpenProject: (id: string) => void

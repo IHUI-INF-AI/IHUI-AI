@@ -72,7 +72,7 @@ async function accountState(agent: string, extras: JsonRecord = {}): Promise<Jso
   }
 }
 
-export interface LoginUsageRow {
+interface LoginUsageRow {
   agent: string
   provider: string
   id: string

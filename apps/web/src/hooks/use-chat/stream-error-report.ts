@@ -38,7 +38,7 @@ const MAX_ERROR_MESSAGE = 4000
  * frameTraceId = 失败前本轮 attempt 流内帧带过的合法 traceId(SSEErrorInfo.traceId
  * 透传改名);命名与动作链 traceId 区分,理由见文件头。
  */
-export interface StreamErrorReport {
+interface StreamErrorReport {
   platform: 'web'
   errorMessage: string
   route: string

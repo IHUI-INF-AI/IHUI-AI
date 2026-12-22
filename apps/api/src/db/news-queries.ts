@@ -42,7 +42,7 @@ export async function findNewsCategoryById(id: string): Promise<NewsCategory | u
   return rows[0]
 }
 
-export interface CreateNewsCategoryInput {
+interface CreateNewsCategoryInput {
   name: string
   sort?: number
   status?: number
@@ -58,7 +58,7 @@ export async function createNewsCategory(data: CreateNewsCategoryInput): Promise
   return row
 }
 
-export interface UpdateNewsCategoryInput {
+interface UpdateNewsCategoryInput {
   name?: string
   sort?: number
   status?: number
@@ -293,12 +293,12 @@ export async function findPublishedArticlesByIds(
   return rows.map((r) => ({ ...r.article, categoryName: r.categoryName }))
 }
 
-export type HotTopicWithArticle = NewsHotTopic & {
+type HotTopicWithArticle = NewsHotTopic & {
   articleId: string | null
   articleSummary: string | null
 }
 
-export interface NewsTrendCandidateRow {
+interface NewsTrendCandidateRow {
   title: string
   summary: string | null
   recommendReason: string | null
@@ -390,7 +390,7 @@ export async function findHotTopicsWithArticles(limit = 10): Promise<HotTopicWit
   })
 }
 
-export interface HotTopicCoverageStat {
+interface HotTopicCoverageStat {
   storyPublicId: string
   articleCount: number
   sourceCount: number
@@ -476,7 +476,7 @@ export async function findHotRankingSnapshot(): Promise<Record<string, unknown> 
   return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
 }
 
-export function newsStoryReportKey(storyId: string): string {
+function newsStoryReportKey(storyId: string): string {
   return `story:${storyId}`.slice(0, 64)
 }
 
@@ -685,7 +685,7 @@ export async function findArticleById(id: string): Promise<ArticleWithCategory |
   return { ...row.article, categoryName: row.categoryName }
 }
 
-export interface CreateArticleInput {
+interface CreateArticleInput {
   title: string
   categoryId?: string | null
   summary?: string | null
@@ -723,7 +723,7 @@ export async function createArticle(data: CreateArticleInput): Promise<NewsArtic
   return row
 }
 
-export interface UpdateArticleInput {
+interface UpdateArticleInput {
   title?: string
   categoryId?: string | null
   summary?: string | null

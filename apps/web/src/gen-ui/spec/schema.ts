@@ -30,7 +30,7 @@ export const FIELD_KINDS = [
 ] as const
 
 /** 列渲染格式白名单 */
-export const COLUMN_FORMATS = [
+const COLUMN_FORMATS = [
   'text',
   'code',
   'badge',
@@ -43,13 +43,13 @@ export const COLUMN_FORMATS = [
 ] as const
 
 /** 筛选器形态白名单 */
-export const FILTER_KINDS = ['tabs', 'select', 'search'] as const
+const FILTER_KINDS = ['tabs', 'select', 'search'] as const
 
 /** 动作种类白名单（POC 只开放增改删三个标准动作） */
-export const CRUD_ACTIONS = ['create', 'update', 'delete'] as const
+const CRUD_ACTIONS = ['create', 'update', 'delete'] as const
 
 /** i18n 文案引用：key 必填，fallback 用于 key 缺失时的可见降级 */
-export const labelSchema = z.object({
+const labelSchema = z.object({
   key: z
     .string()
     .min(1)
@@ -68,7 +68,7 @@ const optionSchema = z.object({
 })
 export type SpecOption = z.infer<typeof optionSchema>
 
-export const columnSchema = z.object({
+const columnSchema = z.object({
   /** 行数据字段名 */
   key: z.string().min(1).max(120),
   label: labelSchema,
@@ -101,7 +101,7 @@ export const filterSchema = z.object({
 })
 export type SpecFilter = z.infer<typeof filterSchema>
 
-export const formFieldSchema = z.object({
+const formFieldSchema = z.object({
   key: z
     .string()
     .min(1)

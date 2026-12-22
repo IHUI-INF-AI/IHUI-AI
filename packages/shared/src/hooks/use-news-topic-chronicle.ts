@@ -17,7 +17,7 @@ import {
   type NewsTopicChroniclePayload,
 } from '../news/chronicle'
 
-export interface UseNewsTopicChronicleResult {
+interface UseNewsTopicChronicleResult {
   data: NewsTopicChroniclePayload
   isLoading: boolean
   error: string | null

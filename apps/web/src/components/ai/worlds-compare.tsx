@@ -22,7 +22,7 @@ import { useWorldsStore, type WorldBranch } from '@/stores/worlds'
  *   (复用 #36 BestOfCompare 落盘模式)
  */
 
-export interface WorldsCompareProps {
+interface WorldsCompareProps {
   /** 采纳回调:宿主决定选中内容如何写入会话 */
   onAdopt?: (content: string, model: string) => void
   /** 当前会话模型(创建表单默认值) */

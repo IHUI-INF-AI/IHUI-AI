@@ -107,7 +107,7 @@ export function isGeneratedFile(filename: string): boolean {
   return GENERATED_RE.test(filename)
 }
 
-export interface ReviewFilterOptions {
+interface ReviewFilterOptions {
   status: DiffFilterType
   searchQuery: string
   hideGenerated: boolean

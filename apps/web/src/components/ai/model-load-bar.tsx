@@ -32,7 +32,7 @@ import {
   type ModelLoadFrame,
 } from '@ihui/shared/chat/model-load'
 
-export interface ModelLoadBarProps {
+interface ModelLoadBarProps {
   /** 网关负载/排队帧;**缺省或全字段无效 ⇒ 本条不渲染任何内容(反假数据)** */
   frame?: ModelLoadFrame
   /** 免费档仍可用(「不充值可用心智」判据入参;缺省按 true 保守侧) */

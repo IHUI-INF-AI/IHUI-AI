@@ -93,7 +93,7 @@ const SETTINGS_NESTED_VALIDATORS: Readonly<
   },
 }
 
-export interface SettingsValidation {
+interface SettingsValidation {
   value: Partial<Settings>
   /** 每条都是可行动的告警:键 / 实际值 / 期望 —— 调用方负责吼出来。 */
   warnings: string[]

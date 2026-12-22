@@ -25,7 +25,7 @@ export {
  */
 const AGENT_ACTION_TYPE = 'agent.action'
 
-export function isAgentActionMessage(msg: WSNotification | null): boolean {
+function isAgentActionMessage(msg: WSNotification | null): boolean {
   if (!msg || msg.type !== 'notification') return false
   const data = (msg as { data?: { type?: unknown } }).data
   return data?.type === AGENT_ACTION_TYPE

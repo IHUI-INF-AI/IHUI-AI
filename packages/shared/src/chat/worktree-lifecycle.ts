@@ -39,7 +39,7 @@ export const WORKTREE_STATES = [
 export type WorktreeState = (typeof WORKTREE_STATES)[number]
 
 /** 语义色档(判定层只给语义,具体样式由渲染件决定) */
-export const WORKTREE_TONES = ['neutral', 'success', 'warning', 'danger'] as const
+const WORKTREE_TONES = ['neutral', 'success', 'warning', 'danger'] as const
 export type WorktreeTone = (typeof WORKTREE_TONES)[number]
 
 /** 生命周期事件(数据面接入前由调用方构造;`at` 为 ISO 时间串,可选) */
@@ -67,8 +67,8 @@ export type WorktreeAction = (typeof WORKTREE_ACTIONS)[number]
 
 /** 提示三类:超时检查仓库 / 已清理 / 单写者约束 */
 export const WORKTREE_HINTS = ['timeout', 'cleaned', 'singleWriter'] as const
-export type WorktreeHint = (typeof WORKTREE_HINTS)[number]
-export type WorktreeHintKey = `hint.${WorktreeHint}`
+type WorktreeHint = (typeof WORKTREE_HINTS)[number]
+type WorktreeHintKey = `hint.${WorktreeHint}`
 
 const STATE_SET: ReadonlySet<string> = new Set<string>(WORKTREE_STATES)
 const ACTIVE_STATE_SET: ReadonlySet<string> = new Set<string>(ACTIVE_WORKTREE_STATES)
@@ -87,7 +87,7 @@ export function isTerminalWorktreeState(state: WorktreeState): boolean {
 }
 
 /** 视图派发结果(渲染件只读这五个字段,判据一律不落回端内) */
-export interface WorktreeView {
+interface WorktreeView {
   readonly state: WorktreeState
   readonly tone: WorktreeTone
   /** 是否给恢复入口(timeout / initFailed / cleaned / restoreFailed) */

@@ -12,7 +12,7 @@
 
 export const HIGHLIGHT_WORD_STORAGE_KEY = 'ihui_highlight_word'
 
-export interface HighlightDecision {
+interface HighlightDecision {
   /** 点击之后应高亮的词。null = 清除。 */
   word: string | null
   enabled: boolean

@@ -32,10 +32,10 @@ export type BusinessFormKind = (typeof BUSINESS_FORM_KINDS)[number]
 
 /** 字段输入类型(渲染层据此选输入件;text/email/datetime → Input,multiline → textarea,attendees → Input+chips) */
 export const FORM_FIELD_TYPES = ['text', 'email', 'datetime', 'multiline', 'attendees'] as const
-export type BusinessFormFieldType = (typeof FORM_FIELD_TYPES)[number]
+type BusinessFormFieldType = (typeof FORM_FIELD_TYPES)[number]
 
 /** 校验失败维度(取值即 i18n 键片段;`ai.pane.businessForms.error.<key>`) */
-export const FORM_FIELD_ERRORS = [
+const FORM_FIELD_ERRORS = [
   'required',
   'invalidEmail',
   'endBeforeStart',
@@ -43,7 +43,7 @@ export const FORM_FIELD_ERRORS = [
 ] as const
 export type BusinessFormFieldError = (typeof FORM_FIELD_ERRORS)[number]
 
-export interface BusinessFormField {
+interface BusinessFormField {
   /** 字段键(同时是 values 的键与 i18n 键片段 `fields.<key>`) */
   readonly key: string
   readonly type: BusinessFormFieldType
@@ -87,7 +87,7 @@ export type BusinessFormValues = Readonly<Record<string, BusinessFormValue>>
  * `['approve','reject']` 成对(见 FORM_ACTION_PAIRS)。校验在**判定层**完成后,渲染层
  * 只把 `{ok, fieldErrors}` 显示出来 —— 端内不得自写第二套校验规则。
  */
-export interface BusinessFormRequest {
+interface BusinessFormRequest {
   readonly kind: BusinessFormKind
   readonly fields: readonly BusinessFormField[]
   readonly actions: readonly FormAction[]
@@ -124,7 +124,7 @@ function isEmailList(raw: string): boolean {
   return list.length > 0 && list.every((addr) => EMAIL_RE.test(addr))
 }
 
-export interface FormValidationResult {
+interface FormValidationResult {
   readonly ok: boolean
   /** 字段键 → 错误维度;仅当 !ok 时非空 */
   readonly fieldErrors: Readonly<Record<string, BusinessFormFieldError>>
@@ -200,7 +200,7 @@ export function formFieldLabelKey(_kind: BusinessFormKind, fieldKey: string): st
 // ---------------------------------------------------------------------------
 
 export const FORM_ACTIONS = ['approve', 'reject'] as const
-export type FormAction = (typeof FORM_ACTIONS)[number]
+type FormAction = (typeof FORM_ACTIONS)[number]
 
 /** 成对表:approve ↔ reject 一一对应;新增动作必须先补对,否则类型不通 */
 export const FORM_ACTION_PAIRS: Readonly<Record<FormAction, FormAction>> = {
@@ -216,8 +216,8 @@ export function formActionLabelKey(action: FormAction): string {
 }
 
 /** 拒绝侧提交动作的意图类型(判据原文:「拒绝路径不得触发任何提交动作」) */
-export const FORM_SUBMIT_INTENTS = ['create', 'save'] as const
-export type FormSubmitIntent = (typeof FORM_SUBMIT_INTENTS)[number]
+const FORM_SUBMIT_INTENTS = ['create', 'save'] as const
+type FormSubmitIntent = (typeof FORM_SUBMIT_INTENTS)[number]
 
 /** 提交动作 → i18n 键(`action.create` = 创建,`action.save` = 保存) */
 export function formSubmitIntentKey(intent: FormSubmitIntent): string {
@@ -225,7 +225,7 @@ export function formSubmitIntentKey(intent: FormSubmitIntent): string {
 }
 
 /** 各类表单批准侧对应的提交意图(email=save;calendarEvent 由调用方按 create/update 传) */
-export const DEFAULT_SUBMIT_INTENT: Record<BusinessFormKind, FormSubmitIntent> = {
+const DEFAULT_SUBMIT_INTENT: Record<BusinessFormKind, FormSubmitIntent> = {
   email: 'save',
   calendarEvent: 'create',
 }
@@ -243,7 +243,7 @@ export function formSubmitIntentOf(kind: BusinessFormKind, mode?: string): FormS
   return DEFAULT_SUBMIT_INTENT[kind]
 }
 
-export interface FormSideEffectContext {
+interface FormSideEffectContext {
   /** 用户按下的动作 */
   readonly action: FormAction
   /** 拒绝路径上是否调用了任何提交动作(approve 侧为 true 属正常) */
@@ -278,7 +278,7 @@ export interface BusinessFormActionPayload {
 export const FORM_STATE_PHASES = ['idle', 'filling', 'submitting', 'approved', 'rejected', 'failed'] as const
 export type FormStatePhase = (typeof FORM_STATE_PHASES)[number]
 
-export type FormStateEvent =
+type FormStateEvent =
   | { readonly type: 'beginFill' }
   | { readonly type: 'submit' }
   | { readonly type: 'reject' }
@@ -366,7 +366,7 @@ export function applyFormAction(phase: FormStatePhase, event: FormStateEvent): F
 // ---------------------------------------------------------------------------
 
 /** describe 输出的 UTF-8 字节上限(度量 `new TextEncoder().encode(v).length`,非字符数)。 */
-export const DESCRIBED_JSON_MAX_BYTES = 96
+const DESCRIBED_JSON_MAX_BYTES = 96
 
 /** 按 UTF-8 字节预算截断;超限以 `…` 收尾(带省略标记,不冒充完整值)。 */
 function clipUtf8(text: string, maxBytes: number): string {
@@ -419,7 +419,7 @@ function assertNeverPhase(phase: never): never {
 /** 出席人折叠阈值:超过此数折叠,只显示前 threshold 个 + 展开计数 */
 export const ATTENDEES_FOLD_THRESHOLD = 3
 
-export interface AttendeesFoldView {
+interface AttendeesFoldView {
   /** 是否需要折叠(超过阈值才折;不多不少恰好阈值不折) */
   readonly foldNeeded: boolean
   /** 折叠态下可见的出席人数(不折叠时等于全部) */

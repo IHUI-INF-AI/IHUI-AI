@@ -74,7 +74,7 @@ export const CHAT_ATTACHMENT_ACCEPT = [
  * (accept / max_file_size / max_files)。超额(数量)时 slice(0, capacity) **仍收部分**,
  * 并把被拒项以结构化 code+名单回报给调用方聚合提示,禁止静默丢弃。
  */
-export type AttachmentRejectCode = 'accept' | 'max_file_size' | 'max_files'
+type AttachmentRejectCode = 'accept' | 'max_file_size' | 'max_files'
 export interface AttachmentRejection {
   code: AttachmentRejectCode
   /** 被拒文件名(同 code 聚合为一个条目,禁止逐文件各报一条) */

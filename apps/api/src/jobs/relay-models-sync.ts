@@ -46,14 +46,14 @@ import { inferPointsMultiplier } from '../services/points-multiplier.js'
 // 逐条写入的结局:新增 / 已存在(含元数据未变) / 已存在且本轮更新了元数据
 type RelayModelWriteOutcome = 'inserted' | 'exists' | 'updated'
 
-export type RelayModelWriter = (
+type RelayModelWriter = (
   configId: number,
   modelId: string,
   detail?: UpstreamModelDetail,
 ) => Promise<RelayModelWriteOutcome>
 
 /** 单平台同步结果 */
-export interface RelayModelSyncResult {
+interface RelayModelSyncResult {
   providerCode: string
   configId: number | null
   upstreamModelCount: number
@@ -72,7 +72,7 @@ export interface RelayModelSyncResult {
 }
 
 /** 多平台遍历结果 */
-export interface RelayModelSyncLoopResult {
+interface RelayModelSyncLoopResult {
   providersScanned: number
   providersOk: number
   providersSkipped: number

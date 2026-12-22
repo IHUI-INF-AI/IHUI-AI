@@ -89,7 +89,7 @@ export async function findMenuById(id: string): Promise<SysMenu | undefined> {
   return rows[0]
 }
 
-export interface CreateMenuInput {
+interface CreateMenuInput {
   parentId?: string
   menuName: string
   orderNum?: number
@@ -112,7 +112,7 @@ export async function createMenu(data: CreateMenuInput): Promise<SysMenu | undef
   return rows[0]
 }
 
-export interface UpdateMenuInput {
+interface UpdateMenuInput {
   parentId?: string
   menuName?: string
   orderNum?: number
@@ -207,7 +207,7 @@ export async function deleteRoleMenuCascade(roleId: number): Promise<void> {
 // sysLogininfor（bigserial 主键）
 // =============================================================================
 
-export interface LogininforListQuery extends ListQuery {
+interface LogininforListQuery extends ListQuery {
   loginName?: string
   ipaddr?: string
   status?: string
@@ -244,7 +244,7 @@ export async function findLogininforById(id: number): Promise<SysLogininfor | un
   return rows[0]
 }
 
-export interface CreateLogininforInput {
+interface CreateLogininforInput {
   loginName?: string
   ipaddr?: string
   loginLocation?: string
@@ -276,7 +276,7 @@ export async function cleanLogininfor(): Promise<void> {
 // sysNotices（serial 主键）
 // =============================================================================
 
-export interface NoticeListQuery extends ListQuery {
+interface NoticeListQuery extends ListQuery {
   noticeTitle?: string
   noticeType?: string
   createBy?: string
@@ -314,7 +314,7 @@ export async function findNoticeById(id: number): Promise<SysNotice | undefined>
   return rows[0]
 }
 
-export interface CreateNoticeInput {
+interface CreateNoticeInput {
   noticeTitle: string
   noticeType: string
   noticeContent?: string
@@ -328,7 +328,7 @@ export async function createNotice(data: CreateNoticeInput): Promise<SysNotice |
   return rows[0]
 }
 
-export interface UpdateNoticeInput {
+interface UpdateNoticeInput {
   noticeTitle?: string
   noticeType?: string
   noticeContent?: string
@@ -363,7 +363,7 @@ export async function deleteNoticesBatch(ids: number[]): Promise<number> {
 // sysJobs（serial 主键）
 // =============================================================================
 
-export interface JobListQuery extends ListQuery {
+interface JobListQuery extends ListQuery {
   jobName?: string
   jobGroup?: string
   status?: string
@@ -400,7 +400,7 @@ export async function findJobById(id: number): Promise<SysJob | undefined> {
   return rows[0]
 }
 
-export interface CreateJobInput {
+interface CreateJobInput {
   jobName: string
   jobGroup?: string
   invokeTarget: string
@@ -417,7 +417,7 @@ export async function createJob(data: CreateJobInput): Promise<SysJob | undefine
   return rows[0]
 }
 
-export interface UpdateJobInput {
+interface UpdateJobInput {
   jobName?: string
   jobGroup?: string
   invokeTarget?: string
@@ -462,7 +462,7 @@ export async function deleteJobsBatch(ids: number[]): Promise<number> {
 // sysJobLogs（serial 主键）
 // =============================================================================
 
-export interface JobLogListQuery extends ListQuery {
+interface JobLogListQuery extends ListQuery {
   jobName?: string
   jobGroup?: string
   status?: string
@@ -499,7 +499,7 @@ export async function findJobLogById(id: number): Promise<SysJobLog | undefined>
   return rows[0]
 }
 
-export interface CreateJobLogInput {
+interface CreateJobLogInput {
   jobName: string
   jobGroup: string
   invokeTarget: string
@@ -527,7 +527,7 @@ export async function cleanJobLogs(): Promise<void> {
 // sysDepts（serial 主键）
 // =============================================================================
 
-export interface DeptListQuery extends ListQuery {
+interface DeptListQuery extends ListQuery {
   deptName?: string
   status?: string
 }
@@ -546,7 +546,7 @@ export async function findDeptById(id: number): Promise<SysDept | undefined> {
   return rows[0]
 }
 
-export interface CreateDeptInput {
+interface CreateDeptInput {
   parentId?: number
   ancestors?: string
   deptName: string
@@ -562,7 +562,7 @@ export async function createDept(data: CreateDeptInput): Promise<SysDept | undef
   return rows[0]
 }
 
-export interface UpdateDeptInput {
+interface UpdateDeptInput {
   parentId?: number
   ancestors?: string
   deptName?: string
@@ -672,7 +672,7 @@ export async function deletePostsBatch(ids: number[]): Promise<number> {
 // sysConfigs（serial 主键）
 // =============================================================================
 
-export interface ConfigListQuery extends ListQuery {
+interface ConfigListQuery extends ListQuery {
   configName?: string
   configKey?: string
   configType?: string
@@ -769,7 +769,7 @@ export async function deleteConfigsBatch(ids: number[]): Promise<number> {
 // sysDictTypes（serial 主键）
 // =============================================================================
 
-export interface DictTypeListQuery extends ListQuery {
+interface DictTypeListQuery extends ListQuery {
   dictName?: string
   dictType?: string
   status?: string
@@ -806,7 +806,7 @@ export async function findDictTypeById(id: number): Promise<SysDictType | undefi
   return rows[0]
 }
 
-export interface CreateDictTypeInput {
+interface CreateDictTypeInput {
   dictName: string
   dictType: string
   status?: string
@@ -819,7 +819,7 @@ export async function createDictType(data: CreateDictTypeInput): Promise<SysDict
   return rows[0]
 }
 
-export interface UpdateDictTypeInput {
+interface UpdateDictTypeInput {
   dictName?: string
   dictType?: string
   status?: string
@@ -853,7 +853,7 @@ export async function deleteDictTypesBatch(ids: number[]): Promise<number> {
 // sysDictData（serial 主键）
 // =============================================================================
 
-export interface DictDataListQuery extends ListQuery {
+interface DictDataListQuery extends ListQuery {
   dictType?: string
   dictLabel?: string
   status?: string
@@ -898,7 +898,7 @@ export async function findDictDataByType(dictType: string): Promise<SysDictData[
     .orderBy(asc(sysDictData.dictSort))
 }
 
-export interface CreateDictDataInput {
+interface CreateDictDataInput {
   dictSort?: number
   dictLabel: string
   dictValue: string
@@ -916,7 +916,7 @@ export async function createDictData(data: CreateDictDataInput): Promise<SysDict
   return rows[0]
 }
 
-export interface UpdateDictDataInput {
+interface UpdateDictDataInput {
   dictSort?: number
   dictLabel?: string
   dictValue?: string
@@ -955,7 +955,7 @@ export async function deleteDictDataBatch(ids: number[]): Promise<number> {
 // sysOperlog（bigserial 主键）
 // =============================================================================
 
-export interface OperlogListQuery extends ListQuery {
+interface OperlogListQuery extends ListQuery {
   title?: string
   businessType?: number
   operName?: string
@@ -999,7 +999,7 @@ export async function cleanOperlogs(): Promise<void> {
   await db.delete(sysOperlog)
 }
 
-export interface CreateOperlogInput {
+interface CreateOperlogInput {
   title: string
   businessType: number
   method: string
@@ -1078,13 +1078,13 @@ export async function findAdminRoleDeptIds(roleId: number): Promise<number[]> {
 //       "分配角色"= UPDATE users SET roleId = ?, "取消角色"= UPDATE users SET roleId = 0
 // =============================================================================
 
-export interface RoleUserListQuery extends ListQuery {
+interface RoleUserListQuery extends ListQuery {
   roleId: number
   userName?: string
   phonenumber?: string
 }
 
-export type RoleUserRow = {
+type RoleUserRow = {
   id: string
   username: string | null
   nickname: string | null

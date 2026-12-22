@@ -90,7 +90,7 @@ export async function findAgentVariableByName(
   return rows[0]
 }
 
-export interface CreateAgentVariableInput {
+interface CreateAgentVariableInput {
   botId: string
   variableName: string
   variableValue?: string | null
@@ -127,7 +127,7 @@ export async function createAgentVariable(data: CreateAgentVariableInput): Promi
   return row
 }
 
-export interface UpdateAgentVariableInput {
+interface UpdateAgentVariableInput {
   variableName?: string
   variableValue?: string | null
   description?: string | null

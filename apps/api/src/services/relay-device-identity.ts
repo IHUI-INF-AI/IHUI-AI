@@ -28,13 +28,13 @@ import { createHash } from 'node:crypto'
 
 /** 三枚标识的 purpose 前缀(域分离的唯一真相源,新增标识必须同笔加进这里) */
 export const DEVICE_IDENTITY_PURPOSES = ['machineid', 'machinetoken', 'sessionid'] as const
-export type DeviceIdentityPurpose = (typeof DEVICE_IDENTITY_PURPOSES)[number]
+type DeviceIdentityPurpose = (typeof DEVICE_IDENTITY_PURPOSES)[number]
 
 /** 盐最短长度:低于此值一律拒绝派生(短盐可被字典穷举 ⇒ 等于没隔离) */
 export const MIN_DEVICE_SALT_CHARS = 16
 
 /** uid 最短长度(空串/过短 uid 会让多个账号派生出同一标识,是事故不是优化) */
-export const MIN_DEVICE_UID_CHARS = 1
+const MIN_DEVICE_UID_CHARS = 1
 
 /**
  * 每枚标识的输出长度(hex 字符数)。
@@ -46,7 +46,7 @@ const PURPOSE_HEX_LEN: Readonly<Record<DeviceIdentityPurpose, number>> = {
   sessionid: 32,
 }
 
-export interface DeviceIdentityInput {
+interface DeviceIdentityInput {
   /** 账号唯一标识(上游 uid / 号池 uid 均可,只要求同一账号恒等) */
   uid: string
   /** 业务盐(来自 env 或调用方注入;不落库、不进日志) */
@@ -55,7 +55,7 @@ export interface DeviceIdentityInput {
   realm?: string | null
 }
 
-export type DeviceIdentityResult =
+type DeviceIdentityResult =
   | {
       ok: true
       machineId: string

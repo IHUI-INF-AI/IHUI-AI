@@ -206,7 +206,7 @@ function refreshLedgerKey(apiUrl: string, refreshToken: string): string {
     .slice(0, 16);
 }
 
-export interface EnsureFreshAccessTokenOptions {
+interface EnsureFreshAccessTokenOptions {
   /** 取消信号:取消会以 `cancelled` 原因码固化进台账,而不是悄悄返回一个旧 token */
   signal?: AbortSignal;
   /** 注入台账(测试用);生产不传,走模块级唯一实例 */

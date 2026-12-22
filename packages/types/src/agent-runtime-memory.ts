@@ -111,7 +111,7 @@ export type MemorySyncResponse = MemoryListResponse
 // ============================================================================
 
 /** 记忆检索引擎(双引擎) */
-export type MemoryRetrievalEngine = 'fts5' | 'vector' | 'hybrid'
+type MemoryRetrievalEngine = 'fts5' | 'vector' | 'hybrid'
 
 /** 记忆检索请求 */
 export interface MemoryRetrievalRequest {
@@ -132,7 +132,7 @@ export interface MemoryRetrievalRequest {
 }
 
 /** 记忆检索结果项 */
-export interface MemoryRetrievalResultItem {
+interface MemoryRetrievalResultItem {
   /** 记忆条目 */
   entry: MemoryEntry
   /** 相似度分数(0-1,向量检索) */
@@ -181,7 +181,7 @@ export interface MemoryDecayState {
 }
 
 /** 用户画像维度 */
-export type UserProfileDimension =
+type UserProfileDimension =
   | 'preference' // 偏好(技术栈/工具/风格)
   | 'expertise' // 专业能力
   | 'communication_style' // 沟通风格
@@ -189,7 +189,7 @@ export type UserProfileDimension =
   | 'domain' // 领域知识
 
 /** 用户画像条目 */
-export interface UserProfileEntry {
+interface UserProfileEntry {
   /** 用户 ID */
   userId: string
   /** 画像维度 */

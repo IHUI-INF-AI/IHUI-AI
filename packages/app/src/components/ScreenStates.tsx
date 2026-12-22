@@ -221,7 +221,7 @@ function useAskAiSlot(
  * 联合类型里的 `ComponentClass` 分支传进去就报 TS2345,整条出包链卡在 typecheck。
  * 两处各自定义 = 第二套实现,一律以 `empty-icon.ts` 为准。
  */
-export type EmptyStateIconComponent = EmptyIconComponent
+type EmptyStateIconComponent = EmptyIconComponent
 
 export interface EmptyStateProps {
   /**

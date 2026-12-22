@@ -455,7 +455,7 @@ function cardAccountLabel(card: JsonRecord): string {
  * 从状态栏调用方（Claude Code / Codex CLI 传入的会话 JSON）解析当前模型名。
  * 依次认 model 字符串、model.display_name/name/id、model_id/modelId 与 session.model。
  */
-export function resolveStatuslineModel(input: unknown): string | null {
+function resolveStatuslineModel(input: unknown): string | null {
   const root = asRecord(input)
   const candidates: unknown[] = [root.model, root.model_id, root.modelId]
   const session = asRecord(root.session)
@@ -611,7 +611,7 @@ export async function listMagpieAccountsForCaller(
   })
 }
 
-export interface QuotaRoutingGroupLike {
+interface QuotaRoutingGroupLike {
   slug: string
   members?: Array<{ model?: string; enabled?: boolean }>
 }

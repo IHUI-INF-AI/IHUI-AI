@@ -24,7 +24,7 @@ import { escapeHtml } from '@ihui/shared/utils/escape-html'
 
 type NotifyRole = 'owner' | 'data_manager' | 'visitor'
 
-export interface GenAppNotifyEvent {
+interface GenAppNotifyEvent {
   tenantId: string
   appId: string
   userIds: string[]

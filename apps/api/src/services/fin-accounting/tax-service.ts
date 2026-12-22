@@ -63,7 +63,7 @@ function periodBounds(period: string): { start: string; end: string } {
 export { dueDateOf, periodsBetween } from './tax-period.js'
 
 export type TaxType = FinTaxType
-export type FilingStatus = 'pending' | 'computed' | 'drafted' | 'submitted' | 'accepted' | 'failed'
+type FilingStatus = 'pending' | 'computed' | 'drafted' | 'submitted' | 'accepted' | 'failed'
 
 const TAX_TYPES: TaxType[] = [...FIN_TAX_TYPES]
 const CYCLES: FilingCycle[] = FILING_CYCLES
@@ -76,7 +76,7 @@ const STATUSES: FilingStatus[] = [
   'failed',
 ]
 
-export interface TaxProfileInput {
+interface TaxProfileInput {
   taxType: TaxType
   taxpayerType?: 'general' | 'small' | undefined
   collectionMethod?: 'audit' | 'deemed' | undefined

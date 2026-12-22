@@ -7,7 +7,7 @@ import { db, dbRead } from './index.js'
 import { sensitiveWords, type SensitiveWord, type NewSensitiveWord } from '@ihui/database'
 import { recordAuditLog } from '../services/audit-log-service.js'
 
-export interface SensitiveWordListResult {
+interface SensitiveWordListResult {
   list: SensitiveWord[]
   total: number
 }
@@ -74,7 +74,7 @@ export async function deleteSensitiveWord(id: string): Promise<boolean> {
   return rows.length > 0
 }
 
-export async function findActiveSensitiveWords(): Promise<SensitiveWord[]> {
+async function findActiveSensitiveWords(): Promise<SensitiveWord[]> {
   return dbRead
     .select()
     .from(sensitiveWords)
@@ -107,7 +107,7 @@ export async function filterSensitiveContent(text: string): Promise<{
   return { filtered, hit: hits.length > 0, hits }
 }
 
-export interface SensitiveHit {
+interface SensitiveHit {
   word: string
   category: string
   level: number
@@ -116,7 +116,7 @@ export interface SensitiveHit {
 }
 
 /** 单字段 UGC 过滤结果。 */
-export interface SanitizeFieldResult {
+interface SanitizeFieldResult {
   /** 是否安全(无临界/违规词命中)。true=可继续写入;false=必须拒绝。 */
   ok: boolean
   /** 脱敏后的文本(字段无命中则与原文本一致)。 */
@@ -126,7 +126,7 @@ export interface SanitizeFieldResult {
 }
 
 /** sanitizeUgcInput 审计上下文(记录脱敏/拦截日志用)。 */
-export interface SanitizeUgcAuditCtx {
+interface SanitizeUgcAuditCtx {
   action?: string
   resourceType?: string
   resourceId?: string

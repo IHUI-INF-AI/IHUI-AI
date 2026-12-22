@@ -17,7 +17,7 @@ import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useSyncExternalStore } from 'react'
 import { notifyListeners } from '../utils/listener-set'
 
-export type UpdateMiniState = {
+type UpdateMiniState = {
   visible: boolean
   /** 3 秒到点后为 true：只保留重启图标，仍可点击。 */
   compact: boolean

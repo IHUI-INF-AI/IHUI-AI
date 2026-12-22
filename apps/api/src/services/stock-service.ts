@@ -25,7 +25,7 @@ import { AppError } from '../errors/AppError.js'
 import { degradedMode, getBulkhead } from '../plugins/resilience-extended.js'
 import { logger } from '../utils/logger.js'
 
-export interface StockAnalysisRequest {
+interface StockAnalysisRequest {
   symbol: string
   question: string
   conversationId?: string

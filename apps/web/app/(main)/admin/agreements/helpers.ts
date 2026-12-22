@@ -23,7 +23,7 @@ export const EMPTY_FORM: AgreementForm = {
 
 export { api }
 
-export function toDatetimeLocalValue(dateStr: string): string {
+function toDatetimeLocalValue(dateStr: string): string {
   return formatDateTimeLocalInput(dateStr)
 }
 

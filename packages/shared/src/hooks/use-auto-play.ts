@@ -4,7 +4,7 @@
 
 import * as React from 'react'
 
-export interface UseAutoPlayReturn {
+interface UseAutoPlayReturn {
   current: number
   setCurrent: React.Dispatch<React.SetStateAction<number>>
 }

@@ -52,7 +52,7 @@ function maskEmail(email: string): string {
  * 显式指定 MAIL_PROVIDER=smtp/resend 时跳过智能路由,但仍走 SMTP 兜底。
  */
 
-export interface SendEmailOptions {
+interface SendEmailOptions {
   to: string
   subject: string
   html: string
@@ -79,13 +79,13 @@ interface OutgoingMail extends SendEmailOptions {
 }
 
 /** 邮件发送通道。'stub' = 当前配置下该收件人路由上无任何可用通道(未发送)。 */
-export type EmailProvider = 'smtp' | 'resend' | 'stub'
+type EmailProvider = 'smtp' | 'resend' | 'stub'
 
 /**
  * provider=stub(未发送)的根因枚举。精确联合而非 string 兜底:
  * 每一项对应一个具体的配置缺失,上层告警与运维工具可按值处置。
  */
-export type EmailNotSentReason =
+type EmailNotSentReason =
   /** SMTP_ENABLED=false(配置默认值):SMTP 兜底通道整体未开启 — 2026-09-23 全站静默事故根因 */
   | 'smtp_disabled'
   /** SMTP_ENABLED=true 但 SMTP_HOST 为空:兜底通道只配了一半 */
@@ -215,7 +215,7 @@ function formatBlockerHints(blockers: EmailNotSentReason[]): string {
   return blockers.map((b) => BLOCKER_HINTS[b]).join(' | ')
 }
 
-export interface MailTransportDiagnosis {
+interface MailTransportDiagnosis {
   providerForDomestic: EmailProvider
   providerForOverseas: EmailProvider
   blockers: EmailNotSentReason[]
@@ -507,7 +507,7 @@ export async function sendVerificationEmail(
  * 调用方传入 FastifyInstance 以访问 emailQueue 装饰器。
  * 若队列不可用则降级为同步发送。
  */
-export async function queueEmail(
+async function queueEmail(
   server: FastifyInstance,
   options: SendEmailOptions,
 ): Promise<{ queued: boolean; jobId?: string; fallback?: boolean; error?: string }> {

@@ -71,7 +71,7 @@ export function extQueueInteractionAllowed(
   return interactionAllowed(kind, extQueuePerms(facts))
 }
 
-export interface ExtInterruptRunPlan {
+interface ExtInterruptRunPlan {
   readonly allowed: boolean
   /** 被拒时的 D69 deniedNotice 键(`denied.<action>`);allowed 时恒 null */
   readonly deniedKey: string | null

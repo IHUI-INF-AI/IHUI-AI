@@ -146,7 +146,7 @@ export function buildFileEditPreviewEvents(
 }
 
 /** 某一 toolCallId 当前的预览状态(按 seq 收敛**追加**后的累积文本) */
-export interface ToolDeltaPreview {
+interface ToolDeltaPreview {
   /** 已收敛的增量正文累积(按 seq 逐帧追加) */
   partialDiff: string;
   /** 已收敛到的最大 seq(收敛判据;缺省视为 0) */

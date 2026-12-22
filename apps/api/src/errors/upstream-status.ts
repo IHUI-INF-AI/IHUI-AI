@@ -25,7 +25,7 @@ function isUpstreamCredentialStatus(upstreamStatus: number): boolean {
 /** 上游凭据失效时的对外 message(不回显上游细节,防泄漏上游 URL/凭据形态)。 */
 export const UPSTREAM_AUTH_FAILED_MESSAGE = '上游服务凭据无效,请稍后重试或联系管理员'
 
-export interface UpstreamOutbound {
+interface UpstreamOutbound {
   /** 对外出栈的 HTTP 状态码(永不 401/403 —— 那两档被读作会话/权限结论)。 */
   status: number
   /** true = 上游凭据类失败被改判,调用方必须换用 UPSTREAM_AUTH_FAILED_MESSAGE + errorCode。 */

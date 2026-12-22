@@ -167,13 +167,13 @@ export interface PageElementRow {
 }
 
 /** 正文语义块（与句柄行分预算，见 PageSnapshotBudget）。 */
-export interface PageBodyBlock {
+interface PageBodyBlock {
   text: string
   /** 该块最近的前置标题，让模型知道"这段在讲什么" */
   heading?: string
 }
 
-export interface PageSnapshotCounts {
+interface PageSnapshotCounts {
   /** 页内实际扫到的可交互元素数（>= rowsEmitted，差额即"还有多少没交出来"） */
   interactiveFound: number
   rowsEmitted: number
@@ -361,7 +361,7 @@ export function formatPageHandle(scope: string, serial: number): string {
   return `${PAGE_HANDLE_PREFIX}:${scope}:${serial.toString(36)}`
 }
 
-export interface ParsedPageHandle {
+interface ParsedPageHandle {
   scope: string
   serial: number
 }

@@ -48,7 +48,7 @@ export interface QuotaLabels {
   exhausted: string
 }
 
-export interface QuotaCell {
+interface QuotaCell {
   text: string
   danger: boolean
 }

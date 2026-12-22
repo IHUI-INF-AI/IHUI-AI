@@ -59,14 +59,14 @@ import {
 // ==================== 门 277 的取材(唯一比对判据持有者) ====================
 
 /** 台账条目形状(与 `InstallFileDigest` 同一契约;这里只是消费侧的**声明**,不含任何算子) */
-export interface IntegrityLedgerEntry {
+interface IntegrityLedgerEntry {
   path: string;
   sha256: string;
   bytes: number;
 }
 
 /** 门 277 `judgeRecord` 的结论形状(字段逐字取自门体;声明形状 ≠ 复算判据) */
-export interface IntegrityJudgement {
+interface IntegrityJudgement {
   name: string;
   state: 'ok' | 'drift' | 'unjudged';
   reason?: string;
@@ -80,7 +80,7 @@ export interface IntegrityJudgement {
 }
 
 /** 门 277 暴露给本档的**唯一**判据出口(其余字段一概不声明、不使用) */
-export interface PluginIntegrityGate {
+interface PluginIntegrityGate {
   judgeRecord(record: unknown, pluginsRoot: string): IntegrityJudgement;
 }
 
@@ -88,7 +88,7 @@ const GATE_SCRIPT = path.join('scripts', 'check-plugin-manifest-integrity.mjs');
 /** 门体路径的显式覆盖位(打包态 CLI 拿不到仓内 `scripts/` 时的人工出口,不是第二份判据) */
 const GATE_PATH_ENV = 'IHUI_PLUGIN_INTEGRITY_GATE';
 
-export type GateLoadOutcome =
+type GateLoadOutcome =
   | { ok: true; gate: PluginIntegrityGate; file: string }
   | { ok: false; reason: 'integrity-gate-unavailable' | 'integrity-gate-unusable'; detail: string };
 
@@ -138,7 +138,7 @@ export function locateIntegrityGateFile(
  * 取门 277 的判据(动态 import,按解析到的路径缓存一次)。
  * 取不到 ⇒ `ok:false` + 点名;**调用方必须把这一刻判成 `unjudged`,不得自己算**(§0.6/§0.3)。
  */
-export async function loadIntegrityGate(
+async function loadIntegrityGate(
   startDirs: readonly string[] = [path.dirname(fileURLToPath(import.meta.url)), process.cwd()],
 ): Promise<GateLoadOutcome> {
   let file: string | null;
@@ -215,7 +215,7 @@ async function judgeDirectoryAgainstLedger(
 
 // ==================== 远端头与取源(只走 git-runner) ====================
 
-export type RemoteHeadOutcome = { ok: true; sha: string } | { ok: false; reason: string; detail?: string };
+type RemoteHeadOutcome = { ok: true; sha: string } | { ok: false; reason: string; detail?: string };
 
 /** 市场远端头的读取出口(注入位:生产 = `gitRemoteHeadReader`;测试 = 本地仓夹具) */
 export type RemoteHeadReader = (p: { url: string; ref: string }) => Promise<RemoteHeadOutcome>;
@@ -270,7 +270,7 @@ export const gitRemoteHeadReader: RemoteHeadReader = async ({ url, ref }) => {
 };
 
 /** 取回来的新副本:仓库根 + 实际待落目录 + **那一刻采到的逐文件台账** */
-export type StageOutcome =
+type StageOutcome =
   | { ok: true; repoDir: string; stagedDir: string; ledger: InstallFileDigest[] }
   | { ok: false; reason: string; detail?: string };
 
@@ -313,7 +313,7 @@ function stagingDirInside(stagingRoot: string, pluginName: string): { ok: boolea
 }
 
 /** 本档取源的落点(在 `~/.ihui` 自家数据根下,**不落 os.tmpdir、不进仓库树**;AGENTS §15b/§26) */
-export function getUpdateStagingDir(): string {
+function getUpdateStagingDir(): string {
   const override = process.env.IHUI_PLUGIN_UPDATE_STAGING;
   return override ? path.resolve(override) : path.join(getIhuiRoot(), 'update-staging');
 }
@@ -326,7 +326,7 @@ export function createStagingRoot(prefix: string, base?: string): string {
 }
 
 /** 拆除本次暂存根。**只拆自己建的那一枚**(不在 stagingRoot 之下的一步不动) */
-export function disposeStagingRoot(stagingRoot: string, base?: string): void {
+function disposeStagingRoot(stagingRoot: string, base?: string): void {
   const root = base ?? getUpdateStagingDir();
   const rel = path.relative(path.resolve(root), path.resolve(stagingRoot));
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return;
@@ -433,11 +433,11 @@ export const gitCandidateStager: CandidateStager = async ({ url, candidateSha, p
 
 // ==================== 祖先关系(一次只进一步) ====================
 
-export type AncestryOutcome =
+type AncestryOutcome =
   | { ok: true; relation: 'direct-successor' | 'ahead' | 'not-descendant'; aheadBy: number }
   | { ok: false; reason: string; detail?: string };
 
-export type AncestryJudge = (p: { repoDir: string; currentSha: string; candidateSha: string }) => Promise<AncestryOutcome>;
+type AncestryJudge = (p: { repoDir: string; currentSha: string; candidateSha: string }) => Promise<AncestryOutcome>;
 
 type GitRun = { ok: true; stdout: string } | { ok: false; detail: string; status: number | null };
 
@@ -508,10 +508,10 @@ export const gitAncestryJudge: AncestryJudge = async ({ repoDir, currentSha, can
 
 // ==================== 三态判据:有没有更新 ====================
 
-export const PLUGIN_UPDATE_CHECK_STATES = ['up-to-date', 'available', 'unjudged'] as const;
-export type PluginUpdateCheckState = (typeof PLUGIN_UPDATE_CHECK_STATES)[number];
+const PLUGIN_UPDATE_CHECK_STATES = ['up-to-date', 'available', 'unjudged'] as const;
+type PluginUpdateCheckState = (typeof PLUGIN_UPDATE_CHECK_STATES)[number];
 
-export interface PluginUpdateCheck {
+interface PluginUpdateCheck {
   name: string;
   state: PluginUpdateCheckState;
   /** `unjudged` 时必非空:逐条点名缺了哪一枚输入(§0.3) */
@@ -525,7 +525,7 @@ export interface PluginUpdateCheck {
   remoteSha?: string;
 }
 
-export interface CheckUpdatesInput {
+interface CheckUpdatesInput {
   /** 默认 = `loadInstallRegistry()` 的记录面 */
   records?: readonly InstallRecord[];
   /** 默认 = `getInstalledPluginsDir()`(取值序含 `IHUI_HOME`,测试据此隔离装机面) */
@@ -638,17 +638,17 @@ export async function checkUpdates(input: CheckUpdatesInput = {}): Promise<Check
 
 // ==================== 只出计划:能不能安全更新 ====================
 
-export const PLUGIN_UPDATE_PLAN_STATUSES = ['planned', 'no-op', 'refused', 'unjudged'] as const;
-export type PluginUpdatePlanStatus = (typeof PLUGIN_UPDATE_PLAN_STATUSES)[number];
+const PLUGIN_UPDATE_PLAN_STATUSES = ['planned', 'no-op', 'refused', 'unjudged'] as const;
+type PluginUpdatePlanStatus = (typeof PLUGIN_UPDATE_PLAN_STATUSES)[number];
 
 /** 门 277 的 drift 摊薄后的确定形状(三类都恒为数组;不在这里再判一次"哪个算漂移",§0.6) */
-export interface PluginUpdateDrift {
+interface PluginUpdateDrift {
   missing: string[];
   mismatch: Array<{ path: string; expectedSha: string; actualSha: string }>;
   unlisted: string[];
 }
 
-export interface PluginUpdatePlanEntry {
+interface PluginUpdatePlanEntry {
   name: string;
   status: PluginUpdatePlanStatus;
   reason?: string;
@@ -666,7 +666,7 @@ export interface PluginUpdatePlanEntry {
   aheadBy?: number;
 }
 
-export interface PlanUpdateInput extends CheckUpdatesInput {
+interface PlanUpdateInput extends CheckUpdatesInput {
   /**
    * 默认 = `checkUpdates` 里除"已是最新"以外的全部(`available` 候选 + `unjudged` 证据):
    * 未判定面必须留在计划里,否则派发腿只看得见"没有计划",看不见"为什么没有"(§0.3)。

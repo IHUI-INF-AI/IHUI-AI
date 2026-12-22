@@ -16,8 +16,8 @@
 import Taro from '@tarojs/taro'
 import { useEffect, useState } from 'react'
 
-export const SKIN_STORAGE_KEY = 'skin'
-export const SKIN_EVENT = 'skin:changed'
+const SKIN_STORAGE_KEY = 'skin'
+const SKIN_EVENT = 'skin:changed'
 
 export type SkinPreference = 'none' | 'ink'
 
@@ -33,7 +33,7 @@ export function getSkinPreference(): SkinPreference {
 }
 
 /** 根容器类名:皮肤关闭时返回空串,调用方直接 filter(Boolean) */
-export function skinClassName(preference: SkinPreference = getSkinPreference()): string {
+function skinClassName(preference: SkinPreference = getSkinPreference()): string {
   return preference === 'ink' ? 'skin-ink' : ''
 }
 

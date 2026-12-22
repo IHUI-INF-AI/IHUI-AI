@@ -18,7 +18,7 @@ import { dbRead } from '../db/index.js'
 
 export type MediaBillingMode = 'per_image' | 'per_video' | 'per_call'
 
-export interface MediaModelPricing {
+interface MediaModelPricing {
   billingMode: MediaBillingMode
   /** 单位价(智汇值=分/单位):按张、按次或按秒 */
   perUnitPrice: number

@@ -35,10 +35,10 @@ export const BASE_POLL_INTERVAL_MS = 2000
 export const MAX_POLL_ATTEMPTS = 60
 
 /** 单次查询的三态判定结果 */
-export type TaskPollOutcome<T> =
+type TaskPollOutcome<T> =
   { kind: 'pending' } | { kind: 'succeed'; data: T } | { kind: 'failed'; error: string }
 
-export interface TaskStatusPollerCallbacks<T> {
+interface TaskStatusPollerCallbacks<T> {
   /** 一次状态查询(网络/解析异常直接 throw,引擎按瞬态处理) */
   query: () => Promise<TaskPollOutcome<T>>
   /** 终态成功(整个 poller 生命周期至多一次) */
@@ -47,7 +47,7 @@ export interface TaskStatusPollerCallbacks<T> {
   onFailed: (error: string) => void
 }
 
-export interface TaskStatusPoller {
+interface TaskStatusPoller {
   start: () => void
   stop: () => void
   /** settled:终态已达成(只升不降);true 后不再产生任何计时器 */

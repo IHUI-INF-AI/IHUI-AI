@@ -45,7 +45,7 @@ export interface SpecGenerateInput {
   languages?: string[]
 }
 
-export interface SpecScopeInput {
+interface SpecScopeInput {
   scope: { type: SpecScopeType; path?: string }
   workspacePath: string
 }
@@ -64,11 +64,11 @@ export interface SpecHistoryEntry {
   summary: string
 }
 
-export interface SpecHistoryOutput {
+interface SpecHistoryOutput {
   history: SpecHistoryEntry[]
 }
 
-export interface SpecLoadedVersion {
+interface SpecLoadedVersion {
   spec: string
   filePath: string
 }
@@ -82,7 +82,7 @@ export interface SpecDiffOutput {
   changedFiles: string[]
 }
 
-export interface SpecSplitTask {
+interface SpecSplitTask {
   title: string
   description: string
   priority: string
@@ -110,7 +110,7 @@ export interface SpecApplyOutput {
   error?: string
 }
 
-export interface SpecApplyPreviewFile {
+interface SpecApplyPreviewFile {
   path: string
   originalLines: number
   patchedLines: number
@@ -127,7 +127,7 @@ export interface SpecApplyConfirmOutput {
   backupDir: string
 }
 
-export interface SpecReviewOutput {
+interface SpecReviewOutput {
   spec: string
   filePath: string
   status: string
@@ -160,11 +160,11 @@ export interface SpecBranch {
   filePath?: string
 }
 
-export interface SpecBranchesOutput {
+interface SpecBranchesOutput {
   branches: SpecBranch[]
 }
 
-export interface SpecBranchMergeOutput {
+interface SpecBranchMergeOutput {
   merged: boolean
   conflicts: string[]
   mergedContent: string
@@ -172,7 +172,7 @@ export interface SpecBranchMergeOutput {
   error?: string
 }
 
-export interface SpecBranchAbandonOutput {
+interface SpecBranchAbandonOutput {
   abandoned: boolean
   branchName: string
 }
@@ -209,7 +209,7 @@ export async function generateSpec(
 
 export type SpecRequirementFormat = 'text' | 'markdown' | 'image_description'
 
-export interface SpecRequirementSection {
+interface SpecRequirementSection {
   title: string
   level: number
 }
@@ -455,7 +455,7 @@ export async function rollbackSpecPipeline(input: {
   })
 }
 
-export interface SpecWatcher {
+interface SpecWatcher {
   watchId: string
   scope: { type: string; path?: string } | null
   workspacePath: string
@@ -468,7 +468,7 @@ export interface SpecWatchStatusOutput {
   watchers: SpecWatcher[]
 }
 
-export interface SpecWatchStartOutput {
+interface SpecWatchStartOutput {
   watchId: string
   status: string
   watchPath: string
@@ -476,7 +476,7 @@ export interface SpecWatchStartOutput {
   error?: string
 }
 
-export interface SpecWatchStopOutput {
+interface SpecWatchStopOutput {
   watchId: string
   status: string
 }

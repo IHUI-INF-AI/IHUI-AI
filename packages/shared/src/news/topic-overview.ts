@@ -26,14 +26,14 @@ export const NEWS_TOPIC_SORT_OPTIONS: readonly { value: NewsTopicSort; label: st
   { value: 'latest', label: '最新' },
 ]
 
-export interface NewsTopicOverviewGroup {
+interface NewsTopicOverviewGroup {
   id: string
   label: string
   description: string
   topics: NewsTrendCatalogTopic[]
 }
 
-export interface BuildNewsTopicOverviewInput {
+interface BuildNewsTopicOverviewInput {
   data: NewsTrendsPayload
   rangeDays: NewsTrendRange
   groupFilter?: string
@@ -49,7 +49,7 @@ function latestMs(topic: NewsTrendCatalogTopic): number {
   return Number.isFinite(ms) ? ms : 0
 }
 
-export function compareNewsTopics(
+function compareNewsTopics(
   a: NewsTrendCatalogTopic,
   b: NewsTrendCatalogTopic,
   sort: NewsTopicSort,

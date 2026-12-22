@@ -157,7 +157,7 @@ export function isOfficialJobType(value: unknown): value is OfficialJobType {
   return typeof value === 'string' && (OFFICIAL_JOB_TYPES as readonly string[]).includes(value)
 }
 
-export interface OfficialJobRow {
+interface OfficialJobRow {
   id: string
   periodMonth: string
   jobType: string
@@ -242,7 +242,7 @@ export async function listOfficialJobs(
   return rows.map((row) => toPublicJob(row as unknown as OfficialJobRow))
 }
 
-export interface OfficialJobSubjectInput {
+interface OfficialJobSubjectInput {
   employeeId?: string | null
   profileId?: string | null
   stopReason?: string | null
@@ -524,7 +524,7 @@ const CHANNEL_SESSION_HINTS: Record<OfficialChannel, string> = {
     '内置浏览器里还没有已登录的吉林省医疗保障信息平台网上服务大厅页面。先在右侧工作区打开网上服务大厅，用单位经办人账号或“国家医保服务平台”APP 个人扫码登录，再回来执行停保。',
 }
 
-export interface OfficialChannelSession {
+interface OfficialChannelSession {
   available: boolean
   /** true=已进入办事页面; false=打开的是登录页/需扫码登录; null=页面上看不出登录态 */
   loggedIn: boolean | null
@@ -544,7 +544,7 @@ async function findOfficialChannelTargetOrRestore(
 }
 
 /** 读取已打开的官方页面并判断是否真的处于已登录状态(不再只看域名就当成已登录) */
-export async function inspectOfficialChannelTarget(
+async function inspectOfficialChannelTarget(
   channel: OfficialChannel,
   initialTarget: CdpTarget | null,
 ): Promise<OfficialChannelSession> {
@@ -698,7 +698,7 @@ export async function probeOfficialSession() {
   }
 }
 
-export interface OfficialProfileSyncResult {
+interface OfficialProfileSyncResult {
   available: boolean
   loggedIn: boolean
   channels: Partial<
@@ -1212,7 +1212,7 @@ export async function runOfficialJob(jobId: string, operatorId: string | null) {
   }
 }
 
-export interface OfficialStopMetaItem {
+interface OfficialStopMetaItem {
   jobType: string
   label: string
   channel: OfficialChannel
@@ -1292,7 +1292,7 @@ async function loadJobForOperator(jobId: string, operatorId: string | null) {
  * 官方要求上传参保材料的停保事项，若任务上还没有任何材料，就依据已实名参保档案
  * 自动生成一份标准停保申请材料并挂到任务上；已有材料（用户手传或此前生成）不覆盖。
  */
-export async function ensureOfficialJobAutoMaterials(
+async function ensureOfficialJobAutoMaterials(
   jobId: string,
   operatorId: string | null,
 ): Promise<{ job: OfficialJobRow; generated: string | null }> {
@@ -1340,7 +1340,7 @@ export async function ensureOfficialJobAutoMaterials(
   }
 }
 
-export interface OfficialPreflightResult {
+interface OfficialPreflightResult {
   ok: true
   logLines: string[]
   stoppedBeforeCommit: { index: number; text: string } | null
@@ -1430,13 +1430,13 @@ export async function preflightOfficialJob(
   }
 }
 
-export interface OfficialStopBatchItemInput {
+interface OfficialStopBatchItemInput {
   jobType?: string
   stopReason?: string | null
   stopNote?: string | null
 }
 
-export interface OfficialStopBatchResultItem {
+interface OfficialStopBatchResultItem {
   jobId: string | null
   jobType: string
   jobLabel: string
@@ -1662,7 +1662,7 @@ export async function addOfficialJobMaterial(
   return { name: file.filename.slice(0, 120), mime, size: file.buffer.length, sha256 }
 }
 
-export interface OfficialJobRefreshResult {
+interface OfficialJobRefreshResult {
   job: ReturnType<typeof toPublicJob>
   state: OfficialJobResultState
   statusText: string | null

@@ -19,7 +19,7 @@
  */
 
 /** 单条断言的结论 */
-export interface AssertionResult {
+interface AssertionResult {
   /** 断言标识(稳定,供前端/告警按 id 归类) */
   id: string
   /** 人可读名称 */
@@ -45,7 +45,7 @@ export interface SelfCheckReport {
 }
 
 /** 薪资流程的自检输入(与 summarizePayrollRun 的输出对齐) */
-export interface PayrollSelfCheckInput {
+interface PayrollSelfCheckInput {
   monthlyEmployees: number
   payslipCount: number
   totalGross: string | number

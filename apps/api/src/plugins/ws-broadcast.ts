@@ -86,7 +86,7 @@ declare module 'fastify' {
  * collab:comment);判定出口(resolveBroadcastRole / resolveBroadcastFrameClass / ceiling 表)
  * 零改动,新类别对既有连接零行为差(两通道 ceiling 皆 'all',门控仍是收窄)。
  */
-export type BroadcastEventClass = 'conversation' | 'mcp' | 'collab'
+type BroadcastEventClass = 'conversation' | 'mcp' | 'collab'
 
 /**
  * 连接角色 = 订阅档位:'all' 收全部(缺省,维持既有语义),其余只收同类事件。
@@ -156,7 +156,7 @@ export function parseBroadcastConnectionRole(raw: string | undefined): Broadcast
 // =============================================================================
 
 /** 会话房间键(唯一推导出口;消费端不得自己拼 `conv:` 前缀) */
-export function conversationRoomKey(conversationId: string): string {
+function conversationRoomKey(conversationId: string): string {
   return `conv:${conversationId}`
 }
 
@@ -222,7 +222,7 @@ export interface ChatMessageTerminalBroadcastInput {
 // =============================================================================
 
 export type BroadcastChannel = 'ws-broadcast' | 'public-socket'
-export type BroadcastPrincipal = 'user-session' | 'admin-session'
+type BroadcastPrincipal = 'user-session' | 'admin-session'
 
 /**
  * 服务端推导表:连接身份组合 → 订阅上限(ceiling)。

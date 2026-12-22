@@ -30,7 +30,7 @@ export interface AiSkillMeta {
   promptTemplate: string
 }
 
-export interface AiSkillInvokeRequest {
+interface AiSkillInvokeRequest {
   /** 变量对应 skill prompt_template 的 {key} 形参 */
   variables: Record<string, unknown>
   /** 指定模型(空走默认) */
@@ -61,7 +61,7 @@ export function listAiSkills(params?: { category?: string }) {
 }
 
 /** 推荐结果项 */
-export interface AiSkillRecommendation {
+interface AiSkillRecommendation {
   skill_id: string
   name: string
   description: string
@@ -162,7 +162,7 @@ export function getAiSkillStats() {
 
 // ===== Phase 4: Export/Import/Rate (2026-08-11 新增) =====
 
-export interface SkillExportData {
+interface SkillExportData {
   name: string
   description: string
   icon: string
@@ -183,7 +183,7 @@ export interface SkillImportData {
   sourceUrl?: string
 }
 
-export interface SkillImportResult {
+interface SkillImportResult {
   id: string
   name: string
   description: string
@@ -195,7 +195,7 @@ export interface SkillImportResult {
   sourceUrl: string
 }
 
-export interface RatingRecord {
+interface RatingRecord {
   skillId: string
   rating: number
   comment: string
@@ -208,7 +208,7 @@ export interface RatingStats {
   distribution: Record<number, number>
 }
 
-export interface SkillRatingsData {
+interface SkillRatingsData {
   ratings: RatingRecord[]
   stats: RatingStats
 }

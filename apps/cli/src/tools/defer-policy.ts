@@ -22,7 +22,7 @@
 import type { Tool } from './index.js';
 
 /** 单个延迟模式。`kind` 决定匹配方式,`reason` 是中文设计理由(给后来人,而不是给模型)。 */
-export interface DeferredToolPattern {
+interface DeferredToolPattern {
   readonly kind: 'prefix' | 'exact';
   readonly value: string;
   readonly reason: string;
@@ -33,7 +33,7 @@ export interface DeferredToolPattern {
  *
  * 取舍口径:单会话里"十次里不到一次"的族先延;一次任务中反复要用的族不延。
  */
-export const DEFERRED_TOOL_PATTERNS: readonly DeferredToolPattern[] = [
+const DEFERRED_TOOL_PATTERNS: readonly DeferredToolPattern[] = [
   {
     kind: 'prefix',
     value: 'debug_',

@@ -38,7 +38,7 @@ export type MarketingIconName =
   | 'MousePointerClick'
 
 /** 数字产品商店 6 张卡:词包键为 `products.cards.<id>.*`。 */
-export interface MarketingProduct {
+interface MarketingProduct {
   id: number
   iconName: MarketingIconName
   popular: boolean
@@ -56,7 +56,7 @@ export const MARKETING_PRODUCTS: readonly MarketingProduct[] = [
 /** 商务咨询/购买的联系邮箱(营销页所有「购买/赞助/咨询」入口的统一收件人)。 */
 export const MARKETING_SALES_EMAIL = 'lizong@aizhs.top'
 
-export interface MarketingServiceCard {
+interface MarketingServiceCard {
   key: string
   iconName: MarketingIconName
 }
@@ -83,7 +83,7 @@ export const MARKETING_SERVICE_PROOF: readonly {
 /** 常见问题条数上限:词包 `services.faq.items` 是按数组存的,两端都只渲染前 N 条。 */
 export const MARKETING_SERVICE_FAQ_COUNT = 6
 
-export interface MarketingSponsorReason {
+interface MarketingSponsorReason {
   key: string
   iconName: MarketingIconName
 }
@@ -96,7 +96,7 @@ export const MARKETING_SPONSOR_REASONS: readonly MarketingSponsorReason[] = [
   { key: 'reasonIndependence', iconName: 'Sparkles' },
 ]
 
-export interface MarketingSponsorTier {
+interface MarketingSponsorTier {
   id: string
   iconName: MarketingIconName
   accent: boolean
@@ -122,7 +122,7 @@ export const MARKETING_KOFI_URL = 'https://ko-fi.com/ihuiai'
 export const MARKETING_PAYPAL_URL =
   'https://www.paypal.com/donate/?business=ok502319984@gmail.com&item_name=IHUI+AI+Donation&currency_code=USD'
 
-export interface MarketingAffiliate {
+interface MarketingAffiliate {
   id: number
   iconName: MarketingIconName
   url: string

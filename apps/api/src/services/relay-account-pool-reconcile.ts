@@ -116,7 +116,7 @@ type ReconcileAction =
 /** 单轮对账上限(防打爆签到侧;余量下轮继续,收敛器幂等所以截断无副作用) */
 export const RECONCILE_BATCH_LIMIT = 200
 
-export interface ReconcilePlan {
+interface ReconcilePlan {
   actions: ReconcileAction[]
   /** 签到侧系统 owner 但无 pool_account_id 的脏数据计数(不动,仅告警可见) */
   orphanNoPoolId: number

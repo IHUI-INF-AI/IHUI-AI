@@ -24,7 +24,7 @@ import { finAccount, finLedger, finPeriodClose, finVoucher, finVoucherLine } fro
 import { fromCents, toCents } from './money.js'
 import { assertPeriod } from './period.js'
 
-export interface VoucherLineInput {
+interface VoucherLineInput {
   accountCode: string
   direction: 'debit' | 'credit'
   amount: string | number
@@ -32,7 +32,7 @@ export interface VoucherLineInput {
   aux?: Record<string, string> | undefined
 }
 
-export interface VoucherInput {
+interface VoucherInput {
   period: string
   voucherDate: string
   summary?: string | undefined

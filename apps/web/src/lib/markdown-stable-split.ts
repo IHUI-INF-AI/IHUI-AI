@@ -110,7 +110,7 @@ function mustNotSplitAcrossParses(content: string): boolean {
   )
 }
 
-export interface MarkdownSplit {
+interface MarkdownSplit {
   /** 冻结前缀(可为空串);渲染层 memo 缓存 */
   stable: string
   /** 尾部活跃段(至少包含最后一个块);每 tick 重新解析 */
@@ -306,7 +306,7 @@ export function splitMarkdownBlocks(
  *
  * 失效方向固定:**判不出就说判不出**(`appendOnly: false`),绝不默认稳定。
  */
-export interface BlockStabilityInput {
+interface BlockStabilityInput {
   /** 上一拍参与渲染的块(顺序即当时的下标次序;末项是生长尾巴) */
   readonly previousBlocks: readonly string[]
   /** 上一拍的完整内容(用于判纯追加) */
@@ -317,7 +317,7 @@ export interface BlockStabilityInput {
   readonly nextBlocks: readonly string[]
 }
 
-export interface BlockStability {
+interface BlockStability {
   /** 这一拍是否纯追加(内容以上一拍为前缀)。false ⇒ 其余字段无意义,不得当稳定读 */
   readonly appendOnly: boolean
   /** 已落地的块边界是否全部保持原位(仅 appendOnly 为真时才有意义) */

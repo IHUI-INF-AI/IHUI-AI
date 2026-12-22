@@ -202,13 +202,13 @@ export function checkMagicNumber(ext: string, buf: Buffer): boolean {
   }
 }
 
-export interface ValidationResultOk {
+interface ValidationResultOk {
   ok: true
   extension: string
   mimeType: string
 }
 
-export interface ValidationResultErr {
+interface ValidationResultErr {
   ok: false
   reason: string
 }

@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { createClientId } from '@ihui/shared/utils/client-id'
 
-export interface AnalyticsRecord {
+interface AnalyticsRecord {
   id: string
   botId: string
   sessionId: string

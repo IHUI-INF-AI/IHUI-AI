@@ -136,7 +136,7 @@ function probeConnect(port: number, remainingMs: number): Promise<boolean> {
   });
 }
 
-export interface ManagedRelayResult {
+interface ManagedRelayResult {
   readonly url: string | null;
   readonly warnings: readonly string[];
 }

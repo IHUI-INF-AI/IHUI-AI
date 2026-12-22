@@ -86,7 +86,7 @@ export function buildFixDispatchPreset(finding: ReviewFinding): DispatchPreset {
   }
 }
 
-export interface ReviewFindingsCardProps {
+interface ReviewFindingsCardProps {
   findings: readonly ReviewFinding[]
   /** 点击 finding 的落点出口;缺省走 IDE 面板(与 file-chips 同一条腿)。 */
   onOpenFinding?: (finding: ReviewFinding) => void

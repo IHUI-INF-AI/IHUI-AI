@@ -79,7 +79,7 @@ function writeCachedToken(key: string, token: string, expireTime: number): void 
   }
 }
 
-export interface AgentOAuthConfig {
+interface AgentOAuthConfig {
   clientType: 'jwt'
   clientId: string
   agentWwwBase: string

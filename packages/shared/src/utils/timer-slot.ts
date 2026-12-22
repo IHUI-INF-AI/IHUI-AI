@@ -1,4 +1,4 @@
-export interface TimeoutSlot {
+interface TimeoutSlot {
   current: ReturnType<typeof setTimeout> | null
 }
 
@@ -22,7 +22,7 @@ export function cancelTimer(timer: ReturnType<typeof setTimeout> | null): null {
 }
 
 /** 周期定时器控制器:start 自动清旧表,stop 幂等清表并复位,unref 兼容 Node/Bun 不阻止进程退出。 */
-export interface IntervalController {
+interface IntervalController {
   start(callback: () => void, ms: number): void
   stop(): void
   unref(): void

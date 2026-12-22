@@ -19,8 +19,8 @@ import {
   type NewsPipelineWriting,
 } from './pipeline'
 
-export const NEWS_PREFILTER_DECISIONS = ['pass', 'reject', 'either'] as const
-export type NewsPrefilterDecision = (typeof NEWS_PREFILTER_DECISIONS)[number]
+const NEWS_PREFILTER_DECISIONS = ['pass', 'reject', 'either'] as const
+type NewsPrefilterDecision = (typeof NEWS_PREFILTER_DECISIONS)[number]
 
 const NEWS_WRITING_CATEGORIES: readonly NewsPipelineCategory[] = [
   '模型发布',
@@ -44,7 +44,7 @@ export interface NewsPrefilterEvalCase {
   }
 }
 
-export interface NewsPrefilterEvalItem {
+interface NewsPrefilterEvalItem {
   caseId: string
   gold: NewsPrefilterDecision
   predicted: 'pass' | 'reject' | null
@@ -74,7 +74,7 @@ export interface NewsPrefilterBenchReport {
   items: NewsPrefilterEvalItem[]
 }
 
-export interface NewsWritingEvalOutput {
+interface NewsWritingEvalOutput {
   title: string
   summary: string
   reason?: string
@@ -83,7 +83,7 @@ export interface NewsWritingEvalOutput {
   translationExcerpt?: string
 }
 
-export interface NewsWritingEvalGold {
+interface NewsWritingEvalGold {
   category?: NewsPipelineCategory
   requiredFacts?: string[]
   forbiddenTerms?: string[]
@@ -99,7 +99,7 @@ export interface NewsWritingEvalCase {
   gold?: NewsWritingEvalGold
 }
 
-export interface NewsWritingEvalItem {
+interface NewsWritingEvalItem {
   caseId: string
   source: 'heuristic' | 'provided'
   evaluated: boolean

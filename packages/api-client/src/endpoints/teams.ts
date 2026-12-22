@@ -32,7 +32,7 @@ export type TeamRole = 'owner' | 'admin' | 'member'
 export type TeamInvitationStatus = 'pending' | 'accepted' | 'expired'
 
 /** 团队行(对齐后端 serializeTeam,teams.ts:69)。 */
-export interface TeamListItem {
+interface TeamListItem {
   id: string
   name: string
   slug: string
@@ -58,7 +58,7 @@ export interface TeamMemberRow {
 }
 
 /** 团队邀请行(对齐后端 serializeInvitation,teams.ts:106)。 */
-export interface TeamInvitationRow {
+interface TeamInvitationRow {
   id: string
   teamId: string
   inviterId: string

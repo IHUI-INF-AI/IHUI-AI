@@ -100,7 +100,7 @@ function getKeyPair(): AuditKeyPair {
   return cached
 }
 
-export interface AuditPublicKeyInfo {
+interface AuditPublicKeyInfo {
   algorithm: 'ed25519'
   keyId: string
   publicKeyPem: string

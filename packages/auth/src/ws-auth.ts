@@ -42,7 +42,7 @@ const WS_TOKEN_TTL_SECONDS = 5 * 60
 export const HOST_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60
 
 /** WS token 校验通过后的载荷 */
-export interface WsTokenPayload {
+interface WsTokenPayload {
   userId: string
   /** 原始 payload（含 iat / exp / jti 等），调用方可按需读取 */
   claims?: Record<string, unknown>
@@ -150,7 +150,7 @@ export async function verifyWsToken(token: string): Promise<WsTokenPayload | nul
  * socket.io 兼容的最小 Socket 接口。
  * 避免引入 socket.io 类型依赖；运行时由 socket.io 注入实例。
  */
-export interface SocketLike {
+interface SocketLike {
   handshake: {
     /** socket.io v4: 客户端通过 auth 字段传递凭证（推荐） */
     auth?: Record<string, unknown>
@@ -190,7 +190,7 @@ function extractToken(socket: SocketLike): string | null {
 }
 
 /** 中间件 next 函数（与 socket.io 兼容） */
-export type NextFunction = (err?: Error) => void
+type NextFunction = (err?: Error) => void
 
 /**
  * 创建 socket.io 鉴权中间件。
@@ -200,7 +200,7 @@ export type NextFunction = (err?: Error) => void
  * 使用:
  *   io.use(createWsAuthMiddleware());
  */
-export function createWsAuthMiddleware(): (
+function createWsAuthMiddleware(): (
   socket: SocketLike,
   next: NextFunction,
 ) => Promise<void> {

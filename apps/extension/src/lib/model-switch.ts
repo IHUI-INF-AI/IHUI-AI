@@ -31,7 +31,7 @@
 // 这一个 ref,不再新开第三种停流语义、不新建第二条 abort 通道。
 
 /** 终止一条在途流所需的依赖(全部显式注入,便于断言"到底调了哪几条出口",本模块不 import React/chrome/i18n)。 */
-export interface ExtTerminateStreamDeps {
+interface ExtTerminateStreamDeps {
   /** 在途流的控制器;「打断并执行」与「流式中切换模型」共用同一个 ref。 */
   abortRef: { current: AbortController | null }
   /** 回收本端在途旗(= ChatPage 的 `setStreaming(false)`);不回收则队列条与状态条永远亮着。 */

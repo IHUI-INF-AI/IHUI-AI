@@ -543,7 +543,7 @@ function agentDisplayNameFromResult(result: unknown): string {
 }
 
 /** 从工具调用推出"一行话该怎么写"所需的视图模型(跨端单一真相源) */
-export interface DescribeToolCallInput {
+interface DescribeToolCallInput {
   toolName: string
   args?: Record<string, unknown> | null
   result?: unknown

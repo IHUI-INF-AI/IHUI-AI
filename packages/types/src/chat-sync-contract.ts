@@ -56,7 +56,7 @@ export const CHAT_SYNC_PROTOCOL_VERSION = 'chat-sync.v1' as const
 /** terminal 帧的信封版本(见上;v2 目前只有这一枚帧)。 */
 export const CHAT_SYNC_TERMINAL_PROTOCOL_VERSION = 'chat-sync.v2' as const
 
-export type ChatSyncProtocolVersion =
+type ChatSyncProtocolVersion =
   typeof CHAT_SYNC_PROTOCOL_VERSION | typeof CHAT_SYNC_TERMINAL_PROTOCOL_VERSION
 
 /**
@@ -92,7 +92,7 @@ export type ChatSyncEventName = (typeof CHAT_SYNC_EVENT_NAMES)[keyof typeof CHAT
  * 交付通道。内核刻意不读这个字段(见 applyChatSyncEvent):
  * 同一逻辑事件换通道重投必须被裁成 duplicate,这本身就是契约的一部分,由测试钉死。
  */
-export type ChatSyncChannel = 'sse' | 'ws'
+type ChatSyncChannel = 'sse' | 'ws'
 
 /** 房间作用域。v1 只有 conversation 房间;扩展(如 workspace 广播)须升 protocolVersion。 */
 export interface ChatSyncRoom {
@@ -107,7 +107,7 @@ export interface ChatSyncRoom {
  * 2026-10-24(票71 第二切片):由裸类型升级为「封闭集 + 判据」—— 服务端发射口要按同一张表
  * 把库里的 role 字符串折成契约角色,消费端也要按同一张表判帧;两处各写一份必然漂移。
  */
-export const CHAT_SYNC_ROLES = ['user', 'assistant', 'system'] as const
+const CHAT_SYNC_ROLES = ['user', 'assistant', 'system'] as const
 
 export type ChatSyncRole = (typeof CHAT_SYNC_ROLES)[number]
 
@@ -117,7 +117,7 @@ export function isChatSyncRole(v: unknown): v is ChatSyncRole {
 }
 
 /** patch 幂等主键。chatPatchKey() 给出它的 canonical 字符串形态(判重缓存/日志用)。 */
-export interface ChatPatchIdempotencyKey {
+interface ChatPatchIdempotencyKey {
   messageId: string
   rev: number
 }
@@ -130,7 +130,7 @@ export interface ChatPatchIdempotencyKey {
 export type ChatPatchKind = 'delta' | 'snapshot'
 
 /** patch 形态封闭集 + 判据(同 CHAT_SYNC_ROLES:生产面与消费面共用一张表) */
-export const CHAT_PATCH_KINDS = ['delta', 'snapshot'] as const
+const CHAT_PATCH_KINDS = ['delta', 'snapshot'] as const
 
 export function isChatPatchKind(v: unknown): v is ChatPatchKind {
   return typeof v === 'string' && (CHAT_PATCH_KINDS as readonly string[]).includes(v)
@@ -310,14 +310,14 @@ const CREATED_REV_SENTINEL = 0
 
 export type ChatSyncRejectReason = 'duplicate' | 'stale' | 'gap'
 
-export interface ChatSyncApplyOk {
+interface ChatSyncApplyOk {
   applied: true
   messageId: string
   /** created 命中时为 0(哨兵);patched / terminal 时为本次事件的 rev(terminal 不新增修订号)。 */
   rev: number
 }
 
-export interface ChatSyncApplyRejected {
+interface ChatSyncApplyRejected {
   applied: false
   reason: ChatSyncRejectReason
   messageId: string
@@ -658,7 +658,7 @@ export function mergeChatSyncResyncSnapshot(
  * 纯函数、不碰网络/UI;与 `planChatSyncResync` 同纪律:只产出坐标,真正去重 / 判 stale /
  * 判 gap 的是 `mergeChatSyncResyncSnapshot`,本函数**不复制任何裁定判据**(§22c)。
  */
-export interface ChatSyncReconnectResyncPlan {
+interface ChatSyncReconnectResyncPlan {
   /** 是否存在需要重拉的消息(全部已终态 ⇒ false,避免无谓的一次空巡检)。 */
   needed: boolean
   requests: ChatSyncResyncRequest[]

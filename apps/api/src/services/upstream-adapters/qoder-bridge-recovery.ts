@@ -15,9 +15,9 @@
  * 纪律:判不出动作就返回 `stop` + 原因,绝不"随便再试一次"。
  */
 
-export type BridgeRecoveryAction = 'retry' | 'cooldown' | 'drop-session' | 'stop'
+type BridgeRecoveryAction = 'retry' | 'cooldown' | 'drop-session' | 'stop'
 
-export interface BridgeRecoveryInput {
+interface BridgeRecoveryInput {
   /** 失败语义码:401=登录态,0=网络/进程,其它=上游码 */
   statusCode: number
   /** 连续失败次数(含本次) */
@@ -30,7 +30,7 @@ export interface BridgeRecoveryInput {
   missingArtifact?: boolean
 }
 
-export interface BridgeRecoveryDecision {
+interface BridgeRecoveryDecision {
   action: BridgeRecoveryAction
   delayMs: number
   reason: string

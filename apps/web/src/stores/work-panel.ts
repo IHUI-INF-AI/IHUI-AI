@@ -35,8 +35,8 @@ import { createPrefixedClientId } from '@/lib/client-id'
 
 /** 工作展示区默认宽度(右侧面板) */
 export const WORK_PANEL_DEFAULT_WIDTH = 480
-export const WORK_PANEL_MIN_WIDTH = 320
-export const WORK_PANEL_MAX_WIDTH = 900
+const WORK_PANEL_MIN_WIDTH = 320
+const WORK_PANEL_MAX_WIDTH = 900
 
 export type { WebViewStatus, WebViewMode }
 
@@ -80,7 +80,7 @@ function isSafeUrl(href: string): boolean {
 }
 
 /** 地址栏可切换的搜索引擎(与 Rust browser_settings::SEARCH_ENGINES 同源)。 */
-export type SearchEngineId = 'bing' | 'baidu' | 'google' | 'sogou' | 'duckduckgo'
+type SearchEngineId = 'bing' | 'baidu' | 'google' | 'sogou' | 'duckduckgo'
 
 export const SEARCH_ENGINE_OPTIONS: ReadonlyArray<{
   id: SearchEngineId

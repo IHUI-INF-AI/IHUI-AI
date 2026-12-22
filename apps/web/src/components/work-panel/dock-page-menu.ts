@@ -1,8 +1,8 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 
 /** 右键菜单默认宽高估算（实际高度随菜单项数量变化，但定位时留出足够下边界）。 */
-export const DOCK_CONTEXT_MENU_WIDTH = 224
-export const DOCK_CONTEXT_MENU_HEIGHT = 320
+const DOCK_CONTEXT_MENU_WIDTH = 224
+const DOCK_CONTEXT_MENU_HEIGHT = 320
 
 /**
  * 把停靠页 CSS 像素坐标换算成主面板内的菜单位置，并夹在面板边界内。

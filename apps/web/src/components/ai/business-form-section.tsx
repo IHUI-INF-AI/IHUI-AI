@@ -101,7 +101,7 @@ async function submitFormResponse(
   }
 }
 
-export interface BusinessFormSectionProps {
+interface BusinessFormSectionProps {
   /** 本段服务的 assistant 消息 ID(form_request.messageId 同源) */
   messageId: string
   className?: string

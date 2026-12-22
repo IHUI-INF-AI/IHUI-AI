@@ -18,7 +18,7 @@ import { workItems, type WorkItem, type WorkItemChannel } from '@ihui/database'
 import { projectPanelTicket, titleFromGoal, type PanelTicket } from './work-item-projector.js'
 
 /** 单次读上限。批次 0 只做"今天的事",200 行足够;分页留给批次 4 的完整收件箱。 */
-export const INBOX_READ_LIMIT = 200
+const INBOX_READ_LIMIT = 200
 
 export interface SyncResult {
   rows: WorkItem[]
@@ -99,7 +99,7 @@ export async function syncOwnerWorkItems(
   }
 }
 
-export interface NoteWorkItemInput {
+interface NoteWorkItemInput {
   ownerUserId: string
   /** 幂等键(一轮一句话一个)。同一 key 重发只落一行,不产生两张笔记。 */
   noteKey: string

@@ -281,7 +281,7 @@ const I18nContext = createContext<I18nContextValue>({
  *   为什么不 throw:这一行活在模块加载期,抛出去是整端白屏,与 fail-closed 语义相反。
  */
 
-export interface ZhCnPackStatus {
+interface ZhCnPackStatus {
   /** true = 内联包解压成功,zhCNMessages 是全量词典 */
   readonly ok: boolean
   /** 载荷版本(gzip+b64 的 sha256);失败时也是这一份,便于对账"是哪个包坏了" */

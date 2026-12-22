@@ -32,7 +32,7 @@ export function brand404Path(distDir?: string, cwd: string = process.cwd()): str
   return path.resolve(cwd, distDir ?? brand404DistDir(), 'static', 'brand-404.html')
 }
 
-export interface AssembleBrand404Input {
+interface AssembleBrand404Input {
   /** 构建期 renderToStaticMarkup 的产物 */
   markup: string
   /** 构建期 Tailwind 编译出的最小 CSS */
@@ -61,7 +61,7 @@ export function assembleBrand404Html({
   ].join('')
 }
 
-export type Brand404Reader = (file: string) => Promise<string>
+type Brand404Reader = (file: string) => Promise<string>
 
 let cachedHtml: string | null = null
 

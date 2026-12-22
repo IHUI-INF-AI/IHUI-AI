@@ -27,7 +27,7 @@ export interface SessionMessage {
   createdAt: string
 }
 
-export interface SessionNode {
+interface SessionNode {
   id: string
   parentId?: string
   startedAt: string

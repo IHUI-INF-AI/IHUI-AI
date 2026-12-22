@@ -479,7 +479,7 @@ export async function summarizeOwnerRuns(
  */
 export type AgentHealthVerdict = 'healthy' | 'watch' | 'critical' | 'idle'
 
-export interface AgentHealthRow {
+interface AgentHealthRow {
   definitionId: string
   /** 定义的中文名；没有就退回机器名。 */
   displayName: string
@@ -502,7 +502,7 @@ export interface AgentHealthRow {
   reason: string
 }
 
-export interface AgentHealthSummary {
+interface AgentHealthSummary {
   windowDays: number
   since: string
   generatedAt: string

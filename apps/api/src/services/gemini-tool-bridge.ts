@@ -31,7 +31,7 @@ import { isRecord as isPlainObject } from '@ihui/shared/utils/record-guard'
  */
 
 /** Gemini functionDeclaration（客户端发给我们的形状） */
-export interface GeminiFunctionDeclaration {
+interface GeminiFunctionDeclaration {
   name: string
   description?: string
   /** OpenAPI 3.0 子集 */
@@ -40,7 +40,7 @@ export interface GeminiFunctionDeclaration {
 }
 
 /** OpenAI 形状的工具声明（递给我们上游的形态） */
-export interface OpenAiToolDef {
+interface OpenAiToolDef {
   type: 'function'
   function: {
     name: string
@@ -50,7 +50,7 @@ export interface OpenAiToolDef {
   }
 }
 
-export type SchemaNoteKind =
+type SchemaNoteKind =
   | 'ref-resolved'
   | 'ref-unresolved'
   | 'union-picked'
@@ -457,7 +457,7 @@ export interface GeminiPart {
   functionResponse?: { name: string; response: Record<string, unknown> }
 }
 
-export interface OpenAiToolCallLike {
+interface OpenAiToolCallLike {
   id?: string
   type?: string
   function?: { name?: string; arguments?: string }
@@ -509,7 +509,7 @@ export function openAiToolCallsToGeminiParts(toolCalls: unknown): { parts: Gemin
 // 入站历史：Gemini contents（含 functionCall/functionResponse）→ chat messages
 // =============================================================================
 
-export interface ChatMessageLike {
+interface ChatMessageLike {
   role: 'system' | 'user' | 'assistant' | 'tool'
   content: string
   tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>
@@ -625,7 +625,7 @@ export function geminiContentsToChatMessages(contents: unknown): { messages: Cha
 // 流式参数累加器（增量片段 → 完整对象）
 // =============================================================================
 
-export interface StreamToolDelta {
+interface StreamToolDelta {
   index?: number
   id?: string
   type?: string
@@ -641,7 +641,7 @@ export interface AccumulatedToolCall {
   argsValid: boolean
 }
 
-export interface StreamToolAccumulator {
+interface StreamToolAccumulator {
   push(deltas: unknown): void
   /** 收尾：返回全部调用（含被截断的），由调用方决定丢弃哪些 */
   finalize(): AccumulatedToolCall[]

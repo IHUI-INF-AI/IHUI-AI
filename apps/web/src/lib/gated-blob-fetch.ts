@@ -18,10 +18,10 @@
 export const GATED_BLOB_MAX_BYTES = 50 * 1024 * 1024
 
 /** 拒绝落在哪一层。 */
-export type GatedBlobField = 'request' | 'response' | 'body'
+type GatedBlobField = 'request' | 'response' | 'body'
 
 /** 拒绝原因(封闭集)。 */
-export type GatedBlobReasonCode =
+type GatedBlobReasonCode =
   'network' | 'httpStatus' | 'noStream' | 'declaredTooLarge' | 'tooLarge'
 
 /** 取体被拒:只带计数与档位,不带 URL 与正文。 */
@@ -63,11 +63,11 @@ export interface GatedBlobStreamResponse {
 /** 流块按 ArrayBuffer 支撑的精度声明 —— BlobPart 只收这一型(lib.dom 同形)。 */
 type ByteChunk = Uint8Array<ArrayBuffer>
 
-export interface GatedBlobStreamReader {
+interface GatedBlobStreamReader {
   read(): Promise<{ done?: boolean; value?: ByteChunk }>
 }
 
-export interface GatedBlobAborter {
+interface GatedBlobAborter {
   abort(): void
 }
 

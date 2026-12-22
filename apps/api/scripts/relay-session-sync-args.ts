@@ -1,4 +1,4 @@
-export interface RelaySessionSyncArgs {
+interface RelaySessionSyncArgs {
   stdin: boolean
   dryRun: boolean
   json: boolean

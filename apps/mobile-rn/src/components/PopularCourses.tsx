@@ -60,7 +60,7 @@ export interface PopularCourse {
   studentCount: number
 }
 
-export interface PopularCoursesProps {
+interface PopularCoursesProps {
   courses: PopularCourse[]
   onPress?: (id: string) => void
   title?: string

@@ -21,7 +21,7 @@
  */
 
 /** 图片槽位(顺序即渲染顺序;资源本体由两端各自注入) */
-export const TRADER_PLAN_IMAGE_SLOTS = ['background', 'founderAvatar', 'groupQrcode'] as const
+const TRADER_PLAN_IMAGE_SLOTS = ['background', 'founderAvatar', 'groupQrcode'] as const
 export type TraderPlanImageSlot = (typeof TRADER_PLAN_IMAGE_SLOTS)[number]
 
 /** 本屏全部取词键(五语言词包同一族,两端同名同值) */
@@ -41,8 +41,8 @@ export const TRADER_PLAN_PROMO_KEYS = {
 } as const
 
 /** 段落标识(两端按它选版式,漏一段或换序即结构分叉) */
-export const TRADER_PLAN_SEGMENT_IDS = ['hero', 'founder', 'intro', 'qrcode', 'purchase'] as const
-export type TraderPlanSegmentId = (typeof TRADER_PLAN_SEGMENT_IDS)[number]
+const TRADER_PLAN_SEGMENT_IDS = ['hero', 'founder', 'intro', 'qrcode', 'purchase'] as const
+type TraderPlanSegmentId = (typeof TRADER_PLAN_SEGMENT_IDS)[number]
 
 export interface TraderPlanSegment {
   readonly id: TraderPlanSegmentId

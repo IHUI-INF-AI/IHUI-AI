@@ -48,7 +48,7 @@ export interface ProcIdentitySnapshot {
 }
 
 /** 现测某 pid 的身份;进程不存在或取不到 ⇒ null(⇒ 未判定)。 */
-export type ProcIdentityInspector = (pid: number) => Promise<ProcIdentitySnapshot | null>
+type ProcIdentityInspector = (pid: number) => Promise<ProcIdentitySnapshot | null>
 
 export interface KillIdentityExpectation {
   /** executablePath 须不区分大小写包含该子串;不给 ⇒ 不判这一维(仍取回并记录)。 */
@@ -63,7 +63,7 @@ export interface KillIdentityExpectation {
 }
 
 /** 派生终止命令的出口由本文件选定(bin/argv 不由调用方注入,防"注入命令"的第二真相)。 */
-export interface KillCommandResult {
+interface KillCommandResult {
   /** 命令是否派发成功(非零退出/异常 = false);真终态另由 OS 存活复核结算。 */
   ok: boolean
   /** 可诊断输出。 */
@@ -71,7 +71,7 @@ export interface KillCommandResult {
 }
 
 /** 旧形注入返回裸字符串 ⇒ 按"未报失败"处理;终局以 OS 存活复核结算(G-998132)。 */
-export type KillExecutor = (bin: string, argv: string[]) => Promise<string | KillCommandResult>
+type KillExecutor = (bin: string, argv: string[]) => Promise<string | KillCommandResult>
 
 /** 存活复核口:该 pid 现测是否仍在场(信号 0 探测,不杀伤)。 */
 export type PidLivenessProbe = (pid: number) => Promise<boolean>
@@ -80,7 +80,7 @@ export type PidLivenessProbe = (pid: number) => Promise<boolean>
  * 默认存活复核:`process.kill(pid, 0)` 只探存在性不发信号;EPERM = 在场但无权发信号
  * ⇒ 按在场处理(保守:无权确认消失 ≠ 消失)。其余错误(ESRCH 等)⇒ 不在场。
  */
-export const defaultPidLivenessProbe: PidLivenessProbe = async (pid) => {
+const defaultPidLivenessProbe: PidLivenessProbe = async (pid) => {
   try {
     process.kill(pid, 0)
     return true
@@ -96,7 +96,7 @@ export interface KillVerifiedDeps {
   isAlive?: PidLivenessProbe
 }
 
-export type KillVerifiedOutcome =
+type KillVerifiedOutcome =
   | {
       killed: true
       pid: number
@@ -245,7 +245,7 @@ async function runPowerShellProbe(pid: number): Promise<string> {
 }
 
 /** 默认探针:win32 走 Get-CimInstance;linux 走 /proc;其余平台量不到 ⇒ null(未判定)。 */
-export const defaultProcInspector: ProcIdentityInspector = async (pid) => {
+const defaultProcInspector: ProcIdentityInspector = async (pid) => {
   const os = platform()
   if (os === 'win32') {
     try {

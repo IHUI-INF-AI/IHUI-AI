@@ -8,9 +8,9 @@ import { Tappable } from '@ihui/ui-native'
 import { getTokens } from '../theme/tokens'
 
 /** 星级配色档:warning=通用琥珀评分;vip=会员金 */
-export type RatingStarsTone = 'warning' | 'vip'
+type RatingStarsTone = 'warning' | 'vip'
 
-export interface RatingStarsProps {
+interface RatingStarsProps {
   /** 评分值(0..max,四舍五入取整星) */
   value: number
   colorScheme: 'light' | 'dark'

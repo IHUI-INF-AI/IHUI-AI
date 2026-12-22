@@ -59,7 +59,7 @@ export function dataPayloadOfLine(line: string): string | null {
 const QUESTION_FRAME_TYPE = 'question'
 
 /** 与 @ihui/api-client streamChat.onQuestion / 后端 Question.to_dict() 逐字同形。 */
-export interface QuestionCardPayload {
+interface QuestionCardPayload {
   questionId: string
   prompt: string
   options: Array<{ id: string; label: string }>

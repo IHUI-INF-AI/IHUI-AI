@@ -49,7 +49,7 @@ export interface PointsAccountInfo {
 }
 
 /** 经验等级档位(GET /api/levels/current 的 current / next) */
-export interface PointsLevelTier {
+interface PointsLevelTier {
   level: number
   name: string
   minExperience: number
@@ -77,14 +77,14 @@ export interface PointsSignInToday {
 }
 
 /** 签到历史行(平台注入;signInDate 为 YYYY-MM-DD,rewardPoints 是整数,不得除以 100) */
-export interface PointsSignInHistoryItem {
+interface PointsSignInHistoryItem {
   signInDate: string
   rewardPoints: number
   consecutiveDays: number
 }
 
 /** 签到历史分区状态(undefined 整体不传 ⇒ 不渲染该分区) */
-export interface PointsSignInHistoryState {
+interface PointsSignInHistoryState {
   items: PointsSignInHistoryItem[]
   total: number
   loading: boolean
@@ -105,7 +105,7 @@ export interface PointsTransactionItem {
   balanceAfter: number
 }
 
-export interface PointsScreenProps {
+interface PointsScreenProps {
   t: TFunction
   account: PointsAccountInfo | null
   level: PointsLevelInfo | null
@@ -135,7 +135,7 @@ export interface PointsScreenProps {
 }
 
 /** 距下一级还差多少经验(无下一级 ⇒ 0);两端共用同一算法。 */
-export function pointsExpToNext(level: PointsLevelInfo | null): number {
+function pointsExpToNext(level: PointsLevelInfo | null): number {
   const next = level?.next
   if (!next) return 0
   return Math.max(0, next.minExperience - (level?.experience ?? 0))

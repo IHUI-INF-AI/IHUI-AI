@@ -58,12 +58,12 @@ end
 return {tonumber(current), ttl}
 `
 
-export interface StoreResult {
+interface StoreResult {
   current: number
   ttl: number
 }
-export type StoreCallback = (err: Error | null, res?: StoreResult) => void
-export interface StoreCtorOptions {
+type StoreCallback = (err: Error | null, res?: StoreResult) => void
+interface StoreCtorOptions {
   continueExceeding?: boolean
   exponentialBackoff?: boolean
   routeInfo?: { method?: string; url?: string }
@@ -80,7 +80,7 @@ export interface FailSafeRateLimitStore {
   child(routeOptions: StoreCtorOptions): FailSafeRateLimitStore
 }
 
-export interface FailSafeRateLimitStoreCtor {
+interface FailSafeRateLimitStoreCtor {
   new (globalParams?: StoreCtorOptions, ns?: string): FailSafeRateLimitStore
 }
 

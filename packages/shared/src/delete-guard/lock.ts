@@ -9,9 +9,9 @@ import { DEFAULT_LOCK_ACQUIRE_WINDOW_MS, DEFAULT_STALE_LOCK_TTL_MS } from './con
  * W1-workbuddy-main.md §2 表 #9)。本层只做时刻算术,锁文件的读写留在端内 adapter。
  * 三态之外补一档 undetermined:时刻取不到/时钟回拨 ⇒ 未判定(§0.3),不猜"锁是死的"。
  */
-export type LockDecision = 'acquired' | 'busy' | 'stale-reclaimed' | 'undetermined'
+type LockDecision = 'acquired' | 'busy' | 'stale-reclaimed' | 'undetermined'
 
-export interface LockJudgement {
+interface LockJudgement {
   readonly decision: LockDecision
   readonly reason?: string
   /** busy 时的建议重试等待(毫秒);acquired/stale-reclaimed 无此键 */

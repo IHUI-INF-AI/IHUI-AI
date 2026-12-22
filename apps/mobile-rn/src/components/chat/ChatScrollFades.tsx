@@ -23,7 +23,7 @@ export interface ScrollFadeMetrics {
 }
 
 /** 两方向溢出判定结果(遮罩显隐) */
-export interface ChatScrollFadesState {
+interface ChatScrollFadesState {
   topVisible: boolean
   bottomVisible: boolean
 }
@@ -112,7 +112,7 @@ export function useChatScrollFades(): UseChatScrollFadesResult {
   return { ...state, onScroll, onLayout, onContentSizeChange, feed, getLastMetrics }
 }
 
-export interface ChatScrollFadesProps extends ChatScrollFadesState {
+interface ChatScrollFadesProps extends ChatScrollFadesState {
   /** 顶部遮罩距父容器顶的内缩(px):滚动视口上沿不在容器顶时由宿主传入 */
   topInset?: number
   /** 底部遮罩距父容器底的内缩(px):滚动视口下方还有固定 UI(状态条/队列条)时由宿主传入 */

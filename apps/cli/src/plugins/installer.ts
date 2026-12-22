@@ -119,7 +119,7 @@ export interface InstallOutcome {
 }
 
 /** 卸载结果 */
-export interface UninstallOutcome {
+interface UninstallOutcome {
   name: string;
   /** 已删除的安装目录路径(未找到时为空字符串) */
   removedPath: string;
@@ -217,7 +217,7 @@ export type PluginPathUnsafeReason =
   | 'symlink-unverifiable';
 
 /** 附在异常上的结构化诊断(全部可为空,便于旧构造调用一字不改地继续工作)。 */
-export interface PluginPathUnsafeDetail {
+interface PluginPathUnsafeDetail {
   reason?: PluginPathUnsafeReason;
   /** 出问题的符号链接自身 */
   linkPath?: string | null;

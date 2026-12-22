@@ -13,7 +13,7 @@
 // content.ts 一致),chrome 类型(@types/chrome)在 v0.19/v0.21 都接受 boolean 返回 +
 // sendResponse 异步回调,无需 wxt/browser 的 polyfill 抽象。
 
-export interface OpenWorkPanelMessage {
+interface OpenWorkPanelMessage {
   type: 'open-work-panel'
   url: string
 }
@@ -29,7 +29,7 @@ function isSafeTabUrl(url: string): boolean {
 }
 
 /** 在新标签页中打开指定 URL(带协议白名单) */
-export async function openInTab(url: string): Promise<void> {
+async function openInTab(url: string): Promise<void> {
   if (!isSafeTabUrl(url)) {
     throw new Error(`拒绝打开非 http(s) URL: ${url}`)
   }

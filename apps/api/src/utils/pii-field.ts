@@ -21,7 +21,7 @@ import { decryptCredential, encryptCredential } from './crypto.js'
 /** 两张发票抬头表共用的敏感字段集合。 */
 export const INVOICE_PII_KEYS = ['taxNo', 'bank', 'bankAccount', 'address', 'phone'] as const
 
-export type InvoicePiiKey = (typeof INVOICE_PII_KEYS)[number]
+type InvoicePiiKey = (typeof INVOICE_PII_KEYS)[number]
 
 /** 发票抬头敏感字段的最小结构约束(两张表都满足)。 */
 export type InvoicePiiFields = Partial<Record<InvoicePiiKey, string | null>>

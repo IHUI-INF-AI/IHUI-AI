@@ -156,7 +156,7 @@ const EXT_COLOR_MAP: Record<string, string> = {
   log: 'text-muted-foreground',
 }
 
-export type GitFileStatus = 'modified' | 'added' | 'deleted' | 'untracked'
+type GitFileStatus = 'modified' | 'added' | 'deleted' | 'untracked'
 
 const GIT_STATUS_COLOR: Record<GitFileStatus, string> = {
   modified: 'bg-orange-500',

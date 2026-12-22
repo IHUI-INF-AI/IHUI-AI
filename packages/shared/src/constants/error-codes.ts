@@ -63,47 +63,47 @@ export function isNotFound(code: number): boolean {
   return (ERROR_CODES.NOT_FOUND as readonly number[]).includes(code)
 }
 
-export function isInternalServerError(code: number): boolean {
+function isInternalServerError(code: number): boolean {
   return (ERROR_CODES.INTERNAL_SERVER_ERROR as readonly number[]).includes(code)
 }
 
-export function isServiceUnavailable(code: number): boolean {
+function isServiceUnavailable(code: number): boolean {
   return (ERROR_CODES.SERVICE_UNAVAILABLE as readonly number[]).includes(code)
 }
 
-export function isAccountLocked(code: number): boolean {
+function isAccountLocked(code: number): boolean {
   return (ERROR_CODES.ACCOUNT_LOCKED as readonly number[]).includes(code)
 }
 
-export function isAccountDisabled(code: number): boolean {
+function isAccountDisabled(code: number): boolean {
   return (ERROR_CODES.ACCOUNT_DISABLED as readonly number[]).includes(code)
 }
 
-export function isAccountDeleted(code: number): boolean {
+function isAccountDeleted(code: number): boolean {
   return (ERROR_CODES.ACCOUNT_DELETED as readonly number[]).includes(code)
 }
 
-export function isPasswordExpired(code: number): boolean {
+function isPasswordExpired(code: number): boolean {
   return (ERROR_CODES.PASSWORD_EXPIRED as readonly number[]).includes(code)
 }
 
-export function isPasswordWrong(code: number): boolean {
+function isPasswordWrong(code: number): boolean {
   return (ERROR_CODES.PASSWORD_WRONG as readonly number[]).includes(code)
 }
 
-export function isCaptchaExpired(code: number): boolean {
+function isCaptchaExpired(code: number): boolean {
   return (ERROR_CODES.CAPTCHA_EXPIRED as readonly number[]).includes(code)
 }
 
-export function isCaptchaWrong(code: number): boolean {
+function isCaptchaWrong(code: number): boolean {
   return (ERROR_CODES.CAPTCHA_WRONG as readonly number[]).includes(code)
 }
 
-export function isPhoneNotVerified(code: number): boolean {
+function isPhoneNotVerified(code: number): boolean {
   return (ERROR_CODES.PHONE_NOT_VERIFIED as readonly number[]).includes(code)
 }
 
-export function isTooManyRequests(code: number): boolean {
+function isTooManyRequests(code: number): boolean {
   return (ERROR_CODES.TOO_MANY_REQUESTS as readonly number[]).includes(code)
 }
 

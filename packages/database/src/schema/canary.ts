@@ -46,7 +46,7 @@ export const canaryConfigs = pgTable('canary_configs', {
  * - from_stage / to_stage: 阶段变更前后的灰度阶段。
  * - operator_id: 操作人（可空，用于系统自动操作）。
  */
-export const canaryAuditLogs = pgTable('canary_audit_logs', {
+const canaryAuditLogs = pgTable('canary_audit_logs', {
   id: uuid('id').defaultRandom().primaryKey(),
   configId: uuid('config_id')
     .references(() => canaryConfigs.id, { onDelete: 'cascade' })

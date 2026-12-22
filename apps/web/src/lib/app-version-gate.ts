@@ -28,14 +28,14 @@ import { checkAppVersion, type VersionCheckResult } from '@ihui/api-client/endpo
 // ==================== 六终态机 ====================
 
 /** 六终态(照抄上游 ForceAutoUpdateState:autoUpdater.ts:99-105)。 */
-export type AppVersionGateKind =
+type AppVersionGateKind =
   'checking' | 'downloading' | 'ready' | 'installing' | 'error' | 'dev-skipped'
 
 /** UI 态 = 六终态 + confirm-close(上游 forceUpdatePrompt.ts:390)+ idle(闸门未接管)。 */
 export type AppVersionGateUiState = AppVersionGateKind | 'confirm-close' | 'idle'
 
 /** 强更会话的激活态子集(上游 isActiveAutoState,forceUpdatePrompt.ts:383-385)。 */
-export const APP_VERSION_GATE_ACTIVE_KINDS: readonly AppVersionGateKind[] = [
+const APP_VERSION_GATE_ACTIVE_KINDS: readonly AppVersionGateKind[] = [
   'checking',
   'downloading',
   'ready',
@@ -47,14 +47,14 @@ export function isActiveAppVersionGateKind(kind: AppVersionGateUiState): boolean
 }
 
 /** 强更弹窗的四个动作:manual/quit 恒可用;skip/cancel 是侧门,强更期间锁死。 */
-export type AppVersionGateAction = 'skip' | 'cancel' | 'manual' | 'quit'
+type AppVersionGateAction = 'skip' | 'cancel' | 'manual' | 'quit'
 
 // ==================== 版本比较(与服务端 MIN_VERSION_RE / CLI compareVersions 同口径) ====================
 
 /** 服务端 app-version.ts:78 同款:只认 X.Y.Z 三段数字。 */
 const VERSION_RE = /^\d+\.\d+\.\d+$/
 
-export function isValidVersion(v: string): boolean {
+function isValidVersion(v: string): boolean {
   return VERSION_RE.test(v)
 }
 
@@ -73,7 +73,7 @@ export function compareVersions(a: string, b: string): -1 | 0 | 1 {
 
 // ==================== 策略判定(纯函数) ====================
 
-export interface AppVersionGateInput {
+interface AppVersionGateInput {
   currentVersion: string
   /** check-update 端点的 hasUpdate(服务端按 buildNumber 比过)。 */
   hasUpdate: boolean
@@ -199,7 +199,7 @@ export function appVersionGate(input: AppVersionGateInput): AppVersionGateDecisi
 
 // ==================== 动作可用性(manual/quit 恒可用;强更锁死 skip/cancel 侧门) ====================
 
-export interface AppVersionGateActionVerdict {
+interface AppVersionGateActionVerdict {
   allowed: boolean
   /** true = 动作可点但不立即执行,须先经 confirm-close 二次确认(上游 forceUpdatePrompt.ts:462-464)。 */
   confirmFirst: boolean

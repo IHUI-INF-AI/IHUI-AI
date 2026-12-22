@@ -22,7 +22,7 @@ import { users } from './users.js'
  *  - pluginId 与 plugins-data.ts 中的 id 对应 (非外键, 因为插件元数据在代码常量中)
  *  - 热度公式: heat = install_count * 10 + click_count * 1 + pinned_count * 20
  */
-export const pluginEventType = pgEnum('plugin_event_type', [
+const pluginEventType = pgEnum('plugin_event_type', [
   'click',
   'install',
   'uninstall',

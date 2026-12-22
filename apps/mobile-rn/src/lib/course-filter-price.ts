@@ -8,7 +8,7 @@
 // 真机只能拍到空态(生产库已发布课程 total=0),拍不到"点了付费会不会少",所以必须能被单测。
 import type { LearnCourse } from '@ihui/api-client'
 
-export type CoursePriceTab = 'all' | 'free' | 'paid'
+type CoursePriceTab = 'all' | 'free' | 'paid'
 
 /**
  * 后端行上本屏真正读到的字段(adaptLesson 追加 instructor;price 是 numeric(10,2))。

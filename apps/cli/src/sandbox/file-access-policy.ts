@@ -39,12 +39,12 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { globMatches, normalizeWorkspacePath } from './glob-pattern.js';
 
 export type FileAccessOp = 'read' | 'write' | 'delete';
-export type FileAccessDecision = 'allow' | 'ask' | 'deny';
+type FileAccessDecision = 'allow' | 'ask' | 'deny';
 /** enforce = 直接拦;advisory = 出声放行(留给"先登记、后升档"的那一格)。 */
-export type FileAccessEnforcement = 'enforce' | 'advisory';
-export type FileAccessRuleSource = 'credential' | 'guard-face';
+type FileAccessEnforcement = 'enforce' | 'advisory';
+type FileAccessRuleSource = 'credential' | 'guard-face';
 
-export interface FileAccessRule {
+interface FileAccessRule {
   /** 工作区相对 glob(`*` 单层 / `**` 递归),语义与 folder_trust 同一原语 */
   readonly pattern: string;
   /** 逐操作裁决;缺键 = 该操作不受本条约束(继续往下找,最终默认 allow) */
@@ -55,7 +55,7 @@ export interface FileAccessRule {
   readonly why: string;
 }
 
-export interface FileAccessVerdict {
+interface FileAccessVerdict {
   readonly op: FileAccessOp;
   readonly path: string;
   readonly decision: FileAccessDecision;
@@ -478,7 +478,7 @@ function nextStepFor(op: FileAccessOp, decision: FileAccessDecision, rule: FileA
 }
 
 /** 升档开关:严档把 advisory 也当 enforce 拦(默认关,免得把并行席的正常改动全堵死)。 */
-export const FILE_ACL_STRICT_ENV = 'IHUI_FILE_ACL_STRICT';
+const FILE_ACL_STRICT_ENV = 'IHUI_FILE_ACL_STRICT';
 
 export function isStrictMode(env: Record<string, string | undefined> = process.env): boolean {
   return env[FILE_ACL_STRICT_ENV] === '1';
@@ -535,7 +535,7 @@ export function announceGuardUnjudged(
 }
 
 /** 清出声账(与 `clearGuardRulesCache` 同一复位出口;测试与"清单刚被修好"的场景用)。 */
-export function clearGuardUnjudgedAnnouncements(workspacePath?: string): void {
+function clearGuardUnjudgedAnnouncements(workspacePath?: string): void {
   if (workspacePath === undefined) {
     announcedGuardStates.clear();
     return;
@@ -655,7 +655,7 @@ function realIfExists(target: string): string {
  *     且目标自身是单段普通名(无分隔符、非 `.`/`..`)。`..` 向上折出隔离区时父目录叶子名即失配,
  *     而内部收尾腿即便 sourcePath 传歪,真实目标 `<repo>/.worktrees/<id>` 的父叶子仍是 `.worktrees` ⇒ 不误杀。
  */
-export type WorktreeContainmentVerdict =
+type WorktreeContainmentVerdict =
   | { readonly contained: true; readonly target: string }
   | { readonly contained: false; readonly target: string; readonly reason: string; readonly nextStep: string };
 

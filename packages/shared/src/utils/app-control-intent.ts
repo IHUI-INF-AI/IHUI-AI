@@ -100,7 +100,7 @@ export function detectAppControlIntent(content: string): AppControlIntent {
 export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
 
 /** 一个端的工具族:命中哪类信号就带哪组名字(前缀各端不同,由端注入)。 */
-export interface AppControlToolFamily {
+interface AppControlToolFamily {
   /** 本端 UI 操控工具名,如 web_ui_* / mobile_ui_* / taro_ui_* */
   ui: readonly string[]
   /** 后端能力入口工具名,各端同名(api_endpoints_search / api_endpoint_call) */

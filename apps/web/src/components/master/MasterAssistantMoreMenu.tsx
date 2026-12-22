@@ -9,7 +9,7 @@ import { ChevronDown } from 'lucide-react'
 
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
-export interface MoreMenuLink {
+interface MoreMenuLink {
   key: string
   href: string
   label: string

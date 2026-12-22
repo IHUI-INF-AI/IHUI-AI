@@ -42,7 +42,7 @@ export function sanitizeModelDimension(value: string | null | undefined): string
   return trimmed ? trimmed : undefined
 }
 
-export interface ProviderTelemetryProjection {
+interface ProviderTelemetryProjection {
   /** 上报用 provider id(投影后)。 */
   providerId: string
   /** 上报用 provider 口径域(与 id 同源,供数仓分桶)。 */
@@ -99,7 +99,7 @@ export function logProviderValue(rawProviderId: string | null | undefined): stri
 /** 事件 key 去重容量:超出后按插入序(FIFO)淘汰最旧,非 LRU。 */
 export const MAX_TRACKED_EVENT_KEYS = 2_000
 
-export interface EventKeyDeduper {
+interface EventKeyDeduper {
   /** 首次出现返回 true 并登记;重复返回 false。 */
   tryClaim(eventKey: string): boolean
   /** 当前登记数量(恒 ≤ 容量)。 */

@@ -22,7 +22,7 @@ import { db } from '../db/index.js'
 import { createNotificationIdempotent } from '../db/notification-queries.js'
 import { listNewsSourcesOps } from './news-source-ops.js'
 
-export const NEWS_SOURCE_WEEKLY_NOTIFICATION_TYPE = 'news_source_weekly'
+const NEWS_SOURCE_WEEKLY_NOTIFICATION_TYPE = 'news_source_weekly'
 
 const CADENCE_WINDOW_DAYS = 90
 const DAY_MS = 86_400_000
@@ -86,7 +86,7 @@ export async function getNewsSourceWeeklyReportOps(now = new Date()): Promise<Ne
   return buildNewsSourceWeeklyReport({ sources: items, generatedAt: now })
 }
 
-export interface NewsSourceWeeklyPushResult {
+interface NewsSourceWeeklyPushResult {
   created: boolean
   notificationId: string
   weekKey: string
@@ -98,7 +98,7 @@ export interface NewsSourceWeeklyPushResult {
  * 把信源周报推送为当前管理员的站内通知（复用统一通知出口，由通知层自动同步微信总管）。
  * 同一用户同一 ISO 周只创建一次，重复触发返回已存在的通知而不重复打扰。
  */
-export async function pushNewsSourceWeeklyReportOps(input: {
+async function pushNewsSourceWeeklyReportOps(input: {
   userId: string
   now?: Date
 }): Promise<NewsSourceWeeklyPushResult> {
@@ -126,7 +126,7 @@ export async function pushNewsSourceWeeklyReportOps(input: {
   }
 }
 
-export interface NewsSourceWeeklyAdminPushSummary {
+interface NewsSourceWeeklyAdminPushSummary {
   weekKey: string
   recipients: number
   pushed: number

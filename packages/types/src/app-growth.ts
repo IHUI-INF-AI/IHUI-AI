@@ -283,7 +283,7 @@ export interface VipFeatureItem {
 }
 
 /** VIP 套餐档位(价格按元计) */
-export interface VipPlanOption {
+interface VipPlanOption {
   id: string
   name: string
   price: number
@@ -323,14 +323,14 @@ export interface VipPlansBlock {
 }
 
 /** 底部购买栏(未传则不渲染) */
-export interface VipBuyBar {
+interface VipBuyBar {
   price: number
   label: string
   onPress: () => void
 }
 
 /** 弹层支付方式行 */
-export interface VipOverlayMethod {
+interface VipOverlayMethod {
   id: string
   label: string
   /** 左侧圆形文字标(如“微”“付”) */
@@ -340,7 +340,7 @@ export interface VipOverlayMethod {
 }
 
 /** 弹层套餐摘要 */
-export interface VipOverlayPlan {
+interface VipOverlayPlan {
   name: string
   price: number
   period?: string
@@ -1028,7 +1028,7 @@ export interface VipBenefitItem {
 }
 
 /** 特权页入口种类 */
-export type VipBenefitEntryKind = 'level' | 'trader' | 'privateAdvisory'
+type VipBenefitEntryKind = 'level' | 'trader' | 'privateAdvisory'
 
 /** 特权页入口卡片 */
 export interface VipBenefitEntry {

@@ -23,8 +23,8 @@ import * as fs from 'node:fs'
 import * as os from 'node:os'
 import * as path from 'node:path'
 
-export const WORKSPACE_INDEX_ENV = 'IHUI_WORKSPACE_INDEX'
-export type WorkspaceIndexMode = 'off' | 'workspace'
+const WORKSPACE_INDEX_ENV = 'IHUI_WORKSPACE_INDEX'
+type WorkspaceIndexMode = 'off' | 'workspace'
 
 /** 与 `IndexManager` 同一份忽略口径:依赖/构建产物/版本库不进索引。 */
 const SKIP_DIRS = new Set([
@@ -45,9 +45,9 @@ const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
 /** 硬阈值:文件数与源码总字节数。超限拒绝建索引(两条都是"不许默默吃满磁盘"的落地)。 */
 export const MAX_INDEX_FILES = 20_000
 export const MAX_INDEX_BYTES = 64 * 1024 * 1024
-export const WORKSPACE_INDEX_FILENAME = 'workspace-index.json'
+const WORKSPACE_INDEX_FILENAME = 'workspace-index.json'
 
-export interface WorkspaceIndexDecision {
+interface WorkspaceIndexDecision {
   mode: WorkspaceIndexMode
   /** 原始取值(便于把"为什么是 off"写进日志)。 */
   requested: string | null
@@ -128,13 +128,13 @@ export function getWorkspaceIndexDir(workspaceRoot: string, cacheRoot?: string):
   return path.join(base, hash)
 }
 
-export interface WorkspaceIndexFile {
+interface WorkspaceIndexFile {
   path: string
   size: number
   sha256: string
 }
 
-export interface WorkspaceIndexBuildResult {
+interface WorkspaceIndexBuildResult {
   built: boolean
   mode: WorkspaceIndexMode
   files: number
@@ -143,7 +143,7 @@ export interface WorkspaceIndexBuildResult {
   reason: string
 }
 
-export interface BuildWorkspaceIndexOptions {
+interface BuildWorkspaceIndexOptions {
   workspaceRoot: string
   /** 缺省读 `IHUI_WORKSPACE_INDEX`;显式传值只给测试与调用方兜底。 */
   mode?: WorkspaceIndexMode

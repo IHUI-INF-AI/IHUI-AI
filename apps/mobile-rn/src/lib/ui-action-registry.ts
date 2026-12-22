@@ -65,7 +65,7 @@ export function resetRnUiBridge(): void {
 /* ────────────────────────── 通用小工具 ────────────────────────── */
 
 /** 只接受"字符串键 + 普通对象"这一种形态,数组/null/标量一律视作无参数 */
-export function asPlainObject(raw: unknown): Record<string, unknown> {
+function asPlainObject(raw: unknown): Record<string, unknown> {
   return raw && typeof raw === 'object' && !Array.isArray(raw)
     ? (raw as Record<string, unknown>)
     : {}
@@ -120,7 +120,7 @@ interface NavRouteNode {
   state?: NavRouteNode
 }
 
-export interface RnCurrentRoute {
+interface RnCurrentRoute {
   name: string
   key: string | null
   params: Record<string, unknown>

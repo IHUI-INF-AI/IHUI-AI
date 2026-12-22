@@ -14,7 +14,7 @@
  */
 
 /** 账号最近一次签到记录摘要(list_accounts LEFT JOIN 聚合,无记录时为 null) */
-export interface CheckinLastRecordSummary {
+interface CheckinLastRecordSummary {
   ok: boolean | null
   action: string | null
   message: string | null
@@ -268,7 +268,7 @@ export interface CheckinWbTasksStatus {
 }
 
 /** 豆包任务巡检上一轮摘要(2026-11-16;与 WB 同语义,进程内只读快照) */
-export interface CheckinDoubaoSweepSummary {
+interface CheckinDoubaoSweepSummary {
   /** 开跑时间 ISO */
   at: string
   /** 收尾时间 ISO */
@@ -292,7 +292,7 @@ export interface CheckinDoubaoSweepSummary {
 }
 
 /** 豆包任务巡检状态(观测态 + 配置意图,语义同 CheckinWbTasksStatus) */
-export interface CheckinDoubaoTasksStatus {
+interface CheckinDoubaoTasksStatus {
   /** 观测态:job 现在真注册着 */
   enabled: boolean
   /** 配置意图:DOUBAO_TASKS_ENABLED 原值 */

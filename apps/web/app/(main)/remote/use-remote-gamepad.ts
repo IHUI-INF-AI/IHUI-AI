@@ -7,7 +7,7 @@
 import * as React from 'react'
 import type { SetStateLike } from './use-remote-control-handler'
 
-export interface RemoteGamepadContext {
+interface RemoteGamepadContext {
   padOn: boolean
   sendInput: (event: unknown) => void
   tr: (key: string, values?: Record<string, string | number>) => string

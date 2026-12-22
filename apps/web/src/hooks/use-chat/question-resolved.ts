@@ -18,9 +18,9 @@ import type { ChatStore } from '@/stores/chat-pane-context'
 /** 传输层把这个帧投递到 window 上的唯一事件名(与仓内 `ihui:*` 事件族同形) */
 export const QUESTION_RESOLVED_EVENT = 'ihui:question-resolved'
 
-export type QuestionResolvedStatus = 'answered' | 'timeout' | 'withdrawn' | 'interrupted'
+type QuestionResolvedStatus = 'answered' | 'timeout' | 'withdrawn' | 'interrupted'
 
-export interface QuestionResolvedEvent {
+interface QuestionResolvedEvent {
   type: 'question-resolved'
   questionId: string
   status: QuestionResolvedStatus
@@ -36,7 +36,7 @@ const RESOLVED_STATUSES: ReadonlySet<string> = new Set([
 ])
 
 /** 纯解析:非法/旧帧返回 null(不做"猜"式降级) */
-export function parseQuestionResolvedEvent(data: unknown): QuestionResolvedEvent | null {
+function parseQuestionResolvedEvent(data: unknown): QuestionResolvedEvent | null {
   if (!data || typeof data !== 'object') return null
   const frame = data as Record<string, unknown>
   if (frame.type !== 'question-resolved') return null

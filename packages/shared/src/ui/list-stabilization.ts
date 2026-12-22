@@ -104,7 +104,7 @@ export function stabilizeListItems<T>(prev: T[], next: readonly T[]): T[] {
   return prev.length === next.length && out.every((item, i) => item === (prev[i] as T)) ? prev : out
 }
 
-export interface ListVersionGateOptions {
+interface ListVersionGateOptions {
   /** 同一内容的重复 bump 在该窗口内只放行首个。 */
   windowMs: number
   /** 键上限,超出按插入序淘汰最旧(防长会话无界增长)。 */
@@ -112,14 +112,14 @@ export interface ListVersionGateOptions {
   now?: () => number
 }
 
-export type ListVersionOutcome = 'bumped' | 'deduped' | 'passed-through'
+type ListVersionOutcome = 'bumped' | 'deduped' | 'passed-through'
 
-export interface ListVersionBumpResult {
+interface ListVersionBumpResult {
   outcome: ListVersionOutcome
   version: number
 }
 
-export interface ListVersionGateSnapshot {
+interface ListVersionGateSnapshot {
   version: number
   dedupedCount: number
   /** 构造不出可靠内容 key 因而"放行不去重"的次数 —— 不得读成"已去重"。 */
@@ -127,13 +127,13 @@ export interface ListVersionGateSnapshot {
   trackedKeys: number
 }
 
-export interface ListVersionGate {
+interface ListVersionGate {
   /** 不带 meta(或 meta.content 为 null/undefined)= 判不出是否重复 ⇒ 放行并计数。 */
   bump(meta?: { readonly content: unknown }): ListVersionBumpResult
   snapshot(): ListVersionGateSnapshot
 }
 
-export const LIST_VERSION_GATE_DEFAULT_MAX_KEYS = 256
+const LIST_VERSION_GATE_DEFAULT_MAX_KEYS = 256
 
 export function createListVersionGate(options: ListVersionGateOptions): ListVersionGate {
   const maxKeys = options.maxKeys ?? LIST_VERSION_GATE_DEFAULT_MAX_KEYS

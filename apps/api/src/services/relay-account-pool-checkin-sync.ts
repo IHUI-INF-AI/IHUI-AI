@@ -114,7 +114,7 @@ export interface PoolSyncAccount {
   planToken?: string | null
 }
 
-export interface PoolSyncAccountSource {
+interface PoolSyncAccountSource {
   id: string
   ownerUserId: string | null
   uid: string
@@ -197,7 +197,7 @@ export function zcodePlanJwtFromSecrets(
  * - 用户名:doubao_screen_name / display_name / nickname / screen_name
  * 两者都没有 ⇒ 保留原 name(不拿 uid 等内部标识冒充用户名)。
  */
-export function preferredPoolAccountName(
+function preferredPoolAccountName(
   name: string,
   extraMetadata: unknown,
   providerCode?: string,
@@ -287,7 +287,7 @@ export function extractCosy(extraMetadata: unknown): Record<string, string> | nu
 /** 单次推送超时(签到同步是旁路,绝不让号池主流程陪绑) */
 const PUSH_TIMEOUT_MS = 15_000
 
-export interface PoolSyncPushResult {
+interface PoolSyncPushResult {
   ok: boolean
   pushed: number
   skipped: number
@@ -383,14 +383,14 @@ export type PoolAccountState = 'enabled' | 'disabled' | 'pool_deleted'
  * 跨服务寻址键:poolAccountId 是唯一跨 owner 稳定的标识。
  * 用户个人池里不同 owner 可能持有同一上游 uid,只按 (platform, uid) 会串号。
  */
-export interface PoolAccountRef {
+interface PoolAccountRef {
   poolAccountId: string
   ownerUserId: string | null
   uid: string
 }
 
 /** pool-state 推送结果;peerMissing = 对端确定没有该账号(无需同步,不是可重试失败) */
-export interface PushPoolStateResult {
+interface PushPoolStateResult {
   ok: boolean
   error: string | null
   peerMissing?: boolean
@@ -470,10 +470,10 @@ export async function pushPoolState(
 // 断链待推(extraMetadata.checkinSync pending;jsonb 合并,其它键原样保留)
 // =============================================================================
 
-export type CheckinSyncPendingKind = 'cred' | 'state'
+type CheckinSyncPendingKind = 'cred' | 'state'
 
 /** 待推行(重推器/对账器按 id 直接取,免回查) */
-export interface CheckinSyncPendingRow {
+interface CheckinSyncPendingRow {
   id: string
   providerCode: string
   ownerUserId: string | null
@@ -494,7 +494,7 @@ export interface CheckinSyncPendingRow {
 }
 
 /** extraMetadata.checkinSync 解析(纯函数;坏形状一律按"无待推"处理) */
-export interface CheckinSyncMeta {
+interface CheckinSyncMeta {
   pending: boolean
   pendingKind: CheckinSyncPendingKind | null
   pendingAt: string | null
@@ -545,10 +545,10 @@ export function parseCheckinSyncMeta(extraMetadata: unknown): CheckinSyncMeta {
 
 /** 升级告警阈值(2026-11-03 立):attempts >= 20 或首次 pending 超 6h,先到先触发 */
 export const CHECKIN_SYNC_ESCALATE_ATTEMPTS = 20
-export const CHECKIN_SYNC_ESCALATE_AFTER_MS = 6 * 60 * 60 * 1000
+const CHECKIN_SYNC_ESCALATE_AFTER_MS = 6 * 60 * 60 * 1000
 
 /** extraMetadata.checkinSync 里只与升级相关的两个时刻(坏形状一律按 null) */
-export interface CheckinSyncEscalationMeta {
+interface CheckinSyncEscalationMeta {
   firstPendingAt: string | null
   escalatedAt: string | null
 }
@@ -586,7 +586,7 @@ export function shouldEscalateCheckinSyncFailure(
   return Number.isFinite(first) && now.getTime() - first >= CHECKIN_SYNC_ESCALATE_AFTER_MS
 }
 
-export interface CheckinSyncEscalationTarget {
+interface CheckinSyncEscalationTarget {
   id: string
   providerCode: string
   name: string
@@ -731,7 +731,7 @@ export async function listCheckinSyncPending(limit: number): Promise<CheckinSync
     .limit(limit)
 }
 
-export interface RetryPendingResult {
+interface RetryPendingResult {
   retried: number
   cleared: number
   stillPending: number
@@ -856,7 +856,7 @@ export async function retryPendingCheckinSyncs(
 // =============================================================================
 
 /** 单账号签到状态点查结果(ai-service pool-status 透传) */
-export interface PoolStatusView {
+interface PoolStatusView {
   ok: boolean
   found: boolean
   accountId: number | null
@@ -967,7 +967,7 @@ export async function fetchPoolStatus(
 }
 
 /** 手动签到触发结果(POST /internal/checkin/pool-run;httpStatus 供 admin 路由透传 429/404) */
-export interface PoolRunResult {
+interface PoolRunResult {
   ok: boolean
   httpStatus: number
   record: Record<string, unknown> | null
@@ -1099,7 +1099,7 @@ type CheckinReconcileAction =
   | { kind: 'state'; row: CheckinReconcilePoolRow; state: 'enabled' | 'disabled' }
   | { kind: 'cred'; row: CheckinReconcilePoolRow }
 
-export interface CheckinReconcilePlan {
+interface CheckinReconcilePlan {
   actions: CheckinReconcileAction[]
   /** 参与比对的行数(映射域内且身份键非空) */
   checked: number
@@ -1187,7 +1187,7 @@ export function planCheckinEnabledReconcile(
 }
 
 /** 执行面结果(全标量,日志直接消费) */
-export interface CheckinReconcileResult {
+interface CheckinReconcileResult {
   checked: number
   consistent: number
   unmatched: number
@@ -1201,7 +1201,7 @@ export interface CheckinReconcileResult {
 }
 
 /** 可注入的执行面(单测零网络/零 DB:三个函数全换桩) */
-export interface CheckinReconcileIo {
+interface CheckinReconcileIo {
   pushState?: typeof pushPoolState
   pushSync?: typeof pushPoolSync
   markPending?: typeof markCheckinSyncPending

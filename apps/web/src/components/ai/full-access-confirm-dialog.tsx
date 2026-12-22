@@ -57,7 +57,7 @@ export function isFullAccessConfirmSuppressed(): boolean {
 }
 
 /** 记录"用户确认过一次风险"(不产生静默效果,下次照问;用于把确认这件事记在同一条记录上) */
-export function markFullAccessAcknowledged(): void {
+function markFullAccessAcknowledged(): void {
   recordFullAccessAcknowledgement(GUARD_SUBJECT)
 }
 

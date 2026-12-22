@@ -29,7 +29,7 @@ import { clearSchedulerInterval } from '../jobs/scheduled-task-control'
 
 export const ALGORITHM_RECOMMEND_KIND = 'algorithm_recommend'
 export const DEEP_SYNTHESIS_KIND = 'deep_synthesis'
-export type RecordKind = typeof ALGORITHM_RECOMMEND_KIND | typeof DEEP_SYNTHESIS_KIND
+type RecordKind = typeof ALGORITHM_RECOMMEND_KIND | typeof DEEP_SYNTHESIS_KIND
 
 const ALGORITHM_RECOMMEND_SOURCE_URL = 'https://www.cac.gov.cn/2022-08/12/c_1661927474338504.htm'
 
@@ -66,7 +66,7 @@ async function fetchBytes(url: string, timeoutMs: number): Promise<Buffer> {
 }
 
 /** 从公告页 HTML 提取所有 downloadfile.jsp 附件完整 URL。 */
-export function extractDownloadLinks(html: string): string[] {
+function extractDownloadLinks(html: string): string[] {
   const out = new Set<string>()
   const re = /(?:href|src)=["']([^"']*downloadfile\.jsp\?filepath=[^"']+)["']/g
   let m: RegExpExecArray | null
@@ -81,7 +81,7 @@ export function extractDownloadLinks(html: string): string[] {
 }
 
 /** 从附件文件名(URL 编码)提取批次，如 "……（2026年7月）" → "2026-07"。 */
-export function extractBatchFromText(text: string): string | null {
+function extractBatchFromText(text: string): string | null {
   const m = text.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/)
   if (!m) return null
   return `${m[1] ?? ''}-${String(+(m[2] ?? 0)).padStart(2, '0')}`
@@ -93,7 +93,7 @@ interface ParseOut {
 }
 
 /** 解析 docx 为表格：取行数最多的那个 table(清单主体)。 */
-export async function parseDocx(buffer: Buffer): Promise<ParseOut> {
+async function parseDocx(buffer: Buffer): Promise<ParseOut> {
   const r = await mammoth.convertToHtml({ buffer })
   const $ = loadDom(r.value)
   const tables = $('table').toArray()
@@ -168,7 +168,7 @@ function mapRow(
   }
 }
 
-export interface ImportStats {
+interface ImportStats {
   kind: RecordKind
   files: number
   inserted: number
@@ -425,13 +425,13 @@ export function stopAlgorithmRecordScheduler(): void {
 // =============================================================================
 // 查询(供 /api/algorithm-record/search 使用)
 // =============================================================================
-export interface RecordQueryFilters {
+interface RecordQueryFilters {
   kind?: RecordKind
   batch?: string
   category?: string
 }
 
-export interface RecordQuery extends RecordQueryFilters {
+interface RecordQuery extends RecordQueryFilters {
   q?: string
   page?: number
   pageSize?: number
@@ -447,7 +447,7 @@ export interface CategoryCount {
   count: number
 }
 
-export interface RecordQueryResult {
+interface RecordQueryResult {
   items: Array<{
     id: string
     kind: string

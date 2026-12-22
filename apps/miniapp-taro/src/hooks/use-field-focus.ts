@@ -30,7 +30,7 @@ import type { CSSProperties } from 'react'
  *   </View>
  *   // 元素已有 style 时合并:style={{ ...原有, ...ff.focusStyle }}
  */
-export interface FieldFocus {
+interface FieldFocus {
   focused: boolean
   onFocus: () => void
   onBlur: () => void

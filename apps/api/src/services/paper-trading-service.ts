@@ -74,7 +74,7 @@ export type {
 export type { PaperMarketSnapshot } from './paper-trading-market.js'
 export type { PaperUsdCnyRate } from './paper-trading-fx.js'
 
-export interface PaperSchedulerSnapshot {
+interface PaperSchedulerSnapshot {
   startedAt: string | null
   lastTickAt: string | null
   lastTickDurationMs: number
@@ -141,7 +141,7 @@ function normalizePriceSource(value: string | null | undefined): PaperPriceSourc
   return PAPER_PRICE_SOURCE
 }
 
-export function publicPaperAccount(
+function publicPaperAccount(
   account: PaperTradingAccount,
   priceCents?: number,
   priceSource?: string | null,

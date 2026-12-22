@@ -16,9 +16,9 @@ import {
   type AppearanceConfig,
 } from '@/stores/appearance-settings'
 
-export type BuiltInPresetId = 'default' | 'reading' | 'compact' | 'focus' | 'accessible'
+type BuiltInPresetId = 'default' | 'reading' | 'compact' | 'focus' | 'accessible'
 
-export interface BuiltInAppearancePreset {
+interface BuiltInAppearancePreset {
   id: BuiltInPresetId
   /** 名称/说明走 i18n(命名空间 appearanceSettings),不在此写死文案 */
   nameKey:

@@ -33,7 +33,7 @@ import {
 } from '@ihui/shared/chat/annotation-anchors'
 import { Button, TapTarget, Textarea } from '@ihui/ui-react'
 
-export interface AnnotationAnchorLabelProps {
+interface AnnotationAnchorLabelProps {
   /** 锚点坐标(kind + 各类坐标字段) */
   anchor: AnnotationAnchor
   /** 初始态(缺省 labeled:组件拿到 anchor 即已有坐标);状态机是四类共用的那一套 */

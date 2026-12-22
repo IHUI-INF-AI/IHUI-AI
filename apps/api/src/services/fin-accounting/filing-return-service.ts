@@ -41,7 +41,7 @@ const DEFAULT_FORM: Record<string, { code: string; name: string }> = {
   OTHER: { code: 'other_main', name: '其他税费申报表' },
 }
 
-export interface ReturnLine {
+interface ReturnLine {
   code: string
   name: string
   /** 金额(元,两位小数);null = 该行不适用/未取到 */
@@ -278,7 +278,7 @@ export async function patchReturn(params: {
   return updated as FinFilingReturn
 }
 
-export interface ReturnQuery {
+interface ReturnQuery {
   clientId?: string | undefined
   taskId?: string | undefined
   period?: string | undefined

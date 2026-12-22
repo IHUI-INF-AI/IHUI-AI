@@ -39,7 +39,7 @@ import {
 // 与本处不同型。自检任何一步都不许碰真实台账路径 —— 关档那一格因此用"内存里 ledgerRows 仍为 0"
 // 来证,而不是去断言真实用户目录里有没有文件(那种断言在别人机器上会与既有数据撞形)。
 
-export interface SelfCase {
+interface SelfCase {
   name: string;
   run: (dir: string) => boolean;
 }

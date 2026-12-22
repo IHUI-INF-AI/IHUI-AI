@@ -22,7 +22,7 @@ import { logger } from '../utils/logger.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export interface RecordAccountUsageInput {
+interface RecordAccountUsageInput {
   accountId: string
   providerCode: string
   model: string
@@ -72,7 +72,7 @@ export async function recordAccountUsage(input: RecordAccountUsageInput): Promis
   }
 }
 
-export interface AccountUsageSummary {
+interface AccountUsageSummary {
   calls24h: number
   tokens24h: number
   failRate24h: number
@@ -139,7 +139,7 @@ export interface AccountUsageResult {
   detailTotal: number
 }
 
-export interface AccountUsageQueryOptions {
+interface AccountUsageQueryOptions {
   limit?: number
   offset?: number
 }

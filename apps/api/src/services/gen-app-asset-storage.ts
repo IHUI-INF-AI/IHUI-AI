@@ -13,9 +13,9 @@ import {
   putOssObject,
 } from './storage-service.js'
 
-export type AssetStorageMode = 'local' | 'oss'
+type AssetStorageMode = 'local' | 'oss'
 
-export function assetStorageMode(): AssetStorageMode {
+function assetStorageMode(): AssetStorageMode {
   const raw = (process.env.GEN_APP_ASSET_STORAGE ?? 'local').trim().toLowerCase()
   if (raw === 'oss') return 'oss'
   if (raw === 'local' || raw === '') return 'local'

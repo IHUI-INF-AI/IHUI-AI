@@ -83,7 +83,7 @@ export interface SmsSendResponse {
   deduplicated?: boolean
 }
 
-export interface SmsBroadcastFailure {
+interface SmsBroadcastFailure {
   userId?: string
   phone?: string
   success?: boolean

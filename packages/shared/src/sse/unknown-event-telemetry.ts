@@ -31,7 +31,7 @@ export interface UnknownSseEventNotice {
 }
 
 /** 报名出口的形状。 */
-export type UnknownSseEventReporter = (notice: UnknownSseEventNotice) => void
+type UnknownSseEventReporter = (notice: UnknownSseEventNotice) => void
 
 const counts = new Map<string, number>()
 

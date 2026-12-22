@@ -27,7 +27,7 @@
  *   避免把普通 function 的返回值误判成 custom_tool_call。
  */
 
-export interface CustomToolLike {
+interface CustomToolLike {
   type: 'custom'
   name: string
   description?: string
@@ -35,7 +35,7 @@ export interface CustomToolLike {
   [key: string]: unknown
 }
 
-export interface DowngradedTools {
+interface DowngradedTools {
   /** 交给 chat-completions 上游的工具数组(custom 已换成 function) */
   tools: unknown[]
   /** 本次降级过的 custom 工具名(响应侧只认这批) */

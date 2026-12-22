@@ -337,7 +337,7 @@ export function toOAuth2Client(app: OAuthAppRow): OAuth2Client {
   }
 }
 
-export type OAuthClientAuth =
+type OAuthClientAuth =
   | { ok: true; app: OAuthAppRow; publicClient: boolean }
   | { ok: false; status: number; error: string; description: string }
 /**
@@ -396,7 +396,7 @@ export async function authenticateOAuthClient(
   return { ok: false, status: 401, error: 'invalid_client', description: '应用凭证错误' }
 }
 
-export type OAuthPkceGate =
+type OAuthPkceGate =
   { ok: true } | { ok: false; status: number; error: string; description: string }
 
 /**
@@ -448,7 +448,7 @@ export function precheckAuthorizePkce(params: {
   return null
 }
 
-export type RefreshFlowResult =
+type RefreshFlowResult =
   | {
       ok: true
       userId: string
@@ -528,7 +528,7 @@ export async function rotateRefreshTokenFlow(rawRefreshToken: string): Promise<R
   return { ok: true, userId: user.id, tokens }
 }
 
-export type M2MMintResult =
+type M2MMintResult =
   | {
       ok: true
       accessToken: string

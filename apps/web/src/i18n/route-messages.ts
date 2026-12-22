@@ -101,7 +101,7 @@ export const DUAL_SOURCE_KEYS = ['businessLicense'] as const
 export { mergeNamespace } from './merge-namespace'
 
 /** 只保留顶层命名空间；嵌套结构原样复用，避免深拷贝破坏 next-intl 的类型/引用。 */
-export function pickMessages(
+function pickMessages(
   messages: AbstractIntlMessages,
   keys: readonly string[],
 ): AbstractIntlMessages {

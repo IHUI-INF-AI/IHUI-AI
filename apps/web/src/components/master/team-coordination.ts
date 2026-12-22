@@ -13,7 +13,7 @@ export interface TeamCoordinationTeam {
   createdAtText?: string
 }
 
-export interface TeamCoordinationSummary {
+interface TeamCoordinationSummary {
   activeCount: number
   totalMembers: number
   dissolvedCount: number

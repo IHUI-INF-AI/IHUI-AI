@@ -10,14 +10,14 @@
  */
 
 export const RECEIPT_TYPES = ['declaration', 'payment', 'proof', 'agreement'] as const
-export type ReceiptType = (typeof RECEIPT_TYPES)[number]
+type ReceiptType = (typeof RECEIPT_TYPES)[number]
 
-export interface ReceiptSummaryRow {
+interface ReceiptSummaryRow {
   receiptType: string
   amount: string | number | null | undefined
 }
 
-export interface ReceiptSummary {
+interface ReceiptSummary {
   byType: Record<ReceiptType, { count: number; amount: string }>
   totalAmount: string
 }
@@ -48,7 +48,7 @@ export function summarizeReceipts(rows: readonly ReceiptSummaryRow[]): ReceiptSu
 }
 
 /** 回执办理进度:哪几类官方回执已经拿到、还差哪几类。 */
-export interface ReceiptProgress {
+interface ReceiptProgress {
   collected: ReceiptType[]
   missing: ReceiptType[]
   done: boolean

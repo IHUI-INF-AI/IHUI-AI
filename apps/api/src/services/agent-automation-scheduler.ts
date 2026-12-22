@@ -402,7 +402,7 @@ function resolveMonthDay(year: number, month: number, monthDay: number): number 
 // =============================================================================
 
 /** 从 SSE 流中摘取摘要用的轻量事件结构 */
-export interface SseCapture {
+interface SseCapture {
   summary: string | null
   contentTail: string
   errorMessage: string | null
@@ -722,7 +722,7 @@ export function isAutomationClaimFree(automation: UserAutomation, now: Date): bo
   return claimedAt.getTime() <= claimLeaseFloor(now).getTime()
 }
 
-export interface AutomationClaimOptions {
+interface AutomationClaimOptions {
   /** 认领落库的时刻(也是租约起算点);缺省取当前时间 */
   now?: Date
   /** true = 认领同时要求"这一行此刻仍到期"(tick 用);false = 只要求未被持有(run-now 用,立即运行不等到点) */
@@ -832,7 +832,7 @@ export function isAutomationDue(automation: UserAutomation, now: Date): boolean 
  * 这正是 A 格的解药:失败也留下了时间戳,到期查询才不会再命中同一行;
  * 而 terminalReason 让"为什么不排了"成为判据而不是猜测(G-241 ②)。
  */
-export interface AutomationRunSettlement {
+interface AutomationRunSettlement {
   lastRunAt: Date
   updatedAt: Date
   lastResult: AutomationLastResult

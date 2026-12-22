@@ -18,7 +18,7 @@ import { fetchAiServiceJson } from '@ihui/api-client'
 
 export const AGENTS_MD_FILENAME = 'AGENTS.md'
 
-export interface AgentsMdDraftResult {
+interface AgentsMdDraftResult {
   ok: boolean
   draft?: string
   error?: string
@@ -33,7 +33,7 @@ interface InitAgentsMdEnvelope {
 }
 
 /** 三条兜底错误串由调用方的词包提供(ide.agentsMd.error*),本模块不持中文文案。 */
-export interface AgentsMdDraftErrorCopy {
+interface AgentsMdDraftErrorCopy {
   emptyWorkspace: string
   requestFailed: string
   noDraft: string

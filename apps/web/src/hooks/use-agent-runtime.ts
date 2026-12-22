@@ -87,7 +87,7 @@ export type {
 }
 
 /** 工作台挂起提问:问题体 + 答复端点所需的 sessionId(2026-11-17 立)。 */
-export interface AgentPendingQuestion {
+interface AgentPendingQuestion {
   question: PendingQuestion
   sessionId: string
 }

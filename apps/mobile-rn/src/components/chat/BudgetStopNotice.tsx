@@ -22,7 +22,7 @@ import type { ChatBudgetStopRow } from '../../api/chat-ledger'
 import { tokens } from '../../theme/active-tokens'
 import { rpx } from '../../utils/rpx'
 
-export interface BudgetStopNoticeProps {
+interface BudgetStopNoticeProps {
   stop: ChatBudgetStopRow
 }
 

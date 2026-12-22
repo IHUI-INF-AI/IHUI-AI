@@ -5,7 +5,7 @@
 import { apiOrThrow } from '@/lib/api'
 
 /** 默认每页条数 */
-export const ADMIN_PAGE_SIZE = 10
+const ADMIN_PAGE_SIZE = 10
 
 /**
  * 管理端通用 API 包装函数。

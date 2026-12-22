@@ -18,7 +18,7 @@ export interface PermissionRule {
   effect: 'allow' | 'deny'
 }
 
-export interface PermissionCheckInput {
+interface PermissionCheckInput {
   role: string
   resource: string
   action: PermissionAction

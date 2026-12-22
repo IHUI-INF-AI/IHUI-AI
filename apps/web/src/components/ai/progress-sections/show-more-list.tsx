@@ -8,7 +8,7 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { ActivityVirtualList } from './activity-virtual-list'
 
-export interface ShowMoreListProps<T> {
+interface ShowMoreListProps<T> {
   items: T[]
   /** 初始展示数量,超过则出现"更多"按钮 */
   initialCount?: number

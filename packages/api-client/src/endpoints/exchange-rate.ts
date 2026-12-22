@@ -39,7 +39,7 @@ export interface LiveFxRates {
 }
 
 /** 单对货币参考报价 */
-export interface FxRateQuote {
+interface FxRateQuote {
   fromCurrency: string
   toCurrency: string
   rate: number
@@ -56,7 +56,7 @@ export interface FxRateQuote {
 }
 
 /** 金额换算结果 */
-export interface FxConvertResult extends Omit<FxRateQuote, 'fromCurrency' | 'toCurrency'> {
+interface FxConvertResult extends Omit<FxRateQuote, 'fromCurrency' | 'toCurrency'> {
   from: string
   to: string
   amount: number

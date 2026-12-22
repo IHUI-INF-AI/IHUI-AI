@@ -18,7 +18,7 @@ import {
 import type { ArticleForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
-export interface ArticleDialogProps {
+interface ArticleDialogProps {
   open: boolean
   setOpen: (v: boolean) => void
   editing: boolean

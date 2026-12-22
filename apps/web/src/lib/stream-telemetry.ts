@@ -84,7 +84,7 @@ export function deriveStreamTelemetry(input: StreamTelemetryInput): StreamTeleme
   return { phase, elapsedMs, ttftMs, charsPerSec, tokensPerSec }
 }
 
-export interface TelemetryUsageTruth {
+interface TelemetryUsageTruth {
   firstTokenMs: number
   durationMs: number
   totalTokens: number
@@ -100,7 +100,7 @@ export interface StreamClock {
   epoch: number
 }
 
-export interface StreamClockEvent {
+interface StreamClockEvent {
   conversationId: string | null
   isStreaming: boolean
   /** 已到达的正文字符数;>0 才记下首字时刻 */

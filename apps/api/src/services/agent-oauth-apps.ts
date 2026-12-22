@@ -32,7 +32,7 @@ const DEFAULT_TTL = 86399
 /** P1 修复:fetch 加 AbortController 超时,防止网络异常时请求挂起耗尽连接池 */
 
 /** OAuth 令牌结果 */
-export interface OAuthTokenResult {
+interface OAuthTokenResult {
   access_token: string
   token_type: string
   expires_in: number

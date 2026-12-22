@@ -63,7 +63,7 @@ export function normalizeRegion(raw: unknown): RouteRegion | null {
 // 账号行 → 区(账号侧的单一判据)
 // =============================================================================
 
-export interface RegionCandidateRow {
+interface RegionCandidateRow {
   providerCode: string
   /** jsonb 明文元数据(区信息可能住这里) */
   extraMetadata?: unknown
@@ -123,15 +123,15 @@ export function accountRegionOfRow(row: RegionCandidateRow): RouteRegion | null 
 // =============================================================================
 
 /** 命中方式(日志与结论的唯一词表;新增一档必须同笔更新测试) */
-export const MODEL_ROUTE_MATCHES = [
+const MODEL_ROUTE_MATCHES = [
   'provider_prefix',
   'provider_region_prefix',
   'rule_exact',
   'rule_prefix',
 ] as const
-export type ModelRouteMatch = (typeof MODEL_ROUTE_MATCHES)[number]
+type ModelRouteMatch = (typeof MODEL_ROUTE_MATCHES)[number]
 
-export interface ParsedProviderPrefix {
+interface ParsedProviderPrefix {
   providerCode: string
   /** 三段形态里的区段;两段形态为 null */
   region: RouteRegion | null
@@ -172,7 +172,7 @@ export function parseProviderPrefix(
 }
 
 /** 规则表一条:match 精确或前缀 → 区(可绑定平台) */
-export interface ModelRegionRule {
+interface ModelRegionRule {
   match: string
   mode: 'exact' | 'prefix'
   region: RouteRegion
@@ -226,7 +226,7 @@ export const BUILTIN_MODEL_REGION_RULES: readonly ModelRegionRule[] = [
 
 const RULE_MODES: ReadonlySet<string> = new Set(['exact', 'prefix'])
 
-export interface ParsedModelRegionEnv {
+interface ParsedModelRegionEnv {
   rules: ModelRegionRule[]
   rejected: Array<{ index: number; reason: string }>
 }
@@ -307,7 +307,7 @@ function ruleHits(rule: ModelRegionRule, model: string, providerCode: string | n
   return rule.mode === 'exact' ? a === b : b.startsWith(a)
 }
 
-export interface ModelRoute {
+interface ModelRoute {
   /** 归属平台(判不了 ⇒ null) */
   providerCode: string | null
   /** 发给上游的模型名(已剥平台/区前缀) */
@@ -321,7 +321,7 @@ export interface ModelRoute {
   note: string | null
 }
 
-export interface ResolveModelRouteOptions {
+interface ResolveModelRouteOptions {
   isProvider: (v: string) => boolean
   /** 追加规则(env 档);内置规则恒在且优先级更高(本机取证优先于运维配置) */
   extraRules?: readonly ModelRegionRule[]

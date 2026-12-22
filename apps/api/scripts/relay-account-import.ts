@@ -250,7 +250,7 @@ function ownerDisplayText(opts: CliOptions): string {
   return `运营池(来源:${opts.ownerSource})`
 }
 
-export interface HealthOutcome {
+interface HealthOutcome {
   id: string
   uid: string
   ok: boolean

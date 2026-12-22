@@ -35,7 +35,7 @@ export interface ProfileResponse {
   stats: UserStats
 }
 
-export interface ChatHistoryItem {
+interface ChatHistoryItem {
   promptTokens: number
   completionTokens: number
   totalTokens: number

@@ -74,7 +74,7 @@ export interface HintResult {
   next_step_hint?: string
   encouragement?: string
 }
-export interface QuizItem {
+interface QuizItem {
   question_text: string
   options?: string[]
   answer?: string

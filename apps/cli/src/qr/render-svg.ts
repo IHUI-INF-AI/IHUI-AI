@@ -22,7 +22,7 @@ export const QR_LIGHT_COLOR = '#fff';
 /** 每模块显示像素(1 模块 = 4px:29 模块的 v3 码约 148px 见方,手机贴近即可扫) */
 const MODULE_PIXEL = 4;
 
-export interface QrSvgOptions {
+interface QrSvgOptions {
   /** 每模块像素,默认 4 */
   readonly modulePixel?: number;
   readonly darkColor?: string;

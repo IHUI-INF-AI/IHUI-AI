@@ -27,7 +27,7 @@ export type QuestStatus = CanonicalGoalStatus
 /** 自评估条目来源:auto=goal 生命周期自动登记;manual=看板手动记录 */
 type QuestAssessmentSource = 'auto' | 'manual'
 
-export interface QuestAssessment {
+interface QuestAssessment {
   id: string
   at: number
   /** 评估后的状态(六档词汇,不造新词) */

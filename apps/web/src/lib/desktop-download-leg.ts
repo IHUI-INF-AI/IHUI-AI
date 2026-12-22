@@ -18,9 +18,9 @@
 import type { GiteeParity } from '../config/desktop-feed-live'
 import { isMainDomainHost } from './auth-domains'
 
-export type DesktopLeg = 'cn' | 'origin'
+type DesktopLeg = 'cn' | 'origin'
 
-export interface PickedLeg {
+interface PickedLeg {
   leg: DesktopLeg
   url: string
   /** 为什么选这条(给人看图/给日志用,不参与判定) */

@@ -60,7 +60,7 @@ export function normalizeEd25519PublicKey(raw: string): KeyObject {
   }
 }
 
-export interface Sha256SumEntry {
+interface Sha256SumEntry {
   file: string
   sha256: string
 }
@@ -125,7 +125,7 @@ export function verifyReleaseSignature(
   }
 }
 
-export interface VerifySignedReleaseInput {
+interface VerifySignedReleaseInput {
   version: string
   checksums: string
   signature: string
@@ -134,7 +134,7 @@ export interface VerifySignedReleaseInput {
   file?: string
 }
 
-export interface VerifySignedReleaseResult {
+interface VerifySignedReleaseResult {
   ok: true
   version: string
   files: number
@@ -190,11 +190,11 @@ export function compareReleaseVersions(a: string, b: string): number {
   return 0
 }
 
-export interface VerifyUpdatePushInput extends VerifySignedReleaseInput {
+interface VerifyUpdatePushInput extends VerifySignedReleaseInput {
   currentVersion: string
 }
 
-export interface VerifyUpdatePushResult {
+interface VerifyUpdatePushResult {
   ok: true
   version: string
   file: string
@@ -238,7 +238,7 @@ export function verifyDownloadedSha256(bytes: Uint8Array, expectedSha256: string
   return actual === expected
 }
 
-export interface MagpieUpdateInstallInspection {
+interface MagpieUpdateInstallInspection {
   supported: boolean
   mode: 'source' | 'container' | 'package' | 'not-writable' | 'release'
   why?: 'source' | 'container' | 'package' | 'not-writable'
@@ -246,7 +246,7 @@ export interface MagpieUpdateInstallInspection {
   command?: string
 }
 
-export interface InspectUpdateInstallOptions {
+interface InspectUpdateInstallOptions {
   env?: NodeJS.ProcessEnv
   appDir?: string
   hasFile?: (path: string) => boolean

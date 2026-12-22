@@ -18,7 +18,7 @@
  */
 import type { LocalPrivacyEntityKind, PrivacyLocalEntity } from './relay-privacy-local-model.js'
 
-export interface BuiltinPrivacyModelWeights {
+interface BuiltinPrivacyModelWeights {
   version: string
   threshold: number
   /** 类别基础分：候选由该类的上下文/结构抽取器产出时给的基础置信 */
@@ -133,7 +133,7 @@ function hasStopword(words: ReadonlySet<string>, text: string): boolean {
 }
 
 /** 线性打分（导出供单测钉死权重行为）。 */
-export function scoreBuiltinCandidate(
+function scoreBuiltinCandidate(
   kind: LocalPrivacyEntityKind,
   text: string,
   ctx: { cueBefore?: boolean; personalFollow?: boolean } = {},

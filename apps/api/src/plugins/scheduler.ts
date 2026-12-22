@@ -84,7 +84,7 @@ export type ScheduledJobName =
   // Map(切流即静默丢),本仓会话在库 ⇒ 蓝绿/重启不丢;未到 nextPollAt 时一次上游都不打。
   | 'relay-auth-session-poll'
 
-export interface ScheduledJobDef {
+interface ScheduledJobDef {
   name: ScheduledJobName
   /** cron 表达式（5 字段：分 时 日 月 周），与 every 二选一。 */
   pattern?: string
@@ -347,7 +347,7 @@ interface SchedulerJobData {
 //    周期。两处都不新增 setInterval 计时器(判据见票面验收③)。
 
 /** runOutboxDrain / 启动扫描所需的最小日志面(与 pino 结构兼容)。 */
-export interface OutboxDrainLog {
+interface OutboxDrainLog {
   info(obj: unknown, msg: string): void
   error(obj: unknown, msg: string): void
 }
@@ -453,12 +453,12 @@ declare module 'fastify' {
 /** 单条 upsert 命令的上限(ms)。超时即判定 Redis 不可用,放弃本轮全部注册。 */
 export const SCHEDULER_REGISTER_TIMEOUT_MS = 5_000
 
-export interface SchedulerRegisterLog {
+interface SchedulerRegisterLog {
   warn(obj: unknown, msg: string): void
 }
 
 /** 注册所需的最小队列表面积(真实 Queue 与测试假队列都满足)。 */
-export interface SchedulerUpsertQueue {
+interface SchedulerUpsertQueue {
   upsertJobScheduler(
     jobSchedulerId: string,
     repeatOpts: { every?: number; pattern?: string },
@@ -470,7 +470,7 @@ export interface SchedulerUpsertQueue {
   ): Promise<unknown>
 }
 
-export interface SchedulerRegisterResult {
+interface SchedulerRegisterResult {
   /** 成功登记的任务条数。 */
   registered: number
   /** true = 未完成整轮注册(Redis 不可用),调度整体未注册。 */
@@ -480,7 +480,7 @@ export interface SchedulerRegisterResult {
   job?: string
 }
 
-export interface SchedulerPluginOptions {
+interface SchedulerPluginOptions {
   /** 单条注册命令的超时上限(ms),默认 SCHEDULER_REGISTER_TIMEOUT_MS。 */
   registerTimeoutMs?: number
 }

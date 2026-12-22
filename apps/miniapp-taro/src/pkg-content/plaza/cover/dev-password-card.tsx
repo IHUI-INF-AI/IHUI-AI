@@ -6,7 +6,7 @@
 // 不用"可选 prop+缺省"掩盖单端;留页内本地组件,其余行走共享信息卡)。
 import { View, Text } from '@tarojs/components'
 
-export interface DevPasswordCardProps {
+interface DevPasswordCardProps {
   title: string
   label: string
   value: string

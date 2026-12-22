@@ -15,15 +15,15 @@
  *   · 拿不到输入(未粘/未调用)一律 `unjudged`,不冒绿不冒红。
  */
 
-export type PatStepState = 'done' | 'todo' | 'warn'
-export interface PatStep {
+type PatStepState = 'done' | 'todo' | 'warn'
+interface PatStep {
   id: string
   title: string
   hint: string
   state: PatStepState
 }
 
-export interface PatPlan {
+interface PatPlan {
   issuanceUrl: string | null
   tokenShape: { looksValid: boolean; reason: string }
   steps: PatStep[]

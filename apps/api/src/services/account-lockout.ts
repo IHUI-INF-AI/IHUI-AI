@@ -189,7 +189,7 @@ const LOCKOUT_EXEMPT_ACCOUNTS = new Set(
     .flatMap((s) => [normalizeAccount(s), normalizeLockoutIdentity(s)]),
 )
 
-export function isLockoutExemptAccount(account: string): boolean {
+function isLockoutExemptAccount(account: string): boolean {
   if (LOCKOUT_EXEMPT_ACCOUNTS.size === 0) return false
   return (
     LOCKOUT_EXEMPT_ACCOUNTS.has(normalizeAccount(account)) ||
@@ -206,7 +206,7 @@ const LOGIN_IDENTITY_FIELDS = ['account', 'username', 'email', 'phone'] as const
  * 供 @fastify/rate-limit 的 allowList 使用:登录端的限流钩子已改到 preValidation,
  * 此时 body 已解析。只做字段比对,不查库;认不出(缺字段/非字符串)一律按普通账号计数。
  */
-export function isExemptLoginBody(body: unknown): boolean {
+function isExemptLoginBody(body: unknown): boolean {
   if (!body || typeof body !== 'object') return false
   const record = body as Record<string, unknown>
   return LOGIN_IDENTITY_FIELDS.some((field) => {

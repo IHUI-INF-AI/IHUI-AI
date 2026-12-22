@@ -50,14 +50,14 @@ import { isRecord, tryParseJson } from '../util/json.js'
 import { rawErrorCodeOf as errCode } from '@ihui/shared/utils/error-code'
 
 /** 台账文件名(同目录唯一)。派生判断都取这个名字,不得在别处再抄一遍。 */
-export const LEDGER_FILE_NAME = 'background-tasks.jsonl'
+const LEDGER_FILE_NAME = 'background-tasks.jsonl'
 
 /** 规模闸:超限即**拒绝自动清理并点名**,不得静默截断(§5c"单次缺口 >200 拒绝自动回写"同一条设计)。 */
 export const LEDGER_MAX_LINES = 2000
-export const LEDGER_MAX_BYTES = 1024 * 1024
+const LEDGER_MAX_BYTES = 1024 * 1024
 
 /** 心跳节流:一次输出数据就重写整文件是不负责任的 IO,30s 一档足够判"最近还在动"。 */
-export const LEDGER_HEARTBEAT_MIN_MS = 30_000
+const LEDGER_HEARTBEAT_MIN_MS = 30_000
 
 /** 落盘文本的长度闸(码点,不是字节 —— 中文按码点截才不会切在半截)。 */
 const KIND_MAX_CODEPOINTS = 60
@@ -77,10 +77,10 @@ export type LedgerRecordedTerminal = 'succeeded' | 'failed' | 'cancelled' | 'end
  *  - `running-here`       没记到终态 ∧ 就在本进程的注册表里
  * 这七档里除了 `succeeded`,任何一档都**不得**被渲染成"完成"(§30)。
  */
-export type LedgerTerminalState = LedgerRecordedTerminal | 'detached-unknown'
-export type LedgerUnsettledState =
+type LedgerTerminalState = LedgerRecordedTerminal | 'detached-unknown'
+type LedgerUnsettledState =
   'detached-unknown' | 'outcome-unknown' | 'owned-elsewhere' | 'running-here'
-export type LedgerDisplayState = LedgerTerminalState | LedgerUnsettledState
+type LedgerDisplayState = LedgerTerminalState | LedgerUnsettledState
 
 export interface BackgroundLedgerRecord {
   readonly id: string
@@ -110,16 +110,16 @@ export interface BackgroundLedgerRecord {
   readonly note: string
 }
 
-export interface LedgerOversizeInfo {
+interface LedgerOversizeInfo {
   readonly lines: number
   readonly bytes: number
   readonly maxLines: number
   readonly maxBytes: number
 }
 
-export type LedgerWriteCode = 'written' | 'oversized' | 'write-conflict' | 'io-error'
+type LedgerWriteCode = 'written' | 'oversized' | 'write-conflict' | 'io-error'
 
-export interface LedgerWriteResult {
+interface LedgerWriteResult {
   readonly ok: boolean
   readonly code: LedgerWriteCode
   readonly path: string
@@ -127,7 +127,7 @@ export interface LedgerWriteResult {
   readonly message: string
 }
 
-export interface LedgerEntryView {
+interface LedgerEntryView {
   readonly record: BackgroundLedgerRecord
   readonly state: LedgerDisplayState
   /** `state === 'detached-unknown'` 时给判定依据;其余为 null。 */
@@ -197,12 +197,12 @@ function sanitizeForLedger(text: string, max: number): string {
  * 命令行的"台账名":只取第一个词(程序名)。
  * 刻意不保留参数 —— 参数是凭据的主要载体,而摘要已经够人回溯"大概是哪条"。
  */
-export function deriveLedgerKind(command: string): string {
+function deriveLedgerKind(command: string): string {
   const first = command.trim().split(/\s+/)[0] ?? ''
   return sanitizeForLedger(first, KIND_MAX_CODEPOINTS) || 'unknown'
 }
 
-export function deriveCommandDigest(command: string): string {
+function deriveCommandDigest(command: string): string {
   // 先脱敏再哈希:不把原文留在内存里更久,也保证同一命令的摘要稳定可比
   return crypto
     .createHash('sha256')

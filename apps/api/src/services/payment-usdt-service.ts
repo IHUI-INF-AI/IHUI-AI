@@ -250,9 +250,9 @@ export function assertUsdtAddressFormat(network: string, address: string): void 
 // 类型定义
 // =============================================================================
 
-export type UsdtNetwork = (typeof SUPPORTED_NETWORKS)[number]
+type UsdtNetwork = (typeof SUPPORTED_NETWORKS)[number]
 
-export interface UsdtPaymentConfig {
+interface UsdtPaymentConfig {
   /** USDT 兑 USD 汇率(1.0 = 1:1) */
   rate: number
   /** 支持的网络列表 */
@@ -263,7 +263,7 @@ export interface UsdtPaymentConfig {
   erc20Address: string | null
 }
 
-export interface CreateUsdtPaymentResult {
+interface CreateUsdtPaymentResult {
   orderId: string
   address: string
   network: string
@@ -276,7 +276,7 @@ export interface CreateUsdtPaymentResult {
  * F-509:链上查询故障(区别于「业务待确认」)。
  * 业务 pending = 链上确实没查到有效交易;error = 本轮根本没查成(上游 5xx/超时/响应异常)。
  */
-export interface UsdtChainQueryErrorInfo {
+interface UsdtChainQueryErrorInfo {
   code: 'USDT_CHAIN_QUERY_FAILED'
   /** 订单网络(TRC20/ERC20) */
   network: string
@@ -288,7 +288,7 @@ export interface UsdtChainQueryErrorInfo {
   retryable: boolean
 }
 
-export interface UsdtPaymentStatusResult {
+interface UsdtPaymentStatusResult {
   orderId: string
   status: string
   detected: boolean
@@ -298,7 +298,7 @@ export interface UsdtPaymentStatusResult {
   error?: UsdtChainQueryErrorInfo
 }
 
-export interface ConfirmResult {
+interface ConfirmResult {
   orderId: string
   status: string
   tokensCredited: number
@@ -309,7 +309,7 @@ export interface ConfirmResult {
 }
 
 /** F-509:单笔订单失败的结构化摘要,供 worker 日志/告警直接消费 */
-export interface PollFailureDetail {
+interface PollFailureDetail {
   orderId: string
   network: string | null
   attempts: number
@@ -351,7 +351,7 @@ export interface ListResult {
   total: number
 }
 
-export interface ListAllFilter {
+interface ListAllFilter {
   userId?: string
   status?: string
   network?: string
@@ -407,7 +407,7 @@ interface BlockchainDetection {
  * P0 资金安全修复(2026-09-06):链上取证校验结果。
  * 只有 verified=true 且 confirmations 达到阈值时才允许确认入账。
  */
-export interface OnChainVerification {
+interface OnChainVerification {
   verified: boolean
   reason: string
   network: string

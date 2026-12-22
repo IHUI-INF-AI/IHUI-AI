@@ -33,13 +33,13 @@ import type {
 } from '@ihui/types'
 
 /** 声纹注册响应。 */
-export interface V1RegisterSpeakerResponse {
+interface V1RegisterSpeakerResponse {
   speakerId: string
   status: 'registered'
 }
 
 /** 声纹列表响应。 */
-export interface V1SpeakersListResponse {
+interface V1SpeakersListResponse {
   object: 'list'
   data: Array<{ id: string; name: string; registeredAt: string }>
 }

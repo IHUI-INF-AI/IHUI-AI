@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 /** 服务端 LibreOffice 转换上限;客户端先拦一次,避免把 100MB 传上去再被 413。 */
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
-export interface OfficeConvertPreviewProps {
+interface OfficeConvertPreviewProps {
   readonly src: string
   readonly name: string
   readonly ext: string

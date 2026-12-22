@@ -12,9 +12,9 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 
-export type IndicatorMode = 'plan' | 'build' | 'review';
+type IndicatorMode = 'plan' | 'build' | 'review';
 
-export interface ModeIndicatorProps {
+interface ModeIndicatorProps {
   mode: IndicatorMode;
   /** 当前迭代轮次(可选,显示 N/M) */
   iterations?: number;
@@ -28,7 +28,7 @@ const MODE_META: Record<IndicatorMode, { label: string; color: string }> = {
   review: { label: 'REVIEW', color: 'magenta' },
 };
 
-export function ModeIndicator({
+function ModeIndicator({
   mode,
   iterations,
   maxIterations,

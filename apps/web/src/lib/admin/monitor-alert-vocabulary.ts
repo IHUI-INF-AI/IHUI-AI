@@ -78,12 +78,12 @@ const STATUS_STYLE: Record<MonitorAlertStatus, { label: string; bg: string; text
 }
 
 /** severity 展示元数据(词表外的值 ⇒ severity=null + 「未判定」)。 */
-export interface MonitorAlertSeverityMeta extends SeverityStyle {
+interface MonitorAlertSeverityMeta extends SeverityStyle {
   severity: MonitorAlertSeverity | null
 }
 
 /** status 展示元数据(词表外的值 ⇒ status=null + 「未判定」)。 */
-export interface MonitorAlertStatusMeta {
+interface MonitorAlertStatusMeta {
   status: MonitorAlertStatus | null
   label: string
   bg: string

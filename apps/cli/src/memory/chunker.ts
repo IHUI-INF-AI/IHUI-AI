@@ -17,7 +17,7 @@
  */
 import * as crypto from 'node:crypto'
 
-export interface ChunkerOptions {
+interface ChunkerOptions {
   /** 单 chunk 最大字符数,默认 500 */
   maxChunkSize?: number
   /** overlap 区域字符数,默认 50 */

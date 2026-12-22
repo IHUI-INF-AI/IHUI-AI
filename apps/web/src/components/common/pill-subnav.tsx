@@ -6,7 +6,7 @@
 
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 
-export interface PillSubnavItem<K extends string = string> {
+interface PillSubnavItem<K extends string = string> {
   key: K
   href: string
   label: string

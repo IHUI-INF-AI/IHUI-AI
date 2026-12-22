@@ -20,7 +20,7 @@
 // MessageInput 的停止钮与 TaskStatusBar)。故本端的回收动作就是「把 isStreaming 落回 false」。
 
 /** 终止一条在途流所需的依赖(全部显式注入,便于断言"到底调了哪几条出口",本模块不 import React/Taro/i18n)。 */
-export interface RnTerminateStreamDeps {
+interface RnTerminateStreamDeps {
   /** 在途流的控制器;「停止」按钮与「流式中切换模型」共用同一个 ref。 */
   abortRef: { current: AbortController | null }
   /** 回收本端在途旗(= ChatScreen 的 `setIsStreaming(false)`);不回收则停止钮永远亮着。 */

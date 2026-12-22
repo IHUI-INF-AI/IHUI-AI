@@ -43,8 +43,8 @@ export const U4 = '44444444-4444-4444-4444-444444444444'
 const T1 = 'aaaa0000-0000-0000-0000-000000000001'
 const T2 = 'aaaa0000-0000-0000-0000-000000000002'
 export const SP1 = 'bbbb0000-0000-0000-0000-000000000001'
-export const SP2 = 'bbbb0000-0000-0000-0000-000000000002'
-export const SP3 = 'bbbb0000-0000-0000-0000-000000000003'
+const SP2 = 'bbbb0000-0000-0000-0000-000000000002'
+const SP3 = 'bbbb0000-0000-0000-0000-000000000003'
 const IT1 = 'cccc0000-0000-0000-0000-000000000001'
 const IT2 = 'cccc0000-0000-0000-0000-000000000002'
 const IT3 = 'cccc0000-0000-0000-0000-000000000003'
@@ -57,7 +57,7 @@ const IF1 = 'ffff0000-0000-0000-0000-000000000001'
 const IF2 = 'ffff0000-0000-0000-0000-000000000002'
 export const NO1 = '00001111-1111-1111-1111-111111111111'
 export const NO2 = '00002222-2222-2222-2222-222222222222'
-export const NO3 = '00003333-3333-3333-3333-333333333333' // U2 的公开笔记:测"公开面只读不写"那一支
+const NO3 = '00003333-3333-3333-3333-333333333333' // U2 的公开笔记:测"公开面只读不写"那一支
 
 /** 每张表"属于 U1 的行"与"属于 U2 的行"的锚点 —— 跨租户断言就打在这两个 id 上。 */
 export const TABLE_ANCHORS = Object.freeze({
@@ -159,7 +159,7 @@ SELECT 'SEED|users=' || (SELECT count(*) FROM public.users WHERE id IN ('${U1}',
  * 量到的是 "column does not exist" 而不是策略行为(现象是 FAIL/无输出,归因会错到 RLS 上)。
  * 逐表点名一个可空可写的普通列,让"改不动"这件事只可能由策略造成。
  */
-export const MUTABLE_COLUMN = Object.freeze({
+const MUTABLE_COLUMN = Object.freeze({
   team_knowledge_spaces: "name = 'harness-touched'",
   team_knowledge_items: "title = 'harness-touched'",
   team_knowledge_revisions: "change_note = 'harness-touched'",

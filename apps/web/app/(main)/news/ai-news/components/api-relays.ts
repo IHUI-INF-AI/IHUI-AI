@@ -11,7 +11,7 @@
  *
  * 注:个人网关经常变动,本表只列公开的、有文档的知名平台。
  */
-export interface ApiRelay {
+interface ApiRelay {
   /** 网关名称 */
   name: string
   /** 类型:company 公司平台 / personal 个人运行 */

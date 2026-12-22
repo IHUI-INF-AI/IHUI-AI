@@ -49,11 +49,11 @@ export {
   buildDirectRouteBootScript,
 }
 
-export const FAST_DIRECT_HOST = 'fast.aizhs.top'
-export const FAST_DIRECT_PORT = '8443'
-export const PROXY_WEB_HOST = 'www.aizhs.top'
+const FAST_DIRECT_HOST = 'fast.aizhs.top'
+const FAST_DIRECT_PORT = '8443'
+const PROXY_WEB_HOST = 'www.aizhs.top'
 
-export interface DirectRouteLocationLike {
+interface DirectRouteLocationLike {
   protocol: string
   hostname: string
   port: string

@@ -45,7 +45,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 /** 资源身份键(遵循统一工程规范) 三元主键)。 */
-export interface ResourceKey {
+interface ResourceKey {
   /** 命名空间(如技能进化 / inbox / 版本链 …),隔离不同模块的 id。 */
   readonly scope: string;
   /** 资源类型(同一 scope 内可有多类资源)。 */
@@ -55,7 +55,7 @@ export interface ResourceKey {
 }
 
 /** 一条墓碑(只记身份 + 删除时刻,不存正文)。 */
-export interface Tombstone extends ResourceKey {
+interface Tombstone extends ResourceKey {
   readonly deletedAt: number;
 }
 

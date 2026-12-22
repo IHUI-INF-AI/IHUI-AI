@@ -58,7 +58,7 @@ const { chooseSyncTargetRow } = await import('../src/services/relay-session-sync
 const { terminalVerdictOf } = await import('../src/services/relay-credential-revival.js')
 
 /** 一枚「某平台客户端此刻在跑」的心跳(薄壳按平台各探各的,2026-11-05) */
-export interface ClientActiveEntry {
+interface ClientActiveEntry {
   provider: string
   at: string
 }
@@ -81,7 +81,7 @@ export function parseClientActive(raw: string): ClientActiveEntry | null {
  * `--client-probe <provider>=<running|stopped|unknown>`。
  * 语义与工具层探测器逐字同型(true=在跑 / false=明确没在跑 / null=未判定)。
  */
-export interface ClientProbeEntry {
+interface ClientProbeEntry {
   provider: string
   running: boolean | null
 }
@@ -97,7 +97,7 @@ const CLIENT_PROBE_WORDS: Record<string, boolean | null> = {
  * 缺等号/缺任一侧/词不在三态表内 ⇒ null,交调用方报「未判定」。
  * 只认这三个词:把 ISO/布尔杂形态收进来 = 同一含义第二套书写(§0.6)。
  */
-export function parseClientProbe(raw: string): ClientProbeEntry | null {
+function parseClientProbe(raw: string): ClientProbeEntry | null {
   const idx = raw.indexOf('=')
   if (idx <= 0) return null
   const provider = raw.slice(0, idx).trim()
@@ -137,7 +137,7 @@ export function heartbeatRowIdsOf(
   return rows.filter((r) => r.providerCode === provider).map((r) => r.id)
 }
 
-export interface MarkArgs {
+interface MarkArgs {
   mark?: string
   explain?: string
   /**
@@ -231,7 +231,7 @@ export function parseArgs(argv: string[]): MarkArgs {
  * 一并 `.catch(() => [])` 吞掉,于是 SQL 报错会被读成「运营池没有这行」—— 2026-10-31
  * 实测就是这么把一次 jsonb 写失败伪装成"号不在池里"的,排查方向整个被带偏。
  */
-export async function setKeepAliveForever(
+async function setKeepAliveForever(
   providerCode: string,
   uid: string,
   forever: boolean,
@@ -288,7 +288,7 @@ export async function setKeepAliveForever(
  * 具名返回类型而非 Record<string,unknown> —— 消费面要按字段比较,unknown 只能靠 cast,
  * 而 cast 掉的字段一旦在生产端改名,编译器就再也拦不住(mjs 侧读到 undefined 只会静默少报警)。
  */
-export interface KeepAliveRow {
+interface KeepAliveRow {
   id: string
   providerCode: string
   uid: string
@@ -361,7 +361,7 @@ export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
  * 修法不同。没有这一格,现场只能靠猜(实测就是先猜了一轮 extraMetadata 没读到)。
  * 纯读数,不写库、不打上游。
  */
-export async function explainAccount(
+async function explainAccount(
   providerCode: string,
   uid: string,
   clientRunning?: boolean | null,

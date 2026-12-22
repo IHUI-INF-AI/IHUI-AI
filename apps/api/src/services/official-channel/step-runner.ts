@@ -58,7 +58,7 @@ export interface OfficialStep {
   expect?: string
 }
 
-export interface StepFile {
+interface StepFile {
   dataUrl: string
   sourceUrl: string
 }
@@ -71,7 +71,7 @@ export interface StepRunResult {
   stoppedBeforeCommit?: { index: number; text: string }
 }
 
-export interface StepRunOptions {
+interface StepRunOptions {
   /** 预检模式:执行到第一个提交步骤之前就停住,绝不发送业务申请 */
   stopBeforeCommit?: boolean
 }
@@ -111,7 +111,7 @@ const ALLOWED_TYPES = new Set<OfficialStep['type']>([
   'fetchFile',
 ])
 
-export function isPlaceFilled(value: string | undefined): boolean {
+function isPlaceFilled(value: string | undefined): boolean {
   return typeof value === 'string' && value.trim().length > 0 && !/^\$\{[^}]+\}$/.test(value.trim())
 }
 

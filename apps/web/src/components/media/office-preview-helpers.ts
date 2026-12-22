@@ -48,7 +48,7 @@ export function officeSourceAvailability(status: OfficePreviewStatus): PreviewSo
 }
 
 /** OOXML 里可当文本读的部件(其余是图片/字体等二进制,倒进源码视图只会是乱码)。 */
-export const OOXML_TEXT_PART_RE = /\.(xml|rels|txt)$/i
+const OOXML_TEXT_PART_RE = /\.(xml|rels|txt)$/i
 
 /**
  * 从**已在手里的** ArrayBuffer 派生 OOXML 部件原文(docx/xlsx/pptx 同为 zip 容器)。
@@ -109,9 +109,9 @@ export function xlsxColumnRef(col: number): string {
 /** AI 全文预审上限与服务端 `readReviewInput` 同一口径;超出部分必须明说而不是假装已通读。 */
 export const OFFICE_REVIEW_MAX_BLOCKS = 20
 export const OFFICE_REVIEW_MAX_CHARS = 30_000
-export const OFFICE_REVIEW_BLOCK_CHARS = 6_000
+const OFFICE_REVIEW_BLOCK_CHARS = 6_000
 /** 一个 block 最多覆盖的段落数;否则 118 段会被并成 1 块,pin 只能落在第 1 段,失去定位价值。 */
-export const OFFICE_REVIEW_MAX_BLOCK_PARAGRAPHS = 8
+const OFFICE_REVIEW_MAX_BLOCK_PARAGRAPHS = 8
 
 /**
  * DOCX 段落 → 可定位 block。docx-preview 没有页码,段落序号就是它与正文、pin 的唯一共同坐标。
@@ -305,13 +305,13 @@ export function officeReviewLabel(kind: 'docx' | 'xlsx', block: AiReviewBlock): 
   return `${String(block.anchor.sheet ?? '')} · ${String(block.anchor.range ?? '')} · AI 全文`
 }
 
-export interface XlsxMergeSpan {
+interface XlsxMergeSpan {
   readonly rowSpan: number
   readonly colSpan: number
 }
 
 /** ARGB / RGB 都归一成 CSS 可用色值;无法识别时交给上层忽略。 */
-export function xlsxColor(value: string | undefined): string | undefined {
+function xlsxColor(value: string | undefined): string | undefined {
   if (!value) return undefined
   const hex = value.replace(/^#/, '').trim()
   if (/^[0-9a-fA-F]{8}$/.test(hex)) return `#${hex.slice(-6)}`
@@ -380,7 +380,7 @@ export function xlsxMergeMaps(merges: readonly XlsxTypes.Range[] | undefined): {
 
 // eslint 的 consistent-type-imports 禁止 `typeof import('xlsx')` 这种 import() 类型标注;
 // 类型面用 `import type * as` 拿同一份声明,值面仍走下面 loadXlsx 的动态 import(不进主包)。
-export type XlsxModule = typeof XlsxTypes
+type XlsxModule = typeof XlsxTypes
 let xlsxModPromise: Promise<XlsxModule> | null = null
 export function loadXlsx(): Promise<XlsxModule> {
   xlsxModPromise ??= import('xlsx')

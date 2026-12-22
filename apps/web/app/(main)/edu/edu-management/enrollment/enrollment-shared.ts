@@ -134,7 +134,7 @@ export const LEAD_STATUS_COLOR_MAP: Map<string, string> = new Map(
 
 export const STATUS_ORDER: string[] = LEAD_STATUSES.map((s) => s.value)
 
-export const TRIAL_STATUSES = [
+const TRIAL_STATUSES = [
   { value: 'pending', label: '待确认', color: 'bg-yellow-500' },
   { value: 'confirmed', label: '已确认', color: 'bg-green-500' },
   { value: 'completed', label: '已完成', color: 'bg-blue-500' },

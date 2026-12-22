@@ -44,7 +44,7 @@ const CANVAS_NODE_ACCENTS: readonly CanvasNodeAccent[] = [
   'purple',
 ]
 
-export function normalizeCanvasNodeAccent(value: unknown): CanvasNodeAccent | undefined {
+function normalizeCanvasNodeAccent(value: unknown): CanvasNodeAccent | undefined {
   return typeof value === 'string' && CANVAS_NODE_ACCENTS.includes(value as CanvasNodeAccent)
     ? (value as CanvasNodeAccent)
     : undefined
@@ -143,7 +143,7 @@ export function createCanvasNode(
   }
 }
 
-export function createEmptyViewport(): CanvasViewport {
+function createEmptyViewport(): CanvasViewport {
   return { x: 48, y: 48, zoom: 0.9 }
 }
 
@@ -165,7 +165,7 @@ export function addCanvasNode(document: CanvasDocument, node: CanvasNode): Canva
   return { ...document, nodes: [...document.nodes, placed] }
 }
 
-export function addCanvasNodeAt(
+function addCanvasNodeAt(
   document: CanvasDocument,
   type: string,
   point: CanvasPoint,

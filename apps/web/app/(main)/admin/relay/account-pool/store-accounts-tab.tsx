@@ -11,7 +11,7 @@ import type { StoreProbeReport } from '@/lib/tauri-bridge'
 import { type AccountRow } from './account-pool-shared'
 import { StoreAddDialog, StoreProbeDialog } from './components/store-account-dialogs'
 
-export interface StoreAccountsTabProps {
+interface StoreAccountsTabProps {
   storeColumns: Column<AccountRow>[]
   storeList: AccountRow[]
   storeQuery: { refetch: () => unknown; isFetching: boolean; isLoading: boolean }

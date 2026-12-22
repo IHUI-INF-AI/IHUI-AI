@@ -102,12 +102,12 @@ export type MonacoPosition = {
   column: number
 }
 
-export type MonacoWordRange = {
+type MonacoWordRange = {
   startColumn: number
   endColumn: number
 }
 
-export type MonacoModel = {
+type MonacoModel = {
   getLanguageId(): string
   getLineContent(lineNumber: number): string
   /** 模型当前全文(编辑意图动作应用前整体校验用) */
@@ -121,12 +121,12 @@ export type MonacoModel = {
   uri: { toString(): string }
 }
 
-export type MonacoCancellationToken = {
+type MonacoCancellationToken = {
   readonly isCancellationRequested: boolean
   onCancellationRequested(cb: () => void): { dispose(): void }
 }
 
-export type MonacoInlineCompletionItem = {
+type MonacoInlineCompletionItem = {
   insertText: string
   range: {
     startLineNumber: number
@@ -140,7 +140,7 @@ export type MonacoInlineCompletions = {
   items: MonacoInlineCompletionItem[]
 }
 
-export type MonacoInlineCompletionContext = {
+type MonacoInlineCompletionContext = {
   triggerKind: 'Invoke' | 'Automatic'
   selectedSuggestionInfo?: unknown
 }
@@ -187,12 +187,12 @@ export const fimMetrics = {
 // ---- 补全指标上报(P1-9 接受率闭环)----
 // 后端按 model **累加**增量,故这里只上报"自上次上报以来的差值",
 // 避免全量累计值被反复相加。防抖 5s,失败静默,绝不阻塞编辑器。
-export const FIM_REPORT_DEBOUNCE_MS = 5_000
+const FIM_REPORT_DEBOUNCE_MS = 5_000
 let fimReportModel = 'auto'
 // 待上报延迟样本(上报后清空)
 let fimReportLatency: number[] = []
 // 上次已上报的累计值基线
-export const fimReportBaseline = {
+const fimReportBaseline = {
   requestCount: 0,
   cacheHitCount: 0,
   cancellationCount: 0,
@@ -337,13 +337,13 @@ export type MonacoNamespace = {
 }
 
 /** Monaco hover 返回结构(markdown 字符串数组) */
-export type MonacoHover = {
+type MonacoHover = {
   contents: Array<{ value: string }>
   range?: MonacoRange
 }
 
 /** Monaco 通用 range(1-based) */
-export type MonacoRange = {
+type MonacoRange = {
   startLineNumber: number
   startColumn: number
   endLineNumber: number
@@ -351,7 +351,7 @@ export type MonacoRange = {
 }
 
 /** Monaco definition/references 跳转目标(uri + range) */
-export type MonacoLocationLink = {
+type MonacoLocationLink = {
   uri: { toString(): string }
   range: MonacoRange
 }
@@ -458,7 +458,7 @@ export interface CodeEditorProps {
 }
 
 /** Monaco editor 组件的最小 props 类型(用于类型安全的渲染) */
-export interface MonacoEditorProps {
+interface MonacoEditorProps {
   height?: string | number
   language?: string
   value?: string
@@ -470,7 +470,7 @@ export interface MonacoEditorProps {
 }
 
 /** 异步加载 @monaco-editor/react(SSR 安全) */
-export async function loadMonacoEditor(): Promise<React.ComponentType<MonacoEditorProps>> {
+async function loadMonacoEditor(): Promise<React.ComponentType<MonacoEditorProps>> {
   const mod = await import('@monaco-editor/react')
   return mod.default as React.ComponentType<MonacoEditorProps>
 }

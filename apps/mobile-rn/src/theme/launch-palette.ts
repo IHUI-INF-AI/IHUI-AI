@@ -23,7 +23,7 @@ const LIGHT_CANVAS = '#F5F5F5'
 /** 暗档画布:与原生开屏图/登录页/主应用页底逐值相同(surface.bg #242424)。 */
 const DARK_CANVAS = '#242424'
 
-export type LaunchPalette = {
+type LaunchPalette = {
   canvas: string
   paperTop: string
   paperBottom: string

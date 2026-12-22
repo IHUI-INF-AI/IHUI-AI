@@ -52,9 +52,9 @@ function windowStartDays(days: number) {
 // 事件写入(append-only)
 // =============================================================================
 
-export type PluginEventType = 'click' | 'install' | 'uninstall' | 'pin' | 'unpin'
+type PluginEventType = 'click' | 'install' | 'uninstall' | 'pin' | 'unpin'
 
-export interface RecordPluginEventInput {
+interface RecordPluginEventInput {
   pluginId: string
   eventType: PluginEventType
   userId?: string | null

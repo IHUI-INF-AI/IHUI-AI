@@ -86,7 +86,7 @@ export function mergeNotices(a: readonly ChatNotice[], b: readonly ChatNotice[])
  *
  * 纯函数，不依赖平台时钟/存储；两端(web/RN/小程序)必须共用这一份，禁止端内复算。
  */
-export interface NoticePlacement {
+interface NoticePlacement {
   /** 早于第一条消息的提示(渲染在首条消息之前) */
   beforeFirst: ChatNotice[]
   /** 消息 id → 渲染在该条消息之后的提示(按 ts 升序) */
@@ -94,7 +94,7 @@ export interface NoticePlacement {
 }
 
 /** 时间轴锚点:消息 id + 该消息的发生时刻(ms)。时刻缺失的消息不参与锚定。 */
-export interface NoticeAnchor {
+interface NoticeAnchor {
   id: string
   at?: number | null
 }
@@ -150,7 +150,7 @@ export function placeNotices(
 }
 
 /** 展示用条目:同一句提示连续出现多次时合并,只留最新时刻并计数 */
-export interface ChatNoticeEntry extends ChatNotice {
+interface ChatNoticeEntry extends ChatNotice {
   /** 合并了几条(1 = 没合并) */
   count: number
 }
@@ -173,7 +173,7 @@ const LEGACY_NOISE_PREFIXES: readonly string[] = ['桌面端部分功能正在�
 const LEGACY_TEMPLATE_INTERNAL_ERROR = /^按模板监看\s*[·•]\s*服务内部错误$/
 
 /** 是否为已知的历史噪声提示(展示层过滤用;不修改原始记录) */
-export function isLegacyNoticeNoise(notice: Pick<ChatNotice, 'text'>): boolean {
+function isLegacyNoticeNoise(notice: Pick<ChatNotice, 'text'>): boolean {
   const text = notice.text.trim()
   return (
     LEGACY_NOISE_PREFIXES.some((prefix) => text.startsWith(prefix)) ||

@@ -82,14 +82,14 @@ class PartsStalledError extends Error {
   }
 }
 
-export interface ApkPart {
+interface ApkPart {
   /** 附件名(Gitee Release 直链的最后一段) */
   name: string
   /** 该份字节数(清单声明,下载后逐份对账) */
   size: number
 }
 
-export interface ApkPartsManifest {
+interface ApkPartsManifest {
   version: string
   versionCode: number | null
   totalBytes: number
@@ -179,7 +179,7 @@ export function parsePartsManifest(
   }
 }
 
-export interface PartPlacement extends ApkPart {
+interface PartPlacement extends ApkPart {
   /** 该份在整包里的起始偏移(写入时 FileHandle.offset) */
   start: number
 }
@@ -331,7 +331,7 @@ interface PartsProgress {
   connections: number
 }
 
-export interface PartsDownloadOptions {
+interface PartsDownloadOptions {
   /** 清单直链(固定 tag 下的固定附件名) */
   manifestUrl: string
   /** 服务端下发的目标版本号;清单 version 必须与它逐字相等 */
@@ -349,7 +349,7 @@ export interface PartsDownloadOptions {
   progressIntervalMs?: number
 }
 
-export interface PartsDownloadResult {
+interface PartsDownloadResult {
   uri: string
   bytes: number
   connections: number

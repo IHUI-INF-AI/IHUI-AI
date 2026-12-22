@@ -27,12 +27,12 @@ export interface GithubAppInstallation {
 }
 
 /** webhook secret / App 凭据配置状态(只报已配置与否,无任何值) */
-export interface GithubAppConfigStatus {
+interface GithubAppConfigStatus {
   webhookSecretConfigured: boolean
   appCredentialsConfigured: boolean
 }
 
-export interface GithubAppInstallationsData {
+interface GithubAppInstallationsData {
   installations: GithubAppInstallation[]
   config: GithubAppConfigStatus
 }

@@ -57,7 +57,7 @@ export interface AdminCategoryForm {
   status: boolean
 }
 
-export interface CategoryTableLabels {
+interface CategoryTableLabels {
   colName: string
   colSort: string
   colStatus: string
@@ -73,7 +73,7 @@ export interface CategoryTableLabels {
   confirmCancel: string
 }
 
-export interface CategoryDialogLabels {
+interface CategoryDialogLabels {
   editTitle: string
   createTitle: string
   fieldParent: string
@@ -322,7 +322,7 @@ export function AdminCategoryDialog({
   )
 }
 
-export interface AdminCategoryPageProps {
+interface AdminCategoryPageProps {
   namespace: string
   apiBase: string
   /** 是否有上级分类（news 无） */

@@ -39,7 +39,7 @@ export type HistoryTurnDirection = 'newest' | 'older' | 'newer'
 export const HISTORY_TURN_DIRECTIONS: readonly HistoryTurnDirection[] = ['newest', 'older', 'newer']
 
 /** turn 游标载荷:唯一字段就是断点所在轮次序号。 */
-export interface HistoryTurnCursor {
+interface HistoryTurnCursor {
   readonly turnOrdinal: number
 }
 
@@ -59,7 +59,7 @@ export interface HistoryTurnWire<M> {
  * 服务端一次索引探测(`turn_ordinal = 游标` 是否还有行)就能判。
  * `stale` 时服务端刻意返回空页 + 空游标:半真的窗口比"没有数据"危险得多。
  */
-export type HistoryCursorStaleReason = 'anchor-missing'
+type HistoryCursorStaleReason = 'anchor-missing'
 
 export type HistoryCursorState =
   | { readonly status: 'ok' }
@@ -111,8 +111,8 @@ export interface HistoryBoundary {
 // ============================================================================
 
 export const HISTORY_LIMIT_DEFAULT = 20
-export const HISTORY_LIMIT_MIN = 1
-export const HISTORY_LIMIT_MAX = 100
+const HISTORY_LIMIT_MIN = 1
+const HISTORY_LIMIT_MAX = 100
 
 /**
  * 夹取每页 turn 数:`Math.trunc` 后落进 [MIN, MAX];非有限数(NaN/Infinity)或
@@ -449,7 +449,7 @@ export function isHistoryPageExhausted(page: {
  * 名字与 api 侧刻意不同(与 `*HistoryTurnCursor` 同一方针,防守门 40 误读为端内重实现);
  * 跨侧等价性由 `__tests__/history-projection.test.ts` 用写入侧真实形态夹具钉住。
  */
-export interface HistoryRolloutBreakpoint {
+interface HistoryRolloutBreakpoint {
   /**
    * 已收口轮次正文的 UTF-8 字节累计。**读侧分页不得消费它** —— 它是写入侧
    * rollout 的量具,`GET /conversations/:id/history` 没有任何按字节续读的参数;
@@ -486,7 +486,7 @@ export function parseHistoryRolloutBreakpoint(raw: unknown): HistoryRolloutBreak
 }
 
 /** `resolveHistoryRolloutSeed` 的推导结果。 */
-export interface HistoryRolloutSeed {
+interface HistoryRolloutSeed {
   /** 供 direction='newer' 回传的游标;null = 不能(未投影 / 断点倒退)。 */
   readonly cursor: string | null
   /** 本次读到的断点序号(null = 尚未投影);调用方应无条件用它覆盖自己存的前值。 */
@@ -525,7 +525,7 @@ export function resolveHistoryRolloutSeed(
 }
 
 /** 两端续读游标(hook 的 cursorsRef 形态)。 */
-export interface HistoryPagingCursors {
+interface HistoryPagingCursors {
   readonly older: string | null
   readonly newer: string | null
 }

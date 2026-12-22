@@ -16,14 +16,14 @@
  *   - 信封字段刻意只允许原始值：禁函数、禁原型链、限长，避免 H5 侧把任意对象塞进桥。
  */
 
-export const WEBVIEW_BRIDGE_VERSION = 1 as const
+const WEBVIEW_BRIDGE_VERSION = 1 as const
 
 /** 事件大类：导航 / 登录态 / 支付 / 通用结果 */
-export type WebviewBridgeType = 'nav' | 'auth' | 'payment' | 'result'
+type WebviewBridgeType = 'nav' | 'auth' | 'payment' | 'result'
 /** 结果态：成功 / 用户取消 / 失败 */
-export type WebviewBridgeStatus = 'ok' | 'cancel' | 'fail'
+type WebviewBridgeStatus = 'ok' | 'cancel' | 'fail'
 
-export interface WebviewBridgeEvent {
+interface WebviewBridgeEvent {
   v: typeof WEBVIEW_BRIDGE_VERSION
   type: WebviewBridgeType
   /** 动作名，如 back / refresh / paid / closed；1–64 字符，只允许 [a-zA-Z0-9._-] */

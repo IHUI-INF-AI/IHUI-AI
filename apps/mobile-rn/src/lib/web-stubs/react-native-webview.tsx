@@ -14,7 +14,7 @@ import { t as tStatic } from '../../i18n'
 import { View, Text, StyleSheet, type ViewStyle, type StyleProp } from 'react-native'
 import { rnTokens as tk, rnSpacing, rnType } from '@ihui/design-tokens'
 
-export interface WebViewStubProps {
+interface WebViewStubProps {
   source?: { uri?: string }
   style?: StyleProp<ViewStyle>
 }

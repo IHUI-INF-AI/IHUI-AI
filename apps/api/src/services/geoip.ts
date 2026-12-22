@@ -63,7 +63,7 @@ export interface GeoLocation {
   timezone?: string
 }
 
-export interface GeoIpService {
+interface GeoIpService {
   /** 查询 IP 地理位置,失败或无数据库返回 null(fail-open)。 */
   lookup(ip: string): Promise<GeoLocation | null>
   /** 两个 IP 是否同一地点(country + city 相同)。无数据库时降级为前两段比较。 */

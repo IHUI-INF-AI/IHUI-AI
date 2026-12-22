@@ -35,7 +35,7 @@ import { useAuthStore } from '@/stores/auth'
 export type RealtimeVoiceState =
   'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error'
 
-export interface RealtimeVoiceApi {
+interface RealtimeVoiceApi {
   state: RealtimeVoiceState
   /** 本轮用户话语转写(服务端 stt 事件) */
   transcript: string

@@ -7,7 +7,7 @@
  * 只按时间戳递增会在同一毫秒多条文章时漏批；复合游标保证 (时间, ID) 严格向前、不重不漏。
  */
 
-export interface NewsChangeCursor {
+interface NewsChangeCursor {
   time: Date
   id: string
 }

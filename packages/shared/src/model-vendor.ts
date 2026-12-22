@@ -360,7 +360,7 @@ export function isKnownVendor(code: string | undefined | null): boolean {
   return VENDOR_CODE_SET.has(code)
 }
 
-export interface ModelVendorInput {
+interface ModelVendorInput {
   id?: string | null
   name?: string | null
   provider?: string | null
@@ -453,7 +453,7 @@ export function resolveModelVendor(input: ModelVendorInput): string | undefined 
 /* 这里统一收敛，禁止各端再各自写一张 alias 表。                                  */
 /* -------------------------------------------------------------------------- */
 
-export const MODEL_VENDOR_ASSET_CODES = [
+const MODEL_VENDOR_ASSET_CODES = [
   'agnes',
   'anthropic',
   'cursor',
@@ -474,7 +474,7 @@ export const MODEL_VENDOR_ASSET_CODES = [
   'zhipu',
 ] as const
 
-export type ModelVendorAssetCode = (typeof MODEL_VENDOR_ASSET_CODES)[number] | 'platform'
+type ModelVendorAssetCode = (typeof MODEL_VENDOR_ASSET_CODES)[number] | 'platform'
 
 const MODEL_VENDOR_ASSET_SET = new Set<string>(MODEL_VENDOR_ASSET_CODES)
 
@@ -586,7 +586,7 @@ function tidyPublicModelLabel(value: string): string {
   return tokens.join(' ')
 }
 
-export const AUTO_MODEL_LABEL = '自动'
+const AUTO_MODEL_LABEL = '自动'
 
 /** 普通用户可见的统一模型名：剥掉接入平台品牌词/路由前缀，不改变真实模型名与 id。 */
 export function publicModelLabel(label: string): string {

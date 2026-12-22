@@ -30,7 +30,7 @@ import { UniversalFilePreview } from './markdown-stream-primitives'
 // 复用其 reducer,但"资源变更 ⇒ 旧记录不得续用"只此一条判据,不造第二种语义。
 // ② **key 按资源重建**——<img key={srcStr}>,换 src 即换节点,load/error 只更新
 // 触发该事件的那张图的状态。
-export type MarkdownImageStatus = 'loading' | 'loaded' | 'error'
+type MarkdownImageStatus = 'loading' | 'loaded' | 'error'
 
 export function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   const tA11y = useTranslations('a11y')
@@ -129,7 +129,7 @@ export function MarkdownVideo({ src }: { src?: string }) {
 
 // Office 文件链接卡片:Word/Excel/PPT/PDF/表格/纯文本文档。
 // 判型仍走 lib/file-preview-kind.ts;md/txt 只是"按文档卡片展示"的呈现策略,不是第二张能力表。
-export function isOfficeLink(href: string): boolean {
+function isOfficeLink(href: string): boolean {
   const ext = previewExtOf(href)
   const kind = previewKindOf(ext)
   return (
@@ -143,14 +143,14 @@ export function isOfficeLink(href: string): boolean {
 }
 
 /** 目标末段含扩展名才算"像文件"的链接(站内路由 / 锚点 / 目录链接不接管)。 */
-export const FILE_LIKE_TARGET = /[^/?#]+\.[^/?#]+$/
+const FILE_LIKE_TARGET = /[^/?#]+\.[^/?#]+$/
 
 /**
  * 2026-11-14(遵循统一工程规范):
  * 相对路径 / Windows 绝对路径 / file:// 由 workspace 语境解析成磁盘路径;
  * http(s)/mailto/# 不接管;解析失败(逃逸、非法、无法归一)保持原文不可点。
  */
-export function resolveWorkspaceFileTarget(
+function resolveWorkspaceFileTarget(
   href: string,
   workspacePath: string,
 ): ReturnType<typeof parseMarkdownFileLink> {

@@ -51,11 +51,11 @@ export type RiskCode =
   | 'FORCE_PUSH_PROTECTED'
 
 /** 段之间的连接方式(pipline / 逻辑运算 / 顺序执行 / 子 shell) */
-export type SegmentConnector =
+type SegmentConnector =
   'start' | 'pipe' | 'and' | 'or' | 'sequential' | 'background' | 'subshell'
 
 /** 命中节点在原始命令串中的位置与结构化路径 */
-export interface AstNodePosition {
+interface AstNodePosition {
   /** 左闭右开偏移(基于 analyzeCommandRisk 入参原始字符串) */
   start: number
   end: number
@@ -66,7 +66,7 @@ export interface AstNodePosition {
 }
 
 /** 单条判定依据 */
-export interface RiskReason {
+interface RiskReason {
   code: RiskCode
   /** 人类可读说明(中文,含被判定对象) */
   message: string
@@ -75,7 +75,7 @@ export interface RiskReason {
 }
 
 /** 每段的判定摘要 */
-export interface SegmentReport {
+interface SegmentReport {
   index: number
   connector: SegmentConnector
   raw: string
@@ -86,7 +86,7 @@ export interface SegmentReport {
   nested: SegmentReport[]
 }
 
-export interface RiskReport {
+interface RiskReport {
   level: RiskLevel
   reasons: RiskReason[]
   segments: SegmentReport[]

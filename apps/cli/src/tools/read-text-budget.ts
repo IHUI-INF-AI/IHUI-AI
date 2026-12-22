@@ -56,7 +56,7 @@ export function buildReadOutputTooManyTokensMessage(tokenCount: number, filePath
   );
 }
 
-export interface TokenCapPartialView {
+interface TokenCapPartialView {
   /** 预算内的正文前缀(行或字符) */
   content: string;
   /** 本次视图覆盖的行数(字符前缀档恒为 1) */
@@ -87,7 +87,7 @@ export function findLargestPrefixWithinTokenBudget(lines: readonly string[]): nu
 }
 
 /** 行前缀完全装不下时,退到字符前缀(单行巨文件:minified JS / CSV 一行流) */
-export function findLargestPrefixCharsWithinTokenBudget(content: string): number {
+function findLargestPrefixCharsWithinTokenBudget(content: string): number {
   let low = 0;
   let high = content.length;
   while (low < high) {

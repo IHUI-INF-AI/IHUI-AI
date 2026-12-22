@@ -22,7 +22,7 @@ import { createCommissionFlows, type OrderLike, type UserLike } from './commissi
 import { autoUpgradePartnerLevel } from './partner-level-service.js'
 import { getBalance } from '../db/commission-queries.js'
 
-export interface CommissionSettleResult {
+interface CommissionSettleResult {
   scanned: number
   missedOrders: number
   createdFlows: number

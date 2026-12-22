@@ -27,7 +27,7 @@
 const EXTERNAL_AUTH_MESSAGE_TYPE = 'ihui.ext_auth.token'
 
 /** 与接收端 parseExternalAuthTokenMessage 的入参形状对齐(未知类型在此收敛) */
-export interface ExtAuthTokenPayload {
+interface ExtAuthTokenPayload {
   accessToken?: unknown
   refreshToken?: unknown
   expiresIn?: unknown

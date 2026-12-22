@@ -8,7 +8,7 @@ import Taro, { useDidShow } from '@tarojs/taro'
  * 旧路由兼容页共享跳转钩子:在页面显示时执行重定向。
  * 各旧页只保留各自的目标地址规则,生命周期/Taro 实例细节统一在这里维护。
  */
-export type LegacyRedirectTarget = string | ((params: Record<string, string | undefined>) => string)
+type LegacyRedirectTarget = string | ((params: Record<string, string | undefined>) => string)
 
 export function useLegacyRedirect(resolve: LegacyRedirectTarget): void {
   useDidShow(() => {

@@ -36,9 +36,9 @@ function diffDays(fromIso: string, toIso: string): number {
   )
 }
 
-export type PrepUrgency = 'overdue' | 'urgent' | 'soon' | 'normal'
+type PrepUrgency = 'overdue' | 'urgent' | 'soon' | 'normal'
 
-export interface FilingPrepItem {
+interface FilingPrepItem {
   taskId: string
   clientId: string
   clientName: string

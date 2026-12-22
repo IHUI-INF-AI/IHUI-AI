@@ -113,7 +113,7 @@ export function GoalBanner({ goal, onPress }: { goal: ChatGoal; onPress: () => v
   )
 }
 
-export interface GoalCardProps {
+interface GoalCardProps {
   visible: boolean
   goal: ChatGoal | null
   conversationId: string | null

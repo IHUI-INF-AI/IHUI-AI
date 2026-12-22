@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export type SetLocalStorageValue<T> = (value: T | ((prev: T) => T)) => void
+type SetLocalStorageValue<T> = (value: T | ((prev: T) => T)) => void
 
 export function useLocalStorage<T>(
   key: string,

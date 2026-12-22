@@ -628,7 +628,7 @@ function XlsxGrid({
 
 // ------------------------------------------------------------- dispatcher ----
 
-export interface OfficePreviewProps {
+interface OfficePreviewProps {
   readonly src: string
   /** 扩展名(小写、不带点),由分发层从 URL 推出。 */
   readonly ext: string

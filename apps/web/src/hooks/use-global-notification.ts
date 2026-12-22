@@ -14,7 +14,7 @@ import { getNotifications, getUnreadCount } from '@ihui/api-client'
 import type { NotificationItem } from '@ihui/types'
 
 /** 通知断线补拉的复合水位;与 REST sinceCreatedAt/sinceId 成对参数同形 */
-export interface NotificationWatermark {
+interface NotificationWatermark {
   createdAt: string
   id: string
 }
@@ -49,7 +49,7 @@ export function compareNotificationWatermark(
   return a.id > b.id ? 1 : -1
 }
 
-export interface UseGlobalNotificationReturn {
+interface UseGlobalNotificationReturn {
   unreadCount: number
   unreadMessageCount: number
   visible: boolean

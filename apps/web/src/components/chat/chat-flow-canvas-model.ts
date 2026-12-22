@@ -11,12 +11,12 @@ import type { InlineDiffInfo } from '@/components/ai/types'
 
 export const WORLD_MAX_WIDTH = 760
 export const WORLD_MIN_WIDTH = 300
-export const FLOW_BLOCK_SOFT_LIMIT = 140
+const FLOW_BLOCK_SOFT_LIMIT = 140
 export const FLOW_VISIBLE_STEP = 80
 export const MIN_SCALE = 0.4
 export const MAX_SCALE = 1.8
 
-export type FlowNodeKind = 'user' | 'reasoning' | 'tool' | 'output' | 'pending' | 'error'
+type FlowNodeKind = 'user' | 'reasoning' | 'tool' | 'output' | 'pending' | 'error'
 
 export interface FlowNode {
   id: string
@@ -129,7 +129,7 @@ export function splitFlowContentBlocks(raw: string): string[] {
   return blocks.filter(Boolean)
 }
 
-export function safePreview(value: unknown, maxLength = 320): string {
+function safePreview(value: unknown, maxLength = 320): string {
   if (value === null || value === undefined) return ''
   let text: string
   if (typeof value === 'string') {
@@ -157,7 +157,7 @@ export interface FlowBuildCache {
   tail?: FlowNode
 }
 
-export function sameFlowNode(a: FlowNode, b: FlowNode): boolean {
+function sameFlowNode(a: FlowNode, b: FlowNode): boolean {
   return (
     a.id === b.id &&
     a.kind === b.kind &&
@@ -170,7 +170,7 @@ export function sameFlowNode(a: FlowNode, b: FlowNode): boolean {
   )
 }
 
-export function reuseFlowNodes(next: FlowNode[], previous: FlowNode[] | undefined): FlowNode[] {
+function reuseFlowNodes(next: FlowNode[], previous: FlowNode[] | undefined): FlowNode[] {
   if (!previous || previous.length === 0) return next
   const byId = new Map(previous.map((node) => [node.id, node]))
   return next.map((node) => {

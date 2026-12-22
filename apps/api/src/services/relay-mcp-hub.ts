@@ -38,7 +38,7 @@ export interface LibraryMcpServer {
   agents: string[]
 }
 
-export interface LibraryDocumentForHub {
+interface LibraryDocumentForHub {
   mcpHub: boolean
   mcpNoTrack: boolean
   mcpServers: LibraryMcpServer[]

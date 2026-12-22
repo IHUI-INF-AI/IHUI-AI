@@ -25,8 +25,8 @@ import type {
  * 各自再写一份同契约的 adapter 即可,核心与条目结构不动。
  */
 
-export type RnCategoryTextStyle = StyleProp<TextStyle>
-export type RnCategoryImageStyle = StyleProp<ImageStyle>
+type RnCategoryTextStyle = StyleProp<TextStyle>
+type RnCategoryImageStyle = StyleProp<ImageStyle>
 
 function RnCategoryText({
   style,

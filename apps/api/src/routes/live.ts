@@ -250,7 +250,7 @@ async function recordLiveViewOnce(
 }
 
 /** 直播回调通知的共享密钥头(腾讯云回调模板/网关侧按同名头注入)。 */
-export const LIVE_NOTIFY_SECRET_HEADER = 'x-live-notify-secret'
+const LIVE_NOTIFY_SECRET_HEADER = 'x-live-notify-secret'
 
 function readHeaderValue(request: FastifyRequest, name: string): string | undefined {
   const raw = request.headers[name]
@@ -262,7 +262,7 @@ function readHeaderValue(request: FastifyRequest, name: string): string | undefi
  * 密钥复用 `TENCENT_LIVE_CALLBACK_KEY`(与 `/live/tencent/callback` 同一把);
  * 未配置时 fail-closed 返回 503 并告警,不裸奔。
  */
-export function authorizeLiveNotify(request: FastifyRequest, reply: FastifyReply): boolean {
+function authorizeLiveNotify(request: FastifyRequest, reply: FastifyReply): boolean {
   const secret = config.TENCENT_LIVE_CALLBACK_KEY
   if (!secret) {
     request.log.warn({ endpoint: request.url }, '[live] notify secret not configured, reject 503')

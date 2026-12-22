@@ -19,7 +19,7 @@
 
 /** 图片槽位(顺序即渲染顺序;资源本体由两端各自注入) */
 export const CARTE_IMAGE_SLOTS = ['avatar', 'qrcode'] as const
-export type CarteImageSlot = (typeof CARTE_IMAGE_SLOTS)[number]
+type CarteImageSlot = (typeof CARTE_IMAGE_SLOTS)[number]
 
 /** 本屏全部取词键(五语言词包同一族) */
 export const CARTE_I18N_KEYS = {
@@ -36,8 +36,8 @@ export const CARTE_I18N_KEYS = {
 } as const
 
 /** 段落标识(两端按它选版式,漏一段即结构分叉) */
-export const CARTE_SEGMENT_IDS = ['hero', 'invite', 'qrcode', 'scan'] as const
-export type CarteSegmentId = (typeof CARTE_SEGMENT_IDS)[number]
+const CARTE_SEGMENT_IDS = ['hero', 'invite', 'qrcode', 'scan'] as const
+type CarteSegmentId = (typeof CARTE_SEGMENT_IDS)[number]
 
 export interface CarteSegment {
   readonly id: CarteSegmentId

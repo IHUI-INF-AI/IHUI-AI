@@ -490,7 +490,7 @@ export interface UserBroadcastConnection {
   stats(): UserBroadcastHubStatsEntry[]
 }
 
-export interface UserBroadcastHubStatsEntry {
+interface UserBroadcastHubStatsEntry {
   key: string
   subscribers: number
   connected: boolean

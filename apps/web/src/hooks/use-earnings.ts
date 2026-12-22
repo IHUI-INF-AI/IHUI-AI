@@ -78,19 +78,19 @@ async function fetchJson<T>(url: string): Promise<T> {
 // 独立 fetch 函数(供非 hook 场景使用)
 // =============================================================================
 
-export function fetchEarningsOverview(): Promise<EarningsOverview> {
+function fetchEarningsOverview(): Promise<EarningsOverview> {
   return fetchJson<EarningsOverview>('/api/earnings/overview')
 }
 
-export function fetchByokIncomeTrend(days = 30): Promise<ByokIncomePoint[]> {
+function fetchByokIncomeTrend(days = 30): Promise<ByokIncomePoint[]> {
   return fetchJson<ByokIncomePoint[]>(`/api/earnings/byok-trend?days=${days}`)
 }
 
-export function fetchReferralStats(): Promise<ReferralChannelStat[]> {
+function fetchReferralStats(): Promise<ReferralChannelStat[]> {
   return fetchJson<ReferralChannelStat[]>('/api/earnings/referral')
 }
 
-export function fetchConversionFunnel(): Promise<ConversionStageStat[]> {
+function fetchConversionFunnel(): Promise<ConversionStageStat[]> {
   return fetchJson<ConversionStageStat[]>('/api/earnings/funnel')
 }
 
@@ -98,7 +98,7 @@ export function fetchConversionFunnel(): Promise<ConversionStageStat[]> {
 // Hook:聚合 4 个端点 + loading 状态
 // =============================================================================
 
-export interface UseEarningsReturn {
+interface UseEarningsReturn {
   overview: EarningsOverview | null
   byokTrend: ByokIncomePoint[]
   referral: ReferralChannelStat[]

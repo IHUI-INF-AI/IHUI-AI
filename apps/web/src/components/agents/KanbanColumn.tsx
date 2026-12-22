@@ -11,7 +11,7 @@ import { CenteredText } from '@/components/common/CenteredText'
 import type { KanbanColumn as KanbanColumnData, KanbanTask } from '@ihui/types'
 import { KanbanTaskCard, KanbanTaskCardEmpty, STATUS_BADGE_CLASS } from './KanbanTaskCard'
 
-export interface KanbanColumnProps {
+interface KanbanColumnProps {
   column: KanbanColumnData
   onSelectTask: (task: KanbanTask) => void
 }

@@ -19,7 +19,7 @@ import { createClientId } from '@/lib/client-id'
  * 存储:服务端 `user_preferences.group='remote_commands'`。
  * 内置命令不入库(前端常量兜底),所以新账号第一次进来就有得点,不用先配置。
  */
-export interface RemoteCommand {
+interface RemoteCommand {
   id: string
   label: string
   command: string
@@ -36,10 +36,10 @@ export interface QuickCommand extends RemoteCommand {
  * 内置命令。选取标准:每一条都是"连上就会想知道"的机器状态,
  * 全部只读,不会因为误点改变服务器状态(唯一的写动作是重启,单独标 danger)。
  */
-export type BuiltinCommandLabelKey =
+type BuiltinCommandLabelKey =
   'cmdHostname' | 'cmdDisk' | 'cmdMemory' | 'cmdServices' | 'cmdReboot'
 
-export interface BuiltinCommand {
+interface BuiltinCommand {
   id: string
   labelKey: BuiltinCommandLabelKey
   command: string
@@ -96,7 +96,7 @@ function sanitize(input: unknown): RemoteCommand[] {
   return out
 }
 
-export interface UseRemoteCommandsResult {
+interface UseRemoteCommandsResult {
   /** 自定义在前、内置在后:用户自己收的几条永远排最前 */
   commands: QuickCommand[]
   custom: RemoteCommand[]

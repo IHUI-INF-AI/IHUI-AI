@@ -22,7 +22,7 @@ import type { MasterChatPageContext } from './master-chat-panel-types'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
 
-export interface MasterContextCapsuleProps {
+interface MasterContextCapsuleProps {
   context: MasterChatPageContext
   /** 用户已撤下这一页的上下文；发送时不再带 page_context。 */
   off: boolean

@@ -21,7 +21,7 @@ import { DEFAULT_LOCALE, UI_LOCALES } from '@ihui/types'
 
 type MessagesTree = Record<string, unknown>
 
-export type OutboundI18nParams = Record<string, string | number>
+type OutboundI18nParams = Record<string, string | number>
 
 /** 出站文案实际有词包的语言面(= packages/i18n/messages/api/ 下存在的 locale,与测试 LOCALES 同源)。 */
 const SUPPORTED_OUTBOUND_LOCALES = UI_LOCALES

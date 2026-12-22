@@ -50,15 +50,15 @@ export interface SymbolBlock {
   hasBody: boolean;
 }
 
-export type SymbolLocateFailureCode = 'SYMBOL_NOT_FOUND' | 'SYMBOL_AMBIGUOUS' | 'SYMBOL_UNCLOSED';
+type SymbolLocateFailureCode = 'SYMBOL_NOT_FOUND' | 'SYMBOL_AMBIGUOUS' | 'SYMBOL_UNCLOSED';
 
-export interface SymbolCandidate {
+interface SymbolCandidate {
   line: number;
   kind: SymbolKind;
   text: string;
 }
 
-export type SymbolLocateResult =
+type SymbolLocateResult =
   | { ok: true; block: SymbolBlock }
   | {
       ok: false;

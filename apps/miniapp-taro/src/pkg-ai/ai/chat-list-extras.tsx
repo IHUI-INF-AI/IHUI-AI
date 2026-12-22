@@ -27,7 +27,7 @@ const recordBackIcon = '/pkg-ai/assets/record_back.png'
 type Translate = (key: string) => string
 
 /** 列表头:加载更早 + 智能体引导(tishi)+ 欢迎区/建议项。 */
-export interface ChatListHeaderProps {
+interface ChatListHeaderProps {
   t: Translate
   earlierHasMore: boolean
   loadingEarlier: boolean
@@ -148,7 +148,7 @@ export function ChatListHeader({
 }
 
 /** 流式末条占位:AI 气泡 + 生成中文案 + 思考进度条。 */
-export interface ChatThinkingPlaceholderProps {
+interface ChatThinkingPlaceholderProps {
   t: Translate
 }
 
@@ -211,7 +211,7 @@ function ChatBusinessFormTail({
 }
 
 /** 业务表单锚定源(页面 state 的结构化投影,不含渲染函数)。 */
-export interface BusinessFormTailSource {
+interface BusinessFormTailSource {
   messageId: string
   requestId: string
   kind: BusinessFormCardProps['kind']

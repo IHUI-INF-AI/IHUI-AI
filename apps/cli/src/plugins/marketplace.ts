@@ -61,7 +61,7 @@ export type MarketplaceSource =
   | { source: 'url'; url: string; ref?: string; sha?: string; path?: string };
 
 /** scanMarketplace 返回结构 */
-export interface MarketplaceScan {
+interface MarketplaceScan {
   found: boolean;
   index?: MarketplaceIndex;
   /** 命中时为索引文件路径;未找到为空字符串;损坏或读不到时为该文件路径 */
@@ -197,7 +197,7 @@ export function isGitSource(s: MarketplaceSource): s is { source: 'url'; url: st
  * 形状(唯一契约,读侧即此,不另立第二份):
  *   { "version": 1, "marketplaces": [ { "name": "…", "root": "本地检出根", "url": "…", "ref": "…" } ] }
  */
-export const MARKETPLACE_REGISTRY_FILENAME = 'marketplaces.json';
+const MARKETPLACE_REGISTRY_FILENAME = 'marketplaces.json';
 
 /** 市场登记台账的绝对路径(取值序交给 `paths.ts::getInstalledPluginsDir`,这里不另算 home) */
 export function getMarketplaceRegistryPath(): string {
@@ -205,7 +205,7 @@ export function getMarketplaceRegistryPath(): string {
 }
 
 /** 已登记市场的一条 */
-export interface RegisteredMarketplace {
+interface RegisteredMarketplace {
   name: string;
   /** 市场索引的本地检出根(含 `.ihui-plugin/marketplace.json` 等);缺省 ⇒ 该枚无从解析条目 */
   root?: string;
@@ -331,7 +331,7 @@ export function explicitMarketplaces(roots: readonly string[]): RegisteredMarket
 }
 
 /** 条目解析的结论(每一条都自带"缺了哪个输入"的点名,不存在无声失败) */
-export type MarketplaceEntryResolution =
+type MarketplaceEntryResolution =
   | { state: 'found'; marketplace: RegisteredMarketplace; entry: MarketplacePluginEntry }
   | { state: 'not-registered'; missingInput: string }
   | { state: 'index-unavailable'; missingInput: string; tried: string[] }
@@ -420,7 +420,7 @@ function marketplaceSourceUrl(source: MarketplaceSource): string {
  * Git 入参形状白名单的转发出口(唯一实现在 `./url-shape.ts`,与 `cache.ts` 同一份)。
  * marketplace 侧做预检、cache 侧做咽喉点,两边都必须从这里取判据 —— 不得在端内各抄一遍正则。
  */
-export type MarketplaceMetaPlan = {
+type MarketplaceMetaPlan = {
   disposition: 'accept' | 'refused' | 'unjudged';
   reason:
     | 'accept'

@@ -19,7 +19,7 @@ import { create } from 'zustand'
 import type { ChangeRequestSnapshot } from '@ihui/types'
 import { getChangeRequests } from '@ihui/api-client'
 
-export interface ChangeRequestEntry {
+interface ChangeRequestEntry {
   snapshot: ChangeRequestSnapshot | null
   loading: boolean
   error: string | null

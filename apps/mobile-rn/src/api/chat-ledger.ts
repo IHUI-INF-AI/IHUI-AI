@@ -37,13 +37,13 @@ export interface ChatBudgetStopRow {
   createdAt: string
 }
 
-export interface ChatContextLedgerRow {
+interface ChatContextLedgerRow {
   turnIndex: number
   ledger: ContextLedger
   createdAt: string
 }
 
-export interface ChatCompactionBoundaryRow {
+interface ChatCompactionBoundaryRow {
   tokensBefore: number
   tokensAfter: number
   messagesSummarized: number

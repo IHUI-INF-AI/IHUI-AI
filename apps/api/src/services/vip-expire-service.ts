@@ -18,7 +18,7 @@ import { eq, and, lt, gt, inArray, notExists, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { userVips, users } from '@ihui/database'
 
-export interface VipExpireResult {
+interface VipExpireResult {
   scanned: number
   expiredVips: number
   downgradedUsers: number

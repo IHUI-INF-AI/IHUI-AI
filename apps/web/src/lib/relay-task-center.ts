@@ -31,7 +31,7 @@ export const WORKBUDDY_TASK_KINDS: readonly WorkbuddyTaskKind[] = [
 ]
 
 /** 单条任务(progress/target/奖励族:null = 引擎没给,不是 0) */
-export interface WorkbuddyTaskItem {
+interface WorkbuddyTaskItem {
   taskCode: string
   title: string
   progress: number | null
@@ -43,7 +43,7 @@ export interface WorkbuddyTaskItem {
   validTo: string | null
 }
 
-export interface WorkbuddyTasksView {
+interface WorkbuddyTasksView {
   ok: boolean
   tasks: WorkbuddyTaskItem[]
   reason: string | null
@@ -61,7 +61,7 @@ export interface WorkbuddyTaskRunView {
   unjudged: boolean
 }
 
-export interface WorkbuddyAccountOption {
+interface WorkbuddyAccountOption {
   id: string
   name: string
 }

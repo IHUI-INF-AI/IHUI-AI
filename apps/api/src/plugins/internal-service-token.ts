@@ -73,7 +73,7 @@ const LEGACY_SIGNATURE_MAX_SKEW_SECONDS = 300
  * 那条通道就不是"显式配置"的,而是"检查失败时的默认行为"——
  * 正是本仓记过最多次的失效形态:兜底表现得像功能正常。
  */
-export type InternalAuthMode = 'ticket' | 'dual' | 'legacy'
+type InternalAuthMode = 'ticket' | 'dual' | 'legacy'
 
 /** 缺省档位 = 只认短期票。这是安全的一档,也是唯一不依赖运维记性的档位。 */
 export const DEFAULT_INTERNAL_AUTH_MODE: InternalAuthMode = 'ticket'

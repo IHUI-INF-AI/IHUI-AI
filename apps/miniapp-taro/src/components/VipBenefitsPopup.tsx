@@ -42,9 +42,9 @@ export interface VipBenefit {
   color?: string
 }
 
-export type VipBenefitsPopupVariant = 'default' | 'single' | 'double' | 'level' | 'advisory'
+type VipBenefitsPopupVariant = 'default' | 'single' | 'double' | 'level' | 'advisory'
 
-export interface VipBenefitsPopupProps {
+interface VipBenefitsPopupProps {
   visible?: boolean
   variant?: VipBenefitsPopupVariant
   /** 权益列表(不传则用 variant 对应的默认数据) */

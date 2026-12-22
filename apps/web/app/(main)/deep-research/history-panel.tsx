@@ -27,7 +27,7 @@ const STORAGE_KEY = 'deep_research_history'
 const MAX_HISTORY = 20
 
 /** 读取本地历史(新→旧) */
-export function loadDeepResearchHistory(): DeepResearchHistoryItem[] {
+function loadDeepResearchHistory(): DeepResearchHistoryItem[] {
   if (typeof window === 'undefined') return []
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
@@ -60,7 +60,7 @@ export function appendDeepResearchHistory(item: DeepResearchHistoryItem): void {
   }
 }
 
-export interface HistoryPanelProps {
+interface HistoryPanelProps {
   activeId: string | null
   onSelect: (item: DeepResearchHistoryItem) => void
 }

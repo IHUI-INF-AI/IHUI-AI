@@ -17,7 +17,7 @@
 import { getStreamBaseUrl, getToken } from './client.js'
 
 /** 多题批里单题的答复(与共享层 QuestionSubAnswer 逐字同形) */
-export interface QuestionSubAnswerRequest {
+interface QuestionSubAnswerRequest {
   id: string
   selectedOptionIds: string[]
   customText?: string

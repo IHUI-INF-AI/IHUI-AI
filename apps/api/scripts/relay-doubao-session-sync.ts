@@ -46,7 +46,7 @@ interface RowOutcome {
   error?: string
 }
 
-export interface DoubaoSyncSummary {
+interface DoubaoSyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: 'doubao'
@@ -71,7 +71,7 @@ function cookieNameOf(c: CookieLike): string {
  * 整包 cookie 指纹:只取 name/host/value 三元组并排序。
  * 排序是刻意的 —— Cookie 库的行序不是账号身份,换一行序不应被读成换票。
  */
-export function normalizeDoubaoCookieBundle(cookies: unknown): Array<{
+function normalizeDoubaoCookieBundle(cookies: unknown): Array<{
   name: string
   host: string
   value: string

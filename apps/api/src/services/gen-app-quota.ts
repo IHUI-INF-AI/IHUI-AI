@@ -17,11 +17,11 @@ function positiveLimit(raw: string | undefined, fallback: number): number {
   return Math.floor(parsed)
 }
 
-export function maxRecordsPerApp(): number {
+function maxRecordsPerApp(): number {
   return positiveLimit(process.env.GEN_APP_MAX_RECORDS_PER_APP, 100_000)
 }
 
-export function maxAssetBytesPerApp(): number {
+function maxAssetBytesPerApp(): number {
   return positiveLimit(process.env.GEN_APP_MAX_ASSET_BYTES_PER_APP, 2 * 1024 * 1024 * 1024)
 }
 

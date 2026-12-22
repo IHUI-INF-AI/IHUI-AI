@@ -22,11 +22,11 @@ import type { MagpieGatewayCaller } from './relay-magpie-remote-serving.js'
 import type { UsageRow } from './relay-magpie-usage.js'
 
 type JsonRecord = Record<string, unknown>
-export type UsageExtraOrigin = 'session' | 'reported'
+type UsageExtraOrigin = 'session' | 'reported'
 
 export const REPORTED_USAGE_MAX_BATCH = 5000
-export const REPORTED_USAGE_MIN_TIME_MS = Date.UTC(2000, 0, 1)
-export const REPORTED_USAGE_MAX_FUTURE_MS = 60 * 60 * 1000
+const REPORTED_USAGE_MIN_TIME_MS = Date.UTC(2000, 0, 1)
+const REPORTED_USAGE_MAX_FUTURE_MS = 60 * 60 * 1000
 
 export class MagpieUsageRecordError extends Error {
   readonly code = 'usage_record_invalid'
@@ -40,7 +40,7 @@ export class MagpieUsageRecordError extends Error {
   }
 }
 
-export interface PersistedExtraUsageRecord {
+interface PersistedExtraUsageRecord {
   id: string
   rid?: string
   time: string
@@ -285,7 +285,7 @@ function optionalFloat(
   return undefined
 }
 
-export interface NormalizeReportedUsageResult {
+interface NormalizeReportedUsageResult {
   record: PersistedExtraUsageRecord
   row: UsageRow
 }
@@ -456,13 +456,13 @@ export async function loadExtraUsageRows(
   return rows
 }
 
-export interface UsageReportRecordResult {
+interface UsageReportRecordResult {
   index: number
   rid: string
   status: 'accepted' | 'skipped'
 }
 
-export interface AppendReportedUsageBatchResult {
+interface AppendReportedUsageBatchResult {
   accepted: number
   skipped: number
   records: UsageReportRecordResult[]
@@ -519,7 +519,7 @@ export async function appendReportedUsageBatchForCaller(
   return { accepted, skipped: records.length - accepted, records }
 }
 
-export interface AppendReportedUsageResult {
+interface AppendReportedUsageResult {
   id: string
   row: UsageRow
   duplicate: boolean

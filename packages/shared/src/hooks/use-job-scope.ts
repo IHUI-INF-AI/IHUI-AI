@@ -24,7 +24,7 @@ import {
   type JobToken,
 } from '../utils/job-scope'
 
-export interface UseJobScopeReturn {
+interface UseJobScopeReturn {
   /** 发起一次新作业并拿凭证;它会立刻作废上一张凭证(换作业 = 旧回调迟到即拒) */
   readonly begin: (jobId?: JobIdentity) => JobToken
   /**

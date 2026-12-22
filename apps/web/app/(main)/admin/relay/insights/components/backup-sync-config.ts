@@ -16,7 +16,7 @@ export interface BackupSettingsView {
   lastSyncMessage: string | null
 }
 
-export interface BackupFieldDef {
+interface BackupFieldDef {
   key: string
   label: string
   placeholder?: string

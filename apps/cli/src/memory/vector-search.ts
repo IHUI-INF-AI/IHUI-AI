@@ -11,14 +11,14 @@ import * as crypto from 'node:crypto';
 import type { EmbeddingProvider } from './embedding.js';
 import { cosineSimilarity } from './hybrid-search.js';
 
-export interface VectorSearchEntry {
+interface VectorSearchEntry {
   id: string;
   text: string;
   embedding: number[];
   metadata?: Record<string, unknown>;
 }
 
-export interface VectorSearchResult {
+interface VectorSearchResult {
   entry: VectorSearchEntry;
   /** cosine similarity,[-1, 1],越大越相关 */
   score: number;

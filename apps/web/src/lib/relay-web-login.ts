@@ -49,7 +49,7 @@ export type RelayWebLoginProbe =
     }
   | { status: 'error'; message: string }
 
-export interface RelayWebLoginAccount {
+interface RelayWebLoginAccount {
   providerCode: RelayWebLoginProvider
   uid: string
   name: string

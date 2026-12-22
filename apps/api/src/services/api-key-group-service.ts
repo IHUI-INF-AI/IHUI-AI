@@ -33,7 +33,7 @@ import type { ApiKeyGroup } from '@ihui/database'
 // =============================================================================
 
 /** 组内成员用量(组内用量排行用) */
-export interface GroupMemberUsage {
+interface GroupMemberUsage {
   apiKeyId: string
   keyName: string
   role: string
@@ -56,7 +56,7 @@ export interface CreateGroupInput {
 }
 
 /** Key 所属组信息(含组池余额,供 relay-billing-service.checkQuota 用) */
-export interface KeyGroupInfo {
+interface KeyGroupInfo {
   groupId: string
   groupName: string
   role: string

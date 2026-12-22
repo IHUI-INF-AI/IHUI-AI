@@ -23,11 +23,11 @@
  *     不同,返回 undefined 表示"不兜底")。
  */
 
-export type BusinessErrorUiAction =
+type BusinessErrorUiAction =
   'relogin' | 'refresh-quota' | 'switch-model' | 'retry-later' | 'upgrade'
 
 /** 本仓自拟示例业务码(接入真实码表时整体替换,表结构不动) */
-export type BusinessErrorCode = '4291' | '4292' | '4293' | '5001' | '5002' | '5003'
+type BusinessErrorCode = '4291' | '4292' | '4293' | '5001' | '5002' | '5003'
 
 /** 表一:码 → i18n 文案 id(展示层按 id 取本地化文案,不在本层拼句子) */
 const BUSINESS_ERROR_MESSAGE_IDS: Record<BusinessErrorCode, string> = {

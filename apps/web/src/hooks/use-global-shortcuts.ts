@@ -22,7 +22,7 @@ import {
 // 类型定义
 // ============================================================================
 
-export interface ShortcutEntry {
+interface ShortcutEntry {
   handler: () => void
   scope: string
   description?: string
@@ -32,7 +32,7 @@ export interface ShortcutEntry {
   defaultKey?: string
 }
 
-export interface ShortcutInfo {
+interface ShortcutInfo {
   key: string
   scope: string
   description?: string
@@ -43,7 +43,7 @@ export interface ShortcutInfo {
   overridden?: boolean
 }
 
-export interface UseGlobalShortcutsReturn {
+interface UseGlobalShortcutsReturn {
   /** 注册快捷键，返回取消注册函数 */
   registerShortcut: (key: string, handler: () => void, scope?: string) => () => void
   /** 取消注册快捷键 */

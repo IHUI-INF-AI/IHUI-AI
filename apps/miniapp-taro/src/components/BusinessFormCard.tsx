@@ -47,7 +47,7 @@ import './BusinessFormCard.css'
 const REJECT_REASON_MAX = 200
 
 /** 卡片 → 宿主的应答载荷(reject 时 values 恒 null,reason 仅 reject 可带) */
-export type BusinessFormCardAction = BusinessFormActionPayload & { reason?: string }
+type BusinessFormCardAction = BusinessFormActionPayload & { reason?: string }
 
 export interface BusinessFormCardProps {
   /** 表单种类(邮件撰写 / 日历创建·更新) */

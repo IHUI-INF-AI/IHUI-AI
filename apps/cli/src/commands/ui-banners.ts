@@ -15,7 +15,7 @@ import chalk from 'chalk';
 
 // === 错误卡片 ===
 
-export interface ErrorCardOptions {
+interface ErrorCardOptions {
   /** 错误标题(默认 '错误') */
   title?: string;
   /** 错误类型(可选,如 'TypeError' 'NetworkError') */
@@ -72,7 +72,7 @@ export function renderErrorCard(message: string, opts: ErrorCardOptions = {}): s
  * 检测终端是否支持 truecolor(24-bit)。
  * 检测方式:COLORTERM 环境变量含 truecolor 或 24bit。
  */
-export function supportsTruecolor(): boolean {
+function supportsTruecolor(): boolean {
   try {
     const ct = process.env.COLORTERM ?? '';
     return ct.includes('truecolor') || ct.includes('24bit');
@@ -126,7 +126,7 @@ export function gradientSeparator(width = 50): string {
 
 export type Theme = 'mint' | 'dark' | 'cyber';
 
-export interface ThemePalette {
+interface ThemePalette {
   primary: (s: string) => string;
   secondary: (s: string) => string;
   accent: (s: string) => string;

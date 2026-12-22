@@ -8,20 +8,20 @@ import { logger } from './logger.js'
 export type MessageIntent =
   'chat' | 'question' | 'command' | 'search' | 'tool_request' | 'task' | 'feedback' | 'unknown'
 
-export interface IntentResult {
+interface IntentResult {
   intent: MessageIntent
   confidence: number
   entities: Record<string, string>
 }
 
-export interface RouteContext {
+interface RouteContext {
   sessionId: string
   userId: string
   botId: string
   content: string
 }
 
-export interface RouteResult {
+interface RouteResult {
   intent: MessageIntent
   confidence: number
   handler: string
@@ -29,7 +29,7 @@ export interface RouteResult {
   timestamp: number
 }
 
-export type IntentHandler = (ctx: RouteContext, intent: IntentResult) => Promise<unknown>
+type IntentHandler = (ctx: RouteContext, intent: IntentResult) => Promise<unknown>
 
 export class MessageRouterError extends Error {
   constructor(

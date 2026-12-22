@@ -334,7 +334,7 @@ function extractAssistantText(payload: unknown): string {
  * AI 智能回复：取最近会话上下文，按规则里的「人设/系统提示词」调用 IHUI LLM 网关。
  * 只输出纯文本；不确定的事实交给主人，不编造。失败直接抛出，由 manager 记审计。
  */
-export async function generateAgentReply(
+async function generateAgentReply(
   userId: string,
   accountId: string,
   event: WechatInboundEvent,

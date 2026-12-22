@@ -50,7 +50,7 @@ function toNoticeRows(list: InSiteMessageListRes['list']): InSiteMessageRow[] {
   }))
 }
 
-export interface InSiteMessagePaneProps {
+interface InSiteMessagePaneProps {
   /** 站内消息分类键,取值与共享屏 TABS 的 order/course 同源 */
   msgType: 'order' | 'course'
   /** 2026-11-27 三端统一:点行打开全文抽屉(由父级注入,本模块不自造第二份详情壳) */

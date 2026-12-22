@@ -33,7 +33,7 @@ function mimeFromName(name: string): string {
   return mimeOfFile(name, 'application/octet-stream')
 }
 
-export type DocumentPickerAsset = {
+type DocumentPickerAsset = {
   uri: string
   name: string
   mimeType: string
@@ -41,13 +41,13 @@ export type DocumentPickerAsset = {
   extension: string
 }
 
-export type DocumentPickerResult = {
+type DocumentPickerResult = {
   canceled: boolean
   type: 'cancel' | 'success' | 'error'
   assets: DocumentPickerAsset[]
 }
 
-export type GetDocumentOptions = {
+type GetDocumentOptions = {
   type?: string | string[]
   multiple?: boolean
   copyToCacheDirectory?: boolean
@@ -111,7 +111,7 @@ export async function getDocumentAsync(
 }
 
 /** 与 expo 同名的批量档(现读调用方只用单文件档,这里按同一实现承接 multiple) */
-export async function getDocumentsAsync(
+async function getDocumentsAsync(
   options: GetDocumentOptions = {},
 ): Promise<DocumentPickerResult> {
   return getDocumentAsync({ ...options, multiple: true })

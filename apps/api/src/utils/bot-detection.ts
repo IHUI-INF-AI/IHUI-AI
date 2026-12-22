@@ -393,7 +393,7 @@ export function isMissingOrShortUserAgent(ua: string | null | undefined): boolea
 /* 行为指纹                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export interface BehaviorContext {
+interface BehaviorContext {
   /** 客户端 User-Agent */
   userAgent?: string | null
   /** 最近若干次请求之间的间隔(毫秒),按时间顺序 */

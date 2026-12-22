@@ -108,7 +108,7 @@ export interface AgentDefinitionView {
   stats?: AgentDefinitionStats
 }
 
-export interface AgentDefinitionListQuery {
+interface AgentDefinitionListQuery {
   scope?: Scope
   status?: DefinitionStatus
   role?: AgentRegistryRole
@@ -121,7 +121,7 @@ export interface AgentDefinitionListQuery {
   cursor?: string
 }
 
-export interface AgentDefinitionListResult {
+interface AgentDefinitionListResult {
   list: AgentDefinitionView[]
   total: number
   limit: number
@@ -1028,7 +1028,7 @@ export async function setAgentDefinitionEnabled(
   return { ...toDefinitionView(updated, true), auditId }
 }
 
-export interface AgentDefinitionVersionView {
+interface AgentDefinitionVersionView {
   version: number
   changeKind: string
   changeSummary: string
@@ -1100,7 +1100,7 @@ export async function getAgentDefinitionVersion(
   }
 }
 
-export interface RollbackUpdateFields {
+interface RollbackUpdateFields {
   name: string
   displayName: string
   description: string

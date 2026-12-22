@@ -16,7 +16,7 @@ import {
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-export interface CheckInCycleStripProps {
+interface CheckInCycleStripProps {
   /** 7 天循环各档奖励（整数智汇值，来自后端 cycleRewards） */
   rewards: number[]
   /** 当前处于周期第几天（从 1 开始；已签到时就是今天所在档位） */

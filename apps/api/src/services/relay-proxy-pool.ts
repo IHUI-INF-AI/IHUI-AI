@@ -275,13 +275,13 @@ function logProxyError(action: string, e: unknown, extra?: Record<string, unknow
   })
 }
 
-export interface ProxyPoolListQuery {
+interface ProxyPoolListQuery {
   page: number
   pageSize: number
   status?: string
 }
 
-export type ProxyPoolListResult =
+type ProxyPoolListResult =
   { ok: true; list: AiRelayProxyPool[]; total: number } | { ok: false }
 
 /** 代理池分页列表(管理员可见 proxyUrl 原样,含可能存在的账号密码)。永不抛。 */
@@ -308,14 +308,14 @@ export async function listProxies(input: ProxyPoolListQuery): Promise<ProxyPoolL
   }
 }
 
-export interface CreateProxyInput {
+interface CreateProxyInput {
   proxyUrl: string
   providerCode?: string | null
   boundAccountId?: string | null
 }
 
 /** 唯一约束冲突(proxy_url 全池唯一)由路由映射为 409。 */
-export type CreateProxyResult =
+type CreateProxyResult =
   { ok: true; row: AiRelayProxyPool } | { ok: false; reason: 'duplicate' | 'error' }
 
 export async function createProxy(input: CreateProxyInput): Promise<CreateProxyResult> {
@@ -346,7 +346,7 @@ export interface UpdateProxyPatch {
   proxyUrl?: string
 }
 
-export type UpdateProxyResult =
+type UpdateProxyResult =
   { ok: true; row: AiRelayProxyPool } | { ok: false; reason: 'not_found' | 'duplicate' | 'error' }
 
 export async function updateProxy(id: string, patch: UpdateProxyPatch): Promise<UpdateProxyResult> {
@@ -380,7 +380,7 @@ export async function updateProxy(id: string, patch: UpdateProxyPatch): Promise<
   }
 }
 
-export type DeleteProxyResult = { ok: true; deleted: boolean } | { ok: false }
+type DeleteProxyResult = { ok: true; deleted: boolean } | { ok: false }
 
 export async function deleteProxy(id: string): Promise<DeleteProxyResult> {
   try {
@@ -395,7 +395,7 @@ export async function deleteProxy(id: string): Promise<DeleteProxyResult> {
   }
 }
 
-export type GetProxyResult =
+type GetProxyResult =
   { ok: true; row: AiRelayProxyPool } | { ok: false; reason: 'not_found' | 'error' }
 
 export async function getProxyById(id: string): Promise<GetProxyResult> {

@@ -8,7 +8,7 @@ export interface RelayImportPreset {
   regions?: string[]
 }
 
-export interface RelayImportEndpoints {
+interface RelayImportEndpoints {
   chat?: string
   responses?: string
   anthropic?: string
@@ -63,7 +63,7 @@ export interface RelayImportProviderView {
   balanceConfigured: boolean
 }
 
-export interface RelayImportBalanceMatch {
+interface RelayImportBalanceMatch {
   path: string
   value: unknown
   label?: string

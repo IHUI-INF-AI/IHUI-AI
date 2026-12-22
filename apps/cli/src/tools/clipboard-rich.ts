@@ -29,17 +29,17 @@ import { existsSync } from 'node:fs';
 import { resolvePowerShell } from './clipboard.js';
 
 /** 富格式种别(对外工具的 format 参数枚举)。 */
-export type RichClipboardFormat = 'html' | 'rtf' | 'files';
+type RichClipboardFormat = 'html' | 'rtf' | 'files';
 
 /** 富格式读取结果:ok=false 时 reason 点名原因(平台不支持/格式缺失/执行失败)。 */
-export interface RichReadOutcome {
+interface RichReadOutcome {
   readonly ok: boolean;
   readonly value: string;
   readonly reason: string | null;
 }
 
 /** 富格式写入结果:ok=false 时 reason 点名原因。 */
-export interface RichWriteOutcome {
+interface RichWriteOutcome {
   readonly ok: boolean;
   readonly reason: string | null;
 }

@@ -55,7 +55,7 @@ export interface ToggleButtonItem {
   onToggle?: () => void
 }
 
-export interface IconButtonItem {
+interface IconButtonItem {
   key: string
   label: string
   /** 矢量字形名(LineIcon 登记表键 = lucide 原名);类型收窄到 IconName 是"两端同一字形"的编译期保证 */

@@ -21,7 +21,7 @@ import { fromCents, toCents } from './money.js'
 import { assertPeriod, lastDayOf, PERIOD_RE } from './period.js'
 import { createVoucher } from './voucher-service.js'
 
-export interface DepreciationInput {
+interface DepreciationInput {
   code: string
   name: string
   category?: string
@@ -207,7 +207,7 @@ export async function disposeAsset(assetId: string, disposalPeriod: string) {
   return { ...row!, idempotent: false }
 }
 
-export interface DepreciationPreviewItem {
+interface DepreciationPreviewItem {
   assetId: string
   code: string
   name: string

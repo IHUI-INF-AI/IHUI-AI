@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export interface FormDialogOpenOptions<TForm = unknown> {
+interface FormDialogOpenOptions<TForm = unknown> {
   setEditing?: (value: null) => void
   setForm?: (value: TForm) => void
   form?: TForm
@@ -25,7 +25,7 @@ export function openFormDialog<TForm = unknown>(options: FormDialogOpenOptions<T
   options.setOpen(true)
 }
 
-export interface FormDialogEditOpenOptions<TItem, TForm> {
+interface FormDialogEditOpenOptions<TItem, TForm> {
   item: TItem
   toForm: (item: TItem) => TForm
   setEditing: (value: TItem) => void
@@ -56,7 +56,7 @@ export function makeCloseFormHandler(options: FormDialogCloseOptions): () => voi
   return () => closeFormDialog(options)
 }
 
-export interface FormDialogCloseOptions {
+interface FormDialogCloseOptions {
   pending?: boolean
   setOpen: (open: boolean) => void
   setEditing?: (value: null) => void
@@ -71,7 +71,7 @@ export function closeFormDialog(options: FormDialogCloseOptions): void {
   options.setErr?.(null)
 }
 
-export interface FormSubmitOptions {
+interface FormSubmitOptions {
   event: { preventDefault: () => void }
   setErr?: (value: string | null) => void
   requiredValue?: string
@@ -89,7 +89,7 @@ export function createRequiredFormSubmit(
 }
 
 /** 提交表单：阻止默认提交、清空错误、校验必填文本，通过后触发保存。 */
-export function submitRequiredForm(options: FormSubmitOptions): void {
+function submitRequiredForm(options: FormSubmitOptions): void {
   options.event.preventDefault()
   options.setErr?.(null)
   if (options.requiredValue !== undefined && !options.requiredValue.trim()) {
@@ -104,7 +104,7 @@ export function submitRequiredForm(options: FormSubmitOptions): void {
   options.onSubmit()
 }
 
-export interface DialogDeleteOptions {
+interface DialogDeleteOptions {
   onDelete?: () => Promise<unknown> | void
   onOpenChange: (open: boolean) => void
   setDeleting: (deleting: boolean) => void
@@ -116,7 +116,7 @@ export function makeDialogDeleteHandler(options: DialogDeleteOptions): () => Pro
 }
 
 /** 弹层内删除：有删除能力时进入忙碌态，执行后关闭弹层，结束恢复空闲。 */
-export async function runDialogDelete(options: DialogDeleteOptions): Promise<void> {
+async function runDialogDelete(options: DialogDeleteOptions): Promise<void> {
   if (!options.onDelete) return
   options.setDeleting(true)
   try {
@@ -127,7 +127,7 @@ export async function runDialogDelete(options: DialogDeleteOptions): Promise<voi
   }
 }
 
-export interface PendingCloseDialogOptions {
+interface PendingCloseDialogOptions {
   pending?: boolean
   onClose: () => void
   setErr?: (value: null) => void

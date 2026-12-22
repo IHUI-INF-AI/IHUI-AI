@@ -25,7 +25,7 @@ import {
 // 用户列表与状态(操作 users 表)
 // =============================================================================
 
-export interface FindUsersOpts {
+interface FindUsersOpts {
   page: number
   pageSize: number
   nickname?: string
@@ -75,7 +75,7 @@ export type UserCenterUser = Omit<
   'passwordHash' | 'twoFactorSecret' | 'twoFactorBackupCodes' | 'phoneLookup' | 'emailLookup'
 >
 
-export interface UserListItem extends UserCenterUser {
+interface UserListItem extends UserCenterUser {
   departmentName: string | null
 }
 
@@ -343,7 +343,7 @@ export async function findUserCertificates(userId: string): Promise<UserCertific
     .orderBy(desc(userCertificates.createdAt))
 }
 
-export interface CreateUserCertificateInput {
+interface CreateUserCertificateInput {
   userId: string
   title: string
   certificateNo?: string

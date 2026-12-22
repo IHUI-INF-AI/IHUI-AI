@@ -120,7 +120,7 @@ export const NETWORK_SPECS: Readonly<Record<string, CommandSpec>> = {
  *    `ProxyJump` / `-J` / `-L`/`-R` 转发等形态本仓 0 条 argv 实证 ⇒ 一律不登记(纪律 3),
  *    它们的取词盲区由 `tests/command-policy-network-commands.test.ts` ④d 反例钉在"现状"上。
  */
-export interface NestedDestinationOption {
+interface NestedDestinationOption {
   /** 语法表里的 basename(小写,与 `normalizeProgram` 同形) */
   readonly command: string;
   /** 选项名,不含前导横线 */

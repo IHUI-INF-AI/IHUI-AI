@@ -21,9 +21,9 @@ export const HUB_DESTINATIONS = ['self', 'cloud', 'record', 'defer'] as const
 export type HubDestination = (typeof HUB_DESTINATIONS)[number]
 
 /** 分流理由码。落库/日志用,不直接展示给人。 */
-export type HubIntentReason = 'defer_marker' | 'record_marker' | 'cloud_marker' | 'default_self'
+type HubIntentReason = 'defer_marker' | 'record_marker' | 'cloud_marker' | 'default_self'
 
-export interface HubIntent {
+interface HubIntent {
   destination: HubDestination
   reason: HubIntentReason
   /** 命中的词(最多 3 个)。用于解释"为什么这么分",也用于基准集复盘。 */

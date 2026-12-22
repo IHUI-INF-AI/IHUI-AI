@@ -335,7 +335,7 @@ export function captureWorkspaceDiff(
   }
 }
 
-export interface RevertOutcome {
+interface RevertOutcome {
   reverted: string[]
   skipped: { path: string; reason: string }[]
 }

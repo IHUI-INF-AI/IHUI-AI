@@ -35,7 +35,7 @@ import { FileSpillStore, type SpillRef, type SpillStore } from './spill-store.js
 import { BudgetSpillPolicy, type SpillPolicy, type SpillPolicyInput } from './spill-policy.js';
 
 /** 本次施加的结果类别(如实报数,不静默) */
-export type EnvelopeReason =
+type EnvelopeReason =
   | 'applied'
   | 'within-budget'
   | 'already-enveloped'
@@ -44,7 +44,7 @@ export type EnvelopeReason =
   /** 契约声明 `policy:'truncate'`:超限只留预览、不落盘(没有产物指针可回捞,这是有意区别) */
   | 'truncated';
 
-export interface EnvelopeOutcome {
+interface EnvelopeOutcome {
   /** 应当回灌的结果正文(未超限时 === 原正文) */
   output: string;
   enveloped: boolean;
@@ -59,12 +59,12 @@ export interface EnvelopeOutcome {
   originalChars: number;
 }
 
-export interface EnvelopeCallShape {
+interface EnvelopeCallShape {
   name: string;
   arguments?: Record<string, unknown>;
 }
 
-export interface EnvelopeResultShape {
+interface EnvelopeResultShape {
   success: boolean;
   output: string;
   error?: string;

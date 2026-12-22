@@ -32,7 +32,7 @@ export interface SearchResult {
   highlights?: string[]
 }
 
-export interface SearchResponse {
+interface SearchResponse {
   total: number
   results: SearchResult[]
   source: 'elasticsearch' | 'postgres'

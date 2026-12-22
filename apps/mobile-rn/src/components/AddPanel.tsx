@@ -40,7 +40,7 @@ import { Button, Tappable } from '@ihui/ui-native'
 
 // ── PlusButton 统一加号按钮 ──────────────────────────────────────────────
 
-export interface PlusButtonProps {
+interface PlusButtonProps {
   /** 激活态:图标旋转 45° + 品牌色高亮(面板展开时由调用方传入) */
   active?: boolean
   onPress?: () => void
@@ -90,7 +90,7 @@ export interface AddPanelItem {
   disabled?: boolean
 }
 
-export interface AddPanelProps {
+interface AddPanelProps {
   visible: boolean
   onClose: () => void
   /** 主入口项(可选):全宽单行,渲染在图标网格上方(如「我的创作」) */

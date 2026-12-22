@@ -32,7 +32,7 @@ import { users } from './users.js'
  *
  * app_secret 以 enc:v1 AES-256-GCM 密文落库,永不存明文、永不进响应体。
  */
-export const connectorInstances = pgTable(
+const connectorInstances = pgTable(
   'connector_instances',
   {
     id: uuid('id').defaultRandom().primaryKey(),

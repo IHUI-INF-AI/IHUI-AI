@@ -13,7 +13,7 @@ import { TOPUP_MAX_YUAN, TOPUP_MIN_YUAN } from '../constants/topup'
 
 export type TopupPayMethod = 'wechat' | 'alipay'
 
-export interface TopupOrderLike {
+interface TopupOrderLike {
   codeUrl?: string | null
   payUrl?: string | null
   mock?: boolean

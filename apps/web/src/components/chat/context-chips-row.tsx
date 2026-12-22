@@ -30,7 +30,7 @@ import { MentionChips } from './mention-popover'
 import { UnifiedPasteReferencePreview } from './unified-suggestion-panel'
 import type { PastedReferencePreview } from './unified-suggestion-sources'
 
-export interface ContextChipsRowProps {
+interface ContextChipsRowProps {
   /** 附件引用(文件 / 链接 / 粘贴文本 / 图片 / 视频 + agent 参考块) */
   references: ReferenceItem[]
   onRemoveReference: (id: string) => void

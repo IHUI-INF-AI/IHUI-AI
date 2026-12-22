@@ -32,7 +32,7 @@ import type { AsyncTask } from './ai-media.js'
  * 其中 duration / fps / seed 是 `z.number()`、resolution / size / aspect_ratio 是 `z.string()`
  * —— 端内把 duration/fps 当字符串送会在这一步被 Zod 打回,故这里按 schema 落类型。
  */
-export interface VendorVideoGenerateBody {
+interface VendorVideoGenerateBody {
   prompt?: string
   model?: string
   /** 生成数量(1-10) */
@@ -61,7 +61,7 @@ export interface VendorVideoGenerateBody {
  * task 由 createTask(_shared.ts:1351-1370) 造,status 出厂恒为 'pending',
  * raw 是厂商原始回包(未归一)。`data` 是**对象**,不是裸数组。
  */
-export interface VendorVideoTaskAck {
+interface VendorVideoTaskAck {
   taskId: string
   status: AsyncTask['status']
   raw: unknown
@@ -91,7 +91,7 @@ export function generateVideoDoubao(
  * Agnes 视频生成入参(proxy-media.ts:70 agnesVideoBody)。
  * 2.5 系列默认免费档 `agnes-video-2.5-flash`:mode=text|image、size=720P。
  */
-export interface AgnesVideoGenerateBody {
+interface AgnesVideoGenerateBody {
   prompt: string
   model?: string
   mode?: 'text' | 'image'
@@ -100,7 +100,7 @@ export interface AgnesVideoGenerateBody {
 }
 
 /** POST /api/ai/agnes/video 响应(`{ taskId, status, raw }`,异步任务,需轮询)。 */
-export interface AgnesVideoTaskAck {
+interface AgnesVideoTaskAck {
   taskId: string
   status: AsyncTask['status']
   raw?: unknown

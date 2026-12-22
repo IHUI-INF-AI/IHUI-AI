@@ -27,7 +27,7 @@ import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogT
 import { cn } from '@/lib/utils'
 import { NESTED_FLOATING_OVERLAY_Z_CLASS, NESTED_FLOATING_Z_CLASS } from '@/lib/floating-layer'
 
-export interface PermissionModeInfoModalProps {
+interface PermissionModeInfoModalProps {
   /** 当前权限模式,为 null 时不显示 */
   mode: string | null
   onClose: () => void

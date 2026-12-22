@@ -11,7 +11,7 @@ import { Button, NativeSelect } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { copyTextToClipboard } from '@/lib/clipboard'
 
-export interface CapabilityDirectoryItem {
+interface CapabilityDirectoryItem {
   id: string
   name: string
   category: string
@@ -27,7 +27,7 @@ export interface CapabilityFilterOption {
   label: string
 }
 
-export interface CapabilityFilterConfig {
+interface CapabilityFilterConfig {
   value: string
   onChange: (value: string) => void
   allLabel: string

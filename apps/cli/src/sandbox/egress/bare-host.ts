@@ -32,7 +32,7 @@ import { parseIpAddress } from '@ihui/shared/utils/ssrf-guard';
  *  用的是同一串,故下游按 host 去重会自然并成一条,不重复喊。 */
 type BareHostOrigin = 'bare-host' | 'dynamic';
 
-export interface BareHostTarget {
+interface BareHostTarget {
   readonly raw: string;
   readonly origin: BareHostOrigin;
 }

@@ -130,7 +130,7 @@ export const AI_FEED_ALERT_COOLDOWN_SEC = 24 * 60 * 60
  * warning→critical 的升档算新信息(键含 severity,与 budget-alert-service 的
  * "同 user + 同 severity 冷却"是同一判据形态)。
  */
-export function aiFeedAlertIdentity(sourceCode: string, severity: string): string {
+function aiFeedAlertIdentity(sourceCode: string, severity: string): string {
   return `alert:dedup:ai-feed-collect:${sourceCode.trim().toLowerCase()}:${severity}`
 }
 
@@ -144,7 +144,7 @@ export interface AiFeedFailingSource {
  * 冷却状态存储。`isInCooldown` 返回 `null` 表示**判不出**(存储不可用),
  * 调用方必须按"没报过"处理并照送 —— 宁可重发一封,不可把坏源藏起来。
  */
-export interface AlertCooldownStore {
+interface AlertCooldownStore {
   isInCooldown(identity: string): Promise<boolean | null>
   /** 返回 false = 登记失败(后果只是下一轮重发,不丢告警),调用方须留一行日志。 */
   markReported(identities: readonly string[]): Promise<boolean>
@@ -183,7 +183,7 @@ export function createRedisAlertCooldownStore(client: Redis | null): AlertCooldo
   }
 }
 
-export interface AiFeedAlertDecision {
+interface AiFeedAlertDecision {
   /** 本轮是否真的推。 */
   shouldPush: boolean
   /** 推成功后应登记的身份(本轮"没报过"的那些)。 */

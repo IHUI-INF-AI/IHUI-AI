@@ -30,7 +30,7 @@ const SECURITY_NOTICE_KEYS = new Set<SmsNoticeTemplateKey>([
   'account-cancel',
 ])
 
-export interface BusinessSmsOptions {
+interface BusinessSmsOptions {
   /** 业务标识,如 auth/vip/order/security */
   bizType: string
   /** 业务事件 ID(同一事件重试必须相同),幂等键 */

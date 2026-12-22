@@ -18,9 +18,9 @@ import {
 
 /** 报告在 health_records 表中复用的内部指标键：不进入普通指标列表、趋势图与最近记录。 */
 export const HEALTH_REPORT_METRIC = 'ai_report'
-export const HEALTH_REPORT_VERSION = 1 as const
+const HEALTH_REPORT_VERSION = 1 as const
 
-export type HealthReportKind = 'ai' | 'local'
+type HealthReportKind = 'ai' | 'local'
 
 export interface HealthReportMetricSnapshot {
   metric: HealthMetricKey
@@ -59,7 +59,7 @@ export interface HealthReportDeepAnalysis {
   doctorQuestions: string[]
 }
 
-export interface HealthReportContent {
+interface HealthReportContent {
   version: typeof HEALTH_REPORT_VERSION
   kind: HealthReportKind
   question: string
@@ -80,7 +80,7 @@ export interface HealthReport extends HealthReportContent {
   createdAt: string
 }
 
-export interface BuildHealthReportInput {
+interface BuildHealthReportInput {
   question: string
   answer: string
   model?: string | null
@@ -246,7 +246,7 @@ function deepItemList(value: unknown, maxItems: number): HealthReportDeepItem[] 
 }
 
 /** 宽容归一化模型返回或数据库中的深度报告，防止缺字段/类型漂移拖垮页面。 */
-export function normalizeHealthReportDeep(value: unknown): HealthReportDeepAnalysis | null {
+function normalizeHealthReportDeep(value: unknown): HealthReportDeepAnalysis | null {
   if (!value || typeof value !== 'object') return null
   const v = value as Record<string, unknown>
   const deep: HealthReportDeepAnalysis = {

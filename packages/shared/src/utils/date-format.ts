@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 常用日期时间展示档位；全站页面统一经 createDateFormatter 取 Intl.DateTimeFormat。 */
-export type DateFormatterPreset =
+type DateFormatterPreset =
   | 'yearMonthDayTime'
   | 'yearMonthDayTimeSeconds'
   | 'yearMonthDay'
@@ -165,7 +165,7 @@ const DATE_FORMATTER_PRESETS: Record<DateFormatterPreset, Intl.DateTimeFormatOpt
 }
 
 /** 预设之外只允许覆盖时区，避免各页面再自建一套格式配置。 */
-export type DateFormatterOverrides = Readonly<Pick<Intl.DateTimeFormatOptions, 'timeZone'>>
+type DateFormatterOverrides = Readonly<Pick<Intl.DateTimeFormatOptions, 'timeZone'>>
 
 /** 按预设构造日期格式化器，空 locale 交回运行环境默认语言。 */
 export function createDateFormatter(

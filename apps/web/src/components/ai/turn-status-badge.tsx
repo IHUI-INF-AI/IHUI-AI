@@ -36,7 +36,7 @@ const TONE_CLASS: Record<TurnTone, string> = {
   danger: 'text-destructive',
 }
 
-export interface TurnStatusBadgeProps {
+interface TurnStatusBadgeProps {
   /** 当前轮次状态(十态之一) */
   state: TurnState
   /** 动作回调。数据面在调用方,徽章只负责触发;不传则不渲染动作按钮 */

@@ -51,7 +51,7 @@ export interface ChatMessage {
 
 export type ChatStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed' | 'error'
 
-export interface LiveChatClientOptions {
+interface LiveChatClientOptions {
   baseUrl: string
   /**
    * 取**当前** access token(每次建连/重连都会重新调用一次)。
@@ -82,7 +82,7 @@ export interface LiveChatClientOptions {
   ticketProvider?: (accessToken: string) => Promise<string | null | undefined>
 }
 
-export interface LiveChatHandlers {
+interface LiveChatHandlers {
   onMessage?: (msg: ChatMessage) => void
   onHistory?: (history: ChatMessage[]) => void
   onStatusChange?: (status: ChatStatus) => void

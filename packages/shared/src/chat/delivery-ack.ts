@@ -7,13 +7,13 @@
  * 订阅数减到 0 为止，不会变成负数。
  */
 
-export interface DeliveryBook {
+interface DeliveryBook {
   pending: readonly string[]
   acked: readonly string[]
   subscribers: number
 }
 
-export type DeliveryReceipt =
+type DeliveryReceipt =
   | { disposition: 'accept'; reason: 'first-seen'; book: DeliveryBook }
   | { disposition: 'duplicate'; reason: 'already-pending' | 'already-acked'; book: DeliveryBook }
   | { disposition: 'acked'; reason: 'handler-ok'; book: DeliveryBook }

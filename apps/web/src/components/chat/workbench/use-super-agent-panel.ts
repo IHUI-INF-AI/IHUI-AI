@@ -16,7 +16,7 @@ import * as React from 'react'
 
 import { fetchApi } from '@/lib/api'
 
-export type SuperAgentStage =
+type SuperAgentStage =
   | { stage: 'person'; action: 'delivery' | 'answer' | 'review' | 'blocked' | 'failed' }
   | { stage: 'working'; action?: 'queued' }
   | { stage: 'idle' }

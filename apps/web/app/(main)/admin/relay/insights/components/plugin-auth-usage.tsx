@@ -3,7 +3,7 @@
 import { Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 
-export interface AuthUsageWindowView {
+interface AuthUsageWindowView {
   name: string
   used?: number
   limit?: number
@@ -19,7 +19,7 @@ export interface AuthUsageWindowView {
   free?: boolean
 }
 
-export interface AuthUsageActionView {
+interface AuthUsageActionView {
   id: string
   label: string
   confirm?: string

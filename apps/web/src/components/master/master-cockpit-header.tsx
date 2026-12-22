@@ -72,7 +72,7 @@ const BAR_BG = 'bg-master-canvas text-master-ink'
 const ACTION_SHAPE =
   'inline-flex h-auto shrink-0 gap-1 rounded-md px-2 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft hover:text-master-ink'
 
-export interface MasterCockpitHeaderProps {
+interface MasterCockpitHeaderProps {
   pane: CockpitPane
   onPaneChange: (pane: CockpitPane) => void
   /** 1280–1535 且停靠对话：工作面收成页签，这排按钮要在宽档也显示。 */

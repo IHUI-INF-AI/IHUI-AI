@@ -39,7 +39,7 @@ export interface TestResult {
   assertionResults: Array<{ description: string; passed: boolean }>
 }
 
-export interface TestReport {
+interface TestReport {
   capabilityId: string
   totalCases: number
   passed: number
@@ -49,7 +49,7 @@ export interface TestReport {
   summary: string
 }
 
-export type CapabilityExecutor = (capabilityId: string, input: unknown) => Promise<unknown>
+type CapabilityExecutor = (capabilityId: string, input: unknown) => Promise<unknown>
 
 const executors = new Map<string, CapabilityExecutor>()
 

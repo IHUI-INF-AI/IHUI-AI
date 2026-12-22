@@ -21,7 +21,7 @@ const copyIcon = aizhsUrl('remote-images/copy.png')
  * - 右侧卡片(标题 + 内容 + 来源 + 浏览数 + 复制/分享按钮)
  */
 
-export interface InformationItemData {
+interface InformationItemData {
   id: string | number
   title: string
   content?: string
@@ -34,7 +34,7 @@ export interface InformationItemData {
   coverUrl?: string
 }
 
-export interface InformationItemProps {
+interface InformationItemProps {
   item: InformationItemData
   /** 是否显示时间轴竖线(每组第一项可不显示) */
   showTimeline?: boolean

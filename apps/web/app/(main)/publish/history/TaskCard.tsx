@@ -45,7 +45,7 @@ interface PlatformResult {
   readonly durationMs?: number
 }
 
-export interface TaskCardProps {
+interface TaskCardProps {
   readonly task: {
     readonly id: number
     readonly taskId?: string

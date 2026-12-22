@@ -21,7 +21,7 @@ export interface SignInHistoryItem {
   consecutiveDays: number
 }
 
-export interface SignInHistoryData {
+interface SignInHistoryData {
   list: SignInHistoryItem[]
   total: number
   page: number

@@ -66,7 +66,7 @@ export function assertInvocationPath(raw: string): string {
  * 载体不同,不能共用那一行的 `.replace(':name', …)`;但**失效方向一致**:缺参直接报错,
  * 不把 `{id}` 原样发出去(那会得到一个语义不明的 404)。
  */
-export function fillPathParams(path: string, args: Record<string, unknown>): { path: string; used: Set<string> } {
+function fillPathParams(path: string, args: Record<string, unknown>): { path: string; used: Set<string> } {
   const used = new Set<string>()
   let out = path
   for (const name of aiPathParamsOf(path)) {

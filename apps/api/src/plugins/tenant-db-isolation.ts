@@ -81,7 +81,7 @@ export async function withTenant<T>(
 }
 
 /** 获取当前租户上下文 */
-export function getCurrentTenant(): TenantContext | undefined {
+function getCurrentTenant(): TenantContext | undefined {
   return tenantALS.getStore()
 }
 

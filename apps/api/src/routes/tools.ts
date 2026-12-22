@@ -123,7 +123,7 @@ interface ItcpContractRow {
   alwaysAsk: boolean
 }
 
-export interface ContractsView {
+interface ContractsView {
   state: 'ok'
   source: Record<string, unknown> | null
   total: number

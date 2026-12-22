@@ -74,7 +74,7 @@ export interface AccountHealth {
   readonly riskStatus: 'safe' | 'low' | 'medium' | 'high'
 }
 
-export interface AnalyticsDashboardProps {
+interface AnalyticsDashboardProps {
   readonly period: AnalyticsPeriod
   readonly onPeriodChange: (period: AnalyticsPeriod) => void
   readonly overview: AnalyticsOverview | null

@@ -10,12 +10,12 @@ import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 /** 层栈 id(见 @/lib/overlay-stack):消息列表页内搜索条(仅搜索条可见时占一层) */
 const MESSAGE_LIST_SEARCH_OVERLAY_ID = 'message-list-search-bar'
 
-export interface MessageListSearchOptions {
+interface MessageListSearchOptions {
   messages: ChatMessage[]
   containerRef: React.RefObject<HTMLDivElement | null>
 }
 
-export interface MessageListSearchResult {
+interface MessageListSearchResult {
   searchBarVisible: boolean
   searchResultIds: string[]
   searchCurrentIndex: number

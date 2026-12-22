@@ -36,7 +36,7 @@ import {
 import { normalizePermissionMode } from '@ihui/types/permission-mode'
 
 /** 随请求透传的两轴字段;字段名与 api-client / 网关 schema 逐字一致(camel 入)。 */
-export interface RequestAxisFields {
+interface RequestAxisFields {
   sandboxMode?: SandboxModeId
   approvalPolicy?: ApprovalPolicyId
 }

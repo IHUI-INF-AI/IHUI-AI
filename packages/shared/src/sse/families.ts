@@ -33,7 +33,7 @@ import { SSE_EVENT_NAMES } from './contract'
 import type { SSEEventName } from './contract'
 
 /** 族登记条目:族 id + 事件名清单(从单源派生,此处不持有名字字面量)。 */
-export interface SseEventFamily {
+interface SseEventFamily {
   /** 族 id(wire 上没有的东西,仅登记/对账用) */
   readonly id: 'chat-stream' | 'agent-task-stream'
   /** 名单来源(人可读,指向唯一事实源文件) */
@@ -170,7 +170,7 @@ export function agentTaskToChatCrossReference(name: AgentTaskEventName): SSEEven
 }
 
 /** 对账入参(默认取真实登记表;测试注入篡改表用,宿主不需要传)。 */
-export interface SseFamiliesConsistencyTables {
+interface SseFamiliesConsistencyTables {
   readonly chatNames?: readonly string[]
   readonly agentTaskNames?: readonly string[]
   readonly cross?: Readonly<Record<string, string | null>>

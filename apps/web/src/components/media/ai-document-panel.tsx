@@ -15,9 +15,9 @@ import { MarkdownBody } from '@/components/docs/markdown-body'
 import { Button, TapTarget } from '@ihui/ui-react'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
-export type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
+type AiAnalyzeMode = 'summary' | 'keypoints' | 'qa'
 
-export interface AiAnalyzeResult {
+interface AiAnalyzeResult {
   answer: string
   mode: AiAnalyzeMode
   model: string | null

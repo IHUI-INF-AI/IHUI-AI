@@ -119,7 +119,7 @@ export interface CourseQAListScreenProps {
 
 /** 课程章节项(平台注入,字段对齐 mobile-rn CourseChapterScreen Chapter) */
 /** 章节下的小节(课程播放的最小单元;videoUrl 为空表示未上传视频) */
-export interface CourseChapterSection {
+interface CourseChapterSection {
   id: string
   title: string
   duration: number
@@ -877,7 +877,7 @@ export interface DeveloperFeature {
 }
 
 /** 开发者申请信息(数据源 developer_applications;无申请记录时整块不渲染) */
-export interface DeveloperSpaceApplication {
+interface DeveloperSpaceApplication {
   name: string
   description: string
   /** 审核状态码:1 = 已通过,2 = 已拒绝,其余 = 待审核 */
@@ -981,7 +981,7 @@ export interface LearnDevelopCourseCard {
 }
 
 /** 课程区四态 */
-export type LearnDevelopCourseSection = 'loading' | 'error' | 'empty' | 'ready'
+type LearnDevelopCourseSection = 'loading' | 'error' | 'empty' | 'ready'
 
 export interface LearnDevelopScreenProps {
   t: TFunction

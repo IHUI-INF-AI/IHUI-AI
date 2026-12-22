@@ -51,7 +51,7 @@ export interface ReadFileStateEntry {
   recordedAt: number;
 }
 
-export type ReadFileStateMap = Map<string, ReadFileStateEntry>;
+type ReadFileStateMap = Map<string, ReadFileStateEntry>;
 
 /** cacheKey:(path, offset, limit) 三元组;offset/limit 用 null 归一,避免 undefined 混进 JSON */
 export function createReadFileStateKey(filePath: string, offset?: number, limit?: number): string {

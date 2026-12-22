@@ -18,7 +18,7 @@ import { EXT_LANG, useIDEWorkspace } from '@/stores/ide-workspace'
  * - `revealAt` 未注册(编辑器未挂载)时退回纯打开,不猜行号、不报错;
  * - 空路径直接 no-op,不抛异常 —— 链路是展示层,失败方向必须无害。
  */
-export function toIdePath(path: string): string {
+function toIdePath(path: string): string {
   return path.replace(/\\/g, '/').trim()
 }
 

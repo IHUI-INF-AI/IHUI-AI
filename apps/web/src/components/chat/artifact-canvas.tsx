@@ -46,12 +46,12 @@ export interface Artifact {
 const HTML_HINT_RE = /<!DOCTYPE\s+html|<html[\s>]|<script[\s>]|<body[\s>]/i
 
 /** 精确类型守卫:content 是否为可直接 iframe 渲染的 HTML(零 any) */
-export function looksLikeHtml(content: string): boolean {
+function looksLikeHtml(content: string): boolean {
   return HTML_HINT_RE.test(content)
 }
 
 /** 是否可交互预览(HTML 类):type 命中 html/svg,或 content 命中 HTML 启发式 */
-export function isInteractivePreviewArtifact(artifact: Artifact): boolean {
+function isInteractivePreviewArtifact(artifact: Artifact): boolean {
   const t = artifact.type
   const isHtmlType = t === 'html' || t === 'svg'
   const content = typeof artifact.content === 'string' ? artifact.content : ''

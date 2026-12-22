@@ -14,7 +14,7 @@ import type { TFunction } from '@ihui/types'
 import type { UsageBreakdownRow, UsageQuota, UsageStats } from '@ihui/rn-app/pilot'
 
 /** web 侧请求载荷(与后端 usage.py 同源;共享屏类型补齐 user_id/days 两个元字段)。 */
-export interface WebUsageBreakdownRow {
+interface WebUsageBreakdownRow {
   total_tokens: number
   cost: number
   calls?: number
@@ -22,7 +22,7 @@ export interface WebUsageBreakdownRow {
   output_tokens?: number
 }
 
-export interface WebUsageStats {
+interface WebUsageStats {
   total_tokens: number
   total_input_tokens: number
   total_output_tokens: number
@@ -34,7 +34,7 @@ export interface WebUsageStats {
 }
 
 /** web 侧配额载荷。 */
-export interface WebUsageQuota {
+interface WebUsageQuota {
   used_tokens: number
   quota_limit: number
   remaining: number

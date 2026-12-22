@@ -848,7 +848,7 @@ export async function failWithdrawal(
   })
 }
 
-export interface WithdrawalPaymentConflictInput {
+interface WithdrawalPaymentConflictInput {
   /** 冲突来源；不传按微信回单兼容旧调用 */
   kind?: 'wechat_payment_no' | 'manual_payment_no' | 'return_reference'
   /** 本次操作的商户提现单号 */
@@ -1041,7 +1041,7 @@ export interface TeamMemberRow {
  * 注意:drizzle 在 sql 模板内渲染 ${users.id} 为裸 "id"(无表限定),
  * 子查询作用域内会歧义解析到最近 FROM(orders/commission_flows)的同名列 → 永不匹配。
  * 故子查询内用显式表限定字面量 "users"."id"(表名/列名为代码常量,无注入风险)。 */
-export const memberSelect = {
+const memberSelect = {
   id: users.id,
   nickname: users.nickname,
   avatar: users.avatar,

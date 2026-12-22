@@ -14,7 +14,7 @@ export interface RemoteQualityPreset {
   width: number
 }
 
-export interface RemoteP2PSignalingContext {
+interface RemoteP2PSignalingContext {
   lastDcAtRef: { current: number }
   linkRef: { current: 'relay' | 'trying' | 'p2p' }
   monitorRef: { current: number }

@@ -20,7 +20,7 @@ import { injectHostSection } from '../utils/prompt-injection-registry.js';
 import { renderFragments } from './fragments.js';
 import { resolveModeProfile, type ModeToolPolicy } from './mode-matrix.js';
 
-export interface ComposeSystemPromptOptions {
+interface ComposeSystemPromptOptions {
   welcome: string;
   interaction: string;
   tools: readonly Tool[];

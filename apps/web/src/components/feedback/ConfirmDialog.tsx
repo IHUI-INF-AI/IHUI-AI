@@ -18,7 +18,7 @@ import { TapTarget, Button } from '@ihui/ui-react'
  * 现在只保留这一份：同时接受 description 字符串与 content 节点，兼容 danger/destructive 两种历史命名，
  * 并保留 loading/loadingText、hideCancel 与既有 data-testid，旧调用方无需改业务代码。
  */
-export interface ConfirmDialogProps {
+interface ConfirmDialogProps {
   open: boolean
   title?: string
   /** 纯文本说明（旧 common/ConfirmDialog 的 description 口径）。 */

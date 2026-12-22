@@ -112,7 +112,7 @@ export interface BottomActionBarPlatform<U extends string | number, S, E> {
 }
 
 /** 条内行容器:chip 行 / 图标卡行 / 模型提示行共用(三行收编前的行衬本来就是同一串值)。 */
-export interface BottomActionBarInlineRowProps<U extends string | number, S, E> {
+interface BottomActionBarInlineRowProps<U extends string | number, S, E> {
   platform: BottomActionBarPlatform<U, S, E>
   className?: string
   style?: S
@@ -144,7 +144,7 @@ export interface BottomActionBarIconCardItem {
   active?: boolean
 }
 
-export interface BottomActionBarIconCardRowProps<U extends string | number, S, E> {
+interface BottomActionBarIconCardRowProps<U extends string | number, S, E> {
   platform: BottomActionBarPlatform<U, S, E>
   items: ReadonlyArray<BottomActionBarIconCardItem>
   /** 行容器类名(小程序端 `flex` / `flex justify-between`) */
@@ -216,7 +216,7 @@ export function BottomActionBarIconCardRow<U extends string | number, S, E>({
   )
 }
 
-export interface BottomActionBarControlProps<U extends string | number, S, E> {
+interface BottomActionBarControlProps<U extends string | number, S, E> {
   platform: BottomActionBarPlatform<U, S, E>
   /** 方块边长(逻辑 px;档源 `BOTTOM_ACTION_BAR_CONTROL_BOX_PX`) */
   boxPx: number

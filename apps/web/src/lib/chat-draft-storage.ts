@@ -46,7 +46,7 @@ export interface DraftKvStore {
   removeItem(key: string): void
 }
 
-export interface ChatDraftStorageOptions {
+interface ChatDraftStorageOptions {
   kv: DraftKvStore | null
   /** 桌面端开关:默认取既有平台判定 isDesktopEnv()(不新造第二套判定) */
   isDesktop?: boolean

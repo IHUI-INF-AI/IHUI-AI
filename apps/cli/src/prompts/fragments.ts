@@ -15,7 +15,7 @@
  *   - 文案为本仓自写,不搬运任何第三方产品文案。
  */
 
-export interface PromptFragment {
+interface PromptFragment {
   /** 稳定 id:mode-matrix 与注入登记都按它引用 */
   readonly id: string;
   /** 人读标题(用于调试打印) */

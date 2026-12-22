@@ -22,20 +22,20 @@ import type { SegmentLabelKey } from '@ihui/types'
 // ============================================================================
 
 /** 标题栏小圆环(trigger):24x24 viewBox,stroke=2.5 */
-export const TRIGGER_SIZE = 24
-export const TRIGGER_STROKE = 2.5
+const TRIGGER_SIZE = 24
+const TRIGGER_STROKE = 2.5
 
 /** 弹窗内大圆环:80x80 viewBox,stroke=6 */
-export const PANEL_SIZE = 80
-export const PANEL_STROKE = 6
+const PANEL_SIZE = 80
+const PANEL_STROKE = 6
 
 // ============================================================================
 // 使用率分级 → 颜色
 // ============================================================================
 
-export type UsageLevel = 'low' | 'medium' | 'high' | 'critical'
+type UsageLevel = 'low' | 'medium' | 'high' | 'critical'
 
-export interface UsageStyle {
+interface UsageStyle {
   /** Tailwind stroke 类(SVG stroke 用 currentColor,容器 text-* 控制颜色) */
   text: string
   bg: string
@@ -56,7 +56,7 @@ export function getUsageLevel(ratio: number): UsageLevel {
   return 'low'
 }
 
-export const USAGE_RANK: Record<UsageLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 }
+const USAGE_RANK: Record<UsageLevel, number> = { low: 0, medium: 1, high: 2, critical: 3 }
 
 /**
  * B 节(2026-09-30):今日额度档位并入 trigger 环色档 —— 预算条被折叠进
@@ -99,7 +99,7 @@ export const SEGMENT_META: Record<
 }
 
 /** 工具结果体落盘形态不一(字符串 / 对象 / 尚未回传),统一成文本再交给归因引擎 */
-export function resultTextOf(result: unknown): string | undefined {
+function resultTextOf(result: unknown): string | undefined {
   if (result === undefined || result === null) return undefined
   if (typeof result === 'string') return result
   try {
@@ -242,7 +242,7 @@ function UsageRingGauge({
 // 小圆环 trigger
 // ============================================================================
 
-export interface TriggerRingProps {
+interface TriggerRingProps {
   ratio: number
   usedTokens: number
   maxTokens: number
@@ -284,7 +284,7 @@ export function TriggerRing({ ratio, usedTokens, maxTokens, level }: TriggerRing
 // 大圆环(弹窗内)
 // ============================================================================
 
-export interface PanelRingProps {
+interface PanelRingProps {
   ratio: number
   usedTokens: number
   maxTokens: number

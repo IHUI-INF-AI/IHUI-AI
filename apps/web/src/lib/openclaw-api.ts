@@ -19,14 +19,14 @@ export interface OpenclawItem {
   updatedAt: string
 }
 
-export interface OpenclawListResult {
+interface OpenclawListResult {
   list: OpenclawItem[]
   total: number
   page: number
   pageSize: number
 }
 
-export interface ListOpenclawItemsParams {
+interface ListOpenclawItemsParams {
   page?: number
   pageSize?: number
   search?: string
@@ -68,7 +68,7 @@ export interface MemoryItem {
   createdAt?: string
 }
 
-export interface MemoryContext {
+interface MemoryContext {
   sessionId?: string
   memories?: MemoryItem[]
   count?: number
@@ -179,7 +179,7 @@ export interface HookItem {
   enabled?: boolean
 }
 
-export interface AutomationListResponse {
+interface AutomationListResponse {
   cronJobs?: CronJobItem[]
   webhooks?: WebhookItem[]
   hooks?: HookItem[]

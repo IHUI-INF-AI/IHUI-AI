@@ -112,7 +112,7 @@ export interface McpResource {
   mimeType?: string;
 }
 
-export interface McpResourceContent {
+interface McpResourceContent {
   uri: string;
   mimeType?: string;
   text?: string;
@@ -125,12 +125,12 @@ export interface McpPrompt {
   arguments?: Array<{ name: string; description?: string; required?: boolean }>;
 }
 
-export interface McpPromptMessage {
+interface McpPromptMessage {
   role: 'user' | 'assistant';
   content: { type: 'text'; text: string };
 }
 
-export interface McpPromptResult {
+interface McpPromptResult {
   description?: string;
   messages: McpPromptMessage[];
 }
@@ -140,12 +140,12 @@ export interface McpPromptResult {
  * 形状与规范 InputRequests 一致：key 由服务端分配，value 是一条
  * `elicitation/create` / `sampling/createMessage` / `roots/list` 请求。
  */
-export interface McpInputRequest {
+interface McpInputRequest {
   method: string;
   params?: Record<string, unknown>;
 }
-export type McpInputRequests = Record<string, McpInputRequest>;
-export type McpInputResponses = Record<string, unknown>;
+type McpInputRequests = Record<string, McpInputRequest>;
+type McpInputResponses = Record<string, unknown>;
 export type McpInputHandler = (
   requests: McpInputRequests,
   context: { taskId?: string; statusMessage?: string },
@@ -264,7 +264,7 @@ const MCP_STDIO_STDERR_TAIL_MAX_BYTES = 4_000;
  * `truncated` 由 `bytesRead > sizeBytes` 比较得出(而不是写死 true/false),
  * 所以"超长时标 (truncated)、量值可信"这条判据有牙 —— 恒真标注会被用例咬出来。
  */
-export interface McpStderrTailReading {
+interface McpStderrTailReading {
   /** 已读到的 stderr 总字节数(**含**被上限丢掉的那部分) */
   bytesRead: number;
   /** 此刻实际保留在缓冲里的字节数 */
@@ -275,7 +275,7 @@ export interface McpStderrTailReading {
   truncated: boolean;
 }
 
-export interface McpStderrTailBuffer {
+interface McpStderrTailBuffer {
   append(chunk: Buffer | string): void;
   read(): McpStderrTailReading;
 }
@@ -1004,7 +1004,7 @@ function readMcpRefreshKind(err: unknown): McpRefreshFailureKind | undefined {
  * 顺序固定：metadata 发现（校验 issuer）→ 预注册 > CIMD > DCR。
  * CIMD 只返回 client_id URL，不发起注册；DCR 会真的 POST 一次。
  */
-export async function resolveMcpOAuthConfig(server: McpServer): Promise<OAuthConfig> {
+async function resolveMcpOAuthConfig(server: McpServer): Promise<OAuthConfig> {
   const oauth = server.oauth;
   if (!oauth) throw new Error(`MCP server "${server.name}" 声明了 oauth 但没有 oauth 配置`);
   let authorizationEndpoint = oauth.authorizationEndpoint;
@@ -1670,7 +1670,7 @@ async function sendRpc(
   }
 }
 
-export interface McpCallOptions {
+interface McpCallOptions {
   /** MRTR / Tasks 的人工补答；由工具层从保留参数取出后传入。 */
   inputResponses?: McpInputResponses;
   requestState?: string;
@@ -1718,14 +1718,14 @@ function mcpTaskMaxWaitMs(conn: McpConnection): number {
   return 30 * 60_000;
 }
 
-export interface McpToolResultDriverDeps {
+interface McpToolResultDriverDeps {
   /** 重发原 tools/call（MRTR 用）。 */
   retryCall: (params: Record<string, unknown>) => Promise<unknown>;
   /** 发 tasks/get | tasks/update | tasks/cancel。 */
   taskCall: (method: 'tasks/get' | 'tasks/update' | 'tasks/cancel', params: Record<string, unknown>) => Promise<unknown>;
 }
 
-export interface McpToolResultDriverOptions {
+interface McpToolResultDriverOptions {
   inputHandler?: McpInputHandler;
   /** MRTR 最多重试轮数；对齐主流 SDK 的 10 轮。 */
   maxMrtrRounds?: number;
@@ -1896,7 +1896,7 @@ function taskPollInterval(value: unknown, fallback = MCP_TASK_POLL_DEFAULT_MS): 
 }
 
 
-export function parseMcpResourcesResponse(resp: unknown): McpResource[] {
+function parseMcpResourcesResponse(resp: unknown): McpResource[] {
   if (!resp || typeof resp !== 'object') return [];
   const result = (resp as { result?: unknown }).result;
   if (!result || typeof result !== 'object') return [];
@@ -1908,7 +1908,7 @@ export function parseMcpResourcesResponse(resp: unknown): McpResource[] {
   );
 }
 
-export function parseMcpResourceContents(resp: unknown): McpResourceContent[] {
+function parseMcpResourceContents(resp: unknown): McpResourceContent[] {
   if (!resp || typeof resp !== 'object') return [];
   const result = (resp as { result?: unknown }).result;
   if (!result || typeof result !== 'object') return [];
@@ -1920,7 +1920,7 @@ export function parseMcpResourceContents(resp: unknown): McpResourceContent[] {
   );
 }
 
-export function parseMcpPromptsResponse(resp: unknown): McpPrompt[] {
+function parseMcpPromptsResponse(resp: unknown): McpPrompt[] {
   if (!resp || typeof resp !== 'object') return [];
   const result = (resp as { result?: unknown }).result;
   if (!result || typeof result !== 'object') return [];
@@ -1932,14 +1932,14 @@ export function parseMcpPromptsResponse(resp: unknown): McpPrompt[] {
   );
 }
 
-export async function listMcpResources(conn: McpConnection): Promise<McpResource[]> {
+async function listMcpResources(conn: McpConnection): Promise<McpResource[]> {
   const resp = await sendRpc(conn, 'resources/list', {});
   const resources = parseMcpResourcesResponse(resp);
   conn.resources = resources;
   return resources;
 }
 
-export async function readMcpResource(
+async function readMcpResource(
   conn: McpConnection,
   uri: string,
 ): Promise<McpResourceContent[]> {
@@ -1947,7 +1947,7 @@ export async function readMcpResource(
   return parseMcpResourceContents(resp);
 }
 
-export async function listMcpPrompts(conn: McpConnection): Promise<McpPrompt[]> {
+async function listMcpPrompts(conn: McpConnection): Promise<McpPrompt[]> {
   const resp = await sendRpc(conn, 'prompts/list', {});
   const prompts = parseMcpPromptsResponse(resp);
   conn.prompts = prompts;
@@ -2180,7 +2180,7 @@ export function mcpContentToToolContent(raw: unknown): ToolContentBlock[] | unde
  * MCP `CallToolResult` 的文本投影应当补上非文本段说明；
  * 否则只有图片/文档的结果会被模型误读成“没有输出”。
  */
-export function describeMcpNonTextContent(blocks: ToolContentBlock[] | undefined): string {
+function describeMcpNonTextContent(blocks: ToolContentBlock[] | undefined): string {
   if (!blocks) return '';
   const counts = new Map<string, number>();
   for (const block of blocks) {
@@ -2409,7 +2409,7 @@ async function withMcpUiBlocks(
   };
 }
 
-export interface McpProjectTrustOptions {
+interface McpProjectTrustOptions {
   /**
    * 是否加载工作区来源(cwd / 仓库根)的 mcp.json。
    * 缺省 false(安全默认):仓库自带的 `.ihui|.claude|.cursor/mcp.json` 里的

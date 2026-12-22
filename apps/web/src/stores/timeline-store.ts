@@ -23,7 +23,7 @@ export type TimelineEventType = 'plan' | 'subagent' | 'question' | 'tool' | 'thi
 export type TimelineEventStatus = 'pending' | 'running' | 'done' | 'failed' | 'stub'
 
 /** Timeline 事件类型筛选值(2026-07-29 立,Phase 22);'all' 表示不过滤 */
-export type TimelineFilterType = 'all' | TimelineEventType
+type TimelineFilterType = 'all' | TimelineEventType
 
 export interface TimelineEvent {
   id: string

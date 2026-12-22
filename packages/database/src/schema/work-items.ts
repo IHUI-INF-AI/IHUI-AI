@@ -24,15 +24,15 @@ import {
 import { users } from './users.js'
 
 /** 用户可见阶段：与 `@ihui/shared/super-agent` 的 `ticketStage()` 折叠结果一一对应。 */
-export const WORK_ITEM_STAGES = ['person', 'working', 'idle', 'ended'] as const
+const WORK_ITEM_STAGES = ['person', 'working', 'idle', 'ended'] as const
 export type WorkItemStage = (typeof WORK_ITEM_STAGES)[number]
 
 /** person 阶段的行动档：delivery 要交付 / answer 要回答 / review 要复核 / blocked 被卡住 / failed 已失败。 */
-export const WORK_ITEM_ATTENTIONS = ['delivery', 'answer', 'review', 'blocked', 'failed'] as const
+const WORK_ITEM_ATTENTIONS = ['delivery', 'answer', 'review', 'blocked', 'failed'] as const
 export type WorkItemAttention = (typeof WORK_ITEM_ATTENTIONS)[number]
 
 /** 入口渠道。来源串 `hub:web` / `chat:<id>` / `github` / `cron:<job>` 折叠成这里的一档。 */
-export const WORK_ITEM_CHANNELS = [
+const WORK_ITEM_CHANNELS = [
   'web',
   'mobile',
   'desktop',
@@ -44,7 +44,7 @@ export const WORK_ITEM_CHANNELS = [
 export type WorkItemChannel = (typeof WORK_ITEM_CHANNELS)[number]
 
 /** 执行位置。批次 0 只落 local；批次 2 起 cloud 才有真实执行体（本列先占位）。 */
-export const WORK_ITEM_EXECUTORS = ['local', 'cloud'] as const
+const WORK_ITEM_EXECUTORS = ['local', 'cloud'] as const
 export type WorkItemExecutor = (typeof WORK_ITEM_EXECUTORS)[number]
 
 export const workItems = pgTable(

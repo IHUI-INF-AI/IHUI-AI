@@ -31,7 +31,7 @@
 import type { TurnRecord } from './turn-lifecycle.js';
 
 /** 时间线事件类别。 */
-export type ChronicleEventKind =
+type ChronicleEventKind =
   /** 回合被创建。 */
   | 'turn-created'
   /** 观测到终态(completed / failed / cancelled)。 */
@@ -41,7 +41,7 @@ export type ChronicleEventKind =
   /** 当前在运行(prepare/consuming/committing)。 */
   | 'turn-active';
 
-export interface ChronicleEvent {
+interface ChronicleEvent {
   readonly kind: ChronicleEventKind;
   /** 发生时刻(ms)。 */
   readonly at: number;
@@ -154,7 +154,7 @@ function describeParkReason(reason: string | undefined): string {
 }
 
 /** 时间线摘要统计(给看板/健康检查用)。 */
-export interface ChronicleStats {
+interface ChronicleStats {
   readonly totalTurns: number;
   readonly byPhase: Readonly<Record<string, number>>;
   readonly parked: number;

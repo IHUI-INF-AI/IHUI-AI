@@ -21,7 +21,7 @@ const SUMMARY_KEYS: Readonly<Record<ActivityCategory, string>> = {
   custom: 'summaryCustom',
 }
 
-export type SummaryTranslate = (key: string, values?: Record<string, number | string>) => string
+type SummaryTranslate = (key: string, values?: Record<string, number | string>) => string
 
 /**
  * 一轮工具活动的单行摘要(类目顺序固定,零计数类目不出现,失败数追加在末尾)。

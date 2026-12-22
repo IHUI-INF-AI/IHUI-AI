@@ -66,7 +66,7 @@ import {
   WorkspaceCard,
 } from './agent-task-center-view'
 
-export interface AgentTaskCenterProps {
+interface AgentTaskCenterProps {
   /**
    * page = 独立页面（保留给兼容路由/测试）；
    * panel = AI 面板里的任务中心主视图，单列、紧凑、不再自动关闭面板。

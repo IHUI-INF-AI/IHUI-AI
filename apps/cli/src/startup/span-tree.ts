@@ -31,17 +31,17 @@ export type SpanState =
   | typeof SPAN_STATE_OVERLAPPED
   | typeof SPAN_STATE_UNJUDGED;
 
-export interface SpanHandle {
+interface SpanHandle {
   /** 闭合本段;重复调用幂等(第二次起无副作用)。 */
   close(): void;
 }
 
-export interface SpanSlowest {
+interface SpanSlowest {
   name: string;
   ms: number;
 }
 
-export type SpanReading =
+type SpanReading =
   | {
       state: typeof SPAN_STATE_MEASURED;
       spanCount: number;
@@ -61,14 +61,14 @@ export type SpanReading =
       detail: string;
     };
 
-export interface SpanTreeOptions {
+interface SpanTreeOptions {
   /** 必需 span(按名字比对,不看深度);缺任意一个 ⇒ unjudged 点名。 */
   required?: readonly string[];
   /** 该 span 首次闭合后停止采集:后续 `open()` 记一次 stopped 计数并返回空句柄。 */
   stopAt?: string;
 }
 
-export interface SpanTree {
+interface SpanTree {
   open(name: string): SpanHandle;
   reading(): SpanReading;
   /** `stopAt` 是否已达成(未配 `stopAt` 恒 false)。 */

@@ -15,7 +15,7 @@ import { db } from '../db/index.js'
 import { auditLogs, type AuditLog } from '@ihui/database'
 import { logger } from '../utils/logger.js'
 
-export interface AuditLogInput {
+interface AuditLogInput {
   userId?: string
   action: string
   resourceType?: string
@@ -25,7 +25,7 @@ export interface AuditLogInput {
   userAgent?: string
 }
 
-export interface AuditLogQuery {
+interface AuditLogQuery {
   userId?: string
   action?: string
   resourceType?: string
@@ -36,7 +36,7 @@ export interface AuditLogQuery {
   pageSize?: number
 }
 
-export interface AuditLogStats {
+interface AuditLogStats {
   total: number
   byAction: Record<string, number>
   byResourceType: Record<string, number>

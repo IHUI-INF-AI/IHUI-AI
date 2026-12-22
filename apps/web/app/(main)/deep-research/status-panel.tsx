@@ -13,7 +13,7 @@ import type { ResearchReportDto } from '@ihui/api-client'
 // 阶段顺序(与后端 phase 对应)
 const PHASES = ['planning', 'retrieving', 'deepening', 'synthesizing', 'done', 'error'] as const
 
-export interface RunStatusPanelProps {
+interface RunStatusPanelProps {
   state: ResearchReportDto
   /** 当前会话/回看的 research_id(快照缺 research_id 时兜底展示) */
   activeId: string | null

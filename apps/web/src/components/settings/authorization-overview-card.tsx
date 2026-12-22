@@ -14,7 +14,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OverviewError } from './OverviewError'
 import type { PageData } from '@/lib/edu'
 
-export interface AuthorizationSessionInfo {
+interface AuthorizationSessionInfo {
   id: string
   createdAt: string | null
   expiresAt: string | null

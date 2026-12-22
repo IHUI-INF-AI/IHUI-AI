@@ -30,7 +30,7 @@ const createTenantSchema = z.object({
 /** 自助创建租户的固定套餐档(与改造前 schema 的默认值一致)。 */
 export const DEFAULT_TENANT_PLAN = 'free' as const
 
-export type TenantPlan = 'free' | 'pro' | 'enterprise'
+type TenantPlan = 'free' | 'pro' | 'enterprise'
 
 /** 各套餐的初始配额(沿用 F-59 前的既有数值,仅改由服务端选定套餐)。 */
 export const PLAN_QUOTA_DEFAULTS: Record<
@@ -42,7 +42,7 @@ export const PLAN_QUOTA_DEFAULTS: Record<
   enterprise: { apiCallsLimit: 10_000_000, storageLimitMb: 102_400, userLimit: 500 },
 }
 
-export type TenantMemberDecision =
+type TenantMemberDecision =
   { allowed: true } | { allowed: false; status: 400 | 403; message: string }
 
 /**

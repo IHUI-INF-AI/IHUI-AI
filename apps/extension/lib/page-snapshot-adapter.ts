@@ -31,7 +31,7 @@ import {
  */
 export { buildPageApiInstallExpression }
 
-export interface PageActionEnvelope extends DomActionResult {
+interface PageActionEnvelope extends DomActionResult {
   data?: Record<string, unknown>
 }
 

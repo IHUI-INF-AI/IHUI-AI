@@ -86,7 +86,7 @@ export interface TrashManifest {
 // ==================== 回收站到期清理(goal-b49 W7)形态 ====================
 
 /** 单条目到期判定结果:四桶互斥 */
-export type TrashExpiryState = 'cleanable' | 'overBudget' | 'notExpired' | 'undetermined'
+type TrashExpiryState = 'cleanable' | 'overBudget' | 'notExpired' | 'undetermined'
 
 /** 端内 adapter 交给判据层的"一条回收记录"(清单摊平成条目粒度) */
 export interface TrashExpiryUnit {

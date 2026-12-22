@@ -99,7 +99,7 @@ const userTransport = createSSRSafeWebTransport()
  * 持久化策略:`name: 'ihui-auth-user'`,仅存 `user` 资料(`isAuthenticated` 由 token 派生,不落盘),
  * 与现有 `useAuthStore` 的 `ihui-auth` 持久化分区互不干扰(不同 key)。
  */
-export const webSharedAuthStore = createAuthStore<AuthUser>({
+const webSharedAuthStore = createAuthStore<AuthUser>({
   tokenStore: webTokenStore,
   userTransport,
   userPersistKey: 'ihui-auth-user',

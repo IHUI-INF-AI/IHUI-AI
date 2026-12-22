@@ -17,7 +17,7 @@ import {
   type LeaderboardEntry,
 } from '../news/leaderboard'
 
-export interface UseNewsLeaderboardResult {
+interface UseNewsLeaderboardResult {
   data: LeaderboardEntry[]
   isLoading: boolean
   error: string | null

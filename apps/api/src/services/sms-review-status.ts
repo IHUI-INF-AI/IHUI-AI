@@ -40,7 +40,7 @@ export interface SmsReviewInfo {
   updatedAt?: string
 }
 
-export interface SmsReviewResult {
+interface SmsReviewResult {
   /** 是否真的拿到了云侧响应。false 时 byId 里的 status 一律 unknown。 */
   available: boolean
   checkedAt: string | null

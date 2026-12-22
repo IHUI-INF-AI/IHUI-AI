@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { getTokens } from '@ihui/rn-app'
 import { rnSpacing, rnType } from '@ihui/design-tokens'
 
-export interface AdminDetailFieldProps {
+interface AdminDetailFieldProps {
   label: string
   value: string
   colorScheme: 'light' | 'dark'

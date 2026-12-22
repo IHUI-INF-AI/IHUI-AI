@@ -35,7 +35,7 @@ import { isBusinessFormKind, type BusinessFormKind } from './business-forms'
 // ---------------------------------------------------------------------------
 
 /** 帧名(SSE data 里的 type 值);与 @ihui/shared/sse/contract.ts 的 SSE_EVENTS.FORM_REQUEST 同字。 */
-export const FORM_REQUEST_FRAME_TYPE = 'form_request'
+const FORM_REQUEST_FRAME_TYPE = 'form_request'
 
 /**
  * 廉价预筛:整行原文不含该标记就绝不 JSON.parse。

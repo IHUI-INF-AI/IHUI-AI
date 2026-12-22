@@ -30,7 +30,7 @@ import {
  * 体检失败只写状态与事件,凭据更新仍走 credential_history 唯一出口。
  */
 
-export const publishPools = pgTable('publish_pools', {
+const publishPools = pgTable('publish_pools', {
   poolId: varchar('pool_id', { length: 40 }).primaryKey(),
   userId: varchar('user_id', { length: 64 }).notNull(),
   platform: varchar('platform', { length: 32 }).notNull(),
@@ -46,7 +46,7 @@ export const publishPools = pgTable('publish_pools', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
-export const publishPoolMembers = pgTable(
+const publishPoolMembers = pgTable(
   'publish_pool_members',
   {
     poolId: varchar('pool_id', { length: 40 })
@@ -63,7 +63,7 @@ export const publishPoolMembers = pgTable(
   (t) => [primaryKey({ columns: [t.poolId, t.accountId] })],
 )
 
-export const publishSessionState = pgTable('publish_session_state', {
+const publishSessionState = pgTable('publish_session_state', {
   accountId: bigint('account_id', { mode: 'bigint' }).primaryKey(),
   userId: varchar('user_id', { length: 64 }).notNull(),
   platform: varchar('platform', { length: 32 }).notNull(),
@@ -83,7 +83,7 @@ export const publishSessionState = pgTable('publish_session_state', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
-export const publishSessionEvents = pgTable('publish_session_events', {
+const publishSessionEvents = pgTable('publish_session_events', {
   id: bigserial('id', { mode: 'bigint' }).primaryKey(),
   accountId: bigint('account_id', { mode: 'bigint' }).notNull(),
   userId: varchar('user_id', { length: 64 }).notNull(),

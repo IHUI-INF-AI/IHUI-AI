@@ -71,7 +71,7 @@ export async function isMutualFollowing(userIdA: string, userIdB: string): Promi
   return bFollowsA
 }
 
-export interface FollowListItem {
+interface FollowListItem {
   id: string
   userId: string
   nickname: string | null
@@ -159,7 +159,7 @@ export async function countFollowers(userId: string): Promise<number> {
 }
 
 /** 推荐用户候选(圈子广场「推荐关注」副榜)。 */
-export interface RecommendedUserItem {
+interface RecommendedUserItem {
   id: string
   nickname: string | null
   avatar: string | null
@@ -281,7 +281,7 @@ export async function isFavorited(input: {
 }
 
 /** 收藏列表条目(含关联资源标题) */
-export interface FavoriteWithTitle extends UserFavorite {
+interface FavoriteWithTitle extends UserFavorite {
   title?: string
 }
 

@@ -40,7 +40,7 @@ const RECORD_MAX_SECONDS = 60
 // (不 resolve 也不 reject),不兜底 = 长按再次陷入静默。4s 与业务探测超时同量级。
 const PERMISSION_REQUEST_TIMEOUT_MS = 4_000
 
-export interface UseVoiceRecorderOptions {
+interface UseVoiceRecorderOptions {
   /** 转写完成回调(空串 = 失败/无权限/空录音) */
   onComplete?: (text: string) => void
   /** 录音无法开始的用户可见反馈回调(无权限 / prepare 失败)。

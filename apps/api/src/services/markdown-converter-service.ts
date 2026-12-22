@@ -419,7 +419,7 @@ async function legacyToMarkdown(filePath: string, ext: string): Promise<string> 
 // 主入口
 // ============================================================================
 
-export interface DetailedConvertResult {
+interface DetailedConvertResult {
   markdown: string
   /** 失败时的中文错误文案(供路由层直接返回)。 */
   error?: string
@@ -551,7 +551,7 @@ export async function convertToMarkdown(filePath: string): Promise<string> {
 // ============================================================================
 
 /** 提取出的单个资产。 */
-export interface ExtractedAsset {
+interface ExtractedAsset {
   id: number
   mediaType: string
   originPart: string
@@ -562,7 +562,7 @@ export interface ExtractedAsset {
   filename: string
 }
 
-export interface ExtractAssetsResult {
+interface ExtractAssetsResult {
   assets: ExtractedAsset[]
   /** pdf 等无文档模型格式:true 且 assets 为空,供前端提示"该格式不支持内嵌图片"。 */
   unsupported?: boolean
@@ -589,7 +589,7 @@ const ASSET_CACHE_TTL_MS = 30 * 60 * 1000
 const MAX_ASSET_CACHE_ENTRIES = 64
 
 /** F-413:资产提取上限(测试可注入覆盖,生产值见上方常量)。 */
-export interface AssetExtractLimits {
+interface AssetExtractLimits {
   maxCount: number
   maxTotalBytes: number
   cacheTtlMs: number

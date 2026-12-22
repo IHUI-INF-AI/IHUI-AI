@@ -25,9 +25,9 @@ import { findMemberNicknames } from './contacts.js'
 import { asNumber, asRecord, asStringArray } from './views.js'
 
 /** 单次动作默认最多动几个人；策略里没配或配错时回落这个值。 */
-export const PEAK_DEFAULT_MAX_TARGETS = 5
+const PEAK_DEFAULT_MAX_TARGETS = 5
 /** 每小时默认最多执行几次写动作；策略里没配或配错时回落这个值。 */
-export const PEAK_DEFAULT_MAX_ACTIONS_PER_HOUR = 3
+const PEAK_DEFAULT_MAX_ACTIONS_PER_HOUR = 3
 /** 预览单与令牌的存活时间：人工看完确认窗口就这么长，过期必须重新预览。 */
 export const PEAK_PLAN_TTL_MS = 60_000
 /** 单次/频次允许配置的上下限，超出一律夹到边界，避免后台填个 9999 把闸放开。 */
@@ -72,7 +72,7 @@ export const GROUP_WRITE_AUDIT_KEEP = 20
  * 「每小时 3 次」的闸就形同虚设。所以每次执行成功后把时间戳与这次动作的轮廓写回账号 metadata，
  * 重启后先读回来再判频次；顺带留下一条可回溯的操作痕迹。
  */
-export interface GroupWriteAuditEntry {
+interface GroupWriteAuditEntry {
   at: number
   action: GroupWriteAction
   conversationId: string | null
@@ -83,7 +83,7 @@ export interface GroupWriteAuditEntry {
 }
 
 /** 账号 metadata 里的群写运行态：最近一小时的时间戳 + 最近若干次动作。 */
-export interface GroupWriteRuntimeState {
+interface GroupWriteRuntimeState {
   stamps: number[]
   audit: GroupWriteAuditEntry[]
 }
@@ -292,7 +292,7 @@ function describeEffect(
   }
 }
 
-export interface IssueGroupPlanContext {
+interface IssueGroupPlanContext {
   accountId: string
   action: GroupWriteAction
   conversationId: string | null
@@ -359,7 +359,7 @@ export async function issueGroupPlan(ctx: IssueGroupPlanContext): Promise<Wechat
   }
 }
 
-export interface GuardContext {
+interface GuardContext {
   accountId: string
   input: WechatGroupActionInput
   now?: number
@@ -482,7 +482,7 @@ export function recordGroupWriteSuccess(
 }
 
 /** 审计视图：路由与 MCP 两条入口共用一份拼装逻辑，避免两边字段漂移。 */
-export interface GroupWriteAuditView {
+interface GroupWriteAuditView {
   entries: Array<{
     at: string
     action: GroupWriteAction

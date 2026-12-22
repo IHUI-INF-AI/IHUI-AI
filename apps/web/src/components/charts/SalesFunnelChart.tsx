@@ -8,12 +8,12 @@
 import type { EChartsOption } from 'echarts'
 import { EChart } from './EChart'
 
-export interface SalesFunnelStage {
+interface SalesFunnelStage {
   name: string
   value: number
 }
 
-export interface SalesFunnelChartProps {
+interface SalesFunnelChartProps {
   data?: SalesFunnelStage[]
   height?: number
 }

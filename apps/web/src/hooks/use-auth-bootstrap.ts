@@ -22,13 +22,13 @@ import {
 import { hasSessionEstablished, isSessionLoggedOut } from '@/lib/session-marker'
 import { beginAuthBootstrap, endAuthBootstrap } from '@/lib/auth-bootstrap-state'
 
-export interface UseAuthBootstrapReturn {
+interface UseAuthBootstrapReturn {
   ready: boolean
   isAuthenticated: boolean
   error: string | null
 }
 
-export interface UseAuthBootstrapOptions {
+interface UseAuthBootstrapOptions {
   /**
    * 强制尝试一次静默刷新,忽略本地"看得见的凭据"准入(2026-10-26)。
    *

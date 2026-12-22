@@ -9,7 +9,7 @@ import { Button, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Loader2, Play } from 'lucide-react'
 import { MODEL_OPTIONS } from './model'
 
-export interface AgentInputAreaProps {
+interface AgentInputAreaProps {
   goal: string
   onGoalChange: (value: string) => void
   model: string

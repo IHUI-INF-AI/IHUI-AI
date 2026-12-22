@@ -103,7 +103,7 @@ function toEntry(absPath: string, root: string): BackupFileEntry | null {
 }
 
 /** computeBackupPlan 的可选压缩档(新增参数,不改既有 4 参调用形态) */
-export interface BackupPlanOptions {
+interface BackupPlanOptions {
   /** 开启 gzip 压缩;缺省/为 false 时与未压缩腿逐字节一致 */
   gzip?: boolean
 }

@@ -24,7 +24,7 @@ import { log } from '@ihui/ui-native'
 
 const LOG_TAG = '[user-broadcast]'
 
-export interface UseUserBroadcastSyncOptions {
+interface UseUserBroadcastSyncOptions {
   /** 当前 access token(与挂载者同源:谁的登录态就是唯一真相) */
   token: string | null
   /** 取词口(`useI18n().t`) */

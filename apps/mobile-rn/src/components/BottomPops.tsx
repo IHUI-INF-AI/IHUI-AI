@@ -52,7 +52,7 @@ import {
   Tappable,
 } from '@ihui/ui-native'
 
-export interface BottomPopsProps {
+interface BottomPopsProps {
   visible: boolean
   onClose: () => void
   children: React.ReactNode
@@ -312,7 +312,7 @@ export function BottomPops({
 // A single <AppConfirmHost/> mounts at the App.tsx root; any caller anywhere can invoke appAlert to pop it.
 // Button semantics align with RN: style 'destructive' -> danger color, 'cancel' -> secondary, others -> primary.
 // ─────────────────────────────────────────────────────────────
-export type AppConfirmButton = {
+type AppConfirmButton = {
   text: string
   onPress?: () => void
   style?: 'default' | 'cancel' | 'destructive'

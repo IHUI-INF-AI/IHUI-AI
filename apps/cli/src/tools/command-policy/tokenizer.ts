@@ -89,9 +89,9 @@ function isVariableStart(input: string, at: number): boolean {
 }
 
 /** 目标 shell 方言:posix(sh/bash)或 cmd(Windows cmd.exe)。 */
-export type ShellDialect = 'posix' | 'cmd';
+type ShellDialect = 'posix' | 'cmd';
 
-export interface TokenizeOptions {
+interface TokenizeOptions {
   /** 显式方言;缺省按 platform 推断 */
   dialect?: ShellDialect;
   /** 便捷入口:win32 ⇒ cmd,其余 ⇒ posix。未传 platform/dialect 时按 posix 处理(既有调用方行为不变) */

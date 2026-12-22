@@ -21,7 +21,7 @@ import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
 import { sleep } from '@ihui/shared/utils/async'
 import type { SpecCompletionResult } from '../generator/ai-contract'
 
-export interface GenerateSpecResponse extends SpecCompletionResult {
+interface GenerateSpecResponse extends SpecCompletionResult {
   model: string
   stub: boolean
   usage: { promptTokens: number; completionTokens: number; totalTokens: number }
@@ -61,13 +61,13 @@ export interface GenUiModelAttempt {
 }
 
 /** 流建连成功的首帧：模型已选定；attempts 是此前失败的档位 */
-export interface GenUiStreamStart {
+interface GenUiStreamStart {
   model?: string
   attempts?: GenUiModelAttempt[]
 }
 
 /** 生成流失败的类型：只有 truncated/network 且零字时才值得整请求重试 */
-export class GenUiSseError extends Error {
+class GenUiSseError extends Error {
   readonly kind: 'upstream' | 'truncated' | 'network' | 'http'
   readonly receivedChars: number
 

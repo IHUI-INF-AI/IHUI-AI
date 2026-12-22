@@ -4,12 +4,12 @@
 
 import { formatDateByTemplate } from '@ihui/shared'
 
-export interface DownloadBlobOptions {
+interface DownloadBlobOptions {
   /** 延迟释放 blob URL 的毫秒数；默认立即释放，部分浏览器需要延迟以确保下载已启动。 */
   revokeDelayMs?: number
 }
 
-export interface AnchorDownloadOptions {
+interface AnchorDownloadOptions {
   target?: string
   rel?: string
 }

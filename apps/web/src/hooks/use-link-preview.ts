@@ -36,7 +36,7 @@ export const LINK_PREVIEW_PROBE_TIMEOUT_MS = 3000
 export const LINK_PREVIEW_TRANSPORT_TIMEOUT_MS = 5000
 
 /** 三态封闭的预览状态(loading 之外三态与后端 UrlPreviewProbeResult 一一对应)。 */
-export type LinkPreviewStatus = 'loading' | 'ok' | 'unavailable' | 'undetermined'
+type LinkPreviewStatus = 'loading' | 'ok' | 'unavailable' | 'undetermined'
 
 export interface LinkPreviewState {
   status: LinkPreviewStatus
@@ -162,7 +162,7 @@ export function detectPastedUrl(text: string): string | null {
   return null
 }
 
-export interface UseLinkPreviewReturn {
+interface UseLinkPreviewReturn {
   /** 当前预览态;null = 无预览卡(未探测过或已关闭)。 */
   preview: LinkPreviewState | null
   /** 粘贴文本入口:从中识别 URL 并触发探测(同 URL 单实例只发一次)。 */

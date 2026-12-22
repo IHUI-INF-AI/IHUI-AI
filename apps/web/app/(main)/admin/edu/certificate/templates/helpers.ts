@@ -21,7 +21,7 @@ export const EMPTY: TForm = {
   status: true,
 }
 
-export function parseValidityPolicy(raw: string | null): {
+function parseValidityPolicy(raw: string | null): {
   mode: string
   validDays: string
   validFrom: string

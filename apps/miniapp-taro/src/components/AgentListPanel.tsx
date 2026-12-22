@@ -11,7 +11,7 @@ import EmptyState from './EmptyState'
 const mianLabelIcon = aizhsUrl('remote-images/mian_label.png')
 
 /** VIP 标签类型(对齐原项目 Ai-list_b.vue L43-64):1=会员免费 / 2=免费使用 / 3=限时免费 / 4=月费 / 5=已购买 */
-export type VipType = 1 | 2 | 3 | 4 | 5
+type VipType = 1 | 2 | 3 | 4 | 5
 
 /** 本地视图模型:契约主键是 Agent.agentId,本端沿用 id 承载(对齐 mobile-rn AgentShopItem.id) */
 export type AgentInfo = Pick<Agent, 'name'> & {
@@ -33,7 +33,7 @@ export type AgentInfo = Pick<Agent, 'name'> & {
   price?: number
 }
 
-export interface AgentListPanelProps {
+interface AgentListPanelProps {
   visible?: boolean
   agents?: AgentInfo[]
   loading?: boolean

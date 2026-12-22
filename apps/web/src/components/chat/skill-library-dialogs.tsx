@@ -30,7 +30,7 @@ import {
 } from '@ihui/api-client/endpoints/ai-skills'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 
-export interface CustomSkillItemProps {
+interface CustomSkillItemProps {
   skill: ChatSkill
   onPick: () => void
   onEdit: () => void
@@ -110,7 +110,7 @@ export function CustomSkillItem({
   )
 }
 
-export interface SkillEditDialogProps {
+interface SkillEditDialogProps {
   skill: ChatSkill | null
   onCancel: () => void
   onSave: (input: ChatSkillInput) => Promise<void>
@@ -228,7 +228,7 @@ export function SkillEditDialog({ skill, onCancel, onSave }: SkillEditDialogProp
 
 // ===== 2026-07-23 新增:AI Skills TOP 19 个列表项 + 调用流程 =====
 
-export interface AiSkillItemProps {
+interface AiSkillItemProps {
   skill: AiSkillMeta
   onPick: () => void
 }
@@ -284,7 +284,7 @@ export function AiSkillItem({ skill, onPick }: AiSkillItemProps) {
   )
 }
 
-export interface AiSkillInvokeDialogProps {
+interface AiSkillInvokeDialogProps {
   skill: AiSkillMeta
   error: string | null
   onCancel: () => void
@@ -510,7 +510,7 @@ export function AiSkillInvokeDialog({
   )
 }
 
-export interface AiSkillResultDialogProps {
+interface AiSkillResultDialogProps {
   result: AiSkillInvokeResponse
   onClose: () => void
   onFillInput: (text: string) => void

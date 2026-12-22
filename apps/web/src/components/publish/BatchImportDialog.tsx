@@ -48,7 +48,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import { downloadBlob } from '@/lib/download'
 
-export interface BatchImportDialogProps {
+interface BatchImportDialogProps {
   readonly open: boolean
   readonly onOpenChange: (open: boolean) => void
   readonly onSuccess?: () => void

@@ -12,7 +12,7 @@ import { create } from 'zustand'
  * 独立 store(不进 chat store):chat store 是并发改动热点,成本护栏解耦在外。
  */
 
-export interface CostEstimate {
+interface CostEstimate {
   /** 估算输入 tokens(字符数/3 中文近似) */
   estimatedTokensIn: number
   /** 估算输出 tokens(P75 保守上界,兼容旧字段) */

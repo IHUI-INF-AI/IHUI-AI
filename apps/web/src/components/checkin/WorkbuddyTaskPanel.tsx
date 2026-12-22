@@ -46,7 +46,7 @@ import { fetchAiServiceJson } from '@/lib/api'
  */
 
 /** 最小账号形态(只取面板要用的字段,不耦合 api-client 的完整类型)。 */
-export interface TaskPanelAccount {
+interface TaskPanelAccount {
   id: number
   name: string
   platform?: string | null

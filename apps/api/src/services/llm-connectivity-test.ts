@@ -44,7 +44,7 @@ function getLlmProxyDispatcher(url: string): ProxyAgent | undefined {
   return llmProxyAgent ?? undefined
 }
 
-export interface LlmConnectivityTarget {
+interface LlmConnectivityTarget {
   baseUrl: string
   apiKeyEnc: string | null
   providerCode: string

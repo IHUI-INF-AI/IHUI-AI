@@ -7,9 +7,9 @@ import { ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
 import { CloseButton, AppModal, Button, Tappable } from '@ihui/ui-native'
-export type ChatPanelMode = 'none' | 'functions' | 'source'
+type ChatPanelMode = 'none' | 'functions' | 'source'
 
-export interface ChatPanelItem {
+interface ChatPanelItem {
   key: string
   label: string
   glyph?: string

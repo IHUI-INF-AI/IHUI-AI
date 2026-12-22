@@ -57,7 +57,7 @@ const PAYABLE_DAYS_PER_MONTH = 21.75
 /** 加班费倍率(劳动法):工作日 1.5 倍、休息日 2 倍、法定节假日 3 倍 */
 const OVERTIME_RATE = { weekday: 1.5, weekend: 2, holiday: 3 } as const
 
-export interface PayrollBreakdown {
+interface PayrollBreakdown {
   /** 输入快照,便于回溯 */
   inputs: {
     baseSalary: number
@@ -880,7 +880,7 @@ export async function revertPayrollCalculation(params: {
 // 符合财务审账纪律;本函数不写任何表。
 
 /** 交割凭证分录一行(扁平结构,供财务代账逐条消化):组别 + 科目 + 方向 + 金额。 */
-export interface PayrollVoucherEntry {
+interface PayrollVoucherEntry {
   /** 计提 / 发放 */
   group: string
   account: string
@@ -890,7 +890,7 @@ export interface PayrollVoucherEntry {
 }
 
 /** 完整工资交割凭证:两组分录(扁平) + 汇总 + 总平衡标记。 */
-export interface PayrollHandoffVoucher {
+interface PayrollHandoffVoucher {
   periodMonth: string
   /** 周期状态(交割点 = approved) */
   periodStatus: string

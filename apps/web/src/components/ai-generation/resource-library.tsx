@@ -45,7 +45,7 @@ type ResourceType = 'image' | 'video' | 'audio' | '3d'
 const TYPE_OPTIONS: ResourceType[] = ['image', 'video', 'audio', '3d']
 const PAGE_SIZE = 12
 
-export interface ResourceLibraryProps {
+interface ResourceLibraryProps {
   type?: ResourceType
 }
 

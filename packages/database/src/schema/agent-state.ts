@@ -54,7 +54,7 @@ import { bytea } from './users.js'
 // L2-3 记忆衰减状态持久化(agent_memory_decay_state)
 //   PK: entry_id(text);库里 user_id 为 uuid(代码发 UUID 对象,_parse_uuid 失败写 NULL)
 // ============================================================================
-export const agentMemoryDecayState = pgTable(
+const agentMemoryDecayState = pgTable(
   'agent_memory_decay_state',
   {
     entryId: text('entry_id').primaryKey().notNull(),
@@ -124,7 +124,7 @@ export const agentMetaLessons = pgTable(
 // L5 A/B 测试主表(agent_ab_tests)
 //   PK: id(uuid,代码显式传 UUID 对象);status varchar(32)
 // ============================================================================
-export const agentAbTests = pgTable(
+const agentAbTests = pgTable(
   'agent_ab_tests',
   {
     id: uuid('id').primaryKey().notNull(),
@@ -311,7 +311,7 @@ export const agentWorkingMemoryCompression = pgTable(
 //   PK: id(uuid,建表 migration 即 gen_random_uuid 默认,代码不传 id);findings/actions_taken 为 jsonb(读路径须 coerce,
 //   共享池不注册 jsonb codec ⇒ asyncpg 返回 str,见 metacognition._coerce_jsonb_list)
 // ============================================================================
-export const agentMetacognitionLog = pgTable(
+const agentMetacognitionLog = pgTable(
   'agent_metacognition_log',
   {
     id: uuid('id').defaultRandom().primaryKey().notNull(),

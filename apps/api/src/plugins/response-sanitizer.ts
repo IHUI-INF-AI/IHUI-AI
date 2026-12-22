@@ -150,7 +150,7 @@ export const PROTOCOL_NO_MASK_PREFIXES: readonly string[] = ['/oauth/', '/.well-
  * `token` 子串规则打成 `***`，页面看起来像数据缺失。该端点只返回公开榜单，
  * 不含任何用户凭据，按路径整体豁免。
  */
-export const PUBLIC_DATA_NO_MASK_PREFIXES: readonly string[] = [
+const PUBLIC_DATA_NO_MASK_PREFIXES: readonly string[] = [
   '/api/ai-world/authoritative-leaderboard',
 ]
 
@@ -247,7 +247,7 @@ export enum MaskStrategy {
 }
 
 /** 字段脱敏规则. */
-export interface FieldMaskRule {
+interface FieldMaskRule {
   /** 字段名(大小写不敏感, 子串匹配) */
   field: string
   /** 脱敏策略 */
@@ -263,7 +263,7 @@ export interface FieldMaskRule {
 }
 
 /** 脱敏审计记录. */
-export interface MaskAudit {
+interface MaskAudit {
   ts: number
   field: string
   strategy: string
@@ -328,7 +328,7 @@ function aesEncrypt(s: string): string {
 }
 
 /** AES-256-GCM 解密(与 aesEncrypt 配对,用于需要还原脱敏数据的场景)。 */
-export function aesDecrypt(encrypted: string): string {
+function aesDecrypt(encrypted: string): string {
   if (!encrypted.startsWith('AES:')) throw new Error('非 AES 加密格式')
   const payload = JSON.parse(encrypted.slice(4)) as EncryptedPayload
   return String(decryptJSON(payload))

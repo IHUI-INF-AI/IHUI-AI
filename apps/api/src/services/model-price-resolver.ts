@@ -41,7 +41,7 @@ export function salePricePer1k(resolvedCostPer1k: number, existingCostPer1k = 0)
 }
 
 /** 解析档位:越靠前越可信,兜底档必须在 metadata 里留痕供运营复核 */
-export type PriceTier = 'exact' | 'alias' | 'family' | 'provider-fallback' | 'global-fallback'
+type PriceTier = 'exact' | 'alias' | 'family' | 'provider-fallback' | 'global-fallback'
 
 export interface ResolvedPrice {
   /** 分/千 token(成本价,未乘利润系数) */
@@ -122,7 +122,7 @@ export function candidateKeys(modelId: string): string[] {
 
 /** 模型类型识别(名字约定,不碰上游)。注意顺序:rerank 必须先于 embedding 判定
  *  (`bge-reranker-base` 同时含 bge- 与 rerank,前者是 embedding 家族前缀,实际是重排序模型) */
-export function detectModelKind(modelId: string): ModelKind {
+function detectModelKind(modelId: string): ModelKind {
   const n = modelId.toLowerCase()
   if (/rerank|re-rank|cross-encoder/.test(n)) return 'rerank'
   if (/tts|text-to-speech|speech-synth|cosyvoice|sambert/.test(n)) return 'tts'
@@ -140,7 +140,7 @@ export function detectModelKind(modelId: string): ModelKind {
 // =============================================================================
 
 /** 从模型名提取参数规模(B);提不到返回 null */
-export function parseParamScale(modelId: string): number | null {
+function parseParamScale(modelId: string): number | null {
   const n = modelId.toLowerCase()
   const m = n.match(/(?:^|[-_/])(\d+(?:\.\d+)?)\s*b(?![a-z0-9])/)
   if (!m) return null
@@ -149,7 +149,7 @@ export function parseParamScale(modelId: string): number | null {
 }
 
 /** 家族词根:去掉规模/版本/量化/日期后的主名(如 qwen2.5-7b-instruct → qwen) */
-export function familyRoot(modelId: string): string {
+function familyRoot(modelId: string): string {
   let n = modelId.toLowerCase().split('/').pop() ?? modelId.toLowerCase()
   n = n
     .replace(QUANT_SUFFIX, '')
@@ -171,7 +171,7 @@ interface RawPrice {
   outC: number
 }
 
-export interface PriceSources {
+interface PriceSources {
   /** 归一键 → 成本价(分/1k) */
   index: Map<string, RawPrice>
   /** 家族 → [{scale, inC, outC, id}] 供插值 */
@@ -190,7 +190,7 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/models'
 const MODELS_DEV_URL = 'https://models.dev/api.json'
 
 /** 装载三源价表(任一源失败只记日志,不阻断其余源) */
-export async function loadPriceSources(): Promise<PriceSources> {
+async function loadPriceSources(): Promise<PriceSources> {
   const fx = usdToCny()
   const index = new Map<string, RawPrice>()
   const families = new Map<
@@ -445,7 +445,7 @@ const ROUTER_SEGMENTS = new Set([
   'free',
 ])
 
-export function isDynamicRouterModel(modelId: string): boolean {
+function isDynamicRouterModel(modelId: string): boolean {
   const n = modelId.toLowerCase().trim()
   if (ROUTER_SEGMENTS.has(n)) return true
   return n.split('/').some((seg) => ROUTER_SEGMENTS.has(seg))
@@ -487,7 +487,7 @@ export function resolveAuthoritativePrice(
   return null
 }
 
-export interface SweepResult {
+interface SweepResult {
   scanned: number
   resolved: number
   unresolved: string[]
@@ -613,7 +613,7 @@ export async function sweepUnpricedModels(
 // 占位价重定价(2026-11-14 立)
 // =============================================================================
 
-export interface RepriceResult {
+interface RepriceResult {
   /** 命中的模型数(按 model_id 去重) */
   scanned: number
   /** 写入权威价的模型数 */
@@ -647,7 +647,7 @@ export interface ApplyPricingArgs {
 const MIN_PRICE_SOURCES = 2
 const MIN_PRICE_ENTRIES = 1000
 
-export function priceSourcesSufficient(sources: PriceSources): {
+function priceSourcesSufficient(sources: PriceSources): {
   ok: boolean
   reason?: string
 } {

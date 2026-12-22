@@ -29,12 +29,12 @@ import type { TFunction } from '@ihui/types'
 import { EmptyState, SearchInput } from '@ihui/rn-app'
 import BottomPops from '../BottomPops'
 
-export interface ChatSearchMessage {
+interface ChatSearchMessage {
   id: string
   content: string
 }
 
-export interface ChatSearchModalProps {
+interface ChatSearchModalProps {
   visible: boolean
   messages: readonly ChatSearchMessage[]
   t: TFunction

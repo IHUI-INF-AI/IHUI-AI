@@ -37,7 +37,7 @@ export interface PublishTaskItem {
 }
 
 /** 服务端发布统计(对齐 /api/publish/stats tasks 段;失败时 wrapper 传 null 回退列表自算) */
-export interface PublishStatsSummary {
+interface PublishStatsSummary {
   total: number
   success: number
   failed: number

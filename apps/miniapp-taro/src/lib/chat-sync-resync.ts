@@ -29,7 +29,7 @@ import {
 import { logger } from '@/utils/logger'
 
 /** 快照拉取(路径 / 状态码分型在共享层,本端只交 fetchApi) */
-export const fetchTaroChatSyncSnapshot = createChatSyncSnapshotFetcher((path) =>
+const fetchTaroChatSyncSnapshot = createChatSyncSnapshotFetcher((path) =>
   fetchApi<ChatSyncMessageSnapshot>(path),
 )
 

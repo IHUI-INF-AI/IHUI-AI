@@ -39,7 +39,7 @@ export function isProbeCommandAllowed(command: string): boolean {
 }
 
 /** 可注入的 execFile 形态(测试替身注入;默认实现接 node:child_process)。 */
-export type ProbeExecFile = (file: string, args: readonly string[]) => Promise<string>
+type ProbeExecFile = (file: string, args: readonly string[]) => Promise<string>
 
 const defaultProbeExecFile: ProbeExecFile = (file, args) =>
   new Promise((resolve, reject) => {
@@ -79,7 +79,7 @@ const defaultProbeExecFile: ProbeExecFile = (file, args) =>
     })
   })
 
-export interface ProcessProbeOptions {
+interface ProcessProbeOptions {
   execFile?: ProbeExecFile
   /** 列出 `/proc` 下的条目,仅 Linux 使用。 */
   listProcDirectory?: () => Promise<readonly string[]>
@@ -91,7 +91,7 @@ export interface ProcessProbeOptions {
   readProcFile?: (path: string) => Promise<string>
 }
 
-export interface LinuxProcReaders {
+interface LinuxProcReaders {
   isExpired: () => boolean
   listProcDirectory: () => Promise<readonly string[]>
   readProcFile: (path: string) => Promise<string>
@@ -112,7 +112,7 @@ export interface ProcessProbeSample {
   createdAtMs?: number
 }
 
-export interface ProcessProbe {
+interface ProcessProbe {
   /**
    * 按根 pid 采进程树(含根自身);采样时已不存在的根不出现在结果里。
    * 返回 `undefined` = 本次无样本(超时/失败/已停用)。

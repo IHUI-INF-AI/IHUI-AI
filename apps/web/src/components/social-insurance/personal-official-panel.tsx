@@ -34,7 +34,7 @@ import { OfficialScriptSection } from './official-script-section'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
-export interface PersonalProfile {
+interface PersonalProfile {
   id: string
   insuredName: string
   insuredType: string

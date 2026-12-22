@@ -22,7 +22,7 @@ export type InteractionMode = 'ask' | 'craft' | 'plan' | 'expert' | 'quick';
 export const WELCOME_MODES: readonly WelcomeMode[] = ['code', 'work', 'design'];
 export const INTERACTION_MODES: readonly InteractionMode[] = ['ask', 'craft', 'plan', 'expert', 'quick'];
 
-export type ModeToolPolicyMode = 'all' | 'read-only' | 'none' | 'plan';
+type ModeToolPolicyMode = 'all' | 'read-only' | 'none' | 'plan';
 
 export interface ModeToolPolicy {
   /** all = 全部工具;read-only = 只留 dangerLevel==='read';none = 清空;plan = 只读 + 强制规划 */
@@ -31,7 +31,7 @@ export interface ModeToolPolicy {
   extraAllowed?: string[];
 }
 
-export interface ModeProfile {
+interface ModeProfile {
   /** 片段 id(顺序即注入顺序,稳定可复现) */
   fragmentIds: string[];
   toolPolicy: ModeToolPolicy;

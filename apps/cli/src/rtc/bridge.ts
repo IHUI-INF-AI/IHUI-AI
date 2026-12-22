@@ -19,16 +19,16 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { WebSocket, WebSocketServer } from 'ws'
 
-export const RTC_MAX_PEERS_PER_ROOM = 2
-export const RTC_MAX_BINARY_BYTES = 1024 * 1024
-export const RTC_MAX_CONTROL_BYTES = 64 * 1024
-export const RTC_BACKPRESSURE_BYTES = 4 * 1024 * 1024
+const RTC_MAX_PEERS_PER_ROOM = 2
+const RTC_MAX_BINARY_BYTES = 1024 * 1024
+const RTC_MAX_CONTROL_BYTES = 64 * 1024
+const RTC_BACKPRESSURE_BYTES = 4 * 1024 * 1024
 export const RTC_MEDIA_AUDIO = 0
 export const RTC_MEDIA_VIDEO = 1
 
-export type RtcRole = 'publisher' | 'subscriber'
+type RtcRole = 'publisher' | 'subscriber'
 
-export interface RtcRoomStats {
+interface RtcRoomStats {
   audioFrames: number
   videoFrames: number
   audioBytes: number
@@ -37,7 +37,7 @@ export interface RtcRoomStats {
   rejectedFrames: number
 }
 
-export interface RtcBridgeOptions {
+interface RtcBridgeOptions {
   host?: string
   port?: number
 }

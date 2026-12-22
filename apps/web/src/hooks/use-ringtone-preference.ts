@@ -18,13 +18,13 @@ import {
 import { previewRingtone } from '@ihui/shared/notifications/ringtone-web'
 
 /** 后端偏好键:与 soundEnabled 同落 user_preferences(group=notifications),值为铃声 id 字符串 */
-export const RINGTONE_PREF_KEY = 'ringtone'
+const RINGTONE_PREF_KEY = 'ringtone'
 
 /**
  * 从服务端拉取铃声偏好。服务端无值 / 接口失败返回 null(调用方保留本地缓存)。
  * 服务端值经 resolveRingtoneId 收敛:未知 / 非法 id 回落默认铃声,绝不留下"选了播不出"的状态。
  */
-export async function loadRingtoneFromServer(): Promise<RingtoneId | null> {
+async function loadRingtoneFromServer(): Promise<RingtoneId | null> {
   const res = await fetchApi<{ settings: Record<string, string> }>('/settings/notifications')
   if (!res.success || !res.data) return null
   const raw = res.data.settings?.[RINGTONE_PREF_KEY]
@@ -32,7 +32,7 @@ export async function loadRingtoneFromServer(): Promise<RingtoneId | null> {
 }
 
 /** 把铃声 id 写回服务端;成功 true,失败 false(调用方回滚本地)。 */
-export async function saveRingtoneToServer(id: RingtoneId): Promise<boolean> {
+async function saveRingtoneToServer(id: RingtoneId): Promise<boolean> {
   const res = await fetchApi('/settings/notifications', {
     method: 'PUT',
     body: JSON.stringify({ [RINGTONE_PREF_KEY]: id }),
@@ -74,7 +74,7 @@ export function usePreferenceSyncOnLogin(): void {
   }, [isAuthenticated])
 }
 
-export interface UseRingtonePreferenceReturn {
+interface UseRingtonePreferenceReturn {
   ringtoneId: RingtoneId
   /** 选中并试听;本地乐观更新,PUT 失败回滚。返回是否保存成功。 */
   selectRingtone: (id: RingtoneId) => Promise<boolean>

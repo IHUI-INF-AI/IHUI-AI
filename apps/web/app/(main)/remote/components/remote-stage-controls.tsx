@@ -9,7 +9,7 @@ import { Textarea } from '@ihui/ui-react'
 import { Send, X } from 'lucide-react'
 import { TOUCH_MODE_OPTIONS, type Phase, type TouchMode } from '../remote-shared'
 
-export interface RemoteStageControlsProps {
+interface RemoteStageControlsProps {
   phase: Phase
   immersive: boolean
   isPhoneUi: boolean

@@ -25,7 +25,7 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
  */
 
 /** permanent = 重试不会变好(缺凭据 / 4xx 请求本身错 / rrule 非法);transient = 可退避重试。 */
-export type AutomationFailureKind = 'permanent' | 'transient'
+type AutomationFailureKind = 'permanent' | 'transient'
 
 /** 分类入参:三个来源都能单独给,也可以同时给(状态码优先于文案)。 */
 export interface AutomationFailureInput {
@@ -38,7 +38,7 @@ export interface AutomationFailureInput {
 }
 
 /** 分类结论:除档位外还带"命中了哪条判据",lastError 要能说清为什么是终态。 */
-export interface AutomationFailureVerdict {
+interface AutomationFailureVerdict {
   kind: AutomationFailureKind
   /** 命中的判据标识(如 `status:401` / `credential-message` / `default-transient`)。 */
   reason: string

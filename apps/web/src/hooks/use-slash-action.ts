@@ -13,7 +13,7 @@ import { PROMPT_TEMPLATE_IDS } from '@/components/chat/prompt-template-data'
 /** WebInputCore 句柄 — 与 message-input.tsx 中的 WebInputCoreHandle 契约一致
  * 这里独立声明(不依赖 message-input.tsx)以避免 hook 反向依赖组件,符合 hooks/ 目录
  * "被组件依赖"的方向性。如果未来需要扩展(resize/scrollTo),同步更新两处。 */
-export interface SlashActionInputCoreHandle {
+interface SlashActionInputCoreHandle {
   focus: () => void
   setSelectionRange: (start: number, end: number) => void
   resize: () => void

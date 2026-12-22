@@ -12,7 +12,7 @@ import { forwardToChannel, type UpstreamForwardRequest } from './relay-upstream-
 import type { RelayMiddlewareCaller } from './relay-plugin-middleware.js'
 import { detectDecisionModel } from './relay-decision-models.js'
 
-export type RetrievalKind = 'embedding' | 'rerank'
+type RetrievalKind = 'embedding' | 'rerank'
 export type ModelsKindFilter = 'chat' | 'embedding' | 'rerank' | 'retrieval' | 'decision' | 'all'
 
 /** /v1/models?kind= 的目录过滤口径（默认 chat 目录不出现检索/决策模型）。 */
@@ -27,7 +27,7 @@ export function modelMatchesKindFilter(id: string, kindFilter: ModelsKindFilter)
   return true
 }
 
-export interface RetrievalGatewayInput {
+interface RetrievalGatewayInput {
   kind: RetrievalKind
   model: string
   body: Record<string, unknown>
@@ -37,7 +37,7 @@ export interface RetrievalGatewayInput {
   signal?: AbortSignal
 }
 
-export type RetrievalGatewayResult =
+type RetrievalGatewayResult =
   | {
       ok: true
       response: Response
@@ -59,7 +59,7 @@ export type RetrievalGatewayResult =
       upstreamError?: string
     }
 
-export interface RetrievalUsage {
+interface RetrievalUsage {
   promptTokens: number
   completionTokens: 0
   totalTokens: number

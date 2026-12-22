@@ -143,7 +143,7 @@ export function appendVersion<T extends PlanVersionSnapshot>(history: T[], snaps
 }
 
 /** 对比单步字段变化,返回发生变化的字段键列表 */
-export function modifiedPlanStepFields(
+function modifiedPlanStepFields(
   a: PlanVersionStepSnapshot,
   b: PlanVersionStepSnapshot,
 ): PlanStepFieldKey[] {

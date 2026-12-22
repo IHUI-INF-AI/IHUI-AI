@@ -28,16 +28,16 @@ export const WAITING_LOCALES = UI_LOCALES
 export type WaitingLocale = (typeof WAITING_LOCALES)[number]
 
 /** 人格化档位:保守(默认)/生动;关闭用人格开关 personaEnabled=false 回退固定串 */
-export type WaitingPersona = 'conservative' | 'vivid'
+type WaitingPersona = 'conservative' | 'vivid'
 
 /** 设置项三态:off=关闭(固定串)/conservative(默认)/vivid(人格化) */
-export type WaitingPersonaSetting = 'off' | WaitingPersona
+type WaitingPersonaSetting = 'off' | WaitingPersona
 
 /** 设置项键(主 agent 落设置存储时用此键,各端取同一键) */
 export const WAITING_PERSONA_SETTING_KEY = 'waitingPersona' as const
 
 /** 设置默认值:保守(任务要求) */
-export const WAITING_PERSONA_DEFAULT: WaitingPersonaSetting = 'conservative'
+const WAITING_PERSONA_DEFAULT: WaitingPersonaSetting = 'conservative'
 
 /** 未知/非法设置值一律回退保守,不抛错(设置存储脏数据不得崩渲染) */
 export function resolveWaitingPersonaSetting(raw: unknown): WaitingPersonaSetting {
@@ -181,7 +181,7 @@ const WAITING_POOLS_EN: WaitingFallbackPoolTable = {
 export const WAITING_FALLBACK_EN = 'Waiting for model response…'
 
 /** 历史导出兼容:各语言统一映射到英文兜底,调用方如需本地化请传 fallback。 */
-export const WAITING_LEGACY_FALLBACK: Record<WaitingLocale, string> = {
+const WAITING_LEGACY_FALLBACK: Record<WaitingLocale, string> = {
   'zh-CN': WAITING_FALLBACK_EN,
   'zh-TW': WAITING_FALLBACK_EN,
   en: WAITING_FALLBACK_EN,
@@ -212,7 +212,7 @@ function normalizeSeed(seed: number | string | undefined): number {
 /** 取词函数形态:按完整词表键取本地化文案,缺键返回 undefined(由本模块回退英文)。 */
 export type WaitingTextLookup = (key: string) => string | undefined
 
-export interface ResolveWaitingTextInput {
+interface ResolveWaitingTextInput {
   quadrant: WaitingQuadrant
   phase: WaitingPhase
   /** 保留兼容:非法值回退 zh-CN(不抛错);实际文案走 t,无 t 一律回退英文 */

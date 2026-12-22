@@ -32,7 +32,7 @@ export enum DdlOp {
 }
 
 /** DDL 审计条目. */
-export interface DdlEntry {
+interface DdlEntry {
   op: string
   /** 对象类型: TABLE / INDEX / VIEW ... */
   objType: string
@@ -46,7 +46,7 @@ export interface DdlEntry {
 }
 
 /** 校验结果. */
-export interface DdlVerifyResult {
+interface DdlVerifyResult {
   ok: boolean
   /** 断点位置, null 表示无断点 */
   brokenAt: number | null

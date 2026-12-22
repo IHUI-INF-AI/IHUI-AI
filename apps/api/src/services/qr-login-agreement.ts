@@ -19,7 +19,7 @@
 export const QR_AGREEMENT_REQUIRED = 'QR_AGREEMENT_REQUIRED'
 
 /** 判据只依赖这一个字段;其余会话字段不参与。 */
-export interface QrAgreementState {
+interface QrAgreementState {
   agreementAccepted?: boolean
 }
 

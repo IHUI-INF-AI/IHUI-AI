@@ -32,13 +32,13 @@ export interface SnapshotReader<TView> {
   subscribe(onChange: (view: TView) => void): () => void
 }
 
-export interface SnapshotConnection {
+interface SnapshotConnection {
   ready: Promise<void>
   reload(): Promise<void>
   dispose(): void
 }
 
-export interface SnapshotStore<TView> {
+interface SnapshotStore<TView> {
   getSnapshot(): SnapshotState<TView>
   subscribe(listener: () => void): () => void
   connect(reader: SnapshotReader<TView>): SnapshotConnection

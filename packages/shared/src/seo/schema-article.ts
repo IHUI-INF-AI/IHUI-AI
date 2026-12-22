@@ -25,7 +25,7 @@
  * //   **禁止**直接 `JSON.stringify(article)` —— 数据里的 `</script>` 会让标签提前闭合(注入面)。
  * ```
  */
-export interface ArticleData {
+interface ArticleData {
   /** 文章标题(必填,<=110 字符) */
   headline: string
   /** 文章摘要(必填,<=160 字符) */

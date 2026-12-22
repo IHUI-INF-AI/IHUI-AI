@@ -62,7 +62,7 @@ export function isTerminalPhase(phase: TurnPhase): boolean {
 }
 
 /** 挂起原因。分类而非自由文本 —— 上层要据此决定谁来唤醒。 */
-export type ParkReason =
+type ParkReason =
   /** 等用户回答(ask_user_question 之类)。 */
   | 'awaiting-user'
   /** 等审批(危险工具确认)。 */
@@ -154,7 +154,7 @@ export type TurnTransition =
   | { readonly type: 'synthetic-finish'; readonly at: number; readonly detail: string }
 
 /** 迁移结果。失败不抛异常,而是回结构化拒绝 —— 调用方要能区分并做不同处置。 */
-export type TurnTransitionResult =
+type TurnTransitionResult =
   | { readonly ok: true; readonly next: TurnRecord }
   | { readonly ok: false; readonly code: TurnRejectionCode; readonly message: string };
 
@@ -348,7 +348,7 @@ export function needsAttention(
  *     这类必须能被后续分析区分出来,否则"正常完成率"会被系统性高估。
  *     典型:synthetic 档的 detail 里带原 stopReason,便于回溯是哪条判据收的。
  */
-export type TurnStopReasonLike = string;
+type TurnStopReasonLike = string;
 
 const NORMAL_STOPS = new Set(['end_turn', 'completed']);
 const CANCELLED_STOPS = new Set(['cancelled', 'canceled']);

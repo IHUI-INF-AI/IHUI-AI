@@ -97,7 +97,7 @@ function builtinLabel(t: (key: string) => string, id: string): string {
   return t(key)
 }
 
-export interface BrowserTaskTemplateEditorProps {
+interface BrowserTaskTemplateEditorProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** 用某模板/自定义任务直接开画中画(父组件负责绑定会话 + 开窗)。 */

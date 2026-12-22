@@ -23,7 +23,7 @@
 const TURN_OPENING_ROLE = 'user'
 
 /** 参与 turn 分组所需的最小行形态。 */
-export interface TurnOrdinableRow {
+interface TurnOrdinableRow {
   readonly role: string
 }
 

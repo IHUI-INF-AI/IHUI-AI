@@ -296,7 +296,7 @@ export function setIcuLocale(locale: string): void {
 }
 
 /** 读取当前 ICU 判据语言(options.locale 缺省时的兜底值)。 */
-export function getIcuLocale(): string {
+function getIcuLocale(): string {
   return icuRuntimeLocale
 }
 

@@ -51,7 +51,7 @@ export function nodeArtifactProbe(): ArtifactProbe {
   }
 }
 
-export type RecoverReason =
+type RecoverReason =
   | 'ok'
   | 'outside-workspace'
   | 'not-a-file'
@@ -59,14 +59,14 @@ export type RecoverReason =
   | 'missing'
   | 'expired'
 
-export interface RecoverVerdict {
+interface RecoverVerdict {
   ok: boolean
   reason: RecoverReason
   /** 解析后的绝对路径（outside-workspace 时也给，便于报错定位） */
   absPath: string
 }
 
-export interface RecoverabilityOptions {
+interface RecoverabilityOptions {
   workspacePath: string
   /** 产物保留期；默认 24h，与信封落盘的 DEFAULT_SPILL_TTL_MS 对齐 */
   ttlMs?: number

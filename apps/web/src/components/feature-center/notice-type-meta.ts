@@ -8,7 +8,7 @@ import { Info, type LucideIcon } from 'lucide-react'
 
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
-export type NoticeLevel = 'info' | 'success' | 'warning' | 'error'
+type NoticeLevel = 'info' | 'success' | 'warning' | 'error'
 
 /** 消息类型视觉档:飞书式列表行左侧的圆形类型图标(底色 + 图标色)。
  *  抽成独立轻量模块供 SidebarUserRow / NotificationCenter / NoticeDetailDialog 共用:

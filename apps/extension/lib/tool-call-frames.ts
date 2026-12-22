@@ -24,7 +24,7 @@
  */
 import type { ToolCall } from '@ihui/types/chat'
 
-export type ToolDeltaFrame = { toolCallId: string; seq: number; partialText: string }
+type ToolDeltaFrame = { toolCallId: string; seq: number; partialText: string }
 
 /** 按 toolCallId 以 seq 收敛**追加**流中预览(见文件头第 1、2 条口径)。 */
 export function applyToolDelta(calls: readonly ToolCall[], evt: ToolDeltaFrame): ToolCall[] {

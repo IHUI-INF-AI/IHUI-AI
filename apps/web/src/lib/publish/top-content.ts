@@ -7,7 +7,7 @@
  * 只排有阅读/播放快照的内容;并列时先看点赞,再看标题稳定排序。
  */
 
-export interface ContentPlatformPerformance {
+interface ContentPlatformPerformance {
   readonly platform: string
   readonly taskId: string
   readonly views: number

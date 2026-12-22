@@ -22,7 +22,7 @@ const SHARE_SNAPSHOT_PARAM = 'souce'
 /** 快照还原的承载页 = AI 聊天页(被摘页路由已让位给智能体列表共享屏) */
 const CHAT_PAGE_PATH = '/pkg-ai/ai/chat'
 
-export interface ShareSnapshot {
+interface ShareSnapshot {
   question: string
   content: string
 }

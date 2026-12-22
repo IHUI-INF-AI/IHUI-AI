@@ -20,7 +20,7 @@
 import type { KeyAction } from './actions.js'
 
 /** 与运行态相关的解码上下文:Ctrl+C 在跑与不跑语义不同(取消 vs 退出)。 */
-export interface DecodeContext {
+interface DecodeContext {
   running: boolean
 }
 

@@ -13,7 +13,7 @@ import { formatBytes, formatPercentValue, createNumberFormatter } from '@/lib/fo
 import type { StatusTone } from './unknown-state'
 import { DATA_TZ, tzParts } from './data-time'
 
-export type WallboardT = ReturnType<typeof useTranslations<'admin.wallboard'>>
+type WallboardT = ReturnType<typeof useTranslations<'admin.wallboard'>>
 
 export function fmtBytes(n: number | null | undefined): string {
   return formatBytes(n, { space: false })
@@ -23,7 +23,7 @@ export function fmtPct(v: number | null | undefined, digits = 2): string {
   return formatPercentValue(v, { digits })
 }
 
-export function fmtClockDigits(d: Date): string {
+function fmtClockDigits(d: Date): string {
   // 时钟也必须走数据侧时区:值班机换个系统时区,读数就会与服务端聚合错开一整天,
   // 而画面看着完全正常(见 data-time.ts 头注)。
   const p = tzParts(d)

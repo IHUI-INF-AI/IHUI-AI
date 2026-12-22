@@ -19,7 +19,7 @@ export interface AiPanelNativeScreen {
   label: string
 }
 
-export const AI_PANEL_NATIVE_SCREENS: Partial<
+const AI_PANEL_NATIVE_SCREENS: Partial<
   Record<AiPanelToolTabKey | 'chat', AiPanelNativeScreen>
 > = {
   chat: { route: 'Master', label: 'AI 总管对话' },

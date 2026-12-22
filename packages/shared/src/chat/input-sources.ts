@@ -45,10 +45,10 @@ export const SNAPSHOT_STATES = ['disabled', 'enabled', 'failed'] as const
 export type SnapshotState = (typeof SNAPSHOT_STATES)[number]
 
 /** 语义色档(判定层只给语义,样式由渲染件决定;复用 turn-status 同族五档) */
-export const SNAPSHOT_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
-export type SnapshotTone = (typeof SNAPSHOT_TONES)[number]
+const SNAPSHOT_TONES = ['neutral', 'info', 'success', 'warning', 'danger'] as const
+type SnapshotTone = (typeof SNAPSHOT_TONES)[number]
 
-export interface SnapshotView {
+interface SnapshotView {
   readonly state: SnapshotState
   readonly tone: SnapshotTone
   /** `ai.pane.inputSources.snapshot` 内的状态文案键 */
@@ -109,7 +109,7 @@ function assertNeverSnapshotState(state: never): never {
   throw new Error(`unhandled snapshot state: ${String(state)}`)
 }
 
-export interface FirstRunGuideContext {
+interface FirstRunGuideContext {
   /**
    * 是否**已经展示过**首次使用引导(调用方负责落库/落本地态;本判定层只读)。
    * 判据:引导只出一次 ⇒「enabled 且从未展示过」才需要,失败/未启用态不出引导
@@ -126,7 +126,7 @@ export function firstRunGuideNeeded(state: SnapshotState, ctx: FirstRunGuideCont
   return state === 'enabled' && !ctx.guidedBefore
 }
 
-export interface AttachAppView {
+interface AttachAppView {
   /** `ai.pane.inputSources.snapshot.attachApp`,词包原文:「附加 {appName}」 */
   readonly labelKey: 'snapshot.attachApp'
   /** 插值参数(appName 由调用方取当前应用真实名,判定层不臆造) */
@@ -151,13 +151,13 @@ export function attachAppView(appName: string): AttachAppView | null {
  *   · remotePhoto —— 远程照片(URL 指向的图片,走图片预览/视觉通道)
  */
 export const INPUT_SOURCE_ROUTES = ['appSnapshot', 'remoteFile', 'remotePhoto'] as const
-export type InputSourceRoute = (typeof INPUT_SOURCE_ROUTES)[number]
+type InputSourceRoute = (typeof INPUT_SOURCE_ROUTES)[number]
 
 /** 附件处理方式(渲染层按 attach 决定以什么形态进入附件链) */
-export const INPUT_SOURCE_ATTACH_KINDS = ['app', 'file', 'image'] as const
-export type InputSourceAttachKind = (typeof INPUT_SOURCE_ATTACH_KINDS)[number]
+const INPUT_SOURCE_ATTACH_KINDS = ['app', 'file', 'image'] as const
+type InputSourceAttachKind = (typeof INPUT_SOURCE_ATTACH_KINDS)[number]
 
-export interface InputSourceRouteView {
+interface InputSourceRouteView {
   readonly source: InputSourceRoute
   /** 处理入口(与 source 同名:三类源各有一个专属入口,不混用) */
   readonly entry: InputSourceRoute
@@ -209,16 +209,16 @@ function assertNeverRoute(source: never): never {
  *   · steerPrompt —— 「引导提示」→ steer 中途引导(semantic: steer)
  */
 export const QUEUE_COMMAND_IDS = ['queuePrompt', 'steerPrompt'] as const
-export type QueueCommandId = (typeof QUEUE_COMMAND_IDS)[number]
+type QueueCommandId = (typeof QUEUE_COMMAND_IDS)[number]
 
 /** 语义归属标签(描述性只读;真正入队/插话仍走既有排队体系) */
-export const QUEUE_COMMAND_SEMANTICS = {
+const QUEUE_COMMAND_SEMANTICS = {
   queuePrompt: 'w27-pending',
   steerPrompt: 'steer',
 } as const
-export type QueueCommandSemantic = (typeof QUEUE_COMMAND_SEMANTICS)[QueueCommandId]
+type QueueCommandSemantic = (typeof QUEUE_COMMAND_SEMANTICS)[QueueCommandId]
 
-export interface QueueCommandView {
+interface QueueCommandView {
   readonly id: QueueCommandId
   /** 命令项文案键(`ai.pane.inputSources.command.<key>`) */
   readonly labelKey: string
@@ -275,10 +275,10 @@ export type UndoRestorePhase = (typeof UNDO_RESTORE_PHASES)[number]
  *   · queue  —— 「已恢复队列中的消息」
  *   · queued —— 「已恢复排队的消息」
  */
-export const UNDO_VARIANTS = ['queue', 'queued'] as const
+const UNDO_VARIANTS = ['queue', 'queued'] as const
 export type UndoVariant = (typeof UNDO_VARIANTS)[number]
 
-export interface UndoRestoreView {
+interface UndoRestoreView {
   readonly phase: UndoRestorePhase
   readonly tone: SnapshotTone
   /** `ai.pane.inputSources.undo` 内的文案键 */
@@ -317,7 +317,7 @@ function assertNeverUndoPhase(phase: never): never {
 // ③ 记忆引用计数条 + goal 成就耗时条
 // ---------------------------------------------------------------------------
 
-export interface MemoryRefCountView {
+interface MemoryRefCountView {
   readonly count: number
   /** true = 空态(count 为 0/非法):渲染层必须用空态文案,**不得显示「0 条」** */
   readonly empty: boolean
@@ -340,7 +340,7 @@ export function memoryRefCountView(count: number): MemoryRefCountView {
   return { count: safe, empty: false, labelKey: 'memoryRefs.count', tooltipKey: 'memoryRefs.tooltip', values: { count: safe } }
 }
 
-export interface GoalAchievementView {
+interface GoalAchievementView {
   /** `ai.pane.inputSources.goal.achievedIn`,词包原文:「已在 {totalTime} 内达成目标」 */
   readonly labelKey: 'goal.achievedIn'
   /** totalTime 为人类可读本地化时长(复用 D67 formatDurationHuman,不重复造轮子) */

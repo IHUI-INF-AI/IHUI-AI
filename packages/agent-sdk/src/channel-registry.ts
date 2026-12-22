@@ -27,7 +27,7 @@ function describeBoundedJsonValue(json: string): string {
 }
 
 /** L12 三域:代理执行面 / 界面面 / 远程会话面。 */
-export const CHANNEL_DOMAINS = ['agent', 'ui', 'remote-session'] as const
+const CHANNEL_DOMAINS = ['agent', 'ui', 'remote-session'] as const
 export type ChannelDomain = (typeof CHANNEL_DOMAINS)[number]
 
 /** 2–4 段、小写、段内连字符:如 `terminal.session.create`、`mcp.tool.call`。 */
@@ -46,7 +46,7 @@ export interface ChannelSpec {
 }
 
 /** L12 每域独立策略:版本号 + ACL。allow 为空表示"不额外限制",deny 优先。 */
-export interface ChannelDomainPolicy {
+interface ChannelDomainPolicy {
   readonly version: string
   readonly acl?: {
     readonly allow?: readonly string[]
@@ -54,7 +54,7 @@ export interface ChannelDomainPolicy {
   }
 }
 
-export interface ChannelDomainHealth {
+interface ChannelDomainHealth {
   readonly domain: ChannelDomain
   readonly version: string
   readonly channels: number

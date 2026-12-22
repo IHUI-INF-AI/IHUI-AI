@@ -35,7 +35,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 /** 导出/导入的 provider 载体 —— 与 Web 侧 UserLlmProvider 的必需子集对齐 */
-export interface LlmBulkProvider {
+interface LlmBulkProvider {
   providerCode: string
   name: string
   apiFormat: string
@@ -56,7 +56,7 @@ export interface LlmBulkProvider {
   }>
 }
 
-export interface LlmBulkBundle {
+interface LlmBulkBundle {
   version: 2
   exportedAt: string
   providers: Array<{
@@ -81,13 +81,13 @@ export interface LlmBulkBundle {
   }>
 }
 
-export interface LlmBulkImportReport {
+interface LlmBulkImportReport {
   providers: number
   models: number
   errors: string[]
 }
 
-export interface LlmBulkDialogProps {
+interface LlmBulkDialogProps {
   visible: boolean
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: AppThemeMode
@@ -127,7 +127,7 @@ export function buildBundle(providers: LlmBulkProvider[]): LlmBulkBundle {
   return { version: 2, exportedAt: new Date().toISOString(), providers: mapped }
 }
 
-export function buildEnvFile(providers: LlmBulkProvider[]): string {
+function buildEnvFile(providers: LlmBulkProvider[]): string {
   const lines: string[] = [
     '# IHUI-AI LLM Configuration Export',
     '# NOTE: API Keys are placeholders — fill in your actual keys before use.',
@@ -145,7 +145,7 @@ export function buildEnvFile(providers: LlmBulkProvider[]): string {
   return lines.join('\n')
 }
 
-export function parseBundle(text: string): LlmBulkBundle {
+function parseBundle(text: string): LlmBulkBundle {
   const bundle = JSON.parse(text.trim()) as LlmBulkBundle
   if (!bundle || bundle.version !== 2 || !Array.isArray(bundle.providers)) {
     throw new Error('schema mismatch')

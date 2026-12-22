@@ -24,7 +24,7 @@ import { getDeveloperApiKeys, type DeveloperApiKeyItem } from './developer.js'
  * 注意:后端只暴露上限,**不暴露窗口内已用量**(无对应只读端点),
  * 因此界面必须显式标注"暂无数据",不得用 0 冒充已用量。
  */
-export interface DeveloperKeyWindowLimits {
+interface DeveloperKeyWindowLimits {
   rateLimit5h: number | null
   rateLimit1d: number | null
   rateLimit7d: number | null
@@ -33,7 +33,7 @@ export interface DeveloperKeyWindowLimits {
 /** IP / 模型白名单与黑名单(同样是 key 级配置,非用量)。
  * 注:后端 response-sanitizer 对字段名含 "token" 的子串做脱敏,
  * `maxTokensPerReq` 会被遮蔽成 '***',故此处不声明(避免类型与运行时不符)。 */
-export interface DeveloperKeyAccessControls {
+interface DeveloperKeyAccessControls {
   allowedIps: string[] | null
   blockedIps: string[] | null
   allowedModels: string[] | null
@@ -75,7 +75,7 @@ export async function getDeveloperApiKeyUsage(
 }
 
 /** 发布 API 独立账本：只统计开放能力真正创建成功的任务，与 HTTP 审计流水分开。 */
-export interface DeveloperPublishUsageItem {
+interface DeveloperPublishUsageItem {
   id: string
   action: string
   taskId: string | null

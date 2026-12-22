@@ -32,7 +32,7 @@ export interface BottomFigureItem extends Omit<CarouselItem, 'img'> {
   img: CarouselSlideImg
 }
 
-export interface BottomFigureProps {
+interface BottomFigureProps {
   /** 轮播数据(对齐原项目 carouselList);缺省用原项目 3 张默认图 */
   items?: BottomFigureItem[]
   /** 显式高度(装饰位等特殊场景);缺省按标准比例 HEIGHT_RATIO 随容器宽等比推导 */

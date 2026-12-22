@@ -66,7 +66,7 @@ export interface AuditLogFilters {
 }
 
 /** 插入入参(由 service 层算好 hash 后传入)。 */
-export interface InsertAuditLogInput {
+interface InsertAuditLogInput {
   timestamp: string
   userId?: string
   action: string
@@ -319,7 +319,7 @@ export async function countAuditLogs(filters: AuditLogFilters): Promise<number> 
  *
  * 表不存在时由调用方 catch 降级为创世哈希(见 audit-log-service.insertAuditLog),本常量不吞异常。
  */
-export const SELECT_CHAIN_TAIL_SQL: SQL = sql`
+const SELECT_CHAIN_TAIL_SQL: SQL = sql`
   SELECT c.current_hash
   FROM ${sql.raw(TABLE)} c
   WHERE NOT EXISTS (SELECT 1 FROM ${sql.raw(TABLE)} k WHERE k.prev_hash = c.current_hash)

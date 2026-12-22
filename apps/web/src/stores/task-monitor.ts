@@ -16,7 +16,7 @@ import { noopStorage } from './noop-storage'
  *  - tabs:平铺 Tab 视图(旧行为原样保留)
  * 通过 persist 持久化到 localStorage,刷新页面后保持。
  */
-export type TaskMonitorDisplayMode = 'sections' | 'tabs'
+type TaskMonitorDisplayMode = 'sections' | 'tabs'
 
 interface TaskMonitorState {
   /** 展示方式:sections 分区视图(默认)/ tabs 平铺 Tab 视图 */

@@ -41,7 +41,7 @@ import type { TurnState } from '@ihui/shared/chat/turn-status'
 
 import { richAnchorRenderer } from '@/components/chat/rich-anchor-text'
 
-export interface MoveToWorktreeDialogProps {
+interface MoveToWorktreeDialogProps {
   open: boolean
   /** 当前 turn 状态(运行中禁止态判据;缺失不臆断) */
   turnState?: TurnState | null

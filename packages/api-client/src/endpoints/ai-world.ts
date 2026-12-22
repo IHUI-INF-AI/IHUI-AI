@@ -41,7 +41,7 @@ export interface AiWorldDetailItem {
 }
 
 /** GET /api/ai-world/:id 的信封 data 载荷。 */
-export interface AiWorldDetailPayload {
+interface AiWorldDetailPayload {
   world: AiWorldDetailItem
 }
 
@@ -53,7 +53,7 @@ export interface AiWorldCategoryRow {
 }
 
 /** PUT /api/ai-world/:id 请求体(对齐后端 zod:title 1..200、coverImage ≤500、categoryId uuid)。 */
-export interface AiWorldUpdateBody {
+interface AiWorldUpdateBody {
   title?: string
   content?: string
   coverImage?: string
@@ -62,7 +62,7 @@ export interface AiWorldUpdateBody {
 }
 
 /** PUT /api/ai-world/:id 的信封 data 载荷。 */
-export interface AiWorldUpdatePayload {
+interface AiWorldUpdatePayload {
   item: AiWorldDetailItem
 }
 
@@ -78,7 +78,7 @@ export interface AiWorldCollectionItem {
 }
 
 /** GET /api/ai-world/favorites 与 /api/ai-world/history 的信封 data 载荷。 */
-export interface AiWorldCollectionPayload {
+interface AiWorldCollectionPayload {
   list: AiWorldCollectionItem[]
   total?: number
 }

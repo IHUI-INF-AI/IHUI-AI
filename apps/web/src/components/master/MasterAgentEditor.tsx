@@ -31,7 +31,7 @@ import { useMasterOverlayTrap } from './use-master-overlay-trap'
 import { MasterButton } from '@/components/master/master-button'
 import { MasterInlineNotice } from './master-inline-notice'
 
-export interface MasterAgentEditorProps {
+interface MasterAgentEditorProps {
   definitionId: string
   knownTools: string[]
   knownSkills: string[]

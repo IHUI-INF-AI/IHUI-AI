@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface RemoteMiniWindowContext {
+interface RemoteMiniWindowContext {
   miniOn: boolean
   pipWinRef: { current: Window | null }
   pipCanvasRef: { current: HTMLCanvasElement | null }

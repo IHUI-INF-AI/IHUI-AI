@@ -24,7 +24,7 @@ export class Asset {
   }
 }
 
-export interface MediaLibraryPermissionResponse {
+interface MediaLibraryPermissionResponse {
   granted: boolean
   canAskAgain: boolean
   status: string

@@ -40,22 +40,22 @@ export interface SpillRef {
 /** 生产信封默认保留期:24h;由 envelopeToolResult 的调用方显式传入,不偷偷作用于裸 FileSpillStore。 */
 export const DEFAULT_SPILL_TTL_MS = 24 * 60 * 60_000
 /** 单个会话产物目录的全局字节上限:64MiB;TTL 之外的兜底,防止大批小结果绕过时间窗。 */
-export const DEFAULT_SPILL_TOTAL_BYTES = 64 * 1024 * 1024
+const DEFAULT_SPILL_TOTAL_BYTES = 64 * 1024 * 1024
 
-export interface SpillSaveInput {
+interface SpillSaveInput {
   text: string;
   toolName: string;
   now?: number;
   expiresAt?: number;
 }
 
-export interface SpillStat {
+interface SpillStat {
   exists: boolean;
   expired: boolean;
   bytes?: number;
 }
 
-export type SpillReadResult =
+type SpillReadResult =
   | { ok: true; text: string; ref: SpillRef }
   | { ok: false; code: 'not-found' | 'expired' | 'invalid-ref' | 'hash-mismatch' | 'io'; error: string };
 
@@ -65,7 +65,7 @@ export interface SpillStore {
   read(ref: SpillRef): SpillReadResult;
 }
 
-export interface FileSpillStoreOptions {
+interface FileSpillStoreOptions {
   workspacePath: string;
   sessionId?: string;
   /** 默认 Date.now;测试可注入 */
@@ -76,7 +76,7 @@ export interface FileSpillStoreOptions {
   maxTotalBytes?: number;
 }
 
-export function isSpillRefExpired(ref: Pick<SpillRef, 'expiresAt'>, now: number): boolean {
+function isSpillRefExpired(ref: Pick<SpillRef, 'expiresAt'>, now: number): boolean {
   return typeof ref.expiresAt === 'number' && now >= ref.expiresAt;
 }
 
@@ -85,7 +85,7 @@ export function isSpillRefExpired(ref: Pick<SpillRef, 'expiresAt'>, now: number)
  * 不读取正文；只删产物目录里的普通文件。读路径不删（避免回读时产生副作用），
  * 由保存/扫描的写路径统一执行。
  */
-export function cleanupSpillDirectory(
+function cleanupSpillDirectory(
   workspacePath: string,
   sessionId: string | undefined,
   now = Date.now(),
@@ -239,7 +239,7 @@ export class FileSpillStore implements SpillStore {
 }
 
 /** 产物目录(供调用方展示/清理;本类不自动删除,留存策略是独立的一层)。 */
-export function spillDirectory(workspacePath: string, sessionId?: string): string {
+function spillDirectory(workspacePath: string, sessionId?: string): string {
   return toolArtifactDir(workspacePath, sessionId);
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

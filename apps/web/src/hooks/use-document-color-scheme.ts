@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export type DocumentColorScheme = 'light' | 'dark'
+type DocumentColorScheme = 'light' | 'dark'
 
 /**
  * 读取站点当前深浅色档。

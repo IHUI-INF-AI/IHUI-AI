@@ -24,7 +24,7 @@ import {
   type ProbeRound,
 } from '../utils/connectivity'
 
-export interface ConnectivityAdapter {
+interface ConnectivityAdapter {
   /** 跑一轮探测并返回纯数据样本;抛错等于本轮"没有样本",由实现自行兜底成 not-probed。 */
   readonly probeRound: () => Promise<ProbeRound>
   readonly thresholds?: ConnectivityThresholds
@@ -36,7 +36,7 @@ export interface ConnectivityAdapter {
   readonly onProbeError?: (error: unknown) => void
 }
 
-export interface UseConnectivityReturn extends ConnectivitySnapshot {
+interface UseConnectivityReturn extends ConnectivitySnapshot {
   readonly banner: ConnectivityBannerKind
   /** 严格在线(= status==='online');慢网与未判定都是 false,消费方别拿它当"没网"渲染红色。 */
   readonly isOnline: boolean

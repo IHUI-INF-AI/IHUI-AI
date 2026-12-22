@@ -48,9 +48,9 @@ export const DEFAULT_GIT_MAX_BUFFER_BYTES = 10 * 1024 * 1024;
  *  `as const` 是必需的:Node 的 `killSignal` 类型是 `number | Signals`,宽化成 string 直接 TS2769。 */
 export const GIT_KILL_SIGNAL = 'SIGTERM' as const;
 /** G-816:有限次数(含首轮),不是"无限重试"也不是"凡失败重试三次" */
-export const GIT_CLONE_MAX_ATTEMPTS = 3;
+const GIT_CLONE_MAX_ATTEMPTS = 3;
 /** 退避基数:第 n 次重试前等 base×n(线性,可被 abort 立即打断) */
-export const GIT_CLONE_RETRY_BASE_DELAY_MS = 1_000;
+const GIT_CLONE_RETRY_BASE_DELAY_MS = 1_000;
 /** 测试/非标准安装位的 git 覆盖钩子(沿用 cache.ts 既有键名,不得另立第二个) */
 export const GIT_BIN_ENV = 'IHUI_GIT_BIN';
 
@@ -102,7 +102,7 @@ const FORCED_GIT_ENV: Readonly<Record<string, string>> = Object.freeze({
 });
 
 /** 执行器错误(结构化形态,便于调用方按 `code`/`status` 分流,不读 message) */
-export interface RawExecErrorLike {
+interface RawExecErrorLike {
   readonly code?: string | number;
   readonly errno?: string | number;
   readonly signal?: string | null;
@@ -112,7 +112,7 @@ export interface RawExecErrorLike {
 }
 
 /** 失败归类:`unsafe-rejection`(安全拒绝,原样上抛)/ `aborted` / `binary-missing` / `timeout` / `output-too-large` / `exit` */
-export type GitFailureClass =
+type GitFailureClass =
   | 'unsafe-rejection'
   | 'aborted'
   | 'binary-missing'
@@ -121,7 +121,7 @@ export type GitFailureClass =
   | 'exit'
   | 'unknown';
 
-export interface GitFailureVerdict {
+interface GitFailureVerdict {
   readonly class: GitFailureClass;
   /** 只有派生层给出结构化码时才有值(git 自身失败为 null —— 实测拿不到) */
   readonly code: string | null;
@@ -242,7 +242,7 @@ export class GitCloneRetriesExhaustedError extends Error {
 }
 
 /** 解析用的实测探针(注入面):生产走真实 fs,用例可换成假探针。 */
-export interface GitBinaryProbe {
+interface GitBinaryProbe {
   exists: (p: string) => boolean;
   canExec: (p: string) => boolean;
 }
@@ -339,7 +339,7 @@ export interface GitSpawnOptions {
   readonly binary?: string;
 }
 
-export interface ResolvedGitSpawnOptions {
+interface ResolvedGitSpawnOptions {
   readonly binary: string;
   readonly timeoutMs: number;
   readonly maxBufferBytes: number;
@@ -454,7 +454,7 @@ export function classifyGitFailure(raw: unknown): GitFailureVerdict {
 }
 
 /** 把 Node 的派生错误归一成结构化错误类型(调用方只认类型与 code/status) */
-export function toGitError(raw: unknown, verb: string, opts: { timeoutMs: number; maxBufferBytes: number }): Error {
+function toGitError(raw: unknown, verb: string, opts: { timeoutMs: number; maxBufferBytes: number }): Error {
   const verdict = classifyGitFailure(raw);
   const cause = raw instanceof Error ? raw : undefined;
   if (verdict.class === 'unsafe-rejection' || verdict.class === 'aborted') {
@@ -502,7 +502,7 @@ export function toGitError(raw: unknown, verb: string, opts: { timeoutMs: number
  *     warn 只在首次降级时喊，之后不重复刷屏：降级事实由每次结论上的 degraded 字段如实留痕，
  *     消费方必须先看 degraded 再决定能不能把这份清单当完整结论用。
  */
-export interface GitStatusOutcome {
+interface GitStatusOutcome {
   readonly lines: string[];
   /** true ⇒ 这份列表是折叠过的，不得当「完整未跟踪清单」用。 */
   readonly degraded: boolean;
@@ -510,7 +510,7 @@ export interface GitStatusOutcome {
   readonly collapsedUntrackedRoots: string[];
 }
 
-export interface GitStatusOptions extends GitSpawnOptions {
+interface GitStatusOptions extends GitSpawnOptions {
   /** warn 出口，默认写 stderr；测试传一个收集器。 */
   readonly warn?: (msg: string) => void
 }
@@ -589,7 +589,7 @@ export function execGitCapped(args: readonly string[], opts: GitSpawnOptions = {
 }
 
 /** BUG-0040:异步派生的额外一档 —— 取消通道 */
-export interface GitCappedAsyncOptions extends GitSpawnOptions {
+interface GitCappedAsyncOptions extends GitSpawnOptions {
   /** abort ⇒ 立刻用 killSignal 杀掉子进程;不会等 timeoutMs 到点 */
   readonly signal?: AbortSignal;
 }
@@ -697,7 +697,7 @@ function toAsyncGitError(
   });
 }
 
-export interface GitCloneRetryOptions extends GitSpawnOptions {
+interface GitCloneRetryOptions extends GitSpawnOptions {
   /** 含首轮的总尝试数上限 */
   readonly attempts?: number;
   readonly baseDelayMs?: number;

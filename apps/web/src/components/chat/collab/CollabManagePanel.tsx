@@ -38,7 +38,7 @@ import { PERMISSION_MODE_WIRE_VALUES } from '@ihui/types'
 import { collabStatusLabelKey, collabTierLabelKey, type CollabTierWire } from './collab-parts'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
 
-export interface CollabManagePanelProps {
+interface CollabManagePanelProps {
   conversationId: string
 }
 

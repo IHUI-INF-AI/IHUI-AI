@@ -37,7 +37,7 @@ const CRC32_TABLE = (() => {
   return table
 })()
 
-export interface ZipStoreEntry {
+interface ZipStoreEntry {
   /** 条目名;目录分隔一律用 `/`。 */
   name: string
   data: string | Uint8Array
@@ -45,12 +45,12 @@ export interface ZipStoreEntry {
   mtime?: Date
 }
 
-export interface ZipStoreOptions {
+interface ZipStoreOptions {
   /** 统一修改时间(按 UTC 计算 DOS 时间)。 */
   mtime?: Date
 }
 
-export interface DosDateTime {
+interface DosDateTime {
   dosDate: number
   dosTime: number
 }

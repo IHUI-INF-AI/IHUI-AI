@@ -294,7 +294,7 @@ export function buildAuditExportKeyTable(
   return { entries, problems }
 }
 
-export type AuditExportKeyLookup =
+type AuditExportKeyLookup =
   { found: true; entry: AuditExportKeyEntry } | { found: false; kid: string }
 
 /**
@@ -519,7 +519,7 @@ export function readEnvironmentCurrentKey(
   return null
 }
 
-export interface AuditExportKeyCheckResult {
+interface AuditExportKeyCheckResult {
   exitCode: 0 | 1
   issues: AuditExportKeyIssue[]
   undetermined: string[]
@@ -610,7 +610,7 @@ export function registryArrayText(source: string): string | null {
  */
 const REGISTRY_BLOCKS_PARSE_FAILED = Symbol('auditExportKeyRegistryBlocksParseFailed')
 
-export type AuditExportKeyRegistryBlocks = Array<{ kid: string; status: string }> & {
+type AuditExportKeyRegistryBlocks = Array<{ kid: string; status: string }> & {
   readonly [REGISTRY_BLOCKS_PARSE_FAILED]?: true
 }
 

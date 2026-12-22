@@ -60,7 +60,7 @@ export interface ConnectorOperation {
 }
 
 /** 传输配置(请求头值不回传,只回传"哪些已配置") */
-export interface ConnectorSpec {
+interface ConnectorSpec {
   base_url: string
   auth_kind: ConnectorAuthKind
   auth_name: string
@@ -73,7 +73,7 @@ export interface ConnectorSpec {
 }
 
 /** 连接器能力位(旧字段保留,兼容文档同步) */
-export interface ConnectorCapabilities {
+interface ConnectorCapabilities {
   doc_list: boolean
   fetch_doc: boolean
 }
@@ -157,7 +157,7 @@ export interface SaveConnectorConfigInput {
 }
 
 /** 平台托管可用性(缺失项只给环境变量名) */
-export interface ConnectorManagedStatus {
+interface ConnectorManagedStatus {
   available: boolean
   supported: boolean
   credential_source: 'platform_env' | 'public' | 'tenant' | ''
@@ -181,7 +181,7 @@ export interface ConnectorCatalogItem {
 }
 
 /** 不支持接入的渠道(带原因) */
-export interface ConnectorUnsupportedItem {
+interface ConnectorUnsupportedItem {
   type: string
   label: string
   reason: string
@@ -196,7 +196,7 @@ export interface ConnectorCatalogResponse {
 }
 
 /** OpenAPI 导入预览响应 */
-export interface OpenApiPreviewResult {
+interface OpenApiPreviewResult {
   base_url: string
   title: string
   version: string
@@ -218,7 +218,7 @@ export interface ConnectorInvokeResult {
 }
 
 /** 同步响应 */
-export interface ConnectorSyncResult {
+interface ConnectorSyncResult {
   ok: boolean
   key: string
   type: string
@@ -228,7 +228,7 @@ export interface ConnectorSyncResult {
 }
 
 /** 单篇文档拉取响应 */
-export interface ConnectorFetchResult {
+interface ConnectorFetchResult {
   ok: boolean
   title: string
   content: string
@@ -239,13 +239,13 @@ export interface ConnectorFetchResult {
 }
 
 /** 连通性自检响应 */
-export interface ConnectorCheckResult {
+interface ConnectorCheckResult {
   ok: boolean
   message: string
 }
 
 /** 删除响应 */
-export interface ConnectorDeleteResult {
+interface ConnectorDeleteResult {
   ok: boolean
 }
 
@@ -266,7 +266,7 @@ export type CoverageState =
   | 'unjudged'
 
 /** 目录台账来源信息 */
-export interface CoverageSource {
+interface CoverageSource {
   index_url: string
   fetched_at: string
   declared_total: number
@@ -360,7 +360,7 @@ export interface CoverageCatalog {
 }
 
 /** 探测请求体 */
-export interface CoverageProbeRequest {
+interface CoverageProbeRequest {
   api_ids: string[]
   domains: string[]
   limit: number
@@ -390,7 +390,7 @@ export interface CoverageProbeResponse {
 }
 
 /** 分片规划请求体 */
-export interface CoveragePlanRequest {
+interface CoveragePlanRequest {
   platform: CoveragePlatform
   domains: string[]
   api_ids: string[]

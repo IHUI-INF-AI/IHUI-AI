@@ -66,7 +66,7 @@ export function declaredAccessOf(value: unknown): 'read' | 'write' | 'dangerous'
  * 失效方向:一切"搬不过去"的形态都返回 null 而不是降级 —— 把 `array` 降级成"元素无约束"、
  * 把 `properties` 丢掉,等于让模型传任意结构也照样通过校验(§b76-14 的反例)。
  */
-export function toRouteParam(raw: DeclaredParam): RouteParamSpec | null {
+function toRouteParam(raw: DeclaredParam): RouteParamSpec | null {
   const name = typeof raw.name === 'string' ? raw.name.trim() : '';
   if (name === '') return null;
   const type = raw.type;

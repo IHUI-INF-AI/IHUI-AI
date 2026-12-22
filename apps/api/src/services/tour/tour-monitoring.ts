@@ -19,7 +19,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { tourContent, tourRecommendations } from '@ihui/database'
 
-export interface TourMetricsSink {
+interface TourMetricsSink {
   recordContentImpression(contentId: string): void
   recordContentClick(contentId: string): void
   recordRecommendationCtr(contentId: string, ctr: number): void
@@ -93,7 +93,7 @@ export async function reportGrayStageDistribution(): Promise<void> {
 }
 
 /** 单条内容的健康摘要。 */
-export interface ContentHealthSummary {
+interface ContentHealthSummary {
   contentId: string
   viewCount: number
   likeCount: number

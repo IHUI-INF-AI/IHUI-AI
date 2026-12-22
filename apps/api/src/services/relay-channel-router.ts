@@ -391,7 +391,7 @@ function getAvgLatency(keyPoolId: string): number | null {
  * 副作用:若 open 状态已超过熔断时长,转为 half-open 允许探测(转换结果双写 Redis + 内存)。
  * 2026-09-12:改为异步,状态读 Redis(多实例共享),Redis 不可用降级内存。
  */
-export async function isCircuitOpen(keyPoolId: string): Promise<boolean> {
+async function isCircuitOpen(keyPoolId: string): Promise<boolean> {
   const state = await readCircuitState(keyPoolId)
   if (state.state === 'closed') return false
   if (state.state === 'open') {
@@ -647,7 +647,7 @@ function selectByLeastConnections(items: WeightedItem[]): WeightedItem | null {
  * 记录渠道连接开始(活跃连接数 +1)。
  * 供长连接/流式请求处理器在连接建立时调用。
  */
-export function trackConnectionStart(channelId: string): void {
+function trackConnectionStart(channelId: string): void {
   const current = activeConnectionsMap.get(channelId) ?? 0
   activeConnectionsMap.set(channelId, current + 1)
 }
@@ -657,7 +657,7 @@ export function trackConnectionStart(channelId: string): void {
  * 供长连接/流式请求处理器在连接关闭时调用。
  * 必须与 trackConnectionStart 配对调用(建议在 finally 块中调用)。
  */
-export function trackConnectionEnd(channelId: string): void {
+function trackConnectionEnd(channelId: string): void {
   const current = activeConnectionsMap.get(channelId) ?? 0
   if (current <= 1) {
     activeConnectionsMap.delete(channelId)
@@ -708,7 +708,7 @@ async function selectByStrategy(
  * @param limit 最多返回的候选数(默认 3,转发层逐个尝试实现 failover)
  * @returns 有序候选列表(空 = 无可用渠道)
  */
-export interface SelectChannelCandidatesOptions {
+interface SelectChannelCandidatesOptions {
   /**
    * 检索模型（embedding/rerank）的显式厂商前缀，如 voyage/rerank-3 的 voyage。
    * 只在该 provider 存在配置时生效；前缀其实是模型自身命名（如 BAAI/bge-m3）时自动回退全量匹配。

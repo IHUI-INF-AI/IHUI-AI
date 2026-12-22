@@ -21,8 +21,8 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { AUTH_SESSION_KINDS, type AuthSessionKind } from '@ihui/database'
 
 /** 票据形态映射器标识：决定授权成功后如何组装 ImportAccountInput（映射实现住 service） */
-export const AUTH_MAPPERS = ['oauth_token_pair', 'qoder_pat', 'bearer_key'] as const
-export type AuthMapper = (typeof AUTH_MAPPERS)[number]
+const AUTH_MAPPERS = ['oauth_token_pair', 'qoder_pat', 'bearer_key'] as const
+type AuthMapper = (typeof AUTH_MAPPERS)[number]
 
 export interface AuthCapability {
   providerCode: string
@@ -54,7 +54,7 @@ export interface AuthCapability {
  *   （`checkin_qoder.py` 契约 + 桌面端 checkin_capture.rs），仓内没有任何一条设备授权端点取证。
  * - 其余 provider：同理，只有「本机提取」与「JSON / tokens 导入」两条已实证通道。
  */
-export const BUILTIN_AUTH_CAPABILITIES: readonly AuthCapability[] = [
+const BUILTIN_AUTH_CAPABILITIES: readonly AuthCapability[] = [
   {
     providerCode: 'qoder',
     kind: 'pat',
@@ -99,7 +99,7 @@ function str(v: unknown): string | null {
  * 比没有这条更危险 —— 用户会扫一个永远等不到回调的码。
  * 返回 `{flows, rejected}`，rejected 必须由调用方打印（静默丢弃 = 本仓记过无数次的「安静」型失效）。
  */
-export function parseEnvCapabilities(raw: string | undefined | null): {
+function parseEnvCapabilities(raw: string | undefined | null): {
   flows: AuthCapability[]
   rejected: Array<{ index: number; reason: string }>
 } {

@@ -34,7 +34,7 @@ import { describeBoundedJsonValue } from '@ihui/shared/chat/business-forms'
 export const MCP_LOOPBACK_HOST = '127.0.0.1' as const
 export const MCP_ROUTE_TOKEN_HEADER = 'x-ihui-route-token' as const
 /** 回环 host 上的路径前缀;不在前缀下的注册在登记期就拒。 */
-export const MCP_ROUTE_PREFIX = '/mcp/' as const
+const MCP_ROUTE_PREFIX = '/mcp/' as const
 
 export interface McpRouteContext {
   req: IncomingMessage
@@ -44,7 +44,7 @@ export interface McpRouteContext {
   params: Readonly<Record<string, string>>
 }
 
-export type McpRouteHandler = (ctx: McpRouteContext) => Promise<void> | void
+type McpRouteHandler = (ctx: McpRouteContext) => Promise<void> | void
 
 interface RouteEntry {
   pattern: string
@@ -70,7 +70,7 @@ function compileRoutePattern(pattern: string): { regex: RegExp; paramNames: stri
   return { regex: new RegExp(`^${source}$`), paramNames }
 }
 
-export interface McpLoopbackCounters {
+interface McpLoopbackCounters {
   requests: number
   notFound: number
   forbidden: number

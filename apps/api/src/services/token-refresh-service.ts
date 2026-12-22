@@ -102,7 +102,7 @@ async function loadDingTalkConfig(): Promise<DingTalkConfig | null> {
 // 3 个 Token 刷新入口(供 scheduler-worker.ts 调用)
 // =============================================================================
 
-export interface RefreshResult {
+interface RefreshResult {
   provider: string
   refreshed: boolean
   expiresAt: number | null

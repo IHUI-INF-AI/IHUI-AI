@@ -83,7 +83,7 @@ function extractDiffText(result: unknown): string {
 }
 
 /** 单个文件的变更统计;added/removed 为 -1 表示拿不到行数(渲染层应显示占位而非 0) */
-export interface FileChangeStat {
+interface FileChangeStat {
   path: string
   name: string
   added: number
@@ -140,7 +140,7 @@ export function computeFileChanges(toolCalls: readonly ToolCall[] | undefined): 
  * SSE 的 changes 事件直接携带 old_content/new_content,比工具入参可靠,
  * 各端拿到即可用本函数得到真实的 +x/-y。
  */
-export interface DiffEntry {
+interface DiffEntry {
   path: string
   oldContent: string
   newContent: string
@@ -163,7 +163,7 @@ export function computeFileChangesFromDiff(entries: readonly DiffEntry[]): FileC
 }
 
 /** 文件变更聚合摘要;linesKnown=false 时增删行数不可信(部分工具不回传内容) */
-export interface FileChangeSummary {
+interface FileChangeSummary {
   files: number
   added: number
   removed: number
@@ -196,7 +196,7 @@ export interface TaskStatusStepView {
   index: number
 }
 
-export interface TaskStatusBarInput {
+interface TaskStatusBarInput {
   /** plan_updated 权威快照(消息级或会话级均可,调用方决定取哪一份) */
   planSteps: readonly PlanStep[]
   /** 已折叠好的文件变更;不传则由 toolCalls 现场折叠 */

@@ -61,7 +61,7 @@ function desktopDebugPortFile(): string | null {
  * 每个进程各占一个 CDP 端口；不能只连启动时写死的 9333。优先读桌面端调试端口文件
  * 与环境变量，再扫 9333-9340 兜底，按实际 /json/list 结果合并去重。
  */
-export function discoverCdpPorts(): number[] {
+function discoverCdpPorts(): number[] {
   const ports: number[] = []
   const add = (value: unknown) => {
     const port = Number(value)

@@ -51,7 +51,7 @@ import { AppError } from '../errors/AppError.js'
 export const DEFAULT_HR_BACKFILL_DAYS = 3
 
 /** 周工作日掩码 → 当天是否工作日(bit0=周一 … bit6=周日,127=全周) */
-export function isHrWorkday(dateKey: string, workdaysMask: number): boolean {
+function isHrWorkday(dateKey: string, workdaysMask: number): boolean {
   // weekdayOfBizDayKey 返回 1=周一…7=周日,与掩码位序一致
   const wd = weekdayOfBizDayKeySafe(dateKey)
   if (wd === null) return false
@@ -89,7 +89,7 @@ export async function loadEnabledHrRule(departmentId: string): Promise<{
   }
 }
 
-export type HrCheckInResult =
+type HrCheckInResult =
   | { ok: true; record: typeof hrAttendanceRecord.$inferSelect }
   | { ok: false; reason: 'not_employed' | 'duplicate' | 'failed' | 'bad_date' | 'bad_time' }
 
@@ -247,7 +247,7 @@ export async function hrCheckOut(params: {
   return { ok: true, record: updated }
 }
 
-export interface HrAbsentRunResult {
+interface HrAbsentRunResult {
   rules: number
   employees: number
   created: number

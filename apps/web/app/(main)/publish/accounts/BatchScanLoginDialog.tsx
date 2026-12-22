@@ -78,7 +78,7 @@ import {
 import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
 
-export interface BatchScanLoginDialogProps {
+interface BatchScanLoginDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess?: () => void

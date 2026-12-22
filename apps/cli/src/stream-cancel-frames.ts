@@ -22,13 +22,13 @@
  */
 
 /** 一个未完成的 tool_call 引用(取消出口从自己的在途账里取) */
-export interface OpenToolCallRef {
+interface OpenToolCallRef {
   toolCallId: string
   toolName?: string
 }
 
 /** 逐卡合成的取消帧(协议无关;ACP 映射口径见文件头) */
-export interface CancelledToolCallFrame {
+interface CancelledToolCallFrame {
   toolCallId: string
   toolName?: string
   terminal: 'cancelled'

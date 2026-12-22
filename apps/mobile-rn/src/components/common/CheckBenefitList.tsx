@@ -12,7 +12,7 @@ import { tokens } from '../../theme/active-tokens'
  * 购买/权益条目清单唯一实现(ConfirmPurchasePopUp / HandPlatePops / PurchaseNoticePopUp 共用):
  * 每条「✓ + 文案」;默认最后一条用 brandAccent.deep 加粗高亮。
  */
-export interface CheckBenefitListProps {
+interface CheckBenefitListProps {
   items: ReadonlyArray<string>
   /** 是否高亮最后一条(默认 true;购买须知类逐条平铺时传 false) */
   highlightLast?: boolean

@@ -27,7 +27,7 @@ export const STEP_BUDGET_TOTAL = 60
 
 /* eslint-disable jsx-a11y/no-static-element-interactions -- 整条 header 是拖动 handle，内嵌按钮用 closest('button') 早退，保留独立 onClick。 */
 
-export interface AgentTaskPaneHeaderProps {
+interface AgentTaskPaneHeaderProps {
   planSteps: readonly PlanStep[]
   progressPct: number
   ringState: 'idle' | 'in_progress' | 'completed'

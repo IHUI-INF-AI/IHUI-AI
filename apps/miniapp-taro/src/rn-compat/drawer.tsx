@@ -42,7 +42,7 @@ export interface DrawerConversationItem {
   source?: string | null
 }
 
-export interface DrawerUser {
+interface DrawerUser {
   avatar?: string
   nickname?: string
   level?: DrawerUserLevel

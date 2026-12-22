@@ -22,13 +22,13 @@ export interface DeployDiagnosisReport {
   raw?: string
 }
 
-export interface DeployDiagnosisResult {
+interface DeployDiagnosisResult {
   report: DeployDiagnosisReport
   model?: string | null
   durationMs: number
 }
 
-export interface DeployDiagnosisInput {
+interface DeployDiagnosisInput {
   /** logs/.last-deploy-result.json 内容 */
   deployResult?: string
   /** health-check 脚本输出 */

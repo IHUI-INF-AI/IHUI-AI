@@ -5,7 +5,7 @@
 import { getBaseUrl, getToken } from '@/lib/api'
 import { fetchApi } from '@ihui/api-client'
 
-export type FunnelWebStage = 'exposure' | 'detail'
+type FunnelWebStage = 'exposure' | 'detail'
 
 /**
  * Web 端漏斗埋点。

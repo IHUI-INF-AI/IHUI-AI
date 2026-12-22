@@ -27,7 +27,7 @@ import { hrEmployee, hrPayrollItem, hrPayrollPeriod } from '@ihui/database'
 import { AppError } from '../../errors/AppError.js'
 import { fromCents, toCents } from './money.js'
 
-export const IIT_TEMPLATE_VERSION = '扣缴端明细(通用列) v1'
+const IIT_TEMPLATE_VERSION = '扣缴端明细(通用列) v1'
 
 /** 列顺序即扣缴端"正常工资薪金"导入页的阅读顺序,别随意调换。 */
 export const IIT_COLUMNS = [
@@ -65,7 +65,7 @@ export interface IitPayrollItemInput {
   incomeTax: string
 }
 
-export interface IitExportRow {
+interface IitExportRow {
   periodStart: string
   periodEnd: string
   employeeNo: string
@@ -88,7 +88,7 @@ export interface IitExportRow {
   remark: string
 }
 
-export interface IitExportPayload {
+interface IitExportPayload {
   templateVersion: string
   period: string
   periodStart: string

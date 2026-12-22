@@ -19,7 +19,7 @@ export interface TreeNode {
   children?: TreeNode[]
 }
 
-export interface TreeSelectProps {
+interface TreeSelectProps {
   value?: string | null
   onChange: (value: string | null) => void
   data: TreeNode[]

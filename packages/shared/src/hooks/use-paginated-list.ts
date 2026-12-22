@@ -44,7 +44,7 @@ export interface PaginatedListResult<T> {
 /**
  * 到底判定的入参(交给 options.hasMore 覆盖时用)
  */
-export interface HasMoreContext<T> {
+interface HasMoreContext<T> {
   items: T[]
   page: number
   total: number
@@ -53,7 +53,7 @@ export interface HasMoreContext<T> {
   pageSize: number
 }
 
-export interface UsePaginatedListOptions<T> {
+interface UsePaginatedListOptions<T> {
   /**
    * 追加分页时按此键去重(默认不去重)。
    *

@@ -63,7 +63,7 @@ const fingerprintOf: (v: unknown) => string = traeExtract.fingerprintOf
 type PoolRowT = typeof aiRelayAccountPool.$inferSelect
 type CredT = ReturnType<typeof poolSvc.decryptAccountCredentials>
 
-export type ExposedKind = 'accessToken' | 'refreshToken'
+type ExposedKind = 'accessToken' | 'refreshToken'
 export type Decision =
   | 'rotated-dead'
   | 'rotated-alive'
@@ -73,14 +73,14 @@ export type Decision =
   | 'no-adapter'
   | 'unjudged'
 
-export interface ExposedEntry {
+interface ExposedEntry {
   id: string
   provider: string
   kind: ExposedKind
   fp: string
 }
 
-export interface RotateRow {
+interface RotateRow {
   id: string
   provider: string
   kind: ExposedKind
@@ -122,7 +122,7 @@ export interface PoolRow {
 }
 
 /** fp 归一:小写十六进制前缀;非法形态一律 null(不猜、不拿坏行免掉任何东西) */
-export function normalizeFp(raw: unknown): string | null {
+function normalizeFp(raw: unknown): string | null {
   const s = String(raw ?? '')
     .trim()
     .toLowerCase()
@@ -139,7 +139,7 @@ export function normalizeKind(raw: unknown): ExposedKind | null {
 }
 
 /** 池内现值 → 该 kind 的明文(解不出 ⇒ null,由调用方落未判定而不是落"没命中") */
-export function plainOf(
+function plainOf(
   kind: ExposedKind,
   credentials: { token: string; refreshToken: string | null },
 ): string | null {
@@ -148,7 +148,7 @@ export function plainOf(
 }
 
 /** 适配器探针的形状(只声明本文件用到的三个契约方法,不复制适配器实现) */
-export interface ProbeAdapter {
+interface ProbeAdapter {
   checkHealth?: (
     ctx: AdapterCtx,
     opts?: unknown,
@@ -161,7 +161,7 @@ export interface ProbeAdapter {
   isAuthError?: (e: unknown) => boolean
 }
 
-export interface AdapterCtx {
+interface AdapterCtx {
   row: PoolRowT
   credentials: CredT
 }
@@ -176,7 +176,7 @@ export interface AdapterCtx {
  *   网络/5xx ⇒ 未判定(绝不把"没量到"写成"已死",§0.3)。
  * 两种都不在本文件里自拼请求:全部经既有适配器契约出口。
  */
-export async function probeOldValue(
+async function probeOldValue(
   adapter: ProbeAdapter,
   row: PoolRowT,
   credentials: CredT,
@@ -220,7 +220,7 @@ function errName(e: unknown): string {
   return typeof status === 'number' ? `${name}/${status}` : String(name)
 }
 
-export async function listPool(provider?: string | null): Promise<PoolRow[]> {
+async function listPool(provider?: string | null): Promise<PoolRow[]> {
   const rows = provider
     ? await db
         .select()

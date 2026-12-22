@@ -38,13 +38,13 @@ export interface KeepaliveTickLogger {
 }
 
 /** 保活状态：成功路径归零、失败路径累加，经 `server.dbKeepalive` 的 getter 暴露。 */
-export interface KeepaliveState {
+interface KeepaliveState {
   isAlive: boolean
   consecutiveFailures: number
 }
 
 /** 一次保活 tick 的全部外部依赖（db 执行 / 指标出口 / 日志 / 测试假时钟）。 */
-export interface KeepaliveTickDeps {
+interface KeepaliveTickDeps {
   state: KeepaliveState
   execute: () => Promise<unknown>
   recordSqlQuery: (durationSec: number) => void

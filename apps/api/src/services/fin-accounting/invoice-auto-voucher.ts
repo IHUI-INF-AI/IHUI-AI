@@ -41,7 +41,7 @@ function positive(value: string | null | undefined): boolean {
   return Number(value ?? 0) > 0
 }
 
-export interface AutoVoucherSource {
+interface AutoVoucherSource {
   direction: string
   invoiceType?: string | null
   invoiceNo: string
@@ -57,7 +57,7 @@ export interface AutoVoucherSource {
  * 进项可抵扣判定:专票/数电专票默认可抵;普票默认不可抵(农产品/旅客运输等特殊普票
  * 需会计在后台手工把 deductible 置真)。销项不涉及抵扣。
  */
-export function resolveInputDeductible(input: {
+function resolveInputDeductible(input: {
   direction: string
   invoiceType?: string | null
   deductible?: boolean
@@ -67,7 +67,7 @@ export function resolveInputDeductible(input: {
   return input.invoiceType === 'special' || input.invoiceType === 'electronic_special'
 }
 
-export interface AutoVoucherDraft {
+interface AutoVoucherDraft {
   summary: string
   lines: Array<{ accountCode: string; direction: 'debit' | 'credit'; amount: string; summary: string }>
 }
@@ -75,7 +75,7 @@ export interface AutoVoucherDraft {
 /**
  * 纯函数:按发票方向/可抵扣性产出凭证行。抽出来单测,避免规则只能靠连库验证。
  */
-export function buildInvoiceVoucherDraft(invoice: AutoVoucherSource): AutoVoucherDraft {
+function buildInvoiceVoucherDraft(invoice: AutoVoucherSource): AutoVoucherDraft {
   const excl = String(invoice.amountExclTax)
   const tax = String(invoice.taxAmount)
   const total = String(invoice.totalAmount)
@@ -110,7 +110,7 @@ export function buildInvoiceVoucherDraft(invoice: AutoVoucherSource): AutoVouche
  * 为单张发票生成草稿凭证并回写关联。幂等:已有 voucherId 直接返回。
  * 返回 null 表示金额全为 0(没有可制单的内容)。
  */
-export async function autoVoucherForInvoice(
+async function autoVoucherForInvoice(
   ledgerId: string,
   invoiceId: string,
   userId?: string | null,

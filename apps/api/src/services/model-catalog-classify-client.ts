@@ -31,7 +31,7 @@ export interface PoolModelRef {
 }
 
 /** 判定结论(与 ai-service 端点出参同口径) */
-export interface PoolModelClass {
+interface PoolModelClass {
   category: string
   /** latest / standard / legacy */
   modelTier: string

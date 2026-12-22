@@ -22,7 +22,7 @@
 
 import { getCapability, type Capability } from './catalog'
 
-export interface CapabilityIntentRule {
+interface CapabilityIntentRule {
   readonly capabilityId: string
   readonly keywords: readonly string[]
   /** 命中即扣分：防止“写代码”被当成“写出稿”这类字面误伤 */
@@ -323,16 +323,16 @@ export function normalizeCapabilityIntentText(input: string): string {
     .trim()
 }
 
-export interface CapabilityIntentMatch {
+interface CapabilityIntentMatch {
   readonly capability: Capability
   readonly score: number
   /** 命中的原始关键词（含“标题:xxx”这种派生命中），用于解释与排障 */
   readonly matched: readonly string[]
 }
 
-export type CapabilityIntentKind = 'empty' | 'resolved' | 'ambiguous' | 'agent'
+type CapabilityIntentKind = 'empty' | 'resolved' | 'ambiguous' | 'agent'
 
-export interface CapabilityIntentResolution {
+interface CapabilityIntentResolution {
   readonly kind: CapabilityIntentKind
   readonly query: string
   readonly best: CapabilityIntentMatch | null
@@ -340,7 +340,7 @@ export interface CapabilityIntentResolution {
   readonly matches: readonly CapabilityIntentMatch[]
 }
 
-export interface CapabilityIntentOptions {
+interface CapabilityIntentOptions {
   readonly margin?: number
   readonly limit?: number
 }

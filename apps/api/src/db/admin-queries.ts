@@ -224,7 +224,7 @@ export async function findProjectsWithOwner(
   }
 }
 
-export type AdminProjectRow = {
+type AdminProjectRow = {
   id: string
   userId: string
   name: string

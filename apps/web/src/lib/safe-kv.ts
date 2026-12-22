@@ -13,7 +13,7 @@
 // 只放"存取不抛"这一件事;加解密、域隔离、键名规范都在各自的 store 层,不进这里。
 
 /** localStorage 的最小面(只要求这三件事,便于测试注入内存桩)。 */
-export interface SafeKvStore {
+interface SafeKvStore {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
   removeItem(key: string): void

@@ -182,7 +182,7 @@ async function agentRecheck(
 }
 
 /** 下架并给卡册盖章绝版（等级保留，排序垫底由查询侧处理）。 */
-export async function endOffer(offerId: string, now = new Date()): Promise<void> {
+async function endOffer(offerId: string, now = new Date()): Promise<void> {
   await db
     .update(freeTokenOffers)
     .set({ status: 'ended', endedAt: now, lastCheckedAt: now, updatedAt: now })
@@ -260,7 +260,7 @@ const CROSS_SOURCE_WINDOW_DAYS = 14
  * 都指向同一个额度（指纹相同）就够了。所以按指纹聚合，统计触达的 sourceId 数量。
  * 只取两周窗口：再久远的线索，活动本身多半已经换了一轮。
  */
-export async function countSourcesBySlug(now = new Date()): Promise<Map<string, Set<string>>> {
+async function countSourcesBySlug(now = new Date()): Promise<Map<string, Set<string>>> {
   const cutoff = new Date(now.getTime() - CROSS_SOURCE_WINDOW_DAYS * 24 * 3600_000)
   const rows = await db
     .select({ sourceId: freeTokenCandidates.sourceId, payload: freeTokenCandidates.llmPayload })
@@ -500,7 +500,7 @@ export async function promoteWoolCandidates(
  * 巡查：拿原话回页面比对。
  * 抓取失败不算「活动没了」——网络问题不能当成厂商结束，宁可不判也不误杀。
  */
-export async function checkOfferQuotes(
+async function checkOfferQuotes(
   opts: { limit?: number } = {},
 ): Promise<{ checked: number; missing: number; ended: number; paused: number }> {
   let checked = 0
@@ -618,7 +618,7 @@ export async function checkOfferQuotes(
 }
 
 /** 到截止时间自动下架并盖章绝版。 */
-export async function expireOffersByDeadline(now = new Date()): Promise<number> {
+async function expireOffersByDeadline(now = new Date()): Promise<number> {
   const due = await db
     .select({ id: freeTokenOffers.id })
     .from(freeTokenOffers)
@@ -682,7 +682,7 @@ async function ensureUserReportSource(): Promise<string> {
  * 提报不绕过任何一关：预筛、七类硬毙、模型判定一个都不少；判成羊毛也要过 promote 的
  * 准入门（官方域名 / 双来源 / 直链官方页）。用户报的是线索，不是结论，不收「人情分」。
  */
-export async function processUserReports(
+async function processUserReports(
   opts: { limit?: number } = {},
 ): Promise<{ accepted: number; rejected: number; failed: number }> {
   const rows = await db
@@ -857,7 +857,7 @@ export async function processUserReports(
 const CANDIDATE_KEEP_DAYS = 30
 
 /** 清掉超期的已否候选。published 不删：它要能反查到「这条羊毛是从哪页哪条线索来的」。 */
-export async function pruneOldCandidates(now = new Date()): Promise<number> {
+async function pruneOldCandidates(now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - CANDIDATE_KEEP_DAYS * 24 * 3600_000)
   const deleted = await db
     .delete(freeTokenCandidates)
@@ -873,7 +873,7 @@ export async function pruneOldCandidates(now = new Date()): Promise<number> {
 const PROBE_PATH = fileURLToPath(new URL('./free-token-claim-probe.mjs', import.meta.url))
 
 /** 配方体检结论。字段与 free-token-claim-probe.mjs 写出的 report.json 一一对应。 */
-export interface RecipeProbeSummary {
+interface RecipeProbeSummary {
   at: string
   total: number
   reachable: number
@@ -894,7 +894,7 @@ export interface RecipeProbeSummary {
  * 探测本身是独立进程 + 真 Edge 无头，超时或崩掉都不该影响 api，所以这里 spawn 出去、
  * 只读回它写的报告文件。报告缺失一律返回 null，由调用方按「本轮没结论」处理。
  */
-export async function runRecipeProbe(
+async function runRecipeProbe(
   opts: { timeoutMs?: number } = {},
 ): Promise<RecipeProbeSummary | null> {
   const timeoutMs = opts.timeoutMs ?? 120_000
@@ -973,7 +973,7 @@ export async function runRecipeProbe(
 }
 
 /** 跑一整轮维护：先上架，再巡查，处理到期，清超期候选，最后体检代领配方。 */
-export async function runFreeTokenWatch(): Promise<{
+async function runFreeTokenWatch(): Promise<{
   promote: { published: number; skipped: number; merged: number }
   reports: { accepted: number; rejected: number; failed: number }
   check: { checked: number; missing: number; ended: number; paused: number }

@@ -38,7 +38,7 @@ import {
 } from 'lucide-react'
 import type { MarketingIconName } from '@ihui/shared/data/marketing'
 
-export const MARKETING_ICON_BY_NAME: Record<MarketingIconName, LucideIcon> = {
+const MARKETING_ICON_BY_NAME: Record<MarketingIconName, LucideIcon> = {
   FileText,
   Package,
   BookOpen,

@@ -25,7 +25,7 @@ export const NETWORK_BOUNDARY_PROXY_ENV = {
   no: 'NO_PROXY',
 } as const;
 
-export interface NetworkBoundaryHandle {
+interface NetworkBoundaryHandle {
   readonly proxyUrl: string | null;
   uninstall(): Promise<void>;
 }

@@ -36,7 +36,7 @@ import { logger } from '../utils/logger.js'
 // BUG-4:公开面清单与段边界匹配收归单一真相源(plugins/public-paths.ts),三处消费方共用同一把尺。
 import { isAuthPublicPath as isPublicPath } from './public-paths.js'
 
-export type AuthDefaultDenyMode = 'off' | 'observe' | 'enforce'
+type AuthDefaultDenyMode = 'off' | 'observe' | 'enforce'
 
 /**
  * 档位解析。真 config 恒有值(envSchema 兜底);测试里整对象替换 config 的老写法

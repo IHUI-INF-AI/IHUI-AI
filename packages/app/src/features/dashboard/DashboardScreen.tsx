@@ -24,7 +24,7 @@ export interface DashboardMetricItem {
 }
 
 /** DashboardScreen props(注入式:wrapper 保留 API 聚合/主题/空态与加载态组件) */
-export interface DashboardScreenProps {
+interface DashboardScreenProps {
   t: TFunction
   tk: AppThemeTokens
   items: DashboardMetricItem[]

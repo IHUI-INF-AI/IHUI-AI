@@ -20,9 +20,9 @@ import { useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 
-export type GenerationStatus = 'idle' | 'loading' | 'success' | 'error'
+type GenerationStatus = 'idle' | 'loading' | 'success' | 'error'
 
-export interface GenerationResult<T = unknown> {
+interface GenerationResult<T = unknown> {
   status: GenerationStatus
   data?: T
   error?: string

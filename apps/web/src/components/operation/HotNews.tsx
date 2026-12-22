@@ -14,7 +14,7 @@ import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatMonthDayTime } from '@/lib/format'
 
-export interface HotNewsItem {
+interface HotNewsItem {
   id: string
   title: string
   viewCount: number

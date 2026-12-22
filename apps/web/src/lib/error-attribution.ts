@@ -41,7 +41,7 @@ export interface ErrorAttribution {
 }
 
 /** 归因证据输入:结构化字段是强证据,message 永远是最低优先级证据 */
-export interface ErrorAttributionEvidence {
+interface ErrorAttributionEvidence {
   /** 底层错误文本(展示文案与原始 message 的拼接面) */
   message: string
   /** HTTP 状态码(强证据) */

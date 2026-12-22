@@ -50,7 +50,7 @@ const STATE_GLYPH: Record<CiCheckState, string> = {
   unknown: '?',
 }
 
-export interface PrChecksCardProps {
+interface PrChecksCardProps {
   /** CI 检查明细(来自既有 PR 通道);缺省或空数组 ⇒ 渲染空态「无 CI 检查」 */
   checks?: readonly CiCheck[]
   /** 后端已给的聚合态;缺省时本地用 `deriveChecksSummary(checks)` 归并(两端口径同源) */

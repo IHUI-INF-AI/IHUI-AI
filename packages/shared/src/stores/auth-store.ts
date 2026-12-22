@@ -111,7 +111,7 @@ export function selectIsAuthenticated<TUser = AuthUser>(
   return state.token !== null
 }
 
-export interface CreateAuthStoreOptions<TUser = AuthUser> {
+interface CreateAuthStoreOptions<TUser = AuthUser> {
   /** 必传:各端 token 存储实现(已遵守 TokenStore 契约) */
   tokenStore: TokenStore
   /**

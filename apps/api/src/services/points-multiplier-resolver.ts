@@ -38,7 +38,7 @@ export {
 } from './points-multiplier.js'
 
 /** DB 覆盖表缓存时长;后台保存会主动失效,30s 只是兜底上限。 */
-export const POINTS_MULTIPLIER_CACHE_TTL_MS = 30_000
+const POINTS_MULTIPLIER_CACHE_TTL_MS = 30_000
 
 let cache: { at: number; map: Map<string, number> } | null = null
 let loading: Promise<Map<string, number>> | null = null
@@ -103,7 +103,7 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
   }
 }
 
-export interface EffectivePointsMultiplierDetail {
+interface EffectivePointsMultiplierDetail {
   /** 日常基准倍率(成本×3,后台可编辑) */
   baseMultiplier: number
   /** 当前实际扣费倍率(活动期已应用活动折扣,展示与扣费同值) */

@@ -19,7 +19,7 @@
 import { calculateCost } from './pricing-service.js'
 import { roundCents as round6 } from '../utils/math.js'
 
-export interface UsageCostSnapshotFields {
+interface UsageCostSnapshotFields {
   /** 人民币元,已按定价行算好;仅展示,不是平台采购成本 */
   costCny: number
   /** 命中的 ai_pricing.effectiveAt(ISO);用于审计这条消息按哪一版价目算的 */

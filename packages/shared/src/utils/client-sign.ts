@@ -41,7 +41,7 @@ export const CLIENT_SIGN_VERSION = 'ihui-client-v1'
 export const CLIENT_SIGN_MAX_SKEW_MS = 600_000
 
 /** 原生客户端标识(appid:ihui-app / ihui-cli / ihui-miniapp / ihui-desktop) */
-export type ClientAppId = string
+type ClientAppId = string
 
 /** 参与签名的规范化载荷 —— 端与服务端必须逐字一致(改格式要同时 +1 版本号) */
 function canonicalPayload(appId: ClientAppId, tsMs: number, secret: string): string {

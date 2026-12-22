@@ -73,7 +73,7 @@ export const MASKED_PHONE_NAME = /^\d{3}\*{2,8}\d{2,4}$/
 export const FULL_PHONE_CN = /^1[3-9]\d{9}$/
 
 // 账号级代理与代理池同口径:只接受 http(s)/socks5
-export const PROXY_PROTOCOLS = new Set(['http:', 'https:', 'socks5:'])
+const PROXY_PROTOCOLS = new Set(['http:', 'https:', 'socks5:'])
 
 export function isSupportedProxyUrl(raw: string): boolean {
   try {
@@ -167,12 +167,12 @@ export interface UsageSummary {
   tokens24h?: number | null
   failRate24h?: number | null
 }
-export interface PoolHealth {
+interface PoolHealth {
   expiredCount?: number | null
   availableCount?: number | null
   needRefill?: boolean | null
 }
-export interface UsageDetailRow {
+interface UsageDetailRow {
   [key: string]: unknown
 }
 export interface UsageData {

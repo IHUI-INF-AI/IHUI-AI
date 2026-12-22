@@ -78,7 +78,7 @@ export async function fetchShareContent(code: string): Promise<ShareContent> {
 
 // ---- 首次分享奖励端点 ----
 
-export interface ShareFirstStatus {
+interface ShareFirstStatus {
   rewarded: boolean
   rewardPoints: number
   canClaim: boolean
@@ -89,7 +89,7 @@ export async function getShareFirstStatus(): Promise<ApiResult<ShareFirstStatus>
   return fetchApi<ShareFirstStatus>('/api/share/first-status')
 }
 
-export interface ShareFirstClaim {
+interface ShareFirstClaim {
   points: number
   balance: number
 }

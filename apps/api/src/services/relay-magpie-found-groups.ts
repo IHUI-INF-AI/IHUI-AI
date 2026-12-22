@@ -21,7 +21,7 @@ import {
 import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
 import { publicModelIdsOf } from './relay-magpie-remote-serving.js'
 
-export interface FoundRoutingGroup {
+interface FoundRoutingGroup {
   id: string
   key: string
   slug: string
@@ -138,7 +138,7 @@ async function restoreFoundGroup(found: FoundRoutingGroup): Promise<RoutingGroup
   }
 }
 
-export interface RefindResult {
+interface RefindResult {
   found: FoundRoutingGroup
   group: RoutingGroupWithMembers
   created: boolean

@@ -51,7 +51,7 @@ function clip(s: string, n = 40): string {
   return s.length > n ? s.slice(0, n) + '…' : s
 }
 
-export interface ForceLayoutEdge {
+interface ForceLayoutEdge {
   source: string
   target: string
 }

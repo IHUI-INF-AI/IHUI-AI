@@ -27,7 +27,7 @@ import { uploadsRoot, publicUploadsDir, privateUploadsDir } from '../utils/uploa
 /** fileId 形态闸:它直接参与文件名拼接,只接受 UUID 一族字符。 */
 const FILE_ID_RE = /^[0-9a-fA-F-]{16,64}$/
 
-export interface UploadedFileRecord {
+interface UploadedFileRecord {
   fileId: string
   /** 上传者(user_third_party 之外唯一可信的归属来源:承载层注入的 request.userId)。 */
   ownerId: string

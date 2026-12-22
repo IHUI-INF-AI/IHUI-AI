@@ -13,7 +13,7 @@ import type {
   SetStateLike,
 } from './use-remote-control-handler'
 
-export interface RemoteActionsContext {
+interface RemoteActionsContext {
   audioOn: boolean
   clipboardOn: boolean
   termInput: string

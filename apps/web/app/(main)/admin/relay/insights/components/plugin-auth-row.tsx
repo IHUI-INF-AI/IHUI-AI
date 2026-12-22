@@ -8,7 +8,7 @@ import { Button } from '@ihui/ui-react'
 import { PluginAuthUsageCard, type AuthUsageView } from './plugin-auth-usage'
 import { PluginAuthCheckinButton, type AuthCheckinView } from './plugin-auth-checkin'
 
-export interface AuthPromptView {
+interface AuthPromptView {
   key: string
   message: string
   type: 'text' | 'password' | 'select'
@@ -17,7 +17,7 @@ export interface AuthPromptView {
   options?: Array<{ label: string; value: string; hint?: string }>
 }
 
-export interface AuthMethodView {
+interface AuthMethodView {
   index: number
   type: string
   label: string

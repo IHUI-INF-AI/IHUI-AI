@@ -106,13 +106,13 @@ export interface ModelConfigDialogProps {
 }
 
 // ===== aigc variant:动态配置项类型 =====
-export interface AigcVariable {
+interface AigcVariable {
   name: string
   desc: string
   value: boolean | string | number | Array<string | number | SelecterOptionObj>
 }
 
-export interface SelecterOptionObj {
+interface SelecterOptionObj {
   name?: string
   desc?: string
   value?: string | number

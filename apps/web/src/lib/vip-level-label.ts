@@ -10,7 +10,7 @@
  * 再按 durationDays 拼周期（vip.cycleMonthly / cycleYearly）；
  * 中文态保持数据库原文，管理后台改档位名仍然生效。
  */
-export interface VipLevelLike {
+interface VipLevelLike {
   levelValue: number
   levelName: string
   durationDays?: number | null

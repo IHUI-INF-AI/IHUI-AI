@@ -24,7 +24,7 @@
 // =============================================================================
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-export interface ModelSpec {
+interface ModelSpec {
   /** 能力标签(vision / tools / reasoning / code / audio);空数组 = 不宣告 */
   capabilities: string[]
   /** 上下文窗口(tokens);null = 无一手出处,响应里省略 */
@@ -49,7 +49,7 @@ export interface ModelSpec {
 }
 
 /** 显式覆盖(env / 运营登记;优先级高于族级规则) */
-export interface ModelSpecOverride {
+interface ModelSpecOverride {
   match: string
   mode?: 'exact' | 'prefix'
   capabilities?: string[]
@@ -298,7 +298,7 @@ export function normalizeReasoningEffort(
 // env 覆盖表解析
 // =============================================================================
 
-export interface ParsedSpecEnv {
+interface ParsedSpecEnv {
   overrides: ModelSpecOverride[]
   rejected: Array<{ index: number; reason: string }>
 }

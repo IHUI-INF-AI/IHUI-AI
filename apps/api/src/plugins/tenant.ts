@@ -57,7 +57,7 @@ export function isPublicPath(url: string): boolean {
 const tenantCache = new Map<string, { tenant: Tenant | null; expiredAt: number }>()
 const CACHE_TTL_MS = 60_000
 
-export async function lookupTenant(identifier: string): Promise<Tenant | null> {
+async function lookupTenant(identifier: string): Promise<Tenant | null> {
   const now = Date.now()
   const cached = tenantCache.get(identifier)
   if (cached && now < cached.expiredAt) {

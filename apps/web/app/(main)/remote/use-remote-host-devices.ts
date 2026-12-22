@@ -19,7 +19,7 @@ import {
   type OnlineDevice,
 } from './remote-shared'
 
-export interface RemoteHostContext {
+interface RemoteHostContext {
   tr: (key: string, values?: Record<string, string | number>) => string
   setMessage: (value: string) => void
 }

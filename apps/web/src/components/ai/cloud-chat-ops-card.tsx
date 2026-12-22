@@ -31,7 +31,7 @@ import {
 
 export type { CloudChatOpEntry }
 
-export interface CloudChatOpsCardProps {
+interface CloudChatOpsCardProps {
   entries: readonly CloudChatOpEntry[]
   className?: string
   'data-testid'?: string

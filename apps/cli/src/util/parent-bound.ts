@@ -24,7 +24,7 @@ import { clampNumber } from '@ihui/shared/utils/clamp'
 import { isFiniteNumber } from './finite-number.js'
 import { canImportTsx, planSelfRunner, stripTypesSupported } from './run-mode.js'
 
-export type WatchdogVerdict = 'wait' | 'kill' | 'exit' | 'unjudged'
+type WatchdogVerdict = 'wait' | 'kill' | 'exit' | 'unjudged'
 
 export interface WatchdogTickInput {
   /** true=父进程存活;false=已死;null=观测取不到(未判定)。 */
@@ -69,7 +69,7 @@ export function unjudgedFieldsOf(input: WatchdogTickInput): Array<'parentAlive' 
  */
 const NESTED_DENIED_PHRASE = 'parent Job denied nested assignment'
 
-export type NestedJobPlan = {
+type NestedJobPlan = {
   disposition: 'breakaway' | 'refused' | 'unjudged'
   reason: string
 }
@@ -89,7 +89,7 @@ export function planNestedJobFallback(input: {
   return { disposition: 'refused', reason: 'assign-failed' }
 }
 
-export type SupervisorArmPlan =
+type SupervisorArmPlan =
   | { disposition: 'armed'; reason: 'measured' }
   | {
       disposition: 'refused'
@@ -142,7 +142,7 @@ export function observeProcessAlive(pid: number): boolean | null {
   }
 }
 
-export interface WatchdogStepDeps {
+interface WatchdogStepDeps {
   observeParentAlive: () => boolean | null
   observeChildAlive: () => boolean | null
   /** 真正的回收动作(注入点:单测用 spy 断言「unjudged 绝不发起回收树动作」)。 */
@@ -183,7 +183,7 @@ const MIN_TICK_MS = 200
 const MAX_TICK_MS = 60_000
 const MAX_LIFETIME_MS = 7 * 24 * 60 * 60 * 1_000
 
-export interface ParentWatchdogOptions {
+interface ParentWatchdogOptions {
   tickIntervalMs?: number
   maxLifetimeMs?: number
   label?: string
@@ -298,7 +298,7 @@ function parseRunnerPayload(raw: string): RunnerPayload | null {
 }
 
 /** runner 主循环:每 tick 步进一次;kill/exit 为终态,unjudged/wait 继续看守。 */
-export async function runWatchdogRunner(rawPayload: string): Promise<void> {
+async function runWatchdogRunner(rawPayload: string): Promise<void> {
   const p = parseRunnerPayload(rawPayload)
   if (p === null) return
   const deps: WatchdogStepDeps = {

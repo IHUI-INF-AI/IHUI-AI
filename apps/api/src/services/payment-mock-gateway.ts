@@ -47,7 +47,7 @@ const PAYMENT_MOCK_DEFAULT_PORT = 45_217
 /** 真实微信支付 V3 网关(与 wechat-pay.ts 的缺省一致)。 */
 export const REAL_WX_PAY_API_BASE = 'https://api.mch.weixin.qq.com'
 
-export interface PaymentMockGatewayOptions {
+interface PaymentMockGatewayOptions {
   /** 监听端口;0 = 临时端口(测试用)。缺省读 IHUI_PAY_MOCK_PORT,再缺省 45217。 */
   port?: number
   /** 粗阀:prepay 先回多少次 429(可重试+下次时间)。env IHUI_PAY_MOCK_PREPAY_429_COUNT。 */

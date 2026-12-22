@@ -72,7 +72,7 @@ export type ProductCapability = (typeof PRODUCT_CAPABILITIES)[number]
  * **某格缺席 = 该形态未登记这一格**(不是 false)。行类型因此是 Partial:
  * 缺席必须能被表达成"未判定",否则缺键只能被静默折成关闭(§0.3)。
  */
-export type ProductCapabilityRow = Readonly<Partial<Record<ProductCapability, boolean>>>
+type ProductCapabilityRow = Readonly<Partial<Record<ProductCapability, boolean>>>
 
 /**
  * 产品形态 → 能力布尔 的**唯一一张表**(§0.6:表与查询函数全仓只许一份)。
@@ -95,7 +95,7 @@ export const PRODUCT_FORM_CAPABILITIES: Readonly<Record<ProductForm, ProductCapa
 }
 
 /** 判定三态:`unjudged` = **没判**(不是"关",也不是"开")。 */
-export type ProductCapabilityState = 'enabled' | 'disabled' | 'unjudged'
+type ProductCapabilityState = 'enabled' | 'disabled' | 'unjudged'
 
 /** 判定回执:形状固定,消费点不许自己拼结论(§0.6)。 */
 export interface ProductCapabilityVerdict {
@@ -115,7 +115,7 @@ export function isProductForm(value: string): value is ProductForm {
 }
 
 /** 取值是否在本仓能力键全集内。 */
-export function isProductCapability(value: string): value is ProductCapability {
+function isProductCapability(value: string): value is ProductCapability {
   return (PRODUCT_CAPABILITIES as readonly string[]).includes(value)
 }
 
@@ -200,7 +200,7 @@ export const IMPORT_GATED_EXTENSIONS: Readonly<Record<string, ProductCapability>
 }
 
 /** 导入期单枚扩展 ID 的三态裁决:`kept` 放行合入 / `skipped` 判关 / `unjudged` 没判 ⇒ 不放行。 */
-export type ExtensionImportGateDecision = 'kept' | 'skipped' | 'unjudged'
+type ExtensionImportGateDecision = 'kept' | 'skipped' | 'unjudged'
 
 export interface ExtensionImportGateVerdict {
   readonly id: string

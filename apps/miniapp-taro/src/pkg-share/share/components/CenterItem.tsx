@@ -17,7 +17,7 @@ import { FONT_WEIGHTS, taroType, rnRadius, taroSpacing } from '@ihui/design-toke
  * - 数据源 information.all_data / aiData.all_data
  */
 
-export interface CenterItemData {
+interface CenterItemData {
   id: string | number
   title: string
   coverUrl?: string
@@ -27,7 +27,7 @@ export interface CenterItemData {
   views?: number
 }
 
-export interface CenterItemProps {
+interface CenterItemProps {
   items: CenterItemData[]
   onItemClick?: (item: CenterItemData) => void
 }

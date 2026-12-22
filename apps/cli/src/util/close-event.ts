@@ -25,10 +25,10 @@
  */
 
 /** 关闭事件的监听者:收到那一次 fire 的值。 */
-export type CloseListener<T> = (value: T) => void
+type CloseListener<T> = (value: T) => void
 
 /** 一次订阅的注销口:dispose 后监听者不再被调用(含尚未执行的补发微任务)。 */
-export interface CloseSubscription {
+interface CloseSubscription {
   dispose(): void
 }
 
@@ -38,7 +38,7 @@ export interface CloseEvent<T> {
 }
 
 /** 关闭事件的持有者面:订阅 + 唯一一次 fire。 */
-export interface CloseEventController<T> {
+interface CloseEventController<T> {
   /** 订阅口:晚订阅者会被微任务补发最近一次值。 */
   event: CloseEvent<T>
   /** 结算这一次关闭;第二次及以后的调用是 no-op(判据 B)。 */

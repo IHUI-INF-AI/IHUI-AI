@@ -26,7 +26,7 @@ export class OfficialDataApiError extends Error {
   }
 }
 
-export type OfficialAutoField =
+type OfficialAutoField =
   | 'psnNo'
   | 'name'
   | 'certNo'
@@ -40,7 +40,7 @@ export type OfficialAutoField =
   | 'mob'
   | 'insuAdmdvs'
 
-export interface OfficialApiParamDef {
+interface OfficialApiParamDef {
   name: string
   label: string
   type: 'string' | 'number'
@@ -604,7 +604,7 @@ function medicalBusinessPayload(result: OfficialApiCallResult): unknown {
 }
 
 /** 解析当前医保登录人的参数上下文:个人编号、姓名、证件、参保关系、单位编号等 */
-export async function resolveMedicalDataContext(options?: {
+async function resolveMedicalDataContext(options?: {
   force?: boolean
   insutype?: string
 }): Promise<OfficialMedicalDataContext> {
@@ -687,7 +687,7 @@ export function clearMedicalDataContextCache(): void {
   medicalContextCache = null
 }
 
-export interface InvokeOfficialDataApiInput {
+interface InvokeOfficialDataApiInput {
   key: string
   params?: Record<string, unknown>
   timeoutMs?: number

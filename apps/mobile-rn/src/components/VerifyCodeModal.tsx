@@ -44,7 +44,7 @@ import { StyleSheet, Text, TextInput, View, type ViewStyle } from 'react-native'
 import { ListDialog } from './common/ListDialog'
 import { Button, Tappable } from '@ihui/ui-native'
 
-export interface VerifyCodeModalProps {
+interface VerifyCodeModalProps {
   visible: boolean
   phone: string
   length?: number

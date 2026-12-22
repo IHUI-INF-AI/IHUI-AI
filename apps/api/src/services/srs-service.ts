@@ -20,7 +20,7 @@ import { srsStreams, srsServers } from '@ihui/database'
 /**
  * 生成推流密钥 — HMAC-SHA256 随机串。
  */
-export function generateStreamKey(channelId?: string): string {
+function generateStreamKey(channelId?: string): string {
   const raw = randomBytes(16).toString('hex')
   const hmac = createHmac('sha256', raw)
     .update(channelId ?? '')
@@ -31,7 +31,7 @@ export function generateStreamKey(channelId?: string): string {
 /**
  * 根据 SRS 服务器配置生成推/拉流 URL。
  */
-export function generateStreamUrls(
+function generateStreamUrls(
   server: { host: string; rtmpPort: number; httpPort: number; webrtcPort: number },
   streamKey: string,
 ): { pushUrl: string; playUrl: string; webrtcUrl: string; hlsUrl: string; flvUrl: string } {

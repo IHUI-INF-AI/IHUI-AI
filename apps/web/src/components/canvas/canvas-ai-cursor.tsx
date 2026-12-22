@@ -188,7 +188,7 @@ function starPoints(cx: number, cy: number, outer: number, inner: number): strin
   return points.join(' ')
 }
 
-export interface CanvasAiCursorProps {
+interface CanvasAiCursorProps {
   point: { left: number; top: number } | null
   state?: CanvasAiCursorState
 }

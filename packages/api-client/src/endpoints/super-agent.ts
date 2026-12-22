@@ -20,10 +20,10 @@
 import { ApiError } from '../api-error.js'
 import { fetchApi } from '../client.js'
 
-export type SuperAgentStrength = 'explicit' | 'inferred'
+type SuperAgentStrength = 'explicit' | 'inferred'
 export type SuperAgentReportState =
   'progress' | 'waiting' | 'ready' | 'blocked' | 'failed' | 'dropped'
-export type SuperAgentAssignmentState = 'pending' | 'running' | 'ended'
+type SuperAgentAssignmentState = 'pending' | 'running' | 'ended'
 export type SuperAgentTicketStage =
   | { stage: 'person'; action: 'delivery' | 'answer' | 'review' | 'blocked' | 'failed' }
   | { stage: 'working'; action?: 'queued' }
@@ -52,9 +52,9 @@ export interface SuperAgentPanelTicket {
   lostLeaseCount: number
 }
 
-export type SuperAgentSlowVerdict = 'act' | 'ignore' | 'unclear'
+type SuperAgentSlowVerdict = 'act' | 'ignore' | 'unclear'
 
-export interface SuperAgentPendingRecord {
+interface SuperAgentPendingRecord {
   id: string
   text: string
   reason: string
@@ -95,7 +95,7 @@ export interface SuperAgentTicketLease {
 }
 
 /** ReceiveResult 投影（stop/accept 共用）。 */
-export interface SuperAgentTicketActionResult {
+interface SuperAgentTicketActionResult {
   disposition: string
   ticketId?: string
   stage?: SuperAgentTicketStage

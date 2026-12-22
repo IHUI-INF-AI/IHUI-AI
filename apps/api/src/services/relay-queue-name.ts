@@ -68,9 +68,9 @@ function joinQueueName(base: string, suffix: string): string {
 }
 
 /** 为什么落到这个队列名的三个真实分支(启动日志一眼看清,不猜) */
-export type QueueIsolationReason = 'explicit-suffix' | 'isolated-db' | 'primary'
+type QueueIsolationReason = 'explicit-suffix' | 'isolated-db' | 'primary'
 
-export interface QueueIsolation {
+interface QueueIsolation {
   /** 实际消费的队列名 */
   queue: string
   /** 从 DATABASE_URL 解析出的库名(解析不出 = null,如实不猜) */

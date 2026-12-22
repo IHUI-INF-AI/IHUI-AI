@@ -82,7 +82,7 @@ export const ABOUT_ENTRY_IDS = [
 export type AboutEntryId = (typeof ABOUT_ENTRY_IDS)[number]
 
 /** 渲染顺序:Hero → 故事 → 价值观 → 平台能力 → 数字见证 → CTA → 合规入口 */
-export const ABOUT_SECTION_ORDER = [
+const ABOUT_SECTION_ORDER = [
   'hero',
   'story',
   'values',

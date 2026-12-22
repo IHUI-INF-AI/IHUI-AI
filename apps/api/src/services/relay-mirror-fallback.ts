@@ -9,7 +9,7 @@
  * 可分别用 MAGPIE_NPM_REGISTRY / MAGPIE_GITHUB_MIRROR 覆盖。
  */
 
-export interface MirrorSettings {
+interface MirrorSettings {
   enabled: boolean
   npmRegistry: string
   githubMirror: string
@@ -65,7 +65,7 @@ export function githubTarballUrls(
   return { official, mirror: `${settings.githubMirror}/${source}` }
 }
 
-export interface GithubTarballFetchResult {
+interface GithubTarballFetchResult {
   response: Response
   url: string
   usedMirror: boolean

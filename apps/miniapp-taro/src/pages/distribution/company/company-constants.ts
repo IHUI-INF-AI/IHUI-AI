@@ -34,7 +34,7 @@ export const STAT_CELLS: ReadonlyArray<{ key: string; fb: string; of: (s: TeamSt
     { key: 'team.indirectCount', fb: '间推人数', of: (s) => s.indirectCount },
   ]
 
-export type MenuEntry = { url: string; icon: IconName; k: string; fb: string }
+type MenuEntry = { url: string; icon: IconName; k: string; fb: string }
 /** 本端特有导航入口(共享屏无对应段;保留为不砍端内既有出口),取词前缀 distribution.company. */
 export const MENU: ReadonlyArray<MenuEntry> = [
   { url: '/pages/distribution/team', icon: 'users', k: 'menuTeam', fb: '团队' },
@@ -56,7 +56,7 @@ export const MEMBER_NAME =
   'flex-1 text-title leading-[normal] font-semibold text-foreground truncate'
 export const MEMBER_META =
   'block text-caption leading-[normal] text-[var(--color-text-tertiary)] mt-[16rpx] truncate'
-export const AVATAR_IMG = 'w-[88rpx] h-[88rpx] rounded-2xl flex-shrink-0'
+const AVATAR_IMG = 'w-[88rpx] h-[88rpx] rounded-2xl flex-shrink-0'
 export const AVATAR_BOX = `${AVATAR_IMG} bg-[var(--color-muted)] items-center justify-center`
 export const BADGE =
   'px-[12rpx] py-[2rpx] rounded-md text-badge leading-[normal] text-muted-foreground'

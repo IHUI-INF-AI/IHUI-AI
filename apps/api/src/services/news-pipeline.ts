@@ -350,7 +350,7 @@ function parseJudgment(rawPayload: unknown): NewsPipelineJudgment | null {
   return record as unknown as NewsPipelineJudgment
 }
 
-export interface NewsPipelineRunSummary {
+interface NewsPipelineRunSummary {
   runId: string
   status: 'completed' | 'skipped' | 'failed'
   mode: 'heuristic' | 'model' | 'mixed'
@@ -365,7 +365,7 @@ export interface NewsPipelineRunSummary {
   errors: string[]
 }
 
-export interface NewsPipelineRunOptions {
+interface NewsPipelineRunOptions {
   articleIds?: string[]
   limit?: number
   force?: boolean
@@ -614,7 +614,7 @@ export async function runNewsPipeline(
   }
 }
 
-export interface NewsPipelineRunView {
+interface NewsPipelineRunView {
   id: string
   status: string
   mode: string
@@ -657,7 +657,7 @@ export async function listNewsPipelineRuns(limit = 12): Promise<NewsPipelineRunV
   }))
 }
 
-export interface NewsPipelineArticleView {
+interface NewsPipelineArticleView {
   id: string
   title: string
   summary: string
@@ -727,7 +727,7 @@ export async function listNewsPipelineArticles(limit = 30): Promise<NewsPipeline
   })
 }
 
-export interface SubmitNewsFeedbackInput {
+interface SubmitNewsFeedbackInput {
   articleId: string
   humanScore?: number | null
   overrideSelected?: boolean | null
@@ -798,7 +798,7 @@ export async function submitNewsArticleFeedback(input: SubmitNewsFeedbackInput) 
   }
 }
 
-export interface NewsSelectBenchReport extends NewsSelectBenchResult {
+interface NewsSelectBenchReport extends NewsSelectBenchResult {
   sampleSource: 'human_feedback'
   synthetic?: { total: number; accuracy: number }
 }

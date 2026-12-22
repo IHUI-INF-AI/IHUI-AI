@@ -45,10 +45,10 @@ export type {
 
 /** 可选端口缺省时唯一合法取值:能力关(调用方必须显式分支)。 */
 export const CAPABILITY_OFF = 'capability-off' as const
-export type CapabilityOff = typeof CAPABILITY_OFF
+type CapabilityOff = typeof CAPABILITY_OFF
 
 /** prod 下必填端口缺失时返回的错误态标记(与正常端口值可判别)。 */
-export interface PortErrorState {
+interface PortErrorState {
   readonly __hostPortError: true
   readonly name: string
   readonly message: string
@@ -101,7 +101,7 @@ const KNOWN_EMPTY_IMPLEMENTATIONS = new Set([
   'function(){returnvoid0}',
 ])
 
-export function isKnownEmptyImplementation(value: unknown): boolean {
+function isKnownEmptyImplementation(value: unknown): boolean {
   if (typeof value !== 'function') return false
   const source = Function.prototype.toString.call(value).replace(/\s+/g, '')
   return KNOWN_EMPTY_IMPLEMENTATIONS.has(source)

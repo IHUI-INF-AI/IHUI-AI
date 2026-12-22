@@ -21,7 +21,7 @@
  *     历史上多数批次（2~18）在其中，但第1批不在 —— 故发现新批次可据此，仍需人工/词条兜底校验。
  */
 
-export interface AlgorithmBatchSeed {
+interface AlgorithmBatchSeed {
   batch: string
   label: string
   sourceUrl: string

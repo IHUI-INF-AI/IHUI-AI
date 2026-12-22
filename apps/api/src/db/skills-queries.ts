@@ -47,7 +47,7 @@ export async function findSkillById(id: string): Promise<Skill | undefined> {
   return rows[0]
 }
 
-export interface CreateSkillInput {
+interface CreateSkillInput {
   name: string
   description?: string | null
   icon?: string | null
@@ -79,7 +79,7 @@ export async function createSkill(data: CreateSkillInput): Promise<Skill> {
   return row
 }
 
-export interface UpdateSkillInput {
+interface UpdateSkillInput {
   name?: string
   description?: string | null
   icon?: string | null
@@ -146,7 +146,7 @@ export async function findSkillsByUserId(userId: string): Promise<Skill[]> {
 }
 
 /** 按 (userId, slug) 精确查找(含已软删除的,用于 upsert 判断是否复活) */
-export async function findSkillByAuthorAndSlug(
+async function findSkillByAuthorAndSlug(
   authorId: string,
   slug: string,
 ): Promise<Skill | undefined> {
@@ -159,7 +159,7 @@ export async function findSkillByAuthorAndSlug(
 }
 
 /** 同步 upsert 输入 */
-export interface SyncUpsertInput {
+interface SyncUpsertInput {
   slug: string
   name: string
   description?: string | null

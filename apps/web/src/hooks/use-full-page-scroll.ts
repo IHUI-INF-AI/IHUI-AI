@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 
-export interface UseFullPageScrollOptions {
+interface UseFullPageScrollOptions {
   /**
    * 自由滚动模式(2026-12-21 首页 v2 改版):
    * - 不再拦截 wheel / touch,滚轮与手势走原生滚动(长内容屏如「能力全景」可完整展开)
@@ -16,7 +16,7 @@ export interface UseFullPageScrollOptions {
   freeScroll?: boolean
 }
 
-export interface UseFullPageScrollReturn {
+interface UseFullPageScrollReturn {
   /** 当前页索引(0-based) */
   section: number
   /** 总页数 */

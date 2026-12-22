@@ -42,7 +42,7 @@ const BASE_CHUNK_FILES = new Set(['app.js', 'comp.js', 'taro.js', 'vendors.js', 
  * (page.data 只剩 `__webviewId__`)。这里读每个根 chunk 头部
  * `webpackJsonp.push([[ids],…])` 反查 chunk id 对应的真实磁盘文件名。
  */
-export function buildChunkIdMap(root = ROOT) {
+function buildChunkIdMap(root = ROOT) {
   const map = new Map()
   if (!fs.existsSync(root)) return map
   for (const ent of fs.readdirSync(root, { withFileTypes: true })) {

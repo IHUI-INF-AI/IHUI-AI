@@ -40,7 +40,7 @@ import { localDayKey } from './date-utils'
 export const PERMISSION_HISTORY_KEY = 'ihui:permission-mode-history'
 
 /** 最多保留条数(防无限增长) */
-export const MAX_HISTORY_ENTRIES = 50
+const MAX_HISTORY_ENTRIES = 50
 
 /** 切换来源(用于历史面板展示"通过什么方式切的") */
 export type ModeChangeSource = 'popover' | 'shift-tab' | 'slash' | 'confirm-dialog'

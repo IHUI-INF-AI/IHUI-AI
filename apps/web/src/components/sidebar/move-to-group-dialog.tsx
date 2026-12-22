@@ -28,7 +28,7 @@ import {
   TapTarget,
 } from '@ihui/ui-react'
 
-export interface MoveToGroupDialogProps {
+interface MoveToGroupDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** 候选分组(调用方已做置顶优先排序) */

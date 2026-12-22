@@ -23,7 +23,7 @@ export class RemoteMagpieError extends Error {
   }
 }
 
-export interface RemoteMagpieModel {
+interface RemoteMagpieModel {
   id: string
   name?: string
   /** 远端目录里的模型类别（decision / embedding / rerank / chat 等），缺失即普通对话模型。 */
@@ -53,13 +53,13 @@ export function remoteMagpieSystemOneUrl(rootUrl: string): string {
   return `${rootUrl.replace(/\/+$/, '')}/v1/systemone`
 }
 
-export interface RemoteMagpieDiscovery {
+interface RemoteMagpieDiscovery {
   rootUrl: string
   baseUrl: string
   models: RemoteMagpieModel[]
 }
 
-export interface RemoteMagpieDiscoveryDeps {
+interface RemoteMagpieDiscoveryDeps {
   fetcher?: typeof safeFetch
   ensureSafe?: typeof ensureSafeFetchUrl
   /** 单次探测超时（毫秒），默认 10 秒；局域网重连扫描用更短超时。 */
@@ -242,7 +242,7 @@ export interface RemoteMagpieQuotaCard {
   note: string | null
 }
 
-export interface RemoteMagpieQuotas {
+interface RemoteMagpieQuotas {
   rootUrl: string
   cards: RemoteMagpieQuotaCard[]
 }
@@ -493,7 +493,7 @@ export interface RemoteMagpieRediscoverDeps extends RemoteMagpieDiscoveryDeps {
 }
 
 /** 可被局域网重连扫描的 IPv4（仅 RFC1918 私网；Tailscale/域名不扫描，按原地址直连）。 */
-export function isLanScanPrivateIPv4(host: string): boolean {
+function isLanScanPrivateIPv4(host: string): boolean {
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)
   if (!v4) return false
   const octets = v4.slice(1).map(Number)

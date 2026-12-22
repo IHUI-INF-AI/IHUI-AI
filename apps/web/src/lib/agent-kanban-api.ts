@@ -47,7 +47,7 @@ export async function fetchKanbanTasks(
   return res.data
 }
 
-export interface CreateKanbanTaskInput {
+interface CreateKanbanTaskInput {
   name: string
   description?: string
   priority?: number
@@ -159,7 +159,7 @@ export async function fetchMyTeams(): Promise<KanbanTeamOption[]> {
 // ---------------------------------------------------------------------------
 
 /** 任务改名/改描述输入(PATCH /agents/kanban/tasks/:id,requireAdmin,至少一项) */
-export interface RenameKanbanTaskInput {
+interface RenameKanbanTaskInput {
   name?: string
   description?: string
 }
@@ -204,7 +204,7 @@ export interface TaskMessageRow {
 }
 
 /** 任务消息时间线分页结果(messages 已按旧→新排序) */
-export interface TaskMessagePage {
+interface TaskMessagePage {
   taskId: string
   messages: TaskMessageRow[]
   hasMore: boolean

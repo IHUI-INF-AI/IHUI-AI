@@ -20,7 +20,7 @@ import { Queue, type Job, type JobState } from 'bullmq'
 import { config } from '../../config/index.js'
 import { queueNameWithDbIdentity } from '../relay-queue-name.js'
 
-export type GenerationTaskType = 'text' | 'image' | 'video' | 'audio' | 'multimodal'
+type GenerationTaskType = 'text' | 'image' | 'video' | 'audio' | 'multimodal'
 
 export interface GenerationJobData {
   taskId: string
@@ -32,7 +32,7 @@ export interface GenerationJobData {
   callbackUrl?: string
 }
 
-export type GenerationPriority = 'high' | 'normal' | 'low'
+type GenerationPriority = 'high' | 'normal' | 'low'
 
 /** 仍可能被 Worker 消费/重试的状态(去重只在窗口内对这些状态生效)。 */
 const REUSABLE_JOB_STATES = new Set<string>([

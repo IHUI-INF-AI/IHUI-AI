@@ -8,7 +8,7 @@ import { startStopwatch } from '../../utils/elapsed-ms.js'
 
 export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy'
 
-export interface DependencyCheck {
+interface DependencyCheck {
   name: string
   status: HealthStatus
   latencyMs: number
@@ -38,7 +38,7 @@ export class HealthError extends Error {
   }
 }
 
-export type DependencyChecker = () => Promise<{ status: HealthStatus; message?: string }>
+type DependencyChecker = () => Promise<{ status: HealthStatus; message?: string }>
 
 export class HealthChecker extends EventEmitter {
   private readonly checkers = new Map<string, DependencyChecker>()

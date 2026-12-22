@@ -11,7 +11,7 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { generateShortCode, generateCompactId } from '../../utils/crypto-random.js'
 
-export interface PairingRequest {
+interface PairingRequest {
   id: string
   code: string
   userId?: string

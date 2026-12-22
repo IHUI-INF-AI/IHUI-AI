@@ -15,7 +15,7 @@
  *   RN 映射 `tokens.text.secondary`(同一视觉档位);
  * - 位置约定:AI 回复气泡正文之下、操作按钮之上,不覆盖内容,也不遮挡可点区域。
  */
-export const AI_GENERATED_LABEL = {
+const AI_GENERATED_LABEL = {
   i18nKey: 'ai.chatMessageItem.aiGenerated',
   fontSizePx: 12,
   lineHeightPx: 20,

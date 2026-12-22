@@ -32,7 +32,7 @@ interface ListCirclesOpts {
 }
 
 /** 圈子行 + 当前主体是否在册(status=1);前端共用 group 口径依赖这枚字段。 */
-export type CircleWithJoin = Circle & { isJoined: boolean }
+type CircleWithJoin = Circle & { isJoined: boolean }
 
 /**
  * 圈子读面统一列:基础列 + `isJoined` 相关子查询。
@@ -92,7 +92,7 @@ export async function findCircles(
  * - 默认 false:保留按 id/slug 读取隐藏圈子的既有口径 —— 管理端删除/上下架
  *   (routes/community/asks.ts)要在 isPublished=false 时仍能读到该圈子。
  */
-export interface FindCircleOpts {
+interface FindCircleOpts {
   publishedOnly?: boolean
   /** 当前登录主体;缺省(匿名)时 isJoined 恒 false。 */
   viewerId?: string
@@ -132,10 +132,10 @@ export async function findCircleBySlug(
  * 圈子 slug 形态判据(票面口径 `^[a-z0-9-]{1,64}$`;`circles.slug` 列宽 120 仅留余量)。
  * 只允许小写字母/数字/连字符 —— `%`、空格、中文、大写、超长一律视为非法,不进 SQL。
  */
-export const CIRCLE_SLUG_RE = /^[a-z0-9-]{1,64}$/
+const CIRCLE_SLUG_RE = /^[a-z0-9-]{1,64}$/
 
 /** 路径参数解析结果:`id` 段按主键查,`slug` 段按 slug 查。 */
-export type CircleIdentifier = { kind: 'id'; value: string } | { kind: 'slug'; value: string }
+type CircleIdentifier = { kind: 'id'; value: string } | { kind: 'slug'; value: string }
 
 /**
  * F-336:圈子路径参数的**唯一**判定口径。
@@ -205,7 +205,7 @@ interface ListCirclePostsOpts {
 
 type PostVisibility = 'public' | 'private' | 'followers'
 
-export interface PostViewer {
+interface PostViewer {
   /** 匿名读面(GET /circles/:id/posts 允许匿名)可能没有登录主体。 */
   userId?: string
   /** 系统管理员绕过可见性(管理端/审核列表口径)。 */
@@ -500,7 +500,7 @@ export async function findAskById(
   return rows[0]
 }
 
-export interface CreateAskInput {
+interface CreateAskInput {
   title: string
   content: string
   tags?: string[] | null
@@ -521,7 +521,7 @@ export async function createAsk(userId: string, data: CreateAskInput): Promise<A
   return row
 }
 
-export interface UpdateAskInput {
+interface UpdateAskInput {
   title?: string
   content?: string
   tags?: string[] | null
@@ -603,7 +603,7 @@ export async function findAskAnswers(
   return { list, total: Number(totalRows[0]?.count ?? 0) }
 }
 
-export async function findAnswerById(id: string): Promise<AskAnswer | undefined> {
+async function findAnswerById(id: string): Promise<AskAnswer | undefined> {
   const rows = await dbRead.select().from(askAnswers).where(eq(askAnswers.id, id)).limit(1)
   return rows[0]
 }

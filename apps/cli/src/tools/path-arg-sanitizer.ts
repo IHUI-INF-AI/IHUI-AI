@@ -45,14 +45,14 @@ export const PATH_FIELD_NAMES: readonly string[] = Object.freeze([
 ]);
 
 /** 单条字段被改写的记录（回给模型，让它知道我动了什么） */
-export interface PathSanitizeNote {
+interface PathSanitizeNote {
   field: string;
   from: string;
   to: string;
   rules: string[];
 }
 
-export interface PathSanitizeResult {
+interface PathSanitizeResult {
   args: Record<string, unknown>;
   notes: PathSanitizeNote[];
   /** 被改写的字段路径（含数组下标，如 `paths[0]`） */

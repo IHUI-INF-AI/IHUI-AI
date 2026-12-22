@@ -33,7 +33,7 @@ import {
  * - version: 乐观锁版本号
  * - status: 证书状态（有效/已过期/作废等）
  */
-export const tCertificate = pgTable(
+const tCertificate = pgTable(
   't_certificate',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(), // D 盘: id bigint AUTO_INCREMENT
@@ -79,7 +79,7 @@ export const tCertificate = pgTable(
  * 证书模板表（D 盘: t_certificate_template）
  * - status: active=启用, inactive=禁用, deleted=已删除
  */
-export const tCertificateTemplate = pgTable(
+const tCertificateTemplate = pgTable(
   't_certificate_template',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -130,7 +130,7 @@ export const tDepartment = pgTable('t_department', {
  * 讲师表（D 盘: t_lecturer）
  * 讲师扩展信息（头衔、介绍），关联 user_id。
  */
-export const tLecturer = pgTable(
+const tLecturer = pgTable(
   't_lecturer',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -149,7 +149,7 @@ export const tLecturer = pgTable(
  * 上级领导关联表（D 盘: t_manager）
  * 记录用户的上级领导关系。
  */
-export const tManager = pgTable(
+const tManager = pgTable(
   't_manager',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -173,7 +173,7 @@ export const tManager = pgTable(
  * 与 sensitive-words.ts 中 sensitive_words（UUID 现代版，含 category/level/replacement）字段更简。
  * 本表保留 D 盘原始结构，仅含 name 字段，用于历史数据对账。
  */
-export const tSensitiveWord = pgTable(
+const tSensitiveWord = pgTable(
   't_sensitive_word',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),

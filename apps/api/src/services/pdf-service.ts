@@ -128,7 +128,7 @@ interface PDFKitModule {
   default: new (opts: { size: string; margin: number }) => PDFDocumentLike
 }
 
-export interface CertificatePDFInput {
+interface CertificatePDFInput {
   certificateNo: string
   title: string
   recipientName: string
@@ -136,7 +136,7 @@ export interface CertificatePDFInput {
   issuedAt: Date
 }
 
-export interface InvoicePDFInput {
+interface InvoicePDFInput {
   invoiceNo: string
   title: string
   amount: string
@@ -144,14 +144,14 @@ export interface InvoicePDFInput {
   items?: Array<{ name: string; quantity: number; price: string }>
 }
 
-export interface ReportPDFInput {
+interface ReportPDFInput {
   title: string
   subtitle?: string
   sections: Array<{ heading: string; content: string }>
   generatedAt: Date
 }
 
-export interface PDFResult {
+interface PDFResult {
   /** 是否产出真实 PDF；false 时调用方必须按失败处理，禁止发送 buffer。 */
   ok: boolean
   buffer: Buffer
@@ -170,7 +170,7 @@ async function loadPdfKit(): Promise<PDFKitModule | null> {
 }
 
 /** 生成证书 PDF。 */
-export async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFResult> {
+async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFResult> {
   const mod = await loadPdfKit()
   if (!mod) {
     logger.warn('[pdf-service] certificate skipped: pdfkit not installed', {
@@ -202,7 +202,7 @@ export async function generateCertificatePDF(input: CertificatePDFInput): Promis
 }
 
 /** 生成发票 PDF。 */
-export async function generateInvoicePDF(input: InvoicePDFInput): Promise<PDFResult> {
+async function generateInvoicePDF(input: InvoicePDFInput): Promise<PDFResult> {
   const mod = await loadPdfKit()
   if (!mod) {
     logger.warn('[pdf-service] invoice skipped: pdfkit not installed', {

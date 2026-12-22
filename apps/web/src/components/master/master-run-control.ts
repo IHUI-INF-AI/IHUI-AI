@@ -23,7 +23,7 @@ export interface RunControlResult {
 export type RunControlAction = 'pause' | 'resume' | 'stop' | 'talk'
 
 /** 结果码 → 人话。没登记的码原样退到后端 detail，再不行说「操作已经生效了」。 */
-export type RunControlT = (key: string, values?: Record<string, string | number>) => string
+type RunControlT = (key: string, values?: Record<string, string | number>) => string
 
 export function describeRunControlResult(result: RunControlResult, t: RunControlT): string {
   const outcome = String(result.outcome ?? result.runStatus ?? '')

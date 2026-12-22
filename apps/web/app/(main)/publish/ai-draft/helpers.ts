@@ -17,7 +17,7 @@ export const DRAFT_TONE_OPTIONS = [
   { value: '轻松、有梗', labelKey: 'tonePlayful' },
 ] as const
 
-export interface PrepareDraftPayload {
+interface PrepareDraftPayload {
   brief: string
   platforms: string[]
   tone: string
@@ -30,7 +30,7 @@ export interface PrepareDraftPayload {
   require_ai_disclosure: boolean
 }
 
-export interface PrepareDraftCheck {
+interface PrepareDraftCheck {
   code?: string
   level?: 'block' | 'warn' | string
   message?: string

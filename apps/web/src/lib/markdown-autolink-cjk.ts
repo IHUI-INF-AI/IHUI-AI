@@ -68,7 +68,7 @@ const CJK_TRAILING_PUNCT: readonly string[] = ['。', '，', '、', '；', '：'
 const MIN_HREF_LENGTH = 9
 
 /** 剥尾结果 */
-export interface CjkTrimResult {
+interface CjkTrimResult {
   /** 应当写回链接的 href(未发生剥离时与原值逐字节相同) */
   href: string
   /** 从 href 尾部剥下、应当还原成可见文本的部分(未剥离时为空串) */

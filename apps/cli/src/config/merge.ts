@@ -61,7 +61,7 @@ export function deepMergeAll<T>(...layers: T[]): T {
 }
 
 /** 层叠输入的一层(A19 出处采集用):层名 + 该层值 + 可选磁盘来源文件 */
-export interface ConfigLayerInput<T> {
+interface ConfigLayerInput<T> {
   layer: string
   value: T
   /** 该层值来自磁盘文件时记录其绝对路径;非磁盘层省略 */

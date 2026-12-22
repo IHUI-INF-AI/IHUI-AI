@@ -58,7 +58,7 @@ const ESCALATE_WINDOW_MS = 60 * 60 * 1000
 const DEFAULT_THRESHOLD = 20
 const CHALLENGE_ENDPOINT = '/api/security/challenge'
 
-export type SmsCaptchaMode = 'escalate' | 'required' | 'off'
+type SmsCaptchaMode = 'escalate' | 'required' | 'off'
 
 /** 逐请求读取,运维改 env + 重启即生效,也便于测试注入。 */
 function readMode(): SmsCaptchaMode {

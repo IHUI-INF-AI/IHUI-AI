@@ -138,7 +138,7 @@ export interface ImportCommitRequest {
 }
 
 /** commit 失败详情 */
-export interface ImportFailedDetail {
+interface ImportFailedDetail {
   sourceId: string
   reason: string
 }

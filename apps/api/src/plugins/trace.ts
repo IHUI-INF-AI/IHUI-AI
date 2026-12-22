@@ -30,7 +30,7 @@ export function requestUrlPath(url: string | undefined | null): string {
 }
 
 /** Fastify `logger.serializers.req` 的最小形状约束(只声明用到的两个字段)。 */
-export interface RequestLogInput {
+interface RequestLogInput {
   method?: string
   url?: string
 }
@@ -60,7 +60,7 @@ export function requestLogSerializer(request: RequestLogInput): {
 // W3C Trace Context 格式:version(2)-traceId(32)-spanId(16)-flags(2)
 const TRACEPARENT_RE = /^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
 
-export interface TraceState {
+interface TraceState {
   traceId: string
   spanId: string
   parentSpanId?: string

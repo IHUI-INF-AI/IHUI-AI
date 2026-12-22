@@ -15,7 +15,7 @@ export function PageSuspense({ children }: { children: ReactNode }) {
 }
 
 /** 带加载指示器的页面 Suspense 外壳，用于搜索等需要明确加载反馈的页面。 */
-export function PageLoadingSuspense({ children }: { children: ReactNode }) {
+function PageLoadingSuspense({ children }: { children: ReactNode }) {
   return (
     <Suspense
       fallback={

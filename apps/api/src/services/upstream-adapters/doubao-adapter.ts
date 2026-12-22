@@ -209,7 +209,7 @@ function isHeaderSafeToken(s: string): boolean {
  * 实测套成 sessionid 打 IM 判活回 712012001「登录校验不合法」,同值改键名后 status_code 0
  * 且 user_id 为真实用户(非游客 3018599589489431)⇒ 判活通过,chat 同样正常出流。
  */
-export function isTtwidShapedToken(token: string): boolean {
+function isTtwidShapedToken(token: string): boolean {
   return /^1(%7C|\|)/i.test(token)
 }
 
@@ -270,7 +270,7 @@ export function buildCookieHeader(ctx: AdapterAccountContext): string {
  * 用途:号池里该行的 msToken 已实测损坏(U+FFFD 首字节),剔除后不影响会话判活,
  * 但运营侧需要知道「凭据有一项是坏的」而不是以为全好。
  */
-export function listUnsafeCookieNames(ctx: AdapterAccountContext): string[] {
+function listUnsafeCookieNames(ctx: AdapterAccountContext): string[] {
   const cookies = Array.isArray(ctx.credentials.cookies) ? ctx.credentials.cookies : []
   const bad: string[] = []
   for (const c of cookies) {
@@ -579,7 +579,7 @@ function contentToPlainText(content: unknown): string {
  * 实测缺这一层时,上游只看到"[工具结果] 上海今天晴"却不知道是谁调的、参数是什么,
  * 会**重复调用同一个工具**(第一轮 get_weather → 回传结果 → 又调一次 get_weather)。
  */
-export function flattenMessagesForDoubao(
+function flattenMessagesForDoubao(
   messages: Array<{
     role: string
     content: unknown

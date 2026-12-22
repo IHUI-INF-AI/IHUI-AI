@@ -15,7 +15,7 @@ export const NEWS_SEARCH_QUERY_MAX = 100
 export const NEWS_SEARCH_RECENT_STORAGE_KEY = 'news_search_recent_v1'
 export const NEWS_SEARCH_RECENT_MAX = 8
 
-export type NewsSearchMatchField =
+type NewsSearchMatchField =
   | 'title'
   | 'originalTitle'
   | 'summary'
@@ -23,7 +23,7 @@ export type NewsSearchMatchField =
   | 'topicTags'
   | 'recommendReason'
 
-export interface NewsSearchScoreFields {
+interface NewsSearchScoreFields {
   title?: string | null
   originalTitle?: string | null
   summary?: string | null
@@ -34,7 +34,7 @@ export interface NewsSearchScoreFields {
   publishedAt?: string | Date | null
 }
 
-export interface NewsSearchScoreResult {
+interface NewsSearchScoreResult {
   score: number
   matchedIn: NewsSearchMatchField[]
   query: string
@@ -97,7 +97,7 @@ export interface NewsSearchSourceHit {
   score: number
 }
 
-export interface NewsSearchCounts {
+interface NewsSearchCounts {
   articles: number
   stories: number
   topics: number

@@ -55,7 +55,7 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 // ============================================================================
 
 /** 单卡审阅态存储键(按文件一路;hash 防同文件多版本串态) */
-export function inlineDiffReviewKey(filePath: string): string {
+function inlineDiffReviewKey(filePath: string): string {
   return `ide:reviewedInlineDiff:${filePath}`
 }
 
@@ -85,7 +85,7 @@ export function loadInlineViewed(filePath: string, contentHash: string): boolean
 }
 
 /** 写单卡审阅态(配额满/禁用静默忽略) */
-export function persistInlineViewed(filePath: string, contentHash: string, viewed: boolean): void {
+function persistInlineViewed(filePath: string, contentHash: string, viewed: boolean): void {
   if (typeof window === 'undefined') return
   try {
     const rec: InlineViewedRecord = { hash: contentHash, viewed }

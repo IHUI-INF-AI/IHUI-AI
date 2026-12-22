@@ -37,21 +37,21 @@ import { assertPathInside } from '../util/path-guard.js'
 import { writeFileAtomicSync } from '../util/atomic-write.js'
 
 /** 载荷目录环境变量(测试隔离/人工排障用) */
-export const TURN_PAYLOAD_DIR_ENV = 'IHUI_TURN_PAYLOAD_DIR'
+const TURN_PAYLOAD_DIR_ENV = 'IHUI_TURN_PAYLOAD_DIR'
 /** 默认单回合载荷上限:4MB,超出即截断(不丢前段) */
-export const DEFAULT_TURN_PAYLOAD_MAX_BYTES = 4_000_000
+const DEFAULT_TURN_PAYLOAD_MAX_BYTES = 4_000_000
 /** 默认载荷保留期:24h;断线补发不应无限期留全量帧 */
-export const DEFAULT_TURN_PAYLOAD_TTL_MS = 24 * 60 * 60_000
+const DEFAULT_TURN_PAYLOAD_TTL_MS = 24 * 60 * 60_000
 /** 单回合保留期环境变量(测试/部署按需覆盖) */
-export const TURN_PAYLOAD_TTL_ENV = 'IHUI_TURN_PAYLOAD_TTL_MS'
+const TURN_PAYLOAD_TTL_ENV = 'IHUI_TURN_PAYLOAD_TTL_MS'
 /** 全局载荷目录软上限:64MB;超出按 updatedAt 最旧优先回收 */
-export const DEFAULT_TURN_PAYLOAD_TOTAL_BYTES = 64_000_000
+const DEFAULT_TURN_PAYLOAD_TOTAL_BYTES = 64_000_000
 /** 全局上限环境变量 */
-export const TURN_PAYLOAD_TOTAL_BYTES_ENV = 'IHUI_TURN_PAYLOAD_TOTAL_BYTES'
+const TURN_PAYLOAD_TOTAL_BYTES_ENV = 'IHUI_TURN_PAYLOAD_TOTAL_BYTES'
 /** 每次 flush 之间的帧数上限(避免每个 token 都 fsync) */
 const FLUSH_EVERY_FRAMES = 32
 
-export interface TurnPayloadFrame {
+interface TurnPayloadFrame {
   readonly seq: number
   readonly at: number
   readonly update: Record<string, unknown>
@@ -71,7 +71,7 @@ export interface TurnPayloadReplay {
   readonly persistError?: string
 }
 
-export interface TurnPayloadBufferOptions {
+interface TurnPayloadBufferOptions {
   readonly sessionId: string
   readonly turnId: string
   readonly maxBytes?: number
@@ -96,13 +96,13 @@ interface PersistedTurnPayload {
   expiresAt?: number
 }
 
-export function getTurnPayloadDir(): string {
+function getTurnPayloadDir(): string {
   if (process.env[TURN_PAYLOAD_DIR_ENV]) return process.env[TURN_PAYLOAD_DIR_ENV]!
   return path.join(os.homedir(), '.ihui', 'turn-payloads')
 }
 
 /** 单回合载荷文件路径;两段都先收敛成安全文件名,再断言仍在载荷根目录内。 */
-export function turnPayloadPath(sessionId: string, turnId: string): string {
+function turnPayloadPath(sessionId: string, turnId: string): string {
   const root = getTurnPayloadDir()
   const target = path.join(
     root,
@@ -148,7 +148,7 @@ function resolveTtlMs(raw: number | undefined): number {
  * 载荷目录回收:先删过期(含坏 JSON 按 mtime 兜底),再按全局字节上限从最旧开始删。
  * 只动 `getTurnPayloadDir()` 下的 `.json`;空会话目录一并移除。返回可审计计数。
  */
-export interface TurnPayloadCleanupResult {
+interface TurnPayloadCleanupResult {
   readonly scanned: number
   readonly expired: number
   readonly quotaRemoved: number

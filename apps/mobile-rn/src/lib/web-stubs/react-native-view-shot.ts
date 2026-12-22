@@ -13,7 +13,7 @@ import { log } from '@ihui/ui-native'
  */
 
 /** 与 react-native-view-shot CaptureOptions 兼容的宽松类型(web 无需精确约束) */
-export interface CaptureOptions {
+interface CaptureOptions {
   format?: 'png' | 'jpg' | 'jpeg' | 'webm'
   quality?: number
   result?: 'file' | 'base64' | 'tmpfile' | 'zip' | 'raw'
@@ -25,7 +25,7 @@ export async function captureRef(_viewRef: unknown, _options?: CaptureOptions): 
   return ''
 }
 
-export async function captureScreen(_options?: CaptureOptions): Promise<string> {
+async function captureScreen(_options?: CaptureOptions): Promise<string> {
   log.warn('[web-stub] react-native-view-shot 在 web 平台不可用,captureScreen 返回空')
   return ''
 }

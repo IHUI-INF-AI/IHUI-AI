@@ -118,7 +118,7 @@ export function resolveDisplayCurrencyByLanguage(
 }
 
 /** 货币符号:CNY ¥ / USD $ / USDT ₮ */
-export const CURRENCY_SYMBOL: Record<CurrencyCode, string> = {
+const CURRENCY_SYMBOL: Record<CurrencyCode, string> = {
   CNY: '¥',
   USD: '$',
   USDT: '₮',
@@ -232,7 +232,7 @@ export function setSelectedCurrency(currency: DisplayCurrency): void {
 }
 
 /** 显式选择优先;auto 时英文环境用 USD,其余用 CNY */
-export function resolveEffectiveCurrency(selected: DisplayCurrency, lang?: string): CurrencyCode {
+function resolveEffectiveCurrency(selected: DisplayCurrency, lang?: string): CurrencyCode {
   if (selected !== 'auto') return selected
   const state = getCurrencyState()
   if (!state.hydrated) {
@@ -264,7 +264,7 @@ function cnyPer(currency: CurrencyCode): number | null {
  * 金额换算:from → to。
  * 任一环节缺汇率 ⇒ 返回 null(调用方降级为原币种展示,不猜)。
  */
-export function convertAmount(amount: number, from: CurrencyCode, to: CurrencyCode): number | null {
+function convertAmount(amount: number, from: CurrencyCode, to: CurrencyCode): number | null {
   if (!Number.isFinite(amount)) return null
   if (from === to) return amount
   const fromRate = cnyPer(from)
@@ -273,7 +273,7 @@ export function convertAmount(amount: number, from: CurrencyCode, to: CurrencyCo
   return (amount * fromRate) / toRate
 }
 
-export interface MoneyFormatOptions {
+interface MoneyFormatOptions {
   /** 固定小数位;缺省按量级自适应(≥1 两位、<1 四位、<0.01 六位) */
   digits?: number
   /** 是否千分位,默认 true */
@@ -288,7 +288,7 @@ function digitsFor(value: number): number {
 }
 
 /** 某个货币下的数值渲染(不含换算) */
-export function renderMoney(
+function renderMoney(
   value: number,
   currency: CurrencyCode,
   opts: MoneyFormatOptions = {},
@@ -357,7 +357,7 @@ export function formatRateLine(): string {
   return `1 USD = ¥${fmt(usd)} · 1 USDT = ¥${fmt(usdt)}${day ? ` · ${day}` : ''}`
 }
 
-export type FxStatusMessageKey =
+type FxStatusMessageKey =
   | 'loading'
   | 'refreshing'
   | 'closedWeekend'

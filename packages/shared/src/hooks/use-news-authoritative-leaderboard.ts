@@ -14,7 +14,7 @@ import type { AiWorldAuthoritativeLeaderboard } from '@ihui/types'
 
 import { normalizeAuthoritativeLeaderboard } from '../news/leaderboard'
 
-export interface UseNewsAuthoritativeLeaderboardResult {
+interface UseNewsAuthoritativeLeaderboardResult {
   data: AiWorldAuthoritativeLeaderboard | null
   isLoading: boolean
   error: string | null

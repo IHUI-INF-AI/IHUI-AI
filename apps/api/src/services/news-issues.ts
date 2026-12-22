@@ -259,7 +259,7 @@ async function loadPreviousDailyIssues(period: string): Promise<NewsEngineIssue[
   return issues
 }
 
-export interface GenerateNewsIssueInput {
+interface GenerateNewsIssueInput {
   kind: NewsIssueKind
   period?: string
   useModel?: boolean
@@ -371,7 +371,7 @@ export async function getNewsEngineIssue(
   return rows[0] ? rowToIssue(rows[0]) : null
 }
 
-export interface ScheduledIssueResult {
+interface ScheduledIssueResult {
   generated: Array<{ kind: NewsIssueKind; period: string; itemCount: number }>
   skipped: Array<{ kind: NewsIssueKind; period: string; reason: string }>
 }

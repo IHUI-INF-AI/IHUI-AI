@@ -22,13 +22,13 @@ import https from 'node:https'
 import type { FilingCycle } from './tax-period.js'
 import type { TaxType } from './tax-service.js'
 
-export const ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
+const ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
 const ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 const ETAX_PORT = 8443
 const ETAX_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0'
 
-export interface EtaxCookie {
+interface EtaxCookie {
   name: string
   value: string
   domain?: string
@@ -51,7 +51,7 @@ export function cookieHeaderFor(cookies: EtaxCookie[], host: string, reqPath: st
 }
 
 /** 业务码 9999 / 文案带「会话失效」= 税局会话过期,必须重新登录;与网关 412 不是一回事。 */
-export function isEtaxSessionInvalid(json: unknown): boolean {
+function isEtaxSessionInvalid(json: unknown): boolean {
   if (!json || typeof json !== 'object' || Array.isArray(json)) return false
   const o = json as Record<string, unknown>
   const code = o.code ?? o.Code
@@ -60,14 +60,14 @@ export function isEtaxSessionInvalid(json: unknown): boolean {
   return /会话失效|请重新登录|登录超时|未登录/.test(msg)
 }
 
-export interface EtaxHttpResult {
+interface EtaxHttpResult {
   status: number
   text: string
   json: unknown
   setCookies: string[]
 }
 
-export interface EtaxPostOptions {
+interface EtaxPostOptions {
   origin?: string
   host?: string
   port?: number
@@ -75,7 +75,7 @@ export interface EtaxPostOptions {
 }
 
 /** 以 JSON POST 调税局同站接口(cookie 走请求头,不跟随跳转)。 */
-export function postEtaxJson(
+function postEtaxJson(
   cookies: EtaxCookie[],
   reqPath: string,
   body: unknown,
@@ -161,9 +161,9 @@ function findArrayWithField(node: unknown, keyPattern: RegExp, depth = 0): unkno
   return null
 }
 
-export type EtaxFetchFailReason = 'session_invalid' | 'gateway_blocked' | 'network' | 'bad_payload'
+type EtaxFetchFailReason = 'session_invalid' | 'gateway_blocked' | 'network' | 'bad_payload'
 
-export type EtaxFetchResult<T> =
+type EtaxFetchResult<T> =
   | { ok: true; items: T[]; raw: unknown; setCookies?: string[] }
   | { ok: false; reason: EtaxFetchFailReason; status?: number; message: string }
 
@@ -284,27 +284,27 @@ const TAX_TYPE_BY_NAME: Array<[RegExp, TaxType]> = [
 ]
 
 /** 按名称归税种;非税收入 / 残保金等统一落 OTHER。 */
-export function mapTaxTypeByName(name: string): TaxType {
+function mapTaxTypeByName(name: string): TaxType {
   for (const [re, t] of TAX_TYPE_BY_NAME) if (re.test(name)) return t
   return 'OTHER'
 }
 
 /** '20240101' / '2024-01-01 00:00:00' / ISO → 'YYYY-MM-DD';空返回 null。 */
-export function normalizeEtaxDate(raw: string): string | null {
+function normalizeEtaxDate(raw: string): string | null {
   const m = raw.match(/^(\d{4})[-/]?(\d{2})[-/]?(\d{2})/)
   if (!m) return null
   return `${m[1]}-${m[2]}-${m[3]}`
 }
 
 /** 纳税期限名称(按月/按季/按年/按次) → 平台 filingCycle。 */
-export function filingCycleFromNsqx(nsqxmc: string): FilingCycle {
+function filingCycleFromNsqx(nsqxmc: string): FilingCycle {
   if (/季/.test(nsqxmc)) return 'quarterly'
   if (/年/.test(nsqxmc)) return 'annual'
   return 'monthly'
 }
 
 /** 税率(0.13 / 13% / 13)→ 0~1 小数;解析不了返回 null。 */
-export function parseEtaxRate(raw: string): number | null {
+function parseEtaxRate(raw: string): number | null {
   const s = raw.replace(/[%％\s]/g, '')
   if (!s) return null
   const isPct = /[%％]/.test(raw)
@@ -437,7 +437,7 @@ function lastDayOfMonth(year: number, month: number): number {
 }
 
 /** 税款所属期起止 → 平台期间口径。 */
-export function periodFromRange(start: string, end: string): { period: string } {
+function periodFromRange(start: string, end: string): { period: string } {
   const ms = start.match(/^(\d{4})-(\d{2})-(\d{2})$/)
   const me = end.match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (!ms || !me) return { period: `${start}~${end}` }

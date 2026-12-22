@@ -28,7 +28,7 @@ export function groupedListSectionTitle(tk: AppThemeTokens): TextStyle {
 }
 
 /** 行底走卡片档。分组外壳本身透明,行就是卡面;亮暗都用 surface.card。 */
-export function groupedListRowBg(tk: AppThemeTokens, colorScheme: 'light' | 'dark'): string {
+function groupedListRowBg(tk: AppThemeTokens, colorScheme: 'light' | 'dark'): string {
   void colorScheme
   return tk.surface.card
 }

@@ -50,7 +50,7 @@ export interface ReconcileResult {
   by: string | null
 }
 
-export interface PrefillInput {
+interface PrefillInput {
   /** 税局页面预填的"本期应补(退)税额",单位元 */
   amount?: string | undefined
   /** 平台无预填时,操作人勾选已人工核对 */

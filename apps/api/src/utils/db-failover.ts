@@ -19,7 +19,7 @@ export enum DbRole {
 }
 
 /** 数据库节点状态。 */
-export interface DbNode {
+interface DbNode {
   id: string
   role: DbRole
   /** 选举优先级（数值越大优先级越高） */
@@ -55,10 +55,10 @@ export const DEFAULT_FAILOVER_CONFIG: FailoverConfig = {
 }
 
 /** 角色变更回调。 */
-export type RoleChangeCallback = (nodeId: string, oldRole: DbRole, newRole: DbRole) => void
+type RoleChangeCallback = (nodeId: string, oldRole: DbRole, newRole: DbRole) => void
 
 /** 角色变更事件记录。 */
-export interface RoleChangeEvent {
+interface RoleChangeEvent {
   /** 时间戳（epoch ms） */
   ts: number
   nodeId: string

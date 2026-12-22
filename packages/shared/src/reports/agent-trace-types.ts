@@ -29,7 +29,7 @@ export interface AgentTraceStep {
 }
 
 /** 会话消息的最小投影:报告只用于"这一趟跑了多少条、什么角色",不承载正文语义 */
-export interface AgentTraceMessage {
+interface AgentTraceMessage {
   role: string
   content?: string
 }

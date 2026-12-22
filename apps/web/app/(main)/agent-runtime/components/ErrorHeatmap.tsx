@@ -13,7 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
-export interface ErrorCell {
+interface ErrorCell {
   time: string
   tool: string
   count: number

@@ -43,7 +43,7 @@ const SUGGESTION_LIMIT = 8
 const EXTRA_MAX_HEIGHT_RATIO = 0.52
 const EXTRA_MAX_HEIGHT_CAP = 420
 
-export interface SearchOverlayProps {
+interface SearchOverlayProps {
   visible: boolean
   onClose: () => void
   /** 结果卡点击(默认按类型映射进详情页;调用方可覆盖为端内特有语义) */

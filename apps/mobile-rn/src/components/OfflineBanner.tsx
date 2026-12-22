@@ -52,7 +52,7 @@ import {
  *
  * 文案一律走 i18n 五语言(AGENTS §30:新增状态词汇必须同批补齐,否则端上一半语言显示键名)。
  */
-export interface OfflineBannerProps {
+interface OfflineBannerProps {
   /** 横幅档位;缺省视为 `none`(不渲染)。 */
   banner?: ConnectivityBannerKind
   /** 结论来历,用于在 `unconfirmed` 档区分"服务器没答"与"探测跑不动"。 */

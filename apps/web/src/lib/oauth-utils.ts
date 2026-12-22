@@ -78,7 +78,7 @@ export function saveOAuthState(platform: ThirdPartyPlatform, state: string): voi
  * 读取指定平台保存的 OAuth state。
  * @returns 已保存的 state；未保存或不可用时返回 null
  */
-export function getOAuthState(platform: ThirdPartyPlatform): string | null {
+function getOAuthState(platform: ThirdPartyPlatform): string | null {
   if (typeof window === 'undefined') return null
   try {
     return window.sessionStorage.getItem(OAUTH_STATE_KEY_PREFIX + platform)

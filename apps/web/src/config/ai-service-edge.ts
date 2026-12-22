@@ -35,9 +35,9 @@ export const AI_SERVICE_EDGE_ENABLED_ENV = 'IHUI_AI_SERVICE_EDGE_ENABLED'
 /** 上游基址环境变量名(**刻意不给默认值** —— 给了默认值就等于默认放行)。 */
 export const AI_SERVICE_EDGE_BASE_URL_ENV = 'IHUI_AI_SERVICE_EDGE_BASE_URL'
 
-export type EdgeHttpMethod = 'GET' | 'POST'
+type EdgeHttpMethod = 'GET' | 'POST'
 
-export interface AiServiceEdgeRoute {
+interface AiServiceEdgeRoute {
   /** 目录条目 scope,逐字对应 capability-catalog.ts 的 `scope` 字段。 */
   readonly scope: string
   /** 上游方法(仅记录用途:Next rewrites 不按方法分流,见上方纪律 2)。 */
@@ -119,14 +119,14 @@ export const AI_SERVICE_EDGE_ROUTES: readonly AiServiceEdgeRoute[] = [
  */
 export const AI_SERVICE_EDGE_BLOCKED_PATHS: readonly string[] = []
 
-export interface EdgeRewrite {
+interface EdgeRewrite {
   readonly source: string
   readonly destination: string
 }
 
-export type EdgeRejectReason = 'disabled-by-env' | 'base-url-unset' | 'base-url-invalid'
+type EdgeRejectReason = 'disabled-by-env' | 'base-url-unset' | 'base-url-invalid'
 
-export type EdgeBaseResolution =
+type EdgeBaseResolution =
   | { readonly ok: true; readonly baseUrl: string }
   | { readonly ok: false; readonly reason: EdgeRejectReason }
 

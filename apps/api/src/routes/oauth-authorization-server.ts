@@ -101,7 +101,7 @@ async function queryActiveSigningKeys(): Promise<SigningKeyRecord[]> {
  * 宽限期内的公钥,ID Token 的 kid 指向具体那一把,验签方按 kid 选key)。
  * @returns 密钥列表;DB 不可用或生成失败返回空数组(调用方据此报错,不伪造)
  */
-export async function getOidcSigningKeys(): Promise<SigningKeyRecord[]> {
+async function getOidcSigningKeys(): Promise<SigningKeyRecord[]> {
   const now = Date.now()
   if (keyCache && now - keyCache.at < KEY_CACHE_TTL_MS) return keyCache.keys
   if (inflight) return inflight
@@ -158,7 +158,7 @@ const AS_PATHS = {
  * discovery 文档构造。
  * scopes_supported = oauth_scope_meta 活跃 scope + openid(OIDC 才有 openid)。
  */
-export async function buildAsMetadata(
+async function buildAsMetadata(
   issuer: string,
   opts: { oidc: boolean },
 ): Promise<OAuthServerMetadata | OidcDiscoveryDocument> {

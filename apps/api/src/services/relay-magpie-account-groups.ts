@@ -14,7 +14,7 @@ import { homedir } from 'node:os'
 import path from 'node:path'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
 
-export interface MagpieAccountGroup {
+interface MagpieAccountGroup {
   name: string
   accounts: string[]
   createdAt: string
@@ -77,7 +77,7 @@ async function writeStore(store: StoreFile): Promise<void> {
   await fs.rename(temp, target)
 }
 
-export function normalizeAccountGroupName(raw: unknown): string {
+function normalizeAccountGroupName(raw: unknown): string {
   const name = String(raw ?? '')
     .trim()
     .replace(/^@+/, '')
@@ -92,7 +92,7 @@ export function normalizeAccountGroupName(raw: unknown): string {
   return name
 }
 
-export function normalizeAccountList(raw: unknown): string[] {
+function normalizeAccountList(raw: unknown): string[] {
   let list: unknown = raw
   if (typeof raw === 'string') list = raw.split(/[\s,]+/)
   if (!Array.isArray(list)) {

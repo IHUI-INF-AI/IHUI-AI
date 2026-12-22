@@ -54,7 +54,7 @@ export function selectFilingDueTasks<T extends { id: string; status: string; due
   return out
 }
 
-export interface FilingDeadlineScanResult {
+interface FilingDeadlineScanResult {
   date: string
   scanned: number
   reminded: number

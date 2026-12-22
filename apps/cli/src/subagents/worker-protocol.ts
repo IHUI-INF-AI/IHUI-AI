@@ -16,38 +16,38 @@
 
 import { isRecord, tryParseJson } from '../util/json.js';
 
-export type WorkerReadyEvent = {
+type WorkerReadyEvent = {
   type: 'ready';
   pid: number;
 };
 
-export type WorkerExitEvent = {
+type WorkerExitEvent = {
   type: 'exit';
   exitCode: number | null;
   signal?: string | null;
 };
 
-export type WorkerErrorEvent = {
+type WorkerErrorEvent = {
   type: 'error';
   message?: string;
   code?: string;
   exitCode?: number;
 };
 
-export type WorkerMessageDeltaEvent = {
+type WorkerMessageDeltaEvent = {
   type: 'message_delta';
   text?: string;
   message?: string;
   payload?: string;
 };
 
-export type WorkerCompleteEvent = {
+type WorkerCompleteEvent = {
   type: 'complete';
   stopReason?: string;
   iterations?: number;
 };
 
-export type WorkerProtocolEvent =
+type WorkerProtocolEvent =
   | WorkerReadyEvent
   | WorkerExitEvent
   | WorkerErrorEvent

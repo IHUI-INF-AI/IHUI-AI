@@ -640,14 +640,14 @@ function dbRowToAdapter(row: typeof imAdapters.$inferSelect): ImAdapterConfig {
  *  签名不符 / 无密钥又有多候选 —— 一律同一个结论,由路由回同一个状态码同一句话。
  */
 export type WebhookCandidate = { userId: string; enabled: boolean; webhookSecret?: string }
-export type WebhookAuthzInput<T extends WebhookCandidate> = {
+type WebhookAuthzInput<T extends WebhookCandidate> = {
   rows: T[]
   signatureHeader?: string | null
   signatureEncoding?: string | null
   headers: Record<string, unknown>
   rawBody: string
 }
-export type WebhookAuthzOutcome<T extends WebhookCandidate> =
+type WebhookAuthzOutcome<T extends WebhookCandidate> =
   { kind: 'resolved'; adapter: T } | { kind: 'unauthorized' }
 
 /** 兜底 header 清单与旧路由逐字同形(改这里必须同步路由注释,不得两处各写一遍) */

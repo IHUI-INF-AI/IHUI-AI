@@ -158,7 +158,7 @@ export const BILLING_CYCLE_KEYS: Map<string, string> = new Map(
 
 
 
-export const TUITION_STATUSES = [
+const TUITION_STATUSES = [
   { value: 'active', labelKey: 'tuitionActive', color: 'bg-green-500' },
   { value: 'inactive', labelKey: 'tuitionInactive', color: 'bg-gray-500' },
 ] as const

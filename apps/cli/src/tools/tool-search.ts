@@ -93,7 +93,7 @@ function pruneRevealed(
   return evicted;
 }
 
-export interface ToolSearchOptions {
+interface ToolSearchOptions {
   /** 会话级已揭示集合(命中后写入) */
   revealed: Set<string>;
   /** 工具来源(测试注入用;缺省取全局注册表 `listTools()`) */
@@ -104,7 +104,7 @@ export interface ToolSearchOptions {
   embed?: ToolEmbedder;
 }
 
-export interface ToolSearchHit {
+interface ToolSearchHit {
   tool: Tool;
   score: number;
 }
@@ -592,7 +592,7 @@ const MIN_LEXICAL_SCORE = 8;
  * 只吃**已经算好的数字**：向量从哪来（远端 embedding 服务 / 测试桩）不归检索层管，
  * 这样 `searchTools` 保持纯函数、可复现、可离线测；网络与缓存都在 `tool-embedding.ts`。
  */
-export interface ToolSearchVectors {
+interface ToolSearchVectors {
   /** 查询向量（一条，通常由多条 queries 拼接而成） */
   queryVector?: readonly number[];
   /** 工具名 → 工具语料向量 */
@@ -712,7 +712,7 @@ export function searchTools(
  * 门槛双条件：接近度 ≥ `TOOL_VECTOR_NEIGHBOR_MIN_COSINE`（挡纯噪声）
  * 且 ≥ 本轮最高 × `TOOL_VECTOR_NEIGHBOR_RELATIVE`（只留第一梯队）。
  */
-export interface SemanticNeighbor {
+interface SemanticNeighbor {
   name: string;
   cosine: number;
 }

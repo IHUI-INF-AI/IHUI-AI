@@ -44,9 +44,9 @@ import { bizDayKey } from '../utils/biz-day.js'
 type LedgerExecutor = Pick<typeof db, 'select' | 'update' | 'insert' | 'delete' | 'execute'>
 
 /** 计入"已收"的流水状态。pending/refunded/cancelled 一律不算已缴。 */
-export const PAYMENT_CREDIT_STATUSES: readonly string[] = ['paid']
+const PAYMENT_CREDIT_STATUSES: readonly string[] = ['paid']
 /** 已经真金白银退出去的退费状态。 */
-export const REFUND_SETTLED_STATUSES: readonly string[] = ['approved', 'completed']
+const REFUND_SETTLED_STATUSES: readonly string[] = ['approved', 'completed']
 /** 金额比较容差：数据库 numeric(12,2) 逐笔求和后，JS 浮点仍可能带 1e-12 级尾差。 */
 const MONEY_EPS = 1e-6
 /** 对外输出的金额一律回到“分”，不让 1.42e-14 这种尾差漏进页面或催费文案。 */
@@ -84,20 +84,20 @@ export function hasArrearsCond() {
 }
 
 /** 金额单位:元、两位小数(与 edu_enrollment.total_fee / edu_payment_record.amount 一致)。 */
-export interface ScheduleLike {
+interface ScheduleLike {
   id: string
   dueDate: string
   graceDays: number
   amountDue: number
   status: string
 }
-export interface PaymentLike {
+interface PaymentLike {
   id: string
   amount: number
   status: string
   scheduleId: string | null
 }
-export interface RefundLike {
+interface RefundLike {
   amount: number
   status: string
   /** 经由 payment_id 关联到流水后拿到的期次;归不出来则 null */
@@ -113,7 +113,7 @@ export interface LedgerInput {
   today: string
 }
 
-export interface ScheduleOutcome {
+interface ScheduleOutcome {
   id: string
   /** 账期到期日,随结果一起带出,免得调用方为了"即将到期"再去查一次表 */
   dueDate: string
@@ -299,7 +299,7 @@ export function shouldAdoptUnattributed(activeEnrollmentsForStudentClass: number
  *  ② 月末钳制:1/31 起按月推,2 月没有 31 日 ⇒ 落到当月最后一天,
  *     不得产出 `2026-02-31` 这种能被字符串比较排序、却永远 parse 不出的日期。
  */
-export interface SchedulePlanInput {
+interface SchedulePlanInput {
   periodCount: number
   amountTotal: number
   firstDueDate: string

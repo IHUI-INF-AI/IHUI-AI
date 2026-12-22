@@ -15,7 +15,7 @@ import { fetchApi } from '../client.js'
 // ===================== 邀请(promotions) =====================
 
 /** 邀请码行(与 apps/api/src/db/promotion-queries.ts invitationFields 投影同形) */
-export interface InvitationCodeRow {
+interface InvitationCodeRow {
   id: string
   code: string
   rewardInviter: number

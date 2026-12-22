@@ -25,7 +25,7 @@ export function encodeContentLength(value: unknown): string {
   return `Content-Length: ${length}\r\n\r\n${body}\r\n`;
 }
 
-export interface StdioFrameDecoder {
+interface StdioFrameDecoder {
   push(chunk: Buffer | string): unknown[];
   reset(): void;
 }

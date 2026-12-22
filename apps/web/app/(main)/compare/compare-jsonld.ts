@@ -4,12 +4,12 @@
 
 import type { Metadata } from 'next'
 
-export interface CompareTopicItem {
+interface CompareTopicItem {
   name: string
   description: string
 }
 
-export interface CompareWebPageJsonLdInput {
+interface CompareWebPageJsonLdInput {
   slug: string
   name: string
   description: string
@@ -80,7 +80,7 @@ export function buildCompareWebPageJsonLd({
     '@graph': graph,
   }
 }
-export interface CompareMetadataInput {
+interface CompareMetadataInput {
   slug: string
   title: string
   description: string

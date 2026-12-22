@@ -24,7 +24,7 @@ export { createCurrencyFormatter, createNumberFormatter } from '@ihui/shared/uti
 const DEFAULT_LOCALE = 'zh-CN'
 const DEFAULT_EMPTY = '—'
 
-export interface FormatOptions {
+interface FormatOptions {
   locale?: string
   /** 空值占位，默认破折号 */
   empty?: string
@@ -33,7 +33,7 @@ export interface FormatOptions {
 }
 
 /** 日期时间选项：`locale: null` 表示沿用运行环境默认语言（浏览器/系统）。 */
-export interface DateTimeOptions extends Omit<FormatOptions, 'locale'> {
+interface DateTimeOptions extends Omit<FormatOptions, 'locale'> {
   locale?: string | null
 }
 
@@ -217,12 +217,12 @@ export function formatDate(
   }).format(date)
 }
 
-export interface DateTimeFieldsOptions extends DateTimeOptions {
+interface DateTimeFieldsOptions extends DateTimeOptions {
   timeZone?: string
   hour12?: boolean
 }
 
-export type DateTimeFields = Pick<
+type DateTimeFields = Pick<
   Intl.DateTimeFormatOptions,
   'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'weekday'
 >
@@ -350,9 +350,9 @@ export function formatRelativeTime(
   return formatter.format(0, 'second')
 }
 
-export type RelativeTimeUnit = 'second' | 'minute' | 'hour' | 'day'
+type RelativeTimeUnit = 'second' | 'minute' | 'hour' | 'day'
 
-export interface RelativeTimeParts {
+interface RelativeTimeParts {
   /** 是否已落在「刚刚」阈值内（含未来时间） */
   justNow: boolean
   /** 仅在 justNow 为 false 时有效：过去多少个 unit */
@@ -457,7 +457,7 @@ export function formatDurationShort(seconds: number): string {
 /**
  * 中文日期时间(年/月/日 时:分)；空值或非法值回退为空或调用方给定占位。
  */
-export function formatZhDateTime(value: unknown, options: { empty?: string } = {}): string {
+function formatZhDateTime(value: unknown, options: { empty?: string } = {}): string {
   return formatDateTimeFields(
     value,
     { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' },

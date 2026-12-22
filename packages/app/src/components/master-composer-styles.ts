@@ -15,7 +15,7 @@ const SPEC = MASTER_COMPOSER_SPEC
 export const MASTER_COMPOSER_DEFAULT_INPUT_HEIGHT = Math.ceil(
   SPEC.input.lineHeight * SPEC.input.defaultLines,
 )
-export const MASTER_COMPOSER_SHELL_STATIC_HEIGHT =
+const MASTER_COMPOSER_SHELL_STATIC_HEIGHT =
   MASTER_COMPOSER_DEFAULT_INPUT_HEIGHT +
   SPEC.input.wrapperPadTop +
   SPEC.toolbar.control +

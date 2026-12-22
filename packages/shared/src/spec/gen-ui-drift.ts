@@ -36,12 +36,12 @@ export interface SpecDriftReport {
   tableColumns: number
 }
 
-export interface DriftSpecColumnLike {
+interface DriftSpecColumnLike {
   key: string
   format: string
 }
 
-export interface DriftFormFieldLike {
+interface DriftFormFieldLike {
   key: string
   required: boolean
   maxLength?: number
@@ -58,7 +58,7 @@ export interface DriftSpecLike {
   actions: ReadonlyArray<unknown>
 }
 
-export interface DriftTableColumnLike {
+interface DriftTableColumnLike {
   columnName: string
   columnType: string
   dictType?: string | null

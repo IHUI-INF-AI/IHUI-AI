@@ -241,7 +241,7 @@ export const MessageContextMenu = React.memo(function MessageContextMenu({
  * - Esc 关闭;Ctrl+Enter 下一个,Shift+Ctrl+Enter 上一个
  * - 样式:rounded-md 输入框(非 rounded-full),stroke 用 muted-foreground/20(无蓝色发光)
  */
-export interface MessageSearchBarProps {
+interface MessageSearchBarProps {
   visible: boolean
   onClose: () => void
   onSearch: (query: string) => void

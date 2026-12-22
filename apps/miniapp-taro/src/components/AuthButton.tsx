@@ -12,7 +12,7 @@ import { type ReactNode, type ReactElement } from 'react'
  * 圆角:login=radius-xl,register=radius-lg(由各页面 CSS .btn-login/.btn-register 定义)
  */
 
-export interface AuthButtonProps {
+interface AuthButtonProps {
   /** 按钮文字 */
   children: ReactNode
   /** 点击回调 */

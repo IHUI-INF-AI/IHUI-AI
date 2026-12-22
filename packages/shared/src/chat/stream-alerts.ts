@@ -52,7 +52,7 @@ export const STREAM_ALERT_TYPES = [
   'guardian-warning',
 ] as const
 
-export type StreamAlertType = (typeof STREAM_ALERT_TYPES)[number]
+type StreamAlertType = (typeof STREAM_ALERT_TYPES)[number]
 
 const TYPE_SET: ReadonlySet<string> = new Set<string>(STREAM_ALERT_TYPES)
 

@@ -50,7 +50,7 @@ export function cumulativeIncomeTax(cumulativeTaxableCents: number): number {
   return 0
 }
 
-export interface CumulativeWithholdingInput {
+interface CumulativeWithholdingInput {
   /** 本年 1 月至本月累计工资收入(分) */
   cumulativeIncomeCents: number
   /** 本年累计专项扣除:社保个人 + 公积金个人(分) */
@@ -63,7 +63,7 @@ export interface CumulativeWithholdingInput {
   priorWithheldCents: number
 }
 
-export interface CumulativeWithholdingResult {
+interface CumulativeWithholdingResult {
   cumulativeTaxableCents: number
   cumulativeTaxCents: number
   /** 本期应预扣(累计税额 − 已预扣,不为负) */

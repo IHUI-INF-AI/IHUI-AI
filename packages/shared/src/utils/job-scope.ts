@@ -43,7 +43,7 @@ export interface DroppedCallback {
   readonly reason: string
 }
 
-export interface JobScopeOptions {
+interface JobScopeOptions {
   /**
    * 宿主的"还活着"探针(React 侧传挂载位)。它只是**第二个**条件:
    * 判活失败一律落 `stale` 并记账,而不是静默 return —— 否则"没清理订阅"与"没有迟到回调"

@@ -50,7 +50,7 @@ export interface KnownDevice {
 /** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
 export type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
 
-export interface QualityPreset {
+interface QualityPreset {
   label: string
   labelKey: string
   fps: number

@@ -16,18 +16,18 @@ export interface LaunchParams {
   env?: Record<string, string>
 }
 
-export interface AttachParams {
+interface AttachParams {
   language: string
   port: number
   host?: string
 }
 
-export interface BreakpointLine {
+interface BreakpointLine {
   line: number
   condition?: string
 }
 
-export interface SetBreakpointsParams {
+interface SetBreakpointsParams {
   file: string
   lines: BreakpointLine[]
 }
@@ -65,7 +65,7 @@ export interface DebugScope {
   [key: string]: unknown
 }
 
-export interface DebugThread {
+interface DebugThread {
   id: number
   name: string
   [key: string]: unknown
@@ -84,35 +84,35 @@ export interface LaunchResult {
 export interface AttachResult {
   sessionId: string
 }
-export interface BreakpointsResult {
+interface BreakpointsResult {
   breakpoints: unknown[]
 }
-export interface ContinueResult {
+interface ContinueResult {
   stopped: StoppedInfo | null
 }
 export interface StepResult {
   stopped: StoppedInfo | null
 }
-export interface StackResult {
+interface StackResult {
   stackFrames: StackFrame[]
 }
-export interface VariablesResult {
+interface VariablesResult {
   variables: DebugVariable[]
 }
-export interface ThreadsResult {
+interface ThreadsResult {
   threads: DebugThread[]
 }
-export interface ScopesResult {
+interface ScopesResult {
   scopes: DebugScope[]
 }
-export interface EvalResult {
+interface EvalResult {
   result: string
   type?: string
 }
-export interface DisconnectResult {
+interface DisconnectResult {
   disconnected: boolean
 }
-export interface ListSessionsResult {
+interface ListSessionsResult {
   sessions: DebugSessionInfo[]
 }
 

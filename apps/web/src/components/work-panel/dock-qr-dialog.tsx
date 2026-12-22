@@ -12,7 +12,7 @@ import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockQrDialogProps {
+interface DockQrDialogProps {
   url: string
   title?: string
   t: Translate

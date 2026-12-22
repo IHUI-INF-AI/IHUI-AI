@@ -64,7 +64,7 @@ export const HOOK_STATUS_STATES = [
 export type HookStatusState = (typeof HOOK_STATUS_STATES)[number]
 
 /** 语义色档(判定层只给语义,具体样式由渲染件决定) */
-export const HOOK_TONES = ['neutral', 'info', 'warning', 'success', 'danger'] as const
+const HOOK_TONES = ['neutral', 'info', 'warning', 'success', 'danger'] as const
 export type HookTone = (typeof HOOK_TONES)[number]
 
 /** 卡片可给出的动作(`retry` = DLQ reprocess 语义位;`inspect` = 打开设置页排查) */
@@ -114,7 +114,7 @@ export interface HookFailureAttachment {
 }
 
 /** 六态 → 视图判据 */
-export interface HookFailureView {
+interface HookFailureView {
   readonly state: HookStatusState
   readonly tone: HookTone
   /** `ai.pane.hookFailures` 内的标题键 */
@@ -157,7 +157,7 @@ export function isHookStatusState(value: string): value is HookStatusState {
  * 类型不符一律 null(如 exitCode:'7' 字符串不收)。本函数**不脱敏**——脱敏仍只有
  * buildHookFailureAttachment 一个出口(下方红线注释不变)。
  */
-export interface HookFailureNarrow {
+interface HookFailureNarrow {
   readonly state: HookStatusState
   readonly context: HookFailureContext
 }

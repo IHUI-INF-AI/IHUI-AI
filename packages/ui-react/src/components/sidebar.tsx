@@ -65,7 +65,7 @@ export const Sidebar = React.forwardRef<HTMLElement, SidebarProps>(
 )
 Sidebar.displayName = 'Sidebar'
 
-export interface SidebarGroupProps {
+interface SidebarGroupProps {
   title?: string
   children: React.ReactNode
   className?: string
@@ -88,7 +88,7 @@ export const SidebarGroup = React.forwardRef<HTMLDivElement, SidebarGroupProps>(
 )
 SidebarGroup.displayName = 'SidebarGroup'
 
-export interface SidebarItemProps {
+interface SidebarItemProps {
   icon?: React.ReactNode
   label: string
   href?: string

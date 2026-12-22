@@ -97,7 +97,7 @@ let aiPipPrewarmSupport: Promise<boolean> | null = null
  * 前端先上线时，0.1.96 旧壳必须继续走原来的「点击才建窗」路径；否则
  * `show=false` 会被旧命令当成普通打开，检查点一出现就弹窗。
  */
-export function canPrewarmAiPipWindow(): Promise<boolean> {
+function canPrewarmAiPipWindow(): Promise<boolean> {
   if (!isTauri()) return Promise.resolve(false)
   aiPipPrewarmSupport ??= getDesktopAppInfo().then((info) =>
     info ? compareVersions(info.version, AI_PIP_PREWARM_MIN_VERSION) >= 0 : false,
@@ -390,7 +390,7 @@ export async function setHomeWallpaperMode(enable: boolean): Promise<void> {
 }
 
 /** 默认浏览器集成状态(`default_browser_status` 的回复,字段名由宿主决定,读侧做窄化)。 */
-export interface DefaultBrowserStatus {
+interface DefaultBrowserStatus {
   /** 本机注册表已写入本应用的 ProgID(可被系统"默认应用"列出) */
   registered: boolean
   /** 此刻本应用就是系统默认浏览器 */
@@ -550,7 +550,7 @@ export async function unmaximizeWindow(): Promise<void> {
 }
 
 /** 主窗显示态。全屏也算"已展开"——两者都该显示"还原"图标。 */
-export type WindowDisplayState = 'normal' | 'maximized' | 'fullscreen'
+type WindowDisplayState = 'normal' | 'maximized' | 'fullscreen'
 
 /**
  * 查询主窗显示态(2026-12-10 立,李总实报"全屏/不全屏时图标不切换")。
@@ -558,7 +558,7 @@ export type WindowDisplayState = 'normal' | 'maximized' | 'fullscreen'
  * 图标因此永远停在"最大化"那一枚。真相由壳命令 `window_display_state`
  * (Win32 IsZoomed + Tauri 全屏标志)回答。
  */
-export async function getWindowDisplayState(): Promise<WindowDisplayState> {
+async function getWindowDisplayState(): Promise<WindowDisplayState> {
   if (!isTauri()) return 'normal'
   try {
     const s = await invokeIpc<string>('window_display_state')
@@ -648,7 +648,7 @@ export async function startResize(
  * 旧壳(尚未打包该命令)在首帧失败后自动回落到 start_resize,行为不劣于改造前。
  */
 /** 缩放热区只要这三样：原生 MouseEvent 与 React 合成事件都满足，调用点不必转型。 */
-export type WindowResizeEventLike = {
+type WindowResizeEventLike = {
   preventDefault: () => void
   screenX: number
   screenY: number
@@ -992,7 +992,7 @@ export async function openEmbeddedBrowser(url: string, title?: string): Promise<
  * 右侧工作区「停靠浏览器」矩形(CSS px,等于 Tauri 逻辑像素)。
  * 由前端量 `[data-ihui-dock-host]` 的 getBoundingClientRect 得到。
  */
-export interface DockedBrowserRect {
+interface DockedBrowserRect {
   x: number
   y: number
   width: number
@@ -1160,7 +1160,7 @@ export async function storeAccountKeepaliveTarget(profileKey: string): Promise<s
   }
 }
 
-export interface StoreProbeHeader {
+interface StoreProbeHeader {
   name: string
   /** 敏感头已脱敏(****后四位),非敏感头原样 */
   value: string
@@ -1295,7 +1295,7 @@ export async function dockedBrowserZoom(
 }
 
 /** 停靠浏览器页内查找：返回命中总数与当前序号；空文本清除高亮。 */
-export interface DockedFindResult {
+interface DockedFindResult {
   count: number
   index: number
   fallback?: boolean
@@ -1497,7 +1497,7 @@ export function saveDockedBrowserPage(path: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_save_page', { path })
 }
 
-export interface DockedBrowserReaderLabels {
+interface DockedBrowserReaderLabels {
   title?: string
   exit?: string
   empty?: string
@@ -1630,7 +1630,7 @@ export function dockedBrowserPrint(): Promise<string | null> {
 }
 
 /** 站点权限面板数据。 */
-export interface DockedBrowserPermissionSite {
+interface DockedBrowserPermissionSite {
   origin: string
   permissions: Record<string, boolean>
 }
@@ -1863,7 +1863,7 @@ export async function closeEmbeddedBrowser(): Promise<void> {
 }
 
 /** 内嵌浏览器窗口状态(与 Rust `embedded_browser_state` 对齐;`open`/`url` 向后兼容)。 */
-export interface EmbeddedBrowserState {
+interface EmbeddedBrowserState {
   open: boolean
   url: string | null
   tabs: Array<{ id: number; url: string; title: string }>
@@ -1990,7 +1990,7 @@ export interface DockedBrowserContainersState {
   containers: DockedBrowserContainer[]
 }
 
-export interface DockedBrowserState {
+interface DockedBrowserState {
   tabs: DockedBrowserTab[]
   containers: DockedBrowserContainer[]
   activeContainer: string
@@ -2233,7 +2233,7 @@ export function decideDockedBrowserPermission(
 }
 
 /** 收藏 / 历史快照(与独立窗口**共用**同一份 Rust 存储)。 */
-export interface DockedBrowserStore {
+interface DockedBrowserStore {
   favorites: Array<{ url: string; title: string }>
   history: Array<{ url: string; title: string }>
 }
@@ -2296,7 +2296,7 @@ export interface DockBookmark {
   createdAt: number
 }
 
-export interface DockHistoryEntry {
+interface DockHistoryEntry {
   url: string
   title: string
   visitedAt: number
@@ -2307,7 +2307,7 @@ export interface DockBrowserData {
   history: DockHistoryEntry[]
 }
 
-export interface DockImportSummary {
+interface DockImportSummary {
   imported: number
   skipped: number
   total: number
@@ -2543,7 +2543,7 @@ export async function setBrowserSettings(
   }
 }
 
-export interface DockedBrowserPoppedOutPayload {
+interface DockedBrowserPoppedOutPayload {
   remaining?: number
   docked?: boolean
 }
@@ -2692,23 +2692,23 @@ export interface FileInfo {
   extension: string
 }
 
-export interface ReadTextResult {
+interface ReadTextResult {
   content: string
   size: number
 }
 
-export interface ReadBinaryResult {
+interface ReadBinaryResult {
   base64: string
   size: number
   mime: string
 }
 
-export interface DirListResult {
+interface DirListResult {
   entries: FileInfo[]
 }
 
 /** 文件选择过滤器(常用类型,Web 端没有)。 */
-export const FILE_FILTERS = {
+const FILE_FILTERS = {
   images: { name: '图片', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'] },
   text: {
     name: '文本',
@@ -2908,7 +2908,7 @@ function normalizeUnreadArg(count: number): number {
 // 与旧的 tauri-plugin-updater 链彻底分开：这里不再下载安装器、不再退出安装。
 // 壳侧只会在 zip 已验签/解压/落 pending 后返回 ready；前端只负责常驻胶囊与交棒。
 
-export type UpdateV2Kind = 'none' | 'update' | 'rollback'
+type UpdateV2Kind = 'none' | 'update' | 'rollback'
 
 export interface UpdateV2Status {
   supported: boolean
@@ -2997,17 +2997,17 @@ export async function updateV2Rollback(): Promise<UpdateV2Status> {
 // ================== Computer Control ==================
 
 /** 截图结果(base64 PNG)。 */
-export interface ScreenshotResult {
+interface ScreenshotResult {
   screenshot: string
 }
 
 /** 通用操作结果。 */
-export interface OkResult {
+interface OkResult {
   ok: boolean
 }
 
 /** 窗口信息(与 Rust WindowInfo 对齐,camelCase)。 */
-export interface WindowInfo {
+interface WindowInfo {
   title: string
   appName: string
   windowId: string
@@ -3016,15 +3016,15 @@ export interface WindowInfo {
 }
 
 /** 活动窗口查询结果。 */
-export interface ActiveWindowResult {
+interface ActiveWindowResult {
   window: WindowInfo
 }
 
 /** 截图区域参数 [x, y, width, height]。 */
-export type ScreenshotRegion = [number, number, number, number]
+type ScreenshotRegion = [number, number, number, number]
 
 /** 鼠标按钮类型。 */
-export type MouseButton = 'left' | 'right' | 'middle'
+type MouseButton = 'left' | 'right' | 'middle'
 
 /**
  * 截取屏幕截图,返回 base64 编码的 PNG。
@@ -3129,7 +3129,7 @@ export async function getActiveWindow(): Promise<ActiveWindowResult> {
 }
 
 /** 剪贴板读取结果。 */
-export interface ClipboardResult {
+interface ClipboardResult {
   clipboard: string
 }
 
@@ -3160,7 +3160,7 @@ export async function clipboardSet(content: string, format?: 'text' | 'image'): 
  * `facts`(结论成立)/ `command_failed`(git 命令失败)/ `undetermined`(判不了;
  * 此时 entries 恒为空 —— **空 entries ≠ 干净**,渲染侧必须按 state 分格)。
  */
-export interface GitWorkspaceStatusEntry {
+interface GitWorkspaceStatusEntry {
   kind: string
   index_status: string
   worktree_status: string
@@ -3238,7 +3238,7 @@ export interface WorkspaceIndexEntry {
 }
 
 /** 与 Rust `DeltaWire` 对齐;basis 声明判定基准(文件名+大小+mtime),前端不得暗示内容级。 */
-export interface WorkspaceIndexDelta {
+interface WorkspaceIndexDelta {
   basis: string
   added: string[]
   removed: string[]
@@ -3361,7 +3361,7 @@ export interface WorkspaceFsEntry {
 }
 
 /** 统一回包(与 Rust `FsReply` 逐字段对齐)。 */
-export interface WorkspaceFsReply {
+interface WorkspaceFsReply {
   state: 'ok' | 'rejected'
   /** `ok` 或拒因分类:root_not_authorized / out_of_bounds / suspicious_input /
    * type_mismatch / too_large / conflict / io_error */
@@ -3469,7 +3469,7 @@ export interface CapturedTraeAccount {
 }
 
 /** 设备重置单层结果(与 Rust `ResetLayerReport` 对齐)。 */
-export interface CheckinResetLayerReport {
+interface CheckinResetLayerReport {
   layer: number
   name: string
   ok: boolean
@@ -3477,12 +3477,12 @@ export interface CheckinResetLayerReport {
 }
 
 /** 设备重置总报告(与 Rust `ResetReport` 对齐)。 */
-export interface CheckinResetReport {
+interface CheckinResetReport {
   layers: CheckinResetLayerReport[]
 }
 
 /** 快照备份结果(与 Rust `BackupReport` 对齐)。 */
-export interface CheckinBackupReport {
+interface CheckinBackupReport {
   user_id: string
   /** 已备份的相对路径(TRAE 数据目录坐标)。 */
   copied: string[]
@@ -3491,7 +3491,7 @@ export interface CheckinBackupReport {
 }
 
 /** 快照恢复结果(与 Rust `RestoreReport` 对齐)。 */
-export interface CheckinRestoreReport {
+interface CheckinRestoreReport {
   user_id: string
   restored: string[]
   missing_in_backup: string[]
@@ -3603,7 +3603,7 @@ export async function checkinCaptureMinimax(): Promise<CapturedMinimaxSession[]>
 }
 
 /** WorkBuddy 网页登录探测到的账号(与 Rust `WbWebAccount` 对齐,2026-10-12)。 */
-export interface WorkbuddyWebLoginAccount {
+interface WorkbuddyWebLoginAccount {
   uid: string
   nickname: string
 }
@@ -3712,7 +3712,7 @@ export interface DoubaoWebLoginCookie {
  * `ok.cookies` 直接作为导入载荷 cookies[](服务端从 uid_tt 派生 uid,前端不造第二份判据);
  * `masked_phone` 上游实测恒为掩码;`phone_match=false` 时 Rust 已改走 error 拒绝出货。
  */
-export type DoubaoWebLoginProbe =
+type DoubaoWebLoginProbe =
   | { status: 'no_window' }
   | { status: 'no_cookie' }
   | { status: 'not_logged_in'; message?: string }
@@ -3777,7 +3777,7 @@ export async function checkinOneClickReset(): Promise<CheckinResetReport> {
 
 /** 全平台聚合一键重置单平台摘要(与 Rust `OneClickPlatformSummary` 对齐;
  *  executed=false = 本机未装/无特征目录,照实 skipped)。 */
-export interface CheckinOneClickPlatformSummary {
+interface CheckinOneClickPlatformSummary {
   platform: 'trae' | 'qoder' | 'workbuddy' | 'minimax'
   executed: boolean
   ok: boolean
@@ -3786,7 +3786,7 @@ export interface CheckinOneClickPlatformSummary {
 
 /** 一键解决风控·全平台聚合报告(与 Rust `OneClickAllReport` 对齐,2026-10-16):
  *  TRAE 14 层 + Qoder/WorkBuddy/MiniMax 登出重置;未安装平台 skipped 不拦流程。 */
-export interface CheckinOneClickAllReport {
+interface CheckinOneClickAllReport {
   trae: CheckinResetReport
   qoder: { layers: CheckinResetLayerReport[] } | null
   workbuddy: { layers: CheckinResetLayerReport[] } | null
@@ -3804,7 +3804,7 @@ export async function checkinOneClickResetAll(): Promise<CheckinOneClickAllRepor
 /** 一键解决风控 Step1.5(2026-10-10 立):拿"重置前记录的旧身份值黑名单"回扫当前
  *  全部 TRAE 现场,给出残留命中数——回答"到底重置干净了没有"。
  *  返回字段与 Rust `ResidualAuditReport` 逐字段同形(serde snake_case)。 */
-export interface CheckinResidualHit {
+interface CheckinResidualHit {
   file: string
   count: number
   sample: string
@@ -3840,22 +3840,22 @@ export async function checkinGetPublicIp(): Promise<{
 // 目标=WorkBuddy Desktop(Electron)本地状态;三档能力与 Rust workbuddy_reset.rs 一一对应。
 // 边界:只做本地状态清理;服务端设备解绑/限制解除走 WorkBuddy 官方渠道,不做指纹伪造。
 
-export interface WbLayerReport {
+interface WbLayerReport {
   layer: number
   name: string
   ok: boolean
   detail: string
 }
-export interface WbResetReport {
+interface WbResetReport {
   layers: WbLayerReport[]
 }
-export interface WbProbeEntry {
+interface WbProbeEntry {
   path: string
   /** maintenance | webview_logout | device_identity | user_asset | never */
   tier: string
   size_mb: number
 }
-export interface WbProbeReport {
+interface WbProbeReport {
   root: string
   workbuddy_running: boolean
   total_mb: number
@@ -3870,22 +3870,22 @@ export async function workbuddyResetProbe(): Promise<WbProbeReport> {
 }
 
 /** 执行进度事件(逐条目经 Tauri Channel 回传)。 */
-export interface WbProgressEvent {
+interface WbProgressEvent {
   layer: number
   done: number
   total: number
   item: string
 }
-export type WbProgressHandler = (ev: WbProgressEvent) => void
+type WbProgressHandler = (ev: WbProgressEvent) => void
 
 /** 计划预览单条动作。 */
-export interface WbPlanAction {
+interface WbPlanAction {
   path: string
   /** delete_file | delete_dir | quarantine */
   action: string
   size_mb: number
 }
-export interface WbPlanReport {
+interface WbPlanReport {
   mode: string
   include_device_id: boolean
   actions: WbPlanAction[]
@@ -3893,7 +3893,7 @@ export interface WbPlanReport {
 }
 
 /** 隔离区信息(列表)。 */
-export interface WbQuarantineInfo {
+interface WbQuarantineInfo {
   name: string
   path: string
   created_unix: number
@@ -3905,7 +3905,7 @@ export interface WbQuarantineInfo {
 }
 
 /** 历史台账条目。 */
-export interface WbHistoryItem {
+interface WbHistoryItem {
   file: string
   ts_unix: number
   mode: string
@@ -4009,7 +4009,7 @@ export async function qoderResetProbe(): Promise<WbProbeReport> {
 }
 
 /** Qoder 计划预览单条动作(比 Wb 版多中文 reason,分层扩展 2026-10-11)。 */
-export interface QoderPlanAction {
+interface QoderPlanAction {
   path: string
   /** delete_file | delete_dir | quarantine */
   action: string
@@ -4019,14 +4019,14 @@ export interface QoderPlanAction {
 }
 
 /** 资产保护层条目(任何档位都不动的用户资产)。 */
-export interface QoderProtectedAsset {
+interface QoderProtectedAsset {
   path: string
   reason: string
   exists: boolean
 }
 
 /** Qoder 计划预览报告。 */
-export interface QoderPlanReport {
+interface QoderPlanReport {
   mode: string
   include_device_id: boolean
   actions: QoderPlanAction[]
@@ -4036,7 +4036,7 @@ export interface QoderPlanReport {
 }
 
 /** Qoder 残留审计单条目(只读清点,不读内容)。 */
-export interface QoderResidualEntry {
+interface QoderResidualEntry {
   /** cn(~/.qoder-cn) | roaming(%APPDATA%/com.qodercn.app.stable) */
   root: string
   path: string
@@ -4048,7 +4048,7 @@ export interface QoderResidualEntry {
 }
 
 /** Qoder 残留审计报告(签到/登录残留只读清点)。 */
-export interface QoderResidualAuditReport {
+interface QoderResidualAuditReport {
   cn_root: string
   roaming_root: string
   entries: QoderResidualEntry[]

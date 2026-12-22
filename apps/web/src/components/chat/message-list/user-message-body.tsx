@@ -36,7 +36,7 @@ import { openImageSource } from '@/lib/open-image-source'
 import { toMediaImageUrl, toMediaStreamUrl } from '@/lib/media-proxy'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface UserMessageBodyProps {
+interface UserMessageBodyProps {
   content: string
   /** 供宿主与用例定位气泡内容区;命名沿用本目录 `message-*-${id}` 形态。 */
   testId?: string

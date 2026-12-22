@@ -74,7 +74,7 @@ export function formatFreeTokenUntil(iso: string | null | undefined, now = Date.
   return h > 0 ? `${h} 小时 ${m} 分` : `${m} 分钟`
 }
 
-export interface FreeTokenCardStats {
+interface FreeTokenCardStats {
   total: number
   rainbow: number
   gold: number
@@ -93,7 +93,7 @@ export function summarizeFreeTokenCards(cards: readonly FreeTokenCard[]): FreeTo
   }
 }
 
-export interface FreeTokenOfferGroup {
+interface FreeTokenOfferGroup {
   cadence: FreeTokenCadence
   items: FreeTokenOffer[]
 }

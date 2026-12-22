@@ -21,9 +21,9 @@ import {
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { AppImage, OptionChip, Button } from '@ihui/ui-native'
-export type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
+type ChatActionBarIconType = 'camera' | 'album' | 'file' | 'wxfile'
 
-export interface ChatActionBarAction {
+interface ChatActionBarAction {
   key: string
   label: string
   glyph?: string
@@ -32,14 +32,14 @@ export interface ChatActionBarAction {
   onPress: () => void
 }
 
-export interface ChatActionBarToggle {
+interface ChatActionBarToggle {
   key: string
   label: string
   active: boolean
   disabled?: boolean
 }
 
-export interface ChatActionBarImage {
+interface ChatActionBarImage {
   id: string
   uri: string
 }

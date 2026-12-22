@@ -13,7 +13,7 @@
  */
 
 /** SLA 目标. */
-export interface SLATarget {
+interface SLATarget {
   name: string
   /** SLO 目标, 如 0.999 = 99.9%, 默认 0.999 */
   slo: number
@@ -34,10 +34,10 @@ interface CallRecord {
 }
 
 /** 窗口标识. */
-export type WindowKey = '1h' | '6h' | '24h' | '3d' | '30d'
+type WindowKey = '1h' | '6h' | '24h' | '3d' | '30d'
 
 /** 多窗口 burn-rate 告警规则 (Google SRE). */
-export interface MultiWindowBurnRule {
+interface MultiWindowBurnRule {
   /** 短窗口 */
   short: WindowKey
   /** 长窗口 */
@@ -71,7 +71,7 @@ const WINDOW_SECONDS: Record<WindowKey, number> = {
 }
 
 /** burn-rate 触发结果. */
-export interface BurnRateAlert {
+interface BurnRateAlert {
   rule: MultiWindowBurnRule
   shortBurn: number
   longBurn: number

@@ -19,21 +19,21 @@
 
 export const DEFAULT_FOLLOWUP_LIMIT = 4;
 
-export interface FollowupQueueOptions {
+interface FollowupQueueOptions {
   /** 队列上限，必须是 ≥1 的整数；非法值回落默认 4 */
   limit?: number;
   /** 每次 take 成功后的回调（用于往事件流写"已注入"一行）；抛错被吞，不影响队列 */
   onConsume?: (text: string) => void;
 }
 
-export interface FollowupPushResult {
+interface FollowupPushResult {
   /** 是否入队（空字符串 / 全是空白 = false） */
   accepted: boolean;
   /** 因超限被挤掉的最旧一条（没有挤掉则为 null） */
   dropped: string | null;
 }
 
-export interface FollowupQueue {
+interface FollowupQueue {
   push(text: unknown): FollowupPushResult;
   take(): string | null;
   readonly size: number;

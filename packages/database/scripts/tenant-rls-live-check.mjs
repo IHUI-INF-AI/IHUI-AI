@@ -93,9 +93,9 @@ const RLS_MIGRATION_TAG = '20260927100000_tenant_rls_policies_batch1'
 export const PRODUCTION_PORTS = Object.freeze([8810, 8811])
 /** 本机实测已有实例的端口;与既有实例共用端口 = 撞别人的数据。 */
 export const ALREADY_USED_PORTS = Object.freeze([5432])
-export const FORBIDDEN_PORTS = Object.freeze([...PRODUCTION_PORTS, ...ALREADY_USED_PORTS])
+const FORBIDDEN_PORTS = Object.freeze([...PRODUCTION_PORTS, ...ALREADY_USED_PORTS])
 /** 任务书指定的候选端口;都空闲时按顺序取第一个。 */
-export const PREFERRED_PORTS = Object.freeze([54320, 8899])
+const PREFERRED_PORTS = Object.freeze([54320, 8899])
 
 const DB_NAME = 'ihui_rls_live'
 const SUPER_ROLE = 'postgres'

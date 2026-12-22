@@ -37,14 +37,14 @@ export interface IntentAnalysis {
   language: string
 }
 
-export interface ExtractedEntity {
+interface ExtractedEntity {
   type: string
   value: string
   confidence: number
   position?: { start: number; end: number }
 }
 
-export interface MessageContext {
+interface MessageContext {
   id: string
   userId: string
   channelId: string

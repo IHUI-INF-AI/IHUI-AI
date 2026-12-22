@@ -10,7 +10,7 @@ import { coerceKnownOr } from '@ihui/types'
 import { createClientId } from '@ihui/shared/utils/client-id'
 
 export type SessionStatus = 'active' | 'paused' | 'closed'
-export type CliSessionStatus = 'running' | 'completed' | 'failed' | 'cancelled'
+type CliSessionStatus = 'running' | 'completed' | 'failed' | 'cancelled'
 
 export interface SessionMessage {
   id: string
@@ -19,7 +19,7 @@ export interface SessionMessage {
   timestamp: number
 }
 
-export interface SessionContext {
+interface SessionContext {
   botId: string
   userId: string
   messages: SessionMessage[]

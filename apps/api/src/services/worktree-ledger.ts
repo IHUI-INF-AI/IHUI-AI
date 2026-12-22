@@ -13,7 +13,7 @@
  *   3. `git worktree list --porcelain` 的解析(主工作树标记 / 分支 / HEAD)。
  */
 
-export const WORKTREE_BRANCH_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$/
+const WORKTREE_BRANCH_RE = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,119}$/
 
 /** 分支名 → 目录 slug(仅保留 `[A-Za-z0-9._-]`,其余压成 `-`) */
 export function worktreeSlug(branch: string): string {

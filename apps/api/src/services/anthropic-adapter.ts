@@ -26,32 +26,32 @@ import { randomBytes, randomUUID } from 'node:crypto'
 // Anthropic 端类型(自包含,只覆盖 IHUI 网关需要字段子集)
 // =============================================================================
 
-export interface AnthropicTextBlock {
+interface AnthropicTextBlock {
   type: 'text'
   text: string
 }
 
-export interface AnthropicToolUseBlock {
+interface AnthropicToolUseBlock {
   type: 'tool_use'
   id: string
   name: string
   input: unknown
 }
 
-export interface AnthropicToolResultBlock {
+interface AnthropicToolResultBlock {
   type: 'tool_result'
   tool_use_id: string
   content: string | Array<{ type: 'text'; text: string }>
 }
 
-export type AnthropicContentBlock =
+type AnthropicContentBlock =
   AnthropicTextBlock | AnthropicToolUseBlock | AnthropicToolResultBlock
 
 /**
  * F-726③(2026-11-16):Anthropic thinking block(流式)。
  * 上游 OpenAI 兼容流的 delta.reasoning_content 归一为 Claude SDK 的 thinking block。
  */
-export interface AnthropicThinkingBlock {
+interface AnthropicThinkingBlock {
   type: 'thinking'
   thinking: string
 }
@@ -61,13 +61,13 @@ export interface AnthropicMessage {
   content: string | AnthropicContentBlock[]
 }
 
-export interface AnthropicTool {
+interface AnthropicTool {
   name: string
   description?: string
   input_schema: Record<string, unknown>
 }
 
-export interface AnthropicToolChoice {
+interface AnthropicToolChoice {
   type: 'auto' | 'any' | 'tool'
   name?: string
 }
@@ -86,7 +86,7 @@ export interface AnthropicMessagesRequest {
   metadata?: Record<string, unknown>
 }
 
-export interface AnthropicMessagesResponse {
+interface AnthropicMessagesResponse {
   id: string
   type: 'message'
   role: 'assistant'
@@ -101,7 +101,7 @@ export interface AnthropicMessagesResponse {
 // OpenAI 端类型(自包含子集)
 // =============================================================================
 
-export interface OpenAIChatMessage {
+interface OpenAIChatMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
   content: string
   /** OpenAI tool_calls(assistant 调用工具时) */
@@ -114,7 +114,7 @@ export interface OpenAIChatMessage {
   tool_call_id?: string
 }
 
-export interface OpenAITool {
+interface OpenAITool {
   type: 'function'
   function: {
     name: string
@@ -475,7 +475,7 @@ export interface PendingToolCall {
   frozen: boolean
 }
 
-export interface StreamStateOptions {
+interface StreamStateOptions {
   /**
    * 工具参数的分片策略（第三十八轮）：
    *

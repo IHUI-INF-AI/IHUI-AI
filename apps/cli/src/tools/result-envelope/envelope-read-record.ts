@@ -10,7 +10,7 @@
 import { parseEnvelope } from './envelope.js';
 import type { ReadStateTracker } from './read-state.js';
 
-export interface EnvelopeReadRecordInput {
+interface EnvelopeReadRecordInput {
   call: { name: string; arguments?: Record<string, unknown> };
   tracker?: ReadStateTracker;
   turn?: number;

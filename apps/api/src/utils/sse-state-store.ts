@@ -37,7 +37,7 @@ import {
 export const SSE_REPLICA_ID = randomUUID()
 
 /** 跨副本可见的会话元数据(不含 controller/raw 等进程内资源)。 */
-export interface SseSessionMeta {
+interface SseSessionMeta {
   /** replayKey = `${conversationId}:${messageId}` */
   replayKey: string
   /** 归属副本(流的本进程持有者) */
@@ -51,7 +51,7 @@ export interface SseSessionMeta {
 }
 
 /** abort 广播消息(频道 payload)。 */
-export interface SseAbortBroadcast {
+interface SseAbortBroadcast {
   conversationId: string
   /** 精确 messageId;null = 中止该会话下所有流 */
   messageId: string | null

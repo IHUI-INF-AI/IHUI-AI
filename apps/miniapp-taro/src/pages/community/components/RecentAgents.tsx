@@ -20,7 +20,7 @@ import { FONT_WEIGHTS, rnRadius, taroType } from '@ihui/design-tokens'
 import { resolveWebAssetUrl } from '@/utils/web-asset-url'
 import LineIcon from '@/components/LineIcon'
 
-export interface RecentAgent {
+interface RecentAgent {
   id: string
   agentName: string
   agentAvatar: string

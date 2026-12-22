@@ -16,7 +16,7 @@
  * - **无历史不是 0 天**:`available:false` + 原因,绝不把"没记录"说成"一天都没签过"。
  */
 
-export interface CheckinStreakResult {
+interface CheckinStreakResult {
   /** 是否有任何历史记录;false 时 current/longest 均为 0 且带 reason */
   available: boolean
   /** 当前连续天数(含今天,或今天未签时截至昨天) */
@@ -129,7 +129,7 @@ export function todayInUtc8(now: Date = new Date()): string {
   return new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10)
 }
 
-export type CheckinDayStatus = 'success' | 'already' | 'skip' | 'failed'
+type CheckinDayStatus = 'success' | 'already' | 'skip' | 'failed'
 
 /**
  * 从 ai-service 返回的签到 record 里推一个落库结论(纯函数)。

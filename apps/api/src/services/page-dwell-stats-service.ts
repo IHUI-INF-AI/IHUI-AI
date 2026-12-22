@@ -60,7 +60,7 @@ export interface PageDwellLiveRow {
   samples: number
 }
 
-export interface PageDwellLiveSnapshot {
+interface PageDwellLiveSnapshot {
   rows: PageDwellLiveRow[]
   computedAtMs: number
 }

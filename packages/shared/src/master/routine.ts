@@ -36,7 +36,7 @@ export interface AlwaysOnMember {
   duty: string
 }
 
-export interface AlwaysOnScheduleInput {
+interface AlwaysOnScheduleInput {
   /** 这一批来自哪套班组/目标，用来写清常驻任务标题。 */
   teamName?: string
   /** 这一批要办成的事，作为 7×24 常驻运转的总目标。 */

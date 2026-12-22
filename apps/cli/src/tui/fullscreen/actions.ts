@@ -11,7 +11,7 @@
  * 提交过的行记在 `InputBuffer.history` 里只为做 ↑/↓ 回查,它不参与任何业务判定。
  */
 
-export type CursorMove = -1 | 0 | 1 | 2
+type CursorMove = -1 | 0 | 1 | 2
 
 export type KeyAction =
   | { type: 'submit' }

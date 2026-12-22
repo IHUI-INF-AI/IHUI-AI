@@ -30,7 +30,7 @@ export const PRIVACY_POLICY_EFFECTIVE_DATE = '2025-06-20'
 /** AsyncStorage 持久化 key(与任务约定一致) */
 export const PRIVACY_POLICY_STORAGE_KEY = 'ihui_privacy_policy_accepted'
 
-export interface PrivacyPolicyParagraph {
+interface PrivacyPolicyParagraph {
   /** 段落正文(1:1 复刻 Uniapp App.vue,含序号与标点) */
   text: string
   /** 是否为章节标题(如"一、我们收集的个人信息"),组件将加粗显示 */

@@ -51,8 +51,8 @@ interface PreferredModeEnvelope {
 }
 
 /** 读侧接线点的封闭集 —— 新增一种用法必须先在这里登记,再在调用点真的用上。 */
-export const PREFERRED_MODE_READ_USES = ['cycle-start', 'workspace-bind-apply'] as const
-export type PreferredModeReadUse = (typeof PREFERRED_MODE_READ_USES)[number]
+const PREFERRED_MODE_READ_USES = ['cycle-start', 'workspace-bind-apply'] as const
+type PreferredModeReadUse = (typeof PREFERRED_MODE_READ_USES)[number]
 
 /** 已接线的读侧。差集就是"注释承诺过但今天还没兑现"的那一格(现读:只剩待拍板那一格)。 */
 export const WIRED_PREFERRED_MODE_READ_USES: readonly PreferredModeReadUse[] = ['cycle-start']

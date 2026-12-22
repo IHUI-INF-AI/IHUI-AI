@@ -87,7 +87,7 @@ export interface SandboxRelaxation {
 }
 
 /** WebViewFrame 的 sandbox 入参形态(裸串接受但不生效,见文件头规矩③) */
-export type SandboxInput = string | SandboxRelaxation | null | undefined
+type SandboxInput = string | SandboxRelaxation | null | undefined
 
 /**
  * 把入参折成最终要写进 DOM 的 sandbox 值。**唯一**的判定出口,别处不得再抄一份逻辑。

@@ -27,13 +27,13 @@ import { logger } from './clawdbot/logger.js'
 import { matchPromptInjection } from '../plugins/prompt-injection-guard.js'
 
 /** 检索 query 截断上限(末尾 user 消息文本超长截断,防 embedding/SQL 负担) */
-export const KNOWLEDGE_QUERY_MAX = 500
+const KNOWLEDGE_QUERY_MAX = 500
 /** 默认注入条数 */
-export const KNOWLEDGE_TOP_K = 3
+const KNOWLEDGE_TOP_K = 3
 /** 单条知识内容截断上限 */
 export const KNOWLEDGE_CHUNK_MAX = 1200
 /** 知识块整体字符上限(调用方再与 wiki 合计限制在 20000 内) */
-export const KNOWLEDGE_MAX_CHARS = 20000
+const KNOWLEDGE_MAX_CHARS = 20000
 /**
  * F-386: 检索内容与系统指令共享同一信任域,若原样拼接进 system prompt,
  * 知识库文档内的指令会被模型当成系统级指令执行(间接提示注入)。
@@ -56,7 +56,7 @@ const KNOWLEDGE_FOOTER = [
 const CHUNK_TRUNCATED_HINT = '\n…（已截断）'
 
 /** 检索命中块的最小形状(便于纯函数拼装与单测) */
-export interface KnowledgeChunkHit {
+interface KnowledgeChunkHit {
   id: number
   docId: number
   content: string
@@ -123,7 +123,7 @@ export function clampKnowledgeBlock(block: string, maxChars: number): string {
   return `${block.slice(0, budget)}\n\n${KNOWLEDGE_FOOTER}`
 }
 
-export interface KnowledgeContextResult {
+interface KnowledgeContextResult {
   /** 拼装好的知识块文本(直接拼进 system prompt 末尾) */
   block: string
   /** 命中条数 */

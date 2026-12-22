@@ -29,7 +29,7 @@ import type { ContextMention, MentionType } from '@ihui/types'
 
 /** 两个触发符。`@` = 多维上下文检索;`#` = 静态语义类目。 */
 export const MENTION_SIGILS = ['@', '#'] as const
-export type MentionSigil = (typeof MENTION_SIGILS)[number]
+type MentionSigil = (typeof MENTION_SIGILS)[number]
 
 export function isMentionSigil(v: unknown): v is MentionSigil {
   return typeof v === 'string' && (MENTION_SIGILS as readonly string[]).includes(v)
@@ -43,7 +43,7 @@ export function isMentionSigil(v: unknown): v is MentionSigil {
  *  - `agent-registry`  走端内的智能体清单(总管那三套:系统/团队/自己建的),
  *    选中插入 `@名字`,正文里就成了一句"点名让谁干"(2026-12-14 加)。
  */
-export type MentionCandidateSource =
+type MentionCandidateSource =
   | 'workspace-files'
   | 'context-search'
   | 'static-category'
@@ -225,7 +225,7 @@ export function dimensionsForSigil(sigil: MentionSigil): MentionDimension[] {
 // ============================================================================
 
 /** 一个正在生效的触发态:sigil + 已输入的过滤词 + 是否「光杆」(sigil 后什么都没有) */
-export interface MentionTrigger {
+interface MentionTrigger {
   sigil: MentionSigil
   query: string
   /** 输入以 sigil 本身结尾(`@` 侧的历史语义:只有光杆 @ 才打开浮层) */

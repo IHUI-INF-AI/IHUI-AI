@@ -15,7 +15,7 @@ import { douyinWorkspaceSnapshot, type DouyinWorkspaceSnapshot } from '@ihui/dat
 
 import { db } from './index.js'
 
-export interface DouyinSnapshotInput {
+interface DouyinSnapshotInput {
   openId: string
   snapshotDate: string
   videoCount: number

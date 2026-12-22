@@ -63,7 +63,7 @@ function currentPlatform(): Platform {
  * 现在裁剪只有一个出口,溢出量随结果一起返回;未溢出时 `droppedChars` 恒为 0,
  * 提示语按 0 早退 ⇒ **不裁就不报**(成对用例各钉一条)。
  */
-export interface ClipboardClipOutcome {
+interface ClipboardClipOutcome {
   readonly text: string;
   readonly droppedChars: number;
   readonly truncated: boolean;
@@ -86,7 +86,7 @@ export function clipboardTruncationNote(originalChars: number, droppedChars: num
 }
 
 /** 读剪贴板的完整结果(含丢弃量);失败/无内容 ⇒ 空文本、零丢弃。 */
-export type ClipboardReadOutcome = ClipboardClipOutcome;
+type ClipboardReadOutcome = ClipboardClipOutcome;
 
 const EMPTY_CLIP: ClipboardReadOutcome = { text: '', droppedChars: 0, truncated: false };
 
@@ -156,7 +156,7 @@ export function readClipboard(): string {
 }
 
 /** 写剪贴板的完整结果:成功位 + 因超出上限而被丢弃的字数 */
-export interface ClipboardWriteOutcome {
+interface ClipboardWriteOutcome {
   readonly ok: boolean;
   readonly droppedChars: number;
   readonly truncated: boolean;

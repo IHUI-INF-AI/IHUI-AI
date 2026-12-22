@@ -148,7 +148,7 @@ export const agentDefinitions = pgTable(
   }),
 )
 
-export type AgentDefinitionScope = 'system' | 'personal' | 'team'
+type AgentDefinitionScope = 'system' | 'personal' | 'team'
 export type AgentDefinitionStatus = 'active' | 'disabled' | 'deleted'
 
 export type AgentDefinition = typeof agentDefinitions.$inferSelect

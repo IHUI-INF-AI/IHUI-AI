@@ -62,7 +62,7 @@ export interface TopupBonusResult {
 }
 
 /** 充值金额校验结果 */
-export interface TopupValidationResult {
+interface TopupValidationResult {
   /** 是否通过校验 */
   valid: boolean
   /** 不通过时的原因说明 */

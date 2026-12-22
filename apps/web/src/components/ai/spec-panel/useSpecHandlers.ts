@@ -37,7 +37,7 @@ import { STATUS_LABEL, RISK_LABEL } from './constants'
 type SetState<S> = React.Dispatch<React.SetStateAction<S>>
 type RequirementFormat = 'text' | 'markdown' | 'image_description'
 
-export interface SpecPanelDeps {
+interface SpecPanelDeps {
   t: (key: string, values?: Record<string, string | number | Date>) => string
   activeWorkspacePath?: string
   scopeType: SpecScopeType

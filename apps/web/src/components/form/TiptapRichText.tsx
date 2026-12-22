@@ -24,7 +24,7 @@ export interface TiptapEditorHandle {
   focus: () => void
 }
 
-export interface TiptapRichTextProps {
+interface TiptapRichTextProps {
   value?: string
   onChange?: (html: string) => void
   placeholder?: string

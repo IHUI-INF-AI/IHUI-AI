@@ -34,7 +34,7 @@ export interface TokenFlowItem {
   createdAt: string
 }
 
-export type TokenFlowQuery = {
+type TokenFlowQuery = {
   range?: string
   page?: number
   pageSize?: number

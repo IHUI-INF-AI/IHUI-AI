@@ -12,7 +12,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { ApiError } from '@ihui/api-client'
 
 /** 群写动作错误码中文标题，与后端 WECHAT_GROUP_* / WECHAT_ACCOUNT_NOT_FOUND 取值一一对应。 */
-export const GROUP_ACTION_ERROR_TITLES: Record<string, string> = {
+const GROUP_ACTION_ERROR_TITLES: Record<string, string> = {
   WECHAT_GROUP_WRITES_DISABLED: '群写动作未开启，请先在群管理面板打开',
   WECHAT_GROUP_CONFIRM_REQUIRED: '缺少确认令牌，请先重新预览影响面',
   WECHAT_GROUP_CONFIRM_EXPIRED: '预览已过期，请重新预览后再执行',

@@ -17,7 +17,7 @@ import { db } from './index.js'
  *  ③ 删分组只清归类(FK `ON DELETE SET NULL`),**不得连带删会话内容** —— 语义是"取消归类"。
  */
 
-export interface ConversationGroupRow {
+interface ConversationGroupRow {
   id: string
   name: string
   pinned: boolean
@@ -25,7 +25,7 @@ export interface ConversationGroupRow {
   conversationCount: number
 }
 
-export interface CreateGroupResult {
+interface CreateGroupResult {
   id: string
   name: string
   pinned: boolean
@@ -33,7 +33,7 @@ export interface CreateGroupResult {
   created: boolean
 }
 
-export interface MoveResult {
+interface MoveResult {
   requestedIds: string[]
   affected: number
   /** 请求里那些"不存在或不属于本人"的会话 id —— 逐条点名,不静默。 */
@@ -96,7 +96,7 @@ export async function createConversationGroup(
   return { id: existingRow.id, name: existingRow.name, pinned: existingRow.pinned, created: false }
 }
 
-export interface GroupMutationResult {
+interface GroupMutationResult {
   ok: boolean
   /** 失败原因只在"确实没命中"时给,不拿它冒充"改好了"。 */
   reason?: 'not-found'

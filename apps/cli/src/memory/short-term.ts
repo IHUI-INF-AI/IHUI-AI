@@ -9,7 +9,7 @@
  */
 import * as crypto from 'node:crypto';
 
-export interface ShortTermEntry {
+interface ShortTermEntry {
   id: string;
   text: string;
   ts: number;

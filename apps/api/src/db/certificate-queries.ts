@@ -87,7 +87,7 @@ export async function createTemplate(data: CreateTemplateInput): Promise<Certifi
   return row
 }
 
-export interface UpdateTemplateInput {
+interface UpdateTemplateInput {
   name?: string
   description?: string | null
   backgroundImage?: string | null
@@ -214,7 +214,7 @@ export async function findCertificateByNo(
   return { ...row.cert, nickname: row.nickname, templateName: row.templateName }
 }
 
-export interface CreateCertificateInput {
+interface CreateCertificateInput {
   templateId?: string | null
   userId: string
   certificateNo: string

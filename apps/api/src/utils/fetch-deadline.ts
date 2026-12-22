@@ -47,7 +47,7 @@ export type FetchDeadlineImpl = (
   init: RequestInit,
 ) => Promise<Response>
 
-export interface FetchDeadlineOptions {
+interface FetchDeadlineOptions {
   /** 罩住「发出请求 → 响应体消费结束」整段的毫秒数。 */
   timeoutMs: number
   /** 诊断标签：超时 reason 与未来日志都靠它指认是哪一次出站调用。 */
@@ -69,7 +69,7 @@ interface SignalWithReason {
  * **程序化**地与「解析出空对象」分流，而不是靠 message 字符串比对 —— 两处各写一遍判别必然漂移。
  * reason 的 message 仍携带 label 与超时位置（人读的那一半不变），标记只加机器读的那一半。
  */
-export interface DeadlineAbortError extends Error {
+interface DeadlineAbortError extends Error {
   deadlineLabel: string
 }
 

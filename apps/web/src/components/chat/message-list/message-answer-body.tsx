@@ -17,7 +17,7 @@ import {
 } from '@/components/chat/message-list/markdown-render-guard'
 import { hasRichAnchors } from '@ihui/shared/chat'
 
-export interface MessageAnswerBodyProps {
+interface MessageAnswerBodyProps {
   messageId: string
   content: string
   conversationId?: string

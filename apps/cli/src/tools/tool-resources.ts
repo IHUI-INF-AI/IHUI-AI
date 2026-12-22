@@ -62,7 +62,7 @@ const WRITE_FILE_TOOLS = new Set([
 /** 前缀族：命令 / 版本库 / 浏览器 —— 全局屏障。 */
 const GLOBAL_PREFIXES = ['run_command', 'bash', 'shell', 'docker_', 'git_', 'browser_', 'npm_', 'pnpm_', 'yarn_'];
 
-export interface CallResources {
+interface CallResources {
   /** 本调用会读取的资源键 */
   readonly read: readonly string[];
   /** 本调用会改写的资源键（写后使同资源的既有读取失效） */

@@ -45,7 +45,7 @@ import {
 } from './back-chevron-spec'
 
 /** 命中方块几何(宽高 + 居中三件套)。形状与取值的唯一源 = `backChevronBoxStyle`。 */
-export type BackChevronBoxStyle<U extends string | number> = ReturnType<
+type BackChevronBoxStyle<U extends string | number> = ReturnType<
   typeof backChevronBoxStyle<U>
 >
 
@@ -100,7 +100,7 @@ export interface BackChevronPlatform<UB extends string | number, S, E> {
 }
 
 /** 核心入参:平台原语 + 两端 props 的并集(动作与配色由调用方/壳持)。 */
-export interface BackChevronCoreProps<UB extends string | number, S, E> {
+interface BackChevronCoreProps<UB extends string | number, S, E> {
   platform: BackChevronPlatform<UB, S, E>
   /** 返回动作;各页语义不同,由调用方持有(`E` 为该端事件类型) */
   onPress?: (event: E) => void

@@ -5,12 +5,12 @@
 import { t } from '@/i18n'
 import Taro from '@tarojs/taro'
 
-export interface PrivacySettingResult {
+interface PrivacySettingResult {
   needAuthorization: boolean
   privacyContractName: string
 }
 
-export function getPrivacySetting(): Promise<PrivacySettingResult> {
+function getPrivacySetting(): Promise<PrivacySettingResult> {
   return new Promise((resolve) => {
     Taro.getPrivacySetting({
       success: (res) =>
@@ -23,7 +23,7 @@ export function getPrivacySetting(): Promise<PrivacySettingResult> {
   })
 }
 
-export function openPrivacyContract(): Promise<boolean> {
+function openPrivacyContract(): Promise<boolean> {
   return new Promise((resolve) => {
     Taro.openPrivacyContract({
       success: () => resolve(true),

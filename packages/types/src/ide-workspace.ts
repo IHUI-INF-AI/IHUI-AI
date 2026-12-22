@@ -104,7 +104,7 @@ export interface SearchResult {
 }
 
 /** 源代码控制变更项 */
-export interface GitChange {
+interface GitChange {
   id: string
   filename: string
   status: DiffFileStatus
@@ -193,7 +193,7 @@ export interface DebugVariable {
 }
 
 /** 应用启动配置 */
-export interface LaunchConfig {
+interface LaunchConfig {
   id: string
   name: string
   type: 'node' | 'python' | 'web' | 'terminal'
@@ -209,7 +209,7 @@ export interface LaunchConfig {
 }
 
 /** DAP(Debug Adapter Protocol)session 生命周期状态。 */
-export type DebugSessionStatus = 'initializing' | 'running' | 'stopped' | 'terminated'
+type DebugSessionStatus = 'initializing' | 'running' | 'stopped' | 'terminated'
 
 /** DAP session 摘要信息(列表展示用)。 */
 export interface DebugSessionInfo {

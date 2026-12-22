@@ -84,7 +84,7 @@ const useRelayOpsWS = createWebSocketHook<RelayOpsMessage>({
   messageGuard: relayOpsMessageGuard,
 })
 
-export interface UseRelayOpsWsResult {
+interface UseRelayOpsWsResult {
   /** WS 是否在线;false 时页面应回落 REST 轮询(refetchInterval) */
   realtimeConnected: boolean
   /** 最近一帧快照(形状与 REST 响应一致,可直接 setQueryData) */

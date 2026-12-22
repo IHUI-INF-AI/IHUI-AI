@@ -40,7 +40,7 @@ import { EmptyState } from '@ihui/rn-app'
 import BottomPops from '../BottomPops'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
-export interface TurnTraceStripProps {
+interface TurnTraceStripProps {
   messages: readonly TurnTraceMessageLike[]
   t: TFunction
   onOpen: () => void
@@ -71,7 +71,7 @@ export function TurnTraceStrip({ messages, t, onOpen }: TurnTraceStripProps) {
   )
 }
 
-export interface TurnTraceSheetProps {
+interface TurnTraceSheetProps {
   visible: boolean
   messages: readonly TurnTraceMessageLike[]
   t: TFunction

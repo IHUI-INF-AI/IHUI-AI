@@ -49,7 +49,7 @@ function isSandboxEnabled(): boolean {
 }
 
 /** 从用户 settings 构造沙箱策略(workspaceRoot 为传入的基准目录) */
-export function buildSandboxPolicy(workspaceRoot: string): SandboxPolicy {
+function buildSandboxPolicy(workspaceRoot: string): SandboxPolicy {
   const sb = loadSettings().sandbox as SandboxSettingsWithEnabled | undefined;
   return {
     workspaceRoot,

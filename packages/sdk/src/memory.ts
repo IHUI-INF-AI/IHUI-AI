@@ -29,7 +29,7 @@ import type {
 } from '@ihui/types'
 
 /** 记忆搜索响应(POST /v1/memory/search)。 */
-export interface V1MemorySearchResponse {
+interface V1MemorySearchResponse {
   object: 'list'
   data: Array<{
     id: string
@@ -41,18 +41,18 @@ export interface V1MemorySearchResponse {
 }
 
 /** 遗忘记忆请求(DELETE /v1/memory)。 */
-export interface V1ForgetMemoryRequest {
+interface V1ForgetMemoryRequest {
   memoryId: string
 }
 
 /** 遗忘记忆响应。 */
-export interface V1ForgetMemoryResponse {
+interface V1ForgetMemoryResponse {
   memoryId: string
   status: 'forgotten'
 }
 
 /** 保存记忆响应(POST /v1/memory)。 */
-export interface V1SaveMemoryResponse {
+interface V1SaveMemoryResponse {
   memoryId: string
   status: 'saved'
 }

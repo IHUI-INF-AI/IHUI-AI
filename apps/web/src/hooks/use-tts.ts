@@ -26,7 +26,7 @@ const VOICE_BY_LOCALE: Record<string, string> = {
 /** 全局当前朗读:开始新朗读前停掉上一条,避免多条消息同时出声 */
 let activeStop: (() => void) | null = null
 
-export interface UseTtsReturn {
+interface UseTtsReturn {
   speaking: boolean
   /** 朗读(markdown 转纯文本;超 MAX_CHARS 截断并 toast 提示) */
   speak: (markdown: string) => Promise<void>

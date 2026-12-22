@@ -40,7 +40,7 @@
 
 import { isPrivateOrReservedIp, parseIpAddress } from '@ihui/shared/utils/ip-literal'
 
-export interface HostGuardDecision {
+interface HostGuardDecision {
   readonly allowed: boolean
   readonly reason: string
 }

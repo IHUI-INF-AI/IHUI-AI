@@ -26,7 +26,7 @@ import type { VendorCredentials } from './vendor-auth-strategies.js'
  * 字段命名与 AiVendorConfig 保持一致（除 id/createdAt/updatedAt 外）。
  * 当数据库不可用或查询失败时，caller service 读取此映射作为兜底。
  */
-export interface FallbackVendorConfig {
+interface FallbackVendorConfig {
   vendorCode: string
   vendorName: string
   baseUrl: string

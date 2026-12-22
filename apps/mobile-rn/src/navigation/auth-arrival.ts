@@ -15,7 +15,7 @@
  * 只认**"无→有"这一次**:带着令牌被送去登录页(401 出口的既定路径)不得被这条判据赶走,
  * 否则就把守门 148 / 锁 A 刚钉死的"会话失效落点"反向破坏掉 —— 那条路要求人停在 Login。
  */
-export type AuthArrivalAction = 'reset-to-main' | 'none'
+type AuthArrivalAction = 'reset-to-main' | 'none'
 
 export function authArrivalAction(args: {
   /** 上一次采样时有没有令牌(用于区分"刚到"与"本来就在") */

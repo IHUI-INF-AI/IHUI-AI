@@ -92,7 +92,7 @@ function splitRawRoute(raw: string): { path: string; query: Record<string, strin
 }
 
 /** 从实际深链路径匹配 `[param]` 段并提取参数 */
-export function adminRouteParamsOf(
+function adminRouteParamsOf(
   pageKey: string,
   rawRoute?: string,
 ): { params: Record<string, string>; query: Record<string, string>; pathOnly: string } {

@@ -14,7 +14,7 @@ import { getHubInbox, markHubItemRead, sendHubTurn, syncHubInbox } from '@ihui/a
 import type { HubTurnInput, HubTurnResult } from '@ihui/api-client'
 import { classifyReadFailure, type ReadFailure } from '@/lib/read-failure'
 
-export const HUB_INBOX_POLL_MS = 20_000
+const HUB_INBOX_POLL_MS = 20_000
 
 export { httpStatusOf as hubHttpStatus } from '@/lib/read-failure'
 

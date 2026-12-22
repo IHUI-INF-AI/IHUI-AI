@@ -17,7 +17,7 @@
 
 // ---- 各厂商 SDK 接口类型 ----
 
-export interface WechatQrOptions {
+interface WechatQrOptions {
   /** true=iframe 内跳转;false=整页跳转(默认) */
   self_redirect?: boolean
   /** 容器 DOM id */
@@ -40,7 +40,7 @@ export interface WechatQrOptions {
  * 字段会被 SDK 序列化为 OAuth URL query 参数(排除 id),
  * 因此字段名必须与 https://open.work.weixin.qq.com/wwopen/sso/qrConnect 参数一致。
  */
-export interface WecomLoginOptions {
+interface WecomLoginOptions {
   /** 容器 DOM id(SDK 内部 getElementById) */
   id: string
   /** 企业 CorpID */
@@ -64,7 +64,7 @@ export interface WecomLoginInstance {
   destroyed?: () => void
 }
 
-export interface FeishuQrOptions {
+interface FeishuQrOptions {
   id: string
   /** 完整的 OAuth 授权 URL(包含 client_id / redirect_uri / response_type=code / state) */
   goto: string
@@ -77,7 +77,7 @@ export interface FeishuQrInstance {
   destroy?: () => void
 }
 
-export interface DingtalkFrameOptions {
+interface DingtalkFrameOptions {
   /** 容器 DOM id */
   id: string
   /** iframe 宽度(默认 300) */
@@ -92,7 +92,7 @@ export interface DingtalkFrameOptions {
  * 旧版 SDK(0.1.8)用单一 `goto` URL,新版(0.21.0+)拆解为结构化字段。
  * 字段与 https://login.dingtalk.com/oauth2/auth 查询参数一一对应。
  */
-export interface DingtalkAuthParams {
+interface DingtalkAuthParams {
   /** 应用 client_id(等同于 AppKey,SDK 内拼到 OAuth URL ?client_id=) */
   client_id: string
   /** 授权回调地址(必须与钉钉后台「安全设置 → 回调地址」一致) */
@@ -116,7 +116,7 @@ export interface DingtalkAuthParams {
   exclusiveCorpId?: string
 }
 
-export interface DingtalkLoginResult {
+interface DingtalkLoginResult {
   /** 完整回调 URL(包含 authCode + state) */
   redirectUrl: string
   /** 钉钉返回的 authCode(换取 user token 用) */

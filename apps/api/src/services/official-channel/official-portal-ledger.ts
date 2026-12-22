@@ -13,8 +13,8 @@ import { roundTo as roundMoney } from '@ihui/shared/utils/number-format'
  * 识别原则:宁可少认,不把菜单字、表头或别处数字当成金额和结论。
  */
 
-export type OfficialInsuranceKind = 'pension' | 'medical' | 'both'
-export type OfficialPaymentStatus = 'paid' | 'arrears' | 'pending'
+type OfficialInsuranceKind = 'pension' | 'medical' | 'both'
+type OfficialPaymentStatus = 'paid' | 'arrears' | 'pending'
 
 export interface OfficialPaymentRecord {
   periodMonth: string
@@ -37,7 +37,7 @@ export interface OfficialArrearsItem {
   guidance: string
 }
 
-export interface OfficialPaymentParseResult {
+interface OfficialPaymentParseResult {
   records: OfficialPaymentRecord[]
   arrears: OfficialArrearsItem[]
 }
@@ -553,12 +553,12 @@ export function parseOfficialPaymentTables(
   return { records, arrears: structuredArrears(records) }
 }
 
-export interface ExistingPaymentAmounts {
+interface ExistingPaymentAmounts {
   pensionAmount?: string | number | null
   medicalAmount?: string | number | null
 }
 
-export interface ReconciledPaymentAmounts {
+interface ReconciledPaymentAmounts {
   pensionAmount: number
   medicalAmount: number
   totalAmount: number
@@ -667,7 +667,7 @@ export function mergeOfficialPaymentRecords(
 
 export type OfficialJobResultState = 'approved' | 'pending' | 'rejected' | 'unknown'
 
-export interface OfficialJobResultInfo {
+interface OfficialJobResultInfo {
   state: OfficialJobResultState
   statusText: string | null
   officialRef: string | null
@@ -675,7 +675,7 @@ export interface OfficialJobResultInfo {
   summary: string | null
 }
 
-export interface OfficialJobResultQuery {
+interface OfficialJobResultQuery {
   jobLabel?: string | null
   officialRef?: string | null
   subjectName?: string | null

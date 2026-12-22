@@ -16,7 +16,7 @@ import { discordAdapter } from './discord.js'
 import { wechatAdapter } from './wechat.js'
 
 /** 在 @ihui/types 的 MessageBusSendResult 上追加业务码(新增可选字段,向后兼容) */
-export type MessageBusSendResultWithCode = MessageBusSendResult & {
+type MessageBusSendResultWithCode = MessageBusSendResult & {
   /** 渠道返回的原始业务码(仅失败且渠道有业务码时回填,便于上游按码分派告警) */
   code?: number
 }
@@ -27,7 +27,7 @@ export interface MessageBusAdapter {
 }
 
 /** postJson 的渠道附加判据:由适配器传入,postJson 本身不靠字段名猜渠道 */
-export interface PostJsonOptions {
+interface PostJsonOptions {
   /** 超时,默认 10s */
   timeoutMs?: number
   /** 从响应体取业务码;返回 undefined 表示该响应没有业务码(按成功处理) */

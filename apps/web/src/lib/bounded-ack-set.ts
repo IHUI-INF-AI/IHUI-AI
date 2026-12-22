@@ -22,7 +22,7 @@ export interface StorageLike {
   setItem(key: string, value: string): void
 }
 
-export interface BoundedAckSetOptions {
+interface BoundedAckSetOptions {
   /** 注入存储;null = 纯内存。缺省读 window.localStorage(不可用回退内存)。 */
   storage?: StorageLike | null
   storageKey?: string
@@ -30,7 +30,7 @@ export interface BoundedAckSetOptions {
   limit?: number
 }
 
-export interface BoundedAckSet {
+interface BoundedAckSet {
   isAcknowledged(id: string): boolean
   acknowledge(ids: readonly string[]): void
   subscribe(listener: () => void): () => void
@@ -48,7 +48,7 @@ export interface BoundedAckSet {
 /** 缺省上限;满了按确认序淘汰最早。 */
 export const BOUNDED_ACK_DEFAULT_LIMIT = 256
 
-export const BOUNDED_ACK_DEFAULT_STORAGE_KEY = 'ihui:bounded-ack-set'
+const BOUNDED_ACK_DEFAULT_STORAGE_KEY = 'ihui:bounded-ack-set'
 
 function readStoredIds(storage: StorageLike | null, storageKey: string): string[] {
   if (storage === null) {

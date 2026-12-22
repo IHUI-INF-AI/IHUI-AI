@@ -35,10 +35,10 @@ export type WechatAnalysisKind =
   'summary' | 'daily' | 'todos' | 'keywords' | 'relations' | 'sentiment' | 'profile'
 
 /** 分析任务状态 */
-export type WechatAnalysisStatus = 'pending' | 'running' | 'success' | 'failed'
+type WechatAnalysisStatus = 'pending' | 'running' | 'success' | 'failed'
 
 /** 发送结果状态，对齐 im-outbound-policy 的分型语义 */
-export type WechatSendStatus =
+type WechatSendStatus =
   | 'delivered'
   | 'business-rejected'
   | 'no-receipt'
@@ -492,7 +492,7 @@ export interface WechatGroupWritePolicy {
 }
 
 /** 一次群写动作的审计记录；发生在账号 metadata 里，服务重启也留得住。 */
-export interface WechatGroupWriteAuditEntry {
+interface WechatGroupWriteAuditEntry {
   /** ISO 时间 */
   at: string
   action: string
@@ -1055,7 +1055,7 @@ export interface WechatAskSqlResult {
 }
 
 /** 定时任务类型：定时群发 / 定时报告 / 定时朋友圈 / 定时语音转写 */
-export type WechatJobKind = 'broadcast' | 'report' | 'moment' | 'transcribe'
+type WechatJobKind = 'broadcast' | 'report' | 'moment' | 'transcribe'
 
 export interface WechatJobPayload {
   /** broadcast / moment：正文；与 mediaUrl 二选一即可 */
@@ -1119,7 +1119,7 @@ export interface WechatVoiceTranscribeResult {
   chars: number
 }
 
-export interface WechatVoiceTranscribeBatchItem {
+interface WechatVoiceTranscribeBatchItem {
   messageId: string
   ok: boolean
   text: string | null

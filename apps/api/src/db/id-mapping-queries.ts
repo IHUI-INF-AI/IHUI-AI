@@ -54,7 +54,7 @@ export async function createMapping(
   return row
 }
 
-export interface BulkMappingInput {
+interface BulkMappingInput {
   legacyTable: string
   legacyId: number
   newId: string

@@ -19,7 +19,7 @@ export interface ModelWireConfig {
   models: Record<string, string>
 }
 
-export interface WireResolution {
+interface WireResolution {
   model: string
   source: 'model' | 'provider' | 'default'
   providerRule?: string

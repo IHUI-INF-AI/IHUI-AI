@@ -25,7 +25,7 @@ export interface ListPagerStyles {
   pageInfo: TextStyle
 }
 
-export interface ListPagerProps {
+interface ListPagerProps {
   t: TFunction
   page: number
   totalPages: number

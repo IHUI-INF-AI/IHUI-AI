@@ -27,7 +27,7 @@ import type {
 import { isCreditFailure } from './failure-classify.js'
 import { isAuthFailureBy, isAuthErrorBy } from './auth-failure.js'
 
-export interface OpenAiBearerAdapterConfig {
+interface OpenAiBearerAdapterConfig {
   providerCode: string
   /** 中文厂商短名,拼接缺 token / 业务错误 / 余额失败提示 */
   label: string

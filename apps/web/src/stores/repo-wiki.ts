@@ -21,7 +21,7 @@ export type WikiCategory = 'architecture' | 'api' | 'pattern' | 'pitfall'
 
 export const WIKI_CATEGORIES: WikiCategory[] = ['architecture', 'api', 'pattern', 'pitfall']
 
-export interface WikiCard {
+interface WikiCard {
   id: string
   category: WikiCategory
   title: string
@@ -94,7 +94,7 @@ const VALID_CATEGORIES = new Set<WikiCategory>(WIKI_CATEGORIES)
  * - 剥离 ```json 围栏 / 前后噪声,取首个 {…} 平衡块
  * - category 不合法时归为 pattern
  */
-export function parseWikiDraft(raw: string): WikiDraft | null {
+function parseWikiDraft(raw: string): WikiDraft | null {
   const start = raw.indexOf('{')
   if (start < 0) return null
   let depth = 0

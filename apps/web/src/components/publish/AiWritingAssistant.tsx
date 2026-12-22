@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
 const MagicIcon = semanticIconComponent('aiMagic')
 
-export interface AiWritingAssistantProps {
+interface AiWritingAssistantProps {
   readonly content: string
   readonly platform?: string
   readonly onApplyTitle: (title: string) => void

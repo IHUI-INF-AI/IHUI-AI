@@ -16,7 +16,7 @@
 import { Text, View } from 'react-native'
 import type { ReactElement } from 'react'
 
-export interface CameraViewProps {
+interface CameraViewProps {
   children?: ReactElement | null
   style?: unknown
   facing?: 'front' | 'back'

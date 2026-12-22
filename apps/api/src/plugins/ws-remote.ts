@@ -110,7 +110,7 @@ function normalizeMac(raw: string): string | null {
   return clean
 }
 
-export function rememberWolTarget(
+function rememberWolTarget(
   userId: string,
   deviceId: string,
   name: string,
@@ -160,7 +160,7 @@ function sweepPairCodes(now = Date.now()): void {
 }
 
 /** 被控端上报连接码后登记；格式不合法直接忽略，避免脏码占位。 */
-export function registerPairCode(code: string, userId: string, deviceId: string): boolean {
+function registerPairCode(code: string, userId: string, deviceId: string): boolean {
   const key = code.trim().toUpperCase()
   if (!/^[A-Z0-9]{6,10}$/.test(key)) return false
   sweepPairCodes()
@@ -169,7 +169,7 @@ export function registerPairCode(code: string, userId: string, deviceId: string)
 }
 
 /** 控制端用码换设备；命中即作废（一次性），码过期或已被用掉都返回 null。 */
-export function redeemPairCode(code: string): { userId: string; deviceId: string } | null {
+function redeemPairCode(code: string): { userId: string; deviceId: string } | null {
   const key = (code || '').trim().toUpperCase()
   if (!key) return null
   sweepPairCodes()

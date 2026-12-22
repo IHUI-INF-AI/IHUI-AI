@@ -28,11 +28,11 @@ import type {
 export type { ModelUsageCategory, ModelTier, ModelCapabilities, ModelCapabilityKey }
 
 /** 后端未返回分类字段时的兜底档位(老后端 / 降级路径一律按"最新"处理,避免列表空掉) */
-export const DEFAULT_MODEL_TIER: ModelTier = 'latest'
+const DEFAULT_MODEL_TIER: ModelTier = 'latest'
 /** 后端未返回用途分类时的兜底 */
-export const DEFAULT_MODEL_CATEGORY: ModelUsageCategory = 'chat'
+const DEFAULT_MODEL_CATEGORY: ModelUsageCategory = 'chat'
 
-export interface ModelCategoryMeta {
+interface ModelCategoryMeta {
   /** i18n key(各端在自己的 i18n 包内映射为本地化文案) */
   labelKey: string
   /** 展示排序(升序),对话类永远在前 */
@@ -86,7 +86,7 @@ export function normalizeTier(value: string | undefined | null): ModelTier {
 }
 
 /** 是否对话类模型(聊天选择器默认展示的) */
-export function isConversationalCategory(category: ModelUsageCategory): boolean {
+function isConversationalCategory(category: ModelUsageCategory): boolean {
   return MODEL_CATEGORY_META[category]?.conversational ?? true
 }
 
@@ -112,7 +112,7 @@ export function isArchivedModel(category: ModelUsageCategory, tier: ModelTier): 
  * 与后端 `model_catalog.py` 的 `MIDDLEWARE_CATEGORIES` 同口径(单一真相源在两侧各自语言内,
  * 改动必须同笔对齐,否则会一边显示一边判 legacy)。
  */
-export const SELECTOR_EXCLUDED_CATEGORIES: readonly ModelUsageCategory[] = [
+const SELECTOR_EXCLUDED_CATEGORIES: readonly ModelUsageCategory[] = [
   'embedding',
   'rerank',
   'guard',
@@ -128,7 +128,7 @@ export const SELECTOR_EXCLUDED_CATEGORIES: readonly ModelUsageCategory[] = [
  *
  * 两条仍保留在目录/API 与内部 fallback 链路,只在聊天选择器隐藏;
  * 恢复展示前必须连续多轮真实调用稳定通过。 */
-export const SELECTOR_DISABLED_MODEL_IDS: readonly string[] = [
+const SELECTOR_DISABLED_MODEL_IDS: readonly string[] = [
   'pollinations/openai-fast',
   'openrouter/inclusionai/ling-3.2-flash:free',
 ]
@@ -164,7 +164,7 @@ export function isSelectableChatModel(
  *  agnes 是当下唯一"不用新 key 就能真出图/出片"的 provider(见 apps/api 的
  *  ai-vendors/_shared.ts VENDORS.agnes + proxy-llm.ts 的 /agnes/image、proxy-media.ts 的
  *  /agnes/video)。新增通道时必须同笔把前缀登记到这里,否则新通道会在选择器里被藏掉。 */
-export const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = [
+const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = [
   'agnes-image-',
   'agnes-video-',
   // 2026-12-14:SwiftAPI(x5m5x)GPT Image 生图档,后端已接 /v1/images/generations。
@@ -180,7 +180,7 @@ export const MEDIA_GENERATION_ID_PREFIXES: readonly string[] = [
  *
  * 能跑的视频通道当前为零,故两条都隐藏;恢复某档前必须先真实创建一次任务成功,
  * 验过再从这里移除。图像 `agnes-image-2.5-flash` 与对话档不受影响。 */
-export const MEDIA_GENERATION_DISABLED_IDS: readonly string[] = [
+const MEDIA_GENERATION_DISABLED_IDS: readonly string[] = [
   'agnes-video-2.5',
   'agnes-video-2.5-flash',
 ]

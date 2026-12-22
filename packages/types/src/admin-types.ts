@@ -478,7 +478,7 @@ export interface AdminResourcesData {
 // ===================== 提现(shop/withdrawals) =====================
 
 /** 提现渠道(admin/shop/withdrawals WithdrawalItem['channel']) */
-export type WithdrawalChannel = 'alipay' | 'wechat' | 'bank'
+type WithdrawalChannel = 'alipay' | 'wechat' | 'bank'
 
 /**
  * 提现状态 —— 全仓单一真相源(6 值,与库列注释 / @ihui/api-client endpoints/agent.ts 同集合)。

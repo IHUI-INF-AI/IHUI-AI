@@ -23,11 +23,11 @@ import { buildSelfHostedApkUrl, isSelfHostedApkUrl } from './apk-download-legs'
 import { apkSnapshot } from './apk-update'
 
 /** 测速取样量:12MB 在 25MB/s 上约 0.5 秒,够稳又不会让用户在蜂窝上心疼。 */
-export const SPEED_PROBE_BYTES = 12 * 1024 * 1024
+const SPEED_PROBE_BYTES = 12 * 1024 * 1024
 /** 无新字节的容忍时长;与正式下载的 FAST_LEG_STALL_TIMEOUT_MS 同量级。 */
-export const SPEED_PROBE_STALL_MS = 8000
+const SPEED_PROBE_STALL_MS = 8000
 
-export interface SpeedProbeResult {
+interface SpeedProbeResult {
   /** 被测量的主机(给用户看"到底从哪条线下来的") */
   host: string
   url: string

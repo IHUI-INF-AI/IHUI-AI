@@ -11,7 +11,7 @@ export const SPEC_TOKEN_HEADER = 'x-gen-spec-token'
 const REFRESH_AHEAD_MS = 120_000
 const TOKEN_PATH = '/api/gen-ui/spec-token'
 
-export interface SpecTokenGrant {
+interface SpecTokenGrant {
   ticket: string
   specId: string
   rootTable: string
@@ -39,7 +39,7 @@ const inflight = new Map<string, Promise<SpecTokenGrant>>()
 const staleSpecs = new Set<string>()
 let generation = 0
 
-export class SpecTokenStaleError extends Error {
+class SpecTokenStaleError extends Error {
   status = 403
   errorCode = 'SPEC_PAGE_STALE'
 

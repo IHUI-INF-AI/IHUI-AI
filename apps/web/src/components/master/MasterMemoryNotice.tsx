@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
 import { describeMasterError } from './master-error-text'
 import type { MasterMemoryDistilled } from './master-chat-panel-types'
 
-export interface MasterMemoryNoticeProps {
+interface MasterMemoryNoticeProps {
   /** 本轮沉淀结果；null / total=0 不渲染。 */
   notice: MasterMemoryDistilled | null
   onDismiss: () => void

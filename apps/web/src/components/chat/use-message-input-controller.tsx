@@ -147,7 +147,7 @@ function polishRestartReasonOf(error: unknown): string | null {
   return typeof code === 'string' ? code : null
 }
 
-export interface PromptPolishEntryProps {
+interface PromptPolishEntryProps {
   /** 判定层状态(草稿 = 当前输入框内容);空 / 纯空白草稿时入口禁用(canStartPolish 同源) */
   state: PromptPolishState
   /** 外部禁用(如流式生成中) */

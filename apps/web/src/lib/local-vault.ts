@@ -291,7 +291,7 @@ async function deriveDomainKey(
   }
 }
 
-export interface SealedVaultKey {
+interface SealedVaultKey {
   key: CryptoKey
   kid: string
 }
@@ -316,7 +316,7 @@ async function getVaultKey(
 
 // ==================== 信封 ====================
 
-export interface VaultEnvelopeBody {
+interface VaultEnvelopeBody {
   alg: typeof ALG
   kid: string
   iv: string
@@ -424,7 +424,7 @@ async function decryptEnvelopeBody(
  */
 const MAX_UNWRAP_LAYERS = 4
 
-export type VaultOpenResult =
+type VaultOpenResult =
   /** 读到的就是明文(改造前的存量)⇒ 调用方需要一次性迁移 */
   | { kind: 'plain'; text: string }
   /** 读到密文并解出明文;layers = 实际层数,1 = 正常,>1 = 双重包裹需归正 */

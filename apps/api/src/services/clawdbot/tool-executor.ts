@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { startStopwatch } from '../../utils/elapsed-ms.js'
 
-export interface ToolDef {
+interface ToolDef {
   name: string
   description: string
   category: string
@@ -15,7 +15,7 @@ export interface ToolDef {
   enabled: boolean
 }
 
-export interface ToolExecContext {
+interface ToolExecContext {
   userId: string
   sessionId?: string
   permissions: string[]
@@ -23,7 +23,7 @@ export interface ToolExecContext {
   signal?: AbortSignal
 }
 
-export interface ToolExecResult {
+interface ToolExecResult {
   success: boolean
   output?: unknown
   error?: string

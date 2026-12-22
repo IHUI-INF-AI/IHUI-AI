@@ -19,10 +19,10 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
 export const CHAT_HANDOFF_TOKEN_VERSION = 1
-export const CHAT_HANDOFF_TTL_MS = 10 * 60 * 1000
+const CHAT_HANDOFF_TTL_MS = 10 * 60 * 1000
 const MAX_TOKEN_LENGTH = 2048
 
-export interface ChatHandoffClaims {
+interface ChatHandoffClaims {
   v: typeof CHAT_HANDOFF_TOKEN_VERSION
   /** conversation id */
   c: string
@@ -70,7 +70,7 @@ export function issueChatHandoffToken(
   return { token: `${body}.${sign(body, secret)}`, expiresAt: claims.e }
 }
 
-export type ChatHandoffVerifyResult =
+type ChatHandoffVerifyResult =
   | { ok: true; claims: ChatHandoffClaims }
   | { ok: false; reason: 'malformed' | 'bad-signature' | 'expired' | 'version' }
 

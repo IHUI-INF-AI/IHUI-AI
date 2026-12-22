@@ -94,7 +94,7 @@ export interface AgentStreamChatHandlers {
 // =============================================================================
 
 /** 前缀缓存提示词（PromptInfo.prompt_mode=prefix 时返回） */
-export interface AgentBotPrefixPromptInfo {
+interface AgentBotPrefixPromptInfo {
   /** 缓存提示词，固定规则/模板/背景信息 */
   prefix_prompt?: string
   /** 非缓存提示词，仅对当前请求生效的动态信息 */
@@ -124,7 +124,7 @@ export interface AgentBotOnboardingInfo {
 }
 
 /** 插件工具（ApiInfo） */
-export interface AgentBotPluginApiInfo {
+interface AgentBotPluginApiInfo {
   api_id?: string
   name?: string
   description?: string
@@ -132,7 +132,7 @@ export interface AgentBotPluginApiInfo {
 }
 
 /** 插件（PluginInfo） */
-export interface AgentBotPluginInfo {
+interface AgentBotPluginInfo {
   plugin_id?: string
   name?: string
   icon_url?: string
@@ -173,14 +173,14 @@ export interface AgentBotModelInfo {
 }
 
 /** 知识库条目 */
-export interface AgentBotKnowledgeInfo {
+interface AgentBotKnowledgeInfo {
   id?: string
   name?: string
   [key: string]: unknown
 }
 
 /** 知识库配置 */
-export interface AgentBotKnowledge {
+interface AgentBotKnowledge {
   knowledge_infos?: AgentBotKnowledgeInfo[]
   [key: string]: unknown
 }
@@ -203,21 +203,21 @@ export interface AgentBotVariable {
 }
 
 /** 语音通话配置 */
-export interface AgentBotMediaConfig {
+interface AgentBotMediaConfig {
   /** 是否关闭语音通话 */
   is_voice_call_closed?: boolean
   [key: string]: unknown
 }
 
 /** 音色 */
-export interface AgentBotVoiceInfo {
+interface AgentBotVoiceInfo {
   voice_id?: string
   language_code?: string
   [key: string]: unknown
 }
 
 /** 快捷指令组件 */
-export interface AgentBotShortcutCommandComponent {
+interface AgentBotShortcutCommandComponent {
   name?: string
   description?: string
   type?: string
@@ -228,7 +228,7 @@ export interface AgentBotShortcutCommandComponent {
 }
 
 /** 快捷指令使用的工具 */
-export interface AgentBotShortcutCommandTool {
+interface AgentBotShortcutCommandTool {
   name?: string
   /** plugin | workflow */
   type?: string
@@ -236,7 +236,7 @@ export interface AgentBotShortcutCommandTool {
 }
 
 /** 快捷指令 */
-export interface AgentBotShortcutCommandInfo {
+interface AgentBotShortcutCommandInfo {
   id?: string
   name?: string
   command?: string
@@ -250,7 +250,7 @@ export interface AgentBotShortcutCommandInfo {
 }
 
 /** 工作流 */
-export interface AgentBotWorkflowInfo {
+interface AgentBotWorkflowInfo {
   id?: string
   name?: string
   description?: string
@@ -259,7 +259,7 @@ export interface AgentBotWorkflowInfo {
 }
 
 /** 背景图裁剪/渐变位置 */
-export interface AgentBotBackgroundPosition {
+interface AgentBotBackgroundPosition {
   top?: number
   left?: number
   width?: number
@@ -269,7 +269,7 @@ export interface AgentBotBackgroundPosition {
 }
 
 /** 单端背景图配置 */
-export interface AgentBotBackgroundImageDetail {
+interface AgentBotBackgroundImageDetail {
   image_url?: string
   origin_image_url?: string
   theme_color?: string
@@ -279,14 +279,14 @@ export interface AgentBotBackgroundImageDetail {
 }
 
 /** Web / 移动端背景图配置 */
-export interface AgentBotBackgroundImageInfo {
+interface AgentBotBackgroundImageInfo {
   web_background_image?: AgentBotBackgroundImageDetail
   mobile_background_image?: AgentBotBackgroundImageDetail
   [key: string]: unknown
 }
 
 /** 用户问题建议配置 */
-export interface AgentBotSuggestReplyInfo {
+interface AgentBotSuggestReplyInfo {
   /** enable 等 */
   reply_mode?: string
   customized_prompt?: string
@@ -358,7 +358,7 @@ export type AgentBotOnlineInfoData = Pick<
 >
 
 /** `GET /v1/bots` 列表项（BotSimpleInfo） */
-export interface AgentBotListItem {
+interface AgentBotListItem {
   id?: string
   name?: string
   description?: string

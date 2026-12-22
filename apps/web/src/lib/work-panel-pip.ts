@@ -20,14 +20,14 @@ import { useWorkPanelStore } from '@/stores/work-panel'
  * - `prefer: 'pip'`(CDP 工具条的监看开关用):强制开只读监看 tab,
  *   即使当前正停在同会话的 CDP tab 上,也要能开/关监看。
  */
-export interface WorkPanelPipTarget {
+interface WorkPanelPipTarget {
   sessionId: string
   url?: string
   title?: string
   prefer?: 'cdp' | 'pip'
 }
 
-export type WorkPanelPipLanding = 'cdp' | 'pip'
+type WorkPanelPipLanding = 'cdp' | 'pip'
 
 export function openSessionInWorkPanel(target: WorkPanelPipTarget): WorkPanelPipLanding {
   const store = useWorkPanelStore.getState()

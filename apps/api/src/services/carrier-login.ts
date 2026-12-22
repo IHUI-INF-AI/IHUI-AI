@@ -25,14 +25,14 @@ import { createHmac, createHash, createDecipheriv } from 'node:crypto'
 
 export type CarrierOperator = 'flashverify' | 'cmcc' | 'cucc' | 'ctcc'
 
-export interface CarrierVerifyOptions {
+interface CarrierVerifyOptions {
   /** 运营商标识（flashverify | cmcc | cucc | ctcc），仅 flashverify 当前可用。 */
   operator: string
   /** SDK 一键登录返回的运营商 token，一次有效。 */
   accessToken: string
 }
 
-export interface CarrierVerifyResult {
+interface CarrierVerifyResult {
   /** 经运营商校验后的真实手机号（11 位）。 */
   phone: string
 }
@@ -45,7 +45,7 @@ export const CarrierErrorCode = {
   TIMEOUT: 'CARRIER_TIMEOUT',
   INVALID_PHONE: 'CARRIER_INVALID_PHONE',
 } as const
-export type CarrierErrorCodeValue = (typeof CarrierErrorCode)[keyof typeof CarrierErrorCode]
+type CarrierErrorCodeValue = (typeof CarrierErrorCode)[keyof typeof CarrierErrorCode]
 
 /** 统一的网关错误类型。 */
 export class CarrierLoginError extends Error {

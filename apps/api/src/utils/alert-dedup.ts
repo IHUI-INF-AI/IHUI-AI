@@ -23,7 +23,7 @@ export interface AlertItem {
 }
 
 /** 聚合后的告警. */
-export interface AggregatedAlert {
+interface AggregatedAlert {
   fp: string
   severity: string
   count: number

@@ -53,7 +53,7 @@ export type TurnStatusAction = (typeof TURN_STATUS_ACTIONS)[number]
 
 /** 需要额外说明(hover / 副标题)的四态;其余态不画蛇添足 */
 export const TURN_STATUS_HINTS = ['queued', 'waitingConfirm', 'backgroundRunning', 'stopping'] as const
-export type TurnStatusHint = (typeof TURN_STATUS_HINTS)[number]
+type TurnStatusHint = (typeof TURN_STATUS_HINTS)[number]
 
 /** 仍在进行中的态(未到终态) */
 export const ACTIVE_TURN_STATES = [
@@ -72,7 +72,7 @@ export const TERMINAL_TURN_STATES = ['completed', 'failed', 'stopped'] as const
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.turnStatus')`) */
 export const TURN_STATUS_NAMESPACE = 'ai.pane.turnStatus' as const
 
-export interface TurnStatusView {
+interface TurnStatusView {
   readonly state: TurnState
   readonly tone: TurnTone
   /** `ai.pane.turnStatus` 内的标题键 */

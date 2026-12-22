@@ -41,7 +41,7 @@ interface DocumentPictureInPictureLike {
 }
 
 /** 空态/监控两种用法共用的两句文案 */
-export interface BrowserPipBaseLabels {
+interface BrowserPipBaseLabels {
   title: string
   emptyState: string
 }
@@ -81,7 +81,7 @@ export interface BrowserPipLabels extends BrowserPipBaseLabels {
   checkpointLabels?: Record<string, string>
 }
 
-export interface BrowserPipMonitorOptions {
+interface BrowserPipMonitorOptions {
   sessionId: string
   title?: string
   labels: BrowserPipLabels
@@ -91,7 +91,7 @@ export interface BrowserPipMonitorOptions {
   onClose?: () => void
 }
 
-export interface BrowserPipHandle {
+interface BrowserPipHandle {
   readonly sessionId: string | null
   close(): void
   /** 外部把会话状态推到浮窗(AI 暂停等人工 / 任务失败) */

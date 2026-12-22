@@ -8,7 +8,7 @@ import { FocusInput } from '@/components/FocusField'
 import LineIcon from '@/components/LineIcon'
 import { useState } from 'react'
 
-export interface CourseRatingProps {
+interface CourseRatingProps {
   initialRating?: number
   initialComment?: string
   onSubmit?: (rating: number, comment: string) => void

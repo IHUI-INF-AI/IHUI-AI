@@ -10,7 +10,7 @@ import { useDockDialogFocus } from './use-dock-dialog-focus'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockPermissionPromptProps {
+interface DockPermissionPromptProps {
   request: DockPermissionRequest
   permissionLabel: string
   t: Translate
@@ -81,7 +81,7 @@ export function DockPermissionPrompt({
   )
 }
 
-export interface DockSourceModalProps {
+interface DockSourceModalProps {
   source: string
   url: string
   t: Translate

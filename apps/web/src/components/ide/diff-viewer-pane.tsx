@@ -68,7 +68,7 @@ type DiffContent = {
 /** 内容加载最大重试次数(超过后展示"重试后仍无法加载",D98③) */
 export const MAX_LOAD_RETRIES = 2
 
-export interface DiffViewerPaneProps {
+interface DiffViewerPaneProps {
   /**
    * D98④:PR 入口复用 D15 数据 —— 调用方传入环境面板同一 PR URL(见
    * environment-info-popover PullRequestRow 的 snapshot.pullRequest.url),

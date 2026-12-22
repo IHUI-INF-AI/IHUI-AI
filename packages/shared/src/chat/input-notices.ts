@@ -56,7 +56,7 @@ export interface CompactionBlockContext {
   readonly turnBoundaryAvailable: boolean
 }
 
-export interface CompactionBlockView {
+interface CompactionBlockView {
   readonly reason: CompactionBlockReason
   /** 「因」文案键(`ai.pane.inputNotices.compaction.block.cause.<key>`) */
   readonly causeKey: string
@@ -152,7 +152,7 @@ function assertNeverReason(reason: never): never {
  *   · runtimeNoInterject   —— Runtime 不支持插话,消息将继续排队(原文判据,能力协商降级句)
  */
 export const QUEUE_REASONS = ['turnRunning', 'queueAhead', 'runtimeNoInterject'] as const
-export type QueueReason = (typeof QUEUE_REASONS)[number]
+type QueueReason = (typeof QUEUE_REASONS)[number]
 
 export interface QueueInteractionContext {
   /** 当前 Runtime 是否支持插话(steer 注入能力协商结果) */
@@ -182,7 +182,7 @@ export interface QueueInteractionContext {
   readonly awaitingApproval?: boolean
 }
 
-export interface QueueReasonView {
+interface QueueReasonView {
   readonly reason: QueueReason
   /** 排队原因文案键(`queue.reason.<key>`) */
   readonly reasonKey: string
@@ -551,7 +551,7 @@ export function isQueueSendOutcome(value: string): value is QueueSendOutcome {
   return QUEUE_SEND_OUTCOME_SET.has(value)
 }
 
-export interface QueueSendOutcomeView {
+interface QueueSendOutcomeView {
   readonly outcome: QueueSendOutcome
   /** `ai.pane.inputNotices.queue.outcome.<key>` */
   readonly labelKey: string

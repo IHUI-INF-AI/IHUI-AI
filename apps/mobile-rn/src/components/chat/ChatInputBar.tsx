@@ -43,7 +43,7 @@ import {
 } from '../../lib/slash-commands'
 import { SlashCommandPalette } from './SlashCommandPalette'
 
-export interface ChatInputBarProps extends BottomActionBarProps {
+interface ChatInputBarProps extends BottomActionBarProps {
   /** 点「/」入口(上层可用于埋点/自行开面板;组件内同时自开 palette) */
   onOpenSlashCommands?: () => void
   /** palette 选中命令回调(真实动作由上层按 cmd.id 接线) */

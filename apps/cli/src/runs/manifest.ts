@@ -26,7 +26,7 @@ import { assertPathInside, safePathSegment } from '../util/path-guard.js'
 import { writePrivateFile } from '../lib/private-file.js'
 import { redactArgv } from '../util/argv-redact.js'
 
-export interface RunManifest {
+interface RunManifest {
   runId: string
   startedAt: string
   argv: string[]
@@ -45,7 +45,7 @@ export interface RunManifest {
   cwd: string
 }
 
-export interface RunManifestOptions {
+interface RunManifestOptions {
   argv?: string[]
   cwd?: string
   ppid?: number | null

@@ -16,7 +16,7 @@
 /** 路径卡图标语义名(共享层不引任何一端图标库,由两端各做一次映射) */
 export type FreeAiIconName = 'cloud' | 'cpu'
 
-export interface FreeAiPath {
+interface FreeAiPath {
   /** 稳定标识(列表 key,不随文案变) */
   key: string
   icon: FreeAiIconName

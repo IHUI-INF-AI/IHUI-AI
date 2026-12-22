@@ -62,7 +62,7 @@ const TYPE_LABEL: Record<RegistrySourceType, string> = {
   plugin: 'Plugin',
 }
 
-export interface RegistryItemCardProps {
+interface RegistryItemCardProps {
   item: RegistryItem
   installStatus: RegistryInstallStatus
   installing?: boolean

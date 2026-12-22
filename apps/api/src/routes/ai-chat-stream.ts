@@ -172,7 +172,7 @@ function terminalReasonFromFinishReason(finishReason: string | undefined): ChatS
  */
 export const CHAT_SYNC_STREAM_FRAME_MIN_CHARS = 64
 
-export interface ChatSyncStreamFrameEmitter {
+interface ChatSyncStreamFrameEmitter {
   appendContent(delta: string): void
   appendReasoning(delta: string): void
   /**

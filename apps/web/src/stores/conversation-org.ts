@@ -141,7 +141,7 @@ export function useConversationOrgMap(userId: string | null | undefined): Conver
 }
 
 /** 同步状态三态:让调用方能把"还没同步"与"同步后确实没有分组"区分开(两者在数据面上同形,只在状态面上不同形)。 */
-export type OrgSyncState = 'local-only' | 'syncing' | 'synced' | 'failed'
+type OrgSyncState = 'local-only' | 'syncing' | 'synced' | 'failed'
 
 export function useOrgSyncState(userId: string | null | undefined): {
   state: OrgSyncState

@@ -16,7 +16,7 @@
 import { randomUUID } from 'node:crypto'
 
 /** 锁信息. */
-export interface PessimisticLock {
+interface PessimisticLock {
   key: string
   owner: string
   acquiredAt: number
@@ -24,7 +24,7 @@ export interface PessimisticLock {
 }
 
 /** 统计. */
-export interface LockStats {
+interface LockStats {
   acquired: number
   released: number
   deadlockResolved: number

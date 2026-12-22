@@ -39,20 +39,20 @@ import { logger } from '../../utils/logger.js'
 import { parseOrThrow } from '../../utils/response.js'
 import { readMasterReportingPrefs } from './master-reporting.js'
 
-export const PERSONAL_WECHAT_GROUP = USER_PREFERENCE_GROUPS.personalWechat
-export const BINDING_KEY = 'binding'
+const PERSONAL_WECHAT_GROUP = USER_PREFERENCE_GROUPS.personalWechat
+const BINDING_KEY = 'binding'
 export const REPORT_KEY_PREFIX = 'report:'
-export const REPORT_RETENTION_COUNT = 14
-export const PERSONAL_WECHAT_TOKEN_PREFIX = 'ihui_pw_'
+const REPORT_RETENTION_COUNT = 14
+const PERSONAL_WECHAT_TOKEN_PREFIX = 'ihui_pw_'
 /** 平台发布的小助手最新版本号；连接器页据此提示升级，小助手据此自动更新 */
 export const PERSONAL_WECHAT_HELPER_LATEST_VERSION = '1.2.0'
 /** 小助手每 90 秒上报一次心跳；超过 3 分钟没有心跳视为离线 */
-export const HELPER_ONLINE_WINDOW_MS = 3 * 60 * 1000
+const HELPER_ONLINE_WINDOW_MS = 3 * 60 * 1000
 const MAX_REPORT_JSON_BYTES = 1_500_000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-export interface PersonalWechatBindingRecord {
+interface PersonalWechatBindingRecord {
   tokenHash: string
   tokenPreview: string
   createdAt: string
@@ -69,7 +69,7 @@ export interface PersonalWechatBindingRecord {
   lastErrorAt?: string
 }
 
-export interface PersonalWechatStoredReport {
+interface PersonalWechatStoredReport {
   date: string
   storedAt: string
   ownerName?: string
@@ -142,7 +142,7 @@ export function normalizeDateLabel(value: unknown): string | null {
 }
 
 /** 东八区今天 YYYY-MM-DD。 */
-export function cnTodayLabel(now: Date = new Date()): string {
+function cnTodayLabel(now: Date = new Date()): string {
   return new Date(now.getTime() + 8 * 3600 * 1000).toISOString().slice(0, 10)
 }
 
@@ -436,7 +436,7 @@ export async function revokePersonalWechatBinding(userId: string): Promise<Perso
   return buildStatusFromRows(userId, [])
 }
 
-export async function authenticatePersonalWechatToken(token: unknown): Promise<string> {
+async function authenticatePersonalWechatToken(token: unknown): Promise<string> {
   const parsed = parsePersonalWechatToken(token)
   if (!parsed) {
     throw new AppError('绑定码格式不正确', 401, 'PERSONAL_WECHAT_BAD_TOKEN')
@@ -475,7 +475,7 @@ export async function getPersonalWechatHelperInfo(token: unknown): Promise<{
   }
 }
 
-export const personalHelperTelemetrySchema = z.object({
+const personalHelperTelemetrySchema = z.object({
   helperVersion: z.string().trim().max(32).optional(),
   host: z.string().trim().max(80).optional(),
   lastUploadAt: z.string().trim().max(64).nullable().optional(),
@@ -613,8 +613,8 @@ export async function storePersonalWechatReport(
  * iLink 主动推送上下文最多 8 小时就过期，且一轮互动最多约 10 条主动消息。
  * 本机小助手每 6 小时主动发一条固定心跳，把上下文令牌与额度一起刷新，避免必须人工在微信里发消息。
  */
-export const WECHAT_KEEPALIVE_DEFAULT_TITLE = '微信ClawBot'
-export const WECHAT_KEEPALIVE_MAX_AGE_MS = 6 * 60 * 60 * 1000
+const WECHAT_KEEPALIVE_DEFAULT_TITLE = '微信ClawBot'
+const WECHAT_KEEPALIVE_MAX_AGE_MS = 6 * 60 * 60 * 1000
 
 function asMetaRecord(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -676,14 +676,14 @@ async function resolveWechatKeepaliveForUser(userId: string): Promise<{
   return { keepaliveNeeded: false, keepaliveReason: null, keepaliveChatTitle: WECHAT_KEEPALIVE_DEFAULT_TITLE }
 }
 
-export const HELPER_FILES = {
+const HELPER_FILES = {
   'install.ps1': 'deploy/wechat-personal-helper/install.ps1',
   'personal_wechat_helper.py': 'deploy/wechat-personal-helper/personal_wechat_helper.py',
   'fetch_personal.py': 'deploy/wechat-db-sidecar/fetch_personal.py',
   'wechat-ocr.ps1': 'deploy/wechat-bridge/tools/wechat-ocr.ps1',
 } as const
 
-export type HelperFileName = keyof typeof HELPER_FILES
+type HelperFileName = keyof typeof HELPER_FILES
 
 function findRepoRoot(): string | null {
   const starts = [process.cwd(), dirname(fileURLToPath(import.meta.url))]
@@ -710,7 +710,7 @@ export function readHelperFile(name: string): string | null {
   return readFileSync(filePath, 'utf8')
 }
 
-export function sanitizeHelperApiBase(raw: unknown): string {
+function sanitizeHelperApiBase(raw: unknown): string {
   const fallback = 'https://www.aizhs.top'
   if (typeof raw !== 'string') return fallback
   const value = raw.trim().replace(/\/+$/, '')

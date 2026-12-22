@@ -44,7 +44,7 @@ export interface DiscoveredHook {
   filePath: string;
 }
 
-export interface HooksDirs {
+interface HooksDirs {
   cli: string;
   user: string;
 }
@@ -88,7 +88,7 @@ export interface HookDiscoveryDiagnostic {
 }
 
 /** 发现结果信封:成功条目 + 发现总数 + 诊断(无异常时缺席) */
-export interface HookDiscoveryResult {
+interface HookDiscoveryResult {
   /** 成功发现的 hooks(与 discover() 旧契约同一集合) */
   hooks: DiscoveredHook[];
   /** 发现总数:扩展名命中的条目总数,含被 diagnostics 记下的那部分(stat 失败的文件) */

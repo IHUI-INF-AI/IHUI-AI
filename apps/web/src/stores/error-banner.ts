@@ -22,7 +22,7 @@ import { useLanguageStore } from '@/stores/language'
  * - React 组件内:const pushError = useErrorBannerStore((s) => s.pushError)
  * - 非 React 场景:import { pushError } from '@/stores/error-banner'
  */
-export interface ErrorItem {
+interface ErrorItem {
   id: string
   message: string
   timestamp: number

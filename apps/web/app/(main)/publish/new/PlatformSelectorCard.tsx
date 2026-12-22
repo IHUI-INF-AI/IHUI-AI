@@ -17,7 +17,7 @@ import { Card, CardContent, Label, Checkbox } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { PLATFORM_KEY } from '../helpers'
 
-export interface PlatformSelectorCardProps {
+interface PlatformSelectorCardProps {
   readonly platformMap: Map<string, ReadonlyArray<{ id: number; displayName: string }>>
   readonly selected: ReadonlySet<string>
   readonly onToggle: (platform: string) => void

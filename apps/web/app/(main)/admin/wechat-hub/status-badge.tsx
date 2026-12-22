@@ -46,7 +46,7 @@ export function WechatStatusBadge({
   )
 }
 
-export interface WechatPushHealthView {
+interface WechatPushHealthView {
   ready: boolean
   reason: string | null
   updatedAt: string | null

@@ -51,7 +51,7 @@ import { EmptyState, SearchInput } from '@ihui/rn-app'
 // 调用方需要用它自己组装条目(category / modelTier 是 ModelListItem 的字段),此处转出
 export type { ModelListItem }
 
-export interface ModelPickerListProps {
+interface ModelPickerListProps {
   /** 全量模型条目(需带 category / modelTier;缺失时按 latest+chat 兜底,宁可多显示不误藏) */
   items: ModelListItem[]
   selectedIds: string[]

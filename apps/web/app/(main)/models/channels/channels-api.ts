@@ -35,14 +35,14 @@ export interface RelayKeyPoolItem {
   updatedAt: string
 }
 
-export interface RelayKeyPoolListResponse {
+interface RelayKeyPoolListResponse {
   list: RelayKeyPoolItem[]
   total: number
   page: number
   pageSize: number
 }
 
-export interface KeyPoolListParams {
+interface KeyPoolListParams {
   page?: number
   pageSize?: number
   search?: string
@@ -50,7 +50,7 @@ export interface KeyPoolListParams {
   enabled?: boolean
 }
 
-export interface KeyPoolCreateInput {
+interface KeyPoolCreateInput {
   providerCode: string
   name: string
   apiKey: string
@@ -60,7 +60,7 @@ export interface KeyPoolCreateInput {
   remark?: string
 }
 
-export interface KeyPoolUpdateInput {
+interface KeyPoolUpdateInput {
   name?: string
   priority?: number
   weight?: number
@@ -68,12 +68,12 @@ export interface KeyPoolUpdateInput {
   remark?: string
 }
 
-export interface KeyPoolToggleResult {
+interface KeyPoolToggleResult {
   id: string
   isEnabled: boolean
 }
 
-export interface KeyPoolHealthResult {
+interface KeyPoolHealthResult {
   id: string
   healthStatus: string
   healthCheckedAt: string

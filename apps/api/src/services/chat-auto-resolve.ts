@@ -61,7 +61,7 @@ import {
 /** 复杂度档位(ai-service assess_complexity 的 value,这里只做归类不改判据) */
 type Complexity = 'trivial' | 'simple' | 'moderate' | 'complex' | 'expert'
 
-export interface AutoResolveInput {
+interface AutoResolveInput {
   /** 当前登录用户 id(决策的身份主体,JWT 派生,不信客户端自报;与 owner_user_id 同 varchar 形态) */
   userId: string
   /** 本轮 prompt 尾部(截断后;长文信号由 promptChars 传全长字符数) */
@@ -74,7 +74,7 @@ export interface AutoResolveInput {
   poolCandidates: string[]
 }
 
-export interface AutoResolveResult {
+interface AutoResolveResult {
   /** pool = 走 /ws/relay/chat(前端带 model 发);platform = 照旧上行 'auto' */
   channel: 'pool' | 'platform'
   /** channel='pool' 时的号池模型 id;platform 恒 null(平台侧由 ai-service 现场解析) */
@@ -184,7 +184,7 @@ export async function resolveAutoChatRoute(input: AutoResolveInput): Promise<Aut
  * 逐个做容量预检,第一个有账号可用的才发;全不可用才回平台 auto
  * (平台侧 ai-service 仍有自己的多模型 FallbackRouter)。
  */
-export interface AutoLiveResolveInput {
+interface AutoLiveResolveInput {
   userId: string
   promptTail: string
   promptChars: number

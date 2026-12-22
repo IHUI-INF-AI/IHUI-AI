@@ -86,11 +86,11 @@ export const FORBIDDEN_EXECUTABLE_FIELDS = [
 /** 扩展 id 规则:反向域名式小写点分标识(至少两段),如 `com.example.todo-panel`。 */
 export const EXTENSION_ID_RE = /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)+$/
 /** 贡献名规则:字母开头,允许字母数字与 `._:-`。 */
-export const EXTENSION_CONTRIBUTION_NAME_RE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/
+const EXTENSION_CONTRIBUTION_NAME_RE = /^[A-Za-z][A-Za-z0-9._:-]{0,63}$/
 /** 语义化版本(允许预发布后缀)。 */
-export const EXTENSION_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+const EXTENSION_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
-export interface ExtensionContribution {
+interface ExtensionContribution {
   /** 贡献名(所有贡献档共用**同一个**名字空间,见 EXTENSION_CONTRIBUTION_KINDS) */
   name: string
   /** 该贡献由哪个能力(scope)提供,必须在 entryCapabilities 内 */
@@ -158,7 +158,7 @@ export interface ExtensionManifestIssue {
   message: string
 }
 
-export type ExtensionManifestValidation =
+type ExtensionManifestValidation =
   { ok: true; manifest: ExtensionManifest } | { ok: false; errors: ExtensionManifestIssue[] }
 
 /** 校验上下文:权限是否已在 capability-catalog 注册(生产实现 = catalog INDEX)。 */

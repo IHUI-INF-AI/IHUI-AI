@@ -42,7 +42,7 @@ function buildInitialAnswers(subQuestions: PendingSubQuestion[]): Record<string,
   return next
 }
 
-export interface InlineQuestionCardProps {
+interface InlineQuestionCardProps {
   /** 挂起中的提问;null 时不渲染(两种聊天面共用同一组件) */
   question: PendingQuestion | null
   /** 结构化应答:阻塞式端点优先,404/失败自动回退旧链路(见 use-chat/send-answer.ts) */

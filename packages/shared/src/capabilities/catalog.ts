@@ -22,15 +22,15 @@
 export type CapabilityDomain =
   'content' | 'publish' | 'account' | 'media' | 'knowledge' | 'education' | 'tool'
 
-export type CapabilityStatus = 'agent-ready' | 'ui-only' | 'planned'
+type CapabilityStatus = 'agent-ready' | 'ui-only' | 'planned'
 
-export type CapabilitySurface = 'web' | 'agent' | 'mobile'
+type CapabilitySurface = 'web' | 'agent' | 'mobile'
 
-export type CapabilityPriceMode = 'free' | 'metered' | 'unpriced'
+type CapabilityPriceMode = 'free' | 'metered' | 'unpriced'
 
-export type CapabilityPermissionScope = 'user' | 'org_admin' | 'public'
+type CapabilityPermissionScope = 'user' | 'org_admin' | 'public'
 
-export type CapabilityAuditLevel = 'none' | 'standard' | 'required'
+type CapabilityAuditLevel = 'none' | 'standard' | 'required'
 
 export interface Capability {
   readonly id: string

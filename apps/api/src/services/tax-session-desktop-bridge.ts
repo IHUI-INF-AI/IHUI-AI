@@ -42,13 +42,13 @@ export interface DesktopSnapshotFile {
   localStorage?: unknown
 }
 
-export interface DesktopSnapshotAccepted {
+interface DesktopSnapshotAccepted {
   cookies: TaxCookie[]
   localStorage: Record<string, string>
   savedAtEpoch: number
 }
 
-export interface DesktopDockReauthOptions {
+interface DesktopDockReauthOptions {
   /** 换票前号池快照 savedAt（Unix 秒）：桌面端写出的新快照必须晚于它才算换票成功。 */
   beforeSavedAtEpoch?: number
   /** 换票前号池业务票（localStorage.xwcj_tpass_token 指向的那枚 Cookie 的值）。 */
@@ -69,7 +69,7 @@ export interface DesktopDockReauthOptions {
   now?: () => number
 }
 
-export interface DesktopDockReauthResult {
+interface DesktopDockReauthResult {
   ok: boolean
   reason: string
   snapshot?: DesktopSnapshotAccepted
@@ -124,7 +124,7 @@ function desktopDebugPortFiles(): string[] {
  *   3. 9444（本机实测活跃口）与 9333（默认口）作为历史兼容兜底。
  * 调试端口文件存在时必须优先尝试，否则默认端口找不到 9335 这类随机口，自动重授权会一直静默失败。
  */
-export function resolveDesktopCdpPorts(): number[] {
+function resolveDesktopCdpPorts(): number[] {
   const raw = String(process.env.TAX_DESKTOP_CDP_PORT || '').trim()
   const configured = parseDesktopDebugPort(raw)
   if (raw && configured) return [configured]
@@ -174,7 +174,7 @@ export function findDesktopSnapshotUnderUsersRoot(usersRoot: string): string {
  * 优先用启动器显式配置的 TAX_DESKTOP_SNAPSHOT_FILE；未配置时先看本进程 %LOCALAPPDATA%，
  * 不存在（LocalSystem 场景）则扫描 C:\Users\* 找最近修改的桌面端快照。
  */
-export function resolveDesktopSnapshotFile(): string {
+function resolveDesktopSnapshotFile(): string {
   const explicit = String(process.env.TAX_DESKTOP_SNAPSHOT_FILE || '').trim()
   if (explicit) return explicit
   const localAppData = String(process.env.LOCALAPPDATA || '').trim()
@@ -186,7 +186,7 @@ export function resolveDesktopSnapshotFile(): string {
   return ownCandidate
 }
 
-export function readDesktopSnapshotFile(file: string): DesktopSnapshotFile | null {
+function readDesktopSnapshotFile(file: string): DesktopSnapshotFile | null {
   try {
     if (!file || !existsSync(file)) return null
     const parsed = JSON.parse(readFileSync(file, 'utf8')) as unknown

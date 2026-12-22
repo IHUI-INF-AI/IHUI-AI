@@ -11,7 +11,7 @@ import type { Column } from '@/components/data/DataTable'
 import { Tooltip } from '@/components/feedback'
 import { type AccountRow, type StoreSessionState, storePlatformLogin } from './account-pool-shared'
 
-export function storeSessionBadge(
+function storeSessionBadge(
   state: StoreSessionState | undefined,
   row: AccountRow,
 ): { text: string; cls: string } {
@@ -33,7 +33,7 @@ export function storeSessionBadge(
   return { text: '已打开', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' }
 }
 
-export function storeSessionDetail(state: StoreSessionState | undefined, locale: string): string {
+function storeSessionDetail(state: StoreSessionState | undefined, locale: string): string {
   if (!state?.url) return '登录窗未打开'
   const cookie = state.cookie
   if (!cookie) return '窗口已打开,但未能读取 Cookie 摘要'
@@ -54,7 +54,7 @@ export function storeSessionDetail(state: StoreSessionState | undefined, locale:
   return parts.join(' · ')
 }
 
-export interface StoreColumnsContext {
+interface StoreColumnsContext {
   sessionStates: Record<string, StoreSessionState> | undefined
   locale: string
   openStoreLogin: (row: AccountRow) => Promise<void> | void

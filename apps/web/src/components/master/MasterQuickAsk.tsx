@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { MasterButton } from './master-button'
 import { MASTER_FOCUS_RING } from './master-form-fields'
 
-export const MASTER_QUICK_ASK_PLACEHOLDER = '问总管：说一件事，它来拆解、派活、盯结果…'
+const MASTER_QUICK_ASK_PLACEHOLDER = '问总管：说一件事，它来拆解、派活、盯结果…'
 
 /** 未发送的草稿按浏览器记住：切去别的页面再回来，写了一半的问题还在。 */
 export const MASTER_QUICK_ASK_DRAFT_KEY = 'ihui.master.quickAsk.draft'

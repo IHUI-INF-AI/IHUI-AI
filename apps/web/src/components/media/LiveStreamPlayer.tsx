@@ -28,7 +28,7 @@ import { isEmbeddablePageUrl, isPlayableMediaUrl } from './live-stream-url'
  * live.aizhs.top,详见 apps/web/src/config/csp.ts 与 lib/media-proxy.ts。
  */
 
-export interface LiveStreamPlayerProps {
+interface LiveStreamPlayerProps {
   src: string
   poster?: string | null
   autoPlay?: boolean

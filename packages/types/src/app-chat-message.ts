@@ -15,7 +15,7 @@ import type { ChatMessage as BaseChatMessage } from './chat.js'
  */
 
 /** 端内 style 采用 rpx/CSS 变量字符串,RN 原语只做透传,不走 RN 数值布局类型 */
-export type ChatMessageItemCss = Record<string, string | number | undefined>
+type ChatMessageItemCss = Record<string, string | number | undefined>
 
 /**
  * 消息视觉结构消费的字段集:基础消息 + 各端渲染面共有的媒体/卡片维度。

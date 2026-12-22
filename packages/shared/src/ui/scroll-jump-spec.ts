@@ -36,7 +36,7 @@ import {
 } from '@ihui/design-tokens'
 
 /** 每端注入的单位换算(一个逻辑 px 到该平台数值);泛型把单位类型带出来。 */
-export type ScrollJumpUnit<U extends string | number> = (px: number) => U
+type ScrollJumpUnit<U extends string | number> = (px: number) => U
 
 /** 方块边长:复用既有 `controlBox` 档(web 输入卡实底控件方块同值),不新造档。 */
 function scrollJumpBoxPx(): number {
@@ -127,7 +127,7 @@ export const SCROLL_JUMP_PRESSED_OPACITY = 0.6
  *  - ink     = web `text-foreground`
  *  - hairline= web `border-line-container`(中性描边;按 §4 描边不得取墨档)
  */
-export type ScrollJumpColorRole = 'surface' | 'ink' | 'hairline'
+type ScrollJumpColorRole = 'surface' | 'ink' | 'hairline'
 
 /**
  * 盒体外观 + 几何一次给全(居中三件套也只在这一处)。

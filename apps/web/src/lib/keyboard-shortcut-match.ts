@@ -16,7 +16,7 @@
  * - 统一 label 格式化:Apple 用 "⌘ B",其余用 "Ctrl+B"。
  */
 
-export interface ShortcutPlatformInfo {
+interface ShortcutPlatformInfo {
   platform?: string
   userAgent?: string
 }

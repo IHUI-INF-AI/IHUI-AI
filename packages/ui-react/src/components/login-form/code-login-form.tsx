@@ -18,7 +18,7 @@ import { isValidEmail, isValidPhone } from './types'
 import { saveLoginHistory } from '../../lib/remember-credentials'
 import type { ApiResult, LoginApiClient, LoginResult } from './types'
 
-export type CodeLoginAccountType = 'email' | 'phone'
+type CodeLoginAccountType = 'email' | 'phone'
 
 export interface CodeLoginFormProps {
   /** 账号类型:email / phone */

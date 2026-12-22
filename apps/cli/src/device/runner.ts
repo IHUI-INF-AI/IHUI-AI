@@ -44,7 +44,7 @@ import {
   type WorkspaceSnapshot,
 } from './workspace-diff.js'
 
-export interface DeviceRunnerConfig {
+interface DeviceRunnerConfig {
   apiUrl: string
   deviceId: string
   deviceToken: string
@@ -62,7 +62,7 @@ export interface DeviceRunnerConfig {
   log?: (line: string) => void
 }
 
-export interface DeviceRunnerHandle {
+interface DeviceRunnerHandle {
   stop: () => void
   done: Promise<void>
 }

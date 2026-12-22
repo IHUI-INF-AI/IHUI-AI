@@ -38,7 +38,7 @@ import {
 } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
-export interface MasterAgentEditorSheetProps {
+interface MasterAgentEditorSheetProps {
   visible: boolean
   definitionId: string
   colorScheme?: 'light' | 'dark'

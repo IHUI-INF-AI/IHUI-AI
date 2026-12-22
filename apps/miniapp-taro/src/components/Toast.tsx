@@ -5,7 +5,7 @@
 import { View, Text } from '@tarojs/components'
 import { useState, useEffect, useRef } from 'react'
 
-export interface ToastProps {
+interface ToastProps {
   visible?: boolean
   type?: 'success' | 'error' | 'warning' | 'info'
   text?: string

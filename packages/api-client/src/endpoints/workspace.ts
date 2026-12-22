@@ -53,27 +53,27 @@ export interface WorkspaceFile {
   updatedAt: string
 }
 
-export type WorkspaceListQuery = {
+type WorkspaceListQuery = {
   page?: number
   pageSize?: number
   keyword?: string
 }
 
-export interface WorkspaceInput {
+interface WorkspaceInput {
   name: string
   description?: string
   icon?: string
   isShared?: boolean
 }
 
-export interface SwarmInput {
+interface SwarmInput {
   name: string
   description?: string
   agents?: { id: string; role: string }[]
   config?: Record<string, unknown>
 }
 
-export type FileListQuery = {
+type FileListQuery = {
   page?: number
   pageSize?: number
   parentId?: string
@@ -252,7 +252,7 @@ export interface RecentWorkspace {
   lastOpened: number
 }
 
-export interface OpenWorkspaceResult {
+interface OpenWorkspaceResult {
   path: string
   name: string
   techStack: string[]
@@ -376,7 +376,7 @@ export async function deleteFile(params: {
   })
 }
 
-export interface WorkspaceGrepMatch {
+interface WorkspaceGrepMatch {
   file: string
   line: number
   content: string
@@ -384,7 +384,7 @@ export interface WorkspaceGrepMatch {
   after?: Array<{ line: number; content: string }>
 }
 
-export interface WorkspaceGrepResult {
+interface WorkspaceGrepResult {
   matches?: WorkspaceGrepMatch[]
   files?: string[]
   counts?: Record<string, number>
@@ -431,7 +431,7 @@ export async function globFiles(params: {
 // 路径仍由服务端 FSBridge.resolvePath 收口;监听是有界注册表,读事件后必须 remove。
 // =============================================================================
 
-export interface WorkspaceFsStat {
+interface WorkspaceFsStat {
   path: string
   isDir: boolean
   isSymlink: boolean
@@ -440,7 +440,7 @@ export interface WorkspaceFsStat {
   created: number
 }
 
-export interface WorkspaceFsWatchEvent {
+interface WorkspaceFsWatchEvent {
   seq: number
   type: 'change' | 'rename' | 'error'
   path: string
@@ -480,7 +480,7 @@ export async function getWorkspacePathStat(params: {
   })
 }
 
-export interface WorkspaceLocateResult {
+interface WorkspaceLocateResult {
   paths: string[]
   total: number
   /** 达到 maxFiles 后仍继续扫描数出的省略数;exact=false 时表示只到扫描上限,该值为下界。 */
@@ -570,7 +570,7 @@ export async function listWorkspaceWatchers(): Promise<
 }
 
 /** 执行命令(走 sandboxExecutor 白名单) */
-export interface WorkspaceCommandRunResult {
+interface WorkspaceCommandRunResult {
   stdout: string
   stderr: string
   exitCode: number | null
@@ -613,20 +613,20 @@ export async function getGitStatus(params: {
 // 提交由 `execFile(argv)` 执行且禁仓库钩子(见 apps/api/src/services/git-workspace.ts)。
 // =============================================================================
 
-export interface GitCommandOutput {
+interface GitCommandOutput {
   stdout: string
   stderr: string
   exitCode: number
 }
 
-export interface WorkspaceGitBranch {
+interface WorkspaceGitBranch {
   name: string
   current: boolean
   upstream: string
   head: string
 }
 
-export interface WorkspaceGitCommit {
+interface WorkspaceGitCommit {
   hash: string
   shortHash: string
   author: string
@@ -799,7 +799,7 @@ export async function checkWorkspaceGitIgnore(params: {
  * uncommitted = 工作区+暂存相对 HEAD;branch = 相对基线分支的三点 diff;
  * commit = 指定 commit 的补丁。diff 超 maxChars 被截断时 truncated=true。
  */
-export interface ReviewDiffTarget {
+interface ReviewDiffTarget {
   target: 'uncommitted' | 'branch' | 'commit'
   /** 人读的审查对象描述(uncommitted / branch:<base> / commit:<sha 前 12 位>) */
   range: string
@@ -879,7 +879,7 @@ export async function clearGithubToken(): Promise<ApiResult<{ ok: boolean }>> {
  * 1. requestGithubDeviceCode → 返回 user_code + verification_uri(用户去 github.com/login/device 输 code)
  * 2. pollGithubDeviceToken → 轮询换 access_token,成功自动保存 ~/.ihui/github_token
  */
-export interface GithubDeviceCode {
+interface GithubDeviceCode {
   /** 设备码(轮询 token 用,不展示给用户) */
   deviceCode: string
   /** 用户码(展示给用户,在 verification_uri 输入) */
@@ -934,7 +934,7 @@ export async function getChangeRequests(params: {
 }
 
 /** 创建 GitHub PR 后服务端透传的 PR 字段子集(原始响应见 GitHub REST API) */
-export interface GithubPullRequest {
+interface GithubPullRequest {
   number: number
   title: string
   html_url: string
@@ -1058,7 +1058,7 @@ export async function undoCheckpoint(params: {
 export type { WorkspacePermissionMode }
 
 export type PermissionRuleType = 'path' | 'command' | 'tool'
-export type PermissionOperation = 'read' | 'write' | 'edit' | 'delete' | 'run' | 'grep' | 'glob'
+type PermissionOperation = 'read' | 'write' | 'edit' | 'delete' | 'run' | 'grep' | 'glob'
 export type PermissionDecision = 'allow' | 'deny'
 
 export interface WorkspacePermission {
@@ -1238,7 +1238,7 @@ export async function getPermissionTemplates(): Promise<ApiResult<{ templates: R
 // =============================================================================
 
 /** 待决人工审计请求(后端通过 WebSocket 推送 + 此接口查询) */
-export interface PendingPermissionRequest {
+interface PendingPermissionRequest {
   requestId: string
   userId: string
   tool: string

@@ -21,7 +21,7 @@ import { fetchApi } from '../client.js'
 // ===================== 类型定义 =====================
 
 /** 单个候选的执行与评审结果 */
-export interface BestOfNCandidate {
+interface BestOfNCandidate {
   candidate_id: number
   content: string
   model: string
@@ -37,7 +37,7 @@ export interface BestOfNCandidate {
 }
 
 /** Best-of-N 整体结果 */
-export interface BestOfNRunResult {
+interface BestOfNRunResult {
   winner: BestOfNCandidate
   candidates: BestOfNCandidate[]
   nRequested: number
@@ -50,7 +50,7 @@ export interface BestOfNRunResult {
 }
 
 /** Best-of-N 运行入参 */
-export interface BestOfNRunInput {
+interface BestOfNRunInput {
   /** 任务消息(OpenAI 格式 role/content) */
   messages: Array<{ role: string; content: string }>
   /** 执行模型(默认走网关默认) */

@@ -26,7 +26,7 @@ export interface AttachmentItem {
   size: number
 }
 
-export interface AttachmentsUploadProps {
+interface AttachmentsUploadProps {
   /** 已上传附件列表(受控) */
   value?: AttachmentItem[]
   /** 增量回调:返回完整列表(含新增项) */

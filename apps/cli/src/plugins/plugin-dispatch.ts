@@ -36,7 +36,7 @@ const HOOK_DECLARATION_SEPARATOR = ':';
 const HOOK_MATCHER_WILDCARD = '*';
 
 /** 一条 hook 声明拆成的两段。`matcher === null` 表示清单里**没有**分隔符(整档订阅)。 */
-export interface HookDeclarationParts {
+interface HookDeclarationParts {
   event: string;
   matcher: string | null;
 }
@@ -69,7 +69,7 @@ function hookDeclarationMatches(declaration: string, event: string, context: Plu
 }
 
 /** matcher 永远不可能命中时点名的两种形态(与派发侧同一把尺,对账层不得自己再猜一次)。 */
-export type MatcherUnreachableReason = 'empty-matcher' | 'matcher-not-a-host-tool';
+type MatcherUnreachableReason = 'empty-matcher' | 'matcher-not-a-host-tool';
 
 /**
  * 静态一侧的同一件事:这条声明的 matcher 在**本宿主有没有可能被满足**?

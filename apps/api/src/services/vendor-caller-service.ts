@@ -24,7 +24,7 @@ import { VENDORS } from '../routes/ai-vendors/_shared.js'
 import { generateCompactId } from '../utils/crypto-random.js'
 
 /** 调用上下文 */
-export interface CallVendorContext {
+interface CallVendorContext {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   endpoint: string
   body?: unknown

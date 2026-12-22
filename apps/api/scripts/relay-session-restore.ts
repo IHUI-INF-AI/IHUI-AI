@@ -117,16 +117,16 @@ function relToDestAbs(rel: string, destSessions: string, destProjects: string): 
   return relToSourceAbs(rel, destSessions, destProjects)
 }
 
-export type RestoreDiffKind = 'missing' | 'mismatch' | 'match'
+type RestoreDiffKind = 'missing' | 'mismatch' | 'match'
 
-export interface RestoreDiffEntry {
+interface RestoreDiffEntry {
   entry: BackupFileEntry
   kind: RestoreDiffKind
   /** mismatch 时目标侧当前 sha256(与快照 sha 对照,零内容) */
   destSha?: string
 }
 
-export interface RestoreDiff {
+interface RestoreDiff {
   missing: RestoreDiffEntry[]
   mismatch: RestoreDiffEntry[]
   match: RestoreDiffEntry[]
@@ -210,7 +210,7 @@ export function formatDiff(plan: RestorePlan, diff: RestoreDiff, dryRun: boolean
   return lines.join('\n')
 }
 
-export interface RestoreStats {
+interface RestoreStats {
   restored: number
   skipped: number
   failed: number
@@ -229,7 +229,7 @@ export interface RestoreStats {
  *   (写循环后即记:整批中途失败时,已落地部分仍可按日志逐条回退);
  * - 收工全量对账:已恢复文件逐个回读比对 sha,对不上即抛错。
  */
-export interface RestoreApplyOpts {
+interface RestoreApplyOpts {
   force?: boolean
   /** 记账/留底根,默认 `<快照目录>/restore-ops`;测试可注入隔离 */
   opsRoot?: string
@@ -350,7 +350,7 @@ export function applyRestore(plan: RestorePlan, opts?: RestoreApplyOpts): Restor
 // ── 逐条可撤:记账 / undo / --list-ops(2026-10-27 增,与搬移腿 move_ops.jsonl 同风格)──
 
 /** ops.jsonl 单条(restore):零内容,只有 rel/sha/字节 */
-export interface RestoreOpFileEntry {
+interface RestoreOpFileEntry {
   op: string
   type: 'restore'
   /** 快照 manifest 同系 rel(POSIX 斜杠) */
@@ -364,7 +364,7 @@ export interface RestoreOpFileEntry {
 }
 
 /** ops.jsonl 汇总条(restore-run):整轮 apply 收尾追加一行 */
-export interface RestoreRunEntry {
+interface RestoreRunEntry {
   op: string
   type: 'restore-run'
   files: number
@@ -374,7 +374,7 @@ export interface RestoreRunEntry {
 }
 
 /** ops.jsonl 回退条(undo):undo 动作自身追加,refOp 指向被回退的 restore op */
-export interface RestoreUndoOpEntry {
+interface RestoreUndoOpEntry {
   op: string
   type: 'undo'
   refOp: string
@@ -387,10 +387,10 @@ export interface RestoreUndoOpEntry {
   at: string
 }
 
-export type RestoreJournalEntry = RestoreOpFileEntry | RestoreRunEntry | RestoreUndoOpEntry
+type RestoreJournalEntry = RestoreOpFileEntry | RestoreRunEntry | RestoreUndoOpEntry
 
 /** opId:UTC 时间戳(ISO 去分隔符,毫秒精度,如 20261027T081512387Z) */
-export function newOpId(now = new Date()): string {
+function newOpId(now = new Date()): string {
   return now.toISOString().replace(/[-:.]/g, '')
 }
 
@@ -430,7 +430,7 @@ function assertSafeRel(rel: string): void {
   }
 }
 
-export interface RestoreUndoItem {
+interface RestoreUndoItem {
   file: string
   action: 'restore-before' | 'delete' | 'skip-missing' | 'skip-already'
   destAbs: string
@@ -442,7 +442,7 @@ export interface RestoreUndoItem {
   currentSha: string | null
 }
 
-export interface RestoreUndoPlan {
+interface RestoreUndoPlan {
   refOp: string
   items: RestoreUndoItem[]
 }
@@ -552,7 +552,7 @@ export function planUndoRestore(
   return { refOp: opId, items }
 }
 
-export function formatUndoPlan(plan: RestoreUndoPlan, dryRun: boolean): string {
+function formatUndoPlan(plan: RestoreUndoPlan, dryRun: boolean): string {
   const lines: string[] = []
   lines.push(`会话库恢复·回退 · ${dryRun ? '预览(dry-run;加 --apply 才动)' : '执行'}`)
   lines.push(`回退对象 op: ${plan.refOp}`)
@@ -583,7 +583,7 @@ export function formatUndoPlan(plan: RestoreUndoPlan, dryRun: boolean): string {
  * 已核对当前 sha==afterSha。收尾追加 undo 记账(refOp 指向被回退的 op)。
  * 中途对不上即抛错停手,已落地部分保留现场。
  */
-export function applyUndoRestore(
+function applyUndoRestore(
   plan: RestoreUndoPlan,
   opts: { opsRoot: string },
 ): { restored: number; deleted: number; skipped: number } {
@@ -645,7 +645,7 @@ export function applyUndoRestore(
 }
 
 /** --list-ops:历史操作(id/时刻/文件数),零内容 */
-export function formatOpsList(opsRoot: string): string {
+function formatOpsList(opsRoot: string): string {
   const ops = readRestoreOps(opsRoot)
   const lines: string[] = []
   lines.push(`restore-ops 日志: ${join(opsRoot, 'ops.jsonl')}`)
@@ -666,7 +666,7 @@ export function formatOpsList(opsRoot: string): string {
 }
 
 /** main 注入缝:测试/调用方可覆盖 snapshot 与目标根,免碰真实 ~/.workbuddy */
-export interface RestorePaths {
+interface RestorePaths {
   snapshotDir?: string
   destSessions?: string
   destProjects?: string

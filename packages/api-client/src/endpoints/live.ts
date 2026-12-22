@@ -43,7 +43,7 @@ export interface Live {
   [key: string]: unknown
 }
 
-export interface LiveCalendarItem {
+interface LiveCalendarItem {
   id: string
   title: string
   lecturerName: string | null
@@ -53,13 +53,13 @@ export interface LiveCalendarItem {
   isLive: boolean
 }
 
-export type LiveCalendarQuery = {
+type LiveCalendarQuery = {
   month?: string
   startDate?: string
   endDate?: string
 }
 
-export type LiveListQuery = {
+type LiveListQuery = {
   page?: number
   pageSize?: number
   status?: string
@@ -79,7 +79,7 @@ export interface LiveCategory {
 }
 
 /** 直播回放列表项(GET /live/history 返回的简化字段) */
-export interface LiveHistoryItem {
+interface LiveHistoryItem {
   id: string
   title: string
   status: string

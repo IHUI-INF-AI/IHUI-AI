@@ -70,7 +70,7 @@ export function redactDsn(dsn: string): string {
  * 四条判据任一不成立 ⇒ 拒绝写库:未给 / 非绝对路径 / 落在工作树内(§15b 禁项)/ 形态不是本链专用目录
  * (形态锁顺带挡住"把生产库快照写进网盘同步目录"那一型 —— 放进去等于上传)。
  */
-export function backupDirFor(raw: string | undefined, worktree: string): string {
+function backupDirFor(raw: string | undefined, worktree: string): string {
   const v = (raw ?? '').trim()
   if (v === '') {
     throw new Error(
@@ -94,7 +94,7 @@ export function backupDirFor(raw: string | undefined, worktree: string): string 
 type MigrationRow = { table: string; id: string; column: string; old: string; next: string }
 
 /** 纯函数:从现读行集推导映射(轮转分配,顺序按表序+id 升序,可测幂等) */
-export function planMigration(
+function planMigration(
   reads: Array<{ table: string; column: string; rows: Array<{ id: string; url: unknown }> }>,
 ): MigrationRow[] {
   const plan: MigrationRow[] = []
@@ -117,7 +117,7 @@ export function planMigration(
 }
 
 /** 纯函数:把映射应用后的行集喂回自身,应零命中(幂等判据) */
-export function isIdempotent(plan: MigrationRow[]): boolean {
+function isIdempotent(plan: MigrationRow[]): boolean {
   return plan.every((p) => !isOverseasImageUrl(p.next))
 }
 

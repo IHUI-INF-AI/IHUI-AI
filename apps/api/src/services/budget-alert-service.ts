@@ -57,7 +57,7 @@ const ALERT_TYPE = 'BUDGET_ALERT'
 
 export type AlertSeverity = 'warning' | 'critical'
 
-export interface BudgetAlertCheckResult {
+interface BudgetAlertCheckResult {
   scanned: number
   warningCount: number
   criticalCount: number

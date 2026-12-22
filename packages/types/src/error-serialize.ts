@@ -108,13 +108,13 @@ export const SerializedErrorSchema: z.ZodType<SerializedError> = z.strictObject(
   truncated: z.literal(true).optional(),
 })
 
-export type SerializedErrorWire = z.infer<typeof SerializedErrorSchema>
+type SerializedErrorWire = z.infer<typeof SerializedErrorSchema>
 
-export type SerializedErrorParseResult =
+type SerializedErrorParseResult =
   { success: true; data: SerializedErrorWire } | { success: false; issues: readonly string[] }
 
 /** 读前校验(不抛):把逐条判据交回调用方裁决。 */
-export function safeParseSerializedError(input: unknown): SerializedErrorParseResult {
+function safeParseSerializedError(input: unknown): SerializedErrorParseResult {
   const result = SerializedErrorSchema.safeParse(input)
   if (result.success) return { success: true, data: result.data }
   return {
@@ -140,7 +140,7 @@ export function parseSerializedError(input: unknown): SerializedErrorWire {
 // type/code/detail/attribution 归因,不折叠成一格文本。
 
 /** 失败发生在哪条边界上(封闭联合)。 */
-export type FailureStage = 'client_validation' | 'upstream_request' | 'local_persist'
+type FailureStage = 'client_validation' | 'upstream_request' | 'local_persist'
 
 export const FAILURE_STAGES = [
   'client_validation',

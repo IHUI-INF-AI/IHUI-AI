@@ -15,7 +15,7 @@
 
 export type NewsResetProviderId = 'codex' | 'antigravity' | 'claude' | 'grok-bot' | 'minimax'
 
-export type NewsResetAccent = 'emerald' | 'sky' | 'amber' | 'violet' | 'rose'
+type NewsResetAccent = 'emerald' | 'sky' | 'amber' | 'violet' | 'rose'
 
 export interface NewsResetProviderMeta {
   id: NewsResetProviderId
@@ -89,7 +89,7 @@ export function getNewsResetProviderMeta(value: unknown): NewsResetProviderMeta 
 export type NewsResetEventKind = 'reset' | 'credit'
 export type NewsResetStatusKey = 'confirmed' | 'scheduled' | 'rumored' | 'expired' | 'unknown'
 
-export interface NewsResetPostContext {
+interface NewsResetPostContext {
   author: string | null
   relation: string | null
   text: string | null
@@ -109,14 +109,14 @@ export interface NewsResetPost {
   context: NewsResetPostContext[]
 }
 
-export interface NewsResetSchedule {
+interface NewsResetSchedule {
   precision: string | null
   from: string | null
   through: string | null
   label: string | null
 }
 
-export interface NewsResetPresentation {
+interface NewsResetPresentation {
   statusLabel: string | null
   scopeKnown: boolean
   scopeLabel: string | null
@@ -161,7 +161,7 @@ export interface NewsResetActivity {
   url: string | null
 }
 
-export interface NewsResetMonitor {
+interface NewsResetMonitor {
   status: string | null
   lastAttemptAt: string | null
   lastCollectedAt: string | null
@@ -229,11 +229,11 @@ function dayUtcMs(day: string): number {
   return Date.UTC(y, m - 1, d)
 }
 
-export function diffNewsResetDays(fromDay: string, toDay: string): number {
+function diffNewsResetDays(fromDay: string, toDay: string): number {
   return Math.round((dayUtcMs(toDay) - dayUtcMs(fromDay)) / 86_400_000)
 }
 
-export function addNewsResetDays(day: string, delta: number): string {
+function addNewsResetDays(day: string, delta: number): string {
   return new Date(dayUtcMs(day) + delta * 86_400_000).toISOString().slice(0, 10)
 }
 
@@ -304,7 +304,7 @@ function detectKind(rawType: string | null, label: string | null, displayLabel: 
   return /credit|重置卡|reset card/.test(haystack) ? 'credit' : 'reset'
 }
 
-export function newsResetStatusKey(status: string | null, confirmedAt: string | null): NewsResetStatusKey {
+function newsResetStatusKey(status: string | null, confirmedAt: string | null): NewsResetStatusKey {
   const key = (status ?? '').toLowerCase()
   if (key === 'confirmed' || key === 'done' || key === 'completed') return 'confirmed'
   if (key === 'scheduled' || key === 'announced' || key === 'upcoming') return 'scheduled'
@@ -593,7 +593,7 @@ export function predictNextNewsReset(
   }
 }
 
-export interface NewsResetDaySummary {
+interface NewsResetDaySummary {
   id: string
   kind: NewsResetEventKind
   statusKey: NewsResetStatusKey
@@ -601,7 +601,7 @@ export interface NewsResetDaySummary {
   pending: boolean
 }
 
-export interface NewsResetCalendarCell {
+interface NewsResetCalendarCell {
   date: string
   day: number
   inMonth: boolean
@@ -680,7 +680,7 @@ export interface NewsResetProviderSummary {
   stale: boolean
 }
 
-export interface NewsResetTimelineItem {
+interface NewsResetTimelineItem {
   provider: NewsResetProviderId
   label: string
   eventId: string

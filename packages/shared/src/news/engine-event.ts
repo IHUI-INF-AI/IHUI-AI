@@ -17,14 +17,14 @@ import {
 
 export type NewsEngineEventOrder = 'latest' | 'earliest'
 
-export interface NewsEngineEventTierCoverage {
+interface NewsEngineEventTierCoverage {
   tier: NewsEngineSourceTier
   label: string
   sources: number
   items: number
 }
 
-export interface NewsEngineEventSourceRow {
+interface NewsEngineEventSourceRow {
   sourceId: string
   sourceName: string
   tier: NewsEngineSourceTier
@@ -37,7 +37,7 @@ export interface NewsEngineEventSourceRow {
   focusKeywords: string[]
 }
 
-export interface NewsEngineEventBrief {
+interface NewsEngineEventBrief {
   title: string
   summary: string
   digest: string
@@ -74,11 +74,11 @@ function cleanEventKeywords(list: readonly string[], limit = 4): string[] {
   return list.filter((keyword) => /^[a-z0-9][a-z0-9.-]*$/i.test(keyword)).slice(0, limit)
 }
 
-export function newsEngineEventTierLabel(tier: NewsEngineSourceTier): string {
+function newsEngineEventTierLabel(tier: NewsEngineSourceTier): string {
   return TIER_LABEL[tier] ?? 'T2 行业'
 }
 
-export function newsEngineEventItemTime(
+function newsEngineEventItemTime(
   item: Pick<NewsEngineItem, 'publishedAt' | 'fetchedAt'>,
 ): number {
   const raw = item.publishedAt || item.fetchedAt

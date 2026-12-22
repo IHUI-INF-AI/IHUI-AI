@@ -196,7 +196,7 @@ export function StreamStatusIcon({
   }
 }
 
-export interface StreamRowProps {
+interface StreamRowProps {
   status: StreamStatus
   /**
    * 行首语义档:传入即用「容器语义图标」(形状=kind,颜色=status)替代默认状态图标。
@@ -472,7 +472,7 @@ export function useLiveSince(
   return Math.max(0, now - startMs)
 }
 
-export interface StreamGroupProps {
+interface StreamGroupProps {
   /** 组内是否仍在执行(决定头行图标与措辞) */
   active: boolean
   /** 组头语义档:传入即用「容器语义图标」(形状=kind)替代默认状态图标 */

@@ -38,13 +38,13 @@ import {
 } from './tool-activity'
 
 /** 三层键的第三层:是否带可展示的上下文参数(对应 Codex 的 …WithContext 两档) */
-export type McpActivityVariant = 'base' | 'withContext'
+type McpActivityVariant = 'base' | 'withContext'
 
 /** 回落链命中的层级;顺序即回落顺序,消费端与测试都按它断言"到底走了哪一级" */
-export type McpActivityLevel = 'server-tool' | 'server' | 'tool' | 'tool-name' | 'code-name'
+type McpActivityLevel = 'server-tool' | 'server' | 'tool' | 'tool-name' | 'code-name'
 
 /** 回落链逐级遍历的固定顺序(单一定义处,不得在别处再抄一份数组字面量) */
-export const MCP_ACTIVITY_LEVEL_ORDER: readonly McpActivityLevel[] = [
+const MCP_ACTIVITY_LEVEL_ORDER: readonly McpActivityLevel[] = [
   'server-tool',
   'server',
   'tool',
@@ -53,7 +53,7 @@ export const MCP_ACTIVITY_LEVEL_ORDER: readonly McpActivityLevel[] = [
 ]
 
 /** 一个条目最多两档措辞键;withContext 缺省即同层回落 base */
-export interface McpActivityKeys {
+interface McpActivityKeys {
   readonly base: string
   readonly withContext?: string
 }
@@ -187,7 +187,7 @@ export function hasDisplayableContext(context: string | null | undefined): boole
   return typeof context === 'string' && context.trim() !== ''
 }
 
-export interface ResolveMcpToolActivityInput {
+interface ResolveMcpToolActivityInput {
   /** MCP 服务名;拿不到(空/null)即跳过第 1、2 层,从第 3 层起判 */
   serverName?: string | null
   /** MCP 工具名(可带 mcp__server__ 命名空间前缀) */
@@ -196,7 +196,7 @@ export interface ResolveMcpToolActivityInput {
   hasContext?: boolean
 }
 
-export interface McpToolActivityResolution {
+interface McpToolActivityResolution {
   level: McpActivityLevel
   /** 命中的 i18n 键;仅 level === 'code-name' 时为 null */
   key: string | null
@@ -251,7 +251,7 @@ export interface McpActivityTables {
 }
 
 /** 本模块登记的三层表(单一真相源;新增措辞先在这里登记,再到五语言 taskStatus 落键) */
-export const MCP_TOOL_ACTIVITY_TABLES: McpActivityTables = {
+const MCP_TOOL_ACTIVITY_TABLES: McpActivityTables = {
   serverTool: SERVER_TOOL_ACTIVITY_KEYS,
   server: SERVER_ACTIVITY_KEYS,
   tool: TOOL_ACTIVITY_KEYS,
@@ -301,7 +301,7 @@ export function resolveMcpToolActivityKey(
   )
 }
 
-export interface DescribeMcpToolActivityInput extends ResolveMcpToolActivityInput {
+interface DescribeMcpToolActivityInput extends ResolveMcpToolActivityInput {
   /** running / completed;error / cancelled 由调用方按既有 toolActivityState 挡在外面 */
   state: ToolActivityState
   /** 可展示的对象文本(议题标题/检索词/URL…);空即按不带上下文措辞 */

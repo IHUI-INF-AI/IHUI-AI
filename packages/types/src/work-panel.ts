@@ -9,10 +9,10 @@
  */
 
 /** 工作展示区 Tab 类型 */
-export type WorkPanelTabType = 'browser' | 'preview' | 'code' | 'artifact'
+type WorkPanelTabType = 'browser' | 'preview' | 'code' | 'artifact'
 
 /** URL 来源(决定联动行为) */
-export type NavigateSource = 'user' | 'ai-tool' | 'markdown-link' | 'history'
+type NavigateSource = 'user' | 'ai-tool' | 'markdown-link' | 'history'
 
 /** WebView 加载状态 */
 export type WebViewStatus =
@@ -87,7 +87,7 @@ export interface WorkPanelTab {
 }
 
 /** WebView 运行时状态 */
-export interface WebViewState {
+interface WebViewState {
   /** 当前状态 */
   status: WebViewStatus
   /** 当前 URL */
@@ -111,7 +111,7 @@ export interface WebViewState {
 }
 
 /** 导航选项 */
-export interface NavigateOptions {
+interface NavigateOptions {
   /** 目标 URL */
   url: string
   /** 来源 */
@@ -125,7 +125,7 @@ export interface NavigateOptions {
 }
 
 /** 工作展示区配置 */
-export interface WorkPanelConfig {
+interface WorkPanelConfig {
   /** 面板宽度(px) */
   width: number
   /** 最小宽度 */
@@ -141,7 +141,7 @@ export interface WorkPanelConfig {
 }
 
 /** 打开工作展示区参数 */
-export interface OpenWorkPanelParams {
+interface OpenWorkPanelParams {
   /** 要打开的 URL(可选,不传则只打开空面板) */
   url?: string
   /** 来源 */
@@ -210,7 +210,7 @@ export interface EmbedProbeResponse {
 }
 
 /** 工作展示区 store 动作(跨端统一接口) */
-export interface WorkPanelActions {
+interface WorkPanelActions {
   /** 打开面板(可带 URL) */
   openPanel: (params?: OpenWorkPanelParams) => void
   /** 关闭面板 */

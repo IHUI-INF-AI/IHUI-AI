@@ -45,7 +45,7 @@ const TONE_CLASS: Record<SideTaskTone, string> = {
   neutral: 'text-muted-foreground',
 }
 
-export interface SideTaskLifecycleCardProps {
+interface SideTaskLifecycleCardProps {
   /** 侧边任务(含生命周期四态);缺省 ⇒ 渲染空态 */
   task?: SideTask | null
   /** 已批量清理出来的任务清单(渲染「来自已清理的 {标题}」);本卡不自行清理 */

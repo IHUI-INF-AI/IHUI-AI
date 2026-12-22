@@ -6,8 +6,8 @@
  * 外部推送入口守卫：令牌最小长度、按客户端每分钟限流。
  * 限流默认每分钟 10 次，可用 NEWS_INGEST_RATE_LIMIT 调整，0 表示不限。
  */
-export const NEWS_INGEST_TOKEN_MIN_LENGTH = 16
-export const NEWS_INGEST_RATE_LIMIT_DEFAULT = 10
+const NEWS_INGEST_TOKEN_MIN_LENGTH = 16
+const NEWS_INGEST_RATE_LIMIT_DEFAULT = 10
 export const NEWS_INGEST_RATE_WINDOW_MS = 60_000
 
 export interface NewsIngestRateBucket {
@@ -15,7 +15,7 @@ export interface NewsIngestRateBucket {
   count: number
 }
 
-export interface NewsIngestRateDecision {
+interface NewsIngestRateDecision {
   allowed: boolean
   limit: number
   remaining: number

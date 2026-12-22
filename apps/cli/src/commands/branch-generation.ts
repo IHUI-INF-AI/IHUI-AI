@@ -16,7 +16,7 @@
 // 本模块零依赖(无 import),保证 node --test 类型剥离直读时无外部解析面。
 
 /** 单条代数事件(装配/切换 bump 与结果作废 superseded 共用一表) */
-export interface BranchGenerationEvent {
+interface BranchGenerationEvent {
   /** 进程内单调流水号(与 generation 无关,事件本身可观测排序用) */
   readonly seq: number;
   readonly kind: 'bump' | 'superseded';
@@ -31,7 +31,7 @@ export interface BranchGenerationEvent {
   readonly at: string;
 }
 
-export interface BranchGenerationStats {
+interface BranchGenerationStats {
   /** 当前代数(进程级单调递增) */
   generation: number;
   /** 分支装配/切换累计次数 */

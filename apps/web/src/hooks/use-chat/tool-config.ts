@@ -535,7 +535,7 @@ const DOC_REVISE_NOUN_RE =
 const DOC_REVISE_VERB_RE =
   /修订|修改|改写|润色|校对|纠错|重写|改一版|帮我改|调整.*(措辞|表述|条款|语气)|优化.*(措辞|表述|语气)|revis|polish|rewrite|proofread|edit this document/i
 
-export const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
+const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
 
 export function docReviseToolsFor(content: string): string[] {
   if (!content) return []

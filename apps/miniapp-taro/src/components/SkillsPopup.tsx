@@ -23,7 +23,7 @@ export type AgentItem = Pick<Agent, 'name'> & {
   category?: SkillCategory
 }
 
-export interface SkillsPopupProps {
+interface SkillsPopupProps {
   visible?: boolean
   agents?: AgentItem[]
   loading?: boolean

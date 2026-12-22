@@ -32,9 +32,9 @@
 import { isOfficialHost } from './rules.js'
 
 /** 一步能做的动作。刻意只留四种：多一种就多一类点错的可能。 */
-export type ClaimStepAction = 'navigate' | 'click' | 'fill' | 'wait'
+type ClaimStepAction = 'navigate' | 'click' | 'fill' | 'wait'
 
-export interface ClaimStep {
+interface ClaimStep {
   action: ClaimStepAction
   /** 展示给用户的一句话，进度条上直接显示这句 */
   label: string
@@ -51,7 +51,7 @@ export interface ClaimStep {
 }
 
 /** 登录墙判据：URL 命中或页面出现某元素，任一成立即视为被挡住。 */
-export interface LoginWallProbe {
+interface LoginWallProbe {
   /** URL 里出现这些片段就算登录页（三家实测都带 login，最稳） */
   urlIncludes: string[]
   /** 页面上出现这些文本也算（兜底，防某些站不跳 URL 只弹窗） */
@@ -61,14 +61,14 @@ export interface LoginWallProbe {
 }
 
 /** 成功判据：URL 命中，或页面出现某元素。 */
-export interface SuccessProbe {
+interface SuccessProbe {
   urlIncludes?: string[]
   candidates?: string[]
   /** 成功时给用户的一句话，例如「密钥已建好，回控制台就能复制」 */
   hint: string
 }
 
-export interface ClaimRecipe {
+interface ClaimRecipe {
   key: string
   /** 展示名 */
   provider: string

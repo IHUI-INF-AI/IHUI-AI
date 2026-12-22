@@ -47,7 +47,7 @@ import { createHash, randomUUID, sign, constants } from 'node:crypto'
 // 类型定义
 // =============================================================================
 
-export type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'huawei-harmony' | 'stub'
+type PushProvider = 'fcm' | 'getui' | 'expo' | 'huawei' | 'huawei-harmony' | 'stub'
 
 export interface PushMessage {
   /** 推送标题 */
@@ -76,7 +76,7 @@ export interface PushMessage {
   visibility?: 'private'
 }
 
-export interface PushTarget {
+interface PushTarget {
   /** FCM 的 device token，或个推的 client id，或华为 Push 的 HMS token */
   token: string
   /**

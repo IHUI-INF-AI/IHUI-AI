@@ -64,7 +64,7 @@ import type { MainTabKey } from './tab-utils'
 /** lucide 图标组件类型(与抽屉 LucideGlyph 同源 lucide-react-native) */
 export type HubGlyph = LucideIcon
 
-export type BaseDomainKey = 'edu' | 'content' | 'trade' | 'community'
+type BaseDomainKey = 'edu' | 'content' | 'trade' | 'community'
 
 /**
  * 抽屉可见的域入口(2026-12-08 收敛到与 web 同形)。

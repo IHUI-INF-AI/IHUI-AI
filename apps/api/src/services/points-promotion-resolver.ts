@@ -18,7 +18,7 @@ import {
   type ActivePointsPromotion,
 } from './points-promotion.js'
 
-export const POINTS_PROMOTION_CACHE_TTL_MS = 30_000
+const POINTS_PROMOTION_CACHE_TTL_MS = 30_000
 
 let cache: { at: number; list: ActivePointsPromotion[] } | null = null
 let loading: Promise<ActivePointsPromotion[]> | null = null

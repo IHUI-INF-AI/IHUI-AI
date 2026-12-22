@@ -23,7 +23,7 @@ import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
 // =============================================================================
 
 /** 列类型。 */
-export type ColumnType = 'str' | 'int' | 'float' | 'date'
+type ColumnType = 'str' | 'int' | 'float' | 'date'
 
 /** 列描述符。 */
 export interface ColumnDef {
@@ -187,7 +187,7 @@ export async function exportToExcel(
  * @param filename 文件名（可选）
  * @returns 包含 xlsx 文件的 Buffer
  */
-export async function generateTemplate(columns: ColumnDef[], filename?: string): Promise<Buffer> {
+async function generateTemplate(columns: ColumnDef[], filename?: string): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook()
   const ws = workbook.addWorksheet('导入模板')
 
@@ -245,7 +245,7 @@ export async function generateTemplate(columns: ColumnDef[], filename?: string):
  * @param columns 列描述符
  * @returns 解析结果
  */
-export async function importFromExcel(
+async function importFromExcel(
   fileBytes: Buffer | ArrayBuffer,
   columns: ColumnDef[],
 ): Promise<ImportResult> {

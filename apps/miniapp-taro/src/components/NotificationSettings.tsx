@@ -14,7 +14,7 @@ export interface NotificationSettingItem {
   enabled: boolean
 }
 
-export interface NotificationSettingsProps {
+interface NotificationSettingsProps {
   items: NotificationSettingItem[]
   onToggle: (key: string, enabled: boolean) => void
 }

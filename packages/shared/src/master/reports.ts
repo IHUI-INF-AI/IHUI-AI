@@ -103,7 +103,7 @@ export function suggestingReportIds(
   return ids
 }
 
-export interface ReportGroup {
+interface ReportGroup {
   key: string
   title: string
   kind: string
@@ -116,7 +116,7 @@ export interface ReportGroup {
   items: MasterReportItem[]
 }
 
-export interface ReportDigest {
+interface ReportDigest {
   total: number
   todayTotal: number
   todayOk: number
@@ -335,7 +335,7 @@ export function successfullyExecutedReportIds(items: readonly MasterReportItem[]
 
 export type ReportFilter = 'all' | 'pending' | 'failed' | 'execution_succeeded' | 'execution_failed'
 
-export interface ReportFilterOption {
+interface ReportFilterOption {
   value: ReportFilter
   label: string
 }
@@ -402,7 +402,7 @@ export function reportMatchesQuery(
 }
 
 /** 给关键词高亮用的文本片段：match 为真的一段需要在两端画成醒目的强调色。 */
-export interface ReportHighlightSegment {
+interface ReportHighlightSegment {
   text: string
   match: boolean
 }
@@ -506,7 +506,7 @@ export function pendingExecutableReports(
   )
 }
 
-export interface MasterReportBatchResultItem {
+interface MasterReportBatchResultItem {
   reportId: string
   queued: boolean
   /** queued=false 时的原因码：not_found / not_followup / not_report / already_running / already_suggested / over_budget / record_failed / queue_failed。 */
@@ -563,7 +563,7 @@ export function reportHandleAllTargets(
   }
 }
 
-export interface ReportHandleAllSummaryInput {
+interface ReportHandleAllSummaryInput {
   execute?: Pick<MasterReportBatchExecuteResult, 'queued' | 'skipped'> | null
   followup?: Pick<MasterReportBatchFollowupResult, 'queued' | 'skipped'> | null
 }

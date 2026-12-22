@@ -16,7 +16,7 @@ export interface SystemNoticeItem {
   cover?: string
 }
 
-export interface SystemNoticeProps {
+interface SystemNoticeProps {
   list: SystemNoticeItem[]
   onClick?: (item: SystemNoticeItem) => void
 }

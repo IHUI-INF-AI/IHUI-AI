@@ -28,7 +28,7 @@ import {
 } from './document-text-extract.js'
 
 export const MAX_CHAT_ATTACHMENTS = 10
-export const MAX_CHAT_ATTACHMENT_BYTES = 20 * 1024 * 1024
+const MAX_CHAT_ATTACHMENT_BYTES = 20 * 1024 * 1024
 /** 一轮最多读取的附件原始字节,防止 10×20MB 同时进内存。 */
 const MAX_CHAT_ATTACHMENT_TOTAL_BYTES = 60 * 1024 * 1024
 /** 单轮附件正文总预算:约 1.5 万 token,给历史消息与输出留余量。 */
@@ -39,24 +39,24 @@ const MAX_PER_FILE_CHARS = 24_000
  * 会话级附件回看上限。只回看最近 3 个文件,不把所有历史附件永久塞进上下文:
  * 单轮总字符仍受 MAX_CHAT_ATTACHMENT_CHARS 约束,避免“文件越聊越多、上下文越聊越贵”。
  */
-export const MAX_CONVERSATION_ATTACHMENT_FILES = 3
+const MAX_CONVERSATION_ATTACHMENT_FILES = 3
 /** 从最近多少条“带附件的用户消息”里回看;实际只取 3 个文件,消息数只作保护闸。 */
 export const MAX_CONVERSATION_ATTACHMENT_MESSAGES = 8
 
-export interface ChatAttachmentContextFile {
+interface ChatAttachmentContextFile {
   name: string
   chars: number
   truncated: boolean
   error?: string
 }
 
-export interface ChatAttachmentContextResult {
+interface ChatAttachmentContextResult {
   text: string
   files: ChatAttachmentContextFile[]
 }
 
 /** 会话历史里只需要 role/metadata 两列;不依赖完整 ChatMessage 形状,便于单测纯函数。 */
-export interface PersistedAttachmentMessage {
+interface PersistedAttachmentMessage {
   role?: string | null
   metadata?: unknown
 }
@@ -146,7 +146,7 @@ function errorMessage(error: unknown): string {
  * `source='conversation'` 时改口径为“本会话中上传过”,用于用户只发“继续”的
  * 后续轮次;`current` 保持原有“本轮随消息附上”的语义。
  */
-export interface BuildChatAttachmentContextOptions {
+interface BuildChatAttachmentContextOptions {
   source?: 'current' | 'conversation'
 }
 

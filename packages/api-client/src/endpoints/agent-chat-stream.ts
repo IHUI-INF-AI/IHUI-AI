@@ -29,7 +29,7 @@ import {
 } from '../client.js'
 
 /** `meta` 帧(服务端声明本轮 id 与模型,不是正文)。 */
-export interface AgentChatStreamMeta {
+interface AgentChatStreamMeta {
   type: 'meta'
   agentId?: string
   messageId?: string
@@ -39,7 +39,7 @@ export interface AgentChatStreamMeta {
 }
 
 /** 流成功收尾时交给消费方的终态(落库结果读取失败时 messages 为 null)。 */
-export interface AgentChatStreamDone {
+interface AgentChatStreamDone {
   type: 'done'
   /** stream = SSE 正常收尾;fallback = 重连仍失败后走分页读 + 一次性 POST */
   mode: 'stream' | 'fallback'
@@ -50,12 +50,12 @@ export interface AgentChatStreamDone {
 }
 
 /** 回落发生时的显式说明(宿主可据此提示"已降级为一次性请求")。 */
-export interface AgentChatStreamFallbackInfo {
+interface AgentChatStreamFallbackInfo {
   reason: 'transport' | 'server-error' | 'incomplete'
   message: string
 }
 
-export interface AgentChatStreamCallbacks {
+interface AgentChatStreamCallbacks {
   /** 收到 `meta`(重连后被服务端重新生成时会再发一次,累积文本已随之重置) */
   onMeta?: (meta: AgentChatStreamMeta) => void
   /** 收到 `delta`;accumulated = 本代际已累积的全文(消费方无需自己拼) */
@@ -68,12 +68,12 @@ export interface AgentChatStreamCallbacks {
   onDone?: (done: AgentChatStreamDone) => void
 }
 
-export interface AgentChatStreamParams {
+interface AgentChatStreamParams {
   agentId: string
   content: string
 }
 
-export interface AgentChatStreamOptions {
+interface AgentChatStreamOptions {
   /** 外部取消信号(与 handle.abort 等价;两者任一命中即停) */
   signal?: AbortSignal
   /** 断线重连次数,缺省 1(本批口径:重连一次) */
@@ -87,7 +87,7 @@ export interface AgentChatStreamOptions {
 }
 
 /** 成功终态(与 onDone 同形,但不含 type 字段的口径重复)。 */
-export interface AgentChatStreamOutcome {
+interface AgentChatStreamOutcome {
   mode: 'stream' | 'fallback'
   messageId: string | null
   finishReason: string | null
@@ -103,7 +103,7 @@ export interface AgentChatStreamHandle {
 }
 
 /** v2 分页读的响应形状(`pageAgentMessages` 产出,字段按行为规格后端)。 */
-export interface AgentChatMessagesPage {
+interface AgentChatMessagesPage {
   items: AgentChatMessage[]
   total: number
   hasMoreOlder: boolean

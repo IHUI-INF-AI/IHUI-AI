@@ -15,7 +15,7 @@ import { listPiProviders, callPiProvider, piGatewayModelId } from './relay-pi-pl
 
 export { piGatewayModelId }
 
-export interface PiModelTarget {
+interface PiModelTarget {
   providerId: string
   modelId: string
 }

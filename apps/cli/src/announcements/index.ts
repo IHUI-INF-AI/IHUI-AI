@@ -23,7 +23,7 @@ import * as os from 'node:os';
 import { writeFileAtomicSync } from '../util/atomic-write.js';
 
 /** 支持的 locale(用于 i18n 渲染) */
-export type AnnouncementLocale = 'zh' | 'en';
+type AnnouncementLocale = 'zh' | 'en';
 
 /** locale 对应的文案模板 */
 const I18N_STRINGS: Record<AnnouncementLocale, {
@@ -98,7 +98,7 @@ interface SeenFile {
   seenIds: string[];
 }
 
-export interface AnnouncementsOptions {
+interface AnnouncementsOptions {
   /** 后端 API 根 URL(如 http://localhost:8802),不带尾斜杠 */
   apiUrl: string;
   /** 缓存 TTL 毫秒数(默认 600_000 = 10 分钟) */

@@ -49,7 +49,7 @@ export interface TodoItem {
   lastSeenAt: string
 }
 
-export interface TodoSummary {
+interface TodoSummary {
   open: number
   blocker: number
   warn: number

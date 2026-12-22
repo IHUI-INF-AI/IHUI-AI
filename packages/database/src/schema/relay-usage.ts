@@ -68,7 +68,7 @@ export type NewAiRelayChannelDailyUsage = typeof aiRelayChannelDailyUsage.$infer
  * 补 TS schema 定义消除 dead migration 告警。
  * migration: 20260801010060_add_api_key_tpm_tags.sql
  */
-export const apiKeyMinuteUsage = pgTable(
+const apiKeyMinuteUsage = pgTable(
   'api_key_minute_usage',
   {
     id: uuid('id').primaryKey().defaultRandom(),

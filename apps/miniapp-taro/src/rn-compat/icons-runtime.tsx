@@ -14,7 +14,7 @@ import { View } from '@tarojs/components'
 
 import { flattenStyle, type StyleProp } from './style'
 
-export interface CompatIconProps {
+interface CompatIconProps {
   /** 边长(RN 的 size 是 dp ⇒ 数字按 px 落,与 RN 同尺寸) */
   size?: number | string
   color?: string

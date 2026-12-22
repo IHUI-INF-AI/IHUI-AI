@@ -218,7 +218,7 @@ export function resolveAgentToolsFor(text: string): string[] {
   return signalsToTools(peekIntentSignals(text))
 }
 
-export interface OutboundPayload {
+interface OutboundPayload {
   text: string
   redacted: boolean
   hits: ReturnType<typeof redactText>['hits']

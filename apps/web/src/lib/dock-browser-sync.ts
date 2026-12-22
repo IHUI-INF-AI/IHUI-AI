@@ -13,7 +13,7 @@
 
 import type { DockColorScheme } from './tauri-bridge'
 
-export interface SyncBookmark {
+interface SyncBookmark {
   id: string
   url: string
   title: string
@@ -21,7 +21,7 @@ export interface SyncBookmark {
   updatedAt: number
 }
 
-export interface SyncHistoryEntry {
+interface SyncHistoryEntry {
   url: string
   title: string
   visitedAt: number
@@ -48,14 +48,14 @@ export interface DockBrowserSyncState {
   historyClearedAt: number
 }
 
-export interface LocalBrowserBookmark {
+interface LocalBrowserBookmark {
   id: string
   url: string
   title: string
   createdAt: number
 }
 
-export interface LocalBrowserHistoryEntry {
+interface LocalBrowserHistoryEntry {
   url: string
   title: string
   visitedAt: number
@@ -67,7 +67,7 @@ export interface LocalBrowserSnapshot {
   settings: DockSyncPreferences
 }
 
-export interface DockSyncPending {
+interface DockSyncPending {
   bookmarkUpserts: Record<string, SyncBookmark>
   bookmarkDeletes: Record<string, number>
   historyAdditions: Record<string, SyncHistoryEntry>
@@ -87,9 +87,9 @@ export interface DockSyncMeta {
 }
 
 export const DOCK_SYNC_META_KEY = 'ihui:dock-browser-sync:v1'
-export const DOCK_SYNC_TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000
-export const DOCK_SYNC_MAX_BOOKMARKS = 2000
-export const DOCK_SYNC_MAX_HISTORY = 500
+const DOCK_SYNC_TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000
+const DOCK_SYNC_MAX_BOOKMARKS = 2000
+const DOCK_SYNC_MAX_HISTORY = 500
 const MAX_TOMBSTONES_PER_KIND = 3000
 
 export function emptyPending(): DockSyncPending {

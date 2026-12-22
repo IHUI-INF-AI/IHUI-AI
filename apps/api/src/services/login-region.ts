@@ -32,7 +32,7 @@ import { isLoopbackOrInternalIp } from '../utils/code-echo-guard.js'
 export type LoginRegion = 'domestic' | 'overseas'
 
 /** 判定来源,用于线上取证(哪一腿真在起作用);'undetermined' = 整链判不出。 */
-export type LoginRegionSource = 'cf-ipcountry' | 'geoip' | 'undetermined'
+type LoginRegionSource = 'cf-ipcountry' | 'geoip' | 'undetermined'
 
 export interface LoginRegionVerdict {
   region: LoginRegion | null

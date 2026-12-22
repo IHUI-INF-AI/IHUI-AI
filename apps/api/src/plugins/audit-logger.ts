@@ -63,7 +63,7 @@ export const OPEN_SURFACE_PREFIXES: readonly string[] = ['/v1/', '/v1beta/']
 const SUMMARY_MAX_DEPTH = 5
 
 /** 请求归因字段(落 audit_logs_chain.metadata,JSONB,无需改表)。 */
-export interface RequestAttribution {
+interface RequestAttribution {
   /** 命中的 API Key id(request.apiKey.id);JWT 会话或匿名探测为 null。 */
   apiKeyId: string | null
   /** Key 归属用户 id(仅 API Key 链路;与 JWT userId 区分开,避免"谁调的"被覆盖)。 */
@@ -125,7 +125,7 @@ declare module 'fastify' {
  * "键名不敏感但值是 prompt 原文"的字段它不会掩 —— 开放面的核心载荷恰恰就是这个。
  * 两步叠加:键名敏感的 → masked;键名不敏感但值是正文的 → 只剩长度。
  */
-export function summarizeSanitizedParams(
+function summarizeSanitizedParams(
   value: unknown,
   keys: Set<string> = AUDIT_SENSITIVE_KEYS,
   depth = 0,

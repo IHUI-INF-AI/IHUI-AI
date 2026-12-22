@@ -27,7 +27,7 @@ import { MasterScheduleItemRow } from './MasterScheduleItemRow'
 import { useMasterSchedule } from './use-master-schedule'
 import { useMasterOverlayTrap } from './use-master-overlay-trap'
 
-export interface MasterScheduleDialogProps {
+interface MasterScheduleDialogProps {
   open: boolean
   onClose: () => void
   /** 待你确认的条数（右栏同一份读数）。null / 未给 = 读不到，不显示提示条，不拿 0 冒充。 */

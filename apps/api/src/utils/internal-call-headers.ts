@@ -22,7 +22,7 @@ export const INTERNAL_SECRET_HEADER = 'X-Internal-Secret'
 /** 服务主体(sub 以 `service:` 开头,端点不会把它当真人 uuid 去绑定归属字段)。 */
 export const SERVICE_PRINCIPAL_API = 'service:apps-api'
 
-export interface InternalCallHeaderOptions {
+interface InternalCallHeaderOptions {
   scope: InternalTicketScope
   /** 用于兼容档同时携带的旧密钥;不传则只发票。 */
   legacySecret?: string | null

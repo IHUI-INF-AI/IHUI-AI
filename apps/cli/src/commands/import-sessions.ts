@@ -179,13 +179,13 @@ export function expandTilde(input: string): string {
 // 本地导出文件发现
 // =============================================================================
 
-export interface SessionFileCandidate {
+interface SessionFileCandidate {
   file: string;
   mtimeMs: number;
 }
 
 /** 扫描 IO 注入面:null = 量不到(不是"不存在");抛 ENOENT/ENOTDIR = 不存在。 */
-export interface SessionScanIo {
+interface SessionScanIo {
   readStat(p: string): Promise<SessionScanStat | null>;
   readDir(dir: string): Promise<SessionScanEntry[]>;
 }
@@ -202,7 +202,7 @@ interface SessionScanEntry {
   isDirectory(): boolean;
 }
 
-export interface SessionScanResult {
+interface SessionScanResult {
   candidates: SessionFileCandidate[];
   /** false = 至少一处目录/文件读不到,"没扫到"不能当成"没有" */
   scanComplete: boolean;
@@ -325,7 +325,7 @@ export async function discoverSessionCandidates(
 /** 跨产品迁移的预演/拒写判定。source 只认三款已知产品;没量到/没迁入一律不许 sync。 */
 type PeerMigrationSource = 'workbuddy' | 'codex' | 'qoder-work';
 
-export interface PeerMigrationInput {
+interface PeerMigrationInput {
   source: string;
   phase: 'discover' | 'migrate' | 'sync';
   /** null = 发现阶段没量到(不是空清单) */
@@ -334,7 +334,7 @@ export interface PeerMigrationInput {
   dryRun: boolean;
 }
 
-export interface PeerMigrationPlan {
+interface PeerMigrationPlan {
   disposition: 'planned' | 'refused';
   reason: 'source-unrecognized' | 'discovery-unmeasured' | 'out-of-order' | 'dry-run' | 'ready';
   writes: number;
@@ -595,7 +595,7 @@ export function parseOnlySpec(spec: string): number[] | null {
   return unique.length > 0 ? unique : null;
 }
 
-export interface CommitSelection {
+interface CommitSelection {
   all: boolean;
   indices: number[];
 }

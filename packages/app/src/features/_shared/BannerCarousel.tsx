@@ -32,7 +32,7 @@ import {
 } from '@ihui/shared/ui/carousel-spec'
 import { rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
 
-export interface BannerCarouselProps {
+interface BannerCarouselProps {
   images: readonly ImageSourcePropType[]
   height?: number
 }

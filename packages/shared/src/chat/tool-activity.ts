@@ -36,7 +36,7 @@ export function toolActivityKey(toolName: string): string | null {
   return base ? `${base}Activity` : null
 }
 
-export interface DescribeToolActivityInput {
+interface DescribeToolActivityInput {
   toolName: string
   state: ToolActivityState
   /** 端内取词函数:必须接受 params 第二参(web=next-intl t、miniapp/rn/cli=共享 translate 包装) */
@@ -100,7 +100,7 @@ export function describeToolActivity({
   return usableNeutral || toolName
 }
 
-export interface DescribeToolActivityByStatusInput {
+interface DescribeToolActivityByStatusInput {
   toolName: string
   status: ToolCallStatus
   translate: DescribeToolActivityInput['translate']

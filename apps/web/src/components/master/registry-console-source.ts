@@ -14,7 +14,7 @@ import { masterApi as api } from './master-api'
 import { isTestDefinition } from './master-utils'
 import { type ApprovalView, type ConsoleView, type DefinitionView } from './registry-console-shared'
 
-export interface RegistryConsoleSourceOptions {
+interface RegistryConsoleSourceOptions {
   initialView: ConsoleView
   embedded: boolean
 }

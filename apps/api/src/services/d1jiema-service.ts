@@ -41,7 +41,7 @@ export class D1jiemaError extends Error {
 
 type CardType = '实卡' | '虚卡' | '全部'
 
-export interface GetPhoneParams {
+interface GetPhoneParams {
   /** 短信关键词,一般是短信黑括号里的名字,如【毛竹】验证码9876 → keyWord=毛竹 */
   keyWord?: string
   /** 指定号码(不填随机取号) */
@@ -52,7 +52,7 @@ export interface GetPhoneParams {
   cardType?: CardType
 }
 
-export type SmsResult =
+type SmsResult =
   | { status: 'received'; code?: string; raw: string }
   | { status: 'pending'; raw: string }
 

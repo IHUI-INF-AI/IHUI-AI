@@ -35,7 +35,7 @@ function DeleteGlyph({
   )
 }
 
-export interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'size'> {
+interface RowDeleteButtonProps extends Omit<ButtonProps, 'variant' | 'size'> {
   /** 图标尺寸类名；传 null 可保留原按钮无图标类名的外观。 */
   iconClassName?: string | null
   /** 透传给垃圾桶图标的其它无障碍等属性。 */
@@ -84,7 +84,7 @@ export function RowDeleteButton({
   )
 }
 
-export interface IconDeleteButtonProps extends Omit<
+interface IconDeleteButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
   'children'
 > {

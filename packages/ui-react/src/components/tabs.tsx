@@ -30,7 +30,7 @@ const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-1' }
 // 2026-12-20 李总定规：全站禁止下划线与底部分割线式页签。
 // pill(紧凑胶囊，默认) 之外的第二档改为 bar(整行浅灰圆角背景条 + 选中白底小圆角)，
 // 与工作区顶部分类栏共用 page-tab-bar 同一份视觉真相源。
-export type TabsVariant = 'pill' | 'bar'
+type TabsVariant = 'pill' | 'bar'
 const TabsVariantContext = React.createContext<TabsVariant>('pill')
 
 const Tabs = TabsPrimitive.Root

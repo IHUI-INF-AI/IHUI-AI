@@ -6,7 +6,7 @@ import { useTt, useI18n, t } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 
-export interface VipPayConfirmProps {
+interface VipPayConfirmProps {
   visible?: boolean
   planName?: string
   price?: number

@@ -95,7 +95,7 @@ export const FALLBACK_FREE_CHANNELS: readonly FreeChannelItem[] = [
 /**
  * 解析接口返回并筛出真正有免费额度/无需密钥的渠道，按「无需密钥 → 国内 → 海外 → 新用户额度」排序。
  */
-export function normalizeFreeChannels(payload: unknown): FreeChannelItem[] {
+function normalizeFreeChannels(payload: unknown): FreeChannelItem[] {
   const root = asRecord(payload)
   const data = root.data !== undefined ? asRecord(root.data) : root
   const rawList = Array.isArray(data.providers) ? data.providers : []

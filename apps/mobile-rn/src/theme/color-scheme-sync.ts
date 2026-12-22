@@ -15,9 +15,9 @@
 import { Appearance } from 'react-native'
 import { colorScheme } from 'nativewind'
 
-export type ResolvedColorScheme = 'light' | 'dark'
+type ResolvedColorScheme = 'light' | 'dark'
 /** 与 ThemeContext 的 themeMode / active-tokens 的 RnThemePreference 同三档 */
-export type WindowColorSchemePreference = ResolvedColorScheme | 'system'
+type WindowColorSchemePreference = ResolvedColorScheme | 'system'
 
 /**
  * @returns 真正落下去的配色;`null` = 当前环境没有这个 store(如 vitest 下的部分替身),调用方不必因此中断

@@ -23,7 +23,7 @@ import { eduClass, eduEnrollment } from './edu-ai-management.js'
 import { users } from './users.js'
 
 /** 公司飞书历史数据归档批次。 */
-export const companyHistoryBatch = pgTable('company_history_batch', {
+const companyHistoryBatch = pgTable('company_history_batch', {
   id: uuid('id').defaultRandom().primaryKey(),
   startedAt: timestamp('started_at', { withTimezone: true }).defaultNow().notNull(),
   finishedAt: timestamp('finished_at', { withTimezone: true }),
@@ -34,7 +34,7 @@ export const companyHistoryBatch = pgTable('company_history_batch', {
 })
 
 /** 公司飞书历史表格来源清单：一个工作表一行。 */
-export const companyHistorySource = pgTable(
+const companyHistorySource = pgTable(
   'company_history_source',
   {
     id: uuid('id').defaultRandom().primaryKey(),

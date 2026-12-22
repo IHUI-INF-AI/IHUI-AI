@@ -43,7 +43,7 @@ export type ConformanceCode =
   | 'tool-block-metadata'
   | 'tool-json-invalid'
 
-export interface ConformanceViolation {
+interface ConformanceViolation {
   code: ConformanceCode
   /** 事件在序列里的位置（从 0 起） */
   ordinal: number
@@ -52,7 +52,7 @@ export interface ConformanceViolation {
   detail: string
 }
 
-export interface ConformanceReport {
+interface ConformanceReport {
   ok: boolean
   blockCount: number
   toolBlockCount: number

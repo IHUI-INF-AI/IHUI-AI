@@ -25,7 +25,7 @@ import { useMasterLayerEscape } from './use-master-layer-escape'
 
 const WORKSPACE_LAYER_ID = 'master-cockpit-workspace'
 
-export interface MasterCockpitWorkspaceProps {
+interface MasterCockpitWorkspaceProps {
   initialView: ConsoleView
   taskStatusGroup?: MasterTaskStatusGroup | null
   taskRunId?: string | null

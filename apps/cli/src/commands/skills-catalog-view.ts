@@ -32,7 +32,7 @@ import {
   type SkillCatalogState,
 } from '../skills/catalog-cache-store.js';
 
-export interface SkillsCatalogViewOptions {
+interface SkillsCatalogViewOptions {
   /** 工作区根(REPL 取 `state.opts.workspacePath`,CLI 取 `process.cwd()`)。 */
   readonly cwd: string;
   readonly repoRoot?: string;
@@ -42,7 +42,7 @@ export interface SkillsCatalogViewOptions {
 }
 
 /** 一次展示的结构化结论 —— 供调用方与用例判读,不承担渲染。 */
-export interface SkillsCatalogView {
+interface SkillsCatalogView {
   readonly count: number;
   readonly state: SkillCatalogState;
   /** `none` = 本轮什么都没读到(读侧抛错 ⇒ 未判定),不得与 `cache`/`scan` 并成一格。 */
@@ -123,7 +123,7 @@ export function showSkillsCatalog(opts: SkillsCatalogViewOptions): SkillsCatalog
   return view(outcome.state, outcome.loadedFrom, outcome.entries);
 }
 
-export interface SkillsListCommandDeps {
+interface SkillsListCommandDeps {
   /** 工作区根解析;缺省 `process.cwd()`(与 REPL 的 `state.opts.workspacePath` 同义,用例注入夹具目录)。 */
   readonly resolveCwd?: () => string;
 }

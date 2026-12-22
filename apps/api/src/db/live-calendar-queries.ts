@@ -6,7 +6,7 @@ import { eq, and, gte, asc, sql, lte } from 'drizzle-orm'
 import { db } from './index.js'
 import { liveChannels, type LiveChannel } from '@ihui/database'
 
-export interface FindLiveCalendarOpts {
+interface FindLiveCalendarOpts {
   page: number
   pageSize: number
   startDate?: Date

@@ -42,13 +42,13 @@ const HARDENING_CONFIG = [
   'advice.detachedHead=false',
 ]
 
-export interface GitRunResult {
+interface GitRunResult {
   stdout: string
   stderr: string
   exitCode: number
 }
 
-export type GitRunner = (
+type GitRunner = (
   args: string[],
   opts: { cwd: string; timeoutMs: number },
 ) => Promise<GitRunResult>
@@ -69,7 +69,7 @@ export interface GitCommit {
 }
 
 /** `git diff HEAD` 的单文件行;status 与 DiffFileStatus 同词。 */
-export interface GitDiffStatFile {
+interface GitDiffStatFile {
   path: string
   status: 'added' | 'modified' | 'deleted' | 'renamed'
   additions: number

@@ -171,7 +171,7 @@ const repairKeyParamSchema = z.object({
   key: z.string().min(3, '任务键过短').max(120, '任务键过长'),
 })
 
-export interface RepairAdminRoutesOptions {
+interface RepairAdminRoutesOptions {
   /** 注入式服务(测试用);缺省按 env 懒装配一次并缓存 */
   service?: AutomationRepairService | null
   /** 覆盖 admin 闸门(测试注入);缺省懒加载 require-permission 的 requireAdmin */

@@ -286,7 +286,7 @@ export async function replayServerConversation(deps: {
 }
 
 /** 更早一页解析结果:与回放同一条 fail-closed 判序;成功携带推进游标所需的三件套 */
-export type EarlierPageOutcome =
+type EarlierPageOutcome =
   | { ok: true; messages: ChatMessage[]; hasMore: boolean; nextCursor: string | null }
   | { ok: false; reason: 'request-failed' | 'bad-payload' }
 

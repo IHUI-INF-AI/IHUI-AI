@@ -366,7 +366,7 @@ interface AppliedBlock {
  * SYMBOL_* 三类失败都意味着"模型给的定位信息不足",不是"文本没抄对",
  * 两者该走的自修路径完全不同(symbol 失败要改名字或改回 search,search 失败要抄原文)。
  */
-export type SearchReplaceErrorCode =
+type SearchReplaceErrorCode =
   | 'OLD_STRING_NOT_FOUND'
   | 'AMBIGUOUS_REPLACE'
   | 'SYMBOL_NOT_FOUND'
@@ -406,7 +406,7 @@ export function countOccurrences(content: string, needle: string): number {
 }
 
 /** 一处命中的定位结果：行号 + 该行原文 + 可唯一定位这一处的上下文块。 */
-export interface AmbiguousHitDiagnosis {
+interface AmbiguousHitDiagnosis {
   /** 1-based 行号（SEARCH 起点所在行） */
   line: number;
   /** 该行原文（超长截断，只用于给人看） */
@@ -418,7 +418,7 @@ export interface AmbiguousHitDiagnosis {
   expandDown: number | null;
 }
 
-export interface AmbiguousReplaceDiagnosis {
+interface AmbiguousReplaceDiagnosis {
   count: number;
   /** 命中所在行（1-based，升序） */
   lines: number[];
@@ -527,7 +527,7 @@ function createAmbiguousReplaceMessage(matchCount: number, searchText: string, c
 }
 
 /** 零命中时给出的"最像的一处":行号 + 可整段替换的窗口原文 + 第一处对不上的行。 */
-export interface ClosestMatchSuggestion {
+interface ClosestMatchSuggestion {
   /** 1-based 起点行 */
   line: number;
   /** 0..1,行级相似度(首行占三成、其余行占七成) */
@@ -1189,7 +1189,7 @@ function scanLineCountAndPreview(abs: string): { lineCount: number; preview: str
 /** F-134:超过该字节数的文件删除时不做整文撤销,只记路径/大小/哈希 */
 export const DELETE_FILE_MAX_UNDO_BYTES = 4 * 1024 * 1024;
 /** F-134:二进制嗅探窗口,前 64KB 内含 NUL 字节即按二进制处理(不做文本撤销) */
-export const DELETE_BINARY_SNIFF_BYTES = 64 * 1024;
+const DELETE_BINARY_SNIFF_BYTES = 64 * 1024;
 
 /** F-134:只读嗅探窗口判断是否含 NUL 字节,不把大文件整份读进内存 */
 function looksBinary(abs: string): boolean {

@@ -35,7 +35,7 @@ const SCRIPT_SRC_HOSTS = [
   'https://challenges.cloudflare.com',
 ].join(' ')
 
-export interface BuildCspOptions {
+interface BuildCspOptions {
   /** 逐请求 nonce。给了就走"nonce + strict-dynamic"分支,不给走"unsafe-inline"分支。 */
   nonce?: string
   /** 开发模式:Next dev 的 HMR / React Refresh 与 eval-based source map 依赖 eval。 */

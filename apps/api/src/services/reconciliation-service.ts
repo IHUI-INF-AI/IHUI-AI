@@ -40,9 +40,9 @@ export function billDateForYesterday(nowMs: number = Date.now()): string {
 const MAX_DIFF_DETAILS = 50
 
 /** 对账差异分类。 */
-export type ReconcileDiffType = 'missing_in_gateway' | 'amount_mismatch' | 'status_mismatch'
+type ReconcileDiffType = 'missing_in_gateway' | 'amount_mismatch' | 'status_mismatch'
 
-export interface ReconcileDiffItem {
+interface ReconcileDiffItem {
   type: ReconcileDiffType
   orderNo: string
   /** 本地实付金额(分)。 */
@@ -58,7 +58,7 @@ export interface ReconcileDiffItem {
     'amount_diff' | 'unparsable_remote_amount' | 'currency_not_cny' | 'not_success' | 'refund'
 }
 
-export interface ReconcileStats {
+interface ReconcileStats {
   /** 单号、金额、状态三项全一致的对账笔数。 */
   matched: number
   missingInGateway: number
@@ -68,7 +68,7 @@ export interface ReconcileStats {
   onlyRemote: number
 }
 
-export interface ReconcileDiff {
+interface ReconcileDiff {
   /** 兼容旧字段:网关有、本地无。 */
   onlyRemote: Array<{ outTradeNo: string; amount: string; tradeStatus: string }>
   /** 兼容旧字段:本地有、网关无(等价于 missingInGateway)。 */
@@ -143,7 +143,7 @@ export async function reconcileWechat(billDate: string): Promise<ReconcileResult
 }
 
 /** 支付宝 + 微信合并对账。 */
-export async function reconcileAll(billDate: string): Promise<{
+async function reconcileAll(billDate: string): Promise<{
   date: string
   alipay: ReconcileResult
   wechat: ReconcileResult

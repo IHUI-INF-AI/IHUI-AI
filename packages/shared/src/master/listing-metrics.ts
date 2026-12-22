@@ -15,13 +15,13 @@
  * 存储位置：user_preferences(group='master_monetize_metrics', key='store')，零新表。
  */
 
-export const LISTING_METRICS_VERSION = 1
+const LISTING_METRICS_VERSION = 1
 /** 最多记多少条在售记录（防止偏好值无限膨胀）。 */
 export const LISTING_METRICS_MAX = 30
 const MAX_COUNT = 9_999_999_999
 const MAX_NAME = 120
 
-export interface ListingMetricEntry {
+interface ListingMetricEntry {
   name: string
   exposure: number
   inquiries: number
@@ -36,7 +36,7 @@ export interface ListingMetricsStore {
   items: ListingMetricEntry[]
 }
 
-export interface ListingMetricsTotals {
+interface ListingMetricsTotals {
   /** 记了数据的在售条目数 */
   listings: number
   exposure: number
@@ -127,7 +127,7 @@ export function normalizeListingMetrics(raw: unknown): ListingMetricsStore {
   }
 }
 
-export interface ListingMetricDraft {
+interface ListingMetricDraft {
   name: string
   exposure: string
   inquiries: string
@@ -135,7 +135,7 @@ export interface ListingMetricDraft {
   revenueYuan: string
 }
 
-export type ListingMetricSaveResult =
+type ListingMetricSaveResult =
   | { ok: true; store: ListingMetricsStore; entry: ListingMetricEntry }
   | { ok: false; error: string; store: ListingMetricsStore }
 

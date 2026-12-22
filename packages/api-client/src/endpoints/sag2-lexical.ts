@@ -22,7 +22,7 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
 }
 
 /** 单个抽取能力的探测结果(后端如实上报,不做美化)。 */
-export interface Sag2ExtractorProbe {
+interface Sag2ExtractorProbe {
   engine: string
   installed: boolean
   reason?: string
@@ -53,7 +53,7 @@ export interface Sag2Status {
   }
 }
 
-export interface Sag2Citation {
+interface Sag2Citation {
   path: string
   title: string
   heading: string
@@ -90,7 +90,7 @@ export interface Sag2SearchItem {
   highlights?: Array<[number, number]>
 }
 
-export interface Sag2SearchFilters {
+interface Sag2SearchFilters {
   ext?: string[]
   prefix?: string[]
   contains?: string
@@ -108,13 +108,13 @@ export interface Sag2SearchResult {
   duration_ms: number
 }
 
-export interface Sag2ExpansionTerm {
+interface Sag2ExpansionTerm {
   term: string
   score: number
   kind: string
 }
 
-export interface Sag2TraceHop {
+interface Sag2TraceHop {
   hop: number
   candidates: string[]
   terms: Sag2ExpansionTerm[]
@@ -134,7 +134,7 @@ export interface Sag2ResultRow {
   hop: number
 }
 
-export interface Sag2Judge {
+interface Sag2Judge {
   mode: string
   executed: boolean
   reason: string
@@ -154,7 +154,7 @@ export interface Sag2RetrieveResult {
   paths: Record<string, unknown>
 }
 
-export interface Sag2FusedRow {
+interface Sag2FusedRow {
   path?: string
   key?: string
   rrf_score?: number
@@ -179,7 +179,7 @@ export interface Sag2RetrieveOptions {
   bridge_limit?: number
 }
 
-export interface Sag2ScanError {
+interface Sag2ScanError {
   path: string
   reason: string
 }
@@ -204,7 +204,7 @@ export interface Sag2ScanResult extends Sag2ScanStats {
   reason?: string
 }
 
-export interface Sag2Folder {
+interface Sag2Folder {
   root: string
   include: string[]
   exclude: string[]

@@ -31,7 +31,7 @@ export const RUNTIME_POLICY_RELOAD_SLA_MS = 5_000
 const POLL_INTERVAL_MS = 1_000
 const AUDIT_CAPACITY = 128
 
-export interface RuntimePolicy {
+interface RuntimePolicy {
   probe: { intervalMs: number; timeoutMs: number }
   timeout: { requestMs: number }
   backgroundLimit: { maxConcurrent: number }
@@ -43,7 +43,7 @@ export const DEFAULT_RUNTIME_POLICY: RuntimePolicy = {
   backgroundLimit: { maxConcurrent: 5 },
 }
 
-export interface RuntimePolicyChange {
+interface RuntimePolicyChange {
   at: string
   by: string
   why: string
@@ -105,7 +105,7 @@ export function validateRuntimePolicy(
 
 type Listener = (policy: RuntimePolicy, change: RuntimePolicyChange) => void
 
-export interface RuntimePolicyStoreOptions {
+interface RuntimePolicyStoreOptions {
   filePath: string
   now?: () => Date
   auditCapacity?: number
@@ -226,7 +226,7 @@ export class RuntimePolicyStore {
 
 let singleton: RuntimePolicyStore | null = null
 
-export function resolveRuntimePolicyPath(env: Record<string, string | undefined>): string {
+function resolveRuntimePolicyPath(env: Record<string, string | undefined>): string {
   return env.IHUI_RUNTIME_POLICY_PATH?.trim() || path.resolve(process.cwd(), 'runtime-policy.json')
 }
 

@@ -13,7 +13,7 @@
  */
 
 /** 上报体允许出现的全部字段（白名单是唯一真相源）。 */
-export const RUM_ALLOWED_PROP_KEYS = [
+const RUM_ALLOWED_PROP_KEYS = [
   'app_start_ms',
   'first_paint_ms',
   'first_token_ms',
@@ -29,16 +29,16 @@ export const RUM_ALLOWED_PROP_KEYS = [
   'message',
 ] as const
 
-export type RumAllowedPropKey = (typeof RUM_ALLOWED_PROP_KEYS)[number]
+type RumAllowedPropKey = (typeof RUM_ALLOWED_PROP_KEYS)[number]
 
-export type RumPropValue = string | number | boolean | null
+type RumPropValue = string | number | boolean | null
 export type RumProps = Record<string, RumPropValue>
 
 export type CoarsePlatform =
   'windows' | 'macos' | 'linux' | 'android' | 'ios' | 'chromeos' | 'other'
 
 /** 错误摘要最大长度：够定位，又不至于把整段业务文本带出去。 */
-export const RUM_MAX_TEXT_LENGTH = 200
+const RUM_MAX_TEXT_LENGTH = 200
 
 const COARSE_PLATFORMS = new Set<CoarsePlatform>([
   'windows',
@@ -73,7 +73,7 @@ const NUMERIC_ID_RE = /^\d+$/
 const HEX_ID_RE = /^[0-9a-f]{12,}$/i
 const ID_LIKE_RE = /^[0-9A-Za-z_-]{8,}$/
 
-export function isCoarsePlatform(value: unknown): value is CoarsePlatform {
+function isCoarsePlatform(value: unknown): value is CoarsePlatform {
   return typeof value === 'string' && COARSE_PLATFORMS.has(value as CoarsePlatform)
 }
 

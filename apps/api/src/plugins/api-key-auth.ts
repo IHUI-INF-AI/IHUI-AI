@@ -83,7 +83,7 @@ function forbidden(message: string): Error {
 }
 
 /** 带业务错误码的鉴权异常(requireApiKeyAuth 据此渲染 errorCode / Retry-After / X-RateLimit-*)。 */
-export interface ApiKeyAuthError extends Error {
+interface ApiKeyAuthError extends Error {
   statusCode: number
   /** HTTP 业务码(401/403/429/503 或与 rateLimited 一致的 10xx) */
   code?: number
@@ -183,7 +183,7 @@ function enforceRateBackendAvailability(
  *    兜底规则:目录命中 → 按 entry 判;`/v1/*` 未命中目录 → 视为 M2M 收紧面
  *    (/v1 是对外开放协议面,O2 需求原文即"`/v1/*` 与 billable scope")。
  */
-export function isStrictRateRequest(
+function isStrictRateRequest(
   request: FastifyRequest,
   entry: CapabilityEntry | undefined,
 ): boolean {
@@ -227,7 +227,7 @@ function buildCatalogRouteMatchers(): Array<{
 }
 
 /** 按 method + path 在能力目录中反查 entry(未命中返回 undefined)。 */
-export function findCatalogEntryForRequest(request: FastifyRequest): CapabilityEntry | undefined {
+function findCatalogEntryForRequest(request: FastifyRequest): CapabilityEntry | undefined {
   const path = request.url.split('?')[0] ?? ''
   // Fastify 路由模式里 params 已解析;直接用原始 path 匹配目录模式即可
   const method = (request.method ?? '').toUpperCase()
@@ -344,7 +344,7 @@ function extractKey(request: FastifyRequest): string | null {
 // ===== P0-7 安全粒度检查函数(2026-07-31 立,对齐 New API 行业标准)=====
 
 /** 检查结果。ok=true 通过,ok=false 时 reason 为拒绝原因。 */
-export interface SecurityCheckResult {
+interface SecurityCheckResult {
   ok: boolean
   reason?: string
 }
@@ -591,7 +591,7 @@ function readRequestedMaxTokens(body: Record<string, unknown> | undefined): numb
  *   本函数不自行决定降级形态 —— allowed 仍为 true 保持向后兼容,
  *   由调用方按 `API_KEY_RATE_LIMIT_FAIL_MODE` + 能力目录 risk/billable 决定是否 503。
  */
-export interface PerModelRateLimitResult {
+interface PerModelRateLimitResult {
   allowed: boolean
   retryAfter?: number
   reason?: 'rpm' | 'tpm'

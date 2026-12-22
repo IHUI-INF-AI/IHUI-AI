@@ -16,7 +16,7 @@ import type { CapabilityAppRecord } from '@ihui/types'
  * 与 use-plugins 同一套路:本地状态 + 共享 client,写操作成功后才回填服务端记录
  * (应用定义是内容,不做乐观更新 —— 渲染一份尚未落库的定义会让用户以为"已保存")。
  */
-export interface UseCapabilityAppsReturn {
+interface UseCapabilityAppsReturn {
   apps: CapabilityAppRecord[]
   authenticated: boolean
   loading: boolean

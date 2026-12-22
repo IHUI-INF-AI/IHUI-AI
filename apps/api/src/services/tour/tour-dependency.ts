@@ -15,9 +15,9 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { tourContent, tourDependencies, type TourDependency } from '@ihui/database'
 
-export type RelationType = 'requires' | 'suggests' | 'conflicts'
+type RelationType = 'requires' | 'suggests' | 'conflicts'
 
-export interface DependencyCheckResult {
+interface DependencyCheckResult {
   ok: boolean
   blocking: Array<{ contentId: string; reason: string }>
   warnings: string[]

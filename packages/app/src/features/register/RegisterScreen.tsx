@@ -35,7 +35,7 @@ export type { RegisterScreenProps }
  * 未注入 onSendCode 时发送按钮禁用,避免伪造接口调用。
  * 注册提交时验证码需由 wrapper 传给 register()(api-client register 有 code 参数)。
  */
-export interface RegisterCodeOptions {
+interface RegisterCodeOptions {
   /** 验证码值(受控;未注入时组件内部维护) */
   code?: string
   /** 验证码变更回调(受控) */

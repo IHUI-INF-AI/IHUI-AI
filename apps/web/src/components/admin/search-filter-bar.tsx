@@ -8,7 +8,7 @@ import { Search } from 'lucide-react'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 
-export interface SearchFilterField {
+interface SearchFilterField {
   key: string
   label: string
 }

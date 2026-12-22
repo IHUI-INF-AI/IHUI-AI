@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 
-export interface AdminRouterItem {
+interface AdminRouterItem {
   id: string
   name: string
   path: string

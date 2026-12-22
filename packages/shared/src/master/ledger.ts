@@ -141,7 +141,7 @@ export const EMPTY_MASTER_LEDGER: MasterLedger = {
   settled: false,
 }
 
-export function toLedgerNumber(value: unknown): number {
+function toLedgerNumber(value: unknown): number {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : 0
 }
@@ -242,7 +242,7 @@ export const LEDGER_PROMPT =
   '把经营账本读一遍：用 run_summary 和每只智能体的战绩数字，说清近 7 天派了多少活、成功率多少、花了多少智汇值和 Token，谁产出最高、谁在拖后腿；再给最多三条能当场执行的下一步（该加谁、该停谁、该把什么排成定时任务）。取不到就直说取不到，不要编。'
 
 /** 唤醒话术里一次最多点出 12 个空闲员工，再多就把总管的话顶满、也不方便人核对。 */
-export const IDLE_WAKE_LIMIT = 12
+const IDLE_WAKE_LIMIT = 12
 
 /**
  * 账本里「在注册表但近 7 天一次活都没派过」的员工（停用的不算空闲，跳过）。
@@ -303,7 +303,7 @@ export function employeeText(emp: LedgerEmployee): string {
 export const EMPLOYEE_LIMIT = 20
 
 /** 活种的人话叫法（Web「我的任务」与经营账本共用这一份）。 */
-export const MODE_LABELS: Record<string, string> = {
+const MODE_LABELS: Record<string, string> = {
   single: '单任务',
   parallel: '并行',
   pipeline: '流水线',

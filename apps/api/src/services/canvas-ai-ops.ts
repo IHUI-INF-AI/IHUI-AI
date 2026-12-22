@@ -48,7 +48,7 @@ export class CanvasAiOperationError extends Error {
   }
 }
 
-export interface CanvasAiOperationResult extends Record<string, unknown> {
+interface CanvasAiOperationResult extends Record<string, unknown> {
   index: number
   op: string
 }

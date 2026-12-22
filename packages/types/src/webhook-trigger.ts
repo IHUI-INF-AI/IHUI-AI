@@ -54,7 +54,7 @@ export type UpdateWebhookTriggerInput = Partial<CreateWebhookTriggerInput>
 // ================== 触发事件 ==================
 
 /** 触发事件状态 */
-export type WebhookTriggerEventStatus = 'pending' | 'executing' | 'success' | 'failed' | 'retrying'
+type WebhookTriggerEventStatus = 'pending' | 'executing' | 'success' | 'failed' | 'retrying'
 
 /** 一次 webhook 触发产生的事件记录(含执行状态 + 重试信息) */
 export interface WebhookTriggerEvent {

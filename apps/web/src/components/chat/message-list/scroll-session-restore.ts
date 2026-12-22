@@ -58,9 +58,9 @@ export interface RestoreGrace {
 export const RESTORE_PENDING_TTL_MS = 5000
 
 /** 会话账目上限:超出按"最近保存"LRU 淘汰(量级依据同 heightMap 缓存,每条约 100B)。 */
-export const SCROLL_SESSION_STORE_MAX = 100
+const SCROLL_SESSION_STORE_MAX = 100
 
-export interface ScrollSessionStore {
+interface ScrollSessionStore {
   save: (conversationId: string, offset: number, following: boolean) => void
   lookup: (conversationId: string) => ScrollSessionState | undefined
   clear: () => void
@@ -97,7 +97,7 @@ export function createScrollSessionStore(
 type RestoreConsumeReason =
   'not-pending' | 'conversation-mismatch' | 'messages-not-ready' | 'expired'
 
-export type RestoreConsumeOutcome =
+type RestoreConsumeOutcome =
   | { readonly kind: 'consume' }
   | { readonly kind: 'hold'; readonly reason: RestoreConsumeReason }
   | { readonly kind: 'discard'; readonly reason: Extract<RestoreConsumeReason, 'expired'> }
@@ -160,7 +160,7 @@ export function sessionStartFallbackState(savedAt: number): ScrollSessionState {
 }
 
 /** 宽限期内一次测量该修正成什么。`'none'` 含"已到期 / 已被用户夺权 / 根本没有宽限期"。 */
-export type RestoreGraceCorrection =
+type RestoreGraceCorrection =
   | { readonly kind: 'none' }
   | { readonly kind: 'stick' }
   | { readonly kind: 'pin'; readonly offset: number }

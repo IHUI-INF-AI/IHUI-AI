@@ -34,12 +34,12 @@ let running = false
 const lastSavedAt = new Map<string, number>()
 const SAVE_THROTTLE_MS = 60_000
 
-export interface OfficialSessionAutosaveResult {
+interface OfficialSessionAutosaveResult {
   checked: number
   saved: number
 }
 
-export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosaveResult> {
+async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionAutosaveResult> {
   if (running) return { checked: 0, saved: 0 }
   running = true
   try {

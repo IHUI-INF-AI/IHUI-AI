@@ -20,7 +20,7 @@ import {
 // 用途词汇表的唯一持有者是分类器所在的服务层;这里只 import 它,不再抄第二份字面量联合。
 import { toSmsUsageKind, type SmsUsageKind } from '../services/d1jiema-service.js'
 
-export interface RecordSmsReceivedInput {
+interface RecordSmsReceivedInput {
   phone: string
   keyword?: string
   platform?: string
@@ -65,7 +65,7 @@ export async function getPhoneHistoryCount(phone: string): Promise<number> {
 }
 
 /** 平台 × 用途计数行(group-by 全量,不受最近 20 条截断) */
-export interface PhonePlatformStatRow {
+interface PhonePlatformStatRow {
   platform: string | null
   usageKind: SmsUsageKind
   count: number
@@ -95,7 +95,7 @@ export async function getPhoneHistoryPlatformStats(phone: string): Promise<Phone
 // ── 平台 relatedMsgs 快照累积(2026-10-09):唯一能超越平台 12 条滚动窗口的全局热度口径 ──
 
 /** 平台时间线记录的查询层最小形态(与服务层 RelatedMsgRecord 同形,避免跨层依赖) */
-export interface RelatedSnapshotInput {
+interface RelatedSnapshotInput {
   time: string
   flag: string
 }
@@ -155,7 +155,7 @@ export async function getRelatedUnionCount(phone: string): Promise<number> {
 // ── 平台 queryUsed 快照累积(2026-10-09):攻破 24h + 100 条上限,与 relatedMsgs 同一打法 ──
 
 /** /used 流水的查询层最小形态(与服务层 UsedRecord 同形,避免跨层依赖) */
-export interface UsedSnapshotInput {
+interface UsedSnapshotInput {
   phone: string
   fee: string
   platform?: string

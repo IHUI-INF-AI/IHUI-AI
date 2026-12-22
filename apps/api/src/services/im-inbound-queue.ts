@@ -14,18 +14,18 @@
 import type { ImInboundMessage } from '@ihui/types'
 
 /** 队列 key 前缀；im_bridge.py 的 `_INBOUND_KEY_PREFIX` 与之一致。 */
-export const IM_INBOUND_KEY_PREFIX = 'im:inbound:'
+const IM_INBOUND_KEY_PREFIX = 'im:inbound:'
 
 /** 单队列保留条数上限，防止 Redis 值无限增长。 */
 const IM_INBOUND_QUEUE_MAX = 100
 
 /** 只需要读写两个操作，Fastify 的 server.redis 与测试替身都满足。 */
-export interface ImInboundQueueRedis {
+interface ImInboundQueueRedis {
   get: (key: string) => Promise<string | null>
   set: (key: string, value: string) => Promise<unknown>
 }
 
-export interface ImInboundEnqueueResult {
+interface ImInboundEnqueueResult {
   queued: boolean
   reason?: string
 }

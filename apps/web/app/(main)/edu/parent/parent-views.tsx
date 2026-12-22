@@ -239,7 +239,7 @@ export function ChildDetailView({
 
 /* ─── Courses View ─── */
 
-export function CoursesView({ childId }: { childId: string }) {
+function CoursesView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
   const { data, isLoading, error } = useQuery({
@@ -338,7 +338,7 @@ export function CoursesView({ childId }: { childId: string }) {
 
 /* ─── Meals View ─── */
 
-export function MealsView({ childId }: { childId: string }) {
+function MealsView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
   const { data, isLoading, error } = useQuery({
@@ -427,7 +427,7 @@ export function MealsView({ childId }: { childId: string }) {
  * 产出过"催缴发给错人"与"汇总把总欠费冲小"两类事故。
  * ledger 取不到时明写"未就绪",不猜一个数字出来。
  */
-export function BillsView({ childId }: { childId: string }) {
+function BillsView({ childId }: { childId: string }) {
   const t = useTranslations('eduParent')
   const { allow } = useAuthGate()
   const { data, isLoading, error } = useQuery({

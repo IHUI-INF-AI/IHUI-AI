@@ -45,7 +45,7 @@ const FIELD_SELECTOR = 'input, textarea, select, button, [role="button"], a'
 
 // ===== 结果形状(与 agent-control.ts 的 DomActionResult 回执一致) =====
 
-export interface ExtUiActionResult {
+interface ExtUiActionResult {
   ok: boolean
   data?: Record<string, unknown>
   errorCode?: AgentActionErrorCode
@@ -407,7 +407,7 @@ async function navigateToRoute(route: string): Promise<void> {
 
 // ===== invoke:扩展面板显式登记的命令(当前为空,不伪造) =====
 
-export interface ExtUiCommand {
+interface ExtUiCommand {
   id: string
   run: () => void
 }

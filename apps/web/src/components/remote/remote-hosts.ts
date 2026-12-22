@@ -173,7 +173,7 @@ function toWire(host: RemoteHost): Record<string, unknown> {
   }
 }
 
-export interface RemoteHostsApi {
+interface RemoteHostsApi {
   hosts: RemoteHost[]
   loading: boolean
   error: string | null

@@ -34,7 +34,7 @@ function estimateCostCny(totalTokens: number): number {
   return (totalTokens / 1000) * ESTIMATED_CNY_PER_1K_TOKENS
 }
 
-export interface SessionUsageBadgeProps {
+interface SessionUsageBadgeProps {
   /** 当前会话 ID(为空 = 新对话,不渲染) */
   conversationId: string | null
   /** 是否流式中:流式 SSE 无 usage 事件,结束(true→false)后拉端点刷新 */
@@ -55,7 +55,7 @@ export interface SessionUsageBadgeProps {
 export type BillingMode = 'token' | 'per_request'
 
 /** D56④ 企业用量单账(used/quota 均为 token 数,percent 由 used/quota 派生) */
-export interface EnterpriseUsageSlice {
+interface EnterpriseUsageSlice {
   /** 分账键(personal/team/free/billing_group,未知键原样显示) */
   key: string
   /** 已用 */
@@ -65,7 +65,7 @@ export interface EnterpriseUsageSlice {
 }
 
 /** 模板插值 fallback({var} 替换,缺值保留原占位) */
-export function interpolateTemplate(
+function interpolateTemplate(
   template: string,
   values?: Record<string, string | number>,
 ): string {

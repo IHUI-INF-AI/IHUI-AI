@@ -40,7 +40,7 @@ const FULL_REFRESH_MS = 6 * 3600_000
 /** 单轮最多请求数 = 5 个服务 × 1 次。超限/封禁状态码按上游约定识别。 */
 const RATE_LIMIT_STATUSES = new Set([429, 503, 566, 567])
 
-export class AihotResetFetchError extends Error {
+class AihotResetFetchError extends Error {
   readonly status: number
   readonly rateLimited: boolean
 
@@ -77,7 +77,7 @@ async function fetchResetSnapshot(
  * - 动态按 id 去重（新的在前，最多 200 条）；
  * - historyFrom 取更早的值，checkedAt/today 取最新值。
  */
-export function mergeNewsResetSnapshots(
+function mergeNewsResetSnapshots(
   previous: NewsResetSnapshot | null,
   incoming: NewsResetSnapshot,
   opts: { recent: boolean },
@@ -111,7 +111,7 @@ export function mergeNewsResetSnapshots(
   }
 }
 
-export interface AihotResetsSyncResult {
+interface AihotResetsSyncResult {
   updated: number
   skipped: number
   failed: number

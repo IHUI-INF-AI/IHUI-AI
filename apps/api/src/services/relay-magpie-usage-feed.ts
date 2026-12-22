@@ -14,14 +14,14 @@ import { libraryConfigPath } from './relay-library-paths.js'
 
 export const USAGE_FEED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
-export interface UsageFeedTombstone {
+interface UsageFeedTombstone {
   id: string
   seq: number
   /** 首次被观察到删除的时间（epoch ms） */
   deletedAt: number
 }
 
-export interface UsageFeedState {
+interface UsageFeedState {
   feedId: string
   tombstones: UsageFeedTombstone[]
   /** 被 30 天保留窗口过滤掉的历史条数 */
@@ -38,7 +38,7 @@ export function usageFeedFilePath(env: NodeJS.ProcessEnv = process.env): string 
   return override || join(dirname(libraryConfigPath()), 'usage-feed.jsonl')
 }
 
-export function usageFeedMetaFilePath(feedPath: string): string {
+function usageFeedMetaFilePath(feedPath: string): string {
   return `${feedPath}.meta.json`
 }
 

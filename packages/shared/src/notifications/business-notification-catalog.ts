@@ -31,8 +31,8 @@ export type BusinessNotificationKind =
   (typeof BUSINESS_NOTIFICATION_KINDS)[keyof typeof BUSINESS_NOTIFICATION_KINDS]
 
 export type DeviceTaskEvent = 'completed' | 'failed' | 'approval'
-export type DispatchTaskEvent = 'assigned' | 'completed' | 'failed' | 'approval'
-export type SubagentTaskEvent = 'completed' | 'failed'
+type DispatchTaskEvent = 'assigned' | 'completed' | 'failed' | 'approval'
+type SubagentTaskEvent = 'completed' | 'failed'
 
 export const EVENT_CATALOG = [
   { kind: 'ai_task', event: 'completed', title: 'AI 任务已完成' },
@@ -71,7 +71,7 @@ function chatUrl(conversationId?: string | null, messageId?: string | null): str
   return `${WEB_BASE}/chat?${params.toString()}`
 }
 
-export interface DeviceTaskNotificationPayload {
+interface DeviceTaskNotificationPayload {
   taskId: string
   attempt?: number | null
   conversationId?: string | null
@@ -136,7 +136,7 @@ export function buildDeviceTaskNotification(
   }
 }
 
-export interface AiQuestionNotificationPayload {
+interface AiQuestionNotificationPayload {
   conversationId: string
   questionId: string
   prompt: string
@@ -164,7 +164,7 @@ export function buildAiQuestionNotification(input: AiQuestionNotificationPayload
   }
 }
 
-export interface DispatchTaskNotificationPayload {
+interface DispatchTaskNotificationPayload {
   taskId: string
   conversationId?: string | null
   title?: string | null
@@ -219,7 +219,7 @@ export function buildDispatchTaskNotification(
   }
 }
 
-export interface SubagentTaskNotificationPayload {
+interface SubagentTaskNotificationPayload {
   taskId: string
   name?: string | null
   conversationId?: string | null

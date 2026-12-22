@@ -14,7 +14,7 @@ import {
   type GenAppSpec,
 } from '@ihui/shared/gen-app'
 
-export interface GenAppPlanResult {
+interface GenAppPlanResult {
   prompt: string
   summary: string
   pages: Array<{ id: string; path: string; title: string; kind: string; blocks: string[] }>

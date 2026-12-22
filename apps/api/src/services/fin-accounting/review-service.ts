@@ -26,7 +26,7 @@ import { AppError } from '../../errors/AppError.js'
 import { finVoucher } from '@ihui/database'
 import { getVoucher } from './voucher-service.js'
 
-export const REVIEW_STATUS = {
+const REVIEW_STATUS = {
   NONE: 0,
   PENDING: 1,
   APPROVED: 2,

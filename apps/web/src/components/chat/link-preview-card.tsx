@@ -27,7 +27,7 @@ import type { LinkPreviewState } from '@/hooks/use-link-preview'
 import { TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 
-export interface LinkPreviewCardProps {
+interface LinkPreviewCardProps {
   /** 当前预览态;null ⇒ 不渲染(零占位)。 */
   preview: LinkPreviewState | null
   onDismiss: () => void

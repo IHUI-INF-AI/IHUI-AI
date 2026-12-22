@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
 import { ACTION_BTN_CLASS } from '@/components/chat/message-list/message-item-parts'
 
-export interface MessageFeedbackActionsProps {
+interface MessageFeedbackActionsProps {
   messageId: string
   /**
    * 服务端读回的当前票(2026-10-28 读面)。

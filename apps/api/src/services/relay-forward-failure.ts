@@ -16,7 +16,7 @@
  */
 
 /** 失败结果里本函数需要的两个字段(ForwardFailure 的结构子集) */
-export interface ForwardFailureShape {
+interface ForwardFailureShape {
   /** 最后一次上游 HTTP 状态(网络错误 / 无候选时为 undefined) */
   lastHttpStatus?: number
   /** 429 时上游给出的 Retry-After(原样字符串) */

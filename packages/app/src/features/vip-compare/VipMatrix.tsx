@@ -7,12 +7,12 @@ import { useMemo } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-export interface VipMatrixRow {
+interface VipMatrixRow {
   label: string
   values: string[]
 }
 
-export interface VipMatrixProps {
+interface VipMatrixProps {
   /** 首格为行标题列,其余为数据列 */
   columns: string[]
   rows: VipMatrixRow[]

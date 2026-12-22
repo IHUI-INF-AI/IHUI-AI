@@ -60,7 +60,7 @@ export interface TuiClientOptions {
  * 两者对同一条流**二选一**:第二条写者接入必须带 `coexist{reason, with}` 显式声明,
  * 否则当场抛 `StreamWriterConflictError`(而不是静默并存,也不是装完再去重)。
  */
-export interface StreamWriterAttachOptions {
+interface StreamWriterAttachOptions {
   /** 调用点自述:报告与冲突信息里点名"是谁在写" */
   label: string;
   /** 并存声明 —— 只有确实需要第二条写者时才带,且必须指向当前在位的写者 label */

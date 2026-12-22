@@ -39,7 +39,7 @@ export const CAPABILITY_DATA_CLASSES = [
 export type CapabilityDataClass = (typeof CAPABILITY_DATA_CLASSES)[number]
 
 /** 风险档:驱动默认限流档、审计级别与是否需要人工二次确认。 */
-export const CAPABILITY_RISKS = ['low', 'medium', 'high', 'critical'] as const
+const CAPABILITY_RISKS = ['low', 'medium', 'high', 'critical'] as const
 export type CapabilityRisk = (typeof CAPABILITY_RISKS)[number]
 
 /** 能力域:用于 OpenAPI tag、开发者控制台分组与文档生成。 */
@@ -71,13 +71,13 @@ export type CapabilityDomain = (typeof CAPABILITY_DOMAINS)[number]
  *   `scripts/openapi-check.mjs` 的跨服务比对据此跳过这些条目 —— 这是归属不同,不是漂移。
  */
 export const CAPABILITY_HOSTS = ['api', 'ai-service'] as const
-export type CapabilityHost = (typeof CAPABILITY_HOSTS)[number]
+type CapabilityHost = (typeof CAPABILITY_HOSTS)[number]
 
 /**
  * 运行期数据访问模式。compute 上下文里访问非白名单业务表必须抛错,
  * 这是 dataClass 从「文档约定」变成「机械可证」的落点。
  */
-export const DB_ACCESS_MODES = [
+const DB_ACCESS_MODES = [
   'forbidden',
   'self-metadata',
   'read-owned',
@@ -110,7 +110,7 @@ export const COMPUTE_ALLOWED_TABLES = [
 export type ComputeAllowedTable = (typeof COMPUTE_ALLOWED_TABLES)[number]
 
 /** 各风险档的默认限流画像(可被 key 级配置收紧,不可放宽)。 */
-export interface RateProfile {
+interface RateProfile {
   /** 每分钟请求数 */
   rpm: number
   /** 突发桶容量 */
@@ -1284,27 +1284,27 @@ export function declaredRoutePatterns(): string[] {
  * - **同一 id 重复注册返回冲突,绝不覆盖**(卸载后重新注册是另一回事);
  * - 卸载必须回收全部贡献名与注册项,不留残留(测试钉住 `toolScopeMap` 回归基线)。
  */
-export interface ExtensionCatalogIssue {
+interface ExtensionCatalogIssue {
   path: string
   code: ExtensionManifestIssue['code'] | 'extension_id_conflict' | 'contribution_conflict'
   message: string
 }
 
-export interface ExtensionRegistrationOk {
+interface ExtensionRegistrationOk {
   ok: true
   manifest: ExtensionManifest
   /** 本次并入目录的工具数(便于调用方记账/日志) */
   registeredTools: number
 }
 
-export interface ExtensionRegistrationFailure {
+interface ExtensionRegistrationFailure {
   ok: false
   errors: ExtensionCatalogIssue[]
 }
 
-export type ExtensionRegistrationResult = ExtensionRegistrationOk | ExtensionRegistrationFailure
+type ExtensionRegistrationResult = ExtensionRegistrationOk | ExtensionRegistrationFailure
 
-export interface ExtensionUnregisterResult {
+interface ExtensionUnregisterResult {
   ok: boolean
   removedTools: number
   reason?: 'extension_not_found'
@@ -1428,7 +1428,7 @@ export function extensionsByActivationEvent(event: ExtensionActivationEvent): Ex
 }
 
 /** 逐 scope 的数据类判定依据(可 diff、可入库审计的正面凭据)。 */
-export interface ExtensionDataClassBasis {
+interface ExtensionDataClassBasis {
   scope: string
   dataClass: CapabilityDataClass
 }

@@ -18,7 +18,7 @@ import { and, lte, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 /** 回填的时间列(通常是被回填表的 updated_at/created_at)。 */
-export type BackfillTimeColumn = AnyPgColumn
+type BackfillTimeColumn = AnyPgColumn
 
 /** 校验基线时刻:必须是有限时间。给不出 ⇒ 宁可不跑,绝不无界回填。 */
 export function assertBaselineTime(baselineTime: Date | string | null | undefined): Date {

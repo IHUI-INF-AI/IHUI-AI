@@ -24,11 +24,11 @@
 import type { SkillFrontmatter } from '@ihui/types';
 
 /** 围栏标记。开启必须落在文件首行;闭合是一行只有 `---`(容忍首尾空白)。 */
-export const SKILL_FRONTMATTER_DELIMITER = '---';
+const SKILL_FRONTMATTER_DELIMITER = '---';
 
-export type SkillsFrontmatterParseReason = 'missing_frontmatter' | 'unterminated_frontmatter';
+type SkillsFrontmatterParseReason = 'missing_frontmatter' | 'unterminated_frontmatter';
 
-export type SkillsFrontmatterParseResult =
+type SkillsFrontmatterParseResult =
   | {
       ok: true;
       /** 围栏内的原始文本(不含两侧 `---` 行;两行式空块为空串) */

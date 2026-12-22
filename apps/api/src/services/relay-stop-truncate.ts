@@ -14,12 +14,12 @@
  * 不动 reasoning_content / tool_calls。
  */
 
-export interface StopTruncateResult {
+interface StopTruncateResult {
   text: string
   matched: boolean
 }
 
-export interface StopTruncator {
+interface StopTruncator {
   push(text: string): StopTruncateResult
   flush(): StopTruncateResult
 }

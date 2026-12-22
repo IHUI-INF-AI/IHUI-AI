@@ -55,7 +55,7 @@ import { getIhuiRoot } from '../plugins/paths.js';
 /** 台账开关:0|off|false|no 关闭,给一个路径即改道,未设 = 默认路径开启。 */
 export const SHADOW_LEDGER_ENV = 'IHUI_SKILL_ALLOWED_TOOLS_LEDGER';
 /** 台账文件名(同目录唯一)。派生判断都取这个名字,不得在别处再抄一遍。 */
-export const SHADOW_LEDGER_FILE_NAME = 'skill-allowed-tools-shadow.jsonl';
+const SHADOW_LEDGER_FILE_NAME = 'skill-allowed-tools-shadow.jsonl';
 const DISABLE_VALUES: readonly string[] = ['0', 'off', 'false', 'no'];
 /** 行格式版本:读侧只认这一版,不猜旧形态。 */
 export const SHADOW_SCHEMA_VERSION = 1;
@@ -68,20 +68,20 @@ const SURFACE_NAME_LIST_MAX = 20;
 /** 待播告警队列上界(呈现侧取走,不得无限积)。 */
 const ALERT_QUEUE_MAX = 20;
 /** 少于这么多个"有声明的运行" ⇒ 报告明写证据不足,不得给一张空表让人读成"没有冲突"。 */
-export const MIN_RUNS_FOR_VERDICT = 1;
+const MIN_RUNS_FOR_VERDICT = 1;
 
 // ==================== 类型 ====================
 
 /** getAllowedTools() 的三值投影结果(名字与语义与那边同源,不另立第四态)。 */
-export type ShadowSurfaceKind = 'declared' | 'silent' | 'undetermined' | 'invalid';
+type ShadowSurfaceKind = 'declared' | 'silent' | 'undetermined' | 'invalid';
 
-export interface ShadowSkillInput {
+interface ShadowSkillInput {
   name: unknown;
   /** 三值:undefined=什么都没说,null=非法形态,数组=声明面(含显式空表) */
   allowed: string[] | null | undefined;
 }
 
-export type ShadowLedgerRow =
+type ShadowLedgerRow =
   | {
       v: number;
       kind: 'surface';
@@ -95,13 +95,13 @@ export type ShadowLedgerRow =
     }
   | { v: number; kind: 'hit'; ts: string; skill: string; tool: string };
 
-export interface ShadowPairCount {
+interface ShadowPairCount {
   skill: string;
   tool: string;
   count: number;
 }
 
-export interface ShadowSnapshot {
+interface ShadowSnapshot {
   /** 本次进程声明过的面(名字),与 surface 行同口径 */
   declaredSkills: string[];
   silentSkills: number;
@@ -119,7 +119,7 @@ export interface ShadowSnapshot {
   ledgerPath: string;
 }
 
-export interface ShadowLedgerRead {
+interface ShadowLedgerRead {
   path: string;
   surfaceRows: number;
   hitRows: number;
@@ -136,7 +136,7 @@ export interface ShadowLedgerRead {
   unreadableReason: string | null;
 }
 
-export interface ShadowAggregate {
+interface ShadowAggregate {
   source: string;
   read: ShadowLedgerRead;
   /** 有声明的运行数 —— 报告的头号判据:它决定"零命中"是不是一句有效结论 */
@@ -723,4 +723,3 @@ export function resolveShadowLedgerPath(explicit: string | undefined, env: Recor
   if (explicit !== undefined && explicit.trim() !== '') return path.resolve(explicit.trim());
   return ledgerFilePath(env);
 }
-

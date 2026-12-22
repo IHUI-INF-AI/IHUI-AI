@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useAuthStore } from '@/stores/auth'
 
-export interface HasPermiProps {
+interface HasPermiProps {
   code: string | string[]
   fallback?: React.ReactNode
   children: React.ReactNode

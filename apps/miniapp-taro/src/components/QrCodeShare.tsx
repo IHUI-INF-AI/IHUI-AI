@@ -7,7 +7,7 @@ import { View, Text, Image, Button } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { onToast } from '@/host/on-toast'
 
-export interface QrCodeShareProps {
+interface QrCodeShareProps {
   title?: string
   desc?: string
   qrUrl?: string

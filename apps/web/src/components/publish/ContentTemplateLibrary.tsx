@@ -27,7 +27,7 @@ export interface ContentTemplate {
   readonly preset?: boolean
 }
 
-export interface ContentTemplateLibraryProps {
+interface ContentTemplateLibraryProps {
   readonly currentContent: string
   readonly currentTitle: string
   readonly onApply: (template: ContentTemplate) => void

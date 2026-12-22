@@ -67,7 +67,7 @@ const LANG_EXT: Record<string, string> = {
 }
 
 /** 从代码块首行注释中探测文件名(如 "// app.ts" / "# main.py" / 块注释包住的 "index.css") */
-export function detectFileNameFromCode(code: string, language?: string): string {
+function detectFileNameFromCode(code: string, language?: string): string {
   const firstLine = (code.split('\n')[0] ?? '').trim()
   // 单行注释后跟路径样式的 token:xxx.ext / xxx/yyy.ext
   const m = firstLine.match(/^(?:\/\/|#|\/\*|--|<!--)\s*([\w./-]+\.[A-Za-z0-9]+)\s*(?:\*\/)?$/)
@@ -85,7 +85,7 @@ interface ApplyDiffResponse {
   path: string
 }
 
-export interface ApplyCodeBlockResult {
+interface ApplyCodeBlockResult {
   ok: boolean
   /** 成功时返回落盘路径(相对工作区) */
   path?: string

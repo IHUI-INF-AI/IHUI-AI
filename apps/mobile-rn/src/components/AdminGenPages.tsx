@@ -199,7 +199,7 @@ function rowsAtPath(data: unknown, itemsPath?: string): Row[] {
   return asList(data)
 }
 
-export function GenSpecRunner({
+function GenSpecRunner({
   colorScheme,
   specId,
 }: {

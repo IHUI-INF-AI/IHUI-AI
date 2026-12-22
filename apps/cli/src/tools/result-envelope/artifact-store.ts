@@ -52,7 +52,7 @@ export function toolArtifactDir(workspacePath: string, sessionId?: string): stri
 }
 
 /** 产物根目录(所有会话共用的一层,用于归属核验) */
-export function toolArtifactRoot(workspacePath: string): string {
+function toolArtifactRoot(workspacePath: string): string {
   return path.resolve(workspacePath, ...ARTIFACT_ROOT_SEGMENTS);
 }
 

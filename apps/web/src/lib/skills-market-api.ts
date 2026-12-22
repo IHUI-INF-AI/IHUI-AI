@@ -38,7 +38,7 @@ export function installSkill(name: string): Promise<SkillInstallResponse> {
   })
 }
 
-export interface InstalledSkillSummary {
+interface InstalledSkillSummary {
   name: string
 }
 

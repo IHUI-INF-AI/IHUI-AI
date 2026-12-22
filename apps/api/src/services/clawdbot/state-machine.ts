@@ -7,14 +7,14 @@ import { logger } from './logger.js'
 
 export type SessionState = 'idle' | 'processing' | 'waiting' | 'done' | 'error'
 
-export interface StateTransition {
+interface StateTransition {
   from: SessionState
   to: SessionState
   event: string
   timestamp: number
 }
 
-export interface StateMachineEntry {
+interface StateMachineEntry {
   id: string
   state: SessionState
   history: StateTransition[]

@@ -60,7 +60,7 @@ export function buildDataCodewords(payload: Uint8Array, spec: VersionSpec): Uint
   return codewords;
 }
 
-export interface RsBlock {
+interface RsBlock {
   readonly data: Uint8Array;
   readonly ecc: Uint8Array;
 }

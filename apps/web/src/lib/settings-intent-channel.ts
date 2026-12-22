@@ -18,7 +18,7 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-export type SettingsSectionId =
+type SettingsSectionId =
   | 'general'
   | 'appearance'
   | 'models'
@@ -26,7 +26,7 @@ export type SettingsSectionId =
   | 'shortcuts'
   | 'about'
 
-export interface SettingsSectionIntentDetail {
+interface SettingsSectionIntentDetail {
   section: SettingsSectionId
 }
 
@@ -53,7 +53,7 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
 }
 
 /** 别名归一:旧 id 迁到当前 id;未知值交由调用方回退。 */
-export function resolveSettingsSectionId(
+function resolveSettingsSectionId(
   section: string,
   fallback: SettingsSectionId,
 ): SettingsSectionId {
@@ -159,7 +159,7 @@ export function setPendingSettingsSection(section: SettingsSectionId): void {
 }
 
 /** 清一次性意图(消费后/事件抵达后调用)。 */
-export function clearPendingSettingsSection(): void {
+function clearPendingSettingsSection(): void {
   const sessionStorage = getSessionStorage()
   if (!sessionStorage) {
     return

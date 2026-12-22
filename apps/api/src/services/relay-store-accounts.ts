@@ -18,7 +18,7 @@ import { db } from '../db/index.js'
 import { encryptField } from '../utils/crypto.js'
 import { KEEPALIVE_FOREVER_KEY } from './relay-account-pool-scheduler.js'
 
-export interface StoreSeedResult {
+interface StoreSeedResult {
   /** 本次新写入的平台数 */
   inserted: number
   /** 已存在、未改动的平台数 */
@@ -27,13 +27,13 @@ export interface StoreSeedResult {
   total: number
 }
 
-export interface CreateStoreAccountInput {
+interface CreateStoreAccountInput {
   providerCode: string
   name: string
   uid: string
 }
 
-export interface CreateStoreAccountResult {
+interface CreateStoreAccountResult {
   /** false = 该平台下同 uid 已存在(未覆盖) */
   created: boolean
   id: string | null

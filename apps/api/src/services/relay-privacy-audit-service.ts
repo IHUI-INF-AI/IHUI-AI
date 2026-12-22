@@ -1,12 +1,12 @@
 import { sql } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 
-export interface PrivacyAuditKindCount {
+interface PrivacyAuditKindCount {
   kind: string
   calls: number
 }
 
-export interface PrivacyAuditRecentCall {
+interface PrivacyAuditRecentCall {
   id: string
   createdAt: string
   model: string
@@ -21,7 +21,7 @@ export interface PrivacyAuditRecentCall {
   blocked: boolean
 }
 
-export interface PrivacyMaskAuditResult {
+interface PrivacyMaskAuditResult {
   generatedAt: string
   windowDays: number
   summary: {

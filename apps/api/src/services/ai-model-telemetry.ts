@@ -25,14 +25,14 @@ import { toSafeCount } from '../utils/safe-count.js'
 import { toIso } from '../utils/iso-date.js'
 
 /** 页面展示区间:最近 60 分钟。 */
-export const TELEMETRY_WINDOW_MINUTES = 60
+const TELEMETRY_WINDOW_MINUTES = 60
 /** 实时窗口:QPS / Token 速率按最近 5 分钟算,避免 1 小时均值把突发抹平。 */
-export const TELEMETRY_REALTIME_MINUTES = 5
+const TELEMETRY_REALTIME_MINUTES = 5
 
 const MINUTE_MS = 60_000
 
 /** 少于 20 次/小时的样本不足以评质量,避免"1 次成功=100 分"式的假精度。 */
-export const RUNTIME_GRADE_MIN_SAMPLE = 20
+const RUNTIME_GRADE_MIN_SAMPLE = 20
 
 export type RuntimeGradeTier = 'excellent' | 'good' | 'fair' | 'poor' | 'insufficient'
 
@@ -143,7 +143,7 @@ export function ratio(part: number, whole: number): number | null {
 }
 
 /** 错误率分项:阈值来自常见 99.5%/99%/98%/95% 可用性档位,不是"感觉"。 */
-export function scoreErrorRate(rate: number | null): number | null {
+function scoreErrorRate(rate: number | null): number | null {
   if (rate === null) return null
   if (rate <= 0.005) return 100
   if (rate <= 0.01) return 90
@@ -154,7 +154,7 @@ export function scoreErrorRate(rate: number | null): number | null {
 }
 
 /** 端到端 P95 分项:比 TTFT 宽,因为本表 latency_ms 含完整生成耗时。 */
-export function scoreP95Latency(ms: number | null): number | null {
+function scoreP95Latency(ms: number | null): number | null {
   if (ms === null) return null
   if (ms <= 3_000) return 100
   if (ms <= 8_000) return 88

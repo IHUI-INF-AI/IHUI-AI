@@ -33,7 +33,7 @@ export interface NavBarCoreTextProps<T, C> {
 }
 
 /** 每端注入的平台原语集。 */
-export interface NavBarCorePlatform<B, T, C> {
+interface NavBarCorePlatform<B, T, C> {
   Box: ComponentType<NavBarCoreBoxProps<B, C>>
   Text: ComponentType<NavBarCoreTextProps<T, C>>
 }
@@ -43,7 +43,7 @@ export interface NavBarCorePlatform<B, T, C> {
  * 左/中/右/前后槽位承载端内差异(返回键、菜单、分类、加入社区群、通知条……),
  * 核心只决定"谁在什么位置",不决定"长什么样"。
  */
-export interface NavBarCoreProps<B, T, C> {
+interface NavBarCoreProps<B, T, C> {
   platform: NavBarCorePlatform<B, T, C>
   /** 状态栏占位(RN 由 SafeAreaView 外部注入,不传;小程序传高度占位) */
   leading?: ReactNode

@@ -20,13 +20,13 @@ import { logger } from '../../utils/logger.js'
 
 export type AlertSeverity = 'info' | 'warning' | 'critical'
 
-export interface TourAlertRule {
+interface TourAlertRule {
   name: string
   severity: AlertSeverity
   check: () => Promise<{ fired: boolean; message?: string; labels?: Record<string, string> }>
 }
 
-export interface TourAlertContext {
+interface TourAlertContext {
   rules: TourAlertRule[]
 }
 

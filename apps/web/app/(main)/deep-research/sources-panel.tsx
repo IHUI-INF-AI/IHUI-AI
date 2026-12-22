@@ -20,7 +20,7 @@ const TIER_STYLES: Record<string, string> = {
 
 type TierKey = keyof typeof TIER_STYLES
 
-export interface SourcesPanelProps {
+interface SourcesPanelProps {
   sources: ResearchSourceRef[]
 }
 

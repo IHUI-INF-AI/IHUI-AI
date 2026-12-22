@@ -20,9 +20,9 @@
  *   不自己决定过滤 —— 过滤仍由 /v1/models 的 SQL 谓词负责(单一真相源)。
  */
 
-export type ModelAvailabilityCategory = 'ok' | 'disabled' | 'test_failed' | 'not_public'
+type ModelAvailabilityCategory = 'ok' | 'disabled' | 'test_failed' | 'not_public'
 
-export type ModelReasonSource =
+type ModelReasonSource =
   | 'enabled_flag'
   | 'last_test_error'
   | 'last_test_status'
@@ -30,7 +30,7 @@ export type ModelReasonSource =
   | 'library_error'
   | 'none'
 
-export interface ModelAvailabilityInput {
+interface ModelAvailabilityInput {
   /** 模型行自身开关(ai_model_config_models.enabled) */
   enabled?: boolean | null
   /** 是否在网关公开上架(ai_model_config_models.is_relay_public) */
@@ -43,7 +43,7 @@ export interface ModelAvailabilityInput {
   configEnabled?: boolean | null
 }
 
-export interface ModelAvailabilityExplain {
+interface ModelAvailabilityExplain {
   /** 该行会不会出现在 /v1/models 的公开清单里 */
   visible: boolean
   category: ModelAvailabilityCategory

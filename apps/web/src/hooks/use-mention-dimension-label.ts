@@ -16,7 +16,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
-export type MentionTranslator = (ns: string, key: string) => string
+type MentionTranslator = (ns: string, key: string) => string
 
 export function useMentionTranslator(): MentionTranslator {
   const t = useTranslations()

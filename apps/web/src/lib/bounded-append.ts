@@ -12,7 +12,7 @@
  */
 
 /** 一次有界追加的结果:截断后的列表 + 本次溢出丢弃条数(0 = 未丢) */
-export interface BoundedAppendResult<T> {
+interface BoundedAppendResult<T> {
   items: T[]
   dropped: number
 }

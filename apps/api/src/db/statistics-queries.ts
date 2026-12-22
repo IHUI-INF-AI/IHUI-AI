@@ -215,7 +215,7 @@ export async function getOverviewStatistics(): Promise<OverviewStatistics> {
 // 快照管理
 // =============================================================================
 
-export interface FindSnapshotsOpts {
+interface FindSnapshotsOpts {
   type?: string
   page: number
   pageSize: number
@@ -255,7 +255,7 @@ export async function findStatisticsSnapshotById(
   return rows[0]
 }
 
-export interface CreateSnapshotInput {
+interface CreateSnapshotInput {
   type: string
   data: Record<string, unknown>
   createdBy?: string
@@ -293,7 +293,7 @@ export async function deleteStatisticsSnapshot(id: string): Promise<string[]> {
 // 扩展统计（消息 / 直播 / 积分 / 资源 / 用户中心 / 访问明细）
 // =============================================================================
 
-export interface MessageStatistics {
+interface MessageStatistics {
   total: number
   unread: number
 }
@@ -339,7 +339,7 @@ export async function getLiveStatistics(): Promise<LiveStatistics> {
   }
 }
 
-export interface PointStatistics {
+interface PointStatistics {
   userCount: number
   totalPoints: number
   totalEarned: number
@@ -364,7 +364,7 @@ export async function getPointStatistics(): Promise<PointStatistics> {
   }
 }
 
-export interface ResourceStatistics {
+interface ResourceStatistics {
   total: number
   published: number
   viewSum: number
@@ -389,7 +389,7 @@ export async function getResourceStatistics(): Promise<ResourceStatistics> {
   }
 }
 
-export interface UserCenterStatistics {
+interface UserCenterStatistics {
   userTotal: number
   memberTotal: number
   vipTotal: number
@@ -461,7 +461,7 @@ export async function getUserCenterStatistics(): Promise<UserCenterStatistics> {
   }
 }
 
-export interface FindVisitLogsOpts {
+interface FindVisitLogsOpts {
   page: number
   pageSize: number
   startTime?: string

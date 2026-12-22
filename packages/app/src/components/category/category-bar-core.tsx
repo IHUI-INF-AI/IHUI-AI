@@ -28,7 +28,7 @@ import { useEffect, useRef, type ComponentType, type ReactNode } from 'react'
  * `icon` / `image` 保持 `unknown`,由 adapter 的字形 / 图片原语解释 ——
  * 核心不 import lucide,也不 import 任何端内图片类型。
  */
-export interface CategoryCoreItem {
+interface CategoryCoreItem {
   id: string
   label: string
   a11yLabel?: string
@@ -68,7 +68,7 @@ export function categoryItemA11yLabel(item: CategoryCoreItem): string {
  * 刻意不 memo:调用点多处直接内联 `items={x.map(...)}`,数组身份每轮都变,
  * 依赖它只会把「滚动跟 items 身份跑」这一型 bug 换个写法带回来。
  */
-export function useCategorySelectedIndex(
+function useCategorySelectedIndex(
   items: readonly CategoryCoreItem[],
   selectedId: string | null,
 ): number {
@@ -83,7 +83,7 @@ export function useCategorySelectedIndex(
  * 回调经 ref 取最新值,避免把 `scrollTo` 身份写进依赖。
  * 未布局完成时 `scrollToIndex` 会抛错 —— 吞掉,不让一次过早的滚动把整条挂掉。
  */
-export function useScrollCategoryIntoView(
+function useScrollCategoryIntoView(
   selectedIndex: number,
   scrollTo: (index: number) => void,
 ): void {
@@ -99,7 +99,7 @@ export function useScrollCategoryIntoView(
   }, [selectedIndex])
 }
 
-export interface CategoryItemContentProps<T, I> {
+interface CategoryItemContentProps<T, I> {
   item: CategoryCoreItem
   active: boolean
   primitives: CategoryContentPrimitives<T, I>

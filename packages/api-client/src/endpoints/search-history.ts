@@ -16,7 +16,7 @@ import { buildQs } from '../utils.js'
 // ===================== 搜索历史(search) =====================
 
 /** 搜索历史行(GET /api/search/history data.list;与 web search/history 页同形) */
-export interface SearchHistoryRow {
+interface SearchHistoryRow {
   id: string
   query: string
   resultsCount: number

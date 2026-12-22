@@ -259,7 +259,7 @@ export interface SwarmNode {
 }
 
 /** Swarm 拓扑边 */
-export interface SwarmEdge {
+interface SwarmEdge {
   from: string
   to: string
   condition?: string

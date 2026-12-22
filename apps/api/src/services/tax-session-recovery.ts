@@ -29,8 +29,8 @@ import type { TaxCredentials } from './tax-session-vault.js'
 export const TAX_TPASS_HOST = 'tpass.jilin.chinatax.gov.cn'
 export const TAX_TPASS_PORT = 8443
 export const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
-export const TAX_ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
-export const TAX_TPASS_ORIGIN = 'https://tpass.jilin.chinatax.gov.cn:8443'
+const TAX_ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
+const TAX_TPASS_ORIGIN = 'https://tpass.jilin.chinatax.gov.cn:8443'
 
 /**
  * 电子税务局在统一身份认证平台登记了多个 OAuth2 客户端：
@@ -40,7 +40,7 @@ export const TAX_TPASS_ORIGIN = 'https://tpass.jilin.chinatax.gov.cn:8443'
  * 门户登录态实际绑定 mhzx 客户端，恢复时必须优先用与现有 tpass_* Cookie /
  * localStorage.xwcj_tpass_token 匹配的客户端，否则换回的业务票不会被门户接口认可。
  */
-export interface EtaxOAuthClient {
+interface EtaxOAuthClient {
   key: 'mhzx' | 'szc'
   clientId: string
   callback: string
@@ -54,14 +54,14 @@ export const ETAX_OAUTH_CLIENT_MHZX: EtaxOAuthClient = {
   cookieName: 'tpass_weadc9f99bf545dabaf46dwc6b249fp5',
 }
 
-export const ETAX_OAUTH_CLIENT_SZC: EtaxOAuthClient = {
+const ETAX_OAUTH_CLIENT_SZC: EtaxOAuthClient = {
   key: 'szc',
   clientId: 'g6x9dxdrx94847xr9556584ab65rg5bb',
   callback: `${TAX_ETAX_ORIGIN}/szc/szzh/sjswszzh/tpass/code`,
   cookieName: 'tpass_g6x9dxdrx94847xr9556584ab65rg5bb',
 }
 
-export const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
+const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
   ETAX_OAUTH_CLIENT_MHZX,
   ETAX_OAUTH_CLIENT_SZC,
 ]
@@ -69,9 +69,9 @@ export const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
 /** 兼容旧导出：默认指向门户实际使用的 mhzx 客户端。 */
 export const ETAX_OAUTH_CLIENT_ID = ETAX_OAUTH_CLIENT_MHZX.clientId
 export const ETAX_OAUTH_CALLBACK = ETAX_OAUTH_CLIENT_MHZX.callback
-export const TPASS_OAUTH_LOGIN_PATH = '/api/v1.0/auth/oauth2/login'
+const TPASS_OAUTH_LOGIN_PATH = '/api/v1.0/auth/oauth2/login'
 
-export const TAX_UA =
+const TAX_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0'
 
 export interface RecoveryHttpResponse {
@@ -87,7 +87,7 @@ export type RecoveryHttpGet = (
   headers: Record<string, string>,
 ) => Promise<RecoveryHttpResponse>
 
-export interface SsoRecoveryResult {
+interface SsoRecoveryResult {
   /** 是否从统一认证 SSO 换回了新的电子税务局业务会话。 */
   recovered: boolean
   /** 合并后的新凭据；未恢复时为 null。 */
@@ -97,7 +97,7 @@ export interface SsoRecoveryResult {
   reason: string
 }
 
-export interface SsoRecoveryOptions {
+interface SsoRecoveryOptions {
   get?: RecoveryHttpGet
   state?: string
   /** 测试或自定义宿主注入的桌面端内置浏览器回调；真实生产默认走 CDP。 */
@@ -108,7 +108,7 @@ export interface SsoRecoveryOptions {
 }
 
 /** 默认 HTTP GET：不跟随跳转，原样取回 302 的 Location 与 Set-Cookie。 */
-export function defaultRecoveryHttpGet(
+function defaultRecoveryHttpGet(
   url: string,
   headers: Record<string, string>,
 ): Promise<RecoveryHttpResponse> {

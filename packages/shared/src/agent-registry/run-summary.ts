@@ -15,7 +15,7 @@
  */
 
 /** 已经收尾的状态：这些才算进成功率分母；运行中/排队中不参与。 */
-export const RUN_SUMMARY_TERMINAL_STATUSES = [
+const RUN_SUMMARY_TERMINAL_STATUSES = [
   'succeeded',
   'failed',
   'canceled',
@@ -34,7 +34,7 @@ export interface RunSummaryRow {
   costPoints: string | number
 }
 
-export interface RunSummaryModeBucket {
+interface RunSummaryModeBucket {
   mode: string
   total: number
   succeeded: number

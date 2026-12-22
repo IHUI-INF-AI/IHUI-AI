@@ -10,7 +10,7 @@
  */
 import Taro from '@tarojs/taro'
 
-export type RecordOptions = Partial<Taro.RecorderManager.StartOption>
+type RecordOptions = Partial<Taro.RecorderManager.StartOption>
 
 const DEFAULT_OPTIONS: Taro.RecorderManager.StartOption = {
   duration: 60000,

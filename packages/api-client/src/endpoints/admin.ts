@@ -31,7 +31,7 @@ export interface AdminRole {
   createdAt: string
 }
 
-export interface AdminOrder {
+interface AdminOrder {
   id: string
   orderNo: string
   userId: string
@@ -46,7 +46,7 @@ export interface AdminOrder {
   paidAt: string | null
 }
 
-export interface AdminProduct {
+interface AdminProduct {
   id: string
   name: string
   type: string
@@ -60,7 +60,7 @@ export interface AdminProduct {
   createdAt: string
 }
 
-export interface AdminStatistics {
+interface AdminStatistics {
   userCount: number
   newUserToday: number
   orderCount: number
@@ -71,7 +71,7 @@ export interface AdminStatistics {
   liveCount: number
 }
 
-export interface AdminLog {
+interface AdminLog {
   id: string
   userId: string
   userNickname: string
@@ -84,11 +84,11 @@ export interface AdminLog {
   createdAt: string
 }
 
-export interface AdminConfig {
+interface AdminConfig {
   [key: string]: string | number | boolean | null
 }
 
-export type AdminUserQuery = {
+type AdminUserQuery = {
   page?: number
   pageSize?: number
   keyword?: string
@@ -96,7 +96,7 @@ export type AdminUserQuery = {
   role?: string
 }
 
-export type AdminOrderQuery = {
+type AdminOrderQuery = {
   page?: number
   pageSize?: number
   status?: string
@@ -104,7 +104,7 @@ export type AdminOrderQuery = {
   keyword?: string
 }
 
-export type AdminProductQuery = {
+type AdminProductQuery = {
   page?: number
   pageSize?: number
   keyword?: string

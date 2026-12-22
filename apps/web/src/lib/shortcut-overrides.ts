@@ -14,7 +14,7 @@
  */
 
 export const SHORTCUT_OVERRIDES_STORAGE_KEY = 'ihui.shortcut-overrides'
-export const SHORTCUT_OVERRIDES_SCHEMA_VERSION = 1 as const
+const SHORTCUT_OVERRIDES_SCHEMA_VERSION = 1 as const
 
 const MAX_OVERRIDES = 100
 const MODIFIER_KEYS = new Set([
@@ -81,7 +81,7 @@ export type ShortcutSetResult =
       conflictAction?: string
     }
 
-export interface ConflictInput {
+interface ConflictInput {
   action?: string
   combo: string
   bindings: ShortcutBinding[]

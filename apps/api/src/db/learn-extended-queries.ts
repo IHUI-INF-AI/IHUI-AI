@@ -53,7 +53,7 @@ export async function findHomeworkById(id: string): Promise<LearnHomework | unde
   return rows[0]
 }
 
-export interface CreateHomeworkInput {
+interface CreateHomeworkInput {
   lessonId: string
   chapterId?: string | null
   title: string
@@ -83,7 +83,7 @@ export async function createHomework(data: CreateHomeworkInput): Promise<LearnHo
   return row
 }
 
-export interface UpdateHomeworkInput {
+interface UpdateHomeworkInput {
   chapterId?: string | null
   title?: string
   description?: string | null
@@ -134,7 +134,7 @@ export async function findMapById(id: string): Promise<LearnMap | undefined> {
   return rows[0]
 }
 
-export interface CreateMapInput {
+interface CreateMapInput {
   title: string
   description?: string | null
   cover?: string | null
@@ -160,7 +160,7 @@ export async function createMap(data: CreateMapInput): Promise<LearnMap> {
   return row
 }
 
-export interface UpdateMapInput {
+interface UpdateMapInput {
   title?: string
   description?: string | null
   cover?: string | null
@@ -206,14 +206,14 @@ export async function publishMap(id: string, isPublished: boolean): Promise<Lear
 // Invoice Applications (发票申请)
 // =============================================================================
 
-export interface FindInvoiceApplicationListOpts {
+interface FindInvoiceApplicationListOpts {
   page: number
   pageSize: number
   status?: string
   search?: string
 }
 
-export interface InvoiceApplicationRow extends LearnInvoiceApplication {
+interface InvoiceApplicationRow extends LearnInvoiceApplication {
   userNickname: string | null
 }
 
@@ -505,7 +505,7 @@ export async function findCompanyStudyReport(
 // Learn Topics CRUD (学习话题管理 — learn_topic 表)
 // =============================================================================
 
-export interface TopicListPagedOpts {
+interface TopicListPagedOpts {
   page: number
   pageSize: number
   search?: string
@@ -544,7 +544,7 @@ export async function findTopicRowById(id: string): Promise<LearnTopic | undefin
   return rows[0]
 }
 
-export interface CreateLearnTopicInput {
+interface CreateLearnTopicInput {
   title: string
   image: string
   description?: string
@@ -576,7 +576,7 @@ export async function createTopicRow(data: CreateLearnTopicInput): Promise<Learn
   return row
 }
 
-export interface UpdateLearnTopicInput {
+interface UpdateLearnTopicInput {
   title?: string
   image?: string
   description?: string
@@ -868,7 +868,7 @@ export async function findPublishedMaps(limit?: number): Promise<LearnMap[]> {
   return q
 }
 
-export interface MapListPagedOpts {
+interface MapListPagedOpts {
   page: number
   pageSize: number
   search?: string
@@ -984,7 +984,7 @@ export async function createTask(data: CreateTaskInput): Promise<LessonTask> {
   return row
 }
 
-export interface UpdateTaskInput {
+interface UpdateTaskInput {
   lessonChapterId?: string | null
   lessonChapterSectionId?: string | null
   title?: string
@@ -1033,7 +1033,7 @@ export async function setTaskStatus(id: string, status: string): Promise<LessonT
 // Lesson Rate (课程评价)
 // =============================================================================
 
-export interface RateListOpts {
+interface RateListOpts {
   lessonId: string
   page: number
   pageSize: number
@@ -1114,7 +1114,7 @@ export async function findRateByUserLesson(
   return rows[0]
 }
 
-export interface CreateRateInput {
+interface CreateRateInput {
   lessonId: string
   userId: string
   signId?: string | null
@@ -1144,7 +1144,7 @@ export async function createRate(data: CreateRateInput): Promise<LessonRate> {
   return row
 }
 
-export interface CreateRateResult {
+interface CreateRateResult {
   rate: LessonRate
   created: boolean
 }

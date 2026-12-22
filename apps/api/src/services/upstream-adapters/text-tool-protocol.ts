@@ -23,25 +23,25 @@
  *   · 宿主辅助工具(get_tool_schema/read_tool_output/get_context_remaining)不注入。
  */
 
-export const TEXT_TOOL_CALL_OPEN = '[[TOOL_CALL]]'
-export const TEXT_TOOL_CALL_CLOSE = '[[/TOOL_CALL]]'
+const TEXT_TOOL_CALL_OPEN = '[[TOOL_CALL]]'
+const TEXT_TOOL_CALL_CLOSE = '[[/TOOL_CALL]]'
 
 /**
  * 宿主辅助工具名。2026-11-30 实测豆包在注入辅助工具后会答"没有可调用工具"并拒绝执行,
  * 业务工具被挤出注意力;cursor/qoder 同一类文本桥共用同一份过滤名单。
  */
-export const TEXT_TOOL_HELPER_NAMES: ReadonlySet<string> = new Set([
+const TEXT_TOOL_HELPER_NAMES: ReadonlySet<string> = new Set([
   'get_tool_schema',
   'read_tool_output',
   'get_context_remaining',
 ])
 
-export interface TextToolCall {
+interface TextToolCall {
   name: string
   arguments: Record<string, unknown>
 }
 
-export interface ParsedTextToolCalls {
+interface ParsedTextToolCalls {
   /** 去掉标记块后的正文 */
   text: string
   calls: TextToolCall[]

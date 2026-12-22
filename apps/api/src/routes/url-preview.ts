@@ -42,7 +42,7 @@ import { success, error } from '../utils/response.js'
 /** 探测总时限:覆盖重定向各跳 + 首段正文(票面:显式 3s)。 */
 export const URL_PREVIEW_TIMEOUT_MS = 3000
 /** 正文读取上限:标题/描述都在文档头部,读前 128KB 足够,超限即中止。 */
-export const URL_PREVIEW_MAX_BYTES = 128 * 1024
+const URL_PREVIEW_MAX_BYTES = 128 * 1024
 /** 重定向跟随上限(逐跳 SSRF 复检)。 */
 const MAX_REDIRECTS = 3
 const PROBE_UA =
@@ -54,7 +54,7 @@ export type UrlPreviewProbeResult =
   | { status: 'unavailable'; url: string; reason: string }
   | { status: 'undetermined'; url: string; reason: string }
 
-export interface UrlPreviewProbeOptions {
+interface UrlPreviewProbeOptions {
   /** 测试注入点:缺省 globalThis.fetch。 */
   fetchImpl?: typeof fetch
   timeoutMs?: number

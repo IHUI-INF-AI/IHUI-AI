@@ -34,8 +34,8 @@ import { truncateBothEnds, type BudgetedText } from './output-budget.js'
 export const TOOL_OUTPUT_MAX_CHARS = 32_000
 
 /** 单条 spill 最长保留 7 天；单工作区最多 500 个文件，先到先删。 */
-export const SPILL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
-export const SPILL_MAX_FILES = 500
+const SPILL_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+const SPILL_MAX_FILES = 500
 
 export interface SpillRef {
   /** 工作区相对路径，正斜杠，可直接交给 fs/read */
@@ -46,13 +46,13 @@ export interface SpillRef {
   retrievalHint: string
 }
 
-export interface SpillSource {
+interface SpillSource {
   toolName: string
   callId?: string
   label?: string
 }
 
-export interface SpillSaveOptions {
+interface SpillSaveOptions {
   workspacePath: string
   owner?: string
   source: SpillSource
@@ -60,7 +60,7 @@ export interface SpillSaveOptions {
   content: string
 }
 
-export interface BudgetedWithSpill extends BudgetedText {
+interface BudgetedWithSpill extends BudgetedText {
   spill?: SpillRef
   spillError?: string
 }

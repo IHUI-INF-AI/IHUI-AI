@@ -14,7 +14,7 @@ import { fetchApi } from '../client.js'
 // ===================== 类型定义 =====================
 
 /** 纯文本邮件请求 */
-export interface SendMailInput {
+interface SendMailInput {
   to: string
   cc?: string
   bcc?: string
@@ -26,7 +26,7 @@ export interface SendMailInput {
 }
 
 /** HTML 邮件请求 */
-export interface SendHtmlMailInput {
+interface SendHtmlMailInput {
   to: string
   cc?: string
   bcc?: string
@@ -38,7 +38,7 @@ export interface SendHtmlMailInput {
 }
 
 /** 邮件发送响应 */
-export interface SendMailResult {
+interface SendMailResult {
   accepted: string[]
   stub: boolean
   message: string

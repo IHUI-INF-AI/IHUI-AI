@@ -49,7 +49,7 @@ export const FALLBACK_CATEGORY = {
   ResourceLimit: 'resource-limit',
 } as const
 
-export type FallbackCategory = (typeof FALLBACK_CATEGORY)[keyof typeof FALLBACK_CATEGORY]
+type FallbackCategory = (typeof FALLBACK_CATEGORY)[keyof typeof FALLBACK_CATEGORY]
 
 /** 降级码 taxonomy(前缀表明格式族)。 */
 export const FALLBACK_CODE = {
@@ -71,7 +71,7 @@ export const FALLBACK_CODE = {
   EmptyOutput: 'doc-empty-output',
 } as const
 
-export type FallbackCode = (typeof FALLBACK_CODE)[keyof typeof FALLBACK_CODE]
+type FallbackCode = (typeof FALLBACK_CODE)[keyof typeof FALLBACK_CODE]
 
 /** 一条结构化降级。 */
 export interface PreviewFallback {

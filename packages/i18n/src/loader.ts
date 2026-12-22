@@ -22,7 +22,7 @@ export function getValueByPath(obj: unknown, path: string): unknown {
   return current
 }
 
-export interface TranslateOptions {
+interface TranslateOptions {
   fallback?: Messages
   params?: Record<string, string | number>
   /** ICU plural/number 所依 locale;缺省为运行时 ICU 语言(由消息包语言登记,见 getMessagesForLocale) */

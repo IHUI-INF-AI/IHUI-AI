@@ -25,7 +25,7 @@ function auditUrl(category: MasterAuditFilterKey, page: number, pageSize: number
   return `/api/master/audit?category=${encodeURIComponent(category)}&page=${page}&pageSize=${pageSize}`
 }
 
-export interface MasterOperationLogState {
+interface MasterOperationLogState {
   entries: MasterServerAuditEntry[]
   total: number
   loading: boolean

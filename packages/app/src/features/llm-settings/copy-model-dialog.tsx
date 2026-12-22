@@ -26,7 +26,7 @@ import {
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
-export interface LlmCopySourceModel {
+interface LlmCopySourceModel {
   modelId: string
   displayName?: string | null
   contextLength?: number | null
@@ -34,13 +34,13 @@ export interface LlmCopySourceModel {
   outputPricePer1k?: string | null
 }
 
-export interface LlmCopyTargetProvider {
+interface LlmCopyTargetProvider {
   id: number | string
   name: string
   providerCode?: string
 }
 
-export interface LlmCopyFields {
+interface LlmCopyFields {
   displayName: boolean
   contextLength: boolean
   price: boolean
@@ -49,7 +49,7 @@ export interface LlmCopyFields {
   isDefault: boolean
 }
 
-export const DEFAULT_COPY_FIELDS: LlmCopyFields = {
+const DEFAULT_COPY_FIELDS: LlmCopyFields = {
   displayName: true,
   contextLength: true,
   price: true,
@@ -58,7 +58,7 @@ export const DEFAULT_COPY_FIELDS: LlmCopyFields = {
   isDefault: false,
 }
 
-export interface LlmCopyModelDialogProps {
+interface LlmCopyModelDialogProps {
   visible: boolean
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: AppThemeMode

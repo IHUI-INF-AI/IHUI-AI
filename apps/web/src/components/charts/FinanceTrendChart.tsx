@@ -9,13 +9,13 @@ import type { EChartsOption } from 'echarts'
 import { EChart } from './EChart'
 import { CHART_GREEN, CHART_RED } from '@ihui/design-tokens'
 
-export interface FinanceTrendPoint {
+interface FinanceTrendPoint {
   date: string
   income: number
   expense: number
 }
 
-export interface FinanceTrendChartProps {
+interface FinanceTrendChartProps {
   data?: FinanceTrendPoint[]
   height?: number
 }

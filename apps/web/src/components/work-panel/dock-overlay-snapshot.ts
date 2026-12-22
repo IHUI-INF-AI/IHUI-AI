@@ -1,6 +1,6 @@
 /** 停靠浏览器打开浮层时抓取画面快照的依赖。 */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-export interface DockOverlaySnapshotOptions {
+interface DockOverlaySnapshotOptions {
   capture: () => Promise<{ ok: boolean; screenshot?: string; error?: string; blank?: boolean }>
   wait?: (ms: number) => Promise<void>
   now?: () => number
@@ -10,7 +10,7 @@ export interface DockOverlaySnapshotOptions {
 }
 
 /** 原生页显隐切换的依赖。 */
-export interface DockPageVisibleOptions {
+interface DockPageVisibleOptions {
   wait?: (ms: number) => Promise<void>
   attempts?: number
   retryDelayMs?: number

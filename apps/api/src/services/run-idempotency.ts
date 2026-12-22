@@ -79,9 +79,9 @@ import { createHash } from 'node:crypto'
 import { normalizeHeader } from '../utils/http-normalize.js'
 
 /** 本层槽位键前缀。开放面响应缓存层(`open-response.cache` namespace)同走本出口,以 namespace 段分隔。 */
-export const SLOT_KEY_PREFIX = 'idem:res'
+const SLOT_KEY_PREFIX = 'idem:res'
 /** 请求头名(Fastify 会把 header key 小写化)。 */
-export const IDEMPOTENCY_HEADER = 'idempotency-key'
+const IDEMPOTENCY_HEADER = 'idempotency-key'
 /** 客户端 key 长度上限。`plugins/open-idempotency.ts` 与本层共用此常量,不引入第二个数。 */
 export const MAX_CLIENT_KEY_LEN = 200
 /**
@@ -90,7 +90,7 @@ export const MAX_CLIENT_KEY_LEN = 200
  */
 export const MIN_CLIENT_KEY_LEN = 8
 /** 抢槽后一次往返都不该拖过这个点:槽位保护失败可以降级,不能挂住请求。 */
-export const KV_DEADLINE_MS = 1000
+const KV_DEADLINE_MS = 1000
 
 /** 本层用到的最小 KV 能力,形状与 ioredis 对齐(SET NX PX / GET / SET PX / DEL)。 */
 export interface IdempotencyKv {
@@ -107,7 +107,7 @@ export interface IdempotencyKv {
  * 这样 ioredis 的重载签名(不同版本返回 `string | number | null` 不等)都能塞进来,
  * 而**不需要在本文件 import ioredis**(端口层不该绑死某个客户端库)。
  */
-export interface RedisLike {
+interface RedisLike {
   get(key: string): Promise<unknown>
   set(key: string, value: string, px: string, ttlMs: number, nx: string): Promise<unknown>
   set(key: string, value: string, px: string, ttlMs: number): Promise<unknown>
@@ -322,7 +322,7 @@ function parseSlot(raw: string): ProcessingSlot | CompletedSlot | CorruptComplet
   return null
 }
 
-export type IdempotencyFailure = 'in-progress' | 'key-reused' | 'store-unavailable'
+type IdempotencyFailure = 'in-progress' | 'key-reused' | 'store-unavailable'
 
 /**
  * G-734② —— 事实损坏。刻意**不是** `IdempotencyFailure` 的一个新档:
@@ -364,7 +364,7 @@ export class IdempotencyLocalityViolationError extends Error {
 }
 
 /** 局部性断言的两个跑点,报告里必须分开 —— 它们查的是**两份不同的值**。 */
-export type SlotLocalityPhase = 'commit' | 'replay'
+type SlotLocalityPhase = 'commit' | 'replay'
 
 /**
  * 断言时可见的槽位坐标(即 child 集合的坐标本身)。刻意与 `IdempotencySlotRef` **同一个类型**:
@@ -447,7 +447,7 @@ export interface IdempotencySlotRef {
   clientKey: string
 }
 
-export interface IdempotencyRequest<T> extends IdempotencySlotRef {
+interface IdempotencyRequest<T> extends IdempotencySlotRef {
   kv: IdempotencyKv
   /** 请求指纹,见 `requestFingerprint`。 */
   fingerprint: string
@@ -546,7 +546,7 @@ export type SlotReleaseOutcome =
    */
   | 'fact-corrupt'
 
-export interface ReleaseSlotOptions {
+interface ReleaseSlotOptions {
   /**
    * 只在"这张槽仍属于本次请求"时释放:传本次的指纹。判据刻意只跳 **他人的 `completed`**
    * 与 **损坏的 `completed`**(前者删了会造成双跑,后者删了会造成重建);自己的 `processing`、

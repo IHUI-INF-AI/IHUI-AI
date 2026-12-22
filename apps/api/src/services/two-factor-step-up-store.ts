@@ -131,7 +131,7 @@ export async function revokeTwoFactorStepUp(userId: string, redis: Redis | null)
   }
 }
 
-export type StepUpGateOutcome =
+type StepUpGateOutcome =
   | { ok: true; enforced: false }
   | { ok: true; enforced: true }
   | { ok: false; code: 'STEP_UP_REQUIRED' | 'ACCOUNT_UNJUDGED' }

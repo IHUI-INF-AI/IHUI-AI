@@ -290,7 +290,7 @@ export function pruneOldSubagentStates(
  * 同码会让"进程被外部杀死"与"脚本自己报错"在响应上完全同形,
  * 于是重试策略与用户提示都读到假归因(本仓"计数要取库确认集"是同一条纪律的另一半)。
  */
-export type SubagentInterruptCode = Extract<AgentInstanceState, 'interrupted'>;
+type SubagentInterruptCode = Extract<AgentInstanceState, 'interrupted'>;
 export const SUBAGENT_INTERRUPT_CODE: SubagentInterruptCode = 'interrupted';
 
 /**
@@ -306,10 +306,10 @@ const ORPHAN_RECONCILE_MESSAGE =
   '上一实例进程被中断(非脚本失败、非用户取消);本实例于构造时刻收敛该行为终态 — G-687';
 
 /** G-688:单行"查不到"的原因档(唯一清单,消费端不得内联第二份)。 */
-export type SubagentReadFailure = 'unreadable';
+type SubagentReadFailure = 'unreadable';
 
 /** G-688:集合"查不到"的原因档。 */
-export type SubagentStatesQueryFailure = 'unreadable';
+type SubagentStatesQueryFailure = 'unreadable';
 
 /**
  * G-688 单行三态:
@@ -319,7 +319,7 @@ export type SubagentStatesQueryFailure = 'unreadable';
  * 第三档的 `state` 字段**缺席**(不是 null、不是空壳对象)。把"没判"写成"判过了"
  * 是本仓最高频的失效型:空数组与判不出同形时,下一层就会拿"没有孤儿"当结论。
  */
-export type SubagentStateReadResult =
+type SubagentStateReadResult =
   | { stateKnown: true; state: SubagentState }
   | { stateKnown: true; state?: undefined }
   | { stateKnown: false; state?: undefined; reason: SubagentReadFailure; detail: string };
@@ -331,7 +331,7 @@ export type SubagentStateReadResult =
  * "集合完整但个别行判不出"不降到 `statesKnown:false`(枚举成功了),而是并列在
  * `unreadable` 里点名 —— 那些行**不参与收敛判定**:"读不出它的状态"永远不等于"它不是孤儿"。
  */
-export type SubagentStatesQueryResult =
+type SubagentStatesQueryResult =
   | { statesKnown: true; states: SubagentState[]; unreadable: string[] }
   | { statesKnown: false; states?: undefined; reason: SubagentStatesQueryFailure; detail: string };
 
@@ -351,22 +351,22 @@ export interface SubagentObservation {
 export const SUBAGENT_OBSERVATION_KIND_ORPHAN_RECONCILED = 'subagent.orphan.reconciled' as const;
 
 /** 观察汇拒收的四种原因(唯一清单)。 */
-export type SubagentObservationRejection =
+type SubagentObservationRejection =
   | 'malformed'
   | 'untrusted-sender'
   | 'capability-absent'
   | 'write-failed';
 
-export type SubagentObservationOutcome =
+type SubagentObservationOutcome =
   | { accepted: true }
   | { accepted: false; reason: SubagentObservationRejection; detail?: string };
 
 /** 观察汇接口:唯一动作是 observe,且**永不抛**(结论一律走返回值)。 */
-export interface SubagentObservationSink {
+interface SubagentObservationSink {
   observe(raw: unknown): SubagentObservationOutcome;
 }
 
-export interface SubagentObservationSinkDeps {
+interface SubagentObservationSinkDeps {
   /** 按 sender 的身份闸门信任名单;空名单 ⇒ 一律拒收(保守向,绝不"名单空=都放行")。 */
   readonly trustedSenderIds: readonly string[];
   /** 落点。**缺席 = 观察能力不存在** ⇒ 大声降级,不允许静默退回内存副本(见实现注释)。 */
@@ -426,7 +426,7 @@ export function createSubagentObservationSink(deps: SubagentObservationSinkDeps)
 }
 
 /** 收敛一次的注入点(全部可选;缺省走真实落盘 + stderr 审计)。 */
-export interface OrphanReconcileDeps {
+interface OrphanReconcileDeps {
   /** 行写入原语(默认 writeStateRow;测试注入以证"写入抛错时构造仍成功")。 */
   readonly writeRow?: (state: SubagentState) => void;
   /** 审计观察落点(默认 stderr)。 */
@@ -441,7 +441,7 @@ export interface OrphanReconcileDeps {
 }
 
 /** 被收敛的一行(只留判据要看的三件事)。 */
-export interface OrphanReconciledRow {
+interface OrphanReconciledRow {
   readonly id: string;
   readonly from: SubagentLifecycleStatus;
   readonly to: SubagentLifecycleStatus;
@@ -449,7 +449,7 @@ export interface OrphanReconciledRow {
 }
 
 /** 一轮收敛的结论。三态绝不并桶:reconciled / skippedInFlight / skippedUnreadable / writeFailures 各一格。 */
-export interface OrphanReconcileReport {
+interface OrphanReconcileReport {
   parentId: string;
   reconciled: OrphanReconciledRow[];
   /** 本进程自己名下仍在飞的行(刻意不动)。 */
@@ -635,7 +635,7 @@ export function reconcileOrphans(parentId: string, deps: OrphanReconcileDeps = {
  * `saveSubagentState` 内部走它,上层(池构造 / 启动路径)也可显式调用 —— 两者共用**同一份**
  * 幂等集合,不得各立第二份"已收敛"标记(两处算同一件事必漂移)。
  */
-export interface SubagentStateStoreHandle {
+interface SubagentStateStoreHandle {
   readonly parentId: string;
   /** null = 本进程此前已对该父会话收敛过(二次构造,天然幂等,不再改任何行)。 */
   readonly orphans: OrphanReconcileReport | null;
@@ -669,10 +669,10 @@ function reconcileAtConstruction(
   return report;
 }
 
-export const CHILD_AGENT_VIEWS = ['snapshot', 'requests', 'tool-detail'] as const
+const CHILD_AGENT_VIEWS = ['snapshot', 'requests', 'tool-detail'] as const
 export type ChildAgentView = (typeof CHILD_AGENT_VIEWS)[number]
 
-export type ChildAgentReadPlan = {
+type ChildAgentReadPlan = {
   disposition: 'admitted' | 'unjudged'
   reason:
     | 'snapshot'

@@ -37,7 +37,7 @@ export interface WorkflowItem {
 }
 
 /** WorkflowsScreen props(注入式:wrapper 保留 API 调用 + 导航 + 主题) */
-export interface WorkflowsScreenProps {
+interface WorkflowsScreenProps {
   t: TFunction
   tk: AppThemeTokens
   items: WorkflowItem[]

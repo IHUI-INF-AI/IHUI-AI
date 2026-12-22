@@ -91,7 +91,7 @@ export async function createCategory(data: CreateCategoryInput): Promise<Custome
 // Tickets 工单
 // =============================================================================
 
-export interface CreateTicketInput {
+interface CreateTicketInput {
   userId: string
   categoryId?: string | null
   title: string
@@ -130,7 +130,7 @@ export async function findTicketById(id: string): Promise<CustomerServiceTicket 
   return rows[0]
 }
 
-export interface ListTicketsOpts {
+interface ListTicketsOpts {
   page: number
   pageSize: number
   status?: string
@@ -242,7 +242,7 @@ export async function deleteTicket(id: string): Promise<string[]> {
 // Comments 评论
 // =============================================================================
 
-export interface CreateCommentInput {
+interface CreateCommentInput {
   ticketId: string
   userId: string
   content: string
@@ -517,7 +517,7 @@ export async function closeSession(sessionId: string): Promise<CustomerServiceSe
 // Ratings 评级
 // =============================================================================
 
-export interface CreateRatingInput {
+interface CreateRatingInput {
   ticketId?: string | null
   sessionId?: string | null
   userId: string

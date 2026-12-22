@@ -37,7 +37,7 @@ import { invokeApi, type HttpMethod } from './route-tools.js'
 import type { Tool, ToolParameter, ToolResult } from './index.js'
 
 /** 目录里的一条端点记录(字段序与生成器的行格式一致:method / path / domain / source / resolution)。 */
-export interface ApiEndpointRecord {
+interface ApiEndpointRecord {
   method: string
   path: string
   /** 路由归属域(由注册前缀推出),如 `hr-attendance` */

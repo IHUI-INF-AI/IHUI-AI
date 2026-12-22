@@ -5,7 +5,7 @@
 import { useTt, useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 
-export interface VideoInfoData {
+interface VideoInfoData {
   title?: string
   description?: string
   teacher?: string
@@ -15,7 +15,7 @@ export interface VideoInfoData {
   createdAt?: string
 }
 
-export interface VideoInfoProps {
+interface VideoInfoProps {
   info?: VideoInfoData
 }
 

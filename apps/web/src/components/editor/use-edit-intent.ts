@@ -38,7 +38,7 @@ export interface EditorEditIntentPrediction {
   latencyMs?: number
 }
 
-export interface UseEditorEditIntentOptions {
+interface UseEditorEditIntentOptions {
   /** 编辑器当前全文(受控 value,单调跟随 onChange)。 */
   text: string
   /** 实时读光标的全文偏移(0 基;由宿主从 Monaco selection/model 取)。 */
@@ -48,7 +48,7 @@ export interface UseEditorEditIntentOptions {
   enabled: boolean
 }
 
-export interface UseEditorEditIntentResult {
+interface UseEditorEditIntentResult {
   prediction: EditorEditIntentPrediction | null
   /** 展示中判据:仅 suggested 且文档未变。建议条渲染与终点结算共用这一份。 */
   predictionVisible: boolean

@@ -212,7 +212,7 @@ export async function resolveSelfCheckInClassId(
 }
 
 /** 扫码 token 的载荷形态(decode 单点:出码校验与解班两处共用,不各写一份 JSON.parse)。 */
-export type AttendanceQrDecoded = { classId: string; exp: number; sig: string }
+type AttendanceQrDecoded = { classId: string; exp: number; sig: string }
 
 /** 解析 base64url token 载荷;形态不合 ⇒ null(调用方按 TOKEN_MALFORMED 处理)。 */
 export function decodeAttendanceQrToken(rawToken: string): AttendanceQrDecoded | null {
@@ -254,7 +254,7 @@ export function buildAttendanceQrToken(
 }
 
 /** token 校验的四类失败码(逐类点名,不并成一句"校验失败" —— 现场排障要能分清是过期还是签错) */
-export type AttendanceQrVerifyFailure =
+type AttendanceQrVerifyFailure =
   'TOKEN_MALFORMED' | 'TOKEN_CLASS_MISMATCH' | 'TOKEN_EXPIRED' | 'TOKEN_SIGNATURE_INVALID'
 
 /**
@@ -301,7 +301,7 @@ export const ATT_QR_FAILURE_MESSAGES: Record<AttendanceQrVerifyFailure, string> 
 }
 
 /** 学生侧签到的三类失败(与 HTTP 码解耦:同一 reason 在自签与扫码两条端点上落同一状态码)。 */
-export type StudentCheckInFailure = 'not_enrolled' | 'duplicate' | 'failed'
+type StudentCheckInFailure = 'not_enrolled' | 'duplicate' | 'failed'
 
 /**
  * 学生侧签到的共用落库出口(自签 / 扫码同一条链,动作只有一份实现):
@@ -419,7 +419,7 @@ export function studentCheckInFailureReply(
 // -----------------------------------------------------------------------------
 
 /** 学生侧签退的三类失败(no_record 当日无签到行 / already 已签退 / failed 落库失败)。 */
-export type StudentCheckOutFailure = 'no_record' | 'already' | 'failed'
+type StudentCheckOutFailure = 'no_record' | 'already' | 'failed'
 
 /**
  * 学生本人签退的共用落库出口(与教师代签 PUT /attendance/check-out 同一把尺):

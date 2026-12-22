@@ -55,7 +55,7 @@ const WORKTREE_DIR_ENV = 'IHUI_WORKTREE_DIR';
  * @param envValue IHUI_WORKTREE_DIR 的当时值(调用方保证非空)
  * @param sourcePath 源仓库路径
  */
-export function assertWorktreeDirLanding(envValue: string, sourcePath: string): void {
+function assertWorktreeDirLanding(envValue: string, sourcePath: string): void {
   const isWin = process.platform === 'win32';
   const key = (p: string): string => {
     // 先解析成绝对归一形:吃掉 .. 逃逸(如 <src>/.worktrees/../../evil)与相对值,
@@ -375,7 +375,7 @@ export function reclaimWorktreeMarker(wtPath: string): boolean {
 
 type WorktreeReconcileAction = 'recovered' | 'removed-own' | 'kept-unprovable';
 
-export interface WorktreeReconcileEntry {
+interface WorktreeReconcileEntry {
   subagentId: string;
   path: string;
   action: WorktreeReconcileAction;

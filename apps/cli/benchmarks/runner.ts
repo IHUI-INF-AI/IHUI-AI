@@ -65,7 +65,7 @@ export interface TaskResult {
   error?: string;
 }
 
-export interface BenchSummary {
+interface BenchSummary {
   total: number;
   passed: number;
   failed: number;
@@ -80,7 +80,7 @@ export interface BenchSummary {
   results: TaskResult[];
 }
 
-export type RunAgentFn = (prompt: string, task: BenchTask, workspace: string) => Promise<string>;
+type RunAgentFn = (prompt: string, task: BenchTask, workspace: string) => Promise<string>;
 
 // ==================== Prompt & answer extraction ====================
 
@@ -131,7 +131,7 @@ export function scoreTask(exitCode: number | null): boolean {
  * 只有在"文件不存在 / fix 任务原样没动"时才退回从自由文本抽代码块。
  * 2026-11-27:此前只认文本代码块,agent 一旦走工具改文件就会被判成"无输出"。
  */
-export function pickSolution(ws: string, task: BenchTask, answer: string): string {
+function pickSolution(ws: string, task: BenchTask, answer: string): string {
   const target = join(ws, task.targetFile);
   if (existsSync(target)) {
     const onDisk = readFileSync(target, 'utf8');
@@ -158,7 +158,7 @@ export function setupWorkspace(task: BenchTask, root: string): string {
   return ws;
 }
 
-export function writeSolution(ws: string, task: BenchTask, code: string): void {
+function writeSolution(ws: string, task: BenchTask, code: string): void {
   const abs = join(ws, task.targetFile);
   mkdirSync(dirname(abs), { recursive: true });
   writeFileSync(abs, code.endsWith('\n') ? code : code + '\n', 'utf8');
@@ -269,7 +269,7 @@ export function verifyTask(ws: string, task: BenchTask): { exitCode: number | nu
 // ==================== Agent adapters ====================
 
 /** 默认 mock 适配器：直接返回任务内置桩答案，CI 无网络可跑通。 */
-export function makeMockAgent(): RunAgentFn {
+function makeMockAgent(): RunAgentFn {
   return async (_prompt: string, task: BenchTask) => task.mockAnswer;
 }
 
@@ -280,7 +280,7 @@ export function makeMockAgent(): RunAgentFn {
  * 适用:号池里的 IDE-agent 上游(trae/qoder 等)会注入自己的 2 万 token 提示
  * 并接管工具,客户端 tools 被丢弃 —— 这种链路只适合单发改文件。
  */
-export function makeSingleShotAgent(): RunAgentFn {
+function makeSingleShotAgent(): RunAgentFn {
   const baseUrl = (process.env.IHUI_BENCH_BASE_URL ?? 'http://127.0.0.1:8813/v1').replace(/\/$/, '')
   const model = process.env.IHUI_BENCH_MODEL ?? 'Doubao-Seed-2.1-Turbo'
   const keyFile = resolve(HERE, '..', '.ihui-agent', 'tmp', 'relay-credential.txt')
@@ -353,7 +353,7 @@ export function makeSingleShotAgent(): RunAgentFn {
  * CLI headless 适配器：调用本仓库 `ihui agent` 命令。
  * 通过 IHUI_BENCH_CLI 可覆盖入口（默认走 tsx 直跑 src/index.ts，无需先 build）。
  */
-export function makeCliAgent(): RunAgentFn {
+function makeCliAgent(): RunAgentFn {
   const here = dirname(fileURLToPath(import.meta.url));
   const cliRoot = resolve(here, '..');
   const entry = process.env.IHUI_BENCH_CLI || '';

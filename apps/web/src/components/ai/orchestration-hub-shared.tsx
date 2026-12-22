@@ -18,7 +18,7 @@ import { getRelativeTimeParts } from '@/lib/format'
 
 export type Severity = 'info' | 'warning' | 'critical'
 export type HealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'unknown'
-export type TraceStatus = 'ok' | 'error' | string
+type TraceStatus = 'ok' | 'error' | string
 
 export interface HubEvent {
   id?: string
@@ -103,7 +103,7 @@ export interface Trace {
 
 // 2026-11-28:字色补亮色 -600 档(面板容器 bg-background/80 随主题变亮,原深色主题 -400 字色
 // 在浅色模式下 critical 警告等近不可读),dark: 保留 -400
-export const PILLAR_STYLE: Record<string, string> = {
+const PILLAR_STYLE: Record<string, string> = {
   rules: 'text-blue-600 dark:text-blue-400 bg-blue-500/10',
   hook: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10',
   spec: 'text-violet-600 dark:text-violet-400 bg-violet-500/10',
@@ -115,7 +115,7 @@ export const PILLAR_STYLE: Record<string, string> = {
 
 export const PILLAR_ORDER = ['rules', 'hook', 'spec', 'context', 'subagent', 'terminal', 'budget']
 
-export const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-line-divider'
+const PILLAR_FALLBACK = 'text-zinc-600 dark:text-zinc-400 bg-zinc-500/10 border-line-divider'
 
 export function pillarStyle(pillar?: string): string {
   if (!pillar) return PILLAR_FALLBACK
@@ -193,7 +193,7 @@ export function asArray<T>(v: unknown): T[] {
 // 通用 fetch hook(支持轮询)
 // ────────────────────────────────────────────────────────────────────────────
 
-export interface FetchState<T> {
+interface FetchState<T> {
   data: T | null
   loading: boolean
   error: string | null

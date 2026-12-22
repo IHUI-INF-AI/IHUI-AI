@@ -29,7 +29,7 @@ import {
 } from '@ihui/shared/ui/floating-layer-spec'
 
 /** 视口安全边距(px):面板四边至少留这么多空间 */
-export const PORTAL_PANEL_VIEWPORT_PAD = 8
+const PORTAL_PANEL_VIEWPORT_PAD = 8
 
 /**
  * 面板容器兜底样式:position 必须是 fixed,否则 getBoundingClientRect 的视口坐标

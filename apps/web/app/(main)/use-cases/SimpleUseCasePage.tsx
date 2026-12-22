@@ -9,23 +9,23 @@ import { ArrowRight, Sparkles } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 
-export interface SimpleUseCaseMetric {
+interface SimpleUseCaseMetric {
   value: string
   label: string
 }
 
-export interface SimpleUseCaseCapability {
+interface SimpleUseCaseCapability {
   title: string
   desc: string
 }
 
-export interface SimpleUseCaseStep {
+interface SimpleUseCaseStep {
   step: number
   title: string
   desc: string
 }
 
-export interface SimpleUseCasePageProps {
+interface SimpleUseCasePageProps {
   jsonLd: unknown
   icon: LucideIcon
   scenario: string

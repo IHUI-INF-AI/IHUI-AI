@@ -12,7 +12,7 @@
 import type { NoticeDetailData } from '@ihui/types'
 
 /** 通知行(或任意消息列表行)里详情需要的字段;各端字段名不同形,这里一次收口。 */
-export interface NoticeDetailSource {
+interface NoticeDetailSource {
   id: string
   title?: string | null
   content?: string | null

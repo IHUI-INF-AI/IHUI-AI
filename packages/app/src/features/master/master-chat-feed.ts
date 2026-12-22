@@ -18,7 +18,7 @@ import type {
 } from './master-chat-types'
 
 /** 把历史消息折成气泡：只认 user/assistant 两种角色，空内容直接丢。 */
-export function projectHistory(rows: HistoryPayload['messages']): MasterChatMessage[] {
+function projectHistory(rows: HistoryPayload['messages']): MasterChatMessage[] {
   const out: MasterChatMessage[] = []
   for (let i = 0; i < (rows?.length ?? 0); i += 1) {
     const row = rows?.[i]

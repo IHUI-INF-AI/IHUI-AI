@@ -34,7 +34,7 @@ interface ConfirmState extends ConfirmConfig {
   resolve: ((value: boolean) => void) | null
 }
 
-export interface UseConfirmReturn {
+interface UseConfirmReturn {
   confirm: (config: ConfirmConfig) => Promise<boolean>
   ConfirmDialogRenderer: React.FC
 }
@@ -103,7 +103,7 @@ interface PromptState extends PromptConfig {
   resolve: ((value: string | null) => void) | null
 }
 
-export interface UsePromptReturn {
+interface UsePromptReturn {
   prompt: (config: PromptConfig) => Promise<string | null>
   PromptDialogRenderer: React.FC
 }

@@ -25,7 +25,7 @@ import { randomBytes } from 'node:crypto'
 import type { Redis } from 'ioredis'
 import { AppError } from '../errors/AppError.js'
 
-export type LockState = 'ACQUIRED' | 'NOT_ACQUIRED' | 'EXPIRED' | 'RELEASED'
+type LockState = 'ACQUIRED' | 'NOT_ACQUIRED' | 'EXPIRED' | 'RELEASED'
 
 /** 已获取的锁句柄，提供 release / renew 能力。 */
 export interface AcquiredLock {
@@ -59,7 +59,7 @@ export interface AcquiredLock {
   lost: AbortSignal
 }
 
-export interface DistributedLockOptions {
+interface DistributedLockOptions {
   /** 租约 TTL，默认 5000ms */
   ttlMs?: number
   /** 等待获取的最大时间，0 = 不等待 (tryLock 语义)，默认 0 */

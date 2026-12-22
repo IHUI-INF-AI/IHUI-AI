@@ -26,7 +26,7 @@ export interface CanaryConfig {
   isActive: boolean
 }
 
-export interface CanaryAuditEntry {
+interface CanaryAuditEntry {
   id: string
   configName: string
   action: 'promote' | 'rollback' | 'reset' | 'failure'

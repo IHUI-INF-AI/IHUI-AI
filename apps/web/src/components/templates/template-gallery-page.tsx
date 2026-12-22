@@ -25,7 +25,7 @@ export interface TemplateGalleryItem {
   createdAt: string
 }
 
-export interface TemplateGalleryCategory {
+interface TemplateGalleryCategory {
   id: string
   name: string
 }
@@ -35,7 +35,7 @@ export interface TemplateGalleryData<T extends TemplateGalleryItem> {
   categories?: TemplateGalleryCategory[]
 }
 
-export interface TemplateGalleryPageProps<T extends TemplateGalleryItem> {
+interface TemplateGalleryPageProps<T extends TemplateGalleryItem> {
   title: string
   description: string
   backHref: string

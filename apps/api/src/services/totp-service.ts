@@ -72,7 +72,7 @@ export function base32Decode(s: string): Buffer {
 
 // ============ TOTP (RFC 6238) ============
 
-export interface TotpOptions {
+interface TotpOptions {
   /** 原始密钥(推荐 20 字节 / 160 bits) */
   secret: Buffer
   /** HMAC 算法,默认 sha1(兼容 Google Authenticator / Microsoft Authenticator) */
@@ -203,7 +203,7 @@ export function generateSecret(): Buffer {
 
 // ============ otpauth URI + QR code ============
 
-export interface OtpauthUriParams {
+interface OtpauthUriParams {
   /** 共享密钥(原始 Buffer) */
   secret: Buffer
   /** 用户账号名(邮箱/手机号,用于 Authenticator 显示) */

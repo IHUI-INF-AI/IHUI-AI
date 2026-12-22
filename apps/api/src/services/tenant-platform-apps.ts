@@ -36,7 +36,7 @@ export interface PlatformCredentials {
   source: 'tenant' | 'platform_env'
 }
 
-export interface TenantPlatformAppStatus {
+interface TenantPlatformAppStatus {
   platform: TenantPlatformId
   configured: boolean
   enabled: boolean

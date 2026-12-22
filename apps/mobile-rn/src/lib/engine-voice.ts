@@ -20,14 +20,14 @@ import { fetchApi } from '@ihui/api-client'
 import type { ApiResult } from '@ihui/types'
 
 /** 语音回合会话(建会话响应) */
-export interface EngineVoiceSession {
+interface EngineVoiceSession {
   sessionId: string
   threadId: string
   ttsVoice?: string
 }
 
 /** 单个语音回合结果(转写 + 回复文本 + 可选 TTS 音频/备注) */
-export interface EngineVoiceTurnResult {
+interface EngineVoiceTurnResult {
   sessionId: string
   threadId: string
   turnIndex: number
@@ -40,14 +40,14 @@ export interface EngineVoiceTurnResult {
 }
 
 /** 建会话入参(全可选;不传由服务端默认) */
-export interface CreateVoiceSessionInput {
+interface CreateVoiceSessionInput {
   threadId?: string
   sttLanguage?: string
   ttsVoice?: string
 }
 
 /** 回合调用可选参数 */
-export interface VoiceTurnOptions {
+interface VoiceTurnOptions {
   filename?: string
   language?: string
 }

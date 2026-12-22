@@ -61,7 +61,7 @@ export interface AudienceSnapshot {
   computedAtMs: number
 }
 
-export interface BrowserUsageRow {
+interface BrowserUsageRow {
   family: string
   pv: number
   uv: number

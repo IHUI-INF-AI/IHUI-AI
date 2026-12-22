@@ -34,7 +34,7 @@ function rowsOf<T>(r: unknown): T[] {
   return Array.isArray(maybe) ? (maybe as T[]) : []
 }
 
-export interface ModelPricingListItem {
+interface ModelPricingListItem {
   id: number
   configId: number
   modelId: string
@@ -59,7 +59,7 @@ export interface ModelPricingListItem {
   relayPriceMultiplier: string | null
 }
 
-export interface ListModelPricingQuery {
+interface ListModelPricingQuery {
   q?: string
   providerCode?: string
   tier?: string
@@ -183,7 +183,7 @@ export async function listModelPricing(query: ListModelPricingQuery): Promise<{
   return { items, total, limit, offset }
 }
 
-export interface PricingOverview {
+interface PricingOverview {
   totalModels: number
   enabledModels: number
   zeroPriced: number
@@ -583,7 +583,7 @@ export async function getProfitReport(args: {
 // 只处理 cost_* 为空且 profitFactor>=1 的行,重复调用不会覆盖已有值。
 // 人工调价/sweep 之后的成本列由写入路径直接维护,不依赖本函数。
 
-export interface CostBackfillResult {
+interface CostBackfillResult {
   /** 待处理候选(成本为空的模型行) */
   scanned: number
   /** 本次回填行数 */
@@ -684,7 +684,7 @@ export async function backfillCostPrices(): Promise<CostBackfillResult> {
 //
 // 幂等:只处理 metadata 尚无 providerCostCents 的行,重复调用不会覆盖已有值。
 
-export interface CallCostBackfillResult {
+interface CallCostBackfillResult {
   /** 待补候选数(成功/部分成功且尚无成本留痕) */
   scanned: number
   /** 本次实际写入行数 */
@@ -1070,7 +1070,7 @@ export async function getChannelCostReport(args: {
 //   ② 跑时巡检 —— 每天扫一次「已上架但零价」「有调用但零价」,命中即 warn 日志。
 // 只拦上架、不拦创建:模型必须先建行才能定价,创建时零价是正常中间态。
 
-export interface PublishPricingCheck {
+interface PublishPricingCheck {
   ok: boolean
   modelId: string
   inputPricePer1k: number
@@ -1186,7 +1186,7 @@ export interface UnpricedAlertRow {
   estimatedCostCents: number
 }
 
-export interface MissingCostModelRow {
+interface MissingCostModelRow {
   modelId: string
   providerCode: string
   configId: number
@@ -1197,7 +1197,7 @@ export interface MissingCostModelRow {
   calls: number
 }
 
-export interface MissingCostReport {
+interface MissingCostReport {
   days: number
   /** 启用中但成本列缺失的 distinct model_id 数 */
   total: number
@@ -1394,7 +1394,7 @@ export async function getUnpricedAlerts(days = 30): Promise<UnpricedAlertReport>
 //   2) 上游真免费模型(model_id 含 ":free")永不回填,零价是合法状态;
 //   3) 仍解析不出价的模型由 sweep 下架,不上架、不白送。
 
-export interface ConfigPriceSyncResult {
+interface ConfigPriceSyncResult {
   /** 零价配置行(排除 :free) */
   scanned: number
   /** 本次从 ai_pricing 同步成功的行数 */

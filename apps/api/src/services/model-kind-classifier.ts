@@ -144,7 +144,7 @@ export function classifyModelKind(modelId: string): ModelKind {
 }
 
 /** 是否属于不该出现在 LLM 售卖面的非聊天类型。 */
-export function isNonChatKind(kind: ModelKind): boolean {
+function isNonChatKind(kind: ModelKind): boolean {
   return (
     kind === 'embedding' ||
     kind === 'rerank' ||

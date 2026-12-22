@@ -52,7 +52,7 @@ export interface SkillListingState {
 }
 
 /** owner 判定响应(ownerId 为空表示平台内置/内部同步条目,无人是 owner) */
-export interface SkillOwnership {
+interface SkillOwnership {
   name: string
   isOwner: boolean
   /** 用户 ID 原文(uuid);见 @ihui/shared 的 SkillMarketEntry.ownerId —— 不得强转数字 */
@@ -62,7 +62,7 @@ export interface SkillOwnership {
 }
 
 /** 切换某个市场条目的上下架(仅上架者本人可成功,否则后端 403) */
-export function setSkillListing(name: string, enabled: boolean) {
+function setSkillListing(name: string, enabled: boolean) {
   return fetchApi<SkillListingState>(`/api/skills/${encodeURIComponent(name)}/listing`, {
     method: 'POST',
     body: JSON.stringify({ enabled } satisfies { enabled: boolean }),
@@ -84,13 +84,13 @@ export function fetchSkillOwnership(name: string) {
  * 与 setSkillListing 互斥、不是它的别名:unlist 连带抹掉 installCount/评分/订阅关系;
  * listing 只是"条目还在、在架/不在架翻转"。要可逆用 setSkillListing,本票只原样换通道。
  */
-export interface SkillInstallResult {
+interface SkillInstallResult {
   name: string
   installed: boolean
   installCount: number
 }
 
-export interface SkillUnlistResult {
+interface SkillUnlistResult {
   name: string
   unlisted: boolean
 }
@@ -125,7 +125,7 @@ export function unlistSkill(name: string) {
  * `SkillMarketListResponse`:`{ items, total, page, pageSize }`)声明。2026-09-25 前本出口
  * 曾按 `list` 声明(admin 市场列表因此恒空),现已与后端对齐;改字段名必须先改后端。
  */
-export interface SkillMarketItem {
+interface SkillMarketItem {
   name: string
   description: string
   tags: string[]
@@ -147,7 +147,7 @@ export interface SkillMarketItem {
   ownerId?: string
 }
 
-export interface SkillMarketListResult {
+interface SkillMarketListResult {
   items: SkillMarketItem[]
   total: number
   page: number

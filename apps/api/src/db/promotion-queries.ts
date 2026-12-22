@@ -96,7 +96,7 @@ export type InviteeRow = {
   createdAt: Date
 }
 
-export type ParticipantWithUserRow = {
+type ParticipantWithUserRow = {
   id: string
   activityId: string
   userId: string
@@ -179,7 +179,7 @@ export async function findInvitationByCode(code: string): Promise<InvitationCode
   return rows[0]
 }
 
-export interface MarkUsedInput {
+interface MarkUsedInput {
   id: string
   inviteeId: string
 }
@@ -229,7 +229,7 @@ export async function findInviteesByUser(inviterId: string): Promise<InviteeRow[
  * 注意不能用 `typeof activityFields` —— 那是 **列定义** 对象(PgColumn),不是行数据,
  * 拿它当返回类型会把 status 变成 PgColumn,调用方的 `status !== 'published'` 直接报「无重叠」。
  */
-export type ActivityRow = Activity & { participants: number }
+type ActivityRow = Activity & { participants: number }
 
 /** 公开查询：返回所有 published 活动（含即将开始/进行中/已结束），前端按时间计算展示态。 */
 export async function findActivities(): Promise<ActivityRow[]> {
@@ -273,7 +273,7 @@ export async function findJoinedActivityIds(userId: string): Promise<Set<string>
   return new Set(rows.map((r) => r.activityId))
 }
 
-export interface CreateActivityInput {
+interface CreateActivityInput {
   title: string
   slug: string
   description?: string
@@ -303,7 +303,7 @@ export async function createActivity(data: CreateActivityInput): Promise<Activit
   return row
 }
 
-export interface UpdateActivityInput {
+interface UpdateActivityInput {
   title?: string
   description?: string
   banner?: string
@@ -417,7 +417,7 @@ export async function findActivityParticipants(
 // Coupons
 // =============================================================================
 
-export interface CreateCouponInput {
+interface CreateCouponInput {
   code: string
   name: string
   type: string
@@ -474,7 +474,7 @@ export async function findCouponByCode(code: string): Promise<Coupon | undefined
  * 验证优惠券：检查 active、有效期、使用次数、满减门槛。
  * 返回折扣金额（分）。失败抛错或返回 { valid: false }。
  */
-export interface VerifyCouponResult {
+interface VerifyCouponResult {
   valid: boolean
   reason?: string
   coupon?: Coupon

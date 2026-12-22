@@ -47,7 +47,7 @@ const STORAGE_KEY = 'ihui-pending-commands'
 const PREVIEW_MAX = 80
 
 /** 判定 receipt 所需的最小转写行形状(`ChatMessage` 天然满足) */
-export interface ProjectionRow {
+interface ProjectionRow {
   readonly role: string
   readonly content: string
   readonly error?: boolean
@@ -171,7 +171,7 @@ function ledger(): PendingCommandLedger {
   return ledgerSingleton
 }
 
-export interface PendingSendClaim {
+interface PendingSendClaim {
   /** true = 放行(已登记);false = 拦下(同一指令仍有未确认的一条) */
   readonly allowed: boolean
   /** 本条的 commandId(恒有值;拦下时也可直接交给 settle,查不到即空操作) */

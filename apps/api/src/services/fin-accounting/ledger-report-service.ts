@@ -390,8 +390,8 @@ export async function getCashFlowStatement(ledgerId: string, period: string) {
 }
 
 /** 辅助核算维度封闭集(与科目模板 aux 词族、凭证录入校验同源;新增维度需三处同批)。 */
-export const AUX_DIMS = ['customer', 'employee', 'department', 'project'] as const
-export type AuxDim = (typeof AUX_DIMS)[number]
+const AUX_DIMS = ['customer', 'employee', 'department', 'project'] as const
+type AuxDim = (typeof AUX_DIMS)[number]
 
 /**
  * 辅助核算汇总(纯核,测试单钉):同一 value 的借/贷以分累加,净额 = 借 - 贷。

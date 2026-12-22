@@ -168,7 +168,7 @@ export async function fetchChatModelCatalog(): Promise<{
 }
 
 /** 模型级复测进度(手动刷新按钮轮询) */
-export interface ModelHealthRefreshStatus {
+interface ModelHealthRefreshStatus {
   running: boolean
   total: number
   done: number
@@ -447,8 +447,8 @@ let providersHealthSummaryCache: { data: ProvidersHealthResponse; ts: number } |
  * 口径:主 5s + 降级 3s = 总预算 8s,与页头 UI 的 8s 兜底同一个数字(两边一旦漂开,
  * 「UI 已经不转了但数据还在路上」就会自己打架)。React Query 侧同步 retry:false。
  */
-export const PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS = 5_000
-export const PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS = 3_000
+const PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS = 5_000
+const PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS = 3_000
 /** 探活总预算 = 主 + 降级;UI 层拿它做「超时即显示未探测」的临界点。 */
 export const PROVIDERS_HEALTH_BUDGET_MS =
   PROVIDERS_HEALTH_PRIMARY_TIMEOUT_MS + PROVIDERS_HEALTH_FALLBACK_TIMEOUT_MS

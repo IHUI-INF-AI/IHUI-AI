@@ -140,7 +140,7 @@ export function listTeamInbox(
 }
 
 /** 一次派单的返回：成功写回的条目 id，或失败/跳过的原因（永远不静默）。 */
-export interface TeamDispatchResult {
+interface TeamDispatchResult {
   /**
    * `pending` = 已交给智能体、它正在后台跑（2026-12-08 起服务端不再把长任务压在请求里）。
    * 回复会在几十秒内以它的名义落进时间线，调用方应当轮询 inbox 取回。
@@ -188,7 +188,7 @@ export function sendTeamMessage(
 }
 
 /** 全队研讨的受理结果：pending 表示后台两轮接力已启动，回复会逐条落进团队通讯。 */
-export interface TeamDiscussionResult {
+interface TeamDiscussionResult {
   discussion?: {
     state: 'pending' | 'skipped' | 'failed'
     reason?: string

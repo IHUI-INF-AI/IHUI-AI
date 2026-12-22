@@ -51,7 +51,7 @@ export function loadServerLoginRegion(): Promise<MaybeLoginRegion> {
   return loginRegionCache
 }
 
-export interface ExtensionLoginPlan {
+interface ExtensionLoginPlan {
   /** 共享判据的产出:tabs 顺序、主推平台、图标网格优先序。 */
   plan: LoginRegionPlan
   /** 主推大按钮的品牌底色;无主推 ⇒ undefined。 */

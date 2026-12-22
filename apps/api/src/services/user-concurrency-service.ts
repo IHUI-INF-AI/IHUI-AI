@@ -47,12 +47,12 @@ export function getUserConcurrencyLimit(): number {
 }
 
 /** 泄漏告警窗口(env RELAY_USER_CONCURRENCY_LEAK_WARN_MS,默认 10 分钟;非正数回落默认)。 */
-export function getUserConcurrencyLeakWarnAfterMs(): number {
+function getUserConcurrencyLeakWarnAfterMs(): number {
   const v = Number(process.env.RELAY_USER_CONCURRENCY_LEAK_WARN_MS)
   return Number.isFinite(v) && v > 0 ? Math.floor(v) : DEFAULT_LEAK_WARN_AFTER_MS
 }
 
-export interface ConcurrencySlotResult {
+interface ConcurrencySlotResult {
   ok: boolean
   current: number
   limit: number
@@ -69,7 +69,7 @@ export interface ConcurrencySlotResult {
 }
 
 /** 释放路径的挂载目标:只要求事件监听能力(Node ServerResponse / 测试替身都满足)。 */
-export interface ReleaseEventTarget {
+interface ReleaseEventTarget {
   once(event: string, listener: () => void): unknown
 }
 
@@ -195,7 +195,7 @@ export function getUserConcurrencyCurrent(userId: string): number {
   return counters.get(userId) ?? 0
 }
 
-export interface ConcurrencyCounterRow {
+interface ConcurrencyCounterRow {
   userId: string
   current: number
   /** 该用户的计数离开 0 已经多久(ms);键不存在时为 0。 */

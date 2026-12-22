@@ -21,7 +21,7 @@
 import { SkillPackageError } from './errors.js'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
-export interface ManifestGateIssue {
+interface ManifestGateIssue {
   /** JSON 路径(如 `permissions[1]` / `scripts`) */
   path: string
   code: string
@@ -36,7 +36,7 @@ export interface ManifestIdentity {
   kind: 'skill' | 'expert-pack'
 }
 
-export type ManifestGateResult =
+type ManifestGateResult =
   | { ok: true; identity: ManifestIdentity; raw: Record<string, unknown>; gate: string }
   | { ok: false; issues: ManifestGateIssue[]; gate: string }
 
@@ -74,7 +74,7 @@ function issue(path: string, code: string, message: string): ManifestGateIssue {
 }
 
 /** 深度扫描可执行键;返回每处命中的 JSON path(键名本身即语义,不看值)。 */
-export function findExecutableKeys(value: unknown, path = '$'): ManifestGateIssue[] {
+function findExecutableKeys(value: unknown, path = '$'): ManifestGateIssue[] {
   const found: ManifestGateIssue[] = []
   if (Array.isArray(value)) {
     value.forEach((item, index) => found.push(...findExecutableKeys(item, `${path}[${index}]`)))
@@ -179,7 +179,7 @@ export interface ExtensionManifestValidatorLike {
   ): { ok: true } | { ok: false; errors: ManifestGateIssue[] }
 }
 
-export interface ExtensionManifestGateOptions {
+interface ExtensionManifestGateOptions {
   /** 权限 scope 是否已在 capability-catalog 登记(生产实现注入,默认不额外拦截)。 */
   isRegisteredScope?: (scope: string) => boolean
 }

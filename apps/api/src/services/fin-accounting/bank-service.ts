@@ -82,7 +82,7 @@ export async function listBankAccounts(ledgerId: string) {
     .orderBy(asc(finBankAccount.accountNo))
 }
 
-export interface StatementInput {
+interface StatementInput {
   txnDate: string
   direction: 'in' | 'out'
   amount: string | number

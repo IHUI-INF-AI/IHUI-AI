@@ -100,7 +100,7 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-export interface WebMasterTasksPanelProps {
+interface WebMasterTasksPanelProps {
   t: (key: string, values?: Record<string, unknown>) => string
   runs: MasterRunView[]
   loading?: boolean

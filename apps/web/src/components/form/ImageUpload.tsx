@@ -11,7 +11,7 @@ import { useUploadLabels } from '@/hooks/use-upload-labels'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
-export interface ImageUploadProps {
+interface ImageUploadProps {
   value?: string | string[]
   onChange?: (value: string | string[]) => void
   multiple?: boolean

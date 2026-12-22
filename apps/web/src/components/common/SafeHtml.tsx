@@ -8,7 +8,7 @@ import { escapeHtml } from '@ihui/shared/utils/escape-html'
 import * as React from 'react'
 import DOMPurify from 'dompurify'
 
-export interface SafeHtmlProps {
+interface SafeHtmlProps {
   html: string
   className?: string
   allowedTags?: string[]

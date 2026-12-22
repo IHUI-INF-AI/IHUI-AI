@@ -78,7 +78,7 @@ const csTypingSchema = z
 const csMessageSchemas = z.discriminatedUnion('type', [csMessageSchema, csTypingSchema])
 
 /** 入站控制面判定结论:通过 → 放行 zod 解析结果;拒绝 → 带可诊断原因 */
-export type CsInboundVerdict =
+type CsInboundVerdict =
   | {
       ok: true
       data:
@@ -109,7 +109,7 @@ export function judgeCsInboundMessage(msgObj: unknown): CsInboundVerdict {
 }
 
 /** 会话接入判据所需的会话形状(只取鉴权用到的字段,便于单测直接构造)。 */
-export interface CsSessionLike {
+interface CsSessionLike {
   userId: string
   agentId?: string | null
   status: string
@@ -127,7 +127,7 @@ const CS_SESSION_TERMINAL_STATUSES: ReadonlySet<string> = new Set([
 ])
 
 /** 会话接入判定结论:ok=允许加入;否则带可审计原因。 */
-export type CsJoinVerdict =
+type CsJoinVerdict =
   | { ok: true }
   | {
       ok: false

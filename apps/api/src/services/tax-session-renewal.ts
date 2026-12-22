@@ -25,14 +25,14 @@ export interface TaxCookie {
   expires?: number
 }
 
-export interface MergeSetCookieOptions {
+interface MergeSetCookieOptions {
   /** 本次响应所属主机名（用于补齐缺省 Domain 的 host-only 票）。 */
   host: string
   defaultPath?: string
   nowSec?: number
 }
 
-export interface MergeSetCookieResult {
+interface MergeSetCookieResult {
   cookies: TaxCookie[]
   changed: boolean
 }

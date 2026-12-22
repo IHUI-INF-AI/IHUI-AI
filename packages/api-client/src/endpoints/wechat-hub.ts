@@ -474,7 +474,7 @@ export async function runWechatDigest(accountId: string): Promise<WechatDigestSc
 }
 
 /** POST /api/wechat-hub/accounts/:id/contacts/sync */
-export interface WechatContactSyncResult {
+interface WechatContactSyncResult {
   synced: number
   inserted: number
   updated: number

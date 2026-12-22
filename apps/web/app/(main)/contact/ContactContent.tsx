@@ -20,7 +20,7 @@ export interface ContactItem {
   href: string
 }
 
-export interface CompanyInfo {
+interface CompanyInfo {
   name: string
   merchantId?: string
   address?: string

@@ -9,7 +9,7 @@ import { POLL_RETRY_MS as RETRY_MS } from '@/lib/poll-backoff'
 import { isPollingLoggedIn, onPollingAuthChange } from '@/lib/auth-poll-guard'
 import { createRetryScheduler } from '@/hooks/retry-scheduler'
 
-export interface PollingSnapshotStoreOptions<T extends { guest?: boolean; settled?: boolean }> {
+interface PollingSnapshotStoreOptions<T extends { guest?: boolean; settled?: boolean }> {
   /** 正常轮询间隔（毫秒） */
   pollMs: number
   /** 初始/未取到时的服务端与客户端一致快照 */
@@ -22,7 +22,7 @@ export interface PollingSnapshotStoreOptions<T extends { guest?: boolean; settle
   fetchSnapshot: () => Promise<T>
 }
 
-export interface PollingSnapshotStore<T> {
+interface PollingSnapshotStore<T> {
   useStore: () => T
   /** 外部动作后立刻重拉一次 */
   refresh: () => void

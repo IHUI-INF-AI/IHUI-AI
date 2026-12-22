@@ -39,8 +39,8 @@ export const PRICING_RULE_MODES = ['token', 'per_call', 'per_image', 'per_video'
 export type PricingRuleMode = (typeof PRICING_RULE_MODES)[number]
 
 /** 会员档位键封闭集(对齐 users.is_vip 与 user_billing_groups 的 default/vip/svip 词表) */
-export const PRICING_TIER_KEYS = ['member', 'vip', 'svip'] as const
-export type PricingTierKey = (typeof PRICING_TIER_KEYS)[number]
+const PRICING_TIER_KEYS = ['member', 'vip', 'svip'] as const
+type PricingTierKey = (typeof PRICING_TIER_KEYS)[number]
 
 /** tier_multipliers jsonb 形态:档位键 → 系数(0.80 = 8 折,1.00 = 原价) */
 export type TierMultipliers = Partial<Record<PricingTierKey, number>> &

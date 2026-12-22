@@ -123,7 +123,7 @@ export function refreshMemory() {
 // ===================== mcp_clear_auth =====================
 
 /** 凭据撤回回执(控制帧 `mcp_clear_auth`)。 */
-export interface ClearMcpAuthResult {
+interface ClearMcpAuthResult {
   /** 是否真的清掉了 */
   cleared: boolean
   /** 撤回前是否持有 token */
@@ -214,7 +214,7 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
 // ===================== get_context_usage =====================
 
 /** 控制帧 `get_context_usage` 的回执。 */
-export interface GetContextUsageResult {
+interface GetContextUsageResult {
   threadId: string
   /** 七类账本(严格解析;窗口未知/七类不全时本调用直接抛错,不给"半份账本") */
   usage: ContextLedgerSnapshot
@@ -260,7 +260,7 @@ export async function getContextUsage(options: { threadId: string }): Promise<Ge
 // ===================== stop_task =====================
 
 /** 控制帧 `stop_task` 的回执(中断是否真的落地)。 */
-export interface StopTaskResult {
+interface StopTaskResult {
   threadId: string
   /** true = 已中断;false 时必须看 `reason`(典型 `no_active_run`:本来就空闲) */
   interrupted: boolean
@@ -309,7 +309,7 @@ export async function stopTask(options: {
 // ===================== seed_read_state =====================
 
 /** 单路径种子化结果(失败必须带 reason,不并桶) */
-export interface SeedReadStatePathResult {
+interface SeedReadStatePathResult {
   path: string
   ok: boolean
   /** 失败原因码:outside_workspace / not_found / register_failed:* / no_session_identity */
@@ -317,7 +317,7 @@ export interface SeedReadStatePathResult {
 }
 
 /** 控制帧 `seed_read_state` 的回执。 */
-export interface SeedReadStateResult {
+interface SeedReadStateResult {
   threadId: string
   /** 成功登记条数(= results 中 ok 的条数) */
   seededCount: number
@@ -363,7 +363,7 @@ export async function seedReadState(options: {
 // ===================== mcp_reconnect =====================
 
 /** 控制帧 `mcp_reconnect` 的回执(上游 /connect 的 server 摘要)。 */
-export interface ReconnectMcpServerResult {
+interface ReconnectMcpServerResult {
   connected: boolean
   /** 上游摘要(name/transport/negotiatedProtocol/serverInfo/capabilities 等) */
   server: Record<string, unknown>
@@ -398,7 +398,7 @@ export async function reconnectMcpServer(serverName: string): Promise<ReconnectM
 // ===================== mcp_toggle =====================
 
 /** 控制帧 `mcp_toggle` 的回执(上游 store enable/disable 的结果)。 */
-export interface SetMcpServerEnabledResult {
+interface SetMcpServerEnabledResult {
   name: string
   enabled: boolean
   /** 是否真的在工具池里运行(enable 后可能仍有子进程未起的情况) */

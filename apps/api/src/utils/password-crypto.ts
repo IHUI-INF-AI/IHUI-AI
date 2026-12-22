@@ -54,14 +54,14 @@ const BCRYPT_PREFIX_RE = /^\$2[abxy]\$/
  * 判断哈希是否为 bcrypt(老密码)。
  * argon2id 哈希以 $argon2id$ 开头,bcrypt 以 $2a$/$2b$ 开头。
  */
-export function isBcryptHash(hash: string): boolean {
+function isBcryptHash(hash: string): boolean {
   return BCRYPT_PREFIX_RE.test(hash)
 }
 
 /**
  * 判断哈希是否为 argon2id(新密码)。
  */
-export function isArgon2Hash(hash: string): boolean {
+function isArgon2Hash(hash: string): boolean {
   return hash.startsWith('$argon2id$')
 }
 
@@ -169,7 +169,7 @@ export async function verifyPasswordStrict(password: string, hash: string): Prom
  * - bcrypt 哈希 → 需要升级
  * - argon2id 哈希 → 不需要升级
  */
-export function shouldUpgradeHash(hash: string): boolean {
+function shouldUpgradeHash(hash: string): boolean {
   return isBcryptHash(hash) || !isArgon2Hash(hash)
 }
 

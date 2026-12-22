@@ -44,7 +44,7 @@ import {
   type DiagramViewportAction,
 } from '@ihui/shared/utils/diagram-viewport'
 
-export interface DiagramPreviewModalProps {
+interface DiagramPreviewModalProps {
   open: boolean
   onClose: () => void
   /**

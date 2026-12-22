@@ -28,13 +28,13 @@ import { cn } from '@/lib/utils'
 // (draft/review 对应后端 draft/pending_approval,done 允许 replan 回 draft)。
 // ============================================================================
 
-export type PlanPhase = 'draft' | 'review' | 'approved' | 'executing' | 'done'
+type PlanPhase = 'draft' | 'review' | 'approved' | 'executing' | 'done'
 
 /** 五阶段顺序(徽章轨道渲染顺序) */
-export const PLAN_PHASES: PlanPhase[] = ['draft', 'review', 'approved', 'executing', 'done']
+const PLAN_PHASES: PlanPhase[] = ['draft', 'review', 'approved', 'executing', 'done']
 
 /** 合法阶段迁移表(键=当前阶段,值=允许迁移到的目标阶段) */
-export const PLAN_PHASE_TRANSITIONS: Record<PlanPhase, PlanPhase[]> = {
+const PLAN_PHASE_TRANSITIONS: Record<PlanPhase, PlanPhase[]> = {
   draft: ['review'],
   review: ['approved', 'draft'],
   approved: ['executing', 'review'],
@@ -43,7 +43,7 @@ export const PLAN_PHASE_TRANSITIONS: Record<PlanPhase, PlanPhase[]> = {
 }
 
 /** 判断阶段迁移是否合法 */
-export function canTransitionPlanPhase(from: PlanPhase, to: PlanPhase): boolean {
+function canTransitionPlanPhase(from: PlanPhase, to: PlanPhase): boolean {
   return PLAN_PHASE_TRANSITIONS[from]?.includes(to) ?? false
 }
 

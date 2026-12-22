@@ -39,7 +39,7 @@ export const MASTER_REPORT_CATEGORIES: readonly WechatMasterReportCategory[] = [
 ] as const
 
 /** 紧急类：免打扰时段内仍推送 */
-export const MASTER_REPORT_URGENT_CATEGORIES: ReadonlySet<WechatMasterReportCategory> = new Set([
+const MASTER_REPORT_URGENT_CATEGORIES: ReadonlySet<WechatMasterReportCategory> = new Set([
   'approval',
   'keepalive',
 ])

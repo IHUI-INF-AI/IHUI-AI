@@ -26,14 +26,14 @@ import type { ApiResult } from '@ihui/types'
 import { File, UploadType } from '@/platform/fs'
 
 /** 传输层进度样本(字节数原始值,便于测试断言来源) */
-export interface UploadProgressSample {
+interface UploadProgressSample {
   loaded: number
   total: number
   percent: number
 }
 
 /** 上传任务端口:只暴露 uploadAsync,便于测试注入假任务 */
-export interface UploadTaskLike {
+interface UploadTaskLike {
   uploadAsync(): Promise<{ status: number; body: string }>
 }
 
@@ -50,7 +50,7 @@ export type UploadTaskFactory = (
 ) => UploadTaskLike
 
 /** 真实实现:expo-file-system 的上传任务;字节数来自原生传输层,不是造出来的 */
-export const expoUploadTaskFactory: UploadTaskFactory = (fileUri, url, options) =>
+const expoUploadTaskFactory: UploadTaskFactory = (fileUri, url, options) =>
   new File(fileUri).createUploadTask(url, {
     httpMethod: 'POST',
     uploadType: UploadType.MULTIPART,
@@ -71,7 +71,7 @@ export function uploadPercent(bytesSent: number, totalBytes: number): number {
   return Math.min(99, Math.floor((bytesSent / totalBytes) * 100))
 }
 
-export interface UploadWithProgressOptions {
+interface UploadWithProgressOptions {
   /** 真实进度端口:0-100,逐帧来自传输层 bytesSent/totalBytes */
   onUploadProgress?: (percent: number, sample: UploadProgressSample) => void
   /** 测试注入点;缺省用 expo 真实上传任务 */

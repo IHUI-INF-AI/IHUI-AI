@@ -10,7 +10,7 @@ import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { parseTaskStatusChangedEvent, parseWorkspaceLockReleasedEvent } from '@ihui/shared'
 import type { AgentSSEEvent } from '@ihui/types'
 
-export interface UseAgentSSEReturn {
+interface UseAgentSSEReturn {
   connected: boolean
   lastEvent: AgentSSEEvent | null
   error: Event | null
@@ -20,7 +20,7 @@ export interface UseAgentSSEReturn {
  * 流地址供给器:每次**建连/重连**时现取(而不是 mount 时算好一枚固定字符串)。
  * 传字符串仍受支持(等价于 `() => url`),但那样浏览器/自写重连会复用同一枚凭据。
  */
-export type AgentSSEUrlSource = string | null | (() => string | null)
+type AgentSSEUrlSource = string | null | (() => string | null)
 
 const MAX_RETRY_DELAY = 30_000
 const INITIAL_RETRY_DELAY = 1_000

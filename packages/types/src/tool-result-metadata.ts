@@ -32,13 +32,13 @@ export const TOOL_RESULT_METADATA_SCHEMA_VERSION = 1
  * display payload 的 kind 词表(内层判别键)。新增 kind 只许追加,不许改写既有取值 ——
  * 严格校验下改写等于把历史 payload 整块判死。
  */
-export const TOOL_DISPLAY_KINDS = ['text', 'rows'] as const
+const TOOL_DISPLAY_KINDS = ['text', 'rows'] as const
 
 /**
  * 内层 display payload:`.strict()` —— 内层多一键整块拒。
  * 新增字段一律 optional(历史载荷继续可读)。
  */
-export const ToolResultDisplayPayloadSchema = z.strictObject({
+const ToolResultDisplayPayloadSchema = z.strictObject({
   kind: z.enum(TOOL_DISPLAY_KINDS),
   text: z.string().optional(),
   rows: z.array(z.record(z.string(), z.unknown())).optional(),
@@ -50,7 +50,7 @@ export type ToolResultDisplayPayload = z.infer<typeof ToolResultDisplayPayloadSc
  * 最外层元数据:`.passthrough()` —— 新增顶层字段旧客户端可忽略。
  * `schemaVersion` 是 literal:版本消费者(唯一水合入口)据此分账。
  */
-export const ToolResultMetadataSchema = z
+const ToolResultMetadataSchema = z
   .object({
     schemaVersion: z.literal(TOOL_RESULT_METADATA_SCHEMA_VERSION),
     toolCallId: z.string().min(1),
@@ -84,7 +84,7 @@ export function scrubToolDisplayRevokedKeys(
   return scrubRevokedKeys(input, 'kind', revokedByKind)
 }
 
-export type ToolResultMetadataParseResult =
+type ToolResultMetadataParseResult =
   { success: true; data: ToolResultMetadata } | { success: false; issues: readonly string[] }
 
 function metadataIssues(error: z.ZodError): string[] {

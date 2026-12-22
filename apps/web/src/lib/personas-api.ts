@@ -20,7 +20,7 @@ import { fetchAiServiceJson } from '@ihui/api-client'
 import { logger } from './logger'
 
 /** 单个 persona 的目录项(与 ai-service persona_catalog() 的投影一一对应) */
-export interface PersonaCatalogItem {
+interface PersonaCatalogItem {
   /** persona id(researcher / coder / reviewer / architect / debugger),即请求里的 agentId */
   name: string
   /** 契约描述(输入契约的 description 字段),用作下拉项副标题 */

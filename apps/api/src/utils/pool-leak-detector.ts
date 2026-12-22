@@ -32,7 +32,7 @@ import { logger } from './logger.js'
 // =============================================================================
 
 /** 借用状态。 */
-export type BorrowState = 'OK' | 'TIMEOUT' | 'POOL_EXHAUSTED'
+type BorrowState = 'OK' | 'TIMEOUT' | 'POOL_EXHAUSTED'
 
 /** 连接借用记录。 */
 export interface CheckOutRecord {

@@ -219,7 +219,7 @@ export function formatHeadlessEvent(event: HeadlessEvent, format: OutputFormat):
  * 这是停写,不是去重:没有任何"双装两个 sink 再按 id 抹平"的第二通道 —— 事件流上
  * "谁在写"的单一写者判据在 `src/event-stream-ownership.ts`,本闸只管 NDJSON 出口的最后一道门。
  */
-export interface HeadlessEventGate {
+interface HeadlessEventGate {
   /** 结果行输出前调用:停掉事件通道(此后普通事件行不再出门)。 */
   detachEvents(): void
   /** emit 的唯一放行判据:未停笔全放;停笔后只放结果行(complete)。 */

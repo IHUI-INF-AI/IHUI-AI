@@ -30,7 +30,7 @@ export interface LooseNavigation {
   replace?(name: string, params?: object): void
 }
 
-export type HostNavigateOutcome =
+type HostNavigateOutcome =
   | { status: 'navigated'; mode: 'navigate' | 'replace'; tab: boolean }
   | { status: 'unregistered'; detail: string }
   | { status: 'capability-off'; capability: 'replace'; detail: string }

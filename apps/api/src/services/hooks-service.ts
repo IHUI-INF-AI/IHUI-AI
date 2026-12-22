@@ -326,7 +326,7 @@ export async function listAllHookLogs(
 // ============================================================================
 
 /** 批量启用/禁用结果条目 */
-export interface BatchToggleResultItem {
+interface BatchToggleResultItem {
   id: string
   success: boolean
   /** 失败原因(success=false 时填) */
@@ -422,7 +422,7 @@ export interface DagEdge {
   target: string
 }
 
-export interface DagResponse {
+interface DagResponse {
   event: string
   nodes: DagNode[]
   edges: DagEdge[]
@@ -494,7 +494,7 @@ export async function replayAllHookLogs(
 // DLQ 死信队列(2026-07-22 立)
 // ============================================================================
 
-export interface DlqListResponse {
+interface DlqListResponse {
   entries: unknown[]
   count: number
 }
@@ -554,7 +554,7 @@ export async function clearHookDlq(
 // 健康检查(2026-07-22 立)
 // ============================================================================
 
-export interface HookHealthSummary {
+interface HookHealthSummary {
   total: number
   healthy: number
   degraded: number
@@ -562,7 +562,7 @@ export interface HookHealthSummary {
   stale: number
 }
 
-export interface HookHealthItem {
+interface HookHealthItem {
   hookId: string
   name: string
   status: 'healthy' | 'degraded' | 'unhealthy' | 'stale'
@@ -573,7 +573,7 @@ export interface HookHealthItem {
   isStale: boolean
 }
 
-export interface HookHealthResponse {
+interface HookHealthResponse {
   summary: HookHealthSummary
   hooks: HookHealthItem[]
 }
@@ -614,12 +614,12 @@ export async function triggerHookHealthCheck(
 // ============================================================================
 
 /** 降级响应(ai-service 无响应时返回) */
-export interface DegradedResponse {
+interface DegradedResponse {
   degraded: true
 }
 
 /** A/B 测试配置 */
-export interface AbTestConfig {
+interface AbTestConfig {
   id: string
   hook_a_id: string
   hook_b_id: string
@@ -631,7 +631,7 @@ export interface AbTestConfig {
 }
 
 /** 创建 A/B 测试请求体 */
-export interface CreateAbTestPayload {
+interface CreateAbTestPayload {
   hook_a_id: string
   hook_b_id: string
   traffic_split: number
@@ -639,13 +639,13 @@ export interface CreateAbTestPayload {
 }
 
 /** 智能编排请求体 */
-export interface AutoOrchestratePayload {
+interface AutoOrchestratePayload {
   requirement: string
   event?: string
 }
 
 /** 智能编排响应 */
-export interface AutoOrchestrateResponse {
+interface AutoOrchestrateResponse {
   hooks: unknown[]
   dependencies: unknown[]
   rationale: string
@@ -653,7 +653,7 @@ export interface AutoOrchestrateResponse {
 }
 
 /** Gantt 时间线条目 */
-export interface ExecutionTimelineItem {
+interface ExecutionTimelineItem {
   hook_id: string
   log_id: string
   start_time: string
@@ -664,7 +664,7 @@ export interface ExecutionTimelineItem {
 }
 
 /** 健康预测响应 */
-export interface HealthForecastResponse {
+interface HealthForecastResponse {
   hook_id: string
   current_health: string
   predicted_failure_rate: number

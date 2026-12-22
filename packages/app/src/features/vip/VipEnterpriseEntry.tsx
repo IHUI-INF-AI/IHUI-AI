@@ -18,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
 import { cardSurface, Button } from '@ihui/ui-native'
-export interface VipEnterpriseEntryProps {
+interface VipEnterpriseEntryProps {
   t: TFunction
   onPress: () => void
   colorScheme?: 'light' | 'dark'

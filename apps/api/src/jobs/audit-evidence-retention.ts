@@ -102,7 +102,7 @@ const CHAIN_TABLE = sql.raw('audit_logs_chain')
 export const RAW_EVIDENCE_METADATA_FIELDS = ['body', 'params', 'query'] as const
 
 /** 生效的审计证据保留策略(已由 env 解析、钳制)。 */
-export interface AuditEvidencePolicy {
+interface AuditEvidencePolicy {
   /** 原文保留天数(>=0;0 = 到期即清,与拍板口径一致)。 */
   rawDays: number
   /** 结构行保留天数(本票只报数不删,见文件头否证)。 */
@@ -141,7 +141,7 @@ export function resolveAuditEvidencePolicy(
 // =============================================================================
 
 /** 落在 metadata.purge 的合规清理墓碑。`prevCurrentHash` 是"前锚点"(擦除前的 current_hash)。 */
-export interface EvidencePurgeTombstone {
+interface EvidencePurgeTombstone {
   purged: true
   purgedAt: string
   reason: string
@@ -219,7 +219,7 @@ export function isCompliantEvidenceTombstone(
 export type EvidenceChainRow = AuditLogChainRow
 
 /** 单行改写:prev/current 哈希必写;metadata 仅在被擦除行携带(JSON 串,交 ::jsonb)。 */
-export interface EvidenceRechainUpdate {
+interface EvidenceRechainUpdate {
   id: string
   prevHash: string
   currentHash: string
@@ -229,7 +229,7 @@ export interface EvidenceRechainUpdate {
 }
 
 /** planEvidenceRechain 的结论:要么给出改写集,要么给出拒跑原因(两者互斥)。 */
-export interface EvidenceRechainPlan {
+interface EvidenceRechainPlan {
   blockedReason?: string
   updates: EvidenceRechainUpdate[]
   purgedCount: number
@@ -331,9 +331,9 @@ export function planEvidenceRechain(
 // =============================================================================
 
 /** 链的合规性三态结论:intact(原封) / compliant-purged(有登记过的清理) / tampered(篡改或删行)。 */
-export type AuditEvidenceConclusion = 'intact' | 'compliant-purged' | 'tampered'
+type AuditEvidenceConclusion = 'intact' | 'compliant-purged' | 'tampered'
 
-export interface AuditEvidenceIntegrityReport extends IntegrityVerificationResult {
+interface AuditEvidenceIntegrityReport extends IntegrityVerificationResult {
   /** 带合规墓碑的行数(形状判定)。 */
   tombstonedRows: number
   /** 仍携原文的行数(到期即应是清理候选)。 */
@@ -386,7 +386,7 @@ export function applyEvidenceUpdatesToRows(
 // =============================================================================
 
 /** 运行结果。status 六态,拒跑/阻断都带实数与原因,不静默。 */
-export interface AuditEvidenceRetentionResult {
+interface AuditEvidenceRetentionResult {
   mode: 'dry-run' | 'apply'
   policy: AuditEvidencePolicy
   /** 结构行超期数(180 天档,只报数)。 */
@@ -407,7 +407,7 @@ export interface EvidenceTx {
 }
 
 /** 可注入出口:默认全部走真 db / recordAuditLog;单测一律注入,零真实库(§5 铁律)。 */
-export interface AuditEvidenceRetentionDeps {
+interface AuditEvidenceRetentionDeps {
   transaction: <T>(fn: (tx: EvidenceTx) => Promise<T>) => Promise<T>
   auditWrite?: (params: RecordAuditLogParams) => Promise<string | undefined>
 }
@@ -661,7 +661,7 @@ export async function runAuditEvidenceRetention(
 const LEDGER_TABLE = sql.raw('tool_invocation_ledger')
 
 /** B04 ledger 档生效策略(已由 env 解析、钳制)。 */
-export interface ToolLedgerRawPurgePolicy {
+interface ToolLedgerRawPurgePolicy {
   /** 全局默认留存天数(>=0;行级 raw_retention_days 优先;0 = 不留存原文)。 */
   defaultDays: number
   /** 单轮最多清除的候选行数(分批上限)。 */
@@ -685,7 +685,7 @@ export function resolveToolLedgerRawPurgePolicy(
 }
 
 /** ledger 档运行结果。拒跑/降级都带实数与原因,不静默(86D 同型)。 */
-export interface ToolLedgerRawPurgeResult {
+interface ToolLedgerRawPurgeResult {
   mode: 'dry-run' | 'apply'
   policy: ToolLedgerRawPurgePolicy
   /** 到期候选总数(规模闸的输入)。 */
@@ -697,7 +697,7 @@ export interface ToolLedgerRawPurgeResult {
 }
 
 /** 可注入出口:默认走真 db;单测一律注入喂内存行,零真实库(§5 铁律,同 86D)。 */
-export interface ToolLedgerRawPurgeDeps {
+interface ToolLedgerRawPurgeDeps {
   transaction: <T>(fn: (tx: EvidenceTx) => Promise<T>) => Promise<T>
 }
 

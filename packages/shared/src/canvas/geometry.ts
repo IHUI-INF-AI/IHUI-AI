@@ -27,7 +27,7 @@ export function clampZoom(zoom: number): number {
 }
 
 /** 所有节点的世界包围盒;空画布返回 null */
-export function boundsOfNodes(nodes: readonly CanvasNode[]): CanvasRect | null {
+function boundsOfNodes(nodes: readonly CanvasNode[]): CanvasRect | null {
   if (nodes.length === 0) return null
   let minX = Infinity
   let minY = Infinity

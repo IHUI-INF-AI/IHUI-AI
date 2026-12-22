@@ -18,7 +18,7 @@ import type { ManifestReadResult } from './manifest-integrity.js';
 import { parseSnapshotSeriesDirName, type SnapshotSeriesRef } from './snapshot-series.js';
 
 /** 清单里 GC 需要的最小自证字段(真实档 CheckpointMeta 结构上覆盖本接口) */
-export interface SnapshotGcManifestMeta { id: string; createdAt: string }
+interface SnapshotGcManifestMeta { id: string; createdAt: string }
 /** 快照目录候选;bytes 量不出来传 null ⇒ 判不出 ⇒ 不删 */
 export interface SnapshotGcCandidate { dirName: string; bytes: number | null }
 export interface SnapshotGcPolicy { keepVersions: number; maxAgeMs: number; maxTotalBytes: number }

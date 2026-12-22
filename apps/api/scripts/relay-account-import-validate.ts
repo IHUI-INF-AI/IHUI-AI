@@ -53,7 +53,7 @@ import type {
 // =============================================================================
 
 /** 逐行落库口径 uid + 批内重复枚数;`error` 非空 = 键源不可载入(未判定) */
-export interface KeySourceReport {
+interface KeySourceReport {
   rows: ImportUidProbe[]
   duplicateUids: number
   error: string | null
@@ -116,7 +116,7 @@ export interface CliOptions {
   emitBody: string | null
 }
 
-export interface CliParseResult {
+interface CliParseResult {
   help: boolean
   options: CliOptions | null
   error: string | null

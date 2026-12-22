@@ -13,7 +13,7 @@ import path from 'node:path'
 import { MagpieAdminError } from './relay-magpie-admin-auth.js'
 import { magpieAdminDir } from './relay-magpie-account-groups.js'
 
-export interface MagpieRoutingDefaults {
+interface MagpieRoutingDefaults {
   sink: boolean
   firstToken: number
   patience: number

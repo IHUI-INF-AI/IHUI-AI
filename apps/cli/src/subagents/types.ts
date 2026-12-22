@@ -224,7 +224,7 @@ export type SubagentLifecycleStatus = (typeof SUBAGENT_LIFECYCLE_STATUSES)[numbe
  */
 export const SUBAGENT_TERMINAL_STATUSES = ['completed', 'failed', 'cancelled'] as const
 
-export type SubagentTerminalStatus = (typeof SUBAGENT_TERMINAL_STATUSES)[number]
+type SubagentTerminalStatus = (typeof SUBAGENT_TERMINAL_STATUSES)[number]
 
 /** 是否终态(判据唯一出口,消费端不得自行内联三档名单) */
 export function isSubagentTerminalStatus(

@@ -217,13 +217,13 @@ function allocateTurnOwner(): string {
   return `run-code-${nextTurnOwnerSeq}`
 }
 
-export interface PtcRunCodeArguments {
+interface PtcRunCodeArguments {
   code: string
   description: string
   timeoutMs?: number
 }
 
-export interface PtcBindingApprovalRequest {
+interface PtcBindingApprovalRequest {
   namespace: string
   memberName: string
   args: PtcJsonValue
@@ -238,7 +238,7 @@ export type PtcBindingApprover = (
   request: PtcBindingApprovalRequest,
 ) => boolean | Promise<boolean>
 
-export interface PtcToolExecutorOptions {
+interface PtcToolExecutorOptions {
   runtime: PtcRuntime
   /**
    * 本次调用可见的宿主命名空间。缺省为空(纯计算程序)。
@@ -506,7 +506,7 @@ type ParseResult =
   | { ok: true; value: PtcRunCodeArguments }
   | { ok: false; message: string }
 
-export function parseRunCodeArguments(args: Record<string, unknown>): ParseResult {
+function parseRunCodeArguments(args: Record<string, unknown>): ParseResult {
   if (!args || typeof args !== 'object' || Array.isArray(args)) {
     return { ok: false, message: 'run_code 参数必须是对象' }
   }
@@ -565,7 +565,7 @@ type NormalizeQuotasResult =
   | { ok: true; quotas: BindingQuotaMap }
   | { ok: false; message: string }
 
-export interface NormalizedBindingScope {
+interface NormalizedBindingScope {
   readonly key: string
   readonly limit: number
   readonly priority: number
@@ -878,7 +878,7 @@ function wrapBindings(
   })
 }
 
-export interface BindingConcurrencyLimiter {
+interface BindingConcurrencyLimiter {
   acquire(scopeKeys: readonly string[]): Promise<() => void>
   dispose(): void
 }
@@ -908,7 +908,7 @@ interface ScopedWaiter {
  *
  * 导出给确定性 limiter 单测使用;不作为稳定公共 API。
  */
-export function createScopedBindingLimiter(
+function createScopedBindingLimiter(
   globalLimit: number,
   scopes: ReadonlyMap<string, NormalizedBindingScope>,
   signal: AbortSignal,

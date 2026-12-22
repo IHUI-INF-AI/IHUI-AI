@@ -9,12 +9,12 @@ import { AlertTriangle, ArrowRight, Sparkles, Wrench } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { PageShell } from '@/components/common'
 
-export interface RichUseCaseMetric {
+interface RichUseCaseMetric {
   value: string
   label: string
 }
 
-export interface RichUseCaseCapability {
+interface RichUseCaseCapability {
   title: string
   desc: string
 }
@@ -34,7 +34,7 @@ export interface RichUseCaseContact {
   label: string
 }
 
-export interface RichUseCasePageProps {
+interface RichUseCasePageProps {
   jsonLd: unknown
   /** 是否显示返回按钮，本地化页面默认不显示 */
   backButton?: boolean

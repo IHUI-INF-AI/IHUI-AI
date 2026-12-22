@@ -46,7 +46,7 @@ const POLL_INTERVAL_MS = 2000
 const POLL_MAX_MS = 5 * 60 * 1000
 const TERMINAL_STATUSES = new Set(['success', 'failed', 'partial', 'cancelled'])
 
-export interface SubmitBarProps {
+interface SubmitBarProps {
   readonly submitting: boolean
   readonly scheduleMode: ScheduleMode
   readonly onSubmit: (e: React.FormEvent) => void

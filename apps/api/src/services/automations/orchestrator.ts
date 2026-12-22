@@ -68,7 +68,7 @@ export function branchNameFor(item: ScanItem, now = new Date()): string {
 }
 
 /** 认领回帖文案 */
-export function claimCommentBody(item: ScanItem): string {
+function claimCommentBody(item: ScanItem): string {
   return [
     '🤖 已认领(automations 无人值守修复闭环 D30):',
     `条目 \`${item.key}\` 已进入修复队列,完成后将以 PR 形式回帖结果。`,
@@ -77,7 +77,7 @@ export function claimCommentBody(item: ScanItem): string {
 }
 
 /** 结果回帖文案(成功含 PR 链接;失败含脱敏后的错误摘要) */
-export function resultCommentBody(
+function resultCommentBody(
   item: ScanItem,
   ok: boolean,
   summary: string,
@@ -89,7 +89,7 @@ export function resultCommentBody(
   return lines.join('\n')
 }
 
-export interface OrchestratorDeps {
+interface OrchestratorDeps {
   config: AutomationsConfig
   github: GitHubClient
   ledger: ClaimLedger
@@ -97,7 +97,7 @@ export interface OrchestratorDeps {
   audit?: AuditLogger
 }
 
-export interface Orchestrator {
+interface Orchestrator {
   runOnce(): Promise<TickReport>
 }
 

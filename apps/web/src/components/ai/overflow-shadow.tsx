@@ -28,7 +28,7 @@ import * as React from 'react'
 /** 判定"已滚到最左/最右"的容差(px)。亚像素布局/缩放会产生 0.5~1 的假差,取 1。 */
 const EDGE_EPSILON = 1
 
-export type OverflowEdges = { left: boolean; right: boolean }
+type OverflowEdges = { left: boolean; right: boolean }
 
 /**
  * 由元素当前滚动状态算出四态中的两轴(纯函数,便于单测把判据钉死)。
@@ -57,7 +57,7 @@ export function overflowEdgeState(edges: OverflowEdges): 'none' | 'left' | 'righ
   return 'none'
 }
 
-export interface OverflowShadowProps {
+interface OverflowShadowProps {
   children: React.ReactNode
   className?: string
   /** 数据属性前缀(默认 overflow-shadow),测试与祖先选择器据此定位 */

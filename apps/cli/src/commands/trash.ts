@@ -28,7 +28,7 @@ import { scanTrash } from '../tools/trash-prune-io.js';
 import { announceGuardUnjudged, evaluateFileAccess, toAclPath } from '../sandbox/file-access-policy.js';
 
 /** 恢复拒绝的具名分类(端内不冒充成功;命令层据此出声并决定退出码)。 */
-export type TrashRestoreCode =
+type TrashRestoreCode =
   | 'invalid-id'
   | 'manifest-unreadable'
   | 'no-such-entry'
@@ -36,14 +36,14 @@ export type TrashRestoreCode =
   | 'target-exists'
   | 'restore-failed';
 
-export interface TrashRestoreOutcome {
+interface TrashRestoreOutcome {
   readonly ok: boolean;
   readonly restoredTo?: string;
   readonly code?: TrashRestoreCode;
   readonly reason?: string;
 }
 
-export interface TrashListRow {
+interface TrashListRow {
   readonly trashId: string;
   readonly originalPath: string;
   readonly relativeTrashPath: string;
@@ -53,7 +53,7 @@ export interface TrashListRow {
   readonly createdAtIso: string;
 }
 
-export interface TrashListResult {
+interface TrashListResult {
   readonly rows: readonly TrashListRow[];
   /** 判不出的清单(读不到/形态坏/目录名不符)—— state=undetermined 的来源,逐条点名 */
   readonly unreadable: readonly { trashId: string | null; reason: string }[];

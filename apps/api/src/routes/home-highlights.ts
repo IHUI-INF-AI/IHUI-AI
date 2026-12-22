@@ -30,7 +30,7 @@ import {
 } from '../services/home-highlights.js'
 
 /** 供接口复用的只读取数(单测可直接替换) */
-export async function loadHomeHighlightSources(): Promise<{
+async function loadHomeHighlightSources(): Promise<{
   versions: AppVersionRow[]
   commits: GitCommitRow[]
 }> {
@@ -62,7 +62,7 @@ const overridesBodySchema = z.object({
 })
 
 /** 读取后台保存的置顶/隐藏配置；配置不存在或损坏时按未配置处理，不影响首页 */
-export async function loadHomeHighlightOverrides(): Promise<HomeHighlightOverrides> {
+async function loadHomeHighlightOverrides(): Promise<HomeHighlightOverrides> {
   try {
     const rows = await db
       .select({ value: systemConfigs.value })

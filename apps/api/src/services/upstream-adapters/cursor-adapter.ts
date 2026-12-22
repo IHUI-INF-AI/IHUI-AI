@@ -90,7 +90,7 @@ export function encodeVarint(n: number): Buffer {
 }
 
 /** 字段键:field_no << 3 | wire_type */
-export function pbTag(field: number, wire: number): Buffer {
+function pbTag(field: number, wire: number): Buffer {
   return encodeVarint(field * 8 + wire)
 }
 
@@ -117,7 +117,7 @@ export function encodeConnectFrame(payload: Buffer): Buffer {
   return Buffer.concat([head, payload])
 }
 
-export interface ProtoField {
+interface ProtoField {
   no: number
   wire: number
   /** wire=0 为数值,其余为字节切片 */
@@ -194,7 +194,7 @@ export function fieldMessage(fields: ProtoField[], no: number): ProtoField[] {
   return f && Buffer.isBuffer(f.value) ? decodeFields(f.value) : []
 }
 
-export interface ConnectFrame {
+interface ConnectFrame {
   flags: number
   payload: Buffer
 }
@@ -249,7 +249,7 @@ export function buildCursorChecksum(machineId: string, nowMs: number = Date.now(
 }
 
 /** 聊天通道请求头(Bearer + 设备校验 + CLI 客户端标识) */
-export function buildCursorChatHeaders(token: string, machineId: string): Record<string, string> {
+function buildCursorChatHeaders(token: string, machineId: string): Record<string, string> {
   return {
     authorization: `Bearer ${token}`,
     cookie: `CursorCookie=Cookie-${token.slice(0, 15)}`,
@@ -268,7 +268,7 @@ export function buildCursorChatHeaders(token: string, machineId: string): Record
 }
 
 /** 一元 JSON 通道请求头(桌面端同族标识;实测 AvailableModels / GetSandUsageStatus 可用) */
-export function buildCursorUnaryHeaders(token: string, machineId: string): Record<string, string> {
+function buildCursorUnaryHeaders(token: string, machineId: string): Record<string, string> {
   return {
     authorization: `Bearer ${token}`,
     cookie: `CursorCookie=Cookie-${token.slice(0, 15)}`,
@@ -465,7 +465,7 @@ export interface CursorRunEvent {
 }
 
 /** 上游错误:带 HTTP 状态,供 isAuthError 走状态码判据(不靠文案) */
-export class CursorUpstreamError extends Error {
+class CursorUpstreamError extends Error {
   constructor(
     message: string,
     readonly statusCode: number,

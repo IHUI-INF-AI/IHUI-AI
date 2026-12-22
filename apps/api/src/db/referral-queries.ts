@@ -24,7 +24,7 @@ import {
 } from '@ihui/shared'
 
 /** 建立一条佣金台账。order_id 唯一，重复写入按「已存在即忽略」处理，天然幂等。 */
-export interface CreateReferralCommissionInput {
+interface CreateReferralCommissionInput {
   referrerUserId: string
   buyerUserId: string
   orderId?: string | null
@@ -36,7 +36,7 @@ export interface CreateReferralCommissionInput {
   commissionBps: number
 }
 
-export async function createReferralCommission(
+async function createReferralCommission(
   input: CreateReferralCommissionInput,
 ): Promise<ReferralCommission | null> {
   if (input.paidCents <= 0 || input.commissionCents <= 0) return null
@@ -136,7 +136,7 @@ export async function ensureReferralCode(code: string, referrerUserId: string): 
 }
 
 /** 由推广码反查推广人，不存在或码不合法返回 null。 */
-export async function findReferrerByCode(
+async function findReferrerByCode(
   code: string,
 ): Promise<{ code: string; referrerUserId: string } | null> {
   const normalized = normalizeReferralCode(code)
@@ -182,7 +182,7 @@ export async function reverseReferralCommissionByOrderId(
 }
 
 /** 可结算视图：逐笔标注是否已过等待期，并给出合计（不足门槛时合计为 0）。 */
-export interface SettleableView {
+interface SettleableView {
   rows: Array<ReferralCommission & { mature: boolean }>
   settleableCents: number
   thresholdCents: number
@@ -222,7 +222,7 @@ export async function getSettleableView(
 }
 
 /** 绑定推广关系：一个买家只绑一次，先到先得；自绑直接拒绝。 */
-export async function bindReferral(params: {
+async function bindReferral(params: {
   referrerUserId: string
   buyerUserId: string
   code: string
@@ -241,7 +241,7 @@ export async function bindReferral(params: {
 }
 
 /** 查某个买家的推广绑定，没有则返回 null。 */
-export async function findReferralBinding(buyerUserId: string): Promise<ReferralBinding | null> {
+async function findReferralBinding(buyerUserId: string): Promise<ReferralBinding | null> {
   const rows = await db
     .select()
     .from(referralBindings)

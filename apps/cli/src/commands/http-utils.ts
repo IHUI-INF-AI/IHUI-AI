@@ -48,7 +48,7 @@ export async function resolveApiKeyAsync(
 }
 
 /** apiRequest 选项(与旧 12 个命令文件一致)。 */
-export interface ApiRequestOptions {
+interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'DELETE';
   body?: unknown;
   timeoutMs?: number;

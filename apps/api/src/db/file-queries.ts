@@ -42,7 +42,7 @@ export async function canAccessFile(userId: string, file: File): Promise<boolean
 // 搜索
 // =============================================================================
 
-export interface SearchFilesOpts {
+interface SearchFilesOpts {
   userId: string
   q?: string
   projectId?: string

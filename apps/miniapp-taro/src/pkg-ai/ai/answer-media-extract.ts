@@ -22,7 +22,7 @@ const IMG_DOMAINS = ['volces.com', 'fyshark.com']
 const VIDEO_EXT = /\.(mp4|mov|avi|mkv|webm)(\?.*)?$/i
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|flac|ogg)(\?.*)?$/i
 
-export interface AnswerMedia {
+interface AnswerMedia {
   images: string[]
   videos: string[]
   audios: string[]

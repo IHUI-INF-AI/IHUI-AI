@@ -27,9 +27,9 @@ let checkInterval: NodeJS.Timeout | null = null
  * 三态健康判定：unknown 表示"没有可用的错误率样本"(NaN / 空结果 / 查询失败),
  * 它既不等于健康也不等于不健康，绝不能据此回滚。
  */
-export type CanaryHealthState = 'healthy' | 'unhealthy' | 'unknown'
+type CanaryHealthState = 'healthy' | 'unhealthy' | 'unknown'
 
-export interface CanaryHealthStatus {
+interface CanaryHealthStatus {
   /** 错误率；未知时保持 null，不用 0 顶替("没有请求"≠"零错误率") */
   errorRate: number | null
   threshold: number

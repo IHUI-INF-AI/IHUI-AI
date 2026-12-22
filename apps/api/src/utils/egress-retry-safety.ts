@@ -41,7 +41,7 @@
 /** 三态闭集:调用方按值分流,不得自行折算成布尔。 */
 export const EGRESS_RETRY_DECISIONS = ['retry-safe', 'result-unknown', 'permanent-fail'] as const
 
-export type EgressRetryDecision = (typeof EGRESS_RETRY_DECISIONS)[number]
+type EgressRetryDecision = (typeof EGRESS_RETRY_DECISIONS)[number]
 
 export interface EgressRetryVerdict {
   readonly decision: EgressRetryDecision
@@ -50,7 +50,7 @@ export interface EgressRetryVerdict {
 }
 
 /** 传输层失败(fetch 抛出):沿 cause / AggregateError.errors 取证「请求是否可能已发出」。 */
-export interface EgressTransportFailureInput {
+interface EgressTransportFailureInput {
   readonly kind: 'transport-failure'
   readonly error: unknown
   /**
@@ -61,14 +61,14 @@ export interface EgressTransportFailureInput {
 }
 
 /** 拿到了 HTTP 响应但不算成功:按状态码与幂等性判。 */
-export interface EgressHttpResponseInput {
+interface EgressHttpResponseInput {
   readonly kind: 'http-response'
   readonly status: number
   /** 重放该请求是否幂等安全(按方法/幂等键判定)。缺省 false = 按非幂等处理(最保守)。 */
   readonly idempotent?: boolean
 }
 
-export type EgressRetryInput = EgressTransportFailureInput | EgressHttpResponseInput
+type EgressRetryInput = EgressTransportFailureInput | EgressHttpResponseInput
 
 /**
  * 建连阶段错误码白名单 —— 命中即「请求字节必未发出」,依据是 Node 自身产生这些码的位置:

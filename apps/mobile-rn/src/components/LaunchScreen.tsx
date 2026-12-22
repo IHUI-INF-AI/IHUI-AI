@@ -68,7 +68,7 @@ export function resolveLaunchLocale(locale: string | null | undefined): LaunchLo
  * 再退回 `Intl`。单独用 `Intl` 在部分 Hermes / 应用语言配置组合下会停在旧语言，
  * 启动屏就会与系统语言不一致。
  */
-export function detectLaunchLocale(): LaunchLocale {
+function detectLaunchLocale(): LaunchLocale {
   try {
     const nativeLocale = (NativeModules.I18nManager as { localeIdentifier?: unknown } | undefined)
       ?.localeIdentifier

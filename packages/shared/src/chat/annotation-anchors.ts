@@ -28,7 +28,7 @@
 
 /** 四类文档批注锚点分型(取值即词包 `ai.pane.annotationAnchors.label` 的坐标分型) */
 export const ANNOTATION_ANCHOR_KINDS = ['pdf', 'pptx', 'docx', 'xlsx'] as const
-export type AnnotationAnchorKind = (typeof ANNOTATION_ANCHOR_KINDS)[number]
+type AnnotationAnchorKind = (typeof ANNOTATION_ANCHOR_KINDS)[number]
 
 /** 四类共用的锚点坐标(PDF/DOCX 用 page,PPTX 用 slide+element,XLSX 用 sheet+range) */
 export interface AnnotationAnchor {
@@ -139,14 +139,14 @@ export const ANNOTATION_ANCHOR_LABEL_IDS = [
 ] as const
 export type AnnotationAnchorLabelId = (typeof ANNOTATION_ANCHOR_LABEL_IDS)[number]
 
-export type AnchorLabelI18nKey = `label.${AnnotationAnchorLabelId}`
+type AnchorLabelI18nKey = `label.${AnnotationAnchorLabelId}`
 
 /** 标签 id → i18n 键名(`ai.pane.annotationAnchors.label.<id>`) */
 export function annotationAnchorLabelKey(id: AnnotationAnchorLabelId): AnchorLabelI18nKey {
   return `label.${id}`
 }
 
-export interface AnchorLabelPart {
+interface AnchorLabelPart {
   /** 词包内完整键,如 `label.pdf` */
   readonly key: AnchorLabelI18nKey
   /** 键的 id 部分(渲染件按 id 建穷尽映射,规避动态 t() 键的类型失配) */
@@ -155,7 +155,7 @@ export interface AnchorLabelPart {
   readonly values: Readonly<Record<string, string | number | undefined>>
 }
 
-export interface AnchorLabel {
+interface AnchorLabel {
   /** 坐标主标签(四类各自的 `PDF 第 {page} 页` 等) */
   readonly key: AnchorLabelI18nKey
   readonly id: AnnotationAnchorLabelId

@@ -22,7 +22,7 @@ import type { DeveloperSpaceEntryId } from '@ihui/types'
 /** 入口分派键的类型单一来源在 @ihui/types(跨端类型住 packages/types),本文件只 re-export */
 export type { DeveloperSpaceEntryId }
 
-export type DeveloperSpaceEntry = {
+type DeveloperSpaceEntry = {
   readonly id: DeveloperSpaceEntryId
   readonly labelKey: string
   readonly iconUrl: string
@@ -50,7 +50,7 @@ export const DEVELOPER_SPACE_ENTRIES: readonly DeveloperSpaceEntry[] = [
   },
 ] as const
 
-export type DeveloperSpaceProblem = {
+type DeveloperSpaceProblem = {
   readonly id: 'incentive' | 'publishGuide'
   readonly titleKey: string
   readonly descKey: string

@@ -36,9 +36,9 @@ import {
   expireEpochToMs,
 } from '../src/services/relay-account-format.js'
 
-export type AccountVerdictKind = RelayAccountVerdictKind
+type AccountVerdictKind = RelayAccountVerdictKind
 
-export interface AccountVerdict {
+interface AccountVerdict {
   label: string
   uid: string | null
   providerCode: string
@@ -170,7 +170,7 @@ export function inspectDesktopAuthFile(
 }
 
 /** 本机候选认证文件路径(平台自适应;存在的才返回) */
-export function desktopAuthCandidatePaths(
+function desktopAuthCandidatePaths(
   env: NodeJS.ProcessEnv = process.env,
   exists: (p: string) => boolean = existsSync,
 ): string[] {

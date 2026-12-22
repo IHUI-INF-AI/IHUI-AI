@@ -116,7 +116,7 @@ const chipVariants = cva(
   },
 )
 
-export interface SelectableChipProps
+interface SelectableChipProps
   extends
     Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'type'>,
     Omit<VariantProps<typeof chipVariants>, 'selected'> {

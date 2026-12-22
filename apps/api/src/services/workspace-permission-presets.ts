@@ -111,7 +111,7 @@ export async function mergeSafeTemplateRules(
   return missing.length
 }
 
-export interface EnsureDefaultWorkspacePermissionResult {
+interface EnsureDefaultWorkspacePermissionResult {
   mode: string
   changed: boolean
   addedRules: number

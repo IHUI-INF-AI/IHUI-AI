@@ -23,7 +23,7 @@ import { isDirectRunMain } from '../util/main-module.js';
 import { checkUpdates, planUpdate, type CheckUpdatesReport, type UpdatePlanReport } from '../plugins/update-plan.js';
 import { explicitMarketplaces, loadRegisteredMarketplaces, type RegisteredMarketplacesOutcome } from '../plugins/marketplace.js';
 
-export interface PluginUpdatesCliResult {
+interface PluginUpdatesCliResult {
   exitCode: 0 | 1 | 2;
   checks?: CheckUpdatesReport;
   plan?: UpdatePlanReport;

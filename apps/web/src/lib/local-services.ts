@@ -17,7 +17,7 @@ export interface LocalServiceEntry {
 }
 
 /** 监听端口输出格式(与 localServiceProbeCommand 的命令一一对应) */
-export type LocalServiceProbeFormat = 'netstat' | 'lsof' | 'ss'
+type LocalServiceProbeFormat = 'netstat' | 'lsof' | 'ss'
 
 /** 按平台选探测命令:Windows 用 netstat,其余优先 lsof(命令失败由组件回退 ss) */
 export function localServiceProbeCommand(platform: string | null | undefined): {

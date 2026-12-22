@@ -19,12 +19,12 @@ import { dbRead } from '../db/index.js'
 import { verifySecret } from '../utils/api-key-hash.js'
 import { parseApiCredential } from '../utils/api-key-credential.js'
 
-export const MAGPIE_ADMIN_LOCAL = 'magpie:admin:local'
-export const MAGPIE_ADMIN_ANY = 'magpie:admin:any'
-export const MAGPIE_LIBRARY_LOCAL = 'magpie:library:local'
-export const MAGPIE_LIBRARY_ANY = 'magpie:library:any'
+const MAGPIE_ADMIN_LOCAL = 'magpie:admin:local'
+const MAGPIE_ADMIN_ANY = 'magpie:admin:any'
+const MAGPIE_LIBRARY_LOCAL = 'magpie:library:local'
+const MAGPIE_LIBRARY_ANY = 'magpie:library:any'
 
-export type MagpieAdminScope = 'local' | 'any'
+type MagpieAdminScope = 'local' | 'any'
 
 export class MagpieAdminError extends Error {
   statusCode: number
@@ -117,7 +117,7 @@ export function assertMagpieAdminRequestAllowed(request: FastifyRequest): void {
   }
 }
 
-export function credentialAndSecretOf(request: FastifyRequest): {
+function credentialAndSecretOf(request: FastifyRequest): {
   credential: string | null
   secret: string | null
 } {
@@ -135,7 +135,7 @@ export function credentialAndSecretOf(request: FastifyRequest): {
   }
 }
 
-export interface AdminKeyRecord {
+interface AdminKeyRecord {
   id: string
   userId: string
   name: string

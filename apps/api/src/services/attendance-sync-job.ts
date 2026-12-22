@@ -41,7 +41,7 @@ import {
   type AttendanceSyncRepo,
 } from './attendance-sync-store.js'
 
-export interface AttendanceSyncJobOptions {
+interface AttendanceSyncJobOptions {
   enabled?: boolean
   now?: Date
   /** 显式指定拉取业务日(测试/补跑);缺省=上海昨日。 */

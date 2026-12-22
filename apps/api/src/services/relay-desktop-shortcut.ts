@@ -34,19 +34,19 @@ export const DEFAULT_REPO_ROOT =
   process.env.IHUI_REPO_ROOT?.trim() || resolve(HERE, '..', '..', '..', '..')
 
 /** 仓内安装器 ps1(唯一真相源,不在本端复制任何快捷方式判据)。 */
-export const INSTALLER_PS1_REL = 'scripts/install-relay-shortcut.ps1'
+const INSTALLER_PS1_REL = 'scripts/install-relay-shortcut.ps1'
 
 const PWSH = 'pwsh'
 const SPAWN_TIMEOUT_MS = 60_000
 
-export interface InstalledShortcut {
+interface InstalledShortcut {
   /** 生成的 .lnk 完整路径(含真实桌面落点,即"装到了哪台机"的证据) */
   link: string
   target: string
   icon: string
 }
 
-export interface DesktopShortcutInstallResult {
+interface DesktopShortcutInstallResult {
   installed: InstalledShortcut[]
   warnings: string[]
   installerExitCode: number

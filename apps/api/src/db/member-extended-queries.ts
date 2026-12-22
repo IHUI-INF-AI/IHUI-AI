@@ -22,7 +22,7 @@ import { asContainsTerm } from '../utils/like-escape.js'
 // 会员分组 Groups
 // =============================================================================
 
-export interface GroupListQuery {
+interface GroupListQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -79,7 +79,7 @@ export async function createGroup(data: CreateGroupInput): Promise<MemberGroup |
   return rows[0]
 }
 
-export interface UpdateGroupInput {
+interface UpdateGroupInput {
   name?: string
   description?: string | null
   sort?: number
@@ -192,7 +192,7 @@ export async function deletePost(id: string): Promise<MemberPost | undefined> {
 // 会员标签 Tags
 // =============================================================================
 
-export interface TagListQuery {
+interface TagListQuery {
   page?: number
   pageSize?: number
   keyword?: string
@@ -269,7 +269,7 @@ export async function deleteTag(id: string): Promise<MemberTag | undefined> {
 // 会员类型 Types
 // =============================================================================
 
-export interface TypeListQuery {
+interface TypeListQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -306,7 +306,7 @@ export async function findTypeById(id: string): Promise<MemberType | undefined> 
   return rows[0]
 }
 
-export interface CreateTypeInput {
+interface CreateTypeInput {
   name: string
   code?: string | null
   sort?: number
@@ -326,7 +326,7 @@ export async function createType(data: CreateTypeInput): Promise<MemberType | un
   return rows[0]
 }
 
-export interface UpdateTypeInput {
+interface UpdateTypeInput {
   name?: string
   code?: string | null
   sort?: number
@@ -354,7 +354,7 @@ export async function deleteType(id: string): Promise<MemberType | undefined> {
 // 企业类型 CompanyTypes
 // =============================================================================
 
-export interface CompanyTypeListQuery {
+interface CompanyTypeListQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -391,7 +391,7 @@ export async function findCompanyTypeById(id: string): Promise<CompanyType | und
   return rows[0]
 }
 
-export interface CreateCompanyTypeInput {
+interface CreateCompanyTypeInput {
   name: string
   code?: string | null
   sort?: number
@@ -413,7 +413,7 @@ export async function createCompanyType(
   return rows[0]
 }
 
-export interface UpdateCompanyTypeInput {
+interface UpdateCompanyTypeInput {
   name?: string
   code?: string | null
   sort?: number

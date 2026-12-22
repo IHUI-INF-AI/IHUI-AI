@@ -54,7 +54,7 @@ export function isValidEmail(value: unknown): boolean {
  * 默认规则:6-20 位,至少含字母和数字(支持中文等 Unicode 字符)
  * 自定义可通过 opts 覆盖。
  */
-export interface PasswordOptions {
+interface PasswordOptions {
   minLength?: number
   maxLength?: number
   /** 是否必须含字母 */

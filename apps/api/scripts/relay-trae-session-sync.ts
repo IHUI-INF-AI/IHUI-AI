@@ -72,7 +72,7 @@ export type {
   SyncReason,
 } from '../src/services/relay-session-sync-decision.js'
 
-export interface SyncCandidate {
+interface SyncCandidate {
   uid: string
   token: string
   refreshToken?: string | null
@@ -109,7 +109,7 @@ export function clientRefreshExpiryRaw(acc: object | null | undefined): string |
   return null
 }
 
-export interface ExpiryBackfillInput {
+interface ExpiryBackfillInput {
   /** 客户端票与池内票是否同一枚(同票不 apply,但列仍可能缺证据) */
   ticketIdentical: boolean
   poolTokenExpiresAt: Date | null
@@ -133,7 +133,7 @@ export function expiryBackfillOf(input: ExpiryBackfillInput): { refreshExpiresAt
   return { refreshExpiresAt: input.clientRefreshExpiresAt }
 }
 
-export interface SyncInputPayload {
+interface SyncInputPayload {
   providerCode: string
   accounts: SyncCandidate[]
   meta?: Record<string, unknown>
@@ -152,7 +152,7 @@ interface RowOutcome {
   error?: string
 }
 
-export interface SyncSummary {
+interface SyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: 'trae'

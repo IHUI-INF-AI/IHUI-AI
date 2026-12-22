@@ -16,7 +16,7 @@ import { fetchChatModels } from '@ihui/api-client';
 export type ChatChannel = 'platform' | 'pool';
 
 /** 显式目录查询参数:无头单发/ACP 用当次 API 地址与凭据,不依赖 api-client 的全局 baseUrl。 */
-export interface ChatChannelLookupOptions {
+interface ChatChannelLookupOptions {
   apiUrl?: string;
   apiKey?: string;
   timeoutMs?: number;

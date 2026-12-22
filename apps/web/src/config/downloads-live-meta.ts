@@ -20,9 +20,9 @@ import type { LiveDesktopSource, ReleaseScanSummary } from './desktop-feed-live'
 import type { DownloadAsset, DownloadPlatform, PlatformMeta } from './downloads.config'
 
 /** 小于这个字节数的"码"一律当占位图,不点亮入口(实测坏图 = 11 B) */
-export const MINIAPP_QR_MIN_BYTES = 2048
+const MINIAPP_QR_MIN_BYTES = 2048
 
-export type LiveSourceKind = 'live' | 'snapshot' | 'unavailable'
+type LiveSourceKind = 'live' | 'snapshot' | 'unavailable'
 
 export interface LivePlatformInfo {
   platform: DownloadPlatform
@@ -54,7 +54,7 @@ interface AppVersionRow {
   createdAt?: string
 }
 
-export interface AppVersionJudgeInput {
+interface AppVersionJudgeInput {
   /** 注册表里的 platform 键(如 'android') */
   registryPlatform: string
   /** 下载端的枚举(如 'android-apk')—— 两者不同名,必须显式交,不许在返回体里说谎 */
@@ -219,7 +219,7 @@ export function judgeIosReleaseDoc(
 /* 扩展端判据(实物文件是唯一真值)                                              */
 /* -------------------------------------------------------------------------- */
 
-export interface ArtifactEntry {
+interface ArtifactEntry {
   name: string
   sizeBytes: number
   mtimeMs: number
@@ -344,7 +344,7 @@ export function mergeLiveMeta(
   }
 }
 
-export interface LiveEntryView {
+interface LiveEntryView {
   version?: string
   href: string
   /** 运行期是否取到了可点的安装包 */

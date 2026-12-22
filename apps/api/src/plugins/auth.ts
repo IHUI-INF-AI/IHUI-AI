@@ -478,7 +478,7 @@ export async function requireActiveUser(request: FastifyRequest): Promise<void> 
  * 插件注册时先触发一次建连，把这 1 个请求的窗口让给启动阶段。不阻塞启动：
  * has() 内部最多等 800ms 就会返回，Redis 真挂也不会拖住 listen。
  */
-export async function prewarmTokenBlacklist(): Promise<void> {
+async function prewarmTokenBlacklist(): Promise<void> {
   const blacklist = getTokenBlacklist()
   if (!blacklist) return
   await blacklist.has('prewarm-probe')

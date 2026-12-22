@@ -31,7 +31,7 @@ export function minimaxConfigPath(home = homedir()): string {
   return process.env['IHUI_MINIMAX_CONFIG'] || join(home, '.minimax', 'config.yaml')
 }
 
-export interface MinimaxModelTable {
+interface MinimaxModelTable {
   /** provider.minimax.models 的键(当前可用模型) */
   models: string[]
   /** provider.minimax.whitelist(CLI 允许全集) */

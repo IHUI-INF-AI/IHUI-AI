@@ -9,7 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { AppImage, Button, DIALOG_HEIGHT_RATIOS, Dialog} from '@ihui/ui-native'
 
-export interface PlazaDetailModalProps {
+interface PlazaDetailModalProps {
   t: TFunction
   visible: boolean
   item: PlazaItem | null

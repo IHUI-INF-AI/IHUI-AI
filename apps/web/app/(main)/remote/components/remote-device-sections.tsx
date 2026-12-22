@@ -10,7 +10,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import type { KnownDevice, OnlineDevice, Phase } from '../remote-shared'
 import type { SetStateLike } from '../use-remote-control-handler'
 
-export interface RemoteDeviceSectionsProps {
+interface RemoteDeviceSectionsProps {
   showDevicePicker: boolean
   devices: OnlineDevice[]
   devicesKnown: boolean

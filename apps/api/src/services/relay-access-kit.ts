@@ -17,9 +17,9 @@
  * 代理日志、截图,是真实泄漏面;对照程序默认带,本仓默认不带并显式说明怎么改。
  */
 
-export type AccessMode = 'lan' | 'public'
+type AccessMode = 'lan' | 'public'
 
-export interface AccessKitInput {
+interface AccessKitInput {
   /** 站根地址,必须由调用方给出(不猜域名) */
   baseUrl: string
   /** 完整 Key(仅本次可读;本模块不持久化) */
@@ -32,7 +32,7 @@ export interface AccessKitInput {
   includeKeyInLink?: boolean
 }
 
-export interface AccessKitResult {
+interface AccessKitResult {
   ok: boolean
   code?: 'bad-base-url' | 'missing-key' | 'lan-needs-http'
   reason?: string

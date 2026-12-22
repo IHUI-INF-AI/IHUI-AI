@@ -21,7 +21,7 @@
 /** 全部受支持的里程碑名(内部 camelCase;渲染时转 kebab-case)。 */
 const MILESTONE_NAMES = ['entry', 'commandParsed', 'firstAwait', 'exit'] as const;
 
-export type MilestoneName = (typeof MILESTONE_NAMES)[number];
+type MilestoneName = (typeof MILESTONE_NAMES)[number];
 
 /** 里程碑名 → 结论行里的渲染形态(单行、无空格,读者不需要第二份映射表)。 */
 const MILESTONE_LABELS: Record<MilestoneName, string> = {
@@ -39,7 +39,7 @@ const MILESTONE_LABELS: Record<MilestoneName, string> = {
 export const DEFAULT_REQUIRED_MILESTONES: readonly MilestoneName[] = ['entry', 'commandParsed', 'exit'];
 
 /** 注入式单调时钟:返回毫秒数(消费方生产档传 `() => performance.now()`)。 */
-export type MonotonicClock = () => number;
+type MonotonicClock = () => number;
 
 interface StartupReadingMeasured {
   status: 'measured';
@@ -57,9 +57,9 @@ interface StartupReadingUnjudged {
   nonMonotonic: MilestoneName[];
 }
 
-export type StartupReading = StartupReadingMeasured | StartupReadingUnjudged;
+type StartupReading = StartupReadingMeasured | StartupReadingUnjudged;
 
-export interface StartupTracker {
+interface StartupTracker {
   /** 打点:同名只认第一次(重放安全);时钟读数由注入的 clock 现取。 */
   mark(name: MilestoneName): void;
   /** 已打点快照(渲染与判定的输入,消费方不需要再拿原始时间戳)。 */

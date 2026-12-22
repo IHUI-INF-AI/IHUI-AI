@@ -6,11 +6,11 @@
 // 单一真相源:三态语义与 tauri-bridge 的 SystemNotificationPermission 一致;
 // 未知态一律按 unjudged 处理,绝不冒充 allowed,也不冒充 denied。
 
-export type SystemPermissionViewState = 'allowed' | 'denied' | 'unjudged'
+type SystemPermissionViewState = 'allowed' | 'denied' | 'unjudged'
 
 const KNOWN: ReadonlySet<string> = new Set(['allowed', 'denied', 'unjudged'])
 
-export interface SystemPermissionView {
+interface SystemPermissionView {
   state: SystemPermissionViewState
   labelKey: string
   showDeniedHint: boolean

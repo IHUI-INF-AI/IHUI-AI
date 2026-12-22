@@ -168,7 +168,7 @@ export async function cancelOrder(id: string): Promise<EduOrder | undefined> {
   })
 }
 
-export interface ListOrdersOpts {
+interface ListOrdersOpts {
   page: number
   pageSize: number
   status?: string
@@ -231,7 +231,7 @@ export function capToOrderAmount(
 // Payments 支付
 // =============================================================================
 
-export interface CreatePaymentInput {
+interface CreatePaymentInput {
   orderId: string
   userId: string
   payType: string
@@ -291,7 +291,7 @@ export async function cancelPayment(id: string): Promise<EduPayment | undefined>
   return rows[0]
 }
 
-export interface ListPaymentsOpts {
+interface ListPaymentsOpts {
   page: number
   pageSize: number
   status?: string
@@ -329,7 +329,7 @@ export async function findPayments(
 // Refunds 退款
 // =============================================================================
 
-export interface ApplyRefundInput {
+interface ApplyRefundInput {
   orderId: string
   userId: string
   reason?: string | null
@@ -509,7 +509,7 @@ export async function handleRefund(
   return refund
 }
 
-export interface ListRefundsOpts {
+interface ListRefundsOpts {
   page: number
   pageSize: number
   status?: string
@@ -646,7 +646,7 @@ export async function deleteInvoiceTitle(id: string): Promise<string[]> {
 // Invoice Applications 发票申请
 // =============================================================================
 
-export interface CreateInvoiceApplicationInput {
+interface CreateInvoiceApplicationInput {
   userId: string
   orderId?: string | null
   invoiceType?: string
@@ -677,7 +677,7 @@ export async function createInvoiceApplication(
   return row
 }
 
-export interface UpdateInvoiceApplicationInput {
+interface UpdateInvoiceApplicationInput {
   invoiceType?: string
   titleId?: string | null
   amount?: string
@@ -726,7 +726,7 @@ export async function deleteInvoiceApplication(id: string): Promise<string[]> {
   return rows.map((r) => r.id)
 }
 
-export interface ListInvoiceApplicationsOpts {
+interface ListInvoiceApplicationsOpts {
   page: number
   pageSize: number
   userId?: string

@@ -57,7 +57,7 @@ import { Button, Checkbox, Input, Loading, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
 /** 屏体端口:文案、时区语言、主题档、返回、轻提示、不可逆动作确认。 */
-export interface DevicesScreenProps {
+interface DevicesScreenProps {
   /** 半句文案取用:key 形如 `devices.title`,缺键由宿主 i18n 兜底 */
   t: (key: string, values?: Record<string, string | number>) => string
   /** `Intl.DateTimeFormat` 用的语言标签(zh-CN / en-US …),不传回退 zh-CN */

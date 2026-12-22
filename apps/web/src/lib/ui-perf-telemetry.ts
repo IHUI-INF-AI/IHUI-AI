@@ -35,7 +35,7 @@ export const INPUT_LAG_THRESHOLD_MS = 500
 /** 超此值大概率是断点调试/标签页挂起/设备休眠唤醒,丢弃避免污染分布。 */
 export const INPUT_LAG_MAX_SANE_MS = 5_000
 
-export const UI_PERF_EVENT_GROUP = 'ui_perf'
+const UI_PERF_EVENT_GROUP = 'ui_perf'
 
 /** 启动六段(顺序即时间轴;段时长由相邻端点相减得出)。 */
 export const STARTUP_STAGES = [
@@ -56,9 +56,9 @@ export interface PerfEvent {
   properties: Record<string, string | number | boolean | undefined>
 }
 
-export type PerfReporter = (event: PerfEvent) => void | Promise<unknown>
+type PerfReporter = (event: PerfEvent) => void | Promise<unknown>
 
-export interface UiPerfTelemetryOptions {
+interface UiPerfTelemetryOptions {
   /** 观测上报器;缺失时整组静默。 */
   reporter?: PerfReporter | null
   /** 可注入时钟,测试用;默认 Date.now。 */

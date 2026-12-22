@@ -61,7 +61,7 @@ import {
 } from '../plugins/business-metrics.js'
 
 /** 一次刷新的结果(给 scheduler-worker 记日志用;失败时 reason 非空)。 */
-export interface RelayPoolRefreshResult {
+interface RelayPoolRefreshResult {
   keys: number
   accounts: number
   keyRowsSkipped: number
@@ -126,7 +126,7 @@ export function isRelayAccountRowSchedulable(
 }
 
 /** 折叠容量所需的最小行形(两张池表都满足)。 */
-export interface RelayPoolCapacityRow {
+interface RelayPoolCapacityRow {
   providerCode: string
   isEnabled: boolean | null
   tempUnschedulable: boolean | null
@@ -193,7 +193,7 @@ function poolHasNoEnabledRows(capacity: readonly RelayPoolProviderCapacity[]): b
 }
 
 /** 两张池表的原始行(带 schema 全量列,供 gauge 与实时快照两种消费方各自折叠)。 */
-export interface RelayPoolRows {
+interface RelayPoolRows {
   keyRows: Array<{
     providerCode: string
     name: string
@@ -259,7 +259,7 @@ export async function loadRelayPoolRows(): Promise<RelayPoolRows> {
 }
 
 /** 大屏「AI 号池」面板要的全部数字(现读两张池表,不经 gauge)。 */
-export interface RelayPoolLiveSnapshot {
+interface RelayPoolLiveSnapshot {
   /** key 池总行数(含停用/脏健康态行) */
   keyTotal: number
   /** key 池健康态可判定的行数 —— 「可调度 Key」的分母必须是它,不是 keyTotal */

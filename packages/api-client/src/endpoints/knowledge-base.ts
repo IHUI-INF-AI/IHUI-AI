@@ -20,7 +20,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 import { buildQs } from '../utils.js'
 
-export interface KnowledgeBaseListQuery {
+interface KnowledgeBaseListQuery {
   page?: number
   pageSize?: number
   categoryId?: string
@@ -52,7 +52,7 @@ export interface KnowledgeBaseCategory {
 }
 
 /** `knowledge_base` 表裸行(GET /:id 与 POST/PUT 的 `item`)。 */
-export interface KnowledgeBaseItem {
+interface KnowledgeBaseItem {
   id: string
   title: string
   summary: string | null
@@ -67,19 +67,19 @@ export interface KnowledgeBaseItem {
   updatedAt: string
 }
 
-export interface KnowledgeBaseNavItem {
+interface KnowledgeBaseNavItem {
   id: string
   title: string
 }
 
 /** GET /api/knowledge-base/:id 默认回包(现网只有 `item`,prev/next 保留为可选)。 */
-export interface KnowledgeBaseDetail<T = KnowledgeBaseItem> {
+interface KnowledgeBaseDetail<T = KnowledgeBaseItem> {
   item: T
   prev?: KnowledgeBaseNavItem | null
   next?: KnowledgeBaseNavItem | null
 }
 
-export interface CreateKnowledgeBaseInput {
+interface CreateKnowledgeBaseInput {
   title: string
   summary?: string
   content?: string
@@ -90,7 +90,7 @@ export interface CreateKnowledgeBaseInput {
   status?: number
 }
 
-export type UpdateKnowledgeBaseInput = Partial<CreateKnowledgeBaseInput>
+type UpdateKnowledgeBaseInput = Partial<CreateKnowledgeBaseInput>
 
 /** 知识库列表 — GET /api/knowledge-base */
 export async function listKnowledgeBases<T = KnowledgeBaseList>(

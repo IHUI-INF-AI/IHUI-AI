@@ -40,7 +40,7 @@ import {
  * 管理员-岗位关联表（admin_user_post）。
  * 复合主键 (user_id, post_id)；旧架构继承 TimestampMixin，保留 created_at/updated_at。
  */
-export const adminUserPost = pgTable(
+const adminUserPost = pgTable(
   'admin_user_post',
   {
     userId: bigint('user_id', { mode: 'number' }).notNull(),

@@ -4,7 +4,7 @@
 
 import { decodeHtmlEntities } from './html-entities'
 
-export interface HtmlToPlainTextOptions {
+interface HtmlToPlainTextOptions {
   /** 整段移除（含内部文字）的标签名。 */
   removeTags?: string[]
   /** 是否移除 HTML 注释。 */

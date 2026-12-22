@@ -28,7 +28,7 @@ import { PAYMENT_METHODS } from '../constants'
 import type { PaymentFormData } from '../types'
 
 /** 缴费弹窗只读名册的展示字段，避免把整页 RosterItem 拖成耦合。 */
-export interface PaymentDialogRoster {
+interface PaymentDialogRoster {
   enrollmentId: string
   studentName: string
   className: string

@@ -16,10 +16,10 @@
 import type { NewsEngineParticipationMode, NewsEngineSourceKind } from './engine'
 
 export const NEWS_ADAPTIVE_WINDOW_DAYS = 7
-export const NEWS_ADAPTIVE_HIGH_PRODUCTION = 14
-export const NEWS_ADAPTIVE_STEADY_PRODUCTION = 4
+const NEWS_ADAPTIVE_HIGH_PRODUCTION = 14
+const NEWS_ADAPTIVE_STEADY_PRODUCTION = 4
 
-export type NewsAdaptiveFetchBucket = 'failed' | 'high' | 'steady' | 'low' | 'quiet' | 'hot'
+type NewsAdaptiveFetchBucket = 'failed' | 'high' | 'steady' | 'low' | 'quiet' | 'hot'
 
 export interface NewsAdaptiveFetchInput {
   kind?: NewsEngineSourceKind
@@ -30,7 +30,7 @@ export interface NewsAdaptiveFetchInput {
   activeDays7d?: number
 }
 
-export interface NewsAdaptiveFetchDecision {
+interface NewsAdaptiveFetchDecision {
   intervalMinutes: number
   bucket: NewsAdaptiveFetchBucket
   reason: string

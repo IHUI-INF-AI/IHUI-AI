@@ -12,7 +12,7 @@ import { getNewsStory } from '@ihui/api-client'
 import { errorMessageOr } from '../utils/error-messages'
 import { normalizeNewsStoryDetail, type NewsStoryDetail } from '../news/intelligence'
 
-export interface UseNewsStoryDetailResult {
+interface UseNewsStoryDetailResult {
   data: NewsStoryDetail | null
   isLoading: boolean
   error: string | null

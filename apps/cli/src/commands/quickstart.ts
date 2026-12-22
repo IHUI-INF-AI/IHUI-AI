@@ -20,7 +20,7 @@
 
 import chalk from 'chalk';
 
-export interface QuickstartExample {
+interface QuickstartExample {
   /** 编号(1-5) */
   id: number;
   /** 场景名 */
@@ -33,7 +33,7 @@ export interface QuickstartExample {
   relatedCommands?: string[];
 }
 
-export const QUICKSTART_EXAMPLES: readonly QuickstartExample[] = [
+const QUICKSTART_EXAMPLES: readonly QuickstartExample[] = [
   {
     id: 1,
     title: '修复 Bug',
@@ -72,7 +72,7 @@ export const QUICKSTART_EXAMPLES: readonly QuickstartExample[] = [
 ];
 
 /** 渲染快速入门列表(默认) */
-export function renderQuickstartList(): string {
+function renderQuickstartList(): string {
   const lines: string[] = [];
   lines.push(chalk.cyan('\n╭─ 快速入门 · 5 个典型场景'));
   lines.push(chalk.cyan('│'));
@@ -93,7 +93,7 @@ export function renderQuickstartList(): string {
 }
 
 /** 渲染单个示例详情(可复制 prompt) */
-export function renderQuickstartExample(id: number): string {
+function renderQuickstartExample(id: number): string {
   const ex = QUICKSTART_EXAMPLES.find((e) => e.id === id);
   if (!ex) {
     return chalk.yellow(`未找到示例 #${id},可选 1-${QUICKSTART_EXAMPLES.length}`);

@@ -31,7 +31,7 @@ import type { ChatMessage } from '@ihui/types';
 import { runGoalWithAgent, describeGoalRun } from '../acp/goal-run.js';
 import type { IterationVerdict } from '../acp/goal-loop.js';
 
-export interface GoalIterateOptions {
+interface GoalIterateOptions {
   readonly task: string;
   /** 达成判据:助手输出匹配此正则即达成。 */
   readonly doneWhen: string;
@@ -43,7 +43,7 @@ export interface GoalIterateOptions {
   readonly maxSeconds?: number;
 }
 
-export interface GoalIterateDeps {
+interface GoalIterateDeps {
   /** 跑一轮(生产上是 runToolLoop 的薄包装;测试可注入假实现)。 */
   readonly runIteration: (p: { iteration: number; messages: ChatMessage[] }) => Promise<{
     stopReason: string;
@@ -54,7 +54,7 @@ export interface GoalIterateDeps {
   readonly log?: (line: string) => void;
 }
 
-export interface GoalIterateResult {
+interface GoalIterateResult {
   readonly outcomeKind: string;
   readonly iterations: number;
   readonly stalled: boolean;

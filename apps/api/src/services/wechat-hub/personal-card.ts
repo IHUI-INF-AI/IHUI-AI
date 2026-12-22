@@ -59,7 +59,7 @@ export const personalCardQuerySchema = z.discriminatedUnion('kind', [
   groupCardQuerySchema,
 ])
 
-export type PersonalCardQuery = z.infer<typeof personalCardQuerySchema>
+type PersonalCardQuery = z.infer<typeof personalCardQuerySchema>
 
 function formatMoney(value: number): string {
   const safe = Number.isFinite(value) && value > 0 ? value : 0

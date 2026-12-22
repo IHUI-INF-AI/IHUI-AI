@@ -18,7 +18,7 @@ import { fetchApi } from '@/lib/api'
  */
 
 /** by_tool / by_model 里单聚合项(按 name 归并) */
-export interface CostBreakdownItem {
+interface CostBreakdownItem {
   steps: number
   tokens_in: number
   tokens_out: number
@@ -27,7 +27,7 @@ export interface CostBreakdownItem {
 }
 
 /** GET /api/cost-ledger/summary 响应 data */
-export interface CostSummary {
+interface CostSummary {
   steps: number
   count: number
   ok_count: number
@@ -44,7 +44,7 @@ export interface CostSummary {
 }
 
 /** GET /api/cost-ledger/timeseries 响应 data 中的单桶 */
-export interface CostTimeseriesBucket {
+interface CostTimeseriesBucket {
   bucket: string
   steps: number
   tokens_in: number
@@ -54,7 +54,7 @@ export interface CostTimeseriesBucket {
 }
 
 /** GET /api/cost-ledger/timeseries 响应 data */
-export type CostTimeseries = CostTimeseriesBucket[]
+type CostTimeseries = CostTimeseriesBucket[]
 
 /** 拉取成本聚合总览(含 by_tool / by_model)。失败抛错。 */
 export async function fetchCostSummary(): Promise<CostSummary> {
@@ -93,7 +93,7 @@ export interface BudgetEvent {
 }
 
 /** GET /api/v1/ai/usage/budget-events 响应 data */
-export interface BudgetEventsData {
+interface BudgetEventsData {
   events: BudgetEvent[]
   /** 后端降级时的错误说明(events 为空数组) */
   error?: string

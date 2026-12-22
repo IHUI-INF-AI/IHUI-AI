@@ -23,7 +23,7 @@ import {
   type ModelKind,
 } from './model-kind-classifier.js'
 
-export interface MissingCostQuarantineItem {
+interface MissingCostQuarantineItem {
   id: number
   modelId: string
   kind: ModelKind

@@ -18,7 +18,7 @@
 import { makeDateTimePartReader } from '../utils/date-utils'
 import { padNumber } from '../utils/pad'
 
-export type StartAutomationScheduleType = 'once' | 'recurring'
+type StartAutomationScheduleType = 'once' | 'recurring'
 
 export interface StartAutomationDraft {
   readonly name: string
@@ -31,7 +31,7 @@ export interface StartAutomationDraft {
   readonly scheduleLabel: string
 }
 
-export interface StartAutomationParseResult {
+interface StartAutomationParseResult {
   readonly draft?: StartAutomationDraft
   /** 有时间意图，但缺具体时间，需要用户补一句 */
   readonly needsSchedule?: boolean
@@ -382,7 +382,7 @@ const AUTOMATION_TASK_VERB =
 /** 一句话控制已有自动化：立即执行 / 暂停 / 恢复 / 删除。 */
 export type StartAutomationControlAction = 'run' | 'pause' | 'resume' | 'delete'
 
-export interface StartAutomationControl {
+interface StartAutomationControl {
   readonly action: StartAutomationControlAction
   /** 任务名、计划时间或任务说明里的关键词；没指定时为 null，由 UI 列出来让用户自己选。 */
   readonly target: string | null

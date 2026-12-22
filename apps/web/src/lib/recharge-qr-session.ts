@@ -15,7 +15,7 @@
  * 的只读页,无法渲染任何二维码。
  */
 
-export type RechargePaymentMethod = 'wechat' | 'alipay'
+type RechargePaymentMethod = 'wechat' | 'alipay'
 
 export interface RechargeQrCredentials {
   codeUrl?: string

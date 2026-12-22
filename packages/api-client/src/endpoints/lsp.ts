@@ -15,19 +15,19 @@
 import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
-export interface LspPositionInput {
+interface LspPositionInput {
   workspacePath: string
   file: string
   line: number
   column: number
 }
 
-export interface LspFileInput {
+interface LspFileInput {
   workspacePath: string
   file: string
 }
 
-export interface LspReferencesInput extends LspPositionInput {
+interface LspReferencesInput extends LspPositionInput {
   includeDeclaration?: boolean
 }
 
@@ -47,18 +47,18 @@ export interface LspLocation {
   text?: string
 }
 
-export interface LspDefinitionResult {
+interface LspDefinitionResult {
   count: number
   locations: LspLocation[]
 }
 
-export interface LspReferencesResult {
+interface LspReferencesResult {
   count: number
   locations: LspLocation[]
   includeDeclaration: boolean
 }
 
-export interface LspDiagnostic {
+interface LspDiagnostic {
   line: number
   column: number
   endLine?: number
@@ -69,14 +69,14 @@ export interface LspDiagnostic {
   code?: string | number
 }
 
-export interface LspDiagnosticsResult {
+interface LspDiagnosticsResult {
   count: number
   errors: number
   warnings: number
   diagnostics: LspDiagnostic[]
 }
 
-export interface LspHoverResult {
+interface LspHoverResult {
   hover: string
   raw?: unknown
 }

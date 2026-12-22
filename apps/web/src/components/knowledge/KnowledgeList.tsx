@@ -67,7 +67,7 @@ function Skeleton() {
   )
 }
 
-export function KnowledgeList({
+function KnowledgeList({
   items,
   onSearch,
   loading,

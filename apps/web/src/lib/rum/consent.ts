@@ -14,7 +14,7 @@
  */
 
 export const RUM_CONSENT_STORAGE_KEY = 'ihui_rum_consent_v1'
-export const RUM_CONSENT_CHANGE_EVENT = 'ihui-rum-consent-change'
+const RUM_CONSENT_CHANGE_EVENT = 'ihui-rum-consent-change'
 
 type DoNotTrackNavigator = Navigator & {
   doNotTrack?: string | null

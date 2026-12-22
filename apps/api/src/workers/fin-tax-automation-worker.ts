@@ -42,7 +42,7 @@ function addMonths(date: Date, months: number): Date {
 /** 到期任务按税种依赖排序:附加税要用同期间增值税的税额,所以 VAT 必须先算。 */
 const TAX_PRIORITY: Record<string, number> = { VAT: 0, IIT: 1, CIT: 2, STAMP: 3, SURTAX: 4 }
 
-export async function runFinTaxAutomationOnce(log: FastifyBaseLogger): Promise<{
+async function runFinTaxAutomationOnce(log: FastifyBaseLogger): Promise<{
   calendars: number
   derived: number
   drafted: number

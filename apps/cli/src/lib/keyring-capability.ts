@@ -23,9 +23,9 @@ export type KeyringBackend =
   | 'macos-keychain'
   | 'linux-secret-service'
 
-export type KeyringAvailability = 'available' | 'unavailable' | 'unjudged'
+type KeyringAvailability = 'available' | 'unavailable' | 'unjudged'
 
-export interface KeyringCapability {
+interface KeyringCapability {
   availability: KeyringAvailability
   backend: KeyringBackend | null
   /** 诊断原因(不含任何用户数据或明文) */
@@ -125,7 +125,7 @@ export function keyringUnavailableFailure(cap: KeyringCapability): MainCredentia
  * 上层诊断可拿到封闭四态与 reason,而原 backend 选择逻辑照旧。
  * probe 由调用方注入(真机传 probeDpapiSync),避免本模块依赖 crypto/注册表实现。
  */
-export interface DpapiProbeLike {
+interface DpapiProbeLike {
   ok: boolean
   detail: string
   engine?: string

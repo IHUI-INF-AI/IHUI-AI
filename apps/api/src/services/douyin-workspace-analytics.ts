@@ -24,7 +24,7 @@ import {
 const PAGE_SIZE = 30
 const MAX_PAGES = 10
 
-export interface DouyinSnapshotTotals {
+interface DouyinSnapshotTotals {
   videoCount: number
   diggCount: number
   commentCount: number
@@ -32,12 +32,12 @@ export interface DouyinSnapshotTotals {
   collectCount: number
 }
 
-export interface DouyinSnapshotView extends DouyinSnapshotTotals {
+interface DouyinSnapshotView extends DouyinSnapshotTotals {
   snapshotDate: string
   capturedAt: string
 }
 
-export interface DouyinAnalyticsView {
+interface DouyinAnalyticsView {
   openId: string | null
   latest: DouyinSnapshotView | null
   series: DouyinSnapshotView[]

@@ -21,7 +21,7 @@ import type { ToolContext, ToolResult } from '../index.js'
  * - kind: 'local'(本地注册)或 'remote'(远程/MCP 注册)
  * - source: 来源标识,当前为 'local' / 'remote',后续可扩展为 'mcp:<serverName>' 等
  */
-export interface ResolvedTool {
+interface ResolvedTool {
   kind: 'local' | 'remote'
   handle: ToolHandle
   source: string

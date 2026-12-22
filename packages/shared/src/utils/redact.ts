@@ -46,15 +46,15 @@ export const REDACT_SECRET_MARKER = '[REDACTED_SECRET]' as const
 export const REDACT_QUERY_MARKER = '***REDACTED***' as const
 
 /** 邮箱脱敏:保留首字符 + 掩码 + 域名(可定位到"哪个域",但不外泄账号) */
-export const REDACT_EMAIL_LOCAL_MASK = '***' as const
+const REDACT_EMAIL_LOCAL_MASK = '***' as const
 
 /** IPv4:整段替换(交接单不需要知道具体地址) */
 export const REDACT_IP_MARKER = '[REDACTED_IP]' as const
 
 /** 规则来源(便于守门脚本按来源统计、防有人偷偷加自有正则) */
-export type RedactRuleSource = 'output_cleaning.py' | 'cli/redact.ts' | 'D94' | 'crash-report'
+type RedactRuleSource = 'output_cleaning.py' | 'cli/redact.ts' | 'D94' | 'crash-report'
 
-export interface RedactRule {
+interface RedactRule {
   readonly source: RedactRuleSource
   readonly pattern: RegExp
   readonly replacement: string
@@ -309,7 +309,7 @@ export function redactUserPaths(input: string, options: RedactOptions = {}): str
  *  - 字符类排除 `: * ? " < > | 空白`,Windows 非法文件名字符不可能被误吞进用户名段。
  * 标记沿用 `redactUserPaths` 已有的 `<user>`,**没有新造第三种标记**。
  */
-export const USER_HOME_PATH_RULES: readonly RedactRule[] = [
+const USER_HOME_PATH_RULES: readonly RedactRule[] = [
   // Windows `C:\Users\<name>\` / Git-Bash `/c/Users/<name>/` / macOS `/Users/<name>/`
   // (大小写不敏感:git-bash 与部分打包器会把它写成 `/users/`)
   {
@@ -346,7 +346,7 @@ export function redactUserHomePathLiterals(text: string): string {
  * 星号是 Markdown 强调语法,一串 `*` 在正文里可能被解析成 `<em>`,把遮挡变成排版事故。
  * PEM 私钥块保留 BEGIN/END 两行,只遮中间内容 —— 让用户仍能看出这是哪类私钥。
  */
-export const DISPLAY_SECRET_MASK_CHAR = '∗' as const
+const DISPLAY_SECRET_MASK_CHAR = '∗' as const
 
 const DISPLAY_MASK_KEEP_CHARS = 8
 

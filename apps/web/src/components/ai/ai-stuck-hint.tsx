@@ -10,7 +10,7 @@ import type { AiAssistContext } from '@ihui/types/ai-assist'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from './ai-assist'
 
-export interface AiStuckHintProps {
+interface AiStuckHintProps {
   /** 是否处于加载中;为 true 时开始计时,超过 delayMs 才浮现 */
   active: boolean
   /** 判定卡住的阈值(毫秒),默认 8000 */

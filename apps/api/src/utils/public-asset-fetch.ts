@@ -25,7 +25,7 @@
 import { randomUUID } from 'node:crypto'
 
 /** 归一失败的环节标记。 */
-export type PublicAssetStage =
+type PublicAssetStage =
   /** 请求阶段失败（网络错误 / 超时）。 */
   | 'fetch'
   /** 响应状态非 2xx。 */
@@ -48,7 +48,7 @@ export interface PublicAssetFailure {
 }
 
 /** 归一成功结果。 */
-export interface PublicAssetSuccess {
+interface PublicAssetSuccess {
   ok: true
   /** 资产字节（未超 maxBytes，可直接 Buffer.from）。 */
   bytes: Uint8Array
@@ -59,7 +59,7 @@ export interface PublicAssetSuccess {
 
 export type PublicAssetResult = PublicAssetSuccess | PublicAssetFailure
 
-export interface PublicAssetFetchOptions {
+interface PublicAssetFetchOptions {
   /** 出站 URL（合法性/白名单校验是调用方业务层的职责，本出口不做）。 */
   url: string
   /** 响应体字节上限，累计超过即中止并回 stage:'size'。 */

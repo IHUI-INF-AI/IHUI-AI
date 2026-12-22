@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
-export interface McpDataStructureProps {
+interface McpDataStructureProps {
   data: unknown
   name?: string
 }

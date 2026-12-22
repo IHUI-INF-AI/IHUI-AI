@@ -64,7 +64,7 @@ export const SEVERITIES = ['info', 'warning', 'critical'] as const
 export type Severity = (typeof SEVERITIES)[number]
 
 /** 支柱事件 */
-export interface PillarEvent {
+interface PillarEvent {
   event_type: PillarEventType
   source_pillar: Pillar
   timestamp: string
@@ -93,7 +93,7 @@ export interface EmitEventRequest {
  * 为什么必须有这一档:`emit` 的语义只是"事件已交给中枢",**不等于联动已发生**。
  * 只回 `event_id` 时,调用方会把"收下"读成"办完"。
  */
-export type EmitEventOutcome = 'settled' | 'accepted' | 'unsettled'
+type EmitEventOutcome = 'settled' | 'accepted' | 'unsettled'
 
 /**
  * `POST /orchestration/events/emit` 响应里的 `data` 形状。
@@ -115,7 +115,7 @@ export interface EmitEventResult {
 // ---------------------------------------------------------------------------
 
 /** 编排决策状态 */
-export type DecisionStatus =
+type DecisionStatus =
   'pending' | 'executing' | 'completed' | 'partially_failed' | 'failed' | 'skipped'
 
 /** 编排决策 */
@@ -132,7 +132,7 @@ export interface OrchestrationDecision {
 }
 
 /** Playbook 动作 */
-export interface PlaybookAction {
+interface PlaybookAction {
   pillar: Pillar
   action: string
   params: Record<string, unknown>
@@ -276,7 +276,7 @@ export interface BudgetConfigUpdate {
 // ---------------------------------------------------------------------------
 
 /** Metric 类型 */
-export type MetricType = 'counter' | 'gauge' | 'histogram'
+type MetricType = 'counter' | 'gauge' | 'histogram'
 
 /** Metric 值 */
 export interface MetricValue {
@@ -294,7 +294,7 @@ export interface MetricDefinition {
 }
 
 /** Span 状态 */
-export type SpanStatus = 'ok' | 'error'
+type SpanStatus = 'ok' | 'error'
 
 /** Trace Span */
 export interface TraceSpan {

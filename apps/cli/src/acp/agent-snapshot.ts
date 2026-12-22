@@ -23,10 +23,10 @@
 
 import { createHash } from 'node:crypto'
 
-export type AgentSnapshotMode = 'plan' | 'build' | 'review' | 'unknown'
-export type AgentSnapshotPermissionMode = 'default' | 'allow-dangerous'
+type AgentSnapshotMode = 'plan' | 'build' | 'review' | 'unknown'
+type AgentSnapshotPermissionMode = 'default' | 'allow-dangerous'
 
-export interface AgentSnapshotInput {
+interface AgentSnapshotInput {
   /** 生成时刻(ms);缺省取 Date.now()。只影响 generatedAt,不进 revision。 */
   readonly now?: number
   readonly sessionId: string

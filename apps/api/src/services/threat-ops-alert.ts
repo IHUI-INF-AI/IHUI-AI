@@ -21,7 +21,7 @@ import { logger } from '../utils/logger.js'
 import { pushAlertWithResult } from './alert-notification-service.js'
 
 /** 告警类别(同时充当节流身份) */
-export type ThreatAlertKind = 'block' | 'watch'
+type ThreatAlertKind = 'block' | 'watch'
 
 /** 各类别的节流窗口(秒):封禁 15 分钟,高危监控 6 小时 */
 const THROTTLE_WINDOWS: Record<ThreatAlertKind, number> = {
@@ -31,7 +31,7 @@ const THROTTLE_WINDOWS: Record<ThreatAlertKind, number> = {
 
 const KEY_PREFIX = 'ihui:threat-alert:'
 
-export interface BlockAlertInput {
+interface BlockAlertInput {
   ip: string
   score: number
   durationLabel: string
@@ -41,7 +41,7 @@ export interface BlockAlertInput {
   recentBlocks?: Array<{ ip: string; score: number; duration: string; timestamp: number }>
 }
 
-export interface WatchAlertInput {
+interface WatchAlertInput {
   ip: string
   score: number
   reasons: string[]
@@ -50,7 +50,7 @@ export interface WatchAlertInput {
   watchedCount: number
 }
 
-export interface ThrottleWindow {
+interface ThrottleWindow {
   /** send=本次抢到开窗权;throttled=窗口内同类事件,只计数 */
   outcome: 'send' | 'throttled'
   /** 开窗时带出的"上一窗口被抑制的同类事件数" */

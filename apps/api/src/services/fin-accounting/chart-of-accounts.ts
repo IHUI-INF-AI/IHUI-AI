@@ -16,9 +16,9 @@
 import type { FinAccountCategory } from '@ihui/types'
 
 export type AccountCategory = FinAccountCategory
-export type BalanceDirection = 'debit' | 'credit'
+type BalanceDirection = 'debit' | 'credit'
 
-export interface AccountSeed {
+interface AccountSeed {
   code: string
   name: string
   category: AccountCategory

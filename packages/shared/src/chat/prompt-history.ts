@@ -17,7 +17,7 @@
 
 export const PROMPT_HISTORY_LIMIT = 50
 
-export type HistoryDirection = 'prev' | 'next'
+type HistoryDirection = 'prev' | 'next'
 
 /**
  * 入栈一条用户发送文本。

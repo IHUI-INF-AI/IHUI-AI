@@ -30,23 +30,23 @@ import { useDialogMaxHeightStyle } from '@ihui/ui-native/use-dialog-height'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { CloseButton, badgeBox, AppImage, AppModal, Button, Radio, Tappable } from '@ihui/ui-native'
-export type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
+type ChatPickerMode = 'none' | 'model' | 'agent' | 'material'
 
-export interface ChatPickerModel {
+interface ChatPickerModel {
   id: string
   name: string
   iconSrc?: string
   badge?: string
 }
 
-export interface ChatPickerAgent {
+interface ChatPickerAgent {
   id: string
   name: string
   description?: string
   iconSrc?: string
 }
 
-export interface ChatPickerMaterial {
+interface ChatPickerMaterial {
   id: string
   title: string
   coverSrc?: string
@@ -54,12 +54,12 @@ export interface ChatPickerMaterial {
   meta?: string
 }
 
-export interface ChatPickerCategory {
+interface ChatPickerCategory {
   key: string
   label: string
 }
 
-export interface ChatPickersProps {
+interface ChatPickersProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   mode: ChatPickerMode

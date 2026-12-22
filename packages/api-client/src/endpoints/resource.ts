@@ -326,7 +326,7 @@ export async function likeKnowledge(id: string): Promise<ApiResult<{ success: bo
  * (这一型判定见 apps/web/app/(main)/admin/skills/__tests__/market-list-items-contract.test.tsx
  * 的同类契约收口)。
  */
-export interface SkillListResponse {
+interface SkillListResponse {
   skills: Skill[]
   total: number
 }

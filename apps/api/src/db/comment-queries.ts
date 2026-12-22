@@ -10,7 +10,7 @@ import { comments, commentLikes, feedbacks, type Comment, type Feedback } from '
 // Comments
 // =============================================================================
 
-export interface CommentWithMeta extends Comment {
+interface CommentWithMeta extends Comment {
   repliesCount: number
   likeCount: number
   likedByMe: boolean

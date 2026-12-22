@@ -83,13 +83,13 @@ export function resolveEffectiveEngineLeg(
   return mode
 }
 
-export interface EngineModeStoreState {
+interface EngineModeStoreState {
   /** 用户选择的引擎模式(默认 auto = 现状,零回归) */
   mode: EngineMode
   setMode: (m: EngineMode) => void
 }
 
-export interface CreateEngineModeStoreOptions {
+interface CreateEngineModeStoreOptions {
   /** 持久化 transport(可选;缺省走内存,SSR/测试安全) */
   transport?: PersistTransport
   /** storage key,默认 'engine-mode' */
@@ -98,7 +98,7 @@ export interface CreateEngineModeStoreOptions {
   version?: number
 }
 
-export interface CreatedEngineModeStore {
+interface CreatedEngineModeStore {
   useEngineMode: UseBoundStore<StoreApi<EngineModeStoreState>>
   getState: () => EngineModeStoreState
   setState: StoreApi<EngineModeStoreState>['setState']

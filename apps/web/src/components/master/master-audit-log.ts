@@ -24,7 +24,7 @@ export interface MasterAuditEntry {
   tone: MasterAuditTone
 }
 
-export interface MasterAuditInput {
+interface MasterAuditInput {
   action: string
   detail?: string
   tone?: MasterAuditTone

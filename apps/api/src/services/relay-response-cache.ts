@@ -54,7 +54,7 @@ import { quitRedisClient } from '../utils/redis-shutdown.js'
 import type { MultimodalContentBlock } from '@ihui/types'
 
 /** Redis 客户端类型别名(对齐 ioredis Redis) */
-export type RedisClient = Redis
+type RedisClient = Redis
 
 /** 响应缓存 key 前缀(冒号分隔,modelSlug 作为第二段,支持按模型批量失效) */
 const KEY_PREFIX = 'relay:cache:'
@@ -87,7 +87,7 @@ export interface CacheableMessage {
 }
 
 /** computeCacheKey 入参 */
-export interface ComputeCacheKeyParams {
+interface ComputeCacheKeyParams {
   model: string
   messages: CacheableMessage[]
   temperature?: number
@@ -102,7 +102,7 @@ export interface ComputeCacheKeyParams {
 }
 
 /** shouldSkipCache 入参 */
-export interface ShouldSkipCacheParams {
+interface ShouldSkipCacheParams {
   /** 是否流式请求(stream:true 不缓存) */
   stream?: boolean
   messages: CacheableMessage[]
@@ -113,13 +113,13 @@ export interface ShouldSkipCacheParams {
 }
 
 /** shouldSkipCache 返回 */
-export interface CacheSkipResult {
+interface CacheSkipResult {
   skip: boolean
   reason?: string
 }
 
 /** 缓存命中/未命中判别联合类型 */
-export type CacheGetResult<T> = { hit: true; data: T } | { hit: false }
+type CacheGetResult<T> = { hit: true; data: T } | { hit: false }
 
 /** 缓存统计快照 */
 export interface CacheStats {
@@ -263,7 +263,7 @@ async function scanKeys(
  * - get → 返回 {hit: false}
  * - set/invalidate/invalidatePattern/incr* → 静默跳过 + warn 日志
  */
-export class RelayResponseCache {
+class RelayResponseCache {
   constructor(
     private readonly redis: RedisClient,
     private readonly ttlSec: number = DEFAULT_TTL_SEC,

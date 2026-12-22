@@ -42,7 +42,7 @@ import { logger } from '../utils/logger.js'
 
 /** API 订阅配额旧来源为 token_flows.op_type=6，现已迁至 api_quota_grants 独立台账 */
 
-export interface RevokeOrderEntitlementsResult {
+interface RevokeOrderEntitlementsResult {
   /** 本次是否取消了该订单的 VIP 卡 */
   vip: boolean
   /** 本次是否把 users.isVip 降回免费档 */

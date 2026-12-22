@@ -10,7 +10,7 @@
 
 import { padNumber } from '@ihui/shared/utils/pad'
 
-export type InterjectionPriority = 'low' | 'normal' | 'high' | 'critical'
+type InterjectionPriority = 'low' | 'normal' | 'high' | 'critical'
 
 export interface Interjection {
   id: string
@@ -20,7 +20,7 @@ export interface Interjection {
   consumed: boolean
 }
 
-export interface InterjectionBufferOptions {
+interface InterjectionBufferOptions {
   maxSize: number
   maxAgeMs: number
 }

@@ -39,7 +39,7 @@ import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspa
  * 有人往封闭集里塞一个不存在的档名时,那行会直接编译不过(而不是静默多出一种"没人认识的 subject")。
  */
 export const FULL_ACCESS_GUARD_SUBJECTS = ['bypass-permissions'] as const
-export type FullAccessGuardSubject = (typeof FULL_ACCESS_GUARD_SUBJECTS)[number]
+type FullAccessGuardSubject = (typeof FULL_ACCESS_GUARD_SUBJECTS)[number]
 // 编译期断言:封闭集必须落在档位类型内(运行时 erased,不引第二个真相源)
 type _SubjectWithinMode = FullAccessGuardSubject extends WorkspacePermissionMode ? true : false
 const _subjectWithinMode: _SubjectWithinMode = true
@@ -71,10 +71,10 @@ export const SUPPRESSION_STATES = [
   'malformed',
   'undetermined',
 ] as const
-export type SuppressionState = (typeof SUPPRESSION_STATES)[number]
+type SuppressionState = (typeof SUPPRESSION_STATES)[number]
 
 /** 判定结论:`suppressed` 与 `state` 不得只留一个(只留布尔就把五种原因压成了一个)。 */
-export interface SuppressionDecision {
+interface SuppressionDecision {
   /** 是否允许跳过确认弹窗 —— 只有 granted 为 true。 */
   suppressed: boolean
   state: SuppressionState

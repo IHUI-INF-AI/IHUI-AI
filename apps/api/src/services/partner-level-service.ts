@@ -21,7 +21,7 @@ import { asc, eq, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { commissionFlows, systemConfigs, users } from '@ihui/database'
 
-export interface PartnerLevel {
+interface PartnerLevel {
   level: number
   name: string
   /** 累计佣金门槛（分） */
@@ -29,7 +29,7 @@ export interface PartnerLevel {
   description: string
 }
 
-export async function loadPartnerLevels(): Promise<PartnerLevel[]> {
+async function loadPartnerLevels(): Promise<PartnerLevel[]> {
   const rows = await db
     .select()
     .from(systemConfigs)

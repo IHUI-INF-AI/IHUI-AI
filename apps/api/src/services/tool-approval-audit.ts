@@ -26,7 +26,7 @@ import { recordAuditLog } from './audit-log-service.js'
 
 /** danger-gate 三路判定(与 `apps/cli/src/tools/danger-gate.ts` 的 DangerGateRoute 同集)。 */
 export const TOOL_APPROVAL_ROUTES = ['flag', 'approved', 'denied'] as const
-export type ToolApprovalRoute = (typeof TOOL_APPROVAL_ROUTES)[number]
+type ToolApprovalRoute = (typeof TOOL_APPROVAL_ROUTES)[number]
 
 /** fail-closed 拒绝成因(与 DangerGateDenyCause 同集;仅 route='denied' 有意义)。 */
 export const TOOL_APPROVAL_DENY_CAUSES = [
@@ -64,12 +64,12 @@ export const toolApprovalAuditIngestSchema = z
   .strict()
 export type ToolApprovalAuditIngest = z.infer<typeof toolApprovalAuditIngestSchema>
 
-export interface RecordToolApprovalAuditOptions {
+interface RecordToolApprovalAuditOptions {
   ip?: string
   userAgent?: string
 }
 
-export interface ToolApprovalAuditOutcome {
+interface ToolApprovalAuditOutcome {
   requested: number
   recorded: number
   failed: number

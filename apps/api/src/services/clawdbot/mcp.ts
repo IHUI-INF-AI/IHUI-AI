@@ -33,7 +33,7 @@ export interface McpResource {
   mimeType?: string
 }
 
-export interface McpCallResult {
+interface McpCallResult {
   content: Array<{ type: 'text' | 'image' | 'resource'; data: unknown }>
   isError?: boolean
 }

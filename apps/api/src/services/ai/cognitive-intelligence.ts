@@ -16,7 +16,7 @@
 
 import { callRealLlm, type LlmMessage } from '../crew-llm-adapter.js'
 
-export interface CognitiveContext {
+interface CognitiveContext {
   sessionId: string
   userId?: string
   shortTermMemory: string[] // 最近 N 条交互
@@ -65,7 +65,7 @@ export function clearContext(sessionId: string): void {
 
 export type Intent = 'question' | 'command' | 'statement' | 'emotion' | 'unknown'
 
-export interface UnderstandingResult {
+interface UnderstandingResult {
   intent: Intent
   entities: Array<{ type: string; value: string }>
   topics: string[]
@@ -160,7 +160,7 @@ export async function understand(input: string, sessionId?: string): Promise<Und
 
 // ===== 推理层：归纳与演绎 =====
 
-export interface ReasoningResult {
+interface ReasoningResult {
   conclusion: string
   confidence: number // 0~1
   premises: string[]

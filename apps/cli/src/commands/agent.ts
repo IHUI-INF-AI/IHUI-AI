@@ -467,7 +467,7 @@ export type AgentStopReason =
    */
   | Exclude<AgentTurnStopReason, 'completed' | 'canceled' | 'paused' | 'budget_exceeded'>;
 
-export interface AgentResult {
+interface AgentResult {
   stopReason: AgentStopReason;
   assistantText: string;
   iterations: number;
@@ -566,7 +566,7 @@ export function readAgentsMd(workspacePath: string): string | undefined {
   return content;
 }
 
-export interface SetupAgentToolsOptions {
+interface SetupAgentToolsOptions {
   workspacePath: string;
   /** 宿主 TaskPrepare 的授权源根；任务副本模式下与 workspacePath 分离。 */
   workspaceRoots?: readonly string[];
@@ -652,7 +652,7 @@ export interface SetupAgentToolsOptions {
   pluginRegistry?: PluginRegistry;
 }
 
-export interface SetupAgentToolsResult {
+interface SetupAgentToolsResult {
   systemPrompt: string;
   ctx: ToolContext;
   /** 加载到的 skills(供 REPL /skill 命令使用) */
@@ -1409,24 +1409,24 @@ const DOOM_LOOP_PATTERN_MAX_LEN = 256;
 // 故 running 恒真;留该出口是为了让"空累积文本不出帧"这一条不出现第二份写法)。
 
 /** 一条已出帧、尚未落终态的预览(结构与 repl.ts 的 openPreviews 同形) */
-export interface OpenToolDeltaPreview {
+interface OpenToolDeltaPreview {
   toolCallId: string;
   toolName: string;
 }
 
 /** 帧事实:哪次工具调用的哪一帧(各面映射成自己的事件形状) */
-export interface ToolDeltaFrameFacts {
+interface ToolDeltaFrameFacts {
   toolName: string;
   event: ToolDeltaEvent;
 }
 
 /** 清场事实:该 toolCallId 的预览已作废(终态或中断) */
-export interface ToolDeltaSettleFacts {
+interface ToolDeltaSettleFacts {
   toolName: string;
   toolCallId: string;
 }
 
-export interface ToolDeltaBridge {
+interface ToolDeltaBridge {
   /** 记录最近一次 onToolCall 的工具名 —— 帧与它同一次派发内同步到达,故即本批帧的主人 */
   noteToolCall(toolName: string): void;
   /** 一批本地派生帧 → 要逐条发出的帧事实(非写类工具/空 id → 空数组,不发空帧) */
@@ -1695,7 +1695,7 @@ export type InterjectionBlock =
  * - 兼容旧 API(plain string):直接拼接(P0-2 旧测试使用)
  * 后续 streamChat 支持多模态时,可改为返回 ContentBlock[] 原生传递。
  */
-export function formatInterjectionBlocks(blocks: ReadonlyArray<InterjectionBlock | string>): string {
+function formatInterjectionBlocks(blocks: ReadonlyArray<InterjectionBlock | string>): string {
   return blocks
     .map((b) => {
       if (typeof b === 'string') return b;

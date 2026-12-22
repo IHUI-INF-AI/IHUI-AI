@@ -14,7 +14,7 @@ import {
 } from '@ihui/shared/constants'
 import type { IconName } from '@/components/LineIcon'
 
-export type AboutFeature = { icon: IconName; titleKey: string; descKey: string }
+type AboutFeature = { icon: IconName; titleKey: string; descKey: string }
 
 /**
  * 本端 LineIcon 只认注册表里真实存在的键。共享表给的是 lucide 官方 kebab 名(字符串),
@@ -47,7 +47,7 @@ export const ABOUT_STATS = ABOUT_SOURCE_STATS
  * `url` 必须是 app.config.ts 里真实在册的页面 —— 此前本端有 4 条指向不存在页面
  * (protocol / privacy / help / contact),点了没反应,已在本次一并核对。
  */
-export type AboutMenuEntry = { key: AboutEntryId; labelKey: string; url: string }
+type AboutMenuEntry = { key: AboutEntryId; labelKey: string; url: string }
 
 const MENU_ROUTES: Record<AboutEntryId, { labelKey: string; url: string }> = {
   agreement: {

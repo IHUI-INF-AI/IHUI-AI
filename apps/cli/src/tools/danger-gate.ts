@@ -183,7 +183,7 @@ export function createDangerGate(opts: DangerGateOptions): DangerGate {
  * builtins/terminal 在 handler 内的二次确认(纵深防御)与 `runToolLoop` 的
  * permission-mode ask 分支不在本计数内。
  */
-export interface DangerousApprovalCounts {
+interface DangerousApprovalCounts {
   /** 放行时会话级旁路在位(`ctx.allowDangerous === true`)的次数 */
   sessionFlagApproved: number
   /** 旁路未在位、由 confirmDangerous 自身批准的次数(真人批准 / 调用方策略) */

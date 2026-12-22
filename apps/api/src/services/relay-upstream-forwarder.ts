@@ -85,7 +85,7 @@ import { forwardToPiProvider } from './relay-pi-provider-forward.js'
 // 类型
 // =============================================================================
 
-export type UpstreamEndpoint = 'chat' | 'images' | 'embeddings' | 'rerank'
+type UpstreamEndpoint = 'chat' | 'images' | 'embeddings' | 'rerank'
 
 export interface UpstreamForwardRequest {
   /** 模型名(允许带 LiteLLM 前缀,内部去前缀后选渠道与直呼上游) */
@@ -1444,7 +1444,7 @@ export interface PipedStreamStats {
   writtenFrames: number
 }
 
-export interface PipeStreamOptions {
+interface PipeStreamOptions {
   /** verbatim 模式(chat flavor):原样转发上游 SSE 行(调用方补 \n\n 帧) */
   writeLine?: (line: string) => void
   /** textMode(legacy /v1/completions):不转发原始行,改为每个 delta.content 触发一次 */

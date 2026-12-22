@@ -19,19 +19,19 @@
  *  5. contextWindow 缺席时用 currentUsage.size 兜底。
  */
 
-export interface ContextUsageSnapshot {
+interface ContextUsageSnapshot {
   used: number
   size: number
   breakdown?: Record<string, number> | null
 }
 
-export interface UsageKeyParams {
+interface UsageKeyParams {
   workspacePath: string
   workspaceIdentity?: string | null
   taskId: string
 }
 
-export interface BuildUsageFromUpdateParams {
+interface BuildUsageFromUpdateParams {
   currentUsage: ContextUsageSnapshot | null | undefined
   incomingUsage: ContextUsageSnapshot
   /** 最近一条用户输入,用于识别压缩轮 */
@@ -111,7 +111,7 @@ export function resolveContextDenominatorModel(params: {
   return params.sessionModel?.trim() ?? ''
 }
 
-export interface BuildUsageFromPromptCompletionParams {
+interface BuildUsageFromPromptCompletionParams {
   currentUsage: ContextUsageSnapshot | null | undefined
   currentContextWindow?: number | null
   totalTokens?: number | null

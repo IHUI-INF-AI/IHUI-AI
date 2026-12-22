@@ -60,7 +60,7 @@ export interface UiFieldSpec {
 }
 
 /** 表单规格:submit 必须由组件交出(它才知道怎么校验、怎么调接口) */
-export interface UiFormSpec {
+interface UiFormSpec {
   /** 稳定 key,供字段用 formKey 挂靠;缺省用 label */
   key?: string
   label: string
@@ -72,7 +72,7 @@ export interface UiFormSpec {
 }
 
 /** 注册表操作结果 —— 与各端 UiActionResult 同形,可直接回传 */
-export interface UiRegistryResult {
+interface UiRegistryResult {
   ok: boolean
   data?: Record<string, unknown>
   error?: string
@@ -229,7 +229,7 @@ function buildConstraint(spec: UiFieldSpec): string | undefined {
   return parts.length > 0 ? parts.join(' ') : undefined
 }
 
-export interface UiFieldSnapshot {
+interface UiFieldSnapshot {
   elements: AppUiElement[]
   forms: { id: string; label: string; group: string }[]
   /** 因上限被裁掉的控件数(与 elements 一起凑成协议里的 suppressed) */

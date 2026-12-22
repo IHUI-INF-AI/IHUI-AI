@@ -12,10 +12,10 @@
  */
 
 /** 对齐 dsh-agent-loop 的默认值:一轮最多 10 枚工具同时在飞。 */
-export const DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10;
+const DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10;
 
 /** 硬上限:批次再大也不把整轮工具一次性打出去;超过按 64 收口。 */
-export const MAX_PARALLEL_TOOL_CALLS = 64;
+const MAX_PARALLEL_TOOL_CALLS = 64;
 
 /** 运行期覆盖入口。每批开始前读取,改值从下一批生效。 */
 export const MAX_PARALLEL_TOOL_CALLS_ENV = 'IHUI_MAX_PARALLEL_TOOL_CALLS';
@@ -52,7 +52,7 @@ function batchLimit(value: number): number {
  * 不按完成先后重排。任一枚 reject 时整批 reject(与旧 `Promise.all` 语义一致),
  * 后续批次不再启动。
  */
-export async function executeToolCallsInBatches<T, R>(
+async function executeToolCallsInBatches<T, R>(
   calls: readonly T[],
   getLimit: () => number,
   worker: (call: T, index: number) => Promise<R>,
@@ -118,7 +118,7 @@ export async function executeToolCallsWithReadWriteGate<T, R>(
 }
 
 /** 依赖图调度的资源判据（与 `tool-resources.ts` 的指纹同形，此处不反向依赖它）。 */
-export interface SchedulerCallResources {
+interface SchedulerCallResources {
   readonly read: readonly string[];
   readonly write: readonly string[];
 }

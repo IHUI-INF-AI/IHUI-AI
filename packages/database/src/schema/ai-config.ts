@@ -236,7 +236,7 @@ export const aiModelConfigModels = pgTable(
  * 字段:ai_model_config_models.points_multiplier numeric(5,2) default 1.00
  * 兜底:积分不足时降级到 zero_cost 模型(类似 Cursor slow request)
  */
-export const POINTS_MULTIPLIER_TIERS = {
+const POINTS_MULTIPLIER_TIERS = {
   FREE: 0, // 免费模型(本地/zero_cost)
   ECONOMY: 1, // 经济模型(mini/flash/ocr/小模型)
   STANDARD: 3, // 标准模型(含低成本 thinking)
@@ -311,7 +311,7 @@ export type NewAiModelConfigModel = typeof aiModelConfigModels.$inferInsert
  * 每次探针/线上判据落一行,回答"这个模型什么时候、按哪版判据、因为什么痕迹
  * 被判定不支持工具调用"。判据升级只递增 criterion_version,历史行不改写。
  */
-export const aiModelToolCallVerifications = pgTable(
+const aiModelToolCallVerifications = pgTable(
   'ai_model_tool_call_verifications',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
@@ -345,7 +345,7 @@ export const aiModelToolCallVerifications = pgTable(
  * 于是 `check-migration-from-zero` 的"迁移后库 ↔ schema"双向 diff 判红
  * (`多表(库里有、schema 没有)[1]: ai_model_price_audit`)。补在这里让它有单一真相源。
  */
-export const aiModelPriceAudit = pgTable(
+const aiModelPriceAudit = pgTable(
   'ai_model_price_audit',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),

@@ -20,7 +20,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchAiServiceJson } from '../client.js'
 import { buildQs } from '../utils.js'
 
-export interface CloudRunListQuery {
+interface CloudRunListQuery {
   page?: number
   page_size?: number
   status?: string
@@ -40,7 +40,7 @@ export interface CloudRunItem {
   ended_at?: string
 }
 
-export interface CloudRunList<T = CloudRunItem> {
+interface CloudRunList<T = CloudRunItem> {
   list: T[]
   total: number
   page: number

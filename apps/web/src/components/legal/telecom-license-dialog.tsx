@@ -38,7 +38,7 @@ const FIELDS = [
   { key: 'validUntil', value: TELECOM_LICENSE.validUntilText },
 ] as const
 
-export function TelecomLicenseDialog({
+function TelecomLicenseDialog({
   open,
   onOpenChange,
 }: {

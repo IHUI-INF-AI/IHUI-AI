@@ -46,7 +46,7 @@ export interface ProcessTableRow {
 }
 
 /** 进程表快照口:pid → 行。取不到整表 ⇒ null(未判定)。 */
-export type ProcessTableReader = () => Promise<Map<number, ProcessTableRow> | null>
+type ProcessTableReader = () => Promise<Map<number, ProcessTableRow> | null>
 
 /**
  * 杀单个 pid 的派生口(posix 默认出口按 `force` 决定 SIGTERM/SIGKILL,win 恒 taskkill /F)。
@@ -61,7 +61,7 @@ export type RootKillDispatch = (
 /** 单 pid 存活探针(`process.kill(pid,0)`,EPERM 算活着)。 */
 export type PidLivenessProbe = (pid: number) => Promise<boolean>
 
-export interface ReapTreeOptions {
+interface ReapTreeOptions {
   /** 首轮(优雅 SIGTERM / taskkill)后等待死亡的时长(ms)。 */
   gracefulMs?: number
   /** 升级 SIGKILL 后等待死亡的时长(ms)。 */
@@ -75,7 +75,7 @@ export interface ReapTreeOptions {
   now?: () => number
 }
 
-export type ReapTreeOutcome =
+type ReapTreeOutcome =
   | { reaped: true; pid: number; members: number[]; escalated: boolean; observation?: string }
   | { reaped: false; pid: number; reason: 'invalid-pid' | 'undetermined' | 'still-alive'; record: string }
 
@@ -96,7 +96,7 @@ export function isPidAlive(pid: number): boolean {
 }
 
 /** 默认进程表读取(posix `ps -eo pid=,ppid=,pgid=,lstart=`;win 返回 null —— 树资格交 OS)。 */
-export const defaultProcessTableReader: ProcessTableReader = async () => {
+const defaultProcessTableReader: ProcessTableReader = async () => {
   if (process.platform === 'win32') return null
   try {
     const { stdout } = await execFileP(

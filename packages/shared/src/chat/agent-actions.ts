@@ -28,7 +28,7 @@ export const AGENT_ACTION_PHASES = ['inProgress', 'completed', 'failed'] as cons
 export type AgentActionPhase = (typeof AGENT_ACTION_PHASES)[number]
 
 /** 矩阵行(每个动作各三相位;`list` 同形,不搞特例 —— 特例会让"逐格有用例"失去意义) */
-export interface AgentActionMatrixRow {
+interface AgentActionMatrixRow {
   readonly action: AgentAction
   readonly phases: readonly AgentActionPhase[]
 }

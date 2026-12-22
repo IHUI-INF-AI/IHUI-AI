@@ -39,7 +39,7 @@ export const ROUTING_STAYS_OPTIONS: Array<{ value: RoutingStays; label: string }
   { value: 'strict', label: 'strict · 锁定成员，不做故障转移' },
 ]
 
-export interface RoutingGroupMemberRow {
+interface RoutingGroupMemberRow {
   id?: string
   model: string
   weight?: number
@@ -47,7 +47,7 @@ export interface RoutingGroupMemberRow {
   enabled?: boolean
 }
 
-export interface RoutingGroupRuleRow {
+interface RoutingGroupRuleRow {
   [key: string]: unknown
 }
 
@@ -67,7 +67,7 @@ export interface RoutingGroupAdminRow {
   members?: RoutingGroupMemberRow[]
 }
 
-export type EditorMode = 'create' | 'edit' | 'copy'
+type EditorMode = 'create' | 'edit' | 'copy'
 
 export type EditorState = {
   open: boolean

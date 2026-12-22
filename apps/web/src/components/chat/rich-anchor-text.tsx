@@ -34,7 +34,7 @@ import {
  * 签名与 next-intl `t.rich` 的标签回调完全一致(`(chunks) => ReactNode`),
  * 故**同一张表**既能喂 `t.rich`,也能喂 `RichAnchorText` —— 这是"不许各建一套渲染器"的落点。
  */
-export type RichAnchorComponents = Record<RichAnchorTag, (chunks: ReactNode) => ReactNode>
+type RichAnchorComponents = Record<RichAnchorTag, (chunks: ReactNode) => ReactNode>
 
 const CODE_CLASS = 'rounded-md bg-muted px-1 py-0.5 font-mono text-[0.85em]'
 const LINK_CLASS = 'text-primary underline underline-offset-2'
@@ -113,7 +113,7 @@ export function renderRichAnchorNodes(
   })
 }
 
-export interface RichAnchorTextProps {
+interface RichAnchorTextProps {
   /** 含锚点标签的原始串(后端/模型输出) */
   text: string | null | undefined
   /** 覆盖默认渲染表(测试与特例用);默认 `RICH_ANCHOR_COMPONENTS` */

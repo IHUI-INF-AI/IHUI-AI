@@ -33,10 +33,10 @@ const REFRESH_LOCK_TTL_MS = 15 * 60_000
 const STALE_AFTER_MS = 24 * 60 * 60_000
 const DEFAULT_CRON = '17 */6 * * *'
 
-export type AuthoritativeRefreshTrigger = 'startup' | 'cron' | 'manual'
-export type AuthoritativeRefreshStatus = 'idle' | 'running' | 'success' | 'failed' | 'skipped'
+type AuthoritativeRefreshTrigger = 'startup' | 'cron' | 'manual'
+type AuthoritativeRefreshStatus = 'idle' | 'running' | 'success' | 'failed' | 'skipped'
 
-export interface AuthoritativeRefreshState {
+interface AuthoritativeRefreshState {
   status: AuthoritativeRefreshStatus
   trigger: AuthoritativeRefreshTrigger | null
   startedAt: string | null

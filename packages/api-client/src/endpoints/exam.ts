@@ -155,7 +155,7 @@ export interface WrongQuestion {
   lastWrongAt: string
 }
 
-export type ExamListQuery = {
+type ExamListQuery = {
   page?: number
   pageSize?: number
   courseId?: string
@@ -255,7 +255,7 @@ export interface ExamSignUp {
  * 详情路由把 drizzle 整行原样交出(`success({ signup: result[0] })`,exam.ts:1361),
  * 所以列名按表原名、integer/serial 是 number、时间戳由 Fastify 序列化成 ISO 串。
  */
-export interface ExamSignUpRecord {
+interface ExamSignUpRecord {
   id: number
   memberId: number
   examId: number

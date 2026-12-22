@@ -15,7 +15,7 @@ import { aiModelMappings, type AiModelMapping, type NewAiModelMapping } from '@i
 // 模型名官方归一(2026-09-13 立):映射键空间与 DB 归一后的 model_id 对齐
 import { normalizeModelId } from '@ihui/shared'
 
-export interface ResolveResult {
+interface ResolveResult {
   /** 实际应调用的 model 名 */
   resolvedModel: string
   /** 是否命中映射 */

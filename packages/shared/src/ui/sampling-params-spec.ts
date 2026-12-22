@@ -30,10 +30,10 @@
  */
 
 /** 端标识:决定一张表里哪些字段在该端渲染 */
-export type SamplingPlatform = 'web' | 'miniapp' | 'rn'
+type SamplingPlatform = 'web' | 'miniapp' | 'rn'
 
 /** 字段分组:数值采样区 / 上下文开关 / 系统提示词区 */
-export type SamplingFieldGroup = 'sampling' | 'context' | 'prompt'
+type SamplingFieldGroup = 'sampling' | 'context' | 'prompt'
 
 interface SamplingFieldBase {
   /** 分组归属(只影响顺序与间距,不上屏) */
@@ -56,20 +56,20 @@ export interface SamplingNumberField extends SamplingFieldBase {
 }
 
 /** 开关字段:checked = 走默认(不落盘),仅显式关闭才存 false */
-export interface SamplingSwitchField extends SamplingFieldBase {
+interface SamplingSwitchField extends SamplingFieldBase {
   key: 'knowledgeContext'
   control: 'switch'
 }
 
 /** 多行文本字段:带长度计数与上限 */
-export interface SamplingTextareaField extends SamplingFieldBase {
+interface SamplingTextareaField extends SamplingFieldBase {
   key: 'systemPrompt'
   control: 'textarea'
   maxLength: number
   placeholder: string
 }
 
-export type SamplingField = SamplingNumberField | SamplingSwitchField | SamplingTextareaField
+type SamplingField = SamplingNumberField | SamplingSwitchField | SamplingTextareaField
 
 /** 数值范围:与后端校验同值 */
 export const SAMPLING_LIMITS = {
@@ -126,7 +126,7 @@ export const SAMPLING_FALLBACK_VALUES = {
  * Web / 小程序本轮统一为:温度 → 候选词范围 → 候选词数量 → 最大输出长度 →
  * 知识库增强 → 系统提示词。
  */
-export const SAMPLING_FIELDS: readonly SamplingField[] = [
+const SAMPLING_FIELDS: readonly SamplingField[] = [
   {
     key: 'temperature',
     control: 'number',

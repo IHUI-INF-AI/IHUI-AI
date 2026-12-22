@@ -18,14 +18,14 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
 /** 列表过滤条件(与后端 query schema 逐字段一致) */
-export interface AccountPoolListParams {
+interface AccountPoolListParams {
   /** 平台代码;后端对非法值静默忽略(不报错) */
   provider?: string
   enabled?: boolean
 }
 
 /** 新增账号请求体(与后端 createBodySchema 逐字段一致) */
-export interface CreateAccountPoolIn {
+interface CreateAccountPoolIn {
   providerCode: string
   name: string
   token: string
@@ -37,20 +37,20 @@ export interface CreateAccountPoolIn {
 }
 
 /** 更新账号请求体(与后端 updateBodySchema 逐字段一致) */
-export interface UpdateAccountPoolIn {
+interface UpdateAccountPoolIn {
   name?: string
   isEnabled?: boolean
 }
 
 /** 单账号签到状态点查响应(平台无签到引擎时 found:false + noEngine:true) */
-export interface AccountPoolStatusResponse {
+interface AccountPoolStatusResponse {
   found: boolean
   noEngine?: boolean
   [key: string]: unknown
 }
 
 /** 个人池概览(GET /api/account-pool/summary) */
-export interface AccountPoolSummaryResponse {
+interface AccountPoolSummaryResponse {
   total: number
   enabled: number
 }

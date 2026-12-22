@@ -49,7 +49,7 @@ export interface AddressInput {
 }
 
 /** POST/PUT 回包 `{ item }` 的数据库行(仍是列名 recipientName)。 */
-export interface AddressRecord {
+interface AddressRecord {
   id: string
   userId: string
   recipientName: string

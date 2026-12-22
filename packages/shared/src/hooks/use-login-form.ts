@@ -77,7 +77,7 @@ export interface CredentialStorage {
   clearLoginHistory?: () => string[]
 }
 
-export interface UseLoginFormOptions {
+interface UseLoginFormOptions {
   /** 调用后端登录 API(各端注入,返回统一格式) */
   loginApi: (account: string, password: string) => Promise<LoginApiResult>
   /** 凭据持久化存储(各端注入) */
@@ -105,7 +105,7 @@ export interface UseLoginFormOptions {
   minPasswordLength?: number
 }
 
-export interface UseLoginFormReturn {
+interface UseLoginFormReturn {
   /** 表单状态 */
   account: string
   password: string

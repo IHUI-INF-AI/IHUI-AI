@@ -22,7 +22,7 @@ import { db } from './index.js'
 import { oauthSessions, refreshTokens } from '@ihui/database'
 
 /** 条件 UPDATE 成功占位后回读的最小记录。 */
-export interface ClaimedRefreshToken {
+interface ClaimedRefreshToken {
   userId: string | null
   familyId: string | null
   expiresAt: Date | null
@@ -85,7 +85,7 @@ export async function countActiveTokensInFamily(familyId: string): Promise<numbe
 }
 
 /** 授权码原子消费后回读的行(不含 challenge 之外的敏感列)。 */
-export interface ClaimedAuthorizationCode {
+interface ClaimedAuthorizationCode {
   clientId: string
   userId: string
   state: string | null

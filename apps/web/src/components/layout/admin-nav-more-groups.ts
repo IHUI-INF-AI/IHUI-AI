@@ -60,7 +60,7 @@ const RULES: MoreSectionRule[] = [
   },
 ]
 
-export interface MoreNavSection {
+interface MoreNavSection {
   groupKey: AdminGroupKey
   items: AdminNavItem[]
 }

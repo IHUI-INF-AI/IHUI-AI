@@ -11,7 +11,7 @@
  */
 
 /** 递给总管的变现方案话术：要能落地、只出方案、不替他执行对外动作。 */
-export const MONETIZE_PROMPT_BASE =
+const MONETIZE_PROMPT_BASE =
   '帮我出变现方案：先读经营账本和我的产物，从最近做出来的东西和在编的智能体里挑 1 个最容易卖出去的，写清卖点、建议定价区间与依据、交付清单、发布文案，以及收款与交付步骤。只出方案，不要替我发送、上架或收款；涉及对外动作的地方告诉我该去哪个页面点什么。'
 
 export type LoadState<T> = { status: 'loading' } | { status: 'ok'; data: T } | { status: 'error' }

@@ -26,7 +26,7 @@ import { buildSkillPromptSection, frameSystemReminder, neutralizeBoundaries } fr
 
 /** 注入段种类(封闭集)。`host_reminder` 走 frameSystemReminder,`reference_data` 走技能段包装。 */
 export const PROMPT_INJECTION_KINDS = ['reference_data', 'host_reminder', 'host_directive'] as const;
-export type PromptInjectionKind = (typeof PROMPT_INJECTION_KINDS)[number];
+type PromptInjectionKind = (typeof PROMPT_INJECTION_KINDS)[number];
 
 export interface PromptInjectionEntry {
   /** 稳定 id:门的判据对象,改名即视为「摘线」。 */
@@ -160,7 +160,7 @@ export function getInjectionEntry(id: string): PromptInjectionEntry | undefined 
 }
 
 /** 记账结果。`unregistered` 不判红但必须可见 —— 它说明有人在绕登记面产出。 */
-export interface InjectionRecord {
+interface InjectionRecord {
   readonly id: string;
   readonly status: 'injected' | 'skipped';
   readonly bytes: number;

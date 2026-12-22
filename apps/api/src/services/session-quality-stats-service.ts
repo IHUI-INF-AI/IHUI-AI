@@ -134,7 +134,7 @@ function perSession(hours: number) {
  * 这一族聚合用 `sql` 片段写列,别名由 select 侧给,drizzle 回传的行对象就用这个别名做键。
  * (实测踩过:按 snake_case 读 ⇒ 只有 `sessions` 命中、其余读数全 0。)
  */
-export interface SessionQualityAggRow {
+interface SessionQualityAggRow {
   sessions?: number | string | null
   singlePageSessions?: number | string | null
   totalPv?: number | string | null
@@ -145,14 +145,14 @@ export interface SessionQualityAggRow {
 }
 
 /** 落地页腿的原始行形状(键名同上)。 */
-export interface SessionEntryRow {
+interface SessionEntryRow {
   entryUrl?: string | null
   sessions?: number | string | null
   singlePageSessions?: number | string | null
 }
 
 /** 退出页腿的原始行形状(键名同上;与落地页镜像,2026-10-27 立)。 */
-export interface SessionExitRow {
+interface SessionExitRow {
   exitUrl?: string | null
   sessions?: number | string | null
   singlePageSessions?: number | string | null

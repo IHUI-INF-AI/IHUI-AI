@@ -35,14 +35,14 @@ export function getPrewarmStatusPath(): string {
 }
 
 /** 状态件账面形态:schema + 预热时刻(毫秒 epoch)+ 指纹 + 写手 pid。 */
-export interface PrewarmRecord {
+interface PrewarmRecord {
   schema: string;
   prewarmAtMs: number;
   fingerprint: string;
   pid: number;
 }
 
-export type PrewarmReading =
+type PrewarmReading =
   | { status: 'hit'; ageMs: number; pid: number }
   | { status: 'miss'; reason: 'process-replaced' | 'fingerprint-mismatch'; detail: string }
   | { status: 'unjudged'; reason: string };

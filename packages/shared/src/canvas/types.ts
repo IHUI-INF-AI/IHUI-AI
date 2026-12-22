@@ -27,7 +27,7 @@ export type CanvasNodeCategory =
 
 export type CanvasNodeAccent = 'neutral' | 'blue' | 'green' | 'amber' | 'red' | 'purple'
 
-export type CanvasPortDataType =
+type CanvasPortDataType =
   'any' | 'text' | 'control' | 'context' | 'knowledge' | 'data' | 'artifact' | 'model' | 'app'
 
 export interface CanvasPortSpec {
@@ -37,9 +37,9 @@ export interface CanvasPortSpec {
   required?: boolean
 }
 
-export type CanvasConfigFieldKind = 'text' | 'textarea' | 'number' | 'select'
+type CanvasConfigFieldKind = 'text' | 'textarea' | 'number' | 'select'
 
-export interface CanvasConfigSelectOption {
+interface CanvasConfigSelectOption {
   value: string
   label: string
 }
@@ -129,7 +129,7 @@ export interface CanvasPoint {
   y: number
 }
 
-export interface CanvasSize {
+interface CanvasSize {
   width: number
   height: number
 }

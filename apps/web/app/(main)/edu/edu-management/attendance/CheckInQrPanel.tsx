@@ -22,7 +22,7 @@ import { ErrorState } from '@/components/common/ErrorState'
  * payload 是「classId + HMAC token + 有效期」的 JSON 字符串,**不含密钥原文**;
  * 界面只把它交给 QRCodeSVG 渲染,绝不以文本形态上屏。
  */
-export interface AttendanceQrDto {
+interface AttendanceQrDto {
   payload: string
   classId: string
   expiresAt: string

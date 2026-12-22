@@ -29,11 +29,11 @@ import { cleanupCache } from '../services/storage-service.js'
 import { logger } from '../utils/logger.js'
 
 /** 本作业覆盖的保留策略目标(日志与用例断言共用的稳定标识)。 */
-export type OpsRetentionTarget =
+type OpsRetentionTarget =
   'captchas' | 'api_key_shares' | 'ai_relay_channel_daily_usage' | 'storage_cache'
 
 /** 单族运行结果:cleaned 为删除条数/清理文件数;失败族记 error 且不吞其余族。 */
-export interface OpsRetentionTargetResult {
+interface OpsRetentionTargetResult {
   target: OpsRetentionTarget
   cleaned: number
   status: 'success' | 'error'

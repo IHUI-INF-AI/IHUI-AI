@@ -15,7 +15,7 @@ import { onToast } from '@/host/on-toast'
 import { getUserInfo } from '@/utils/auth'
 import { AgentMyApps } from '@ihui/rn-app/features/agent-screen/AgentMyApps'
 
-export interface MyAgent {
+interface MyAgent {
   id: string
   agentName: string
   agentAvatar: string

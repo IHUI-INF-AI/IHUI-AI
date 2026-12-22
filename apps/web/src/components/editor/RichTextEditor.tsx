@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { TiptapRichText, type TiptapEditorHandle } from '@/components/form/TiptapRichText'
 
-export type RichTextEditorHandle = TiptapEditorHandle
+type RichTextEditorHandle = TiptapEditorHandle
 
 export interface RichTextEditorProps {
   value?: string

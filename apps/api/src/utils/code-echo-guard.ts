@@ -80,14 +80,14 @@ export function isLoopbackOrInternalIp(raw: string | undefined): boolean {
  *  - 显式 development 档(未声明 / 声明表外的值一律按 production 处理);
  *  - 请求来自 loopback / 内网(公网请求即便前两条成立也不回显)。
  */
-export function isCodeEchoAllowed(request: Pick<FastifyRequest, 'ip'>): boolean {
+function isCodeEchoAllowed(request: Pick<FastifyRequest, 'ip'>): boolean {
   if (process.env.AUTH_DEBUG_ECHO_CODE !== '1') return false
   const isDevRuntime = config.isDevelopmentRuntime ?? config.NODE_ENV === 'development'
   if (!isDevRuntime) return false
   return isLoopbackOrInternalIp(request.ip)
 }
 
-export interface SendCodePayload {
+interface SendCodePayload {
   sent: true
   expiresIn: number
   code?: string
@@ -106,7 +106,7 @@ export function buildSendCodePayload(
  * 序列化前的兜底剥离:回显判据不成立时,把 `data.code` 从响应体里摘掉。
  * 即便将来有人在 handler 里写回了 `code`,这一层仍然拦得住。
  */
-export function stripCodeFromSendCodeResponse<T>(
+function stripCodeFromSendCodeResponse<T>(
   request: Pick<FastifyRequest, 'ip'>,
   payload: T,
 ): T {
@@ -145,9 +145,9 @@ export const SEND_QUOTA_MAX_ATTEMPTS = 5
 /** 统计窗口:10 分钟。 */
 export const SEND_QUOTA_WINDOW_MS = 10 * 60 * 1000
 /** 窗口内被拦 N 次后告警一次(避免刷日志)。 */
-export const SEND_ALERT_AFTER_BLOCKS = 3
+const SEND_ALERT_AFTER_BLOCKS = 3
 
-export interface SendQuotaResult {
+interface SendQuotaResult {
   allowed: boolean
   /** 被拦时建议的重试等待秒数(用于 Retry-After)。 */
   retryAfterSec: number

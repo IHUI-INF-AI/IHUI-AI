@@ -26,7 +26,7 @@
 import Svg, { Circle, Path } from 'react-native-svg'
 import { OAUTH_BUTTON_FOREGROUND, ICON_SIZES } from '@ihui/design-tokens'
 
-export interface WechatBrandIconProps {
+interface WechatBrandIconProps {
   /** 墨迹 px;缺省 24 对齐 lucide 既有图标尺寸 */
   size?: number
 }

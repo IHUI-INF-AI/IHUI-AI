@@ -123,7 +123,7 @@ export function buildNewsChannelHref(id: NewsChannelId): string {
 }
 
 /** 频道文案的 i18n 键（namespace 相对键，唯一真相源；两端各自在 `newsChannels` 命名空间里查文案）。 */
-export interface NewsChannelI18nKeys {
+interface NewsChannelI18nKeys {
   label: string
   caption: string
 }
@@ -144,7 +144,7 @@ export const NEWS_CHANNEL_I18N_KEYS: Record<NewsChannelId, NewsChannelI18nKeys> 
  * 「行业」频道按分类名解析动态分类 id（分类接口返回顺序/ID 不写死，Web/RN 同一份解析）。
  * 解析不到时返回 undefined，让列表回落为不带 categoryId。
  */
-export function resolveNewsChannelCategoryId(
+function resolveNewsChannelCategoryId(
   channel: NewsChannelSpec,
   categories: readonly NewsCategorySourceRow[] | null | undefined,
 ): string | undefined {
@@ -158,7 +158,7 @@ export function resolveNewsChannelCategoryId(
 }
 
 /** 频道 + 页内筛选 → 列表查询参数（Web / RN 唯一组合入口，禁止端内再拼第二套频道筛选语义）。 */
-export interface NewsChannelArticlesQueryInput {
+interface NewsChannelArticlesQueryInput {
   /** 频道 id（原样接受 URL/深链/存储值，未识别回落默认「精选」） */
   channel?: unknown
   /** 分类表实回行（仅「行业」频道按 categoryName 动态解析分类 id 时需要） */

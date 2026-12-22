@@ -136,7 +136,7 @@ interface DomainHubSection {
   items: NavItem[]
 }
 
-export interface DomainHubProps {
+interface DomainHubProps {
   /** 页面主标题(已翻译) */
   title: string
   /** 页面描述(已翻译) */

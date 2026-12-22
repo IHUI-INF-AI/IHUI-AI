@@ -45,7 +45,7 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 export type AccentColor = 'green' | 'blue' | 'purple' | 'orange' | 'red'
 export type FontSize = 'small' | 'medium' | 'large'
 
-export interface ThemeStoreState {
+interface ThemeStoreState {
   theme: ThemeMode
   accentColor: AccentColor
   fontSize: FontSize
@@ -57,7 +57,7 @@ export interface ThemeStoreState {
   reset: () => void
 }
 
-export interface CreateThemeStoreOptions {
+interface CreateThemeStoreOptions {
   /** 持久化 transport(可选) */
   transport?: PersistTransport
   /** storage key,默认 'ihui-theme' */
@@ -74,7 +74,7 @@ export interface CreateThemeStoreOptions {
   version?: number
 }
 
-export interface CreatedThemeStore {
+interface CreatedThemeStore {
   useThemeStore: UseBoundStore<StoreApi<ThemeStoreState>>
   getState: () => ThemeStoreState
   setState: StoreApi<ThemeStoreState>['setState']

@@ -28,7 +28,7 @@ const execFileAsync = promisify(execFile)
 const MAX_BUFFER = 64 * 1024 * 1024
 const TIMEOUT_MS = 30_000
 
-export type DocparseMode = 'off' | 'shadow' | 'on'
+type DocparseMode = 'off' | 'shadow' | 'on'
 
 /** 读取旁路模式，非法值一律按 off（绝不默认改变生产解析路径）。 */
 export function getDocparseMode(): DocparseMode {
@@ -37,7 +37,7 @@ export function getDocparseMode(): DocparseMode {
 }
 
 /** 解析 worker 路径；空值视为未配置。 */
-export function getDocparseBinary(): string | null {
+function getDocparseBinary(): string | null {
   const bin = (process.env.IHUI_DOCPARSER_BIN ?? '').trim()
   return bin || null
 }

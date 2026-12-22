@@ -24,7 +24,7 @@ import {
 } from '../tools/mcp-server-card.js'
 
 /** 单次最多验几张卡：防止一个超大目录把 CLI 拖成批量抓取器。 */
-export const MCP_DISCOVER_MAX_CARDS_LIMIT = 100
+const MCP_DISCOVER_MAX_CARDS_LIMIT = 100
 
 /** 解析 `--max-cards`；非法值在发请求前就拒，避免"先抓一半再报错"。 */
 export function parseMcpDiscoverMaxCards(raw: string | undefined): number {

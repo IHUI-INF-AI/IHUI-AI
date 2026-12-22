@@ -23,7 +23,7 @@ import {
 /** 生产默认产物根:只允许转交该目录内的文件,避免 API 变成任意路径读取器 */
 const DEFAULT_ARTIFACT_ROOT = resolve(process.cwd(), '.ihui-agent', 'team-artifacts')
 
-export type AgentTeamErrorCode =
+type AgentTeamErrorCode =
   | 'TEAM_NOT_FOUND'
   | 'NOT_TEAM_MEMBER'
   | 'NOT_TEAM_LEAD'
@@ -52,7 +52,7 @@ export class AgentTeamError extends Error {
   }
 }
 
-export interface AgentTeamServiceOptions {
+interface AgentTeamServiceOptions {
   repo?: AgentTeamRepository
   /** 产物根目录;缺省取 env IHUI_TEAM_ARTIFACT_ROOT,再退到 .ihui-agent/team-artifacts */
   artifactRoot?: string
@@ -63,7 +63,7 @@ export interface TeamView {
   members: AgentTeamMember[]
 }
 
-export interface SendInboxInput {
+interface SendInboxInput {
   fromMember: AgentTeamMemberRef
   toMember: AgentTeamMemberRef
   kind: AgentTeamInboxKind
@@ -71,7 +71,7 @@ export interface SendInboxInput {
   idempotencyKey: string
 }
 
-export interface HandoffInput {
+interface HandoffInput {
   artifactPath: string
   sha256: string
   fromMember: AgentTeamMemberRef
@@ -79,7 +79,7 @@ export interface HandoffInput {
   idempotencyKey: string
 }
 
-export interface InboxSendResult {
+interface InboxSendResult {
   entry: AgentTeamInboxEntry
   duplicated: boolean
 }

@@ -11,7 +11,7 @@ import { comboFromKeyEvent, type ShortcutSetResult } from '@/lib/shortcut-overri
 /** 层栈 id(见 @/lib/overlay-stack):录制态是浮层,多层同开时 Esc 只退最上面那层 */
 const SHORTCUT_RECORDER_OVERLAY_ID = 'shortcut-recorder'
 
-export interface ShortcutRecorderLabels {
+interface ShortcutRecorderLabels {
   recording: string
   invalid: string
   conflict: (key: string) => string

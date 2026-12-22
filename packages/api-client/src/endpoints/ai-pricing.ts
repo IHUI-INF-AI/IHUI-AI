@@ -13,7 +13,7 @@
 import { fetchApi } from '../client.js'
 
 /** 单条模型定价(单位:分/千 token) */
-export interface AiPricingItem {
+interface AiPricingItem {
   modelId: string
   /** 输入单价(分/千 token) */
   inputPrice: number
@@ -38,7 +38,7 @@ export interface ModelPriceCny {
 }
 
 /** 拉取模型定价列表(GET /api/ai-pricing;pageSize 上限 200,足以覆盖全量 seed) */
-export async function getAiPricingList(pageSize = 200): Promise<AiPricingItem[]> {
+async function getAiPricingList(pageSize = 200): Promise<AiPricingItem[]> {
   const res = await fetchApi<{ items?: AiPricingItem[]; list?: AiPricingItem[] }>(
     `/api/ai-pricing?pageSize=${pageSize}`,
   )
@@ -59,7 +59,7 @@ export async function getAiPricingList(pageSize = 200): Promise<AiPricingItem[]>
  */
 const bareModelName = (id: string): string => id.slice(id.lastIndexOf('/') + 1)
 
-export function matchAiPricing(model: string, items: AiPricingItem[]): AiPricingItem | null {
+function matchAiPricing(model: string, items: AiPricingItem[]): AiPricingItem | null {
   if (!model) return null
   const exact = items.find((it) => it.modelId === model)
   if (exact) return exact

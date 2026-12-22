@@ -37,9 +37,9 @@
 import type { Tool } from './index.js';
 
 /** 内置 profile 标识。 */
-export type CodeModeId = 'read-only' | 'no-shell' | 'review' | 'full';
+type CodeModeId = 'read-only' | 'no-shell' | 'review' | 'full';
 
-export interface CodeModeSpec {
+interface CodeModeSpec {
   readonly id: CodeModeId;
   /** 人读说明。 */
   readonly description: string;

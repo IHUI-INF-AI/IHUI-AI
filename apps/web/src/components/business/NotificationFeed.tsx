@@ -94,7 +94,7 @@ function relativeTime(iso: string, t: ReturnType<typeof useTranslations>): strin
   return formatDateOnly(iso)
 }
 
-export interface NotificationFeedProps {
+interface NotificationFeedProps {
   tab: 'all' | NotificationTabType
   partition: NotificationPartition
   view: NotificationView

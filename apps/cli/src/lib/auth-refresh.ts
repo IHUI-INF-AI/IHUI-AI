@@ -44,7 +44,7 @@ import {
 } from '../commands/token-manager.js';
 import { isMachineCredential } from '../config/credentials.js';
 
-export interface CliTokenProviderSpec {
+interface CliTokenProviderSpec {
   /** apps/api 基址:令牌管理器拿它 POST /api/auth/refresh */
   baseUrl: string;
   /**
@@ -166,7 +166,7 @@ function isReplayableBody(body: BodyInit | null | undefined): boolean {
   return false;
 }
 
-export interface CliAuthFetchOptions {
+interface CliAuthFetchOptions {
   /**
    * 本趟要用的 access token。
    *  - 缺省 ⇒ 问 provider(`getProviderToken()`,即"当前"凭据);

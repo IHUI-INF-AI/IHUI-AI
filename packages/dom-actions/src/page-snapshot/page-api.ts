@@ -33,7 +33,7 @@ import {
 } from './contract.js'
 
 /** 页内 API 实例。 */
-export interface IhuiPageApi {
+interface IhuiPageApi {
   scope: string
   schema: number
   snapshot(budget: PageSnapshotBudget): PageSnapshotRaw
@@ -80,7 +80,7 @@ export interface IhuiPageApiOptions {
 }
 
 /** 扫描面：哪些元素算"可交互"。刻意不含 class/style 之类无语义容器。 */
-export const PAGE_INTERACTIVE_SELECTOR = [
+const PAGE_INTERACTIVE_SELECTOR = [
   'a[href]',
   'area[href]',
   'button',
@@ -110,7 +110,7 @@ export const PAGE_INTERACTIVE_SELECTOR = [
 ].join(',')
 
 /** 正文语义块来源：只收"读起来像文章"的节点，不收与句柄抢配额的控件文本。 */
-export const PAGE_BODY_SELECTOR = 'h1, h2, h3, h4, h5, h6, p, li, figcaption, blockquote, article'
+const PAGE_BODY_SELECTOR = 'h1, h2, h3, h4, h5, h6, p, li, figcaption, blockquote, article'
 
 /* eslint-disable no-var */
 

@@ -22,7 +22,7 @@
  * - 不持久化检测结果(无状态)
  */
 
-export type DangerousSeverity = 'critical' | 'high' | 'medium'
+type DangerousSeverity = 'critical' | 'high' | 'medium'
 
 export interface DangerousCommandMatch {
   /** i18n key 的 pattern 标识符(用于查表翻译),如 "rmRrfRoot" */
@@ -33,7 +33,7 @@ export interface DangerousCommandMatch {
   severity: DangerousSeverity
 }
 
-export interface DetectionResult {
+interface DetectionResult {
   matches: DangerousCommandMatch[]
   /** 是否有 critical 或 high 匹配(用于 message-input 决定"弹确认 toast"还是"普通警告") */
   hasDangerous: boolean

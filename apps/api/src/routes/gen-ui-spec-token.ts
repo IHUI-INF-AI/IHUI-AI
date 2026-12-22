@@ -31,12 +31,12 @@ import { error, success } from '../utils/response.js'
 import { findConfigByKey } from '../db/system-queries.js'
 import { sourceTableFromSpec, type DriftSpecLike } from '@ihui/shared/spec/gen-ui-drift'
 
-export const SPEC_TOKEN_TYPE = 'gen_spec'
-export const SPEC_TOKEN_AUDIENCE = 'gen-data'
+const SPEC_TOKEN_TYPE = 'gen_spec'
+const SPEC_TOKEN_AUDIENCE = 'gen-data'
 /** 与用户 access token（issuer=ihui-ai）区分：同密钥也不接受跨用途的票。 */
-export const SPEC_TOKEN_ISSUER = 'ihui-ai-gen-ui'
+const SPEC_TOKEN_ISSUER = 'ihui-ai-gen-ui'
 export const SPEC_TOKEN_HEADER = 'x-gen-spec-token'
-export const SPEC_ID_RE = /^[A-Za-z0-9._-]{1,128}$/
+const SPEC_ID_RE = /^[A-Za-z0-9._-]{1,128}$/
 
 const DEFAULT_TTL_SECONDS = 12 * 60 * 60
 const MIN_TTL_SECONDS = 60
@@ -55,7 +55,7 @@ export function specTokenTtlSeconds(
   return Math.min(Math.max(Math.floor(parsed), MIN_TTL_SECONDS), MAX_TTL_SECONDS)
 }
 
-export interface SpecTokenClaims {
+interface SpecTokenClaims {
   specId: string
   rootTable: string
   specSha: string
@@ -64,10 +64,10 @@ export interface SpecTokenClaims {
   remainingSeconds: number
 }
 
-export type SpecTokenFailureReason =
+type SpecTokenFailureReason =
   'secret_unavailable' | 'malformed' | 'expired' | 'wrong_audience' | 'wrong_type' | 'missing_claim'
 
-export type SpecTokenVerifyResult =
+type SpecTokenVerifyResult =
   { ok: true; claims: SpecTokenClaims } | { ok: false; reason: SpecTokenFailureReason }
 
 async function secret(): Promise<Uint8Array> {

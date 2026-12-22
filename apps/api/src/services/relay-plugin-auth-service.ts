@@ -21,7 +21,7 @@ import {
   resolvePluginDir,
 } from './relay-plugin-middleware.js'
 
-export interface PluginAuthPromptView {
+interface PluginAuthPromptView {
   key: string
   message: string
   type: 'text' | 'password' | 'select'
@@ -30,7 +30,7 @@ export interface PluginAuthPromptView {
   options?: Array<{ label: string; value: string; hint?: string }>
 }
 
-export interface PluginAuthMethodView {
+interface PluginAuthMethodView {
   index: number
   type: string
   label: string
@@ -38,7 +38,7 @@ export interface PluginAuthMethodView {
   prompts: PluginAuthPromptView[]
 }
 
-export interface PluginAuthCheckinState {
+interface PluginAuthCheckinState {
   date: string
   outcome: string
   credit?: number
@@ -47,7 +47,7 @@ export interface PluginAuthCheckinState {
   checkedAt: string
 }
 
-export interface PluginAuthProviderView {
+interface PluginAuthProviderView {
   provider: string
   plugin: string
   serves: boolean
@@ -64,7 +64,7 @@ export interface PluginAuthProviderView {
   methods: PluginAuthMethodView[]
 }
 
-export interface PluginAuthRuntimeOptions {
+interface PluginAuthRuntimeOptions {
   dir?: string
   configPath?: string
   env?: Record<string, string | undefined>
@@ -76,14 +76,14 @@ export interface PluginAuthRuntimeOptions {
   modelsTimeoutMs?: number
 }
 
-export interface StartPluginAuthInput {
+interface StartPluginAuthInput {
   provider: string
   plugin?: string
   methodIndex?: number
   inputs?: Record<string, string>
 }
 
-export type StartPluginAuthResult =
+type StartPluginAuthResult =
   | { status: 'signed-in'; provider: string; plugin: string; credentialType: string }
   | {
       status: 'pending'
@@ -94,7 +94,7 @@ export type StartPluginAuthResult =
       instructions?: string
     }
 
-export interface CompletePluginAuthResult {
+interface CompletePluginAuthResult {
   status: 'signed-in'
   provider: string
   plugin: string
@@ -338,12 +338,12 @@ function parseRawAuthHook(value: unknown): RawAuthHook | null {
 // Magpie 插件运行时状态（magpie.load / magpie.tag，2026-12-21）
 // =============================================================================
 
-export interface PluginRuntimeLoadView {
+interface PluginRuntimeLoadView {
   value: number | null
   reportedAt: string
 }
 
-export interface PluginRuntimeStateView {
+interface PluginRuntimeStateView {
   provider: string
   loads: Record<string, PluginRuntimeLoadView>
   tags: Record<string, string | null>
@@ -487,7 +487,7 @@ async function collectAuthHooksFromModule(
 }
 
 /** 扫描插件目录，收集全部插件 `auth` hook（不执行登录）。 */
-export async function listLoadedPluginAuthHooks(
+async function listLoadedPluginAuthHooks(
   opts: PluginAuthRuntimeOptions = {},
 ): Promise<LoadedPluginAuthInternal[]> {
   const dir = opts.dir ?? resolvePluginDir()
@@ -895,7 +895,7 @@ export async function getPluginAuthCredential(
 // Magpie 插件额度与卡片操作（auth.usage / auth.action，2026-12-21）
 // =============================================================================
 
-export interface PluginAuthUsageWindowView {
+interface PluginAuthUsageWindowView {
   name: string
   used?: number
   limit?: number
@@ -911,13 +911,13 @@ export interface PluginAuthUsageWindowView {
   free?: boolean
 }
 
-export interface PluginAuthUsageActionView {
+interface PluginAuthUsageActionView {
   id: string
   label: string
   confirm?: string
 }
 
-export interface PluginAuthUsageView {
+interface PluginAuthUsageView {
   provider: string
   plugin: string
   signedIn: boolean
@@ -940,7 +940,7 @@ export interface PluginAuthUsageView {
   fetchedAt?: string
 }
 
-export interface RunPluginAuthActionResult {
+interface RunPluginAuthActionResult {
   provider: string
   id: string
   message?: string
@@ -1216,10 +1216,10 @@ export async function runPluginAuthAction(
   }
 }
 
-export type PluginAuthCheckinOutcome =
+type PluginAuthCheckinOutcome =
   'claimed' | 'done' | 'ineligible' | 'inactive' | 'captcha' | 'action_required' | 'failed'
 
-export interface PluginAuthCheckinResult {
+interface PluginAuthCheckinResult {
   provider: string
   plugin: string
   outcome: PluginAuthCheckinOutcome
@@ -1229,7 +1229,7 @@ export interface PluginAuthCheckinResult {
   checkedAt: string
 }
 
-export interface PluginAuthProviderModelView {
+interface PluginAuthProviderModelView {
   id: string
   name?: string
   contextLimit?: number
@@ -1241,7 +1241,7 @@ export interface PluginAuthProviderModelView {
   tag?: string
 }
 
-export interface PluginAuthProviderModelsView {
+interface PluginAuthProviderModelsView {
   provider: string
   plugin: string
   signedIn: boolean

@@ -11,7 +11,7 @@
 
 import type { CrudSpec, SpecColumn, SpecFormField } from './schema'
 
-export type SpecDiffStatus = 'new' | 'same' | 'changed'
+type SpecDiffStatus = 'new' | 'same' | 'changed'
 
 export interface SpecDiffSummary {
   status: SpecDiffStatus

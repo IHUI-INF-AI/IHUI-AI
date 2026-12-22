@@ -74,9 +74,9 @@ import { formatPrice } from '@ihui/shared/utils/format'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** 健康档封闭联合,直接派生自 `@ihui/types` PROVIDER_HEALTH_STATUSES(唯一真相源,不重述档位) */
-export type LlmHealthStatus = ProviderHealthStatus
+type LlmHealthStatus = ProviderHealthStatus
 
-export interface LlmModelView {
+interface LlmModelView {
   id: number | string
   modelId: string
   displayName?: string | null
@@ -104,14 +104,14 @@ export interface LlmProviderRowView {
   models?: LlmModelView[]
 }
 
-export interface LlmGroupView {
+interface LlmGroupView {
   group: string
   groupLabel: string
   /** 该分组下供应商数;不传则不显示计数 */
   count?: number
 }
 
-export interface LlmUpstreamModelView {
+interface LlmUpstreamModelView {
   id: string
   contextLength?: number | null
 }
@@ -129,7 +129,7 @@ export type ByokVerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'una
  * 操作进行中标记。键形如 `toggle:3` / `test:3` / `fetch:3` / `del-provider:3` /
  * `test-model:3:7` / `del-model:3:7`,按 provider / model 精确到条目,多卡片可并行转圈。
  */
-export type LlmPendingKey = string
+type LlmPendingKey = string
 
 export interface LlmSettingsScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string

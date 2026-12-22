@@ -53,13 +53,13 @@ import { useI18n } from '../i18n'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 /** 最小账号形态(只取本区块要用的字段,不耦合页面的完整账号类型)。 */
-export interface WorkbuddyTaskAccount {
+interface WorkbuddyTaskAccount {
   id: number
   name: string
   platform?: string | null
 }
 
-export interface WorkbuddyTaskRow {
+interface WorkbuddyTaskRow {
   task_code: string
   title: string | null
   status: string | null
@@ -68,7 +68,7 @@ export interface WorkbuddyTaskRow {
   reward_credit: number | null
 }
 
-export interface WorkbuddyTaskListResponse {
+interface WorkbuddyTaskListResponse {
   ok: boolean
   kind: string
   tasks: WorkbuddyTaskRow[]
@@ -76,7 +76,7 @@ export interface WorkbuddyTaskListResponse {
   unjudged: boolean
 }
 
-export interface WorkbuddyTaskRunResponse {
+interface WorkbuddyTaskRunResponse {
   ok: boolean
   kind: string
   accepted: string[]

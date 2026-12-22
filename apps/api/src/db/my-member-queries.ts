@@ -6,7 +6,7 @@ import { eq, and, desc, gte } from 'drizzle-orm'
 import { db } from './index.js'
 import { users, userVips, vipLevels, type User } from '@ihui/database'
 
-export interface MyMemberInfo {
+interface MyMemberInfo {
   user: Pick<
     User,
     | 'id'

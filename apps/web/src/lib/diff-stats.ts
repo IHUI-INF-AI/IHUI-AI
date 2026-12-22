@@ -12,7 +12,7 @@
  */
 import { computeDiffHunks } from '@ihui/shared/attribution'
 
-export interface DiffLineStats {
+interface DiffLineStats {
   additions: number
   deletions: number
 }

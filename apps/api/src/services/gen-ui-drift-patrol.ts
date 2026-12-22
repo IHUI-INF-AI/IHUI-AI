@@ -38,7 +38,7 @@ import {
 import { logger } from '../utils/logger.js'
 import { getProcessRole } from '../utils/process-role.js'
 
-export const DRIFT_PATROL_CONFIG_KEY = 'admin_page_spec_drift_patrol.last'
+const DRIFT_PATROL_CONFIG_KEY = 'admin_page_spec_drift_patrol.last'
 export const DRIFT_PATROL_KEY_PREFIX = 'admin_page_spec_drift_patrol.'
 
 const PAGE_SPEC_KEY_PREFIX = 'admin_page_spec.'
@@ -46,7 +46,7 @@ const DEFAULT_INTERVAL_MS = 5 * 60_000
 const MIN_INTERVAL_MS = 10_000
 const MAX_PERSISTED_ITEMS = 50
 
-export type DriftPatrolTrigger = 'scheduler' | 'manual'
+type DriftPatrolTrigger = 'scheduler' | 'manual'
 
 export interface DriftPatrolItem {
   specId: string
@@ -78,7 +78,7 @@ export interface DriftPatrolState {
   error: string | null
 }
 
-export interface DriftPatrolSettings {
+interface DriftPatrolSettings {
   enabled: boolean
   intervalMs: number
 }
@@ -87,7 +87,7 @@ export interface DriftPatrolStatus extends DriftPatrolSettings {
   last: DriftPatrolState | null
 }
 
-export interface DriftPatrolSummary {
+interface DriftPatrolSummary {
   databasePages: number
   applicable: number
   items: DriftPatrolItem[]
@@ -147,7 +147,7 @@ function parseDriftPatrolState(raw: string | null | undefined): DriftPatrolState
 }
 
 /** 从环境变量解析巡检开关；NODE_ENV=test 默认关闭，避免单测后台写库。 */
-export function getDriftPatrolSettings(env: NodeJS.ProcessEnv = process.env): DriftPatrolSettings {
+function getDriftPatrolSettings(env: NodeJS.ProcessEnv = process.env): DriftPatrolSettings {
   const raw = env.GEN_UI_DRIFT_PATROL_INTERVAL_MS?.trim()
   if (raw === undefined || raw === '') {
     if (env.NODE_ENV === 'test') return { enabled: false, intervalMs: 0 }
@@ -160,7 +160,7 @@ export function getDriftPatrolSettings(env: NodeJS.ProcessEnv = process.env): Dr
   return { enabled: true, intervalMs: Math.max(MIN_INTERVAL_MS, Math.floor(parsed)) }
 }
 
-export async function readDriftPatrolState(): Promise<DriftPatrolState | null> {
+async function readDriftPatrolState(): Promise<DriftPatrolState | null> {
   const row = await findConfigByKey(DRIFT_PATROL_CONFIG_KEY)
   return parseDriftPatrolState(row?.value)
 }
@@ -299,7 +299,7 @@ function reportToItem(specId: string, report: SpecDriftReport): DriftPatrolItem 
  * 收集一遍所有已发布 spec 的漂移状态。单页读取失败只让该页 unavailable，不拖垮整轮巡检。
  * 非 gen.<table> 的 spec 不适用，不计入 applicable。
  */
-export async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> {
+async function collectDriftPatrolOverview(): Promise<DriftPatrolSummary> {
   const rows = await findConfigsByKeyPrefix(PAGE_SPEC_KEY_PREFIX)
   const published = rows.filter(
     (row) => !row.key.endsWith('_draft') && !row.key.endsWith('_history') && row.value,

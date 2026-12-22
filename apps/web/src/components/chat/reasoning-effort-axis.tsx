@@ -50,7 +50,7 @@ export interface ReasoningEffortFallbackNotice {
   reason?: string
 }
 
-export interface ReasoningEffortAxisProps {
+interface ReasoningEffortAxisProps {
   /** 当前选定档位;undefined = 未选(后端按默认档处理) */
   value?: ReasoningEffort
   /** 选择回调;传 undefined 表示"清除选择,回到默认档" */

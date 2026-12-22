@@ -36,10 +36,10 @@ import {
 
 const KEEPALIVE_LOCK_TTL_MS = 3 * 60_000
 
-export type OfficialKeepaliveAction =
+type OfficialKeepaliveAction =
   'refreshed' | 'restored' | 'probed' | 'idle' | 'skipped' | 'refresh-failed' | 'expired' | 'error'
 
-export interface OfficialKeepaliveChannelResult {
+interface OfficialKeepaliveChannelResult {
   channel: OfficialChannel
   action: OfficialKeepaliveAction
   ok: boolean
@@ -49,7 +49,7 @@ export interface OfficialKeepaliveChannelResult {
   durationMs: number
 }
 
-export interface OfficialKeepaliveRunResult {
+interface OfficialKeepaliveRunResult {
   ranAt: string
   skippedByLock?: boolean
   results: OfficialKeepaliveChannelResult[]

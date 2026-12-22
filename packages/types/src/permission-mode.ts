@@ -151,7 +151,7 @@ export function permissionModeDisplayKey(
 }
 
 /** 该模式在审批门上的实际效果 —— 表现层与后端共用同一口径说明用。 */
-export type PermissionModePolicy = 'ask' | 'auto-approve-safe' | 'auto-approve-all' | 'readonly'
+type PermissionModePolicy = 'ask' | 'auto-approve-safe' | 'auto-approve-all' | 'readonly'
 
 const POLICY_BY_MODE: Record<PermissionModeId, PermissionModePolicy> = {
   default: 'ask',

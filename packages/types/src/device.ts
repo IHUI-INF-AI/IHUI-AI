@@ -75,7 +75,7 @@
  * 平台 adapter 实现接口。
  * 各端注入自己的实现,返回当前设备的特征字段(缺失字段返回 undefined)。
  */
-export interface DeviceFingerprintImpl {
+interface DeviceFingerprintImpl {
   /** 采集设备特征,返回原始字段(部分字段可缺失) */
   collect: () => Promise<DeviceFingerprintInput> | DeviceFingerprintInput
 }
@@ -250,7 +250,7 @@ export function createDeviceFingerprintCollector(
 /* -------------------------------------------------------------------------- */
 
 /** 推送平台标识(与 apps/api devices.ts zod schema 对应) */
-export type PushPlatform = 'ios' | 'android' | 'web'
+type PushPlatform = 'ios' | 'android' | 'web'
 
 /**
  * 设备推送令牌注册输入。

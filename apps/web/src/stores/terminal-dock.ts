@@ -5,10 +5,10 @@
 import { create } from 'zustand'
 
 /** 终端停靠面板默认高度(px) */
-export const TERMINAL_DOCK_DEFAULT_HEIGHT = 240
+const TERMINAL_DOCK_DEFAULT_HEIGHT = 240
 /** 终端停靠面板高度钳制 */
-export const TERMINAL_DOCK_MIN_HEIGHT = 160
-export const TERMINAL_DOCK_MAX_HEIGHT = 480
+const TERMINAL_DOCK_MIN_HEIGHT = 160
+const TERMINAL_DOCK_MAX_HEIGHT = 480
 
 /**
  * 终端停靠面板 store — 控制 AI 面板底部 PowerShell 终端的展开/收起 + 高度。

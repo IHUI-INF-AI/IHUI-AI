@@ -12,7 +12,7 @@ import { Button } from '@ihui/ui-react'
 import type { SessionFileChange } from '@ihui/shared/chat/session-file-changes'
 import { useSessionDiffStore } from '@/stores/session-diff'
 
-export interface ToolDiffJumpSource {
+interface ToolDiffJumpSource {
   filePath: string
   toolName: string
   oldContent?: string

@@ -210,7 +210,7 @@ export interface HelpListItem {
 }
 
 /** 帮助文章详情(移动端 slug 详情轴;字段与 /api/help/articles/:slug 回包同源) */
-export interface HelpArticleView {
+interface HelpArticleView {
   slug: string
   title: string
   content: string

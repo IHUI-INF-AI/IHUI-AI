@@ -20,7 +20,7 @@ import { tourEvents } from '@ihui/database'
 import type { TourEvent } from '@ihui/database'
 export type { TourEvent }
 
-export interface TourEventInput {
+interface TourEventInput {
   type: string
   payload: unknown
 }

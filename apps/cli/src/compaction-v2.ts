@@ -49,7 +49,7 @@ import {
 
 // ==================== 类型定义 ====================
 
-export type CompactionTrigger = 'ratio' | 'absolute' | 'none';
+type CompactionTrigger = 'ratio' | 'absolute' | 'none';
 export type ReductionResult = 'accepted' | 'rejected' | 'fallback';
 
 /** host 注入的 LLM 调用 callback(无则 fallback 到 compressContextIfNeeded) */
@@ -72,7 +72,7 @@ export interface CompactionObserver {
   onError(opts: { target: string; statusLabel: string; error?: Error }): void;
 }
 
-export interface CompactionV2Options {
+interface CompactionV2Options {
   /** 模型上下文窗口大小(tokens) */
   contextLimit: number;
   /**
@@ -132,7 +132,7 @@ export interface CompactionV2Options {
   nowMs?: number;
 }
 
-export interface SelectTurnsResult {
+interface SelectTurnsResult {
   headToCompact: ChatMessage[];
   tailToKeep: ChatMessage[];
   splitIndex: number;

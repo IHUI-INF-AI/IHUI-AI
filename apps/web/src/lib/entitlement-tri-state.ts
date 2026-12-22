@@ -35,7 +35,7 @@ export interface UsageEntitlementSnapshot {
 }
 
 /** 三态判定落定后的本地态:全字段权威定义(plan=null 即 no_plan 展示) */
-export interface ResolvedUsageEntitlementState extends UsageEntitlementSnapshot {
+interface ResolvedUsageEntitlementState extends UsageEntitlementSnapshot {
   identityKey: string
   plan: string | null
   whitelist: string[]
@@ -44,9 +44,9 @@ export interface ResolvedUsageEntitlementState extends UsageEntitlementSnapshot 
 }
 
 /** 单字段二态:unknown=沿用上一轮;explicit=本轮权威(含显式空) */
-export type EntitlementFieldVerdict = 'unknown' | 'explicit'
+type EntitlementFieldVerdict = 'unknown' | 'explicit'
 
-export interface EntitlementFieldVerdicts {
+interface EntitlementFieldVerdicts {
   identityKey: EntitlementFieldVerdict
   plan: EntitlementFieldVerdict
   whitelist: EntitlementFieldVerdict
@@ -59,7 +59,7 @@ export interface EntitlementFieldVerdicts {
  *  - { kind:'identity-change' }:(c) 身份键变更,旧值全部作废;
  *  - { kind:'per-field', fields }:(a) unknown 沿用 / (b) 显式权威,逐字段给判定表。
  */
-export type EntitlementRefreshVerdict =
+type EntitlementRefreshVerdict =
   | { kind: 'identity-change' }
   | { kind: 'per-field'; fields: EntitlementFieldVerdicts }
 

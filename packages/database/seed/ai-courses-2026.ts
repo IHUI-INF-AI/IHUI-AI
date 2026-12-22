@@ -330,7 +330,7 @@ async function upsert2026AiLessons() {
   console.log(`  共新增 ${added} 条,更新 ${updated} 条 2026-07 真实 AI 课程`)
 }
 
-export async function refresh2026AiCourses() {
+async function refresh2026AiCourses() {
   await dedupLessons()
   await removeNonAiLessons()
   await upsert2026AiLessons()

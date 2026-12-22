@@ -14,13 +14,13 @@ import type { AgentActionResponse, AgentControlCapability, ApiResult } from '@ih
 import { fetchApi } from '../client.js'
 
 /** POST /api/agent-control/capability 的载荷。 */
-export interface AgentControlCapabilityData {
+interface AgentControlCapabilityData {
   registered: boolean
   instanceId: string
 }
 
 /** POST /api/agent-control/result 的载荷。 */
-export interface AgentControlResultData {
+interface AgentControlResultData {
   accepted: boolean
 }
 

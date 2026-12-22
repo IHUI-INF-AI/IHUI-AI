@@ -37,7 +37,7 @@ function commentContent(item: Record<string, unknown>): string {
   return asString(item.content)
 }
 
-export interface MomentCommentFormatResult {
+interface MomentCommentFormatResult {
   /** 最多 MAX_PREVIEW_LINES 条已拼好署名与回复关系的展示行。 */
   lines: string[]
   /** 有效评论总条数，供视图层判断是否需要「等 N 条」超出提示。 */
@@ -89,7 +89,7 @@ export function formatMomentComments(
 /** 正文折叠字数上限：超过则先出截断预览，展开后再显示全文。 */
 const BODY_PREVIEW_LIMIT = 120
 
-export interface MomentBodyFormatResult {
+interface MomentBodyFormatResult {
   /** 截断态展示文本（末尾带省略号）；未超限时为原始正文，换行原样保留。 */
   text: string
   /** 是否超过折叠上限，需要渲染展开/收起按钮。 */

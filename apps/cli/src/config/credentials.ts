@@ -31,7 +31,7 @@ export const SERVER_API_KEY_PREFIX = 'ihui_';
 export type CredentialKindDeclaration = 'auto' | 'api_key' | 'jwt';
 
 /** 实际判定结果。`opaque` = 既非 ihui_ 也非 JWT(历史随机 token),按人凭据保守处理。 */
-export type CredentialKind = 'api_key' | 'jwt' | 'opaque';
+type CredentialKind = 'api_key' | 'jwt' | 'opaque';
 
 /** agent 可判别的鉴权错误码(与 apps/api 侧 errorCode 字面量保持一致)。 */
 export type AuthErrorCode =
@@ -64,7 +64,7 @@ const AUTH_ERROR_CODES: readonly AuthErrorCode[] = [
 ];
 
 /** 归一化任意字符串为已知的 AuthErrorCode(非已知码返回 undefined)。 */
-export function asAuthErrorCode(raw: unknown): AuthErrorCode | undefined {
+function asAuthErrorCode(raw: unknown): AuthErrorCode | undefined {
   if (typeof raw !== 'string') return undefined;
   return (AUTH_ERROR_CODES as readonly string[]).includes(raw)
     ? (raw as AuthErrorCode)
@@ -92,7 +92,7 @@ export function asCredentialKindDeclaration(
  * 未注入时本地只判 `SCOPE_REQUIRED`(凭据自带 scopes 即可判定),`M2M_FORBIDDEN` 交由
  * 服务端权威判定后经 `classifyAuthError` 归一化 —— 不因缺注入而放行越权请求(scope 闸仍生效)。
  */
-export interface CapabilityGate {
+interface CapabilityGate {
   /** scope 是否已在能力目录登记 */
   isRegistered(scope: string): boolean;
   /** 该 scope 是否允许机器凭据(API Key)触达 */
@@ -119,7 +119,7 @@ export function looksLikeJwt(value: string): boolean {
 }
 
 /** 服务端 API Key 形态:`ihui_` 前缀。 */
-export function isServerApiKey(value: string): boolean {
+function isServerApiKey(value: string): boolean {
   return value.startsWith(SERVER_API_KEY_PREFIX);
 }
 
@@ -127,7 +127,7 @@ export function isServerApiKey(value: string): boolean {
  * JWT 载荷的**未验证**视图。签名不在此校验 ⇒ 只可用于"读自己的 token 里的字段"
  * (本地登录态展示、过期判断、宿主绑定属主),**不得**当作鉴权结论。
  */
-export interface JwtClaims {
+interface JwtClaims {
   /** 签发侧 `setSubject(userId)`(`packages/auth/src/jwt.ts`),故 sub 就是 user id */
   sub?: string;
   exp?: number;
@@ -212,7 +212,7 @@ interface CredentialConfigFields {
   credentialKind?: CredentialKindDeclaration;
 }
 
-export interface ResolveOutboundCredentialArgs {
+interface ResolveOutboundCredentialArgs {
   /** CLI flag(最高优先级) */
   cliApiKey?: string;
   cliApiSecret?: string;
@@ -278,7 +278,7 @@ export function buildApiAuthHeaders(
 }
 
 /** 机器凭据是否需要(但未携带)secret ⇒ 服务端必然回 401 SECRET_REQUIRED。 */
-export function needsMissingSecret(
+function needsMissingSecret(
   cred: ResolvedCredential | null | undefined,
   opts?: { requireSecret?: boolean },
 ): boolean {
@@ -286,7 +286,7 @@ export function needsMissingSecret(
   return cred?.kind === 'api_key' && !cred.secret;
 }
 
-export interface CredentialCheckResult {
+interface CredentialCheckResult {
   ok: boolean;
   kind?: CredentialKind;
   errorCode?: AuthErrorCode;
@@ -393,7 +393,7 @@ export function installOutboundCredentialHeaders(
  * 只有"当前全局 fetch 仍是我装的那一层"才还原 —— 被别人(如测试 mock)套走时
  * 绝不清空对方的实现,只收回自己的状态。
  */
-export function uninstallOutboundCredentialHeaders(): void {
+function uninstallOutboundCredentialHeaders(): void {
   if (patchedFetch && nativeFetch && globalThis.fetch === patchedFetch) {
     globalThis.fetch = nativeFetch;
   }
@@ -476,7 +476,7 @@ export interface InboundAuthContext {
   requireApiSecret?: boolean;
 }
 
-export type InboundAuthDecision =
+type InboundAuthDecision =
   | { ok: true; subject: 'anonymous' }
   | { ok: true; subject: 'agent-token' }
   | { ok: true; subject: 'machine-key'; scopes: string[] }
@@ -488,7 +488,7 @@ export type InboundAuthDecision =
       requiredScope?: string;
     };
 
-export interface InboundAuthRequest {
+interface InboundAuthRequest {
   /** `Authorization` 头(支持 `Bearer <token>` 与裸 token) */
   authorization?: string;
   /** `X-Api-Secret` 头 */
@@ -648,7 +648,7 @@ const MESSAGE_CODE_RE =
   /\b(CREDENTIAL_MISSING|CREDENTIAL_INVALID|SECRET_REQUIRED|SCOPE_REQUIRED|M2M_FORBIDDEN|RATE_BACKEND_UNAVAILABLE)\b/;
 
 /** 纯文本兜底:错误消息里直接带着服务端 errorCode 字面量时提取出来。 */
-export function extractAuthErrorCodeFromMessage(message: string): AuthErrorCode | undefined {
+function extractAuthErrorCodeFromMessage(message: string): AuthErrorCode | undefined {
   const hit = MESSAGE_CODE_RE.exec(message);
   return asAuthErrorCode(hit?.[1]);
 }

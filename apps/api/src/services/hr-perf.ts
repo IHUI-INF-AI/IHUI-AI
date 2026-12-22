@@ -20,7 +20,7 @@ import { deliverNotificationPush } from './business-notify.js'
 import { bizDayKey } from '../utils/biz-day.js'
 
 /** 默认定级阈值(降序 min→grade);发起/精评可带自定义表,定稿时按当时表算存 grade */
-export const DEFAULT_GRADE_THRESHOLDS: ReadonlyArray<{ min: number; grade: string }> = [
+const DEFAULT_GRADE_THRESHOLDS: ReadonlyArray<{ min: number; grade: string }> = [
   { min: 90, grade: 'S' },
   { min: 80, grade: 'A' },
   { min: 70, grade: 'B' },
@@ -175,7 +175,7 @@ async function notify(userId: string, title: string, content: string, reviewId: 
   await deliverNotificationPush(res.notification)
 }
 
-export async function getReview(id: string) {
+async function getReview(id: string) {
   const [row] = await db
     .select()
     .from(hrPerfReview)

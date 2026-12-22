@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // 静态降级联系方式(API 不可用或未配置时使用)
-export const FALLBACK_CONTACTS: ContactItem[] = [
+const FALLBACK_CONTACTS: ContactItem[] = [
   {
     icon: 'wechat',
     label: '在线客服',
@@ -40,7 +40,7 @@ export const FALLBACK_CONTACTS: ContactItem[] = [
   },
 ]
 
-export const FALLBACK_COMPANY = {
+const FALLBACK_COMPANY = {
   name: '吉林省爱智汇人工智能科技有限公司',
   merchantId: '1714645682',
   address: '',

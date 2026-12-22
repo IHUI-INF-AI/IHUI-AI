@@ -426,7 +426,7 @@ export type AiCallType =
   | 'semantic-summary'
   | 'other'
 
-export interface AiCallSampleInput {
+interface AiCallSampleInput {
   /** 供应商标签(取 ai_cost_records.provider;缺省归 'unknown') */
   vendor: string
   /** 模型标签(取 ai_cost_records.model;调用方常为用户可控值,写入前必洗) */
@@ -616,7 +616,7 @@ function ossErrorTypeFor(statusCode: number): string {
  * 对照 `authTokenRevokedTotal`(注释带 `...`,原因值由调用方按业务随意传)—— 那是开放集。
  */
 export const AUTH_LOGIN_ANOMALY_REASONS = ['deny', 'challenge', 'review', 'lockout'] as const
-export type AuthLoginAnomalyReason = (typeof AUTH_LOGIN_ANOMALY_REASONS)[number]
+type AuthLoginAnomalyReason = (typeof AUTH_LOGIN_ANOMALY_REASONS)[number]
 
 /**
  * PV/UV 聚合窗口的封闭枚举(2026-10-23 立)。有界 ⇒ 可以做标签。
@@ -648,7 +648,7 @@ const TRAFFIC_SOURCE_UV_LABEL: Record<TrafficSource, string> = {
 }
 
 /** 一次聚合样本(族维用 `Partial`,缺省族 = 该窗口内该族一次也没出现)。 */
-export interface TrafficGaugeSample {
+interface TrafficGaugeSample {
   window: TrafficWindow
   source: TrafficSource
   pageViews: number
@@ -757,7 +757,7 @@ export interface RelayPoolAccountSample {
  * 两个数组都**始终在场**(空数组 = 池子真空,与"查询失败"靠新鲜度戳区分:
  * 失败时调用方压根不调本函数,旧值原样保留)。
  */
-export interface RelayPoolGaugeSample {
+interface RelayPoolGaugeSample {
   keys: RelayPoolKeySample[]
   accounts: RelayPoolAccountSample[]
   /**

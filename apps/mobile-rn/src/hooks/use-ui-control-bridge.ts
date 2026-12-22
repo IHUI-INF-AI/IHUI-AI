@@ -269,7 +269,7 @@ export function stopUiControlBridge(): void {
   resetRnUiBridge()
 }
 
-export interface UseUiControlBridgeOptions {
+interface UseUiControlBridgeOptions {
   /** 当前访问令牌;为空即不建连、不上报能力 */
   token: string | null
 }

@@ -237,7 +237,7 @@ const TAB_BACKDROP_INSET_SHADOW: NonNullable<ViewStyle['boxShadow']> =
         },
       ]
 
-export const tabBarStyles = {
+const tabBarStyles = {
   /**
    * 透明定位根:负责以屏幕底为基准叠放渐隐遮罩与悬浮胶囊,自身不设底色、不设高度、
    * 不透传点击(`pointerEvents="box-none"` 写在 TabBar.tsx)。

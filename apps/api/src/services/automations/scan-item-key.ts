@@ -38,7 +38,7 @@ export const SCAN_ITEM_KEY_SOURCES = [
 export const SCAN_ITEM_KEY_FORMAT = '<source>:<seq>(source ∈ issue | code-scanning | workflow-run)'
 
 /** 解析结果:前缀 + 原始序号段(保持字符串,不做数值化 —— run id 可能超出安全整数)。 */
-export interface ScanItemKey {
+interface ScanItemKey {
   source: ScanSource
   seq: string
 }

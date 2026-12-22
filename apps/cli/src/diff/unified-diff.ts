@@ -29,7 +29,7 @@ import * as path from 'node:path';
 // ==================== 公共类型 ====================
 
 /** 单个 hunk 的行号信息(1-indexed,符合 unified diff 规范) */
-export interface HunkLineInfo {
+interface HunkLineInfo {
   /** 旧文件起始行(1-indexed) */
   oldStart: number
   /** 旧文件被删/修改的行数 */

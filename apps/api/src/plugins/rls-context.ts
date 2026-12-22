@@ -400,7 +400,7 @@ async function releaseOnce(request: FastifyRequest): Promise<void> {
  * 每请求一次:① 写会话变量;② 对 scoped 机器能力执行"非超级用户"断言。
  * 抛出的 DataScopeViolationError(403)由全局 errorHandler 渲染。
  */
-export async function applyRequestContext(request: FastifyRequest): Promise<void> {
+async function applyRequestContext(request: FastifyRequest): Promise<void> {
   if (!isScopedContextUrl(request.url)) return
   const values = contextValuesOf(request)
   const hasSubject = values.userId !== '' || values.apiKeyId !== '' || values.roleId !== '0'
@@ -484,7 +484,7 @@ export default fp(requestContextPlugin, {
  * fn 内的查询仍走调用方自己的 `db`(不经这条租约连接),要让 RLS 策略真正看到上下文,
  * 仍须把查询也固定到该连接(事务 + SET LOCAL 或每请求连接路由)。
  */
-export async function withRlsContext<T>(
+async function withRlsContext<T>(
   userId: string,
   roleId: number,
   fn: () => Promise<T>,

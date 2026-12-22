@@ -17,7 +17,7 @@
  * API 侧定时任务的独占判定仍由 `index.ts` 的 `waitForSchedulerOwnership` 负责(§22c 单一真相源)。
  */
 
-export type ProcessRole = 'api' | 'worker'
+type ProcessRole = 'api' | 'worker'
 
 let currentRole: ProcessRole = 'api'
 

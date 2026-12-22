@@ -17,9 +17,9 @@
  *
  * 未知 opType 一律中性展示「其他变动」，不得静默当成充值或支出。
  */
-export type WalletFlowSign = 'positive' | 'negative' | 'neutral'
+type WalletFlowSign = 'positive' | 'negative' | 'neutral'
 
-export type WalletFlowKind =
+type WalletFlowKind =
   | 'recharge'
   | 'deduct'
   | 'expire'
@@ -30,7 +30,7 @@ export type WalletFlowKind =
   | 'pointsExchange'
   | 'other'
 
-export interface WalletFlowMeta {
+interface WalletFlowMeta {
   /** i18n 键（裸键，web 用 wallet 命名空间，RN/小程序用 `wallet.` 前缀） */
   labelKey: string
   sign: WalletFlowSign

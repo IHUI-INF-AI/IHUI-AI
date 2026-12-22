@@ -20,12 +20,12 @@ import {
 
 import type { MasterChatStorage, MasterRequest } from './master-chat-types'
 
-export interface MasterMorningBriefView {
+interface MasterMorningBriefView {
   title: string
   detail: string
 }
 
-export interface UseMasterMorningBriefOptions {
+interface UseMasterMorningBriefOptions {
   request: MasterRequest
   storage?: MasterChatStorage
   /** 屏幕失焦时传 false：等真正回到总管再判断今天要不要播。 */

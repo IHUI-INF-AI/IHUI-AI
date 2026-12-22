@@ -14,7 +14,7 @@
  */
 
 /** 雪崩防护配置。 */
-export interface AvalancheConfig {
+interface AvalancheConfig {
   /** 基础 TTL（秒），默认 300 */
   baseTtl: number
   /** TTL 抖动比例（0.2 = ±20%），默认 0.2 */
@@ -34,7 +34,7 @@ export const DEFAULT_AVALANCHE_CONFIG: AvalancheConfig = {
 }
 
 /** 雪崩防护统计。 */
-export interface AvalancheStats {
+interface AvalancheStats {
   /** 当前追踪的 key 数量 */
   tracked: number
   /** 累计预热次数 */
@@ -42,7 +42,7 @@ export interface AvalancheStats {
 }
 
 /** 预热回调。 */
-export type PreloadCallback = (key: string) => void
+type PreloadCallback = (key: string) => void
 
 /**
  * 缓存雪崩防护：TTL 抖动 + 预热调度。

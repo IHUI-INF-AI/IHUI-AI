@@ -37,8 +37,8 @@ import {
 import type { RoutingGroupRule } from './relay-routing-group-rules.js'
 import { invalidateHiddenAutoGroupCache, listHiddenAutoGroups } from './relay-auto-group-prefs.js'
 
-export const RELAY_BACKUP_FORMAT = 'ihui-relay-backup'
-export const RELAY_BACKUP_VERSION = 1
+const RELAY_BACKUP_FORMAT = 'ihui-relay-backup'
+const RELAY_BACKUP_VERSION = 1
 export const RELAY_BACKUP_PAYLOAD_SCHEMA = 'ihui-relay-backup-payload'
 const PBKDF2_ITERATIONS = 210_000
 const PBKDF2_MIN_ITERATIONS = 10_000
@@ -49,8 +49,8 @@ const SALT_BYTES = 16
 const DEFAULT_BACKUP_FILENAME = 'ihui-relay-backup.enc.json'
 
 export const BACKUP_PROVIDERS = ['none', 'webdav', 's3', 'azure', 'github'] as const
-export type BackupProvider = (typeof BACKUP_PROVIDERS)[number]
-export const BACKUP_SENSITIVE_CONFIG_KEYS = [
+type BackupProvider = (typeof BACKUP_PROVIDERS)[number]
+const BACKUP_SENSITIVE_CONFIG_KEYS = [
   'password',
   'secretAccessKey',
   'token',
@@ -59,7 +59,7 @@ export const BACKUP_SENSITIVE_CONFIG_KEYS = [
 ] as const
 export const MASKED_SECRET = '••••••'
 
-export interface EncryptedBackupEnvelope {
+interface EncryptedBackupEnvelope {
   format: typeof RELAY_BACKUP_FORMAT
   version: number
   createdAt: string
@@ -68,7 +68,7 @@ export interface EncryptedBackupEnvelope {
   ciphertext: string
 }
 
-export interface BackupRoutingGroup {
+interface BackupRoutingGroup {
   slug: string
   displayName: string | null
   strategy: string
@@ -83,7 +83,7 @@ export interface BackupRoutingGroup {
   members: Array<{ model: string; weight: number; priority: number; enabled: boolean }>
 }
 
-export interface RelayBackupPayload {
+interface RelayBackupPayload {
   schema: typeof RELAY_BACKUP_PAYLOAD_SCHEMA
   version: number
   exportedAt: string
@@ -246,7 +246,7 @@ function toBackupGroup(group: RoutingGroupWithMembers): BackupRoutingGroup {
   }
 }
 
-export async function collectRelayBackupPayload(): Promise<RelayBackupPayload> {
+async function collectRelayBackupPayload(): Promise<RelayBackupPayload> {
   const [groups, hidden] = await Promise.all([listRoutingGroups(), listHiddenAutoGroups()])
   return {
     schema: RELAY_BACKUP_PAYLOAD_SCHEMA,
@@ -257,7 +257,7 @@ export async function collectRelayBackupPayload(): Promise<RelayBackupPayload> {
   }
 }
 
-export interface RestoreBackupResult {
+interface RestoreBackupResult {
   routingGroups: { created: number; updated: number; skipped: string[] }
   hiddenAutoGroups: { created: number; skipped: string[] }
   mode: 'merge' | 'replace'
@@ -268,7 +268,7 @@ export interface RestoreBackupResult {
  * - merge（默认）：按 slug 覆盖同名的组，备份里没有的本地组保留；
  * - replace：先按 slug 删掉本地组（被引用删不掉的记入 skipped），再写入备份里的组。
  */
-export async function restoreRelayBackupPayload(
+async function restoreRelayBackupPayload(
   payload: RelayBackupPayload,
   mode: 'merge' | 'replace' = 'merge',
 ): Promise<RestoreBackupResult> {
@@ -355,7 +355,7 @@ export async function restoreRelayBackupPayload(
 // 远端存储：WebDAV / S3 / Azure Blob / GitHub
 // =============================================================================
 
-export interface RemoteConfig {
+interface RemoteConfig {
   [key: string]: unknown
 }
 
@@ -755,7 +755,7 @@ async function recordSyncStatus(status: 'ok' | 'error', message: string): Promis
 // 同步动作：上传 / 拉取还原 / 连通性测试 / 自动备份
 // =============================================================================
 
-export interface BackupSyncResult {
+interface BackupSyncResult {
   provider: BackupProvider
   checksum?: string
   bytes?: number
@@ -879,7 +879,7 @@ export function ensureRelayBackupScheduler(): void {
   autoBackupTimer.unref?.()
 }
 
-export async function runScheduledBackupTick(): Promise<boolean> {
+async function runScheduledBackupTick(): Promise<boolean> {
   if (autoBackupRunning) return false
   autoBackupRunning = true
   try {

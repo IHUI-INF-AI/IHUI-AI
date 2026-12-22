@@ -60,7 +60,7 @@ export type RnDangerTokens = {
 
 /** VIP 会员金色(对齐 miniapp-taro --color-vip-gold-start/end #ffd700/#ffaa00,明暗同值)。
  *  goldText 是同一金色系在白/浅底上的可读文字档:亮色 #7A5B00(≥6.3:1),暗色仍用金 #FFD700。 */
-export type RnVipTokens = {
+type RnVipTokens = {
   gold: string
   goldEnd: string
   goldText: string
@@ -71,7 +71,7 @@ export type RnVipTokens = {
  * 键名按 `scripts/sync-rn-tokens.mjs` 的同名推导规则对位 tokens.css,不加第二张映射表:
  * `modelType.textBg` → `--color-model-type-text-bg`。改色值只能改 tokens.css 再跑派生器。
  */
-export type RnAgentNameTokens = {
+type RnAgentNameTokens = {
   DEFAULT: string
 }
 
@@ -83,7 +83,7 @@ export type RnAgentNameTokens = {
  *   danger 错误控件态边界;状态容器(warning/success/info)不画描边。
  * 值由 sync-rn-tokens.mjs 从 tokens.css 的 --color-line-* 派生;锁在 line-roles.test.ts。
  */
-export type RnLineTokens = {
+type RnLineTokens = {
   divider: string
   container: string
   containerStrong: string
@@ -97,7 +97,7 @@ export type RnLineTokens = {
  * AI 输入卡聚焦紫辉光(--color-ai-input-glow 三档)。
  * 明暗同值;形状必须是命名空间,顶层标量会被 active-tokens 的 clonePalette 摊成字符对象。
  */
-export type RnAiInputGlowTokens = {
+type RnAiInputGlowTokens = {
   DEFAULT: string
   soft: string
   strong: string
@@ -108,12 +108,12 @@ export type RnAiInputGlowTokens = {
  * 黑金微光:只做光晕/边缘发光,不做实底填充(实底走顶层 gold / goldMuted)。
  * 明暗两档不同值(暗档更亮,深底上光要透得出来),派生自 tokens.css,勿手改值。
  */
-export type RnGlowTokens = {
+type RnGlowTokens = {
   goldSoft: string
   goldStrong: string
 }
 
-export type RnModelTypeTokens = {
+type RnModelTypeTokens = {
   text: string
   textBg: string
   image: string

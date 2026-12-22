@@ -22,7 +22,7 @@ import { useAppearanceScopeStore } from '@/stores/appearance-scope'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 /** 当前工作区路径(无工作区时为 null) */
-export function useActiveWorkspacePath(): string | null {
+function useActiveWorkspacePath(): string | null {
   return useAiPanelStore((state) => state.activeWorkspace?.path ?? null)
 }
 

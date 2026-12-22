@@ -6,7 +6,7 @@ import { eq, and, desc, sql, lte } from 'drizzle-orm'
 import { db, dbRead } from './index.js'
 import { agreements, type Agreement, type NewAgreement } from '@ihui/database'
 
-export interface AgreementListResult {
+interface AgreementListResult {
   list: Agreement[]
   total: number
 }

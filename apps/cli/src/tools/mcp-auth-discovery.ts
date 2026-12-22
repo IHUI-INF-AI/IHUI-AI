@@ -20,7 +20,7 @@ import { isRecord } from '../util/json.js';
 /** issuer 精确不一致是安全拒绝(mix-up),不是可跳过的候选失败。 */
 class IssuerMismatchError extends Error {}
 
-export interface AuthorizationServerMetadata {
+interface AuthorizationServerMetadata {
   issuer: string;
   authorization_endpoint: string;
   token_endpoint: string;
@@ -32,9 +32,9 @@ export interface AuthorizationServerMetadata {
   authorization_response_iss_parameter_supported?: boolean;
 }
 
-export type ClientRegistrationMethod = 'pre-registered' | 'cimd' | 'dcr';
+type ClientRegistrationMethod = 'pre-registered' | 'cimd' | 'dcr';
 
-export interface ClientRegistration {
+interface ClientRegistration {
   method: ClientRegistrationMethod;
   clientId: string;
   clientSecret?: string;
@@ -42,7 +42,7 @@ export interface ClientRegistration {
   registrationAccessToken?: string;
 }
 
-export interface ResolveClientRegistrationOptions {
+interface ResolveClientRegistrationOptions {
   metadata: AuthorizationServerMetadata;
   redirectUri: string;
   /** 已预注册的 client_id（最高优先级） */

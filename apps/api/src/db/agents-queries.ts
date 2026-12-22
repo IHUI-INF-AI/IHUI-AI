@@ -186,7 +186,7 @@ export async function disableLinkedDefinitions(agentId: string): Promise<string[
 // Agent Categories 分类
 // =============================================================================
 
-export interface CategoryListQuery {
+interface CategoryListQuery {
   page?: number
   pageSize?: number
   status?: string
@@ -304,7 +304,7 @@ export async function deleteCategory(categoryId: string): Promise<AgentCategory 
 // Agent Settlements 结算
 // =============================================================================
 
-export interface SettlementListQuery {
+interface SettlementListQuery {
   page?: number
   pageSize?: number
   agentId?: string
@@ -450,7 +450,7 @@ export async function deleteSettlements(ids: string[]): Promise<number> {
 // Agent Examines 审核
 // =============================================================================
 
-export interface ExamineListQuery {
+interface ExamineListQuery {
   page?: number
   pageSize?: number
   agentId?: string
@@ -513,7 +513,7 @@ export async function findExamineById(id: string): Promise<AgentExamine | undefi
   return rows[0]
 }
 
-export interface CreateExamineInput {
+interface CreateExamineInput {
   agentId?: string | null
   userId?: string | null
   status?: string
@@ -559,7 +559,7 @@ export async function updateExamine(
  * 归属条件必须落在**被发出的那条 SQL** 上(不得只在路由 `if` 里判):`if` 判得了"存在",
  * 判不了"命中",别人持有的行被删了响应还回 deleted:true。
  */
-export type ExamineDeletePrincipal = { isAdmin: true } | { isAdmin: false; userId: string }
+type ExamineDeletePrincipal = { isAdmin: true } | { isAdmin: false; userId: string }
 
 /**
  * 删除审核记录(提交人删自己的记录;管理员删任意)。

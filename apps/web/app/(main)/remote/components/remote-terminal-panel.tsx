@@ -8,7 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Button, Input } from '@ihui/ui-react'
 import { SquareTerminal, X } from 'lucide-react'
 
-export interface RemoteTerminalLine {
+interface RemoteTerminalLine {
   id: number
   kind: 'cmd' | 'out' | 'err'
   text: string

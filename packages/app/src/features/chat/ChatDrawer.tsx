@@ -32,7 +32,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 
 import { CloseButton, AppModal, Button, Tappable } from '@ihui/ui-native'
-export interface ChatDrawerConversation {
+interface ChatDrawerConversation {
   id: string
   title: string
   timeLabel: string
@@ -41,12 +41,12 @@ export interface ChatDrawerConversation {
   modelName?: string
 }
 
-export interface ChatDrawerTab {
+interface ChatDrawerTab {
   key: string
   label: string
 }
 
-export interface ChatDrawerProps {
+interface ChatDrawerProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   open: boolean

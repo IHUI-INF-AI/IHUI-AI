@@ -8,7 +8,7 @@ import { AsyncLocalStorage } from 'node:async_hooks'
  * SQL 查询事件,由 drizzle/postgres-js 查询钩子发布,
  * slow-sql-killer 与 n1-detector 订阅消费。
  */
-export interface SqlEvent {
+interface SqlEvent {
   query: string
   params?: unknown[]
   durationMs?: number

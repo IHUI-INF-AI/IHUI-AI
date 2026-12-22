@@ -16,7 +16,7 @@ export function jsonLdHtml(value: unknown): string {
   return json === undefined ? '' : json.replace(/</g, '\\u003c')
 }
 
-export interface BreadcrumbJsonLdItem {
+interface BreadcrumbJsonLdItem {
   name: string
   item: string
 }

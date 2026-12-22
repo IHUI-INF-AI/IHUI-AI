@@ -34,10 +34,10 @@ export type BranchConversationCall = (
 ) => Promise<ApiResult<BranchConversationResponse>>
 
 /** 取词函数(与 mobile-rn `useI18n().t` 同签名)。 */
-export type BranchTranslate = (key: string, params?: Record<string, string | number>) => string
+type BranchTranslate = (key: string, params?: Record<string, string | number>) => string
 
 /** 浮层提示(与 mobile-rn `showToast` 同签名;级别取窄,实现方参数更宽可赋值)。 */
-export type BranchNotify = (level: 'success' | 'warning' | 'error', message: string) => void
+type BranchNotify = (level: 'success' | 'warning' | 'error', message: string) => void
 
 /**
  * 宿主"切到新会话"的自报结果 —— 两个字段各说一件事,不得互相顶替:
@@ -63,7 +63,7 @@ export interface BranchConversationDeps {
   openConversation: (conversationId: string) => Promise<OpenConversationResult>
 }
 
-export interface BranchConversationTarget {
+interface BranchConversationTarget {
   /** 源会话 id(未登录/新建未落库时为 undefined)。 */
   conversationId: string | undefined
   /** 分叉锚点消息的服务端 id;本地乐观消息没有,故不可分叉。 */
@@ -75,7 +75,7 @@ export interface BranchConversationTarget {
  * 特意把"会话建好了但界面没切过去"与"切过去了但内容没读回来"分成两条:
  * 前者用户要去历史列表里找,后者用户只要等一下重试,合并成一条就是误导。
  */
-export type BranchConversationOutcome =
+type BranchConversationOutcome =
   /** 锚点不可用(消息/会话尚未落库),已给出提示。 */
   | { outcome: 'blocked' }
   /** 服务端拒绝,已给出带原因与状态码的提示。 */

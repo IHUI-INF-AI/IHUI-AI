@@ -81,7 +81,7 @@ export async function deleteAgent(agentId: string): Promise<ApiResult<{ deleted:
  * method PUT,body 键为 `price`(number) / `isFree`(boolean)。
  * 后端 `apps/api/src/routes/agents.ts` 的 PUT 对这两列均为 optional,可单独提交。
  */
-export interface AgentBillingUpdateInput {
+interface AgentBillingUpdateInput {
   price: number
   isFree: boolean
 }
@@ -161,7 +161,7 @@ export interface MyCreationItem {
   [key: string]: unknown
 }
 
-export type MyCreationQuery = {
+type MyCreationQuery = {
   page?: number
   pageSize?: number
   keyword?: string
@@ -196,7 +196,7 @@ export async function getMyCreationDetail(
 // 最近使用智能体(对齐 Uniapp getAgentUseHistory → GET /agents/use-history)
 // =============================================================================
 
-export interface AgentUseHistoryItem {
+interface AgentUseHistoryItem {
   id: string
   uuid: string
   /** 智能体 ID(关联 agents 表取名称/头像) */

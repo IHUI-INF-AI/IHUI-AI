@@ -240,7 +240,7 @@ export async function findSignupList(opts: {
   return db.select().from(examSignups).where(where).orderBy(desc(examSignups.createdAt))
 }
 
-export interface CreateSignupInput {
+interface CreateSignupInput {
   paperId: string
   userId: string
   status?: string
@@ -269,7 +269,7 @@ export async function deleteSignup(id: string): Promise<void> {
 // =============================================================================
 
 /** 待评分答题记录(含试卷标题 + 用户昵称),查询 status='pending' 的记录。 */
-export interface MarkRecordRow extends ExamRecord {
+interface MarkRecordRow extends ExamRecord {
   paperTitle: string | null
   nickname: string | null
 }
@@ -412,7 +412,7 @@ export async function batchCreateWrongQuestions(
 }
 
 /** 错题列表行(含题目内容)。 */
-export interface WrongQuestionRow extends ExamWrongQuestion {
+interface WrongQuestionRow extends ExamWrongQuestion {
   questionTitle: string | null
   questionType: string | null
   questionOptions: unknown
@@ -532,7 +532,7 @@ export async function getWrongQuestionStats(userId: string): Promise<WrongQuesti
 // Exam Status Machine - 报名状态机(draft→enrolled→answering→submitted→graded→completed)
 // =============================================================================
 
-export const EXAM_STATUS = {
+const EXAM_STATUS = {
   DRAFT: 'draft',
   ENROLLED: 'enrolled',
   ANSWERING: 'answering',

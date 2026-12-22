@@ -51,7 +51,7 @@ export function isLedgerFailureCode(value: unknown): value is LedgerFailureCode 
  */
 export const LEDGER_RETRY_CODES = ['unsupported', 'unavailable', 'duplicate'] as const
 
-export type LedgerRetryCode = (typeof LEDGER_RETRY_CODES)[number]
+type LedgerRetryCode = (typeof LEDGER_RETRY_CODES)[number]
 
 /** 判断一个值是否合法重试档位(给分类出口用,不靠 as 断言)。 */
 export function isLedgerRetryCode(value: unknown): value is LedgerRetryCode {
@@ -87,7 +87,7 @@ export function toLedgerFailure(err: unknown): LedgerFailure {
 export const DEFAULT_LEDGER_FAILURE_MEMO_MS = 30_000
 
 /** 默认最多留存的记录数(有界内存;超出时淘汰最旧的**已结算**记录)。 */
-export const DEFAULT_LEDGER_MAX_ENTRIES = 64
+const DEFAULT_LEDGER_MAX_ENTRIES = 64
 
 interface LedgerEntry<T> {
   /** 在途时给后来者复用的同一个 Promise;结算后置 null(此时靠 settled/failure 回答) */
@@ -98,7 +98,7 @@ interface LedgerEntry<T> {
   settledAtMs: number
 }
 
-export interface InflightLedgerOptions {
+interface InflightLedgerOptions {
   /** 时钟注入(默认 Date.now);测试里不依赖真实流逝时间 */
   now?: () => number
   /** 失败答案对后来者保持有效的窗口;<=0 表示不固化失败(退化为纯 single-flight) */
@@ -107,7 +107,7 @@ export interface InflightLedgerOptions {
   maxEntries?: number
 }
 
-export interface InflightLedgerRunOptions {
+interface InflightLedgerRunOptions {
   /**
    * 外部取消信号。**取消必须改写被等待的事实**:不只是把当前等待者结掉,
    * 而是把 `cancelled` 固化进台账,让之后的后来者同样立刻拿到这个答案。

@@ -30,7 +30,7 @@ import {
   uploadGenAppAsset,
 } from './client'
 
-export interface GenAppRenderContextValue {
+interface GenAppRenderContextValue {
   app: GenAppDetail
   mode: GenAppMode
   role: 'owner' | 'data_manager' | 'visitor'

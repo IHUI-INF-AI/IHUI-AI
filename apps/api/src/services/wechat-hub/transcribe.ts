@@ -54,14 +54,14 @@ export interface TranscribeResult {
   chars: number
 }
 
-export interface TranscribeBatchItem {
+interface TranscribeBatchItem {
   messageId: string
   ok: boolean
   text: string | null
   error: string | null
 }
 
-export interface TranscribeBatchResult {
+interface TranscribeBatchResult {
   scanned: number
   transcribed: number
   failed: number

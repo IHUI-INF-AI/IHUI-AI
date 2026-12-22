@@ -31,7 +31,7 @@
  */
 
 /** 校验边界:入参还是返回值。**决定错误归到哪个码**。 */
-export type ValidationBoundary = 'params' | 'result'
+type ValidationBoundary = 'params' | 'result'
 
 /** 一条结构化 issue。 */
 export interface ValidationIssue {

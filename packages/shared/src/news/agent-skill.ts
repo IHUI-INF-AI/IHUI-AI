@@ -11,7 +11,7 @@ export const NEWS_AGENT_SKILL_ID = 'ihui-ai-news'
 export const NEWS_AGENT_SKILL_VERSION = '1.3'
 export const NEWS_AGENT_SKILL_DEFAULT_ORIGIN = 'https://www.aizhs.top'
 
-export interface NewsAgentSkillOptions {
+interface NewsAgentSkillOptions {
   /** 站点公开源,例如 https://www.aizhs.top;会拼出全部接口地址。 */
   origin?: string
 }

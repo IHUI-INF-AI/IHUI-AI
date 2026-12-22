@@ -32,17 +32,17 @@ import { createPersistConfig } from './persist-helpers'
 /* ============================== 类型 ============================== */
 
 export type FontFamilyMode = 'system' | 'sans' | 'serif' | 'mono'
-export type BodyWeightMode = 'regular' | 'medium' | 'bold'
+type BodyWeightMode = 'regular' | 'medium' | 'bold'
 export type LineHeightMode = 'compact' | 'normal' | 'relaxed'
 export type LetterSpacingMode = 'tight' | 'normal' | 'wide'
-export type ContentWidthMode = 'narrow' | 'standard' | 'wide' | 'xwide' | 'full'
-export type MessageDensityMode = 'compact' | 'cozy' | 'spacious'
-export type TimestampFormatMode = '24h' | '12h' | 'relative'
-export type AccentColorMode = 'default' | 'blue' | 'violet' | 'emerald' | 'amber' | 'rose'
-export type RadiusScaleMode = 'sharp' | 'standard' | 'rounded'
+type ContentWidthMode = 'narrow' | 'standard' | 'wide' | 'xwide' | 'full'
+type MessageDensityMode = 'compact' | 'cozy' | 'spacious'
+type TimestampFormatMode = '24h' | '12h' | 'relative'
+type AccentColorMode = 'default' | 'blue' | 'violet' | 'emerald' | 'amber' | 'rose'
+type RadiusScaleMode = 'sharp' | 'standard' | 'rounded'
 export type TextAlignMode = 'left' | 'justify'
-export type EmojiPolicyMode = 'auto' | 'none' | 'minimal'
-export type ColorVisionMode =
+type EmojiPolicyMode = 'auto' | 'none' | 'minimal'
+type ColorVisionMode =
   'none' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
 
 /** 自定义主题的一套色板(亮色或暗色) */
@@ -80,12 +80,12 @@ export const DEFAULT_CUSTOM_THEME: CustomThemeConfig = {
     border: '#2a2a2f',
   },
 }
-export type AiToneMode =
+type AiToneMode =
   'default' | 'professional' | 'friendly' | 'humorous' | 'concise' | 'academic'
-export type AiLanguageMode = 'auto' | 'zh-CN' | 'en' | 'zh-TW' | 'ja' | 'ko'
-export type AiLengthMode = 'short' | 'medium' | 'long'
-export type AiFormatMode = 'auto' | 'list' | 'table' | 'paragraph' | 'minimal'
-export type ExplainDepthMode = 'beginner' | 'standard' | 'expert'
+type AiLanguageMode = 'auto' | 'zh-CN' | 'en' | 'zh-TW' | 'ja' | 'ko'
+type AiLengthMode = 'short' | 'medium' | 'long'
+type AiFormatMode = 'auto' | 'list' | 'table' | 'paragraph' | 'minimal'
+type ExplainDepthMode = 'beginner' | 'standard' | 'expert'
 export type VerbosityPreset = 'concise' | 'standard' | 'detailed' | 'custom'
 
 /** 纯配置字段(导出/导入/持久化都只认这一份形状) */
@@ -342,7 +342,7 @@ export const VERBOSITY_PRESETS: Record<
 }
 
 /** 「一键字号」预设:与详细度预设同一模式 —— 只声明字段值,不落盘第二份状态 */
-export type SizePreset = 'compact' | 'comfortable' | 'large' | 'custom'
+type SizePreset = 'compact' | 'comfortable' | 'large' | 'custom'
 
 export const SIZE_PRESETS: Record<
   Exclude<SizePreset, 'custom'>,

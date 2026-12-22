@@ -14,7 +14,7 @@
 /** 进度播报节流间隔(ms)。 */
 export const STREAM_ANNOUNCE_INTERVAL_MS = 3000
 
-export type StreamAnnouncePhase = 'start' | 'streaming' | 'done'
+type StreamAnnouncePhase = 'start' | 'streaming' | 'done'
 
 /**
  * 生成播报文本。

@@ -17,9 +17,9 @@ import { db } from '../../db/index.js'
 import { aiCapabilities } from '@ihui/database'
 import { logger } from '../../utils/logger.js'
 
-export type DocLanguage = 'zh' | 'en'
+type DocLanguage = 'zh' | 'en'
 
-export interface CapabilityDoc {
+interface CapabilityDoc {
   capabilityId: string
   name: string
   version: string

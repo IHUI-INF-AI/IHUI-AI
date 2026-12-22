@@ -16,7 +16,7 @@ import { assertAccountForUser, assertConversationForAccount } from './guards.js'
 import { analyzeMessages, hashAnalysisInput } from './analysis.js'
 import { toAnalysisView, toMessageView } from './views.js'
 
-export interface AnalysisOutcome {
+interface AnalysisOutcome {
   view: WechatAnalysisRunView
   accountId: string
   target: string | null

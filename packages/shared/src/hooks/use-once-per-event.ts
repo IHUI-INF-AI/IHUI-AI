@@ -53,7 +53,7 @@ export interface OncePerEventStore {
 }
 
 /** 会话级状态机核心(与 React 解耦;无渲染环境可直接单测) */
-export interface OncePerEventCore {
+interface OncePerEventCore {
   /** hydrate 是否完成(完成前 claim/isConsumed 基于空 consumed 集,调用方须等待) */
   isReady(): boolean
   /** 从 store 拉取 consumed 游标到内存(幂等;并发调用合并为一次读取) */
@@ -120,7 +120,7 @@ export function createOncePerEventCore(store: OncePerEventStore): OncePerEventCo
 }
 
 /** createUseOncePerEvent 返回值 */
-export interface UseOncePerEventReturn {
+interface UseOncePerEventReturn {
   /** hydrate 是否完成(未完成前 claim/isConsumed 结果未定,渲染层应等待) */
   ready: boolean
   /** eventKey 是否已 commit 消费(响应式:hydrate/commit 成功后更新) */
@@ -131,7 +131,7 @@ export interface UseOncePerEventReturn {
   commit(eventKey: string): Promise<void>
 }
 
-export interface UseOncePerEventOptions {
+interface UseOncePerEventOptions {
   store: OncePerEventStore
 }
 

@@ -31,7 +31,7 @@ import { RolePermissionDialog } from '@/components/admin/role-permission-dialog'
 import { apiOrThrow as api } from '@/lib/api'
 import { exportFromApi, type ExportColumn } from '@/lib/export-utils'
 
-export interface AuthGrantItem {
+interface AuthGrantItem {
   id: string
   userId: string
   createdAt?: string
@@ -46,7 +46,7 @@ interface AuthGrantForm {
 
 const EMPTY: AuthGrantForm = { userId: '', value: '', createdAt: '' }
 
-export interface AuthGrantPageProps {
+interface AuthGrantPageProps {
   namespace: string
   queryKey: string
   resource: string

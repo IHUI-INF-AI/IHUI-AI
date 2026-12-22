@@ -79,7 +79,7 @@ export async function copyOrPlaceholder(src: string, dst: string): Promise<void>
 }
 
 /** 兼容性校验(检查 schema 兼容、键名冲突、类型匹配) */
-export async function validateCompatibility(
+async function validateCompatibility(
   fileType: ConfigFileType,
   newContent: string,
 ): Promise<{ ok: boolean; reason?: string }> {
@@ -126,7 +126,7 @@ export async function rollback(fileType: ConfigFileType, backupPath: string): Pr
 }
 
 /** 单个文件类型迁移 */
-export async function migrateFile(
+async function migrateFile(
   fileType: ConfigFileType,
   dryRun: boolean,
   backupDir?: string,

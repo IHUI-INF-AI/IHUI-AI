@@ -33,7 +33,7 @@ export interface PendingQuestionPayload {
 }
 
 /** 卡片可渲染的最小上下文:提问本体 + 寻址会话 */
-export interface QuestionCardModel {
+interface QuestionCardModel {
   question: PendingQuestionPayload
   /** 归属会话;缺省 ⇒ 无法寻址端点,渲染技术标识而不是猜 */
   sessionId?: string
@@ -65,7 +65,7 @@ export function canSubmitQuestionAnswer(input: {
  */
 export { toggleOptionSelection } from '@ihui/shared/chat/question-response'
 
-export interface QuestionCardProps {
+interface QuestionCardProps {
   model: QuestionCardModel
   selectedOptionIds: readonly string[]
   customText: string

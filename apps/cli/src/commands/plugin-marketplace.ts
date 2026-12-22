@@ -25,7 +25,7 @@ import {
   scanMarketplace,
 } from '../plugins/index.js';
 
-export interface PluginMarketplaceResult {
+interface PluginMarketplaceResult {
   ok: boolean;
   message: string;
   data?: unknown;

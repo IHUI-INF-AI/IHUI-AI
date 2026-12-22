@@ -34,7 +34,7 @@ import { useToast } from '@/hooks/use-toast'
 import { PLATFORM_KEY } from '../helpers'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
 
-export interface StyleCheck {
+interface StyleCheck {
   readonly checked_at: string
   readonly passed: boolean
   readonly issues: string[]

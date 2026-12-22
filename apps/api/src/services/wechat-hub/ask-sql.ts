@@ -28,9 +28,9 @@ import { askMessages } from './ask.js'
 import { assertAccountForUser } from './guards.js'
 
 /** 单次最多回多少行；再多就说明问法需要收紧，而不是把整库倒出来。 */
-export const MAX_SQL_ROWS = 50
+const MAX_SQL_ROWS = 50
 /** 执行时限；超时按「查询太慢」返回，不让请求线程耗在一条慢语句上。 */
-export const SQL_TIMEOUT_MS = 5_000
+const SQL_TIMEOUT_MS = 5_000
 const MAX_SQL_LENGTH = 4_000
 const ASK_MODEL = process.env.WECHAT_HUB_AGENT_MODEL?.trim() || undefined
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -42,7 +42,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const FORBIDDEN_PATTERN =
   /\b(insert|update|delete|truncate|drop|alter|create|grant|revoke|copy|merge|call|vacuum|analyze|reindex|cluster|comment|refresh|reassign|lock|into|nextval|setval|set_config|pg_sleep|pg_read_file|pg_ls_dir|pg_stat|pg_catalog|pg_terminate_backend|pg_cancel_backend|lo_import|lo_export|dblink|generate_series|current_setting)\b/i
 
-export interface SqlValidationOk {
+interface SqlValidationOk {
   ok: true
   /** 可直接执行的最终语句（已注入租户 CTE 与行数上限） */
   statement: string
@@ -50,7 +50,7 @@ export interface SqlValidationOk {
   raw: string
 }
 
-export interface SqlValidationFail {
+interface SqlValidationFail {
   ok: false
   reason: string
 }

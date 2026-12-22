@@ -32,7 +32,7 @@ export interface DiffRow {
   newNum?: number
 }
 
-export interface HunkRow {
+interface HunkRow {
   op: 'insert' | 'delete'
   oldLine?: DiffLine
   newLine?: DiffLine

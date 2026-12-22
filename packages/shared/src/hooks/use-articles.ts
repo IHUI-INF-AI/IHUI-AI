@@ -49,7 +49,7 @@ export interface Article {
 /**
  * 文章列表查询参数
  */
-export interface ArticleQueryParams {
+interface ArticleQueryParams {
   page: number
   pageSize: number
   categoryId?: string
@@ -60,7 +60,7 @@ export interface ArticleQueryParams {
 /**
  * 列表响应结构
  */
-export interface ArticleListResponse<T extends Article = Article> {
+interface ArticleListResponse<T extends Article = Article> {
   list: T[]
   total: number
 }

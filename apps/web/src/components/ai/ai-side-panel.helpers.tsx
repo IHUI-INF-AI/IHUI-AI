@@ -86,7 +86,7 @@ export function BrandIconDeferred({ size = 16, className, vendor, fallbackIcon }
  *    出口统一经 lib/ai-panel-bucket 的 resolveFloatRect 做视口收口。
  *  - 2026-09-01 fix:浮窗位置在 workAreaCollapsed 变化时不应跳变 → 缓存,只在首次使用时计算
  *    (每次 render 重新 getBoundingClientRect 会因主界面 reflow 得出不同值,导致浮窗位置抖动) */
-export function getDefaultFloatAnchor(): { left: number; bottom: number } {
+function getDefaultFloatAnchor(): { left: number; bottom: number } {
   if (typeof window === 'undefined') return { left: 256, bottom: 1000 }
   const root = document.getElementById('work-area-portal-root')
   const rect = root?.getBoundingClientRect()

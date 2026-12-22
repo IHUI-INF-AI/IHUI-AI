@@ -28,7 +28,7 @@ import { isAbsolute, join } from 'node:path'
 /** 凭据版本:字段变更时 +1,读到旧版本按未配对处理(不猜字段语义) */
 export const DEVICE_CREDENTIAL_VERSION = 1
 
-export interface StoredDeviceCredential {
+interface StoredDeviceCredential {
   version: typeof DEVICE_CREDENTIAL_VERSION
   apiUrl: string
   deviceId: string

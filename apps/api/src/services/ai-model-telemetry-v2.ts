@@ -24,7 +24,7 @@ import { toIso } from '../utils/iso-date.js'
 
 export type TelemetryWindow = '1h' | '24h' | '7d'
 
-export const TELEMETRY_WINDOWS: Record<
+const TELEMETRY_WINDOWS: Record<
   TelemetryWindow,
   { minutes: number; bucketSeconds: number; label: string }
 > = {
@@ -33,7 +33,7 @@ export const TELEMETRY_WINDOWS: Record<
   '7d': { minutes: 10_080, bucketSeconds: 3_600, label: '7d' },
 }
 
-export const TELEMETRY_REALTIME_MINUTES_V2 = 5
+const TELEMETRY_REALTIME_MINUTES_V2 = 5
 const CACHE_TTL_MS = 10_000
 const MAX_SERIES_POINTS = 400
 
@@ -84,7 +84,7 @@ export function resolveTelemetryAttributionKey(
   return configuredIds.has(normalized) ? normalized : exact
 }
 
-export interface TelemetryCallAggregate {
+interface TelemetryCallAggregate {
   calls?: unknown
   tokens?: unknown
   errors?: unknown
@@ -150,14 +150,14 @@ export interface ErrorBreakdown {
   other: number
 }
 
-export interface TelemetrySeriesPointV2 {
+interface TelemetrySeriesPointV2 {
   t: number
   calls: number
   tokens: number
   errors: number
 }
 
-export interface ModelTelemetryV2 {
+interface ModelTelemetryV2 {
   model: string
   displayName: string | null
   configured: boolean
@@ -175,7 +175,7 @@ export interface ModelTelemetryV2 {
   grade: RuntimeGrade
 }
 
-export interface ConfigTelemetryV2 {
+interface ConfigTelemetryV2 {
   calls: number
   tokens: number
   calls5m: number
@@ -192,7 +192,7 @@ export interface ConfigTelemetryV2 {
   grade: RuntimeGrade
 }
 
-export interface AiModelTelemetryV2 {
+interface AiModelTelemetryV2 {
   generatedAt: string
   window: TelemetryWindow
   windowMinutes: number
@@ -229,7 +229,7 @@ export interface AiModelTelemetryV2 {
   byConfig: Record<string, ConfigTelemetryV2>
 }
 
-export interface AiModelModelsTelemetryV2 {
+interface AiModelModelsTelemetryV2 {
   generatedAt: string
   window: TelemetryWindow
   windowMinutes: number

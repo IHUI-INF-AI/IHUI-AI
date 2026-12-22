@@ -47,7 +47,7 @@ function getSecret(): string {
   return env && env.length >= 32 ? env : getDevEphemeralSecret()
 }
 
-export function getDefaultTtlSeconds(): number {
+function getDefaultTtlSeconds(): number {
   const raw = process.env.VIDEO_SIGN_TTL_SECONDS
   const n = raw ? Number.parseInt(raw, 10) : NaN
   return Number.isFinite(n) && n > 0 ? n : DEFAULT_TTL_SECONDS
@@ -84,14 +84,14 @@ export function verifyVideoToken(payload: {
   }
 }
 
-export interface SignedVideoUrlInput {
+interface SignedVideoUrlInput {
   baseUrl: string
   userId: string
   resourceId: string
   ttlSeconds?: number
 }
 
-export interface SignedVideoUrlOutput {
+interface SignedVideoUrlOutput {
   url: string
   expiresAt: number
   signature: string

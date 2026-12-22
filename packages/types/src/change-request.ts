@@ -18,10 +18,10 @@
  *    `canCreateChangeRequest`)是面板与测试的唯一判据,端内不得另写一套。
  */
 
-export const CHANGE_REQUEST_PROVIDERS = ['github', 'gitee', 'gitlab', 'other'] as const
+const CHANGE_REQUEST_PROVIDERS = ['github', 'gitee', 'gitlab', 'other'] as const
 export type ChangeRequestProvider = (typeof CHANGE_REQUEST_PROVIDERS)[number]
 
-export const CHANGE_REQUEST_STATES = ['open', 'draft', 'merged', 'closed'] as const
+const CHANGE_REQUEST_STATES = ['open', 'draft', 'merged', 'closed'] as const
 export type ChangeRequestState = (typeof CHANGE_REQUEST_STATES)[number]
 
 /**
@@ -30,7 +30,7 @@ export type ChangeRequestState = (typeof CHANGE_REQUEST_STATES)[number]
  *  - provider-unsupported  托管平台没有适配器(如 gitee/gitlab),不是"没有变更请求"
  *  - credentials-missing   平台可支持但本机没有凭据(前端给「连接 GitHub」动作)
  */
-export const CHANGE_REQUEST_UNSUPPORTED_REASONS = [
+const CHANGE_REQUEST_UNSUPPORTED_REASONS = [
   'no-remote',
   'provider-unsupported',
   'credentials-missing',
@@ -48,7 +48,7 @@ export const CHANGE_REQUEST_LIMITS = {
 export type ChangeRequestChecksSummary = 'failing' | 'pending' | 'successful' | 'none'
 
 /** CI 单条六态(与 `@ihui/shared/chat` 的 `CiCheckState` 同值;同上,字面量镜像) */
-export const CHANGE_REQUEST_CI_STATES = [
+const CHANGE_REQUEST_CI_STATES = [
   'failed',
   'passed',
   'pending',
@@ -56,7 +56,7 @@ export const CHANGE_REQUEST_CI_STATES = [
   'neutral',
   'unknown',
 ] as const
-export type ChangeRequestCiState = (typeof CHANGE_REQUEST_CI_STATES)[number]
+type ChangeRequestCiState = (typeof CHANGE_REQUEST_CI_STATES)[number]
 
 /**
  * GitHub check-run(status + conclusion)→ 六态。**唯一映射点**,api 与 web 同读。
@@ -112,7 +112,7 @@ export interface ChangeRequestItem {
   checks: ChangeRequestChecks | null
 }
 
-export interface ChangeRequestRepo {
+interface ChangeRequestRepo {
   owner: string
   repo: string
 }

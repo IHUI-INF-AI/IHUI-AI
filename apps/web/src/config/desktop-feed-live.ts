@@ -73,7 +73,7 @@ const FEED_ASSET_NAME = 'latest.json'
 const UPSTREAM_TIMEOUT_MS = 6000
 
 /** GitHub Releases API 返回的、本模块真正用到的最小字段集 */
-export interface UpstreamReleaseAsset {
+interface UpstreamReleaseAsset {
   name?: string
   size?: number
   browser_download_url?: string
@@ -105,7 +105,7 @@ export interface LiveDesktopSource {
   scan?: ReleaseScanSummary
 }
 
-export type LiveDesktopResolution =
+type LiveDesktopResolution =
   | { source: 'live'; data: LiveDesktopSource }
   | { source: 'snapshot'; reason: string; fallback: DesktopFeed; scan?: ReleaseScanSummary } /**
  * SemVer 三段比较(a>b 返回正数)。与 scripts/resolve-desktop-download.mjs 的 cmpVer 同形状。
@@ -189,7 +189,7 @@ function sortAssets(assets: DesktopFeedAsset[]): DesktopFeedAsset[] {
   })
 }
 
-export interface LatestDesktopPick {
+interface LatestDesktopPick {
   tag: string
   version: string
   releaseDate: string
@@ -303,7 +303,7 @@ const RELEASE_PAGE_MAX_PAGES = 10
  */
 const RELEASE_LIST_REVALIDATE_S = 3600
 
-export interface ReleasesScan {
+interface ReleasesScan {
   releases: UpstreamRelease[]
   /** 实际扫了几页(枚举面自证) */
   pages: number
@@ -477,7 +477,7 @@ export async function resolveLiveDesktopFeed(): Promise<LiveDesktopResolution> {
  * 两者都不是给人看的版本号 —— 真正的用户可见版本号在包内(见 scripts/resolve-mobile-version.mjs)。
  * 因此这里遵循同一条纪律:**取不到可读版本号就只给链接、不编造数字**,宁缺不假。
  */
-export interface LiveAndroidSource {
+interface LiveAndroidSource {
   /** release tag(如 nightly-38704094092);没有可读语义版本时,页面据此识别为 nightly 构建 */
   tag: string
   /** 从 tag 或资产名里解析出的语义版本;解析不出时为 null */
@@ -489,7 +489,7 @@ export interface LiveAndroidSource {
   notesUrl: string
 }
 
-export type LiveAndroidResolution =
+type LiveAndroidResolution =
   { source: 'live'; data: LiveAndroidSource } | { source: 'unavailable'; reason: string }
 
 /** 固定资产名(发布侧定义,双方共用的那一个字面量) */

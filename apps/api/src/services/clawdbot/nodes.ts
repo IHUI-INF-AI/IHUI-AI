@@ -11,10 +11,10 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import { evaluateSafeCondition } from './safe-condition.js'
 
-export type NodeType =
+type NodeType =
   'start' | 'end' | 'action' | 'condition' | 'loop' | 'parallel' | 'delay' | 'webhook' | 'ai'
 
-export interface NodeDefinition {
+interface NodeDefinition {
   id: string
   type: NodeType
   name: string

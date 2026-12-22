@@ -21,7 +21,7 @@ export enum Channel {
 }
 
 /** 升级步骤. */
-export interface EscalationStep {
+interface EscalationStep {
   /** 触发渠道 */
   channel: Channel
   /** 触发前等待秒数 */
@@ -31,7 +31,7 @@ export interface EscalationStep {
 }
 
 /** 升级策略. */
-export interface EscalationPolicy {
+interface EscalationPolicy {
   name: string
   steps: EscalationStep[]
 }
@@ -62,7 +62,7 @@ export const DEFAULT_POLICY: EscalationPolicy = {
 type SendFn = (channel: Channel, alertId: string, message: string) => void
 
 /** tick 触发结果. */
-export interface EscalationTrigger {
+interface EscalationTrigger {
   channel: Channel
   alertId: string
   message: string

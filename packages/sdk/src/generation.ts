@@ -19,7 +19,7 @@ import type {
 } from '@ihui/types'
 
 /** 取消生成任务响应。 */
-export interface V1GenerationCancelResponse {
+interface V1GenerationCancelResponse {
   jobId: string
   status: 'cancelled'
 }

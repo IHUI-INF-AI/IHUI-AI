@@ -24,25 +24,25 @@ import { getPluginAuthCredential } from './relay-plugin-auth-service.js'
 const API_ID_RE = /^[a-z0-9-]{1,32}$/
 const SEARCH_TIMEOUT_MS = 10_000
 
-export interface PluginSearchExecuteArgs {
+interface PluginSearchExecuteArgs {
   query: string
   count: number
   key: string
   url: string
 }
 
-export interface PluginSearchExecuteContext {
+interface PluginSearchExecuteContext {
   abort: AbortSignal
   /** 插件声明 `auth: "<provider>"` 且已登录时注入：返回该 provider 登录凭据副本。 */
   getAuth?: () => Promise<Record<string, unknown>>
 }
 
-export type PluginSearchExecute = (
+type PluginSearchExecute = (
   args: PluginSearchExecuteArgs,
   ctx: PluginSearchExecuteContext,
 ) => unknown
 
-export interface LoadedPluginSearchApi {
+interface LoadedPluginSearchApi {
   key: string
   plugin: string
   id: string
@@ -54,7 +54,7 @@ export interface LoadedPluginSearchApi {
   execute: PluginSearchExecute
 }
 
-export interface StoredSearchApiConfig {
+interface StoredSearchApiConfig {
   key?: string
   keys?: string[]
   url?: string
@@ -90,7 +90,7 @@ export interface PluginSearchResult {
   age?: string
 }
 
-export interface PluginSearchRuntimeOptions {
+interface PluginSearchRuntimeOptions {
   dir?: string
   configPath?: string
   /** 插件登录态配置文件（默认与插件目录同级 plugin-auth.json；测试可单独指定）。 */
@@ -254,7 +254,7 @@ async function collectSearchApisFromModule(
 }
 
 /** 扫描插件目录（文件 / 子目录包 / node_modules 声明包），返回全部 `<plugin>:<id>` 搜索接口。 */
-export async function listLoadedPluginSearchApis(
+async function listLoadedPluginSearchApis(
   opts: PluginSearchRuntimeOptions = {},
 ): Promise<LoadedPluginSearchApi[]> {
   const dir = opts.dir ?? resolvePluginDir()

@@ -24,7 +24,7 @@ import { clampNumber } from '@ihui/shared/utils/clamp'
 import { DEFAULT_TARGET_RATIO, DEFAULT_TRIGGER_RATIO } from '@ihui/context-compaction'
 
 /** 分区份额（合计 1.0）。messages 实际值由调用方给，份额只用于判"是否超配"。 */
-export const CONTEXT_SECTION_SHARES = {
+const CONTEXT_SECTION_SHARES = {
   system: 0.12,
   tools: 0.18,
   memory: 0.06,
@@ -35,29 +35,29 @@ export const CONTEXT_SECTION_SHARES = {
 export const BYTES_PER_TOKEN = 3.2;
 
 /** 一轮里典型工具调用次数：剩余额度按它摊成"单条上限"。 */
-export const TYPICAL_TOOL_CALLS_PER_TURN = 4;
+const TYPICAL_TOOL_CALLS_PER_TURN = 4;
 
 /** 单条工具结果上限的地板与天花板（地板 > 0 是硬纪律：紧张不等于让模型看不见） */
 export const TOOL_RESULT_CAP_MIN_BYTES = 2048;
 export const TOOL_RESULT_CAP_MAX_BYTES = 32 * 1024;
 
 /** 输出预留：窗口的 15%，夹在 [1024, 8192] */
-export const OUTPUT_RESERVE_RATIO = 0.15;
+const OUTPUT_RESERVE_RATIO = 0.15;
 export const MIN_OUTPUT_RESERVE_TOKENS = 1024;
 export const MAX_OUTPUT_RESERVE_TOKENS = 8192;
 
 /** 压力档阈值（已用 tokens / 可用 tokens） */
-export const PRESSURE_WARM_RATIO = DEFAULT_TARGET_RATIO
-export const PRESSURE_HOT_RATIO = 0.75
-export const PRESSURE_CRITICAL_RATIO = DEFAULT_TRIGGER_RATIO
+const PRESSURE_WARM_RATIO = DEFAULT_TARGET_RATIO
+const PRESSURE_HOT_RATIO = 0.75
+const PRESSURE_CRITICAL_RATIO = DEFAULT_TRIGGER_RATIO
 
 /** 超配判定容差：实际超出目标 35% 才判 over，超一点只是 tight */
-export const SECTION_OVER_TOLERANCE = 1.35;
+const SECTION_OVER_TOLERANCE = 1.35;
 
-export type BudgetPressure = 'calm' | 'warm' | 'hot' | 'critical';
-export type SectionStatus = 'ok' | 'tight' | 'over' | 'unknown';
+type BudgetPressure = 'calm' | 'warm' | 'hot' | 'critical';
+type SectionStatus = 'ok' | 'tight' | 'over' | 'unknown';
 
-export interface ContextBudgetInput {
+interface ContextBudgetInput {
   /** 模型窗口（tokens）。未知传 0 —— 计划会给 1 的窗口并明确标注"窗口未知" */
   contextLimitTokens: number;
   /** 输出预留；不传按窗口 15% 夹在 [1024,8192] */
@@ -72,7 +72,7 @@ export interface ContextBudgetInput {
   messagesTokens?: number;
 }
 
-export interface SectionPlan {
+interface SectionPlan {
   /** 字节数；null = 未采集 */
   bytes: number | null;
   /** token 数；null = 未采集 */

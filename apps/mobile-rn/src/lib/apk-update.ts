@@ -55,7 +55,7 @@ import {
 import { downloadApkParts } from './multipart-download'
 
 import { openExternal } from '@ihui/ui-native/open-external'
-export type ApkUpdateState =
+type ApkUpdateState =
   | 'idle'
   /** 正在问服务端 latest 版本 */
   | 'checking'
@@ -71,7 +71,7 @@ export type ApkUpdateState =
   | 'unsupported'
 
 /** 安装入口:应用内直装 / 浏览器降级。文案与排查都靠它区分,不靠猜。 */
-export type ApkInstallMode = 'in-app' | 'browser' | null
+type ApkInstallMode = 'in-app' | 'browser' | null
 
 export interface ApkStore {
   state: ApkUpdateState
@@ -222,7 +222,7 @@ export function onApkAppForeground(): void {
 }
 
 /** 只有 Android 能装 APK;web 与 iOS 上没有这条通道。 */
-export function isApkUpdateSupported(): boolean {
+function isApkUpdateSupported(): boolean {
   return Platform.OS === 'android'
 }
 

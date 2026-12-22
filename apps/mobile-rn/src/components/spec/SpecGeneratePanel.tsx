@@ -46,7 +46,7 @@ import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
-export interface SpecGeneratePanelProps {
+interface SpecGeneratePanelProps {
   t: TFunction
 }
 

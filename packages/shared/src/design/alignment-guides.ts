@@ -22,7 +22,7 @@ export interface ElementRect {
   height: number
 }
 
-export interface GuideLine {
+interface GuideLine {
   /** 'h' 水平线(y 固定);'v' 垂直线(x 固定)。 */
   type: 'h' | 'v'
   /** 参考线的固定坐标(h:y;v:x)。 */

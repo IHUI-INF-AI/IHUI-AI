@@ -70,7 +70,7 @@ const VOCABULARY_SET: ReadonlySet<string> = new Set<string>(SCHEMA_PROJECTION_VO
 export const TOOL_SCHEMA_PROJECTION_FAULT_CODE = 'fault.toolSchema.projectionRejected' as const
 
 /** 一次投影拒绝:JSON 路径(`$.properties.x` 形式)+ 稳定码 + 一行原因。 */
-export interface SchemaRejection {
+interface SchemaRejection {
   readonly path: string
   readonly code: typeof TOOL_SCHEMA_PROJECTION_FAULT_CODE
   readonly reason: string
@@ -132,7 +132,7 @@ const NUMBER_ONLY_KEYS = [
 ] as const
 
 /** 投影过程的可观测账本:任何"判不出/折不动"都必须在这里留下数字,不得静默。 */
-export interface ProjectionAccount {
+interface ProjectionAccount {
   /** 剥掉的引用记账键数($schema/$defs/definitions 等) */
   bookkeepingRefs: number
   /** 出现 `$ref` 但没有 resolver 可解析的节点数(形状被放宽,调用方必须知情) */

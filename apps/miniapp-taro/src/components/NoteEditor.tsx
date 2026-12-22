@@ -7,7 +7,7 @@ import { View, Text } from '@tarojs/components'
 import { FocusTextarea } from '@/components/FocusField'
 import { useState } from 'react'
 
-export interface NoteEditorProps {
+interface NoteEditorProps {
   visible?: boolean
   initialContent?: string
   title?: string

@@ -45,13 +45,13 @@ import {
   type RenewalCapabilityItem,
 } from './account-pool-shared'
 
-export interface MutationFlag<TArg> {
+interface MutationFlag<TArg> {
   mutate: (arg: TArg) => void
   isPending: boolean
   variables: TArg | undefined
 }
 
-export interface ConfirmConfigLike {
+interface ConfirmConfigLike {
   title: string
   description?: string
   confirmText?: string
@@ -60,7 +60,7 @@ export interface ConfirmConfigLike {
   hideCancel?: boolean
 }
 
-export interface AccountColumnsContext {
+interface AccountColumnsContext {
   checkinItems: Record<string, CheckinStatusItem>
   checkinRunMut: MutationFlag<string>
   resyncMut: MutationFlag<string>

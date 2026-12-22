@@ -160,7 +160,7 @@ export interface ImportBatchResult {
 }
 
 /** 批量导入的行为开关(覆盖语义;缺省 = 存量语义,调用方零改动) */
-export interface ImportAccountsOptions {
+interface ImportAccountsOptions {
   /**
    * 覆盖既有行时,本批未提供 refreshToken ⇒ 保留库内既有密文而不是写 NULL。
    * 专供"网页一键重登"(重登只换得到 access);缺省 false。
@@ -1569,7 +1569,7 @@ export type CompletePhoneCode =
   'ok' | 'not_found' | 'invalid_phone' | 'mask_mismatch' | 'already_full'
 
 /** 补全后签到传播结果(pending=true ⇒ 已落待推,由重推器/对账收敛器清偿) */
-export interface CheckinSyncOutcome {
+interface CheckinSyncOutcome {
   pushed: number
   pending: boolean
   error: string | null
@@ -1756,7 +1756,7 @@ export async function completeAccountPhone(
 // 本函数仍是改该标记的唯一正当出口(含 cred bump + 签到同步)。
 // =============================================================================
 
-export interface SetSharedResult {
+interface SetSharedResult {
   code: 'ok' | 'not_found'
   message: string | null
   id: string | null
@@ -1890,7 +1890,7 @@ export async function setAccountShared(
 }
 
 /** 批量候选匹配报告(零凭据;只报 id/名/候选号,歧义项交人工裁决) */
-export interface MatchPhoneReport {
+interface MatchPhoneReport {
   scannedMasked: number
   matched: Array<{ id: string; oldName: string; name: string; checkinSync: CheckinSyncOutcome }>
   ambiguous: Array<{ id: string; name: string; candidates: string[] }>
@@ -2070,7 +2070,7 @@ const EXPORT_ROUTE_MAX_KEYS = 64
 const EXPORT_ROUTE_MAX_STRING = 8192
 const EXPORT_ROUTE_FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
-export function exportRouteStructureIssue(payload: Record<string, unknown>): string | null {
+function exportRouteStructureIssue(payload: Record<string, unknown>): string | null {
   const keys = Object.keys(payload)
   if (keys.length === 0) return '载荷是空对象'
   if (keys.length > EXPORT_ROUTE_MAX_KEYS)
@@ -2371,7 +2371,7 @@ function poolPricePerMillion(per1k: number | null): number | undefined {
 }
 
 /** 平台登记行可透传给目录的元数据(只含非空值)。 */
-export interface PoolPresetMeta {
+interface PoolPresetMeta {
   contextLength?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number

@@ -27,7 +27,7 @@ function asString(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback
 }
 
-export interface NewsClusterOverrideView {
+interface NewsClusterOverrideView {
   articleId: string
   articleTitle: string
   sourceName: string
@@ -130,7 +130,7 @@ export async function deleteNewsClusterOverride(articleId: string): Promise<void
   await db.delete(newsEngineClusterOverrides).where(eq(newsEngineClusterOverrides.articleId, articleId))
 }
 
-export interface NewsClusterCandidateView {
+interface NewsClusterCandidateView {
   pairKey: string
   articleAId: string
   articleATitle: string
@@ -288,7 +288,7 @@ function relationPrompt(a: NewsClusterCandidateView): { system: string; user: st
   }
 }
 
-export interface ClusterTriageSummary {
+interface ClusterTriageSummary {
   status: 'completed' | 'skipped'
   candidates: number
   processed: number

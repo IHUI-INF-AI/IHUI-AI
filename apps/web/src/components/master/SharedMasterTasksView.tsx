@@ -47,7 +47,7 @@ const STATUS_GROUP_KEYS: Record<MasterTaskStatusGroup, string> = {
   endedOther: 'statusEndedOther',
 }
 
-export interface SharedMasterTasksViewProps {
+interface SharedMasterTasksViewProps {
   masterName?: string
   className?: string
   /** 只看某一组（右栏「失败/在跑」卡进来时传）；不传 = 全部。 */

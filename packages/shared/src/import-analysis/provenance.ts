@@ -74,7 +74,7 @@ export interface ImportProvenance {
 }
 
 /** 会话详情/消息区读到的来源判定结果 */
-export type ImportProvenanceResult =
+type ImportProvenanceResult =
   | { readonly kind: 'none' }
   | { readonly kind: 'imported'; readonly provenance: ImportProvenance }
 
@@ -250,7 +250,7 @@ export function readImportProvenance(
  * 两份投影的实例都满足,不必让 slim 伪造 full 的展示字段,也不必把 full 的
  * `tags` 之类字段列进函数签名 —— 类型即文档,多写一个字段就是一处可以骗过编译器的耦合。
  */
-export interface ImportAnalysisScenarioPromptInput {
+interface ImportAnalysisScenarioPromptInput {
   readonly title: string
   /** slim 投影里 description 不存在,故可选;`useCase || description` 兜底口径不变 */
   readonly description?: string

@@ -73,13 +73,13 @@ import { getPromptHistoryStorage, type ChatDraftStorage } from '@/lib/chat-draft
 import { isDesktopEnv } from '@/lib/local-vault'
 
 /** keydown 事件的最小子集(handleArrowKey 不依赖真实 React 事件,便于单测) */
-export interface HistoryKeyLike {
+interface HistoryKeyLike {
   key: string
   preventDefault: () => void
   nativeEvent?: { isComposing?: boolean }
 }
 
-export interface UsePromptHistoryParams {
+interface UsePromptHistoryParams {
   /** 动态返回当前历史 key(随 conversationId 变化);push/load 时求值,保证用的是最新会话桶 */
   getHistoryKey: () => string
   /** 读取 textarea 当前光标位置(selectionStart),用于多行首行判定 */
@@ -88,7 +88,7 @@ export interface UsePromptHistoryParams {
   applyText: (text: string) => void
 }
 
-export interface UsePromptHistoryResult {
+interface UsePromptHistoryResult {
   /** 发送成功后推送该条用户文本(写入 localStorage + 重置翻历史游标) */
   pushSent: (text: string) => void
   /** 输入框 keydown 拦截:处理 ↑/↓ 翻历史,返回 true 表示已消费(调用方应 preventDefault) */

@@ -185,9 +185,9 @@ export type {
   ExamRecord,
 } from '@ihui/api-client'
 // 向后兼容别名:SignContractResult → SignContractResponse(api-client canonical 名)
-export type SignContractResult = SignContractResponse
+type SignContractResult = SignContractResponse
 // 向后兼容别名:AlipayMiniappPayResult → AlipayMiniappPayResponse(api-client canonical 名)
-export type AlipayMiniappPayResult = AlipayMiniappPayResponse
+type AlipayMiniappPayResult = AlipayMiniappPayResponse
 
 /* ============ 认证相关(已迁移到 @ihui/api-client 共享端点) ============ */
 
@@ -1289,7 +1289,7 @@ export const getRefundList = (params?: { page?: number; pageSize?: number; statu
  * 后端返回**扁平** JSAPI 签名字段,没有 `payParams` 包络;`amount` 单位为分。
  * 充值固定 `orderType=2`(后端缺省会落 0 ⇒ 代币不入账)。
  */
-export interface RechargeCreateResult {
+interface RechargeCreateResult {
   outTradeNo: string
   amount?: number
   mock?: boolean
@@ -1424,7 +1424,7 @@ export const likeNews = (id: string | number) =>
   post<{ liked?: boolean; likeCount?: number }>(`/news/articles/${encodeURIComponent(id)}/like`)
 
 /** 圈子(group)—— GET /circles 的真实业务对象(与 web /circles 同字段) */
-export interface CircleGroup {
+interface CircleGroup {
   id: string
   name: string
   slug?: string
@@ -1582,7 +1582,7 @@ export const getExamQuestions = (id: string) =>
 // ExamRecord 已下沉到 @ihui/api-client(endpoints/exam.ts),上方 re-export
 export const getExamRecords = (params?: { page?: number; pageSize?: number }) =>
   get<{ list: ExamRecord[]; total: number }>('/exam/records', params)
-export interface ExamSubmitResult {
+interface ExamSubmitResult {
   score: number
   isPassed: boolean
   duration: number
@@ -1869,7 +1869,7 @@ export const getAgentUseHistory = () => get('/agents/use-history')
 export const getAgentCollections = () => get('/agents/collections')
 
 /* ============ 消息中心 ============ */
-export interface AggregateMessages {
+interface AggregateMessages {
   announcements: Array<{
     id: string
     title: string

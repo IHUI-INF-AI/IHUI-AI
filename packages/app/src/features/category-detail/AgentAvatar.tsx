@@ -7,7 +7,7 @@ import { ICON_SIZES } from '@ihui/design-tokens'
 import { getTokens } from '../../theme/tokens'
 
 import { Avatar } from '@ihui/ui-native'
-export interface AgentAvatarProps {
+interface AgentAvatarProps {
   avatar?: string | null
   name: string
   size?: number

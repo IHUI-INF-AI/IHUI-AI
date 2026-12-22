@@ -17,7 +17,7 @@ import { useCopyFeedback } from '@/hooks/use-copy-feedback'
  * 该 scope 在 npm 上属于第三方,写成 scoped 会让用户装到别人的包。
  * 复制按钮与代码块共用此常量,避免两处漂移。
  */
-export const CLI_INSTALL_COMMAND = 'npm install -g ihui-cli'
+const CLI_INSTALL_COMMAND = 'npm install -g ihui-cli'
 
 /**
  * 安装指南内容(基于 platform 渲染不同形式):

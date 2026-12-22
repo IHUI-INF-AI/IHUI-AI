@@ -63,7 +63,7 @@ export interface ImagePickerImpl {
   pickFromCamera?: (options: PickOptions) => Promise<AssetLike[]>
 }
 
-export interface PickOptions {
+interface PickOptions {
   /** 最多选择数量,默认 1 */
   maxCount?: number
   /** 仅图片(默认 true) */
@@ -74,7 +74,7 @@ export interface PickOptions {
   quality?: number
 }
 
-export interface UseImagePickerReturn {
+interface UseImagePickerReturn {
   /** 当前已选文件列表(最新在前) */
   files: FileLike[]
   /** 是否正在选择/读取 */

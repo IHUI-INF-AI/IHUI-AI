@@ -15,7 +15,7 @@ import { rpx } from '@/utils/rpx'
  * 底部弹出式多选弹窗,首次进入 share 页时显示(由 share/index.tsx 通过 storage 控制)。
  */
 
-export interface TrackItem {
+interface TrackItem {
   id: string | number
   name: string
   desc?: string
@@ -23,7 +23,7 @@ export interface TrackItem {
   selected?: boolean
 }
 
-export interface InterestTrackModalProps {
+interface InterestTrackModalProps {
   visible?: boolean
   tracks?: TrackItem[]
   title?: string

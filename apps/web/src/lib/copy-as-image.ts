@@ -71,7 +71,7 @@ function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   })
 }
 
-export interface CodeToPngOptions {
+interface CodeToPngOptions {
   /** 深色主题底色/前景色(与 markdown-stream 代码块 zinc 色阶对齐) */
   dark?: boolean
 }

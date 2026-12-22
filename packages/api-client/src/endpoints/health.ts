@@ -15,7 +15,7 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
 /** 后端 /api/health 的原始载荷(裸对象或其数组;形状消费侧自行归一)。 */
-export type HealthPayload = Record<string, unknown> | Record<string, unknown>[]
+type HealthPayload = Record<string, unknown> | Record<string, unknown>[]
 
 /** GET /api/health —— 服务健康检查(公开端点,免鉴权)。 */
 export async function getHealth(): Promise<ApiResult<HealthPayload>> {

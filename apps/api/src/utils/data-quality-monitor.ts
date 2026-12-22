@@ -49,7 +49,7 @@ export interface DQRule {
 }
 
 /** 数据样本. */
-export interface DQSample {
+interface DQSample {
   sampleId: string
   dataset: string
   data: Record<string, unknown>
@@ -58,7 +58,7 @@ export interface DQSample {
 }
 
 /** 违规记录. */
-export interface DQViolation {
+interface DQViolation {
   ruleId: string
   dataset: string
   field: string
@@ -72,7 +72,7 @@ export interface DQViolation {
 }
 
 /** 单规则指标. */
-export interface DQMetric {
+interface DQMetric {
   ruleId: string
   dataset: string
   dimension: DQDimension
@@ -84,7 +84,7 @@ export interface DQMetric {
 }
 
 /** 配置. */
-export interface DQConfig {
+interface DQConfig {
   windowSec: number
   maxSamples: number
   maxViolations: number

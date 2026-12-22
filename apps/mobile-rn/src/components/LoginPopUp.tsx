@@ -91,7 +91,7 @@ import {
 } from '@ihui/ui-native'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-export type LoginPopUpRole = 'normal' | 'vip' | 'trader'
+type LoginPopUpRole = 'normal' | 'vip' | 'trader'
 
 export interface LoginPopUpSavePayload {
   avatar?: string
@@ -103,7 +103,7 @@ export interface LoginPopUpSavePayload {
  * 与小程序端 `userInfo` 入参同形(platform: 小程序默认字段拼写 identityTypy 保留,
  * 对齐后端契约;RN 侧只读不写)。
  */
-export interface LoginPopUpUserInfo {
+interface LoginPopUpUserInfo {
   nickname?: string
   avatar?: string
   /** 0=普通 1=VIP */

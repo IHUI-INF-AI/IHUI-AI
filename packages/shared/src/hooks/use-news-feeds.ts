@@ -13,7 +13,7 @@ import { getNewsFeeds } from '@ihui/api-client'
 
 import { normalizeNewsFeedsDirectory, type NewsFeedsDirectory } from '../news/feeds'
 
-export interface UseNewsFeedsResult {
+interface UseNewsFeedsResult {
   data: NewsFeedsDirectory | null
   isLoading: boolean
   error: string | null

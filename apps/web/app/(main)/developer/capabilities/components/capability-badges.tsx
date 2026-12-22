@@ -137,7 +137,7 @@ export function RiskBadge({ entry }: { entry: CapabilityEntry }): React.JSX.Elem
 }
 
 /** 「开」这一状态该用什么颜色:muted=中性属性 / warn=会产生费用 / danger=受限。 */
-export type FlagTone = 'muted' | 'warn' | 'danger'
+type FlagTone = 'muted' | 'warn' | 'danger'
 
 const FLAG_ON_CLASS: Record<FlagTone, string> = {
   muted: 'bg-muted text-muted-foreground',

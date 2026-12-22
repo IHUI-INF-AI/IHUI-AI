@@ -120,7 +120,7 @@ export async function deleteWorkflow(id: string): Promise<string[]> {
 // Workflow Instances
 // =============================================================================
 
-export interface CreateInstanceInput {
+interface CreateInstanceInput {
   workflowId: string
   projectId?: string
   context?: unknown
@@ -305,7 +305,7 @@ export async function updateTaskStatus(
 // Workflow Logs
 // =============================================================================
 
-export interface CreateLogInput {
+interface CreateLogInput {
   instanceId: string
   taskId?: string
   level: string

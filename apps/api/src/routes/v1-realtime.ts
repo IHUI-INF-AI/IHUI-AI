@@ -367,7 +367,7 @@ const CLOSE_CODE = {
 // key-rate-window-service 的 checkKeyIpAcl、relay-billing-service 的 checkQuota。
 
 /** WS 鉴权失败原因。 */
-export type RealtimeAuthFailureReason =
+type RealtimeAuthFailureReason =
   | 'missing_key'
   | 'invalid_key'
   | 'expired'
@@ -378,7 +378,7 @@ export type RealtimeAuthFailureReason =
   | 'backend_unavailable'
 
 /** WS 鉴权结果(ok=true 时携带计费所需的 key/user 标识)。 */
-export type RealtimeAuthResult =
+type RealtimeAuthResult =
   | { ok: true; apiKeyId: string; userId: string }
   | { ok: false; reason: RealtimeAuthFailureReason; message: string; retryAfter?: number }
 

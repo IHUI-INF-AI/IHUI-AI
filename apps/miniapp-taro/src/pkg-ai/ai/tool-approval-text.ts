@@ -88,7 +88,7 @@ export function resolveDangerLevelText(
 }
 
 /** 卡片其余取词(端内命名空间 ai.toolApproval.*,兜底与 zh-CN 词包逐字同)。 */
-export interface ApprovalTexts {
+interface ApprovalTexts {
   title: string
   description: string
   argsPreview: string
@@ -238,7 +238,7 @@ export function buildRejectPayload(
  *  - send-failed:回传这一腿失败(传输不可达或服务端非 2xx)。此时**不得**显示"已处理",
  *    因为那一侧多半会走到 120s 超时按拒绝兜底 —— 用户必须看得见"没送出"这件事本身。
  */
-export type ApprovalOutcome = 'approved' | 'rejected' | 'send-failed'
+type ApprovalOutcome = 'approved' | 'rejected' | 'send-failed'
 
 export interface ApprovalRecord {
   approvalId: string

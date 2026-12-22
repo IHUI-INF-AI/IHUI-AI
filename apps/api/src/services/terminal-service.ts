@@ -1111,7 +1111,7 @@ export function writeInput(sessionId: string, data: string): boolean {
 // ==================== 公共 API:历史会话查询(REST 用) ====================
 
 /** 历史会话分页结果(nextCursor 为不透明偏移串,null 表示已到末页) */
-export interface TerminalHistoryPage {
+interface TerminalHistoryPage {
   sessions: TerminalHistorySession[]
   nextCursor: string | null
 }

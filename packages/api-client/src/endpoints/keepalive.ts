@@ -18,9 +18,9 @@ import { fetchApi } from '../client.js'
 /** 健康度四档。后端 policy.health_of 是唯一判据,前端只做展示,不重算。 */
 export type KeepaliveHealth = 'healthy' | 'warning' | 'critical' | 'unknown'
 
-export type KeepaliveSource = 'publish_cookie' | 'publish_token' | 'checkin'
+type KeepaliveSource = 'publish_cookie' | 'publish_token' | 'checkin'
 
-export interface KeepalivePolicy {
+interface KeepalivePolicy {
   retry_max: number
   retry_base_seconds: number
   retry_cap_seconds: number
@@ -29,7 +29,7 @@ export interface KeepalivePolicy {
   expire_warn_days: number
 }
 
-export interface KeepaliveConfig {
+interface KeepaliveConfig {
   enabled: boolean
   /** 为什么启用/未启用。未启用时必须能说出缺哪个键 —— 不许静默。 */
   enabled_reason: string
@@ -39,7 +39,7 @@ export interface KeepaliveConfig {
   policy: KeepalivePolicy
 }
 
-export interface KeepaliveRoundSummary {
+interface KeepaliveRoundSummary {
   started_at: string | null
   finished_at: string | null
   total: number
@@ -57,7 +57,7 @@ export interface KeepaliveRoundSummary {
   >
 }
 
-export interface KeepaliveStatus {
+interface KeepaliveStatus {
   config: KeepaliveConfig
   self_check: string
   running: boolean
@@ -87,7 +87,7 @@ export interface KeepaliveAccountState {
   updated_at: string | null
 }
 
-export interface KeepaliveRateBucket {
+interface KeepaliveRateBucket {
   ok: number
   failed: number
   total: number
@@ -105,7 +105,7 @@ export interface KeepaliveOverview {
   config: KeepaliveConfig
 }
 
-export interface KeepaliveEvent {
+interface KeepaliveEvent {
   id: number
   ref: string
   source: KeepaliveSource
@@ -118,7 +118,7 @@ export interface KeepaliveEvent {
   unsupported: boolean
 }
 
-export interface KeepaliveTriggerResult {
+interface KeepaliveTriggerResult {
   triggered: boolean
   ref: string | null
 }

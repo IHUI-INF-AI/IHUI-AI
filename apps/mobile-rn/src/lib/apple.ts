@@ -29,7 +29,7 @@ const APPLE_CLIENT_ID = process.env.EXPO_PUBLIC_APPLE_CLIENT_ID
 const APPLE_REDIRECT_URI = process.env.EXPO_PUBLIC_APPLE_REDIRECT_URI
 
 /** Apple 原生授权结果(iOS native) */
-export interface AppleNativeResult {
+interface AppleNativeResult {
   success: boolean
   data?: { identityToken: string; authorizationCode: string }
   error?: string

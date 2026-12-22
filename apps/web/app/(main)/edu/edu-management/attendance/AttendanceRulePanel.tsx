@@ -30,7 +30,7 @@ import { ErrorState } from '@/components/common/ErrorState'
  * 的 toAttendanceRuleDto):**不含 qrSecret 原文**,只有 qrSecretConfigured 布尔。
  * createdAt/updatedAt 后端回 Date(Fastify 序列化成 ISO 字符串),界面不渲染它们,故留 optional。
  */
-export interface AttendanceRuleDto {
+interface AttendanceRuleDto {
   id: string
   classId: string
   lateAfter: string | null

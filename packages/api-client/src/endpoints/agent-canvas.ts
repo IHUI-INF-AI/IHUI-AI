@@ -10,7 +10,7 @@
 import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
-export interface CanvasNodeDto {
+interface CanvasNodeDto {
   id: string
   type: string
   title: string
@@ -24,7 +24,7 @@ export interface CanvasNodeDto {
   updatedAt?: string
 }
 
-export interface CanvasEdgeDto {
+interface CanvasEdgeDto {
   id: string
   source: string
   target: string
@@ -33,13 +33,13 @@ export interface CanvasEdgeDto {
   createdAt?: string
 }
 
-export interface CanvasViewportDto {
+interface CanvasViewportDto {
   x: number
   y: number
   zoom: number
 }
 
-export interface CanvasDocumentDto {
+interface CanvasDocumentDto {
   schemaVersion: 1
   title: string
   nodes: CanvasNodeDto[]
@@ -47,7 +47,7 @@ export interface CanvasDocumentDto {
   viewport: CanvasViewportDto
 }
 
-export interface CanvasProjectSummaryDto {
+interface CanvasProjectSummaryDto {
   id: string
   title: string
   nodeCount: number
@@ -57,19 +57,19 @@ export interface CanvasProjectSummaryDto {
   updatedAt: string
 }
 
-export interface CanvasProjectRecordDto extends CanvasDocumentDto {
+interface CanvasProjectRecordDto extends CanvasDocumentDto {
   id: string
   version: number
   createdAt: string
   updatedAt: string
 }
 
-export interface CanvasProjectCreateDto {
+interface CanvasProjectCreateDto {
   title?: string
   document: CanvasDocumentDto
 }
 
-export interface CanvasProjectSaveDto {
+interface CanvasProjectSaveDto {
   title?: string
   document: CanvasDocumentDto
   baseVersion?: number

@@ -43,7 +43,7 @@ import type { ToolExecutor } from './tool-executor.js'
 export type ToolDanger = 'read' | 'write' | 'dangerous'
 
 /** 账本里的一格。key 是主键；两条钥匙指向同一格靠 `keys` 数组。 */
-export interface ReplayLedgerEntry {
+interface ReplayLedgerEntry {
   key: string
   tool: string
   danger: ToolDanger
@@ -69,7 +69,7 @@ interface StoredResult {
   truncated?: boolean
 }
 
-export interface ReplayReuse {
+interface ReplayReuse {
   key: string
   tool: string
   /** 命中的是哪把钥匙：id 还是参数指纹 */
@@ -79,7 +79,7 @@ export interface ReplayReuse {
   truncated: boolean
 }
 
-export interface ReplayOptions {
+interface ReplayOptions {
   /** 账本目录；缺省 `<workspace>/.ihui-agent/state` */
   stateDir?: string
   /** 复用窗口（毫秒）。过期记录不再复用，但也不立刻删 */
@@ -419,7 +419,7 @@ export function createReplayToolExecutor(inner: ToolExecutor, options: ReplayOpt
   }
 }
 
-export interface ReplayReceipt {
+interface ReplayReceipt {
   key: string
   tool: string
   status: 'running' | 'done'

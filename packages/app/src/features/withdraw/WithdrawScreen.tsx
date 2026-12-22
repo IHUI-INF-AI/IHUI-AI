@@ -30,7 +30,7 @@ export type { WithdrawScreenProps }
  * 真实来源为 @ihui/api-client wallet.getBalance()(GET /api/wallet/balance)的 balance 字段,
  * 由 wrapper 拉取后通过 balance prop 传入。未注入时兜底展示 0.00。
  */
-export interface WithdrawBalanceOptions {
+interface WithdrawBalanceOptions {
   /** 可提现余额(元),由 wrapper 经 wallet.getBalance() 注入 */
   balance?: number
   /**

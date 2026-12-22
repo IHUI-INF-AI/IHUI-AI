@@ -25,7 +25,7 @@ export const MARKDOWN_RENDER_FAILURE_EVENT = 'markdown-render-failure'
  * (`markdown-stream.tsx` 的 `MarkdownStreamProps.collapseLines` 文档:"<=0 表示不折叠"),
  * 与"是否在流式中"分两维,这样 warn 才答得出"是哪条渲染分支炸的"。
  */
-export type MarkdownRenderMode = 'code-collapsible' | 'code-plain'
+type MarkdownRenderMode = 'code-collapsible' | 'code-plain'
 
 export function markdownRenderModeFor(collapseLines: number | undefined): MarkdownRenderMode {
   return collapseLines !== undefined && collapseLines > 0 ? 'code-collapsible' : 'code-plain'
@@ -73,7 +73,7 @@ export function markdownResetKeys(ctx: MarkdownRenderContext): readonly string[]
   return [`done:${mode}:${content.length}:${fnv1a32Hex(content)}`]
 }
 
-export interface MarkdownRenderFailureFacts {
+interface MarkdownRenderFailureFacts {
   event: typeof MARKDOWN_RENDER_FAILURE_EVENT
   markdownLength: number
   mode: MarkdownRenderMode

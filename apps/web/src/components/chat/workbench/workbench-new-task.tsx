@@ -27,7 +27,7 @@ import { WorkbenchWelcome } from '@/components/chat/workbench/workbench-welcome'
 import { useChat } from '@/hooks/use-chat'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 
-export interface WorkbenchNewTaskProps {
+interface WorkbenchNewTaskProps {
   /** 清台信号:壳每次点"新会话"+1;0 = 首挂载不清 */
   resetSeq: number
 }

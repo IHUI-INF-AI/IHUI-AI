@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 export type FilePreviewFailure =
   'tooLarge' | 'typeMismatch' | 'corrupt' | 'empty' | 'unsupported' | 'failed'
 
-export interface PreviewErrorCardProps {
+interface PreviewErrorCardProps {
   readonly failure: FilePreviewFailure
   /** 归一化扩展名(用于把"到底是哪个后缀"说清楚,不猜)。 */
   readonly ext?: string

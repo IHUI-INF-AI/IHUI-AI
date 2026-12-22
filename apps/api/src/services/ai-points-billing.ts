@@ -36,9 +36,9 @@ export const DEFAULT_MAX_COMPLETION_TOKENS = 4096
 /** 硬上限,防止客户端塞一个超大 max_tokens 把余额冻结成负数。 */
 export const MAX_COMPLETION_TOKENS = 131_072
 
-export type LlmPricingSource = 'points_multiplier' | 'ai_pricing' | 'unknown_default'
+type LlmPricingSource = 'points_multiplier' | 'ai_pricing' | 'unknown_default'
 
-export interface LlmPointsQuote {
+interface LlmPointsQuote {
   promptTokens: number
   completionTokens: number
   totalTokens: number
@@ -96,7 +96,7 @@ export function readMaxCompletionTokens(
 }
 
 /** 预扣快照里的费率(结算按它算,避免调价影响在途请求)。 */
-export interface LlmRatesOverride {
+interface LlmRatesOverride {
   inputPointsPer1k: number
   outputPointsPer1k: number
   pricingModelId?: string | null
@@ -179,7 +179,7 @@ export async function quoteLlmPoints(input: {
 }
 
 /** 预检失败的结构化结果:HTTP/WS 共用同一套错误码与文案,避免两条通道漂移。 */
-export interface LlmReservationFailure {
+interface LlmReservationFailure {
   ok: false
   status: number
   errorCode: string
@@ -187,7 +187,7 @@ export interface LlmReservationFailure {
   data?: Record<string, unknown>
 }
 
-export interface LlmReservationSuccess {
+interface LlmReservationSuccess {
   ok: true
   userId: string
   referenceId: string
@@ -196,7 +196,7 @@ export interface LlmReservationSuccess {
   reservation: ReservePointsUsageResult
 }
 
-export type LlmReservationResult = LlmReservationSuccess | LlmReservationFailure
+type LlmReservationResult = LlmReservationSuccess | LlmReservationFailure
 
 /**
  * 预检 + 冻结的结构化入口(不直接写 HTTP 响应)。

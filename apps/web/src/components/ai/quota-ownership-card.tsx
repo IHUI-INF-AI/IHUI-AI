@@ -34,7 +34,7 @@ import {
   type QuotaOwnershipKind,
 } from '@ihui/shared/chat/quota-ownership'
 
-export interface QuotaOwnershipCardProps {
+interface QuotaOwnershipCardProps {
   /** 额度归属四型之一;null ⇒ 不渲染(归属未知不硬塞) */
   kind: QuotaOwnershipKind | null
   /** 当次请求是否因额度被拒;缺省 true(本卡只在被拒场景挂载,门槛仍显式判) */

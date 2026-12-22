@@ -72,7 +72,7 @@ export const geminiRequestSchema = z
 export type GeminiRequest = z.infer<typeof geminiRequestSchema>
 
 /** 一条 chat 侧消息(含工具回环需要的两个字段) */
-export interface ChatCoreMessage {
+interface ChatCoreMessage {
   role: 'system' | 'user' | 'assistant' | 'tool'
   content: string
   tool_calls?: Array<{ id: string; type: 'function'; function: { name: string; arguments: string } }>
@@ -237,7 +237,7 @@ export function openAiErrorToGemini(
 }
 
 /** Gemini 流式/非流式共用的 usageMetadata 形状 */
-export interface GeminiUsageMetadata {
+interface GeminiUsageMetadata {
   promptTokenCount: number
   candidatesTokenCount: number
   totalTokenCount: number

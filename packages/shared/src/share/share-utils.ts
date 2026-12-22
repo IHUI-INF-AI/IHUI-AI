@@ -13,7 +13,7 @@ import { SHARE_PARAM } from '../constants/share'
 import type { ShareInfo, TimelineShareInfo } from '@ihui/types'
 
 /** 邀请注册页路径(全项目唯一落点,不要再写旧 `/register?inviteCode=`)。 */
-export const INVITE_REGISTER_PATH = '/sso/register'
+const INVITE_REGISTER_PATH = '/sso/register'
 
 /** 拼邀请注册页路径:注册页读取 inviteCode 自动填入并绑定推荐人。 */
 export function buildInviteRegisterPath(code: string): string {
@@ -50,7 +50,7 @@ export function getSharePath(path: string, inviteCode = ''): string {
 /**
  * 构建朋友圈分享 query 字符串(独立导出,方便单独复用)。
  */
-export function getTimelineQuery(inviteCode = ''): string {
+function getTimelineQuery(inviteCode = ''): string {
   return `${SHARE_PARAM.SOURCE_PARAM}=${SHARE_PARAM.SOURCE_VALUE}&${SHARE_PARAM.INVITE_CODE_PARAM}=${inviteCode}`
 }
 

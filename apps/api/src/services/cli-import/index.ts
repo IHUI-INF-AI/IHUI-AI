@@ -273,7 +273,7 @@ export function listSupportedSources(): Array<{
  * SQLite 库的扩展名(SDB-42),漏掉即等同于 cc-switch 导入下线;白名单与解析器
  * 选择同源后,新增来源时白名单自动跟上,不会再出现"能选 parser 却传不上来"。
  */
-export const CONFIG_UPLOAD_ALLOWED_EXTS: readonly string[] = [
+const CONFIG_UPLOAD_ALLOWED_EXTS: readonly string[] = [
   ...new Set(PARSERS.flatMap((p) => entryExtensions(p))),
 ]
 

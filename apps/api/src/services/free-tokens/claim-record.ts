@@ -31,7 +31,7 @@ function betterLevel(a: string, b: string): CardLevel {
   return (wa >= wb ? a : b) as CardLevel
 }
 
-export type RecordClaimResult =
+type RecordClaimResult =
   | {
       kind: 'ok'
       claimed: true

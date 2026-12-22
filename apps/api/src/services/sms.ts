@@ -172,7 +172,7 @@ async function checkRateLimit(phone: string): Promise<{ ok: boolean; msg: string
 
 /** 验证码请求的调用方标识。号码维度之外的第二、三道闸:
  *  单号频控拦得住"盯一个号刷",拦不住"换号轰炸"和"一台设备刷一批号"。 */
-export interface SmsSendGuard {
+interface SmsSendGuard {
   ip?: string
   deviceId?: string
 }
@@ -385,7 +385,7 @@ export function smsProviderOrder(provider: SmsProvider): Array<'tencent' | 'aliy
 }
 
 /** 三档通道的名字。与 SmsDeliveryLogEntry.provider 同一闭集(去掉 none)。 */
-export type SmsChannel = 'tencent' | 'aliyun' | 'proxy'
+type SmsChannel = 'tencent' | 'aliyun' | 'proxy'
 
 /** 声明顺序里"确实配齐"的那几档,保持声明优先级。
  *  §0.6:选道只许这一份实现 —— pickConfiguredSmsChannel 与 dispatchSms 的换道序列
@@ -433,14 +433,14 @@ export function withFallbackMark(reason: string | undefined, next: SmsChannel): 
   return `${head} | fallback_to=${next}`.slice(0, 160)
 }
 
-export interface SmsChannelAttempt {
+interface SmsChannelAttempt {
   channel: SmsChannel
   delivery: SmsDeliveryResult
   /** 本档失败且已决定换道时点名下一档;最后一档/停手时为 undefined。 */
   fallbackTo?: SmsChannel
 }
 
-export interface SmsDispatchOutcome {
+interface SmsDispatchOutcome {
   /** 最终落定的通道(null = 一个候选都没有)。 */
   channel: SmsChannel | null
   /** 最终一档的投递结论。最后一次尝试失败 ⇒ sent:false(调用方据此判 UNDELIVERED)。 */

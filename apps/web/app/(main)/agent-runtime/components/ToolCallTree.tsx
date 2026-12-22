@@ -13,7 +13,7 @@ import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
-export interface ToolCallNode {
+interface ToolCallNode {
   id: string
   tool: string
   status: 'pending' | 'success' | 'failed' | 'skipped'

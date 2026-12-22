@@ -33,10 +33,10 @@ import { isSurrogateCodePoint } from '../../../utils/prompt-boundary.js';
 export const WINDOWS_OUTPUT_ENCODING_OVERRIDE_ENV = 'IHUI_WINDOWS_OUTPUT_ENCODING';
 
 /** chcp 探测硬超时(上游同款 1s:探测是诊断手段,不许它变成新的挂起点) */
-export const CHCP_PROBE_TIMEOUT_MS = 1_000;
+const CHCP_PROBE_TIMEOUT_MS = 1_000;
 
 /** locale → legacy 码页的推断表(上游五档全保留;cp437 经 canDecode 显式降级) */
-export type WindowsLegacyEncoding = 'gb18030' | 'cp932' | 'cp949' | 'cp866' | 'cp437';
+type WindowsLegacyEncoding = 'gb18030' | 'cp932' | 'cp949' | 'cp866' | 'cp437';
 
 /** WHATWG TextDecoder 标号映射(cp437 无对应标号 ⇒ null = 解不了,如实可判) */
 const LEGACY_DECODER_LABELS: Record<WindowsLegacyEncoding, string | null> = {
@@ -69,7 +69,7 @@ export function canDecode(label: string | null): boolean {
 
 // ==================== ① UTF-8 三态分析 ====================
 
-export interface Utf8BufferAnalysis {
+interface Utf8BufferAnalysis {
   /** 出现过非 ASCII 字节(纯 ASCII 无论按什么码页解都一样,无需回退) */
   hasNonAscii: boolean;
   /** 尾部截了多字节序列(流式面:继续等下一块;整读面:按 incomplete 处置) */
@@ -262,7 +262,7 @@ export function decodeBufferWithFallback(
  *     incomplete ⇒ 继续 pending,既不死锁也不误判;
  *   - end():终态冲刷,unknown 档残留按「legacy 可判且 invalid/incomplete ⇒ legacy,否则 utf-8」处置。
  */
-export interface ExecutionOutputStreamDecoder {
+interface ExecutionOutputStreamDecoder {
   write(chunk: Buffer): string;
   end(): string;
 }

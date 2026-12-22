@@ -12,11 +12,11 @@
  */
 import { NEWS_TOPIC_SLUGS, findNewsTopic, newsTopicLabel } from './topics'
 
-export const NEWS_ALERT_RULES_MAX = 10
+const NEWS_ALERT_RULES_MAX = 10
 export const NEWS_ALERT_NAME_MAX = 40
 export const NEWS_ALERT_KEYWORDS_MAX = 8
-export const NEWS_ALERT_KEYWORD_MAX = 24
-export const NEWS_ALERT_TOPICS_MAX = 6
+const NEWS_ALERT_KEYWORD_MAX = 24
+const NEWS_ALERT_TOPICS_MAX = 6
 export const NEWS_ALERT_RULE_VERSION = 1
 export const NEWS_ALERT_DELIVERY_TYPE = 'news_alert'
 
@@ -24,7 +24,7 @@ export type NewsAlertChannel = 'in_app' | 'feishu' | 'dingtalk'
 
 export const NEWS_ALERT_CHANNELS: readonly NewsAlertChannel[] = ['in_app', 'feishu', 'dingtalk']
 
-export const NEWS_ALERT_CHANNEL_LABELS: Record<NewsAlertChannel, string> = {
+const NEWS_ALERT_CHANNEL_LABELS: Record<NewsAlertChannel, string> = {
   in_app: '站内提醒',
   feishu: '飞书机器人',
   dingtalk: '钉钉机器人',
@@ -65,12 +65,12 @@ export interface NewsAlertArticle {
   publishedAt?: string | null
 }
 
-export interface NewsAlertMatchResult {
+interface NewsAlertMatchResult {
   matched: boolean
   reasons: string[]
 }
 
-export type NewsAlertChannelStatus = 'sent' | 'failed' | 'skipped' | 'pending' | 'unknown'
+type NewsAlertChannelStatus = 'sent' | 'failed' | 'skipped' | 'pending' | 'unknown'
 
 export interface NewsAlertChannelResult {
   channel: NewsAlertChannel
@@ -137,7 +137,7 @@ export function emptyNewsAlertOverview(): NewsAlertOverview {
   }
 }
 
-export function isNewsAlertChannel(value: unknown): value is NewsAlertChannel {
+function isNewsAlertChannel(value: unknown): value is NewsAlertChannel {
   return value === 'in_app' || value === 'feishu' || value === 'dingtalk'
 }
 
@@ -158,12 +158,12 @@ function normalizeStringList(value: readonly unknown[], max: number, itemMax: nu
 }
 
 /** 规范化关键词：去空白、去重（忽略大小写）、截断到 24 字、最多 8 个。 */
-export function normalizeNewsAlertKeywords(value: readonly unknown[]): string[] {
+function normalizeNewsAlertKeywords(value: readonly unknown[]): string[] {
   return normalizeStringList(value, NEWS_ALERT_KEYWORDS_MAX, NEWS_ALERT_KEYWORD_MAX)
 }
 
 /** 规范化主题：只保留主题字典合法 slug，最多 6 个。 */
-export function normalizeNewsAlertTopics(value: readonly unknown[]): string[] {
+function normalizeNewsAlertTopics(value: readonly unknown[]): string[] {
   const out: string[] = []
   const seen = new Set<string>()
   for (const raw of value) {
@@ -372,13 +372,13 @@ export function describeNewsAlertChannels(channels: readonly NewsAlertChannel[])
   return channels.map((channel) => NEWS_ALERT_CHANNEL_LABELS[channel]).join(' + ') || '未选择渠道'
 }
 
-export function buildNewsAlertSiteUrl(siteUrl: string, articleId: string): string {
+function buildNewsAlertSiteUrl(siteUrl: string, articleId: string): string {
   const base = siteUrl.replace(/\/+$/, '')
   const id = articleId.trim()
   return id ? `${base}/news/${encodeURIComponent(id)}` : `${base}/news`
 }
 
-export interface NewsAlertWebhookResponse {
+interface NewsAlertWebhookResponse {
   ok: boolean
   detail: string
 }
@@ -434,7 +434,7 @@ function markdownEscape(value: string): string {
   return value.replace(/([\\`*_{}\[\]()#+\-.!>|])/g, '\\$1')
 }
 
-export interface NewsAlertMessageContext {
+interface NewsAlertMessageContext {
   ruleName: string
   article: NewsAlertArticle
   reasons: readonly string[]

@@ -27,7 +27,7 @@ import {
 import { users } from './users.js'
 
 /** AI 抽取的小票结构化结果(每轮识别的输出)。 */
-export interface CanteenReceiptData {
+interface CanteenReceiptData {
   supplierName: string | null
   receiptDate: string | null // YYYY-MM-DD
   receiptNo: string | null
@@ -43,14 +43,14 @@ export interface CanteenReceiptData {
 }
 
 /** 程序化校验项(数学自检, 不依赖 LLM)。 */
-export interface CanteenReceiptCheck {
+interface CanteenReceiptCheck {
   name: string // 如 "明细合计=总金额"
   passed: boolean
   detail: string
 }
 
 /** 轮次间字段级差异。 */
-export interface CanteenReceiptDifference {
+interface CanteenReceiptDifference {
   field: string // supplierName / totalAmount / items[3].unitPrice
   previous: string
   current: string

@@ -14,7 +14,7 @@ export interface MeridianAcupoint {
   location: string
 }
 
-export interface MeridianInfo {
+interface MeridianInfo {
   id: string
   zhName: string
   shortName: string

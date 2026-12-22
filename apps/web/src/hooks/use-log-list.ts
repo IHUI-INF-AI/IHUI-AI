@@ -23,12 +23,12 @@ import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
  * - 表格列与详情抽屉(列定义差异大,继续用各自的 XxxTable / XxxDetailDialog)
  * - 权限位(HasPermi)与按钮文案
  */
-export interface LogSort {
+interface LogSort {
   col: string
   dir: 'asc' | 'desc'
 }
 
-export interface UseLogListOptions {
+interface UseLogListOptions {
   /** 后端资源段,如 `/system/loginlog` */
   resource: string
   /** react-query 缓存键前两段,如 ['admin','login-logs'] */
@@ -49,7 +49,7 @@ export interface UseLogListOptions {
   }
 }
 
-export interface LogListResult<T> {
+interface LogListResult<T> {
   list: T[]
   total: number
   totalPages: number
@@ -171,7 +171,7 @@ export function useLogList<T>(options: UseLogListOptions): LogListResult<T> {
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-export interface LogResetHandlerOptions<T> {
+interface LogResetHandlerOptions<T> {
   emptySearch: T
   setSearch: (value: T) => void
   setApplied: (value: T) => void

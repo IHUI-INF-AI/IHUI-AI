@@ -42,13 +42,13 @@ export interface JournalNotification {
 }
 
 /** 日志索引:key → 该 key 当前所在的日志下标(tombstone 的 key 不在索引里)。 */
-export type JournalIndex = Map<string, number>
+type JournalIndex = Map<string, number>
 
 /** 写入模式:`updates` 走增量合并;`snapshots` 走整帧替换(用于 compact)。 */
-export type JournalWriteMode = 'updates' | 'snapshots'
+type JournalWriteMode = 'updates' | 'snapshots'
 
 /** 一次追加的结果:落定的通知 + 字节增量 + 归属 key。 */
-export interface PreparedWrite {
+interface PreparedWrite {
   readonly notification: JournalNotification
   readonly index: number
   readonly key: string | undefined
@@ -192,7 +192,7 @@ function applyMessageFrame(
  * `mode='updates'`(运行时追加):同 messageId / 同 toolCallId 的帧就地合并;
  * `mode='snapshots'`(compact 重写):同一 key 的帧直接替换成最新一条。
  */
-export function prepareJournalWrite(
+function prepareJournalWrite(
   journal: readonly JournalNotification[],
   incoming: JournalNotification,
   mode: JournalWriteMode = 'updates',
@@ -304,7 +304,7 @@ export function indexJournal(journal: readonly JournalNotification[]): JournalIn
   return index
 }
 
-export interface MergeHistoryResult {
+interface MergeHistoryResult {
   readonly journal: JournalNotification[]
   readonly journalBytes: number
   readonly addedHistory: boolean

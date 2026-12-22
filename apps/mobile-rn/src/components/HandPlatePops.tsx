@@ -31,7 +31,7 @@ import { formatYuanAmount } from '@ihui/shared/utils/format'
  * purchase 模式:传入 HandPlatePurchaseConfig 后渲染 产品名/价格/权益/支付方式/协议/支付按钮,
  * 替代 children;不传则照旧渲染 children。
  */
-export interface HandPlatePaymentMethod {
+interface HandPlatePaymentMethod {
   id: string
   name: string
   /** 支付图标区文字(如微信 "微"),默认取 name 首字 */
@@ -39,7 +39,7 @@ export interface HandPlatePaymentMethod {
 }
 
 /** 会员购买模式配置(对齐原版 hand-plate-pups 的会员购买内容) */
-export interface HandPlatePurchaseConfig {
+interface HandPlatePurchaseConfig {
   /** 产品名(对齐 Uniapp "AI智汇社 VIP会员") */
   productName: string
   /** 产品图标(emoji,可选) */
@@ -70,7 +70,7 @@ export interface HandPlatePurchaseConfig {
   loading?: boolean
 }
 
-export interface HandPlatePopsProps {
+interface HandPlatePopsProps {
   visible: boolean
   onClose: () => void
   children?: React.ReactNode

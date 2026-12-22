@@ -28,10 +28,10 @@ import { fetchApi } from '../client.js'
 export type WorkflowTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
 
 /** 实例/任务状态(对齐后端 instance status 枚举)。 */
-export type WorkflowInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+type WorkflowInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
 
 /** 日志级别。 */
-export type WorkflowLogLevel = 'debug' | 'info' | 'warn' | 'error'
+type WorkflowLogLevel = 'debug' | 'info' | 'warn' | 'error'
 
 /** 工作流行。 */
 export interface WorkflowRow {
@@ -77,41 +77,41 @@ export interface WorkflowLogRow {
   message: string
 }
 
-export interface WorkflowListData {
+interface WorkflowListData {
   list: WorkflowRow[]
   total: number
   page: number
   pageSize: number
 }
 
-export interface WorkflowDetailData {
+interface WorkflowDetailData {
   workflow: WorkflowRow
 }
 
-export interface WorkflowDeletedData {
+interface WorkflowDeletedData {
   deleted: boolean
 }
 
-export interface WorkflowTriggerData {
+interface WorkflowTriggerData {
   instance: WorkflowInstanceRow
   tasks: WorkflowTaskRow[]
 }
 
-export interface WorkflowInstanceListData {
+interface WorkflowInstanceListData {
   list: WorkflowInstanceRow[]
   total: number
 }
 
-export interface WorkflowInstanceDetailData {
+interface WorkflowInstanceDetailData {
   instance: WorkflowInstanceRow
   tasks: WorkflowTaskRow[]
 }
 
-export interface WorkflowTaskListData {
+interface WorkflowTaskListData {
   list: WorkflowTaskRow[]
 }
 
-export interface WorkflowLogListData {
+interface WorkflowLogListData {
   list: WorkflowLogRow[]
   total: number
 }

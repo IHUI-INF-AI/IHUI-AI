@@ -20,7 +20,7 @@ export interface CourseHeaderData {
   tags?: string[]
 }
 
-export interface CourseHeaderProps {
+interface CourseHeaderProps {
   data?: CourseHeaderData
   onTeacherClick?: () => void
 }

@@ -40,7 +40,7 @@ function assertDateKey(v: string, label: string): void {
 // 日结查询
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface DailyQuery {
+interface DailyQuery {
   /** 员工 id(可选,与 departmentId/month 互不排斥,可叠加) */
   employeeId?: string
   /** 部门 id(可选) */
@@ -90,7 +90,7 @@ export async function listAttendanceDaily(params: DailyQuery): Promise<{
 // 假期余额查询
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface LeaveBalanceQuery {
+interface LeaveBalanceQuery {
   employeeId: string
   leaveType?: string
   /** 年度(缺省 = 当年) */
@@ -113,7 +113,7 @@ export async function listLeaveBalances(params: LeaveBalanceQuery): Promise<HrLe
 // 补卡申请
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface SubmitPunchFixInput {
+interface SubmitPunchFixInput {
   employeeId: string
   departmentId: string
   date: string
@@ -160,7 +160,7 @@ export async function submitPunchFix(input: SubmitPunchFixInput): Promise<HrPunc
 // 补卡审批(通过后回写考勤记录)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface ApprovePunchFixInput {
+interface ApprovePunchFixInput {
   punchFixId: string
   approverId: string
   approveRemark?: string
@@ -169,7 +169,7 @@ export interface ApprovePunchFixInput {
 }
 
 /** 审批结果 */
-export interface ApprovePunchFixOutcome {
+interface ApprovePunchFixOutcome {
   punchFix: HrPunchFix | null
   /** 仅 approve=true 时存在:被回写的考勤记录 */
   attendanceRecord: HrAttendanceRecord | null
@@ -250,7 +250,7 @@ export async function approvePunchFix(
 // 补卡申请列表(审批台需要看到"有哪些待审单",2026-11-23 补)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface PunchFixQuery {
+interface PunchFixQuery {
   employeeId?: string
   departmentId?: string
   /** pending / approved / rejected;缺省 = 全部 */

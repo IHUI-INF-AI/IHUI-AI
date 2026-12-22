@@ -35,7 +35,7 @@ const VOICE_BUBBLE_BAR_COUNT = 16
 /** 指示条宽度(细于 16px 的指示条,守门 11 只开队列不判) */
 const VOICE_BUBBLE_BAR_W = 3
 
-export interface VoiceBubbleProps {
+interface VoiceBubbleProps {
   /** 音频 URL(上传后的公开地址) */
   url: string
   /** 录音时长(秒;标记里带的实测值,播放器元数据未就绪时兜底) */

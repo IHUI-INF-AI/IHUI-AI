@@ -32,12 +32,12 @@ export interface CreateOrderResult {
   payInfo: VipPayInfo
 }
 
-export interface PayInfoResult {
+interface PayInfoResult {
   status: string
   payInfo?: VipPayInfo
 }
 
-export interface UseVipPaymentReturn {
+interface UseVipPaymentReturn {
   paying: boolean
   payMethod: string
   setPayMethod: (method: string) => void

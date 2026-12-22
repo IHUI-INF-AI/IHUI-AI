@@ -20,7 +20,7 @@ import {
 // Teams
 // =============================================================================
 
-export interface CreateTeamInput {
+interface CreateTeamInput {
   name: string
   slug: string
   description?: string
@@ -28,7 +28,7 @@ export interface CreateTeamInput {
   avatar?: string
 }
 
-export interface UpdateTeamInput {
+interface UpdateTeamInput {
   name?: string
   description?: string
   avatar?: string

@@ -17,7 +17,7 @@ function syncHealthRecordsBatch(source: HealthRecordSource, records: HealthRecor
 }
 import { isHealthMetricKey } from '@ihui/shared/health'
 
-export type DeviceHealthStatusValue =
+type DeviceHealthStatusValue =
   | 'available'
   | 'update_required'
   | 'unavailable'

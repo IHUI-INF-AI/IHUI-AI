@@ -22,7 +22,7 @@ import type {
 } from '@ihui/types'
 
 /** 取消订阅响应。 */
-export interface V1UnsubscribeResponse {
+interface V1UnsubscribeResponse {
   subscriptionId: string
   status: 'unsubscribed'
 }

@@ -18,10 +18,10 @@ import { UI_ROUTES } from '@/lib/ui-routes.generated'
 
 import { COMPANY_DEPARTMENTS } from './departments'
 
-export type CompanyDeptId =
+type CompanyDeptId =
   'gm' | 'edu' | 'content' | 'marketing' | 'sales' | 'finance' | 'hr' | 'tech' | 'ops' | 'cs'
 
-export interface CompanyRouteEntry {
+interface CompanyRouteEntry {
   path: string
   name: string
   deptId: CompanyDeptId

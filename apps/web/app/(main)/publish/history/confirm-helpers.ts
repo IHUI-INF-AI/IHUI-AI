@@ -12,9 +12,9 @@ import { formatDateTimeLocalInput } from '@/lib/format'
  *   用纯函数锁住，避免后续有人把定时分支写成第二个接口。
  */
 
-export type ConfirmMode = 'now' | 'later'
+type ConfirmMode = 'now' | 'later'
 
-export type ConfirmBodyResult =
+type ConfirmBodyResult =
   | { ok: true; body: Record<string, string> }
   | { ok: false; errorCode: 'MISSING_TIME' | 'INVALID_TIME' | 'PAST_TIME' }
 

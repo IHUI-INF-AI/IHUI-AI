@@ -180,7 +180,7 @@ export function getTransport(): Transport {
 }
 
 /** 一次"到点就中止"的看门狗。 */
-export interface TimeoutWatchdog {
+interface TimeoutWatchdog {
   /** 能中止时给 signal;本运行时没有 AbortController(微信小程序)时给 null。 */
   signal: AbortSignal | null
   /** 请求结束时清定时器(必须放在 finally,否则每次请求漏一个 timer)。 */

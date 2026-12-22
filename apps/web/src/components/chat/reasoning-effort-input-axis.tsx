@@ -35,7 +35,7 @@ import { fetchChatModelCatalog } from '@/lib/models-api'
 import { resolveSamplingParams, useSamplingParamsStore } from '@/stores/sampling-params'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 
-export interface ReasoningEffortInputAxisProps {
+interface ReasoningEffortInputAxisProps {
   /** 当前选中的模型 ID(驱动 capabilities 判灰;'auto' 与查不到的模型一律按"未知"处理) */
   model: string
   /** 外部禁用(流式生成中),与工具栏其余控件同一口径 */

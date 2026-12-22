@@ -129,7 +129,7 @@ export async function recordIpWhitelistChangeSourceIp(
   await upsertUserPreference(userId, GROUP, IP_WHITELIST_TRUSTED_IP_KEY, normalized)
 }
 
-export type LoginIpDecision =
+type LoginIpDecision =
   | { allowed: true; via: 'not-configured' | 'allowlist' | 'trusted-ip' }
   | { allowed: false; whitelistSize: number }
 
@@ -149,7 +149,7 @@ export async function evaluateLoginIpWhitelist(params: {
   return { allowed: false, whitelistSize: whitelist.length }
 }
 
-export type LoginIpGate = { allowed: true } | { allowed: false; reply: FastifyReply }
+type LoginIpGate = { allowed: true } | { allowed: false; reply: FastifyReply }
 
 /**
  * 登录腿的统一闸门：放行返回 `{allowed:true}`，拒绝时**就地回 403 并落一条安全事件**。

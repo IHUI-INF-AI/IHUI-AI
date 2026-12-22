@@ -62,15 +62,15 @@ export interface AgentTeamInboxEntry {
 }
 
 /** 当前观看者的身份。收件方向与未读归属都按它判,不看登录人以外的东西。 */
-export interface AgentTeamViewer {
+interface AgentTeamViewer {
   memberKind: AgentTeamMemberKind
   memberId: string
 }
 
 /** 一条条目在时间线里的朝向。 */
-export type AgentTeamInboxDirection = 'out' | 'in' | 'system'
+type AgentTeamInboxDirection = 'out' | 'in' | 'system'
 
-export interface ClassifiedInboxEntry {
+interface ClassifiedInboxEntry {
   direction: AgentTeamInboxDirection
   /** 派单失败的系统回执(服务端写 kind='system' + payload.dispatchFailed=true)。 */
   failed: boolean

@@ -40,7 +40,7 @@ export interface PeakPricingRuleInput {
 }
 
 /** 分时倍率解析结果(带命中规则信息,便于日志与对外展示)。 */
-export interface ResolvedPeakMultiplier {
+interface ResolvedPeakMultiplier {
   multiplier: number
   ruleId: string | null
   ruleName: string | null
@@ -144,7 +144,7 @@ async function loadEnabledRules(): Promise<RelayPeakPricingRule[]> {
 }
 
 /** 清空缓存(管理端写操作后调用,保证改完即生效)。 */
-export function invalidatePeakPricingCache(): void {
+function invalidatePeakPricingCache(): void {
   cache = null
 }
 

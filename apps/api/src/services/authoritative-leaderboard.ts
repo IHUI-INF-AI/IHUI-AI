@@ -160,7 +160,7 @@ export interface LmarenaEntry {
   date: string
 }
 
-export interface LmarenaCategoryData {
+interface LmarenaCategoryData {
   id: string
   label: string
   rows: LmarenaEntry[]
@@ -168,7 +168,7 @@ export interface LmarenaCategoryData {
   count: number
 }
 
-export interface LmarenaSourceData {
+interface LmarenaSourceData {
   asOf: string
   overall: LmarenaEntry[]
   chinese: LmarenaEntry[]
@@ -203,12 +203,12 @@ export interface AaRawModel {
   scores?: Record<string, number | null>
 }
 
-export interface AaSourceData {
+interface AaSourceData {
   asOf: string
   models: AaRawModel[]
 }
 
-export interface OpenRouterSourceData {
+interface OpenRouterSourceData {
   asOf: string
   startDate: string
   endDate: string
@@ -487,7 +487,7 @@ export function parseLmarenaRows(rawRows: unknown[]): LmarenaSourceData {
   }
 }
 
-export function parseAaModels(html: string): AaRawModel[] {
+function parseAaModels(html: string): AaRawModel[] {
   const marker = html.indexOf('initialModels')
   if (marker < 0) throw new Error('AA 页面缺少 initialModels')
   const start = html.indexOf('[', marker)
@@ -680,7 +680,7 @@ export function parseOpenRouterCsv(csv: string): OpenRouterSourceData {
   }
 }
 
-export async function fetchLmarenaSource(): Promise<LmarenaSourceData> {
+async function fetchLmarenaSource(): Promise<LmarenaSourceData> {
   let lastError: unknown
   for (const url of LMARENA_PARQUET_URLS) {
     try {
@@ -700,7 +700,7 @@ export async function fetchLmarenaSource(): Promise<LmarenaSourceData> {
   throw lastError instanceof Error ? lastError : new Error('LMArena 全部地址失败')
 }
 
-export async function fetchAaSource(): Promise<AaSourceData> {
+async function fetchAaSource(): Promise<AaSourceData> {
   return withRetry('Artificial Analysis', async () => {
     const res = await fetchSource(AA_URL, 60_000)
     if (!res.ok) throw new Error(`AA HTTP ${res.status}`)
@@ -711,7 +711,7 @@ export async function fetchAaSource(): Promise<AaSourceData> {
   })
 }
 
-export async function fetchOpenRouterSource(): Promise<OpenRouterSourceData> {
+async function fetchOpenRouterSource(): Promise<OpenRouterSourceData> {
   return withRetry('OpenRouter CSV', async () => {
     const res = await fetchSource(OPENROUTER_CSV_URL, 60_000)
     if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`)

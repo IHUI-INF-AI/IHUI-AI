@@ -19,13 +19,13 @@
  */
 import { plainTitleText } from '../utils/conversation-title-text'
 
-export const CONVERSATION_EXPORT_SCHEMA_VERSION = 2 as const
+const CONVERSATION_EXPORT_SCHEMA_VERSION = 2 as const
 
 /** 导出器署名(manifest 里如实记录,便于追溯由哪个端生成)。 */
-export const CONVERSATION_EXPORT_GENERATOR = 'IHUI-AI' as const
+const CONVERSATION_EXPORT_GENERATOR = 'IHUI-AI' as const
 
 /** 导出工具调用:从落库 metadata.toolCalls(persistedToolCallSchema loose 形态)收敛而来。 */
-export interface ConversationExportToolCall {
+interface ConversationExportToolCall {
   name: string
   status?: string
   isError?: boolean
@@ -46,9 +46,9 @@ export interface ConversationExportMessage {
   toolCalls?: ConversationExportToolCall[]
 }
 
-export type ConversationExportRole = 'user' | 'assistant'
+type ConversationExportRole = 'user' | 'assistant'
 
-export type ConversationExportRoleLabel = Record<ConversationExportRole, string> & {
+type ConversationExportRoleLabel = Record<ConversationExportRole, string> & {
   /** 工具调用小节的标题文案;缺省「工具调用」。 */
   toolCalls?: string
 }
@@ -93,7 +93,7 @@ export function normalizeExportToolCalls(value: unknown): ConversationExportTool
 }
 
 /** 导出 manifest:ZIP 里机器可读的"这包是什么"清单。 */
-export interface ConversationExportManifest {
+interface ConversationExportManifest {
   schemaVersion: number
   generator: typeof CONVERSATION_EXPORT_GENERATOR
   conversationId: string
@@ -110,7 +110,7 @@ export interface ConversationExportManifest {
   files: string[]
 }
 
-export interface BuildExportManifestInput {
+interface BuildExportManifestInput {
   conversationId: string
   title: string
   messages: ConversationExportMessage[]

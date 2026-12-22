@@ -31,7 +31,7 @@ export const CHAT_SYNC_RESYNC_MAX_ATTEMPTS = 3
 const CHAT_SYNC_RESYNC_BACKOFF_MS = 800
 
 /** 合并结果:是否真把快照并回了(拿到了权威回答)。`false` = 房间不匹配等被拒情形,按 failed 记 */
-export interface ResyncMergeResult {
+interface ResyncMergeResult {
   merged: boolean
 }
 

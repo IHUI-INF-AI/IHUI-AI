@@ -74,7 +74,7 @@ export interface TrafficUaKindRow {
   uv: number
 }
 
-export interface TrafficFamilyFold {
+interface TrafficFamilyFold {
   familyPageViews: Partial<Record<ClientFamily, number>>
   familyUniqueVisitors: Partial<Record<ClientFamily, number>>
   /** true = 折族时被预算截断过 ⇒ 上面两个族表只是下界 */
@@ -187,7 +187,7 @@ interface TrafficSnapshotReport {
   truncated: boolean
 }
 
-export interface TrafficRefreshResult {
+interface TrafficRefreshResult {
   /** 成功聚合并写入 gauge 的格数(窗口 × 来源) */
   refreshed: TrafficSnapshotReport[]
   /** 查询失败、因而**没有**写入 gauge 的格(留下的旧值会由新鲜度戳显式变陈) */
@@ -244,7 +244,7 @@ export async function refreshTrafficGauges(): Promise<TrafficRefreshResult> {
 // ============================================================================
 
 /** 大屏「访客与机器人」面板要的全部数字(一条 SQL 口径,不含 gauge)。 */
-export interface TrafficLiveSnapshot {
+interface TrafficLiveSnapshot {
   /** 近 24h 页面/请求量(api_logs,精确值) */
   pv24h: number
   /** 近 24h 去重访客(按 ip,精确值) */

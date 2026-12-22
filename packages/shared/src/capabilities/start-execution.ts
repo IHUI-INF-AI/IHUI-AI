@@ -24,7 +24,7 @@ import {
 } from './start-automation'
 
 /** 能在 /start 首屏当场跑完的能力（其余仍走页面或对话，不假装执行）。 */
-export const START_EXECUTABLE_KINDS = [
+const START_EXECUTABLE_KINDS = [
   'draft',
   'stats',
   'queue',
@@ -32,9 +32,9 @@ export const START_EXECUTABLE_KINDS = [
   'automation',
   'automation-list',
 ] as const
-export type StartExecutionKind = (typeof START_EXECUTABLE_KINDS)[number]
+type StartExecutionKind = (typeof START_EXECUTABLE_KINDS)[number]
 
-export interface StartExecutionPlan {
+interface StartExecutionPlan {
   readonly capabilityId: string
   readonly kind: StartExecutionKind
   /** 出稿用的一句话需求 */
@@ -69,7 +69,7 @@ interface PlatformAlias {
 }
 
 /** 平台 id 与 ai-service 发布适配器一致（packages/database/src/schema/publish-platform.ts）。 */
-export const START_PLATFORM_ALIASES: readonly PlatformAlias[] = [
+const START_PLATFORM_ALIASES: readonly PlatformAlias[] = [
   { id: 'xiaohongshu', words: ['小红书'] },
   { id: 'wechat', words: ['公众号', '微信公众平台', '微信'] },
   { id: 'weibo', words: ['微博'] },

@@ -79,7 +79,7 @@ export const zhsAgentWithdrawalDetail = pgTable(
   }),
 )
 
-export type ZhsAgentBuy = typeof zhsAgentBuy.$inferSelect
+type ZhsAgentBuy = typeof zhsAgentBuy.$inferSelect
 export type NewZhsAgentBuy = typeof zhsAgentBuy.$inferInsert
 export type ZhsAgentWithdrawalDetail = typeof zhsAgentWithdrawalDetail.$inferSelect
 export type NewZhsAgentWithdrawalDetail = typeof zhsAgentWithdrawalDetail.$inferInsert

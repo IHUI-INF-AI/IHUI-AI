@@ -214,7 +214,7 @@ const FILE_URL_PROTOCOL_RE = /^file:\/\//i
 const SLASHED_WINDOWS_DRIVE_RE = /^\/[a-zA-Z]:\//
 const WEB_LIKE_SCHEME_RE = /^([a-zA-Z][a-zA-Z\d+.-]*):/
 
-export interface ParsedMarkdownFileLinkTarget {
+interface ParsedMarkdownFileLinkTarget {
   path: string
   line: number | null
   column: number | null
@@ -265,7 +265,7 @@ function toTarget(
  * 再依次尝试 `#L行(-行)?` / `:行:列` / `:行` 三种后缀;都不命中时整串即路径。
  * percent-escape 只在此处的归一化阶段解码一次。
  */
-export function parseMarkdownFileLinkTarget(rawHref: string): ParsedMarkdownFileLinkTarget {
+function parseMarkdownFileLinkTarget(rawHref: string): ParsedMarkdownFileLinkTarget {
   const normalizedHref = stripBalancedPathQuotes(rawHref).replace(/\\/g, '/')
 
   const hashLineMatch = HASH_LINE_SUFFIX_RE.exec(normalizedHref)
@@ -319,14 +319,14 @@ const UNIX_SYSTEM_ROOT_SEGMENTS: ReadonlySet<string> = new Set([
   'var',
 ])
 
-export interface MarkdownFileLinkContext {
+interface MarkdownFileLinkContext {
   /** 当前 workspace 根路径;缺省时只做目标解析,相对路径按归一结果原样返回。 */
   workspacePath?: string
   /** 用户家目录,由调用方(Host)注入;渲染层不自行读取本机 Home。 */
   homePath?: string
 }
 
-export interface ParsedMarkdownFileLink {
+interface ParsedMarkdownFileLink {
   path: string
   line?: number
   column?: number

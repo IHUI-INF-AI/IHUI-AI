@@ -5,7 +5,7 @@
 import type { ChannelItem } from '@/lib/openclaw-api'
 
 /** 微信系渠道类型(与 Clawbot/OpenClaw 用户态渠道对齐)。 */
-export const WECHAT_TYPES = new Set(['wechat', 'wechat_mp', 'wechat-work'])
+const WECHAT_TYPES = new Set(['wechat', 'wechat_mp', 'wechat-work'])
 
 /**
  * 合并「已登记渠道」与「可接入候选」,按渠道 type 去重、已登记优先。

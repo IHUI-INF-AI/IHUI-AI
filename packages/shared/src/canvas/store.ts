@@ -44,7 +44,7 @@ export interface CanvasStoreState {
   revision: number
 }
 
-export interface CanvasMutationOptions {
+interface CanvasMutationOptions {
   /** 是否进撤销栈,默认 true;拖拽/输入过程中传 false */
   history?: boolean
 }

@@ -735,7 +735,7 @@ async function selectAccountCandidates(
 const EPOCH_SECONDS_FLOOR = 1_000_000_000
 
 /** 退避方案的归因短语(进 lastErrorMessage / ForwardResult.reason,便于事后问责) */
-export interface RateBackoff {
+interface RateBackoff {
   /** 最终采用的冷却毫秒 */
   ms: number
   /** 采用了多少秒 + 依据(上游给的真值 / 封顶 / 常量) */
@@ -1784,7 +1784,7 @@ function toNormalized(req: UpstreamForwardRequest, rawModel: string): Normalized
 /** 长连接开关:auto = 适配器声明即启用;off = 全局退回 HTTP 单请求(运维兜底) */
 type SocketTransportMode = 'auto' | 'off'
 
-export function readRelaySocketTransportMode(): SocketTransportMode {
+function readRelaySocketTransportMode(): SocketTransportMode {
   const raw = (process.env.RELAY_SOCKET_TRANSPORT ?? '').trim().toLowerCase()
   if (raw === 'off' || raw === '0' || raw === 'false') return 'off'
   return 'auto'
@@ -2205,7 +2205,7 @@ async function consumeUpstreamResponse(
  * - true = 有候选,或根本反查不到 provider/查询异常 ⇒ 放行,由执行层按既有错误卡兜底。
  *   不能把"判不了"当成"没容量",否则 DB 抖动会把正常请求挡死。
  */
-export interface AccountPoolProbe {
+interface AccountPoolProbe {
   /** 当前调度面是否有候选 */
   hasCapacity: boolean
   /** 首选候选是否属于运营池/他人共享号(需要按平台价扣积分) */

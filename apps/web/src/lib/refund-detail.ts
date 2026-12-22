@@ -19,7 +19,7 @@
 export const REFUND_FALLBACK_PAGE_SIZE = 100
 export const REFUND_FALLBACK_MAX_PAGES = 20
 
-export interface RefundDetailResult<R> {
+interface RefundDetailResult<R> {
   refund: R
   degraded: boolean
 }
@@ -30,7 +30,7 @@ type RefundDetailFetch<R> =
 type RefundListFetch<R> =
   { ok: true; data: { list: R[]; total: number } } | { ok: false; error?: string }
 
-export interface LoadRefundDetailOptions<R extends { id: string }> {
+interface LoadRefundDetailOptions<R extends { id: string }> {
   id: string
   detail: (id: string) => Promise<RefundDetailFetch<R>>
   list: (page: number) => Promise<RefundListFetch<R>>

@@ -19,7 +19,7 @@ import { ICON_SIZES } from '@ihui/design-tokens'
 
 type TaskStyles = ReturnType<typeof createTaskStyles>
 
-export interface MasterTasksHeaderProps {
+interface MasterTasksHeaderProps {
   t: (key: string, values?: Record<string, unknown>) => string
   colorScheme: 'light' | 'dark'
   tk: AppThemeTokens
@@ -58,7 +58,7 @@ export function MasterTasksHeader({
   )
 }
 
-export interface MasterTasksStatsProps {
+interface MasterTasksStatsProps {
   t: (key: string, values?: Record<string, unknown>) => string
   styles: TaskStyles
   stats: {

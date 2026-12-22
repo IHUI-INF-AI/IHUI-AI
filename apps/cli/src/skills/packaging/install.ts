@@ -23,7 +23,7 @@ import { getIhuiRoot } from '../../plugins/paths.js'
 import { SkillPackageError } from './errors.js'
 import { verifySkillPackage, type VerifySkillPackageOptions } from './verify.js'
 
-export interface SkillPackagePaths {
+interface SkillPackagePaths {
   /** 技能安装根;缺省 ~/.ihui/installed-skills */
   installRoot?: string
   /** 测试注入。省略时用 fs.statSync。 */
@@ -34,7 +34,7 @@ export function getDefaultSkillInstallRoot(): string {
   return path.join(getIhuiRoot(), 'installed-skills')
 }
 
-export interface InstalledSkillPackage {
+interface InstalledSkillPackage {
   ok: true
   id: string
   version: string
@@ -180,7 +180,7 @@ export function installSkillPackage(packagePath: string, options: InstallOptions
   }
 }
 
-export interface UninstallResult {
+interface UninstallResult {
   ok: true
   id: string
   removed: boolean

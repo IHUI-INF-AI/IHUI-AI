@@ -307,7 +307,7 @@ export function canonicalNewsEngineUrl(raw: string): string {
   }
 }
 
-export function normalizeNewsEngineTitle(title: string): string {
+function normalizeNewsEngineTitle(title: string): string {
   return title
     .normalize('NFKC')
     .toLowerCase()
@@ -317,7 +317,7 @@ export function normalizeNewsEngineTitle(title: string): string {
     .trim()
 }
 
-export function tokenizeNewsText(input: string): string[] {
+function tokenizeNewsText(input: string): string[] {
   const normalized = input.normalize('NFKC').toLowerCase()
   const tokens: string[] = []
   const seen = new Set<string>()
@@ -362,7 +362,7 @@ function weightedJaccard(a: string[], b: string[]): number {
   return union > 0 ? intersection / union : 0
 }
 
-export function newsEngineTextSimilarity(a: string, b: string): number {
+function newsEngineTextSimilarity(a: string, b: string): number {
   return weightedJaccard(tokenizeNewsText(a), tokenizeNewsText(b))
 }
 
@@ -451,14 +451,14 @@ export function extractNewsEngineKeywords(text: string, limit = 4): string[] {
     .map(([token]) => token)
 }
 
-export interface NewsEngineScoreInput {
+interface NewsEngineScoreInput {
   title: string
   summary: string
   sourceTier: NewsEngineSourceTier
   participationMode?: NewsEngineParticipationMode
 }
 
-export interface NewsEngineScoreResult {
+interface NewsEngineScoreResult {
   score: number
   selected: boolean
   reason: string
@@ -689,7 +689,7 @@ export function buildNewsEngineItems(rawItems: NewsEngineRawItem[]): NewsEngineI
 
 export type NewsEngineClusterRelation = 'same_event' | 'follow_up' | 'unrelated' | 'roundup'
 
-export interface NewsEngineClusterPairAssessment {
+interface NewsEngineClusterPairAssessment {
   relation: NewsEngineClusterRelation
   /** 标题加权相似度 0-1。 */
   similarity: number
@@ -702,14 +702,14 @@ export interface NewsEngineClusterPairAssessment {
   reason: string
 }
 
-export type NewsEngineClusterOverrideAction = 'force_join' | 'force_isolate'
+type NewsEngineClusterOverrideAction = 'force_join' | 'force_isolate'
 
 export interface NewsEngineClusterOverride {
   action: NewsEngineClusterOverrideAction
   anchorArticleId?: string
 }
 
-export interface BuildNewsEngineClustersOptions {
+interface BuildNewsEngineClustersOptions {
   now?: number
   threshold?: number
   /** articleId → 人工归属锁定；force_join 强制并入锚点文章，force_isolate 强制单独成簇。 */
@@ -728,7 +728,7 @@ function significantTitleTokens(title: string): Set<string> {
 }
 
 /** 返回两篇报道的共享实义词数量。 */
-export function countSharedTitleTokens(aTitle: string, bTitle: string): number {
+function countSharedTitleTokens(aTitle: string, bTitle: string): number {
   const a = significantTitleTokens(aTitle)
   const b = significantTitleTokens(bTitle)
   let shared = 0
@@ -742,7 +742,7 @@ export function countSharedTitleTokens(aTitle: string, bTitle: string): number {
  * 标题是否为多话题汇总/期刊式栏目（早报、晚报、周报、盘点、汇总、综述等）。
  * 用边界与分隔符约束，避免把「人民日报」这类机构名误判成日报栏目。
  */
-export function isNewsEngineRoundupTitle(title: string): boolean {
+function isNewsEngineRoundupTitle(title: string): boolean {
   return (
     /(?:^|[\s【\[（(·:：\-—|｜])(?:早报|晚报|午报|日报|周报|月报|简讯|盘点|汇总|综述)(?:[\s】\]）)：:｜|\-—]|$)/.test(title) ||
     /(?:盘点|汇总|综述|早报|晚报|周报|月报)(?:[丨｜|]|$)/.test(title) ||

@@ -27,7 +27,7 @@ export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
   monthly: 'AI 月报',
 }
 
-export type NewsHotTrend = 'up' | 'down' | 'flat' | 'new'
+type NewsHotTrend = 'up' | 'down' | 'flat' | 'new'
 export type NewsHotBadge = 'surge' | 'new' | 'rising'
 
 export interface NewsHotParticipant {
@@ -37,7 +37,7 @@ export interface NewsHotParticipant {
   iconUrl: string | null
 }
 
-export interface NewsHotWhyHot {
+interface NewsHotWhyHot {
   participants48h: number | null
   newParticipants6h: number | null
   recentReports24h: number | null
@@ -86,13 +86,13 @@ export interface NewsHotMeta {
   algorithm: string
 }
 
-export interface NewsStoryHeatPoint {
+interface NewsStoryHeatPoint {
   hour: string
   heat: number
   participants: number
 }
 
-export interface NewsStoryTimelineItem {
+interface NewsStoryTimelineItem {
   id: string
   title: string
   summary: string
@@ -102,7 +102,7 @@ export interface NewsStoryTimelineItem {
   selected: boolean
 }
 
-export interface NewsStoryDevelopment {
+interface NewsStoryDevelopment {
   factId: string
   title: string
   firstReportAt: string | null
@@ -110,7 +110,7 @@ export interface NewsStoryDevelopment {
   representative: NewsStoryTimelineItem | null
 }
 
-export interface NewsStoryTopic {
+interface NewsStoryTopic {
   slug: string
   name: string
 }
@@ -140,19 +140,19 @@ export interface NewsStoryArchiveEntry {
   maxAiScore: number | null
 }
 
-export interface NewsStoryArchiveTopicStat {
+interface NewsStoryArchiveTopicStat {
   slug: string
   name: string
   count: number
 }
 
-export interface NewsStoryArchiveStatusCounts {
+interface NewsStoryArchiveStatusCounts {
   active: number
   watching: number
   settled: number
 }
 
-export interface NewsStoryArchiveMeta {
+interface NewsStoryArchiveMeta {
   source: string
   syncedAt: string | null
   archivedTotal: number
@@ -192,7 +192,7 @@ export function newsStoryStatusLabel(status: unknown): string {
   return NEWS_STORY_STATUS_LABELS[normalizeNewsStoryStatus(status)]
 }
 
-export interface NewsStoryMention {
+interface NewsStoryMention {
   href: string
   names: string[]
 }
@@ -206,7 +206,7 @@ export interface NewsDeskStats {
   selectedCount: number
 }
 
-export interface NewsReportBrief {
+interface NewsReportBrief {
   kind: NewsReportKind
   period: string
   title: string | null
@@ -233,12 +233,12 @@ export interface NewsReportItem {
   publishedAt: string | null
 }
 
-export interface NewsReportSection {
+interface NewsReportSection {
   label: string
   items: NewsReportItem[]
 }
 
-export interface NewsReportFlash {
+interface NewsReportFlash {
   title: string
   summary: string
   sourceName: string
@@ -246,7 +246,7 @@ export interface NewsReportFlash {
   aihotUrl: string
 }
 
-export interface NewsReportStats {
+interface NewsReportStats {
   /** 本期收录的独立报道条数(各栏目 + 亮点按 id/标题去重) */
   articleCount: number
   /** 覆盖的独立信源数 */
@@ -294,7 +294,7 @@ export interface NewsReportResponse {
   archive: NewsReportArchiveEntry[]
 }
 
-export interface NewsReportArchiveGroup {
+interface NewsReportArchiveGroup {
   /** 日报为 YYYY-MM（无法解析归入「其他」）；周报/月报为 all */
   key: string
   entries: NewsReportArchiveEntry[]
@@ -318,7 +318,7 @@ export function groupNewsReportArchive(
   return Array.from(groups.entries()).map(([key, entries]) => ({ key, entries }))
 }
 
-export interface NewsStoryCoverageItem {
+interface NewsStoryCoverageItem {
   id: string
   title: string
   sourceName: string | null
@@ -340,7 +340,7 @@ export interface NewsStoryContext {
   coverage: NewsStoryCoverageItem[]
 }
 
-export interface NewsStoryReportItem {
+interface NewsStoryReportItem {
   id: string
   title: string
   summary: string
@@ -426,7 +426,7 @@ export function newsHotTopicDisplayHeat(
   return newsHotTopicHeat(topic)
 }
 
-export interface NewsHotTrendView {
+interface NewsHotTrendView {
   label: string
   tone: 'up' | 'down' | 'flat' | 'new'
   pctText: string | null
@@ -450,7 +450,7 @@ export function newsHotTopicTrendView(topic: NewsHotTopic): NewsHotTrendView | n
   return null
 }
 
-export interface NewsStoryHeatStats {
+interface NewsStoryHeatStats {
   current: number | null
   peak: number | null
   low: number | null
@@ -753,7 +753,7 @@ function strList(value: unknown): string[] {
     : []
 }
 
-export function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
+function normalizeNewsHotTopics(raw: unknown): NewsHotTopic[] {
   if (!Array.isArray(raw)) return []
   const out: NewsHotTopic[] = []
   for (const value of raw) {

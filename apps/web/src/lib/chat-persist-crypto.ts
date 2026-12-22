@@ -47,7 +47,7 @@ export interface VaultKvStore {
   removeItem(key: string): void
 }
 
-export interface ChatVaultStorageOptions<S> {
+interface ChatVaultStorageOptions<S> {
   /** 非桌面端时原样返回的 base storage(即 persist-helpers.ssrStorage) */
   base: PersistStorage<S> | undefined
   kv: VaultKvStore | null

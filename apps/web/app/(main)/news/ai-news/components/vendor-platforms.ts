@@ -26,7 +26,7 @@ export interface VendorPlatform {
 }
 
 /** vendor(与 leaderboard seed 的 vendor 字段对齐)→ 平台信息 */
-export const VENDOR_PLATFORMS: Record<string, VendorPlatform> = {
+const VENDOR_PLATFORMS: Record<string, VendorPlatform> = {
   Anthropic: {
     officialKeyUrl: 'https://console.anthropic.com/settings/keys',
     docsUrl: 'https://docs.anthropic.com/en/api/getting-started',
@@ -412,7 +412,7 @@ export function getVendorPlatform(vendor: string): VendorPlatform | null {
 }
 
 /** 一键导入预填 payload(通过 URL query 传递) */
-export interface PrefillPayload {
+interface PrefillPayload {
   providerCode: string
   name: string
   baseUrlOverride: string

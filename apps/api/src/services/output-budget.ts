@@ -19,7 +19,7 @@ export interface BudgetedText {
   omittedChars: number
 }
 
-export const OUTPUT_TRUNCATE_MARKER = '\n… [输出截断：共 %N% 字符，保留头 %H% / 尾 %T%] …\n'
+const OUTPUT_TRUNCATE_MARKER = '\n… [输出截断：共 %N% 字符，保留头 %H% / 尾 %T%] …\n'
 
 function isHighSurrogate(code: number): boolean {
   return code >= 0xd800 && code <= 0xdbff

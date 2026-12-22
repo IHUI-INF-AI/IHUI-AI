@@ -15,7 +15,7 @@
 
 export type SpecVariant = 'published' | 'draft'
 
-export interface SpecAiEditLink {
+interface SpecAiEditLink {
   id: string
   variant: SpecVariant
 }

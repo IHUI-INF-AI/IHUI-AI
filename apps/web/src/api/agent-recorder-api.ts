@@ -46,7 +46,7 @@ export interface RunStep {
 }
 
 /** edit_file/write_file 的 diff 证据 */
-export interface StepDiff {
+interface StepDiff {
   tool: string
   path: string
   before: string
@@ -54,7 +54,7 @@ export interface StepDiff {
 }
 
 /** run_command 的测试结果证据 */
-export interface StepTest {
+interface StepTest {
   command: string
   exit_code: number | null
   passed: number | null
@@ -62,7 +62,7 @@ export interface StepTest {
 }
 
 /** checkpoint 回滚证据 */
-export interface StepRollback {
+interface StepRollback {
   kind: string
   checkpoint_id: string
   path: string
@@ -70,7 +70,7 @@ export interface StepRollback {
 }
 
 /** GET /api/agent-recorder/runs/{run_id}/steps 响应 */
-export interface RunStepsResult {
+interface RunStepsResult {
   list: RunStep[]
   total: number
   page: number
@@ -78,14 +78,14 @@ export interface RunStepsResult {
 }
 
 /** GET /api/agent-recorder/runs/{run_id}/replay 响应(全量回放) */
-export interface RunReplayResult {
+interface RunReplayResult {
   run_id: string
   steps: RunStep[]
   total: number
 }
 
 /** GET /api/agent-recorder/runs/{run_id}/metrics 响应 */
-export interface RunMetricsResult {
+interface RunMetricsResult {
   run_id: string
   step_count: number
   ok_count: number

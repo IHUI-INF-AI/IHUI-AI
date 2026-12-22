@@ -19,7 +19,7 @@
 import { BUILTIN_EGRESS_POLICY, BUILTIN_EGRESS_RULES } from './builtin-rules.js';
 import { EGRESS_ENV, type EgressEnforcement, type EgressPolicy, type EgressRule } from './policy.js';
 
-export interface ResolvedEgressPolicy {
+interface ResolvedEgressPolicy {
   readonly policy: EgressPolicy;
   /** 非空 = 有取值被拒或被更严结算;消费点必须出声(空数组 = 全部按预期解析)。 */
   readonly warnings: readonly string[];

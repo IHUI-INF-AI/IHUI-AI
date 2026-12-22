@@ -85,13 +85,13 @@ export interface ListOutcome {
 }
 
 /** 第一屏计数行 */
-export interface PoolCountRow {
+interface PoolCountRow {
   providerCode: string
   total: number
   enabled: number
 }
 
-export interface ListDeps {
+interface ListDeps {
   /** 注入取行(测试);缺省连库 */
   fetch?: (provider: string) => Promise<ListOutcome>
   /** 注入逐平台计数(测试);缺省连库 */
@@ -193,7 +193,7 @@ export interface QuotaView {
  * 依赖全部动态 import:测试 import 本文件、且调用方不带 --with-quota 时本函数根本不会被加载,
  * 与 listPoolAccounts 的"建连延迟"纪律同形。
  */
-export async function fetchAccountQuota(row: AiRelayAccountPool): Promise<QuotaView> {
+async function fetchAccountQuota(row: AiRelayAccountPool): Promise<QuotaView> {
   const { getRelayAdapter, hasVerifiedQuotaEndpoint } = await import(
     pathToFileURL(join(API_DIR, 'src', 'services', 'relay-upstream-adapters.js')).href
   )
@@ -342,7 +342,7 @@ export async function listPoolAccounts(providerCode: string): Promise<ListOutcom
  * 逐平台枚数(第一屏用):纯 count 投影,不含任何可用性裁决 ——
  * 哪个号"能切"由各平台写回腿自己判,这里只回答"池里每个平台挂了几行"。
  */
-export async function listPoolCounts(): Promise<PoolCountRow[]> {
+async function listPoolCounts(): Promise<PoolCountRow[]> {
   const { config: dotenvConfig } = await import('dotenv')
   dotenvConfig({ path: join(API_DIR, '.env') })
   const { sql } = await import('drizzle-orm')

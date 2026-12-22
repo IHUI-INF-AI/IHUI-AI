@@ -7,7 +7,7 @@
 import { Button, Image, Text, View } from '@tarojs/components'
 import { FocusInput } from '@/components/FocusField'
 
-export interface VerifySheetProps {
+interface VerifySheetProps {
   title: string
   avatar: string
   initial: string

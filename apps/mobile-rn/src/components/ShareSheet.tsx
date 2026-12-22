@@ -38,7 +38,7 @@ import { Button, ShareGlyph, Tappable } from '@ihui/ui-native'
 const ICON_TILE = 56
 const LABEL_FONT_SIZE = rnType.label.size
 
-export interface ShareSheetProps {
+interface ShareSheetProps {
   /** 显隐(受控) */
   visible: boolean
   /** 关闭(遮罩 / 取消 / Android 返回键) */

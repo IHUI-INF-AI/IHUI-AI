@@ -53,7 +53,7 @@ export function readFileState(fullPath: string): FileState {
 }
 
 /** 相对路径 → 绝对路径(与 undo-redo.ts 的 applyChange 同一套解析,不得各写一份)。 */
-export function resolveInWorkspace(filePath: string, workspacePath: string): string {
+function resolveInWorkspace(filePath: string, workspacePath: string): string {
   return path.isAbsolute(filePath) ? filePath : path.resolve(workspacePath, filePath);
 }
 
@@ -84,7 +84,7 @@ interface WorkspaceDiff {
 }
 
 /** 比对两份快照 → 确证变化 / 不可判定 两份清单(两个出口的唯一实现)。 */
-export function diffWorkspaceSnapshotsDetailed(
+function diffWorkspaceSnapshotsDetailed(
   before: WorkspaceSnapshot,
   after: WorkspaceSnapshot,
 ): WorkspaceDiff {

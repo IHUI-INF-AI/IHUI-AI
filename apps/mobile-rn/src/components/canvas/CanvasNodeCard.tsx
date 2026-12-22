@@ -84,7 +84,7 @@ function CanvasNodeIcon({ node, color }: { node: CanvasNode; color: string }) {
   return <Icon {...props} />
 }
 
-export interface CanvasNodeCardProps {
+interface CanvasNodeCardProps {
   node: CanvasNode
   viewport: CanvasViewport
   selected: boolean

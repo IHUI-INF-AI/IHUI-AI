@@ -25,7 +25,7 @@ import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
 
-export interface PoolChatInput {
+interface PoolChatInput {
   model: string
   /** 号池归属档(2026-12-03):personal=只选本人号;ops=只选运营池;缺省=原并集 */
   poolScope?: 'personal' | 'ops'
@@ -67,7 +67,7 @@ export interface PoolChatInput {
   onComplete?: (result: PoolChatResult) => void | Promise<void>
 }
 
-export interface PoolChatToolCall {
+interface PoolChatToolCall {
   id: string
   name: string
   args: string
@@ -75,7 +75,7 @@ export interface PoolChatToolCall {
   isError?: boolean
 }
 
-export interface PoolChatResult {
+interface PoolChatResult {
   content: string
   reasoning: string
   toolCalls: PoolChatToolCall[]

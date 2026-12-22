@@ -31,7 +31,7 @@ import { useMcpStatusBroadcast, type McpStatusEntry } from '@/hooks/use-mcp-stat
 import { TapTarget, Button } from '@ihui/ui-react'
 
 /** MCP 设置页(外部 Server 清单与商店都在这页;不新立第二个入口) */
-export const MCP_SETTINGS_PATH = '/mcp-store'
+const MCP_SETTINGS_PATH = '/mcp-store'
 
 /** 会渲染成对话内一行的状态(connected 不在此列 —— 见判据①) */
 const VISIBLE_STATES = new Set(['connecting', 'failed', 'reconnecting'])

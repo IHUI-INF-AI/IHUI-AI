@@ -292,7 +292,7 @@ type PermissionHookDecision = 'deny' | 'allow' | 'ask' | 'modify';
  *  - cancelled  被父级取消信号打断(G-424,2026-10-07 拍板"抄上游")—— 取消与
  *               超时/失败不再同形;精确档落在下方事件层的 'Cancelled'
  */
-export type HookExecOutcome = 'ran' | 'skipped' | 'timed-out' | 'no-result' | 'cancelled';
+type HookExecOutcome = 'ran' | 'skipped' | 'timed-out' | 'no-result' | 'cancelled';
 
 interface HookExecResult {
   exitCode: number;
@@ -322,7 +322,7 @@ export const HOOK_TERMINAL_STATES = [
   'result_unknown',
 ] as const;
 
-export type HookTerminalState = (typeof HOOK_TERMINAL_STATES)[number];
+type HookTerminalState = (typeof HOOK_TERMINAL_STATES)[number];
 
 /**
  * 呈现出口:终态 → 稳定 ASCII 机器码(不新增语言包键 —— 本票禁改语言包,五语言需求见交付报告;
@@ -356,7 +356,7 @@ export function isTerminalComplete(state: HookTerminalState): boolean {
  * 终态分类的**唯一**实现:调用方(与测试)都只经生产链(runHook/runPreToolCall/…)间接使用,
  * 测试里不得再抄一份判定 —— 变异对照测的是测试自己。
  */
-export function classifyHookTerminal(
+function classifyHookTerminal(
   outcome: HookExecOutcome,
   exitCode: number,
   blockOnError: boolean,
@@ -441,7 +441,7 @@ interface HookRunTerminalEvent {
 }
 
 export type HookRunEvent = HookRunStartedEvent | HookRunTerminalEvent;
-export type HookRunListener = (event: HookRunEvent) => void;
+type HookRunListener = (event: HookRunEvent) => void;
 
 const hookRunListeners = new Set<HookRunListener>();
 
@@ -493,7 +493,7 @@ function runOutcomeOfExec(r: HookExecResult, blockOnError: boolean): HookRunOutc
  *  - 到时先到:以超时原因 abort(我方调用面把它当兜底,见 HOOK_ABORT_BACKSTOP_MS);
  *  - 正常结束:调用方**必须** dispose()(清定时器 + 摘父级监听,不泄漏不挂进程)。
  */
-export interface LinkedAbortSignal {
+interface LinkedAbortSignal {
   signal: AbortSignal;
   dispose(): void;
 }
@@ -541,7 +541,7 @@ const HOOK_ABORT_BACKSTOP_MS = 250;
  */
 const HOOK_KILL_GRACE_MS = 1000;
 
-export interface SessionHookContext {
+interface SessionHookContext {
   workspacePath: string;
   sessionId?: string;
 }
@@ -626,7 +626,7 @@ export interface HookContext {
  * webhook body 模板变量替换:将 {{var}} 替换为 vars[var]。
  * 未定义变量替换为空字符串。无变量时原样返回。
  */
-export function buildWebhookBody(template: string, vars: Record<string, string>): string {
+function buildWebhookBody(template: string, vars: Record<string, string>): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => {
     return Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key] ?? '') : '';
   });
@@ -1488,7 +1488,7 @@ export const HOOK_HOST_IDENTITY_ERROR = 'HOST_IDENTITY_UNVERIFIED';
 export const HOOK_SKIP_HOST_IDENTITY_ENV = 'IHUI_HOOK_SKIP_HOST_IDENTITY';
 
 /** 宿主身份登记(唯一写点 = registerHookHostIdentity)。 */
-export interface HookHostIdentity {
+interface HookHostIdentity {
   /** 宿主进程 PID */
   pid: number;
   /** 产品身份(必须等于 HOOK_HOST_PRODUCT_ID) */
@@ -1777,12 +1777,12 @@ async function runAsyncHookDispatch(
 }
 
 /** 回灌唤醒的入队契约:结构上就是 PromptQueue.enqueue 的那一格(见下方编译期锁)。 */
-export interface HookRewakeQueueLike {
+interface HookRewakeQueueLike {
   enqueue(prompt: string, kind: 'task-notification'): unknown;
 }
 
 /** 唤醒用的队列档位(与 prompt-queue.ts 的通知组同值;改名当场 tsc 红)。 */
-export const HOOK_REWAKE_QUEUE_KIND = 'task-notification' as const;
+const HOOK_REWAKE_QUEUE_KIND = 'task-notification' as const;
 
 /** 唤醒条目前缀(机器码,与 HOOK_FEEDBACK_LINE_PREFIX 同纪律,不依赖语言包)。 */
 export const HOOK_REWAKE_LINE_PREFIX = 'hook-rewake v1';
@@ -1817,7 +1817,7 @@ export function getHookRewakeQueue(): HookRewakeQueueLike | null {
 }
 
 /** 唤醒面计数(诚实性出口:未接线不得被读成"没有要唤醒的事")。 */
-export interface HookRewakeStats {
+interface HookRewakeStats {
   /** 成功入队的条数 */
   enqueued: number;
   /** 未接线而被改道 stderr 审计的条数 */
@@ -2009,7 +2009,7 @@ export function hookBlockReason(
 export const HOOK_FEEDBACK_LINE_PREFIX = 'hook-feedback v1';
 export const HOOK_FEEDBACK_UNTRUSTED_ORIGIN = 'untrusted-hook-output';
 
-export interface HookFeedbackInput {
+interface HookFeedbackInput {
   /** 所属事件名(内部枚举,但仍按外部文本处理) */
   event: string;
   /** 该条钩子的终态 —— 回传给模型/上层做决策的就是它,不靠正文自述 */
@@ -2096,9 +2096,9 @@ export const SECURITY_SCAN_LINE_PREFIX = 'security-scan v1';
 export const SECRET_SCAN_ALLOW_ENV = 'IHUI_SECRET_SCAN_ALLOW';
 
 /** 闸门口径(三态 + 豁免),调用点只消费这个结论,不自建第二份判据。 */
-export type SecretScanGate = 'open' | 'blocked' | 'exempted' | 'not-judged';
+type SecretScanGate = 'open' | 'blocked' | 'exempted' | 'not-judged';
 
-export interface SecretScanGateDecision {
+interface SecretScanGateDecision {
   /** true ⇒ 调用方必须把本次工具调用判失败 */
   blocked: boolean;
   gate: SecretScanGate;
@@ -2113,7 +2113,7 @@ export interface SecretScanGateDecision {
  *  - clean ⇒ 放行;
  *  - undetermined ⇒ 放行但标 gate=not-judged(不是"静默判过":行内机器码 + stderr 点名)。
  */
-export function secretScanGate(outcome: SecretScanOutcome): SecretScanGateDecision {
+function secretScanGate(outcome: SecretScanOutcome): SecretScanGateDecision {
   if (outcome.status === 'undetermined') {
     return { blocked: false, gate: 'not-judged', detail: outcome.missing.join(';') };
   }
@@ -2363,7 +2363,7 @@ const PERMISSION_DECISION_SEVERITY: Readonly<Record<PermissionHookDecision, numb
 };
 
 /** 应答解析产出:ok=识别到合法应答;error=残缺应答的原因(按"无应答"处理前先喊出来)。 */
-export type ParsedPermissionAnswer =
+type ParsedPermissionAnswer =
   | { ok: true; decision: PermissionHookDecision; reason?: string; modifiedInput?: Record<string, unknown> }
   | { ok: false; error?: string };
 
@@ -2424,7 +2424,7 @@ function peekPermissionAnswer(stdout: string): ParsedPermissionAnswer | null {
  *    也不产生任何应答 —— 调用方落回人工窗;三态不混流);
  *  - 应答只从**成功退出**(state=succeeded)的 stdout JSON 解析;其余一律不产生应答。
  */
-export interface RunPermissionRequestOptions {
+interface RunPermissionRequestOptions {
   signal?: AbortSignal;
 }
 
@@ -2755,7 +2755,7 @@ function buildHookEnv(event: HookEvent, ctx: HookContext): Record<string, string
  * feedback 行上(§30"钩子无终态不得渲染成'完成'"的落点)。
  */
 /** runHook 的可选面(G-424):父级取消信号从这里进,逐条经 linkAbortSignal 并入时限。 */
-export interface RunHookOptions {
+interface RunHookOptions {
   /** 父级取消信号:取消后余下条目不再派发,被打断的钩子落事件层 'Cancelled'。 */
   signal?: AbortSignal;
 }

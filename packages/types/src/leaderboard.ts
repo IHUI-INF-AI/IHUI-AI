@@ -18,7 +18,7 @@ export type ModelCategory =
   | 'agent' // Agent 智能体
 
 /** LLM 子分类 */
-export type LlmSubcategory =
+type LlmSubcategory =
   | 'general' // 通用对话
   | 'coding' // 代码编程
   | 'reasoning' // 推理思考
@@ -28,7 +28,7 @@ export type LlmSubcategory =
  *  2026-09-19 由 ModelCapabilities 改名 LeaderboardCapabilities:
  *  与 model-catalog.ts 的布尔型 ModelCapabilities(D23 能力四键)同名冲突,
  *  两者语义无关(本接口是排行榜评分,后者是模型目录能力标志)。 */
-export interface LeaderboardCapabilities {
+interface LeaderboardCapabilities {
   coding: number
   math: number
   reasoning: number

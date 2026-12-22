@@ -63,7 +63,7 @@ const parseIso = traeSync.__test__.parseIso
 // rt 终点键名单源与 Trae 腿共用(§0.6):两种拼写都认,消费端不得各写一份字面量
 const clientRefreshExpiryRaw = traeSync.__test__.clientRefreshExpiryRaw
 
-export interface QoderSyncCandidate {
+interface QoderSyncCandidate {
   uid: string
   token: string
   refreshToken?: string | null
@@ -81,7 +81,7 @@ export interface QoderSyncCandidate {
   nickname?: string | null
 }
 
-export interface QoderSyncPayload {
+interface QoderSyncPayload {
   providerCode: string
   accounts: QoderSyncCandidate[]
   meta?: Record<string, unknown>
@@ -128,7 +128,7 @@ interface RowOutcome {
   error?: string
 }
 
-export interface QoderSyncSummary {
+interface QoderSyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: 'qoder'

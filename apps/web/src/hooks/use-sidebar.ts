@@ -24,7 +24,7 @@ interface UseSidebarReturn {
  */
 export type ConversationAttentionState = 'idle' | 'waiting' | 'unread' | 'waiting-unread'
 
-export interface ConversationAttentionInput {
+interface ConversationAttentionInput {
   hasPendingQuestion: boolean
   unreadCount: number
 }
@@ -67,7 +67,7 @@ export function isWaitingForConversation(args: {
   )
 }
 
-export interface BatchAttentionSummary {
+interface BatchAttentionSummary {
   selectedCount: number
   waitingCount: number
   unreadCount: number

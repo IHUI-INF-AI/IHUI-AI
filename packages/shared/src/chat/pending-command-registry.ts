@@ -36,11 +36,11 @@ export interface PendingCommandRecord {
 }
 
 /** queue 投影条目只需暴露 sourceCommandId(其余字段不关心)。 */
-export interface QueueProjectionItem {
+interface QueueProjectionItem {
   sourceCommandId?: unknown
 }
 
-export interface PendingCommandReconcileResult {
+interface PendingCommandReconcileResult {
   /** queue 命中(权威接收证据)⇒ 已结算,账本中移除 */
   settled: string[]
   /** queue 里查不到 ⇒ 未被接收,调用方必须出重发提示(不得静默丢弃);条目保留在账本 */
@@ -54,7 +54,7 @@ export interface PendingCommandStorage {
   removeItem(key: string): void
 }
 
-export interface CreatePendingCommandLedgerOptions {
+interface CreatePendingCommandLedgerOptions {
   storage: PendingCommandStorage
   /** storage key,默认 'ihui-pending-commands' */
   storageKey?: string
@@ -81,7 +81,7 @@ export interface PendingCommandLedger {
   clear(): void
 }
 
-export const PENDING_COMMAND_LEDGER_TTL_MS = 24 * 60 * 60 * 1000
+const PENDING_COMMAND_LEDGER_TTL_MS = 24 * 60 * 60 * 1000
 const DEFAULT_STORAGE_KEY = 'ihui-pending-commands'
 
 /** 条目形状校验:不认得的条目静默清掉(上游 :193-197 unknown 静默清账不弹横幅)。 */

@@ -87,7 +87,7 @@ export interface AttributionStatsPayload {
 }
 
 /** 服务端 `/records` 回送的一条账行。 */
-export interface AttributionRecordPayload {
+interface AttributionRecordPayload {
   record_id: string;
   tool: string;
   file: string;

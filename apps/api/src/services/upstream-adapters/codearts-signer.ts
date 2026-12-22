@@ -114,7 +114,7 @@ function sdkDate(now: Date = new Date()): string {
 // 请求签名
 // =============================================================================
 
-export interface CodeArtsSignInput {
+interface CodeArtsSignInput {
   accessKeyId: string
   secretAccessKey: string
   /** STS 临时凭据 security_token;空 = 不注入 x-security-token */

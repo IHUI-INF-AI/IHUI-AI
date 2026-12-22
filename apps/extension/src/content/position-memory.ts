@@ -42,7 +42,7 @@ export interface AnchorSnapshot {
   left: number
 }
 
-export interface PositionMemoryOptions {
+interface PositionMemoryOptions {
   /** 距离 viewport 边缘的安全边距(px) */
   margin?: number
   /** 距离 selection rect 的偏移(px) */

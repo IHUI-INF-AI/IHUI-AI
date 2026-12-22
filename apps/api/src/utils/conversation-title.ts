@@ -74,7 +74,7 @@ export function sanitizeGeneratedTitle(raw: string): string | null {
 
 /** 标题生成策略:首轮按首条消息 / 多轮按最近对话重估 */
 export const TITLE_STRATEGIES = ['first-turn', 'conversation'] as const
-export type TitleStrategy = (typeof TITLE_STRATEGIES)[number]
+type TitleStrategy = (typeof TITLE_STRATEGIES)[number]
 /** 多轮重估读取的最近消息条数 */
 export const TITLE_CONTEXT_MESSAGES = 20
 

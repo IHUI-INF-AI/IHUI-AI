@@ -38,7 +38,7 @@ export interface NewsFavoriteStorage {
   setItem(key: string, value: string): void | Promise<void>
 }
 
-export interface UseNewsFavoritesOptions {
+interface UseNewsFavoritesOptions {
   /**
    * 当前登录账号 ID(用于账号云端收藏同步)。
    * 省略时自动探测本地令牌与当前用户;显式传 null 表示匿名态,不发云端请求。
@@ -313,7 +313,7 @@ export function useNewsFavorites(
   return { favoriteIds, toggleFavorite, setFavorite, isFavorite }
 }
 
-export interface UseNewsFavoritesFeedResult {
+interface UseNewsFavoritesFeedResult {
   items: NewsListArticle[]
   isLoading: boolean
   error: string | null

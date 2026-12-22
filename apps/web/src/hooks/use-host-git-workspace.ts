@@ -37,7 +37,7 @@ import {
 } from '@/lib/tauri-bridge'
 
 /** 通道层面失败(与宿主返回的三态**并列**,不是第四态:它意味着一条结论都没拿到)。 */
-export interface HostGitChannelError {
+interface HostGitChannelError {
   /**
    * `not-in-host` = 当前不在桌面宿主内;`host-rejected` = 宿主把本次调用拒了。
    * 界面对这两种格各走自己的 i18n 词条,所以这里**不写给人看的中文散文**

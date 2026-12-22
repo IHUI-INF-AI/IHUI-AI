@@ -45,13 +45,13 @@ export const PERMISSION_ENTRY_TOOLS = {
   crew: 'crew.tool.execute',
 } as const
 
-export type PermissionEntryKind = keyof typeof PERMISSION_ENTRY_TOOLS
+type PermissionEntryKind = keyof typeof PERMISSION_ENTRY_TOOLS
 
 /**
  * 入口族 → 决策对象的 scope 词表。`crew` 属内置工具族,scope 是 `builtin`
  * (词表只有 builtin/mcp/terminal 三值,不为入口族另造第四种 scope)。
  */
-export const PERMISSION_ENTRY_SCOPES = {
+const PERMISSION_ENTRY_SCOPES = {
   terminal: 'terminal',
   mcp: 'mcp',
   crew: 'builtin',
@@ -95,7 +95,7 @@ export const PERMISSION_ENTRY_RULE_SET: readonly ApprovalRule[] = sortRules([
   ...PERMISSION_ENTRY_ALLOW_RULES,
 ])
 
-export interface PermissionEntryInput {
+interface PermissionEntryInput {
   /** 入口族。 */
   readonly entry: PermissionEntryKind
   /** 会话归因键:路由用 requestId,后台执行用 `crew-tool:<name>@<taskId>`,不得为空。 */

@@ -9,7 +9,7 @@
 import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
-export interface CollaboratorRow {
+interface CollaboratorRow {
   id: string
   conversationId: string
   userId: string
@@ -21,7 +21,7 @@ export interface CollaboratorRow {
   updatedAt: string
 }
 
-export interface PendingInvitationRow {
+interface PendingInvitationRow {
   conversationId: string
   invitationId: string
   invitedBy: string
@@ -118,7 +118,7 @@ export function deleteMessageComment(
 // =============================================================================
 
 /** 写锁实况(落 chat_conversations.metadata.collabLock,服务端盖章) */
-export interface CollabLockRow {
+interface CollabLockRow {
   holderUserId: string
   acquiredAt: string
 }

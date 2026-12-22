@@ -27,7 +27,7 @@ import { writeFileAtomicSync, SymlinkTargetError } from './util/atomic-write.js'
 
 export type CowKind = 'ficlone' | 'clonefile' | 'refs' | 'none'
 
-export interface CopyStats {
+interface CopyStats {
   files: number
   dirs: number
   symlinks: number
@@ -35,18 +35,18 @@ export interface CopyStats {
   elapsedMs: number
 }
 
-export interface CopyTreeOptions {
+interface CopyTreeOptions {
   skip?: Set<string>
   followSymlinks?: boolean
 }
 
-export interface GitDirStats {
+interface GitDirStats {
   copiedFiles: number
   skippedFiles: number
   elapsedMs: number
 }
 
-export interface WorktreeOptions {
+interface WorktreeOptions {
   /** 源 git 仓库根目录(必须含 .git) */
   source: string
   /** 目标 worktree 路径(必须不存在或为空) */
@@ -66,7 +66,7 @@ export interface WorktreeOptions {
   stat?: (target: string) => fs.Stats
 }
 
-export interface WorktreeResult {
+interface WorktreeResult {
   destination: string
   gitDirKind: 'file' | 'directory'
   cowKind: CowKind

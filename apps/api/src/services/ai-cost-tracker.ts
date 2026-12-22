@@ -29,14 +29,14 @@ export interface CostRecord {
  * 由装配方(路由/插件)注入开关与解析函数;本类不 import config,保持
  * "纯计算类,无 Redis/DB 依赖"的历史测试基建(ai-cost-tracker.test.ts)不变。
  */
-export interface PricingRulesIntegration {
+interface PricingRulesIntegration {
   /** PRICING_RULES_ENABLED 开关(默认关 = 逐字节旧行为) */
   enabled: boolean
   /** 解析函数注入(生产传 pricing-engine.resolvePrice;单测传桩) */
   resolve: (input: ResolvePriceInput) => Promise<ResolvedPrice | null>
 }
 
-export interface CostBudget {
+interface CostBudget {
   userId: string
   monthlyLimit: number
   currentSpend: number

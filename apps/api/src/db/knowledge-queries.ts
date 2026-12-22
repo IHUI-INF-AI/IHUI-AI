@@ -12,7 +12,7 @@ import { asContainsTerm } from '../utils/like-escape.js'
  * 列表与详情共用这一个谓词(F-94):详情若另抄一份条件,漏掉任何一半都会把
  * 草稿/下线内容放给匿名读者。
  */
-export const knowledgePublicVisibilityCond = and(
+const knowledgePublicVisibilityCond = and(
   eq(knowledgeBase.isPublished, true),
   eq(knowledgeBase.status, 1),
 )
@@ -60,7 +60,7 @@ export async function findKnowledgeById(
   return rows[0]
 }
 
-export interface CreateKnowledgeInput {
+interface CreateKnowledgeInput {
   title: string
   summary?: string | null
   content?: string | null
@@ -90,7 +90,7 @@ export async function createKnowledge(data: CreateKnowledgeInput): Promise<Knowl
   return row
 }
 
-export interface UpdateKnowledgeInput {
+interface UpdateKnowledgeInput {
   title?: string
   summary?: string | null
   content?: string | null

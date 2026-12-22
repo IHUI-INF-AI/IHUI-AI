@@ -72,7 +72,7 @@ import type { ImportAccountInput } from '../src/services/relay-account-pool-serv
 import { parseArgs } from './relay-session-sync-args.js'
 
 /** mcode auth.json 单条记录(提取器 raw 直通)+ 编排器补的 ISO 到期 */
-export interface MinimaxSyncCandidate {
+interface MinimaxSyncCandidate {
   /** 池内 uid(载荷显式给出时才用;提取器不给) */
   uid?: string | null
   recordKey?: string | null
@@ -92,7 +92,7 @@ export interface MinimaxSyncCandidate {
   sourcePath?: string | null
 }
 
-export interface MinimaxSyncPayload {
+interface MinimaxSyncPayload {
   providerCode: string
   accounts: MinimaxSyncCandidate[]
   /** 客户端心跳时刻(编排器探测在跑/未知时带;不带 = 没证据,不写心跳) */
@@ -124,7 +124,7 @@ export function clientAuthDeadOf(status: string | null | undefined): boolean {
 }
 
 /** 池面单行切片(secrets 已解密;解不出 ⇒ null 并计入 undecryptable) */
-export interface PoolRowSlice {
+interface PoolRowSlice {
   id: string
   uid: string
   tokenPlain: string | null
@@ -139,7 +139,7 @@ export interface PoolRowSlice {
 }
 
 /** 健康态恢复补丁(只上行不下行) */
-export interface HealthRevival {
+interface HealthRevival {
   healthStatus: 'unknown'
   refreshFailureCount: number
   lastErrorMessage: null
@@ -159,7 +159,7 @@ interface RowOutcome {
   error?: string
 }
 
-export interface MinimaxSyncSummary {
+interface MinimaxSyncSummary {
   ok: boolean
   dryRun: boolean
   providerCode: 'minimax'

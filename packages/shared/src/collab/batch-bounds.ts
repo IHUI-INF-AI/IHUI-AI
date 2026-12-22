@@ -8,15 +8,15 @@ import { isNonNegativeFiniteNumber as finiteSize } from '../utils/number-guard'
  * 没量到的计数不是 0，超限时只报告多出来的部分，不把请求长度当成已写入数。
  */
 
-export const BATCH_ITEM_CAP = 100
-export const ATTACHMENT_COUNT_CAP = 10
+const BATCH_ITEM_CAP = 100
+const ATTACHMENT_COUNT_CAP = 10
 export const ATTACHMENT_BYTE_CAP = 50 * 1024 * 1024
 
-export interface BatchAttachment {
+interface BatchAttachment {
   bytes: number | null
 }
 
-export type BatchVerdict =
+type BatchVerdict =
   | { disposition: 'admitted'; reason: 'within-bounds'; missedIds: readonly string[] }
   | {
       disposition: 'refused'

@@ -73,7 +73,7 @@ export interface IDBDatabaseLike {
   version: number
 }
 
-export interface IDBTransactionLike {
+interface IDBTransactionLike {
   objectStore(name: string): IDBObjectStoreLike
   oncomplete: ((this: unknown, ev: Event) => unknown) | null
   onerror: ((this: unknown, ev: Event) => unknown) | null

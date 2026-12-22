@@ -45,7 +45,7 @@ let activeFlight: SingleFlightTick | null = null
  * 而不是让用户白等一个 interval。抽成工厂是因为 tick 原是调度器闭包,"补跑/停后不补"
  * 这些行为没法在不动 env 配置的前提下断言。
  */
-export interface SingleFlightTick {
+interface SingleFlightTick {
   tick(): Promise<void>
   /** 停止:在飞一轮照常结束,但已记账的补跑与后续 tick 一律作废(优雅关停用)。 */
   stop(): void

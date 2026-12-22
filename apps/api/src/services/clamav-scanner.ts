@@ -14,7 +14,7 @@
 
 import { createConnection } from 'node:net'
 
-export interface ClamScanResult {
+interface ClamScanResult {
   verdict: 'passed' | 'infected' | 'skipped'
   engine: 'clamav' | 'none'
   signature?: string

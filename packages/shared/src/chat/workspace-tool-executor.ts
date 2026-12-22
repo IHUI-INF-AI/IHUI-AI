@@ -49,7 +49,7 @@ export interface ToolExecutionResult {
  * 对比前后真实内容;人工保存(mode='human')走 applyHumanEdit,把被改动的 AI 行翻成 ai-then-human。
  * 归因失败绝不影响写入本身(仅回调,不抛)。
  */
-export interface AttributionTrace {
+interface AttributionTrace {
   origin: AttributionOrigin
   /** 'ai'(默认)= 工具写入; 'human' = 用户手动保存 */
   mode?: 'ai' | 'human'

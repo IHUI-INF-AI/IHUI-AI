@@ -10,7 +10,7 @@
  * 这里只留"有哪些条、什么顺序、代码块写什么"这类结构。
  */
 
-export interface OpenClawStepKey {
+interface OpenClawStepKey {
   /** 词包下标（`models.openclaw.steps.<idx>.title|desc`） */
   idx: string
   /** 展示序号：01…04 */
@@ -35,7 +35,7 @@ export const OPENCLAW_STEPS: readonly OpenClawStepKey[] = [
   { idx: '3', num: '04' },
 ]
 
-export interface OpenClawCliLine {
+interface OpenClawCliLine {
   /** 注释行（有则按次要色渲染） */
   comment?: string
   /** 可执行的命令 */

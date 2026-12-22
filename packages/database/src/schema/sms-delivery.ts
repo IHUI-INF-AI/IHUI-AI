@@ -24,7 +24,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core'
 
-export const smsDeliveryLogs = pgTable(
+const smsDeliveryLogs = pgTable(
   'sms_delivery_logs',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -55,7 +55,7 @@ export const smsDeliveryLogs = pgTable(
   }),
 )
 
-export const smsUnsubscribes = pgTable(
+const smsUnsubscribes = pgTable(
   'sms_unsubscribes',
   {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -74,7 +74,7 @@ export const smsUnsubscribes = pgTable(
   }),
 )
 
-export const smsInboundMessages = pgTable(
+const smsInboundMessages = pgTable(
   'sms_inbound_messages',
   {
     id: uuid('id').defaultRandom().primaryKey(),

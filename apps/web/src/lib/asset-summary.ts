@@ -18,7 +18,7 @@
 
 import { formatZhihui } from '@ihui/shared/utils/format'
 
-export type AssetTone = 'ok' | 'empty' | 'unknown'
+type AssetTone = 'ok' | 'empty' | 'unknown'
 
 /** 六域快照。字段缺省或 null 一律表示「本次没取到」,不是 0。 */
 export interface AssetSnapshot {
@@ -52,7 +52,7 @@ export interface AssetCard {
 /** 不可用占位符。用全角破折号,与「0」在视觉上一眼可分。 */
 export const ASSET_UNKNOWN = '—'
 
-export type AssetTranslate = (key: string, values?: Record<string, string | number>) => string
+type AssetTranslate = (key: string, values?: Record<string, string | number>) => string
 
 function countValue(n: number | null | undefined): { value: string; tone: AssetTone } {
   if (n === null || n === undefined || Number.isNaN(n)) {

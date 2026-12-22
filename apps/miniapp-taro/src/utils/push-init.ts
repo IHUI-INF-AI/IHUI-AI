@@ -28,7 +28,7 @@ const CACHE_TTL_MS = 5 * 60 * 1000 // 5 分钟缓存,避免每次启动都拉取
  * 拉取当前可订阅的推送模板 ID 列表(带缓存)。
  * 微信小程序订阅消息机制:每个模板需用户单独授权,这里返回所有启用模板的 ID。
  */
-export async function fetchPushTemplates(): Promise<string[]> {
+async function fetchPushTemplates(): Promise<string[]> {
   if (Date.now() - fetchedAt < CACHE_TTL_MS && cachedTmplIds.length > 0) {
     return cachedTmplIds
   }

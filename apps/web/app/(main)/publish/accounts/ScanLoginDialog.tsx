@@ -78,7 +78,7 @@ import { useScanLoginImports } from './use-scan-login-imports'
 import { COMMON_PLATFORM_KEYS, HIDDEN_PLATFORM_KEYS, SISTER_CHANNEL, platformDisplayName } from './scan-login-platforms'
 
 
-export interface ScanLoginDialogProps {
+interface ScanLoginDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onSuccess?: () => void

@@ -13,7 +13,7 @@
  */
 
 /** 周起始日。 */
-export type WeekStart = 'MONDAY' | 'SUNDAY'
+type WeekStart = 'MONDAY' | 'SUNDAY'
 
 /** 日边界。 */
 export interface DayBoundary {
@@ -28,7 +28,7 @@ export interface DayBoundary {
 }
 
 /** 月边界。 */
-export interface MonthBoundary {
+interface MonthBoundary {
   year: number
   month: number // 1-12
   start: Date
@@ -37,7 +37,7 @@ export interface MonthBoundary {
 }
 
 /** 年边界。 */
-export interface YearBoundary {
+interface YearBoundary {
   year: number
   start: Date
   end: Date
@@ -46,7 +46,7 @@ export interface YearBoundary {
 }
 
 /** 季度边界。 */
-export interface QuarterBoundary {
+interface QuarterBoundary {
   year: number
   quarter: number // 1-4
   start: Date
@@ -54,7 +54,7 @@ export interface QuarterBoundary {
 }
 
 /** 周边界。 */
-export interface WeekBoundary {
+interface WeekBoundary {
   start: Date
   end: Date
   /** ISO 周编号 */
@@ -64,7 +64,7 @@ export interface WeekBoundary {
 }
 
 /** 输入类型：Date / ISO 字符串 / 毫秒时间戳。 */
-export type DateInput = Date | string | number
+type DateInput = Date | string | number
 
 /** 带时区标识结尾：Z 或显式偏移（±HH:MM / ±HHMM）。 */
 const TZ_SUFFIX = /(?:[zZ]|[+-]\d{2}:?\d{2})$/
@@ -220,7 +220,7 @@ export function quarterStart(v: DateInput): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), startMonth, 1))
 }
 
-export function quarterEnd(v: DateInput): Date {
+function quarterEnd(v: DateInput): Date {
   const d = toDate(v)
   const quarter = Math.floor(d.getUTCMonth() / 3)
   const endMonth = quarter * 3 + 3

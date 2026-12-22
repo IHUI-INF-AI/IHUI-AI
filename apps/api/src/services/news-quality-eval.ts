@@ -17,11 +17,11 @@ import {
   type NewsWritingEvalCase,
 } from '@ihui/shared/news'
 
-export type NewsPrefilterBenchResult = NewsPrefilterBenchReport & {
+type NewsPrefilterBenchResult = NewsPrefilterBenchReport & {
   predictionMode: 'heuristic' | 'provided' | 'mixed'
 }
 
-export type NewsWritingBenchResult = NewsWritingBenchReport & {
+type NewsWritingBenchResult = NewsWritingBenchReport & {
   predictionMode: 'heuristic' | 'provided' | 'mixed'
 }
 

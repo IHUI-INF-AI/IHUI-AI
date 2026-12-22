@@ -51,9 +51,9 @@ export const I18N_PACK_KEY_PREFIX = 'lang_pack_' as const
 export const IHUI_KEY_PREFIX = 'ihui_' as const
 
 // AI 相关
-export const IMAGE_HISTORY_KEY = 'ihui_image_history' as const
-export const IMAGE_FAVORITES_KEY = 'ihui_image_favorites' as const
-export const VIDEO_HISTORY_KEY = 'ihui_video_history' as const
+const IMAGE_HISTORY_KEY = 'ihui_image_history' as const
+const IMAGE_FAVORITES_KEY = 'ihui_image_favorites' as const
+const VIDEO_HISTORY_KEY = 'ihui_video_history' as const
 // 对话与收藏内容此前只在 chat.tsx 里各写一份字面量,收进本表(§0.6:同一份清单只许一处)
 export const AI_CHAT_HISTORY_KEY = 'ai_chat_history' as const
 export const AI_FAVORITE_MESSAGES_KEY = 'ai_favorite_messages' as const
@@ -87,7 +87,7 @@ export const NOTIFICATION_RINGTONE_KEY = 'ihui-notification-ringtone' as const
 export const NOTIFICATION_SOUND_ENABLED_KEY = 'ihui-notification-sound-enabled' as const
 export const BUSINESS_CARD_DATA_KEY = 'ihui-business-card-data' as const
 export const TOKEN_BALANCE_DATA_KEY = 'ihui-token-balance-data' as const
-export const SSO_CODE_LEGACY_KEY = 'ihui_sso_code' as const
+const SSO_CODE_LEGACY_KEY = 'ihui_sso_code' as const
 export const WEBVIEW_FILE_CACHE_KEY = 'webviewFileCache' as const
 
 /**

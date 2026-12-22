@@ -11,7 +11,7 @@ import type { CrudSpec } from './schema'
 import { checkSpecDrift, sourceTableFromSpec, type SpecDriftReport } from './drift'
 import { fetchGenTableByName } from './drift-client'
 
-export interface SpecDriftState {
+interface SpecDriftState {
   table: string | null
   isLoading: boolean
   report: SpecDriftReport | null

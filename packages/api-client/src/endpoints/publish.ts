@@ -121,7 +121,7 @@ export async function retryPublishTask(taskId: string): Promise<ApiResult<unknow
   return fetchApi(`/api/publish/tasks/${taskId}/retry`, { method: 'POST' })
 }
 
-export interface ReschedulePublishTaskResult {
+interface ReschedulePublishTaskResult {
   ok: boolean
   task_id: string
   status: string
@@ -220,7 +220,7 @@ export async function cancelScanLogin(
 // CDP 扫码登录(2026-07-31 新增,WorkPanel 内置浏览器 CDP 模式)
 // =============================================================================
 /** CDP 登录检测结果 */
-export interface CdpDetectResult {
+interface CdpDetectResult {
   /** 是否检测到登录成功 cookies */
   detected: boolean
   /** 当前会话 cookies 总数 */
@@ -325,7 +325,7 @@ export async function importCookiesManually(
 // =============================================================================
 
 /** launch-chrome 返回体(data 段)。error 非空 = 失败或就绪偏慢的如实提示。 */
-export interface ChromeLaunchResult {
+interface ChromeLaunchResult {
   launched: boolean
   /** 后端为这次拉起分配的 CDP 调试端口(轮询 importChromeFromCdp 要带上) */
   port: number | null
@@ -336,7 +336,7 @@ export interface ChromeLaunchResult {
 }
 
 /** import-chrome 返回体(data 段),字段语义与 CdpDetectResult 一致。 */
-export type ChromeImportResult = CdpDetectResult
+type ChromeImportResult = CdpDetectResult
 
 /**
  * 拉起带 CDP 调试端口的 Chrome/Edge 并打开平台登录页(后端负责找浏览器、
@@ -495,7 +495,7 @@ export async function batchExportAccounts(): Promise<ApiResult<{ csv: string; co
   return fetchApi('/api/publish/accounts/batch-export', { method: 'POST' })
 }
 
-export interface BatchVerifyResult {
+interface BatchVerifyResult {
   verified_count: number
   invalid_count: number
   results: Array<{ account_id: number; platform: string; valid: boolean; message: string }>
@@ -558,7 +558,7 @@ export async function triggerCookieRefresh(): Promise<ApiResult<{ triggered: boo
 // =============================================================================
 // 账号风险评分(2026-08-17 新增,风控引擎)
 // =============================================================================
-export interface AccountRiskInfo {
+interface AccountRiskInfo {
   accountId: number
   platform: string
   /** 风险评分 0-100,0=安全 100=高危 */
@@ -581,14 +581,14 @@ export async function getAccountRisk(accountId: number): Promise<ApiResult<Accou
 // =============================================================================
 
 /** 单个账号的聚合项,两个字段与各自单账号端点同构(服务端共用同一套推导)。 */
-export interface AccountHealthSummaryItem {
+interface AccountHealthSummaryItem {
   accountId: number
   platform: string
   cookieHealth: CookieHealthInfo
   risk: AccountRiskInfo
 }
 
-export interface AccountHealthSummary {
+interface AccountHealthSummary {
   items: AccountHealthSummaryItem[]
   count: number
 }
@@ -658,7 +658,7 @@ export interface AccountHealth {
   riskStatus: 'safe' | 'low' | 'medium' | 'high'
 }
 
-export interface PlatformStat {
+interface PlatformStat {
   platform: string
   total: number
   successRate: number
@@ -687,11 +687,11 @@ export async function getPublishAnalyticsPlatforms(
 // AI 辅助写作(2026-08-01 新增)
 // =============================================================================
 
-export interface AiTitleResult {
+interface AiTitleResult {
   titles: string[]
 }
 
-export interface AiTagResult {
+interface AiTagResult {
   tags: string[]
 }
 
@@ -787,7 +787,7 @@ export async function analyzePublishAll(
 // =============================================================================
 // 发布账号池(2026-11-25 新增)
 // =============================================================================
-export interface PublishPoolSession {
+interface PublishPoolSession {
   status: 'unknown' | 'healthy' | 'degraded' | 'expiring' | 'reauth_required' | string
   lastProbeAt: string | null
   lastOkAt: string | null
@@ -829,7 +829,7 @@ export interface PublishPool {
   members?: PublishPoolMember[]
 }
 
-export interface PublishPoolEvent {
+interface PublishPoolEvent {
   accountId: number
   displayName: string | null
   ok: boolean

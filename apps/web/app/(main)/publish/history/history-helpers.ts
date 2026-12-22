@@ -21,7 +21,7 @@ export const HISTORY_STATUS_FILTERS = [
   'cancelled',
 ] as const
 
-export type HistoryStatusFilter = (typeof HISTORY_STATUS_FILTERS)[number]
+type HistoryStatusFilter = (typeof HISTORY_STATUS_FILTERS)[number]
 
 export function normalizeHistoryStatusFilter(
   value: string | null | undefined,
@@ -38,7 +38,7 @@ export function normalizeHistoryStatusFilter(
  * 与后端 `classify_failure_reason` 的 10 类一一对应;键不一致会落到"未归类",
  * 所以新增类别必须两边同笔改。
  */
-export const FAILURE_KIND_LABELS: Record<string, string> = {
+const FAILURE_KIND_LABELS: Record<string, string> = {
   selector_missing: '页面元素失效',
   auth_required: '账号登录失效',
   captcha_required: '需要人机验证',

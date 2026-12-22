@@ -154,7 +154,7 @@ function looksLikeIpLiteral(candidate: string): boolean {
   return host.includes(':') && /^[0-9a-f]+(:[0-9a-f]*)+$/.test(host);
 }
 
-export interface DnsAdjudicationOptions {
+interface DnsAdjudicationOptions {
   readonly policy: EgressPolicy | null | undefined;
   /** 未接线的生产默认就是 undefined ⇒ 需要地址证据时落 unjudged(不是 allow)。 */
   readonly resolver?: DomainResolver | null;

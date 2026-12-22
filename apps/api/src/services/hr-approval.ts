@@ -57,7 +57,7 @@ function computeDueAt(now: Date, timeoutHours: number): Date {
 }
 
 /** 审批结果(附通知是否成功发出,通知失败不影响主流程)。 */
-export interface ApprovalMutationResult {
+interface ApprovalMutationResult {
   instance: HrApprovalInstance
   notified: boolean
 }

@@ -145,7 +145,7 @@ const HTTP_STATUS_TOO_MANY_REQUESTS = 429;
 /** 尝试结局档位(与治理器的 release 出口一一对应,'ended' 走 releaseCounted)。 */
 type AttemptOutcome = 'success' | 'throttled' | 'timeout' | 'ended';
 
-export interface AttemptSignal {
+interface AttemptSignal {
   outcome: AttemptOutcome;
   /** 对端 Retry-After(ms):带 ⇒ 即便 cap 减无可减也排定一次冷却 */
   retryAfterMs?: number;
@@ -257,7 +257,7 @@ export interface RequestAdmission {
   dispose(): void;
 }
 
-export interface RequestAdmissionDeps {
+interface RequestAdmissionDeps {
   /** 时钟注入(测试用假时钟;本仓有主机时钟漂移的史故,判据不得吃墙钟) */
   now?: () => number;
   /** 定时器注入(测试用手动触发的假调度器) */

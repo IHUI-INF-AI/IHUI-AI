@@ -35,7 +35,7 @@ export const WATCHDOG_MAX_RESTARTS = 3
 /** 首次重启零延迟;其后按此序列退避,末端封顶。 */
 export const WATCHDOG_BACKOFF_MS: readonly number[] = [0, 1_000, 5_000, 15_000, 60_000]
 
-export type RestartVerdict = 'restart' | 'refuse' | 'unjudged'
+type RestartVerdict = 'restart' | 'refuse' | 'unjudged'
 
 export type RestartReason =
   | 'ok'
@@ -43,7 +43,7 @@ export type RestartReason =
   | 'clock_backwards'
   | 'unjudged_input'
 
-export interface RestartBudgetState {
+interface RestartBudgetState {
   readonly used: number
   readonly remaining: number
   readonly allowed: boolean

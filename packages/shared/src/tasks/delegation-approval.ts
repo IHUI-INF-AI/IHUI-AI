@@ -35,7 +35,7 @@ import type { TaskStatus } from './dispatch.js'
 export type DelegationApprovalState = 'awaiting' | 'approved' | 'denied' | 'stopped' | 'expired'
 
 /** 未终态:只有它可以被回答/停止 */
-export const DELEGATION_OPEN_STATE: DelegationApprovalState = 'awaiting'
+const DELEGATION_OPEN_STATE: DelegationApprovalState = 'awaiting'
 
 /** 全部终止态(顺序即语义分组:人答了 / 人停了 / 超时了) */
 export const DELEGATION_CLOSED_STATES: readonly DelegationApprovalState[] = [
@@ -46,7 +46,7 @@ export const DELEGATION_CLOSED_STATES: readonly DelegationApprovalState[] = [
 ]
 
 /** 回答者相对本票的角色 */
-export type DelegationActorRole = 'origin' | 'target' | 'foreign'
+type DelegationActorRole = 'origin' | 'target' | 'foreign'
 
 /**
  * 委派审批票。
@@ -83,7 +83,7 @@ export interface DelegationApprovalTicket {
 /** 生产端未显式给 TTL 时的兜底:5 分钟(足够人看到卡,又不至于让委派无限挂着) */
 export const DELEGATION_DEFAULT_TTL_MS = 300_000
 
-export interface DelegationApprovalAnswer {
+interface DelegationApprovalAnswer {
   deviceId: string
   /** true = 放行,false = 拒绝 */
   decision: boolean
@@ -91,7 +91,7 @@ export interface DelegationApprovalAnswer {
   at?: string
 }
 
-export type DelegationVerdict =
+type DelegationVerdict =
   /** 生效:票已迁移到终止态 */
   | 'applied'
   /** 重投:票已 closed(先答者胜),或同 seq 重复到达 */
@@ -105,7 +105,7 @@ export type DelegationVerdict =
   /** 票不存在 */
   | 'missing'
 
-export interface DelegationResolution {
+interface DelegationResolution {
   verdict: DelegationVerdict
   /** 裁定后的票(未生效时返回**原引用**,与 chat-sync 内核同纪律:拒绝不触发状态发布) */
   ticket: DelegationApprovalTicket

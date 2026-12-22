@@ -30,7 +30,7 @@ export interface DistillOptions {
   summarize?: (entries: readonly DistillEntry[]) => Promise<string>;
 }
 
-export interface DistillResult {
+interface DistillResult {
   /** 保留的代表条目数(合并后的组数) */
   kept: number;
   /** 被合并吸收的条目数(每组 size-1 之和) */
@@ -47,14 +47,14 @@ export interface DistillResult {
  * 合并会丢掉差异;高于 0.85 又只能合掉逐字重复,近似复述(换语序/换同义词)会残留。
  * 0.7 在「近似复述」与「不同结论」之间取平衡。
  */
-export const DISTILL_JACCARD_THRESHOLD = 0.7;
+const DISTILL_JACCARD_THRESHOLD = 0.7;
 
 /**
  * kind 权重:裁剪时同一天内的优先级。
  * 理由:长期记忆的价值不在「数量」而在「可复用性」。决策(为何这样定)、用户偏好/纠错、
  * 项目约定、可复用根因都比零散事实更值得保留;dream 原始搬运物与通用事实权重最低。
  */
-export const DISTILL_KIND_WEIGHTS: Readonly<Record<string, number>> = {
+const DISTILL_KIND_WEIGHTS: Readonly<Record<string, number>> = {
   decision: 5,
   决策: 5,
   'explicit-remember': 5,

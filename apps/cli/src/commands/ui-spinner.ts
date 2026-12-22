@@ -15,7 +15,7 @@
 import ora, { type Ora } from 'ora';
 import chalk from 'chalk';
 
-export interface SpinnerOptions {
+interface SpinnerOptions {
   text?: string;
   /** spinner 颜色(默认 cyan) */
   color?: 'cyan' | 'magenta' | 'yellow' | 'green' | 'blue' | 'red';
@@ -34,7 +34,7 @@ export interface Spinner {
 }
 
 /** 创建一个 spinner 实例 */
-export function createSpinner(opts: SpinnerOptions = {}): Spinner {
+function createSpinner(opts: SpinnerOptions = {}): Spinner {
   const color = opts.color ?? 'cyan';
   const spinnerType = opts.spinner ?? 'dots';
   let instance: Ora | null = null;

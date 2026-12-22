@@ -58,7 +58,7 @@ export const publishAccounts = pgTable('publish_accounts', {
 })
 
 /** 发布任务表:一条任务 = 一个内容源 + N 个目标平台 */
-export const publishTasks = pgTable('publish_tasks', {
+const publishTasks = pgTable('publish_tasks', {
   id: bigserial('id', { mode: 'bigint' }).primaryKey(),
   /** 业务主键(UUID 字符串,跨服务引用,独立于 DB 主键) */
   taskId: varchar('task_id', { length: 64 }).notNull().unique(),
@@ -83,7 +83,7 @@ export const publishTasks = pgTable('publish_tasks', {
 })
 
 /** 发布历史表:每个平台一条记录(关联 task) */
-export const publishHistory = pgTable('publish_history', {
+const publishHistory = pgTable('publish_history', {
   id: bigserial('id', { mode: 'bigint' }).primaryKey(),
   taskId: varchar('task_id', { length: 64 }).notNull(),
   userId: varchar('user_id', { length: 64 }),
@@ -99,7 +99,7 @@ export const publishHistory = pgTable('publish_history', {
 })
 
 /** 发布通知表:发布完成通知(DB 持久化 + Socket.IO 推送双通道) */
-export const publishNotifications = pgTable('publish_notifications', {
+const publishNotifications = pgTable('publish_notifications', {
   id: bigserial('id', { mode: 'bigint' }).primaryKey(),
   taskId: varchar('task_id', { length: 64 }).notNull(),
   userId: varchar('user_id', { length: 64 }),
@@ -110,7 +110,7 @@ export const publishNotifications = pgTable('publish_notifications', {
 })
 
 /** 账号分组表:用户可将 publish_accounts 按分组管理(2026-08-04 补建,与 ai-service account_groups.py 对齐) */
-export const publishAccountGroups = pgTable('publish_account_groups', {
+const publishAccountGroups = pgTable('publish_account_groups', {
   /** 分组 ID(ai-service 用 VARCHAR(40) 字符串主键,非 UUID/bigserial) */
   groupId: varchar('group_id', { length: 40 }).primaryKey(),
   userId: varchar('user_id', { length: 64 }).notNull(),
@@ -121,7 +121,7 @@ export const publishAccountGroups = pgTable('publish_account_groups', {
 })
 
 /** 分组成员关联表:分组 ↔ publish_accounts 多对多 */
-export const publishAccountGroupMembers = pgTable(
+const publishAccountGroupMembers = pgTable(
   'publish_account_group_members',
   {
     groupId: varchar('group_id', { length: 40 }).notNull(),

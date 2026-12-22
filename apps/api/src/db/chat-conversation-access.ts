@@ -23,7 +23,7 @@ import { and, eq } from 'drizzle-orm'
 import { chatConversationCollaborators, chatConversations } from '@ihui/database'
 import { dbRead } from './index.js'
 
-export type ConversationAccessKind = 'owner' | 'collaborator'
+type ConversationAccessKind = 'owner' | 'collaborator'
 
 export async function getConversationAccess(
   conversationId: string,

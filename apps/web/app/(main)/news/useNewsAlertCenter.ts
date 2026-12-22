@@ -27,7 +27,7 @@ import {
   newsAlertErrorText,
 } from './NewsAlertCenterModel'
 
-export interface NewsAlertStatus {
+interface NewsAlertStatus {
   tone: 'success' | 'error'
   text: string
 }

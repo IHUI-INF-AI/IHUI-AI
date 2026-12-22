@@ -14,15 +14,15 @@ import { fetchApi } from '../client.js'
 import { buildQs } from '../utils.js'
 
 /** 异常事件推荐处置档位。 */
-export type SecurityAnomalyRecommendation = 'block' | 'monitor' | 'allow'
+type SecurityAnomalyRecommendation = 'block' | 'monitor' | 'allow'
 
-export interface SecurityAnomalyDimension {
+interface SecurityAnomalyDimension {
   name: string
   score: number
   weight: number
 }
 
-export interface SecurityAnomalyEvent {
+interface SecurityAnomalyEvent {
   timestamp: number
   ip: string
   userId: string | null
@@ -32,13 +32,13 @@ export interface SecurityAnomalyEvent {
   dimensions: SecurityAnomalyDimension[]
 }
 
-export interface SecurityAnomalyListData {
+interface SecurityAnomalyListData {
   total: number
   list: SecurityAnomalyEvent[]
 }
 
 /** GET /api/security/anomalies 的查询参数(后端 anomaliesQuerySchema)。 */
-export interface SecurityAnomalyQuery {
+interface SecurityAnomalyQuery {
   limit?: number
   offset?: number
   minScore?: number
@@ -51,31 +51,31 @@ export interface IpReputation {
   source: 'cache' | 'live'
 }
 
-export interface BlockIpInput {
+interface BlockIpInput {
   ip: string
   duration: number
   reason?: string
 }
 
-export interface BlockIpData {
+interface BlockIpData {
   ip: string
   duration: number
   blocked: boolean
 }
 
-export interface UnblockIpData {
+interface UnblockIpData {
   ip: string
   blocked: false
 }
 
-export interface SecurityWatchedIp {
+interface SecurityWatchedIp {
   ip: string
   score: number
   reasons: string[]
   lastSeen: number
 }
 
-export interface SecurityRecentBlock {
+interface SecurityRecentBlock {
   ip: string
   score: number
   duration: string
@@ -99,7 +99,7 @@ export interface SecurityLogEntry {
   createdAt: string
 }
 
-export interface SecurityAuditData {
+interface SecurityAuditData {
   list: SecurityLogEntry[]
   total: number
   page?: number

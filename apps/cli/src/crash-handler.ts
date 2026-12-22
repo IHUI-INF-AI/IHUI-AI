@@ -56,7 +56,7 @@ const RANDOM_HEX_CHARS = 12;
  * 旧实现只有 uncaughtException / unhandledRejection 两值,且 uncaughtExceptionMonitor
  * 全仓命中 0 —— 没有来源标记时,重复抑制只能靠时间戳猜(而时间戳正是缺陷本身)。
  */
-export type CrashSource = 'uncaughtException' | 'unhandledRejection' | 'monitor';
+type CrashSource = 'uncaughtException' | 'unhandledRejection' | 'monitor';
 
 let installed = false;
 

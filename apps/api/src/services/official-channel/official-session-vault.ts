@@ -37,7 +37,7 @@ export const OFFICIAL_SESSION_ENTRY_URLS: Record<OfficialChannel, string> = {
   medical: 'https://wt.hs.ybj.jl.gov.cn:18443/hallPersonal/#/InsuranceHisList',
 }
 
-export interface OfficialSessionCookie {
+interface OfficialSessionCookie {
   name: string
   value: string
   domain: string
@@ -49,7 +49,7 @@ export interface OfficialSessionCookie {
   session?: boolean
 }
 
-export interface OfficialOriginStorage {
+interface OfficialOriginStorage {
   origin: string
   localStorage: Record<string, string>
   sessionStorage: Record<string, string>
@@ -66,7 +66,7 @@ export interface OfficialSessionPayload {
   storages: OfficialOriginStorage[]
 }
 
-export interface OfficialSessionMeta {
+interface OfficialSessionMeta {
   id: string
   channel: OfficialChannel
   accountLabel: string
@@ -111,7 +111,7 @@ function hostMatches(domain: string, suffixes: readonly string[]): boolean {
   return suffixes.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))
 }
 
-export function isSessionCookieForChannel(channel: OfficialChannel, cookie: CdpCookie): boolean {
+function isSessionCookieForChannel(channel: OfficialChannel, cookie: CdpCookie): boolean {
   if (!cookie.name || !cookie.domain) return false
   return hostMatches(cookie.domain, SESSION_COOKIE_SUFFIXES[channel])
 }

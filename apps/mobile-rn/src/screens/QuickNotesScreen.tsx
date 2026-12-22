@@ -21,7 +21,7 @@ import { quickNotesStore } from '../stores/quick-notes'
 
 const EMPTY_DRAFT: QuickNoteDraft = { title: '', content: '', group: '' }
 
-export interface QuickNotesOverlayProps {
+interface QuickNotesOverlayProps {
   visible: boolean
   onClose: () => void
   /** 选中笔记插入会话:文本拼接已由宿主(ChatScreen)经 composeInsertText 处理 */

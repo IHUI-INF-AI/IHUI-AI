@@ -10,7 +10,7 @@ import type { NewsStoriesArchiveQuery } from './use-news-stories-archive'
 export type NewsStoriesStatusFilter = NewsStoriesArchiveQuery['status']
 export type NewsStoriesArchiveSort = NonNullable<NewsStoriesArchiveQuery['sort']>
 
-export interface UseNewsStoriesFiltersResult {
+interface UseNewsStoriesFiltersResult {
   page: number
   setPage: Dispatch<SetStateAction<number>>
   status: NewsStoriesStatusFilter

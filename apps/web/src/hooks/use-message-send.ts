@@ -39,14 +39,14 @@ import { formatWorkspaceContextBlock } from '@/lib/workspace-context'
 /** WebInputCore 句柄 — 与 message-input.tsx 的 WebInputCoreHandle 契约一致。
  * 独立声明(不依赖 message-input.tsx)以避免 hook 反向依赖组件,符合 hooks/ 目录
  * "被组件依赖"的方向性(参考 use-slash-action.ts 的同款做法)。 */
-export interface MessageSendInputCoreHandle {
+interface MessageSendInputCoreHandle {
   focus: () => void
   setSelectionRange: (start: number, end: number) => void
   resize: () => void
 }
 
 /** 输入参数 */
-export interface UseMessageSendParams {
+interface UseMessageSendParams {
   value: string
   setValue: React.Dispatch<React.SetStateAction<string>>
   isStreaming: boolean
@@ -86,7 +86,7 @@ export interface UseMessageSendParams {
 }
 
 /** 返回值 */
-export interface UseMessageSendResult {
+interface UseMessageSendResult {
   isDragOver: boolean
   /** G-863(2026-10-13):三档拒绝聚合出口对语音入口开放 —— 原先只服务选/拖/贴三入口,
    *  语音录制入口拒绝静默(返回值被忽略);暴露后 message-input 语音回调走同一汇总。 */

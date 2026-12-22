@@ -37,7 +37,7 @@ import {
 import { logger } from './clawdbot/logger.js'
 import { recordToolApprovalAuditIngest } from './tool-approval-audit.js'
 
-export interface PermissionDecideInput {
+interface PermissionDecideInput {
   readonly scope: PermissionScope
   readonly tool: string
   readonly args?: Record<string, unknown>

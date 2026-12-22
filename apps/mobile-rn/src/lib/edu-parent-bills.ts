@@ -22,7 +22,7 @@
  */
 
 /** 账目出口 `loadEnrollmentLedger` 的家长端投影(与 /parent/children/:childId/bills 同形) */
-export interface ParentBillLedger {
+interface ParentBillLedger {
   arrears: number
   paidAmount: number
   nextDueDate: string | null

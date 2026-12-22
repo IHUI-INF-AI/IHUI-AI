@@ -14,7 +14,7 @@
  * 这里刻意保持纯函数(无 React、无 store、无 IO),让单测能锁住歧义与路径归一。
  */
 
-export interface FileMentionTarget {
+interface FileMentionTarget {
   /** 原始路径(用于打开文件与 title),保留首次出现的写法 */
   path: string
   /** 展示标签:文件名 */

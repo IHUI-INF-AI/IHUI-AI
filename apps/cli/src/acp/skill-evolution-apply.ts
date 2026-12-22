@@ -34,7 +34,7 @@ import {
 } from './deletion-tombstones.js';
 
 /** 应用结果。 */
-export type ApplyOutcome =
+type ApplyOutcome =
   | { ok: true; skillId: string; suggestionId: string; writtenPath: string; backupPath?: string }
   | { ok: false; reason: string; code: 'NO_SUGGESTION' | 'BASELINE_DRIFT' | 'ILLEGAL_STATE' | 'TOMBSTONED' };
 

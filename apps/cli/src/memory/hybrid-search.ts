@@ -38,7 +38,7 @@ const SCAFFOLD_MARKERS = [
  *   - 不去除 blockquote — 那是真实用户内容
  *   - 任一非空行不是 ATX 标题(以 # 开头)→ 视为有内容
  */
-export function isStructurallyEmpty(text: string): boolean {
+function isStructurallyEmpty(text: string): boolean {
   if (!text.includes('<!--')) {
     return linesAreScaffolding(text)
   }
@@ -76,7 +76,7 @@ function linesAreScaffolding(text: string): boolean {
  *
  * 判定:内容短 (< 500 字节) AND 包含任一 marker 字符串。
  */
-export function isScaffoldTemplate(content: string): boolean {
+function isScaffoldTemplate(content: string): boolean {
   const trimmed = content.trim()
   if (trimmed.length >= SCAFFOLD_MAX_LEN) return false
   return SCAFFOLD_MARKERS.some((m) => trimmed.includes(m))
@@ -93,7 +93,7 @@ export function isScaffoldTemplate(content: string): boolean {
  * 关键设计:scaffold 模板检测限定在 evergreen 来源,
  * 避免 session chunk 仅引用 marker 短语被误杀。
  */
-export function isContentFree(text: string, source: MemorySource): boolean {
+function isContentFree(text: string, source: MemorySource): boolean {
   if (isStructurallyEmpty(text)) return true
   if ((source === 'global' || source === 'workspace') && isScaffoldTemplate(text)) {
     return true
@@ -116,7 +116,7 @@ export interface MemoryChunk {
   ancestors?: string[]
 }
 
-export interface HybridSearchOptions {
+interface HybridSearchOptions {
   query: string
   chunks: MemoryChunk[]
   provider?: EmbeddingProvider
@@ -159,7 +159,7 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24
 /**
  * FTS 分词:ascii 用 [^a-z0-9_]+ 切,中文连续段做 2-gram fallback。
  */
-export function tokenizeFts(text: string): string[] {
+function tokenizeFts(text: string): string[] {
   const lower = text.toLowerCase()
   const ascii = lower.split(/[^a-z0-9_]+/).filter(Boolean)
   const chinese: string[] = []

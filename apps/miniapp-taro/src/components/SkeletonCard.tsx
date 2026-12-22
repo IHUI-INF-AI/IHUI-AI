@@ -4,7 +4,7 @@
 
 import { View } from '@tarojs/components'
 
-export interface SkeletonCardProps {
+interface SkeletonCardProps {
   avatar?: boolean
   title?: boolean
   lines?: number

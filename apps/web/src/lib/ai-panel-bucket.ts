@@ -26,14 +26,14 @@ import * as React from 'react'
 import { DEFAULT_TRIGGER_RATIO } from '@ihui/shared/constants'
 
 /** 形态断点(px)。改这里即改全部调用方;CSS 侧只保留一条同区间兜底规则(见 globals.css)。 */
-export const AI_PANEL_BREAKPOINTS = {
+const AI_PANEL_BREAKPOINTS = {
   /** ≤ 639:手机 —— 全屏抽屉 */
   sheetMax: 639,
   /** 640–1279:平板 / 小窗口 —— 浮动窗(停靠位会压死内容区) */
   floatMax: 1279,
 } as const
 
-export type AiPanelBucket = 'sheet' | 'float' | 'docked'
+type AiPanelBucket = 'sheet' | 'float' | 'docked'
 
 /** 视口宽度 → 能力档。非法宽度按停靠档处理(SSR / 异常兜底,与历史首帧一致)。 */
 export function getPanelBucket(viewportWidth: number): AiPanelBucket {
@@ -92,7 +92,7 @@ export function getFloatMinHeight(viewportHeight: number): number {
  *  88% 在 1000 高的屏上留 120px 上下文,既够用又还能看见背后那页在干什么。
  *  仍过三道收口:不小于当前视口的最小高度、不超 8px 上下边距、拿不到视口时退回固定 600。
  *  88% 与上下文压缩触发阈值同值同源,直接复用 DEFAULT_TRIGGER_RATIO,避免二次写死。 */
-export const AI_FLOAT_DEFAULT_HEIGHT_RATIO = DEFAULT_TRIGGER_RATIO
+const AI_FLOAT_DEFAULT_HEIGHT_RATIO = DEFAULT_TRIGGER_RATIO
 
 /** 当前视口下的默认高度(与 getFloatSize 同一套收口,单独导出供 store 首帧与单测使用)。 */
 export function defaultFloatHeightFor(viewportHeight: number): number {
@@ -108,7 +108,7 @@ export function defaultFloatHeightFor(viewportHeight: number): number {
  * 取 92%:默认 88% 不会被误触发(否则每次打开都成输入条),只有用户真的把面板往上
  * 拉到接近满高、几乎盖住整页时才自动收成输入条 —— 这是"再往上拉就是挡路"的临界点。
  */
-export const AI_FLOAT_AUTO_COLLAPSE_RATIO = 0.92
+const AI_FLOAT_AUTO_COLLAPSE_RATIO = 0.92
 
 /** 缩放结束时是否该自动收起:传最终像素高度与视口高度,拿不到视口一律不收(宁可不收)。 */
 export function shouldAutoCollapseFloat(height: number, viewportHeight: number): boolean {
@@ -231,7 +231,7 @@ export function clampFloatPosition(
  * - left/right:窗口已贴到左/右 24px 吸附带(松手会吸住);
  * - null:不动。
  */
-export type FloatSnapEdge = 'left' | 'right' | 'top' | null
+type FloatSnapEdge = 'left' | 'right' | 'top' | null
 
 export function classifyFloatSnap(params: {
   x: number
@@ -302,7 +302,7 @@ export function snapFloatPosition(
  * 而不是那一串像素 x —— 否则换个窗口宽度/分辨率回来,面板会停在半空。
  * 判据用 1px 容差吸收整数取整误差;两侧带重合(left/right 无法区分)时返回 null,不记忆。
  */
-export type FloatStickyEdge = 'left' | 'right' | null
+type FloatStickyEdge = 'left' | 'right' | null
 
 export function stickyEdgeOfFloat(
   x: number,
@@ -594,7 +594,7 @@ export interface AiPanelFormSnapshot {
 }
 
 /** 迁移计划:null = 该字段保持不动;autoFloated = 迁移后的「被动浮窗」记账值。 */
-export interface AiPanelFormMigrationPlan {
+interface AiPanelFormMigrationPlan {
   floatMode: boolean | null
   floatMinimized: boolean | null
   floatCollapsed: boolean | null

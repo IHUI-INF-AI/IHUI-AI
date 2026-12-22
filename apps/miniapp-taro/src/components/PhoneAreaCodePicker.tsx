@@ -14,7 +14,7 @@ import { useState, type ReactElement } from 'react'
  * 样式由各页面 CSS 定义 .xiaicc / .nation-box 等类名(支持各页差异)
  */
 
-export interface PhoneAreaCodePickerProps {
+interface PhoneAreaCodePickerProps {
   /** 当前区号,如 "+86" */
   value: string
   /** 选择区号回调 */

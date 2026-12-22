@@ -14,7 +14,7 @@
 const TRUTHY = new Set(['1', 'true', 'on', 'yes', 'fast', 'priority', 'ultrafast', 'ultra'])
 
 /** 快速档位:fast=标准快速(OpenAI service_tier=priority / Claude speed=fast);ultrafast=ChatGPT 账号超快档 */
-export type FastModeTier = 'fast' | 'ultrafast'
+type FastModeTier = 'fast' | 'ultrafast'
 
 export function isFastModeFlagOn(raw: unknown): boolean {
   return typeof raw === 'string' && TRUTHY.has(raw.trim().toLowerCase())
@@ -35,7 +35,7 @@ export function isClaudeModel(model: string | undefined): boolean {
   return typeof model === 'string' && /claude/i.test(model)
 }
 
-export interface FastModePlan {
+interface FastModePlan {
   /** 命中的快速档位(未命中时缺省) */
   tier?: FastModeTier
   /** 下发给 OpenAI 兼容上游的 service_tier */

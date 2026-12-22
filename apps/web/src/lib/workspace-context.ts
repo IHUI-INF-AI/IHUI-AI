@@ -15,7 +15,7 @@ export interface WorkspaceContextSnapshot {
   capturedAt: string
 }
 
-export interface CaptureWorkspaceContextInput {
+interface CaptureWorkspaceContextInput {
   doc?: Document | null
   pathname?: string
   search?: string

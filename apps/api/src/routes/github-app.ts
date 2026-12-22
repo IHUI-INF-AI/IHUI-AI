@@ -227,7 +227,7 @@ async function recordProcessedDelivery(
 }
 
 /** installation 事件的处理结果:applied=已落表;skipped 带原因 */
-export interface InstallationOutcome {
+interface InstallationOutcome {
   status: 'applied' | 'skipped'
   reason?: 'unsupported_action' | 'store_unavailable' | 'store_error'
   installationId?: number

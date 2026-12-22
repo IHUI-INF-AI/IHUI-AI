@@ -48,7 +48,7 @@ export function truncateUtf8Tail(text: string, maxBytes: number): string {
   return bytes.subarray(start).toString('utf8')
 }
 
-export interface Utf8BoundResult {
+interface Utf8BoundResult {
   result: unknown
   truncated: boolean
   /** 截断前原值的序列化字节数(截断说明/审计用)。 */

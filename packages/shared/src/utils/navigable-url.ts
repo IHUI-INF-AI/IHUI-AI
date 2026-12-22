@@ -28,7 +28,7 @@ import { stripUrlCredentialSegments } from './sanitize-url.js'
  */
 export const NAVIGABLE_INTERNAL_URLS = ['about:blank'] as const
 
-export interface NavigableUrlOk {
+interface NavigableUrlOk {
   ok: true
   /**
    * 原样返回(仅去首尾空白),**不做 URL 归一化**。
@@ -39,7 +39,7 @@ export interface NavigableUrlOk {
   url: string
 }
 
-export interface NavigableUrlRejected {
+interface NavigableUrlRejected {
   ok: false
   /** 面向用户/模型的可行动原因(点名协议) */
   reason: string
@@ -47,7 +47,7 @@ export interface NavigableUrlRejected {
   protocol: string
 }
 
-export type NavigableUrlDecision = NavigableUrlOk | NavigableUrlRejected
+type NavigableUrlDecision = NavigableUrlOk | NavigableUrlRejected
 
 /**
  * 判定一个 URL 是否可作为浏览器导航目标。

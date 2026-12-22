@@ -40,7 +40,7 @@ import {
   type PrecheckResult,
 } from './agent-registry-precheck-service.js'
 
-export const APPROVAL_TTL_MS = 10 * 60 * 1000
+const APPROVAL_TTL_MS = 10 * 60 * 1000
 const DELETE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000
 
 export interface AgentApprovalView {
@@ -67,7 +67,7 @@ export interface DeleteApprovalResult {
   auditId?: string
 }
 
-export interface ApproveApprovalResult {
+interface ApproveApprovalResult {
   approval: AgentApprovalView
   definition: AgentDefinitionView | null
   auditId: string

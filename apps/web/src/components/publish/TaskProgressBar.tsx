@@ -17,7 +17,7 @@
 import { Loader2, CheckCircle2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-export interface TaskProgressBarProps {
+interface TaskProgressBarProps {
   readonly completed: number
   readonly total: number
   readonly failed: number

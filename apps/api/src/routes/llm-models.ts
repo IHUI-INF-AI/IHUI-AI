@@ -90,7 +90,7 @@ function getCoursePlatform(request: FastifyRequest): string {
  * 模型列表条目(前端 AIModelInfo[] 兼容格式,20 字段映射)
  * 等价自旧架构 server/app/api/v1/llm/models_unify.py 返回结构
  */
-export interface AiModelInfoItem {
+interface AiModelInfoItem {
   id: number
   name: string
   code: string | null

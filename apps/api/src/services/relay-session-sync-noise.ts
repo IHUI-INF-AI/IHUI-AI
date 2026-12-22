@@ -26,7 +26,7 @@ export interface UnjudgedNoiseState {
   suppressed: number
 }
 
-export interface UnjudgedLogDecision {
+interface UnjudgedLogDecision {
   warn: boolean
   /** 本次 warn 正文要一并报出的"被压下轮数"(非 warn 轮为已累计值) */
   suppressed: number

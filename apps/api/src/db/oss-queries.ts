@@ -40,7 +40,7 @@ const listFields = {
   updatedAt: ossDrivers.updatedAt,
 }
 
-export type OssDriverListRow = {
+type OssDriverListRow = {
   id: string
   name: string
   driver: string
@@ -92,7 +92,7 @@ export async function findDefaultOssDriver(): Promise<OssDriver | undefined> {
 // 写入
 // =============================================================================
 
-export interface CreateOssDriverInput {
+interface CreateOssDriverInput {
   name: string
   driver: string
   credentials?: unknown
@@ -129,7 +129,7 @@ export async function createOssDriver(input: CreateOssDriverInput): Promise<OssD
   return decryptOssCredentials(rows[0])
 }
 
-export interface UpdateOssDriverInput {
+interface UpdateOssDriverInput {
   name?: string
   driver?: string
   credentials?: unknown

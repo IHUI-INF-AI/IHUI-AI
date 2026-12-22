@@ -34,7 +34,7 @@ function toOrigin(value: string | undefined, fallback: string): string {
 }
 
 /** 认证子域 origin(默认 https://bsm.aizhs.top) */
-export function getAuthSubdomainOrigin(): string {
+function getAuthSubdomainOrigin(): string {
   return toOrigin(ENV_AUTH_SUBDOMAIN, 'https://bsm.aizhs.top')
 }
 
@@ -44,7 +44,7 @@ export function getMainDomainOrigin(): string {
 }
 
 /** 当前浏览器 host(无协议无端口),SSR 时返回空串 */
-export function getCurrentHost(): string {
+function getCurrentHost(): string {
   if (typeof window === 'undefined') return ''
   return window.location.hostname.toLowerCase()
 }

@@ -163,7 +163,7 @@ export interface TaskIncrementalQuery {
  */
 
 /** 设备类型 */
-export type TaskDeviceType = 'desktop' | 'web' | 'mobile' | 'cloud' | 'extension' | 'cli'
+type TaskDeviceType = 'desktop' | 'web' | 'mobile' | 'cloud' | 'extension' | 'cli'
 
 /** 在线设备信息 */
 export interface TaskDevice {

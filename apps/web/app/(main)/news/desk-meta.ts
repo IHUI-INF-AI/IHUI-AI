@@ -25,7 +25,7 @@ interface DeskMetaEntry {
  * 服务端 i18n 固定 zh-CN，子频道标题必须按 cookie 里的用户语言直出，
  * 因此与 AIR_NEWS_META 一样用独立的轻量静态表，避免服务端加载整套五语词库。
  */
-export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry>> = {
+const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry>> = {
   zh: {
     hot: {
       title: 'AI 热点事件榜 — 智汇 AI',

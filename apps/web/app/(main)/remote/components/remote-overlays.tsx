@@ -10,7 +10,7 @@ import type { RemoteFloatingPanelProps } from './remote-mobile-types'
 import { RemoteGamePanel, type RemoteGamePanelProps } from './remote-game-panel'
 import { RemoteMiniWindow } from './remote-mini-window'
 
-export interface RemoteOverlaysProps {
+interface RemoteOverlaysProps {
   cursorRef: React.RefObject<HTMLDivElement | null>
   game: RemoteGamePanelProps | null
   mini: {

@@ -29,7 +29,7 @@ export interface GoogleIdConfiguration {
 }
 
 /** 凭证响应接口 */
-export interface CredentialResponse {
+interface CredentialResponse {
   credential: string
   select_by?:
     | 'auto'
@@ -57,7 +57,7 @@ export interface PromptMomentNotification {
 }
 
 /** Google 登录按钮配置接口 */
-export interface GsiButtonConfiguration {
+interface GsiButtonConfiguration {
   type?: 'standard' | 'icon'
   theme?: 'outline' | 'filled_blue' | 'filled_black'
   size?: 'large' | 'medium' | 'small'
@@ -70,7 +70,7 @@ export interface GsiButtonConfiguration {
 }
 
 /** Token 客户端配置接口 */
-export interface TokenClientConfig {
+interface TokenClientConfig {
   client_id: string
   scope: string
   callback?: (tokenResponse: TokenResponse) => void
@@ -83,12 +83,12 @@ export interface TokenClientConfig {
 }
 
 /** Token 客户端接口 */
-export interface TokenClient {
+interface TokenClient {
   requestAccessToken: (overrideConfig?: Partial<TokenClientConfig>) => void
 }
 
 /** Token 响应接口 */
-export interface TokenResponse {
+interface TokenResponse {
   access_token: string
   authuser: string
   expires_in: number
@@ -101,36 +101,36 @@ export interface TokenResponse {
 }
 
 /** Token 错误接口 */
-export interface TokenError {
+interface TokenError {
   type: 'popup_closed' | 'popup_failed_to_open' | 'unknown'
   message?: string
 }
 
 /** 撤销响应接口 */
-export interface RevocationResponse {
+interface RevocationResponse {
   successful: boolean
   error?: string
   error_description?: string
 }
 
 // Google One Tap 状态枚举（用 const 对象 + 联合类型，兼容 isolatedModules）
-export const GoogleOneTapStatus = {
+const GoogleOneTapStatus = {
   NOT_DISPLAYED: 'not_displayed',
   SKIPPED: 'skipped',
   DISMISSED: 'dismissed',
 } as const
-export type GoogleOneTapStatus = (typeof GoogleOneTapStatus)[keyof typeof GoogleOneTapStatus]
+type GoogleOneTapStatus = (typeof GoogleOneTapStatus)[keyof typeof GoogleOneTapStatus]
 
-export const GoogleOneTapSkipReason = {
+const GoogleOneTapSkipReason = {
   AUTO_CANCEL: 'auto_cancel',
   USER_CANCEL: 'user_cancel',
   TAP_OUTSIDE: 'tap_outside',
   ISSUING_FAILED: 'issuing_failed',
 } as const
-export type GoogleOneTapSkipReason =
+type GoogleOneTapSkipReason =
   (typeof GoogleOneTapSkipReason)[keyof typeof GoogleOneTapSkipReason]
 
-export const GoogleOneTapNotDisplayReason = {
+const GoogleOneTapNotDisplayReason = {
   BROWSER_NOT_SUPPORTED: 'browser_not_supported',
   INVALID_CLIENT: 'invalid_client',
   MISSING_CLIENT_ID: 'missing_client_id',
@@ -140,19 +140,19 @@ export const GoogleOneTapNotDisplayReason = {
   UNREGISTERED_ORIGIN: 'unregistered_origin',
   UNKNOWN_REASON: 'unknown_reason',
 } as const
-export type GoogleOneTapNotDisplayReason =
+type GoogleOneTapNotDisplayReason =
   (typeof GoogleOneTapNotDisplayReason)[keyof typeof GoogleOneTapNotDisplayReason]
 
-export const GoogleOneTapDismissReason = {
+const GoogleOneTapDismissReason = {
   CREDENTIAL_RETURNED: 'credential_returned',
   CANCEL_CALLED: 'cancel_called',
   FLOW_RESTARTED: 'flow_restarted',
 } as const
-export type GoogleOneTapDismissReason =
+type GoogleOneTapDismissReason =
   (typeof GoogleOneTapDismissReason)[keyof typeof GoogleOneTapDismissReason]
 
 /** window.google 命名空间（用于 GIS SDK 动态注入后的类型提示） */
-export interface GoogleAccountsNamespace {
+interface GoogleAccountsNamespace {
   id?: {
     initialize: (config: GoogleIdConfiguration) => void
     prompt: (callback?: (notification: PromptMomentNotification) => void) => void
@@ -198,7 +198,7 @@ export type ThirdPartyPlatform =
   | 'app'
 
 /** 第三方登录状态机 */
-export type ThirdPartyLoginStatus =
+type ThirdPartyLoginStatus =
   'pending' | 'scanning' | 'scanned' | 'confirming' | 'success' | 'failed' | 'expired'
 
 /** 第三方登录运行时状态 */

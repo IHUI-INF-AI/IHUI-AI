@@ -40,7 +40,7 @@ export interface DeveloperInfo {
 }
 
 /** SDK 信息 */
-export interface SdkInfo {
+interface SdkInfo {
   id: string
   name: string
   version: string
@@ -84,7 +84,7 @@ export interface Webhook {
 }
 
 /** Webhook 投递记*/
-export interface WebhookDelivery {
+interface WebhookDelivery {
   id: string
   webhookId: string
   event: string
@@ -115,7 +115,7 @@ export interface OauthApp {
 }
 
 /** OAuth 授权记录 */
-export interface OauthAuthorization {
+interface OauthAuthorization {
   id: string
   clientId: string
   clientName?: string
@@ -395,7 +395,7 @@ export async function revokeAuthorization(id: string): Promise<ApiResult<{ delet
 // 开发者订阅 + API 密钥(对齐后端 /developer/subscription 与 /developer/api-keys)
 // =============================================================================
 
-export interface DeveloperSubscriptionInfo {
+interface DeveloperSubscriptionInfo {
   id: string
   userId: string
   pricingId: string | null
@@ -431,7 +431,7 @@ export async function getDeveloperApiKeys(): Promise<ApiResult<{ list: Developer
 }
 
 /** 轮换 secret 返回值(明文 secret 仅此一次下发) */
-export interface RotatedDeveloperApiKey {
+interface RotatedDeveloperApiKey {
   apiKey: string
   secret: string
 }

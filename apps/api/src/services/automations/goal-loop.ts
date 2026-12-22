@@ -53,7 +53,7 @@ export const AUTOMATION_NOTIFICATION_TYPE = 'automation'
  * Web 侧栏的 NotificationCenter —— 侧栏只吃 WS 推送,不读 REST 列表,所以只落库等于写进抽屉。
  * 实际推送函数由 index.ts 启动时注入(server.pushNotification),未注入时静默跳过(测试/单测安全)。
  */
-export type AutomationNotificationPusher = (
+type AutomationNotificationPusher = (
   userId: string,
   payload: Record<string, unknown>,
 ) => void
@@ -82,20 +82,20 @@ const NOTIFY_CONTENT_LIMIT = 500
 // 数据结构(last_result jsonb 的 G2 扩展形态;schema 冻结,类型住本模块)
 // =============================================================================
 
-export interface AutomationGoalConfig {
+interface AutomationGoalConfig {
   /** 目标描述(自评 turn 的对照基准) */
   target: string
   /** 最多跑几次(含首跑),1..GOAL_MAX_RUNS_CAP */
   maxRuns: number
 }
 
-export interface AutomationGoalVerdict {
+interface AutomationGoalVerdict {
   met: boolean
   reason: string
   evaluatedAt: string
 }
 
-export interface AutomationGoalState {
+interface AutomationGoalState {
   config: AutomationGoalConfig
   /** 已完成并通过自评的执行轮数 */
   runs: number
@@ -356,7 +356,7 @@ export async function hasPositiveTokenBalance(userId: string): Promise<boolean> 
 // 站内通知(结果摘要推送;失败绝不阻断结算 —— 通知是旁路,账在本行)
 // =============================================================================
 
-export interface AutomationTerminalNotifyInput {
+interface AutomationTerminalNotifyInput {
   userId: string
   automationId: string
   name: string
@@ -393,7 +393,7 @@ export async function notifyAutomationTerminal(
   }
 }
 
-export interface GoalRefusalNotifyInput {
+interface GoalRefusalNotifyInput {
   userId: string
   automationId: string
   name: string

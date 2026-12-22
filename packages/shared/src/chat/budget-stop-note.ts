@@ -37,7 +37,7 @@ const BUDGET_STOP_REASON_KEY: Record<BudgetStopReason, string> = {
 }
 
 /** 未知/缺失原因码对应的 i18n 键（web 侧 `chat.budgetStop.fallback`）。 */
-export const BUDGET_STOP_FALLBACK_KEY = 'budgetStop.fallback'
+const BUDGET_STOP_FALLBACK_KEY = 'budgetStop.fallback'
 
 /**
  * 原因码 → i18n 键。与 `budgetStopReasonText` 同一边界判定；未知码不猜具体原因。

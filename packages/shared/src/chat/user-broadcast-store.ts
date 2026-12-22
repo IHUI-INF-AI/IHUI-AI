@@ -35,7 +35,7 @@ import {
 // ===================== 会话元数据账本 =====================
 
 /** 一条会话在服务端主副本里的可变元数据(本端已应用到的那一份) */
-export interface ConversationMetaSnapshot {
+interface ConversationMetaSnapshot {
   readonly title?: string
   readonly model?: string | null
   readonly archived?: boolean
@@ -45,14 +45,14 @@ export interface ConversationMetaSnapshot {
   readonly fields: readonly ConversationMetaField[]
 }
 
-export interface ConversationMetaApplyResult {
+interface ConversationMetaApplyResult {
   /** 本端已知的行是否被这帧改掉(空数组 ⇒ 回声 / 旧帧 / 该行不在本端) */
   readonly changed: readonly ConversationMetaField[]
   /** 这一条会话是否在本端已知的行里;false ⇒ 调用方须按 pullOnly 明示,不得读成"无需同步" */
   readonly known: boolean
 }
 
-export interface ConversationMetaLedger {
+interface ConversationMetaLedger {
   /** 页面加载后把当前可见的会话 id 交进来 ⇒ 账本才知道"哪些行归本端显示" */
   remember(ids: Iterable<string>): void
   apply(evt: ConversationUpdatedEvent): ConversationMetaApplyResult
@@ -194,7 +194,7 @@ export interface McpStatusRow {
   readonly at: string
 }
 
-export interface McpStatusLedger {
+interface McpStatusLedger {
   /** @returns 该帧是否改变了表(重复帧 / 被移除的 connected 帧 ⇒ false,不触发重渲染) */
   apply(evt: McpStatusEvent): boolean
   snapshot(): readonly McpStatusRow[]
@@ -210,7 +210,7 @@ const STATE_RANK: Record<McpConnectionState, number> = {
   connected: 3,
 }
 
-export function createMcpStatusLedger(): McpStatusLedger {
+function createMcpStatusLedger(): McpStatusLedger {
   const rows = new Map<string, McpStatusRow>()
   const listeners = new Set<() => void>()
   // 空表快照必须是同一个引用:每次新建会让 useSyncExternalStore 判"快照不稳定"
@@ -307,7 +307,7 @@ const MCP_STATUS_MESSAGE_KEYS: Record<Exclude<McpConnectionState, 'connected'>, 
 /** 降级端「去桌面/网页管理」提示的键(两端都用同一个,措辞在语包里按端覆盖) */
 export const MCP_MOBILE_SETTINGS_HINT_KEY = 'chat.mcp.mobileSettingsHint'
 
-export interface McpStatusMessage {
+interface McpStatusMessage {
   readonly key: string
   readonly params: Readonly<Record<string, string | number>>
 }

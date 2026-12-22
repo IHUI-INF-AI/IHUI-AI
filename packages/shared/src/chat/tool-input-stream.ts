@@ -19,9 +19,9 @@ import { isRecord as isPlainObject } from '../utils/record-guard'
  * 3. 未闭合字符串里的 \uXXXX 会解出来，中文参数不用等引号闭合才可读。
  */
 
-export type ToolInputDefect = 'not_object'
+type ToolInputDefect = 'not_object'
 
-export interface ToolInputSnapshot {
+interface ToolInputSnapshot {
   readonly complete: boolean
   readonly parameters: Readonly<Record<string, unknown>>
   readonly rawBuffer: string

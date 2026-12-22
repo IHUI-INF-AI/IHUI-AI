@@ -5,7 +5,7 @@
 import type { Term } from './study-plan/types'
 
 /** 学期表单的五个受控字段（两个学期的弹层用的是同一套）。 */
-export interface TermFormSetters {
+interface TermFormSetters {
   setName: (v: string) => void
   setStartDate: (v: string) => void
   setEndDate: (v: string) => void

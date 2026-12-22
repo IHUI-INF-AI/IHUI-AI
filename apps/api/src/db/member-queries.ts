@@ -62,7 +62,7 @@ export async function hashPassword(password: string): Promise<string> {
 // 会员
 // =============================================================================
 
-export interface FindMembersOpts {
+interface FindMembersOpts {
   page: number
   pageSize: number
   username?: string
@@ -143,7 +143,7 @@ export async function findMembersByIds(ids: string[]): Promise<EduMember[]> {
   return db.select().from(eduMembers).where(inArray(eduMembers.id, ids))
 }
 
-export interface FindAuthMembersOpts {
+interface FindAuthMembersOpts {
   page: number
   pageSize: number
   keyword?: string
@@ -181,7 +181,7 @@ export async function findAuthMembers(
   return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
 }
 
-export interface CreateMemberInput {
+interface CreateMemberInput {
   username: string
   password: string
   mobile?: string | null
@@ -218,7 +218,7 @@ export async function createMember(data: CreateMemberInput): Promise<EduMember> 
   return row
 }
 
-export interface UpdateMemberInput {
+interface UpdateMemberInput {
   mobile?: string | null
   email?: string | null
   nickname?: string | null
@@ -276,7 +276,7 @@ export async function deleteMember(id: string): Promise<void> {
 // 注册
 // =============================================================================
 
-export interface RegisterMemberInput {
+interface RegisterMemberInput {
   username: string
   password: string
   nickname?: string | null
@@ -304,7 +304,7 @@ export async function registerMember(data: RegisterMemberInput): Promise<EduMemb
   return row
 }
 
-export interface RegisterMobileInput {
+interface RegisterMobileInput {
   mobile: string
   password: string
   nickname?: string | null
@@ -341,7 +341,7 @@ export class MemberConflictError extends AppError {
 // 会员企业列表
 // =============================================================================
 
-export interface MemberCompanyItem {
+interface MemberCompanyItem {
   companyId: string | null
   memberCount: number
   members: { id: string; nickname: string | null; mobile: string | null; email: string | null }[]
@@ -442,7 +442,7 @@ export async function findMemberLevelById(id: string): Promise<EduMemberLevel | 
   return rows[0]
 }
 
-export interface CreateMemberLevelInput {
+interface CreateMemberLevelInput {
   name: string
   growthValue?: number
   discount?: string
@@ -464,7 +464,7 @@ export async function createMemberLevel(data: CreateMemberLevelInput): Promise<E
   return row
 }
 
-export interface UpdateMemberLevelInput {
+interface UpdateMemberLevelInput {
   name?: string
   growthValue?: number
   discount?: string
@@ -532,7 +532,7 @@ export async function getMemberStatistics(): Promise<MemberStatistics> {
 // 企业管理
 // =============================================================================
 
-export interface FindCompaniesOpts {
+interface FindCompaniesOpts {
   page: number
   pageSize: number
   name?: string
@@ -567,7 +567,7 @@ export async function findCompanyById(id: string): Promise<EduCompany | undefine
   return rows[0]
 }
 
-export interface CreateCompanyInput {
+interface CreateCompanyInput {
   name: string
   contactName?: string | null
   contactPhone?: string | null
@@ -595,7 +595,7 @@ export async function createCompany(data: CreateCompanyInput): Promise<EduCompan
   return row
 }
 
-export interface UpdateCompanyInput {
+interface UpdateCompanyInput {
   name?: string
   contactName?: string | null
   contactPhone?: string | null
@@ -798,7 +798,7 @@ export async function findSystemUserById(id: string): Promise<User | undefined> 
   return rows[0]
 }
 
-export interface CreateSystemUserInput {
+interface CreateSystemUserInput {
   phone?: string
   email?: string
   username?: string
@@ -836,7 +836,7 @@ export async function createSystemUser(data: CreateSystemUserInput): Promise<Use
   return row
 }
 
-export interface UpdateSystemUserInput {
+interface UpdateSystemUserInput {
   phone?: string | null
   email?: string | null
   username?: string | null

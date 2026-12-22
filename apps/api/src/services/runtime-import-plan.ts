@@ -20,7 +20,7 @@
 
 import { parseNextRun } from './agent-automation-scheduler.js'
 
-export interface RuntimeImportSource {
+interface RuntimeImportSource {
   skills?: unknown
   automations?: unknown
   memory?: unknown
@@ -59,7 +59,7 @@ interface RuntimeSkip {
   reason: string
 }
 
-export interface RuntimeImportPlan {
+interface RuntimeImportPlan {
   skills: PlannedSkill[]
   automations: PlannedAutomation[]
   memory: PlannedMemory[]

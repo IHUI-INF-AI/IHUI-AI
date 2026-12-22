@@ -36,7 +36,7 @@ export interface ResearchStage {
 }
 
 /** 证据单元(EvidenceUnit 序列化) */
-export interface ResearchEvidence {
+interface ResearchEvidence {
   question: string
   content: string
   depth: number
@@ -69,7 +69,7 @@ export interface ResearchReportDto {
 }
 
 /** 启动响应 */
-export interface ResearchStartResult {
+interface ResearchStartResult {
   research_id: string
   status: string
 }

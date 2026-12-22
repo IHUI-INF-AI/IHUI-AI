@@ -28,7 +28,7 @@ const STATUS_STYLE: Record<RegistrySyncStatus, { label: string; cls: string }> =
 
 const TYPE_LABEL: Record<string, string> = { mcp: 'MCP', skill: 'Skill', plugin: 'Plugin' }
 
-export interface SyncLogPanelProps {
+interface SyncLogPanelProps {
   logs: RegistrySyncLog[]
   loading?: boolean
 }

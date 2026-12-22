@@ -38,7 +38,7 @@ import {
 import { Button, Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
-export interface GlobalFloatBoxProps {
+interface GlobalFloatBoxProps {
   /** 赚米按钮回调(分享/推广) */
   onPromote?: () => void
   /** 客服按钮回调 */

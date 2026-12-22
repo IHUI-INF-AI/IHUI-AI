@@ -32,7 +32,7 @@ export interface MCPAuth {
  * OAuth provider 元数据(当 auth.type === 'oauth' 时必填)。
  * 描述如何与 OAuth 授权服务器交互,对应 mcp-oauth.ts 的 OAuthConfig。
  */
-export interface McpOAuthConfig {
+interface McpOAuthConfig {
   /**
    * 授权页 endpoint。配置 `discovery` 时可省略，由 RFC 8414 metadata 发现补齐。
    */
@@ -75,7 +75,7 @@ export interface McpOAuthConfig {
  * 机器对机器：无用户授权页、无 refresh token；过期后重新走一次 client_credentials。
  * 密钥建议用 ${ENV} 占位，不要明文落盘。
  */
-export interface McpOAuthClientCredentialsConfig {
+interface McpOAuthClientCredentialsConfig {
   tokenEndpoint: string;
   clientId: string;
   clientSecret?: string;
@@ -95,7 +95,7 @@ export type McpStdioFraming = 'ndjson' | 'content-length';
  * 再以 RFC 7523 jwt-bearer 换 MCP 授权服务器的 access token。
  * 密钥类字段建议写 ${ENV} 占位，避免明文落盘。
  */
-export interface McpEnterpriseManagedConfig {
+interface McpEnterpriseManagedConfig {
   /** 企业 IdP token endpoint（RFC 8693 token exchange） */
   idpTokenEndpoint: string;
   idpClientId: string;
@@ -163,7 +163,7 @@ export interface McpServer {
   oauthClientCredentials?: McpOAuthClientCredentialsConfig;
 }
 
-export interface McpConfig {
+interface McpConfig {
   servers: McpServer[];
 }
 
@@ -203,7 +203,7 @@ export function normalizeMcpInput(parsed: unknown): McpConfig {
 }
 
 /** validateMcpConfig 结果 */
-export interface McpValidationResult {
+interface McpValidationResult {
   valid: McpServer[];
   /** 每条形如 `server "<name>": <原因>` 的校验错误 */
   errors: string[];
@@ -402,7 +402,7 @@ export function listProjectMcpConfigSources(cwd: string = process.cwd()): string
     .filter((p) => fs.existsSync(p));
 }
 
-export interface LoadMcpConfigOptions {
+interface LoadMcpConfigOptions {
   /**
    * 是否加载工作区来源(cwd / 仓库根)的 mcp.json。默认 true。
    * 连接路径(loadMcpTools / loadMcpConnections)必须按用户信任开关传值:
@@ -425,7 +425,7 @@ function reportUnreadMcpConfig(filePath: string, code: string, onUnread?: (fileP
  * 深合并两个 McpConfig:servers 按 name 合并(b 覆盖 a 的同名 server),其余保持。
  * a 的独有 server 保留,b 的同名 server 覆盖 a,b 的独有 server 追加。
  */
-export function deepMergeMcpConfig(a: McpConfig, b: McpConfig): McpConfig {
+function deepMergeMcpConfig(a: McpConfig, b: McpConfig): McpConfig {
   const byName = new Map<string, McpServer>();
   for (const s of a.servers ?? []) byName.set(s.name, s);
   for (const s of b.servers ?? []) byName.set(s.name, s);
@@ -491,7 +491,7 @@ function saveMcpConfig(config: McpConfig): void {
   fs.writeFileSync(configPath, JSON.stringify(config, null, 2), { encoding: 'utf-8', mode: 0o600 });
 }
 
-export interface AddMcpServerOptions {
+interface AddMcpServerOptions {
   transport?: MCPTransport;
   url?: string;
   protocolVersion?: string;

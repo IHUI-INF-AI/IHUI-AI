@@ -40,7 +40,7 @@ import { AppError } from '../errors/AppError.js'
  */
 
 /** 导入支持的标准化字段 */
-export interface HrImportParsedFields {
+interface HrImportParsedFields {
   employeeNo?: string | null
   employeeName?: string | null
   /** YYYY-MM-DD */
@@ -53,14 +53,14 @@ export interface HrImportParsedFields {
 }
 
 /** 单行解析结果 */
-export interface HrImportParsedRow {
+interface HrImportParsedRow {
   rowNumber: number
   raw: Record<string, string>
   parsed: HrImportParsedFields
 }
 
 /** 列映射:Excel 表头 → 标准化字段名 */
-export type HrImportMapping = Record<string, keyof HrImportParsedFields>
+type HrImportMapping = Record<string, keyof HrImportParsedFields>
 
 /**
  * 中文表头别名表(单一真相源)。
@@ -473,7 +473,7 @@ export async function createImportBatch(params: {
  * 导出(2026-11-13):考勤同步器(attendance-sync)复用本函数落暂存行,
  * 确保判重/conflict/notFound 口径单一真相源,同步与文件导入不漂移。
  */
-export async function matchAndStageRows(
+async function matchAndStageRows(
   batchId: string,
   rows: HrImportParsedRow[],
   _mapping: HrImportMapping,

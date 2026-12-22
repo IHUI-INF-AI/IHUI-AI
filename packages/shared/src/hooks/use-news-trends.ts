@@ -18,7 +18,7 @@ import {
   type NewsTrendsPayload,
 } from '../news/trends'
 
-export interface UseNewsTrendsResult {
+interface UseNewsTrendsResult {
   data: NewsTrendsPayload
   isLoading: boolean
   error: string | null

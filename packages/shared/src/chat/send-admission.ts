@@ -132,7 +132,7 @@ export function createInputId(): string {
 }
 
 /** 隐式准入证据:不是服务端回执。只有后两档能证明这一轮真的开始了。 */
-export type AdmissionEvidence =
+type AdmissionEvidence =
   /**
    * 响应头已到。只证明连接建立,中间盒可以先回这一头而回合根本没进服务端。
    * **不得**据此把界面抬成「已发送」。
@@ -172,7 +172,7 @@ export function admissionCountsAsAccepted(phase: AdmissionPhase): boolean {
 }
 
 /** 一次判定的结果(`changed:false` 供渲染层跳过无谓写盘,与 store 的等价即不写同取向)。 */
-export interface AdmissionResolution {
+interface AdmissionResolution {
   /** 回执的 inputId 是否与本条一致。`false` ⇒ 这条回执不属于本轮,phase 不变 */
   readonly matched: boolean
   readonly phase: AdmissionPhase
@@ -182,7 +182,7 @@ export interface AdmissionResolution {
 }
 
 /** 本轮收场方式(`settle` 入参) */
-export type AdmissionOutcome =
+type AdmissionOutcome =
   /** 拿到了回答(有正文 ⇒ 服务端必然收下过) */
   | 'answered'
   /** 以错误收场 */

@@ -192,7 +192,7 @@ interface StudentReportData {
  * 聚合学员 8 维学习数据(支持 dateRange 过滤笔记/线下记录时间范围)。
  * 用于 `/edu/my-report/export` 和 admin 端 `/admin/edu/students/:userId/report/export`。
  */
-export async function getStudentReportData(
+async function getStudentReportData(
   userId: string,
   dateRange?: { start: string; end: string },
 ): Promise<StudentReportData> {

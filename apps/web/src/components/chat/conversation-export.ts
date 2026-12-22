@@ -30,7 +30,7 @@ import {
 } from '@/components/chat/share-card-svg'
 import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
 
-export type ExportRole = 'user' | 'assistant'
+type ExportRole = 'user' | 'assistant'
 
 /** 导出所需的最小消息结构(ChatMessage / ConversationMessage 均可结构化赋值) */
 export interface ExportMessage {
@@ -53,7 +53,7 @@ function isExportableMessage(m: ExportMessage): boolean {
 }
 
 /** 按会话 ID 拉取全量消息(时间正序;pageSize 上限 100,循环翻页) */
-export async function fetchConversationMessages(id: string): Promise<ExportMessage[]> {
+async function fetchConversationMessages(id: string): Promise<ExportMessage[]> {
   const first = await getMessages(id, { page: 1, pageSize: MESSAGES_PAGE_SIZE })
   if (!first.success) throw new Error(first.error)
   const all: ExportMessage[] = [...first.data.messages]

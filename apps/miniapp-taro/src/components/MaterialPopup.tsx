@@ -23,7 +23,7 @@ export interface MaterialItem {
   tab?: MaterialTab
 }
 
-export interface MaterialPopupProps {
+interface MaterialPopupProps {
   visible?: boolean
   tab?: MaterialTab
   items?: MaterialItem[]

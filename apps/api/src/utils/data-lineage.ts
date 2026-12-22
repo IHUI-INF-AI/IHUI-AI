@@ -34,7 +34,7 @@ export enum EdgeKind {
 }
 
 /** 血缘节点. */
-export interface LineageNode {
+interface LineageNode {
   id: string
   kind: string
   name: string
@@ -43,7 +43,7 @@ export interface LineageNode {
 }
 
 /** 血缘边. */
-export interface LineageEdge {
+interface LineageEdge {
   src: string
   dst: string
   kind: string
@@ -52,7 +52,7 @@ export interface LineageEdge {
 }
 
 /** 影响面分析结果. */
-export interface LineageImpact {
+interface LineageImpact {
   nodeId: string
   directDownstream: string[]
   allDownstream: string[]

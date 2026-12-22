@@ -26,7 +26,7 @@ import { bizDayKey } from '../utils/biz-day.js'
 import { recordAuditLog } from './audit-log-service.js'
 
 /** 站点通知类型(前端按 type 归类,新增须同步前端文案) */
-export const HR_INSURANCE_NOTIFY_TYPE = 'hr_insurance_config'
+const HR_INSURANCE_NOTIFY_TYPE = 'hr_insurance_config'
 
 /** 一条费率配置的最小形状(纯判定只需这些字段,便于单测不连库) */
 export interface InsuranceConfigLike {
@@ -45,7 +45,7 @@ export interface InsuranceConfigLike {
 }
 
 /** 巡检结论:alert 会推站内信,advisory 只进留痕与体检接口 */
-export interface InsuranceWatchFinding {
+interface InsuranceWatchFinding {
   level: 'alert' | 'advisory'
   code: 'NO_CURRENT_CONFIG' | 'INCOMPLETE_CONFIG' | 'STALE_RECORD' | 'NEXT_YEAR_CONFIG_MISSING'
   message: string

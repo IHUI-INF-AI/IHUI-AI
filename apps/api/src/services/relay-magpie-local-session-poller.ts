@@ -16,10 +16,10 @@ import {
   type CollectLocalSessionsResult,
 } from './relay-magpie-local-sessions.js'
 
-export const MAGPIE_LOCAL_SESSION_POLL_DEFAULT_MS = 2000
-export const MAGPIE_LOCAL_SESSION_POLL_MIN_MS = 500
+const MAGPIE_LOCAL_SESSION_POLL_DEFAULT_MS = 2000
+const MAGPIE_LOCAL_SESSION_POLL_MIN_MS = 500
 
-export interface MagpieLocalSessionPollerStatus {
+interface MagpieLocalSessionPollerStatus {
   enabled: boolean
   running: boolean
   intervalMs: number
@@ -33,7 +33,7 @@ export interface MagpieLocalSessionPollerStatus {
   totalAdded: number
 }
 
-export interface StartMagpieLocalSessionPollerOptions {
+interface StartMagpieLocalSessionPollerOptions {
   intervalMs?: number
   collect?: Omit<CollectLocalSessionsOptions, 'skipUnchanged'>
   onResult?: (result: CollectLocalSessionsResult) => void
@@ -71,7 +71,7 @@ export function getMagpieLocalSessionPollerStatus(): MagpieLocalSessionPollerSta
 }
 
 /** 执行一轮采集并更新运行状态；异常向上抛出，由调度器记录并继续下一轮。 */
-export function runMagpieLocalSessionPollOnce(
+function runMagpieLocalSessionPollOnce(
   options: Omit<CollectLocalSessionsOptions, 'skipUnchanged'> = {},
 ): CollectLocalSessionsResult {
   try {

@@ -23,7 +23,7 @@ import {
 } from '@ihui/types'
 
 /** 单条水合结果三态:`hydrated`(合法 v1)/ `degraded`(剥 display 保外层)/ `untouched`(非本族形状)。 */
-export type ToolPartHydrationOutcome =
+type ToolPartHydrationOutcome =
   | { outcome: 'hydrated'; key: string; value: ToolResultMetadata }
   | { outcome: 'degraded'; key: string; reason: 'invalid' | 'version'; issues?: readonly string[] }
   | { outcome: 'untouched'; key: string }
@@ -53,7 +53,7 @@ export function hydratePersistedToolPart(key: string, raw: unknown): ToolPartHyd
   }
 }
 
-export interface ToolStateHydrationReport {
+interface ToolStateHydrationReport {
   /** 原样透传的条目数(非本族形状,一个字节没动)。 */
   untouched: number
   /** 合法 v1 元数据条目数。 */

@@ -31,7 +31,7 @@ const TONE_CLASS: Record<ResultTone, string> = {
   warning: 'text-amber-500',
 }
 
-export interface AgentResultFooterProps {
+interface AgentResultFooterProps {
   error: string | null
   result: string
   isRunning: boolean

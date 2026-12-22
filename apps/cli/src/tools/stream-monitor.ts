@@ -24,7 +24,7 @@
  *      中间标出截断长度——模型仍能判断"这是什么"，但不会吃掉窗口。
  */
 
-export interface LineStreamOptions {
+interface LineStreamOptions {
   /** 单批最多多少行，默认 20 */
   maxLinesPerBatch?: number
   /** 单批最多多少字符，默认 4000 */
@@ -33,7 +33,7 @@ export interface LineStreamOptions {
   maxLineChars?: number
 }
 
-export interface StreamBatch {
+interface StreamBatch {
   /** 可以整行回喂的内容 */
   lines: string[]
   /** 本批因限额而留到下次的行数（不是丢弃） */
@@ -44,14 +44,14 @@ export interface StreamBatch {
   sourceChars: number
 }
 
-export interface LineStreamStats {
+interface LineStreamStats {
   totalLines: number
   emittedLines: number
   truncatedLines: number
   pendingChars: number
 }
 
-export interface LineStream {
+interface LineStream {
   push(chunk: string): StreamBatch | null
   flush(): StreamBatch | null
   stats(): LineStreamStats

@@ -29,7 +29,7 @@ import { toSharedToolCallStatus, type ToolCallView } from '@/pkg-ai/ai/cards/typ
 export type TranslateFn = (key: string, params?: Record<string, string | number>) => string
 
 /** toolDisplayKey 返回裸键,taro 的键在 taskStatus 命名空间下,此处统一加前缀 */
-export function toDisplayKey(key: string): string {
+function toDisplayKey(key: string): string {
   return `taskStatus.${key}`
 }
 

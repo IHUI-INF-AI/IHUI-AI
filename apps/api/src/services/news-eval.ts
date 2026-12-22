@@ -17,17 +17,17 @@ import {
   type NewsRelationLabel,
 } from '@ihui/shared/news'
 
-export interface NewsRelationPredictionOverride {
+interface NewsRelationPredictionOverride {
   relation?: NewsRelationLabel | null
   confidence?: number | null
   error?: string | null
 }
 
-export type NewsRelationBenchCase = NewsRelationGoldCase & {
+type NewsRelationBenchCase = NewsRelationGoldCase & {
   prediction?: NewsRelationPredictionOverride
 }
 
-export interface NewsRelationBenchReport extends NewsRelationEvalReport {
+interface NewsRelationBenchReport extends NewsRelationEvalReport {
   split: string
   predictionMode: 'heuristic' | 'provided' | 'mixed'
 }

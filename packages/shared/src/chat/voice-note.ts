@@ -61,7 +61,7 @@ export interface VoiceNoteRecord {
 export const VOICE_NOTE_ARCHIVE_LIMIT = 50
 
 /** 服务端行的最小形状(刻意不引 @ihui/types:共享层不得反向依赖端类型包)。 */
-export interface VoiceNoteRowLike {
+interface VoiceNoteRowLike {
   id: string
   conversationId?: string | null
   createdAt: string

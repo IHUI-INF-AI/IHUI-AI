@@ -28,7 +28,7 @@ import { AppModal } from './AppModal'
  * - ListDialog:居中弹出(justifyContent center、四角 xl)
  */
 
-export interface ListDialogProps {
+interface ListDialogProps {
   visible: boolean
   onClose: () => void
   /** 标题文案(调用方走 i18n,件内零硬编码) */

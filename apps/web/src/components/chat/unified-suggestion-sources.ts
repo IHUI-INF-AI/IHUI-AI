@@ -112,7 +112,7 @@ export function aggregateUnifiedSuggestions(
 /** 面板引用上限(建议条目计入草稿引用的硬顶;超限拒收并回显提示,不静默丢) */
 export const MAX_PANEL_REFERENCES = 10
 
-export interface ReferenceCapResult<T> {
+interface ReferenceCapResult<T> {
   kept: T[]
   rejected: T[]
 }
@@ -141,7 +141,7 @@ export function capReferences<T>(
  * - all     六源全部失败 → 收尾句(仍可直接输入发送,面板绝不拦消息)
  * 本函数只回结构,不拼文案;文案由渲染层按 kind 走三个独立 i18n 键。
  */
-export type DegradationNotice =
+type DegradationNotice =
   | { kind: 'none' }
   | { kind: 'single'; failed: SuggestionSourceKind }
   | { kind: 'partial'; failed: SuggestionSourceKind[]; usable: SuggestionSourceKind[] }

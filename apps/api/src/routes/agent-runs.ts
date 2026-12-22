@@ -51,7 +51,7 @@ export const AGENT_RUN_PUBLIC_ROUTES: readonly string[] = []
 export const IDEMPOTENCY_KEY_REQUIRED_CODE = 'IDEMPOTENCY_KEY_REQUIRED'
 export const IDEMPOTENCY_IN_PROGRESS_CODE = 'IDEMPOTENCY_IN_PROGRESS'
 export const IDEMPOTENCY_KEY_REUSED_CODE = 'IDEMPOTENCY_KEY_REUSED'
-export const IDEMPOTENCY_STORE_UNAVAILABLE_CODE = 'IDEMPOTENCY_STORE_UNAVAILABLE'
+const IDEMPOTENCY_STORE_UNAVAILABLE_CODE = 'IDEMPOTENCY_STORE_UNAVAILABLE'
 /**
  * G-734②:已完成事实读不出载荷 ⇒ 数据完整性硬错。给客户端一个可分辨的 errorCode,
  * 而不是让它跟任何其他 500 混在一起(客户端据此可告警/上报,而不是盲目重试 —— 重试即重建)。
@@ -65,11 +65,11 @@ export const INVALID_CURSOR_CODE = 'INVALID_CURSOR'
 /** 幂等槽位的命名空间:与开放面响应缓存(`plugins/open-idempotency.ts`)的键空间互不相交。 */
 export const RUN_CREATE_NAMESPACE = 'agent-run.create'
 /** run 记录与索引的存活时间;句柄有效期不短于它,否则句柄会指向已被回收的记录。 */
-export const RUN_RECORD_TTL_MS = 24 * 3600 * 1000
+const RUN_RECORD_TTL_MS = 24 * 3600 * 1000
 /** 幂等窗口比记录 TTL 短一档:重放窗口内记录必然还在,反之则让位给 TTL 自然回收。 */
-export const RUN_IDEMPOTENCY_TTL_MS = 24 * 3600 * 1000
+const RUN_IDEMPOTENCY_TTL_MS = 24 * 3600 * 1000
 /** 每个 owner 保留的 run id 索引上限(游标列表没有 total,深翻不划算,超出即截断最旧)。 */
-export const MAX_INDEXED_RUNS = 1_000
+const MAX_INDEXED_RUNS = 1_000
 
 /**
  * O10 的 Redis run 语义面只有 5 态，且拼写是 cancelled；
@@ -105,14 +105,14 @@ export interface PublicAgentRunView {
   input: string
 }
 
-export interface PublicAgentRunPage {
+interface PublicAgentRunPage {
   items: PublicAgentRunView[]
   has_more: boolean
   next_cursor: string | null
 }
 
 /** 记录 → 对外视图。内部 runId 与 session_id 都不出去,对外标识只有签名句柄。 */
-export function toPublicRunView(
+function toPublicRunView(
   record: AgentRunRecord,
   ownerKey: string,
   secret: string,
@@ -128,7 +128,7 @@ export function toPublicRunView(
 }
 
 /** run 记录存储端口(Redis 形状;测试注入假实现即可零网络)。 */
-export interface AgentRunStore {
+interface AgentRunStore {
   put(record: AgentRunRecord): Promise<void>
   get(runId: string): Promise<AgentRunRecord | null>
   /** 写入顺序(createdAtMs 升序,同刻按 id)—— 游标的锚点语义要求这个顺序稳定。 */
@@ -164,7 +164,7 @@ function parseRecord(raw: string): AgentRunRecord | null {
 }
 
 /** 把 run 记录存进既有 KV(默认由 ioredis 适配),TTL 到期自然回收,零迁移。 */
-export function createKvAgentRunStore(
+function createKvAgentRunStore(
   kv: IdempotencyKv,
   ttlMs: number = RUN_RECORD_TTL_MS,
 ): AgentRunStore {
@@ -207,7 +207,7 @@ export function createKvAgentRunStore(
   }
 }
 
-export interface AgentRunRoutesDeps {
+interface AgentRunRoutesDeps {
   /** 幂等槽位 + run 记录共用的 KV 端口(生产: `createKvFromRedis(server.redis)`)。 */
   kv: IdempotencyKv
   /** 句柄与游标的签名密钥。缺失即拒启动:没有它,句柄可以被人自造。 */

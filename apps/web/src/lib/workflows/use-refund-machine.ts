@@ -12,7 +12,7 @@ import {
   type RefundState,
 } from './refund-machine'
 
-export interface UseRefundMachineReturn {
+interface UseRefundMachineReturn {
   state: RefundState
   context: RefundContext
   can: (event: { type: RefundEvent['type'] }) => boolean

@@ -46,7 +46,7 @@ const EDGE_ISSUER = 'ihui-ai'
 const EDGE_AUDIENCE = 'ihui-ai-users'
 
 /** Edge Runtime 验签后的用户信息(保证字段存在,供 middleware 使用) */
-export interface EdgeVerifiedUser {
+interface EdgeVerifiedUser {
   userId: string
   phone: string
   familyId: string

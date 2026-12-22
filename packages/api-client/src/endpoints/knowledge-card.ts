@@ -22,7 +22,7 @@ import { fetchApi } from '../client.js'
 export type KnowledgeCardKind = 'experience' | 'fact' | 'practices' | 'pitfall'
 
 /** 卡片来源:agent=Agent 沉淀;manual=人工录入 */
-export type KnowledgeCardSource = 'agent' | 'manual'
+type KnowledgeCardSource = 'agent' | 'manual'
 
 /** 卡片列表项(不含 content,避免大 payload) */
 export interface KnowledgeCardSummary {
@@ -39,7 +39,7 @@ export interface KnowledgeCardSummary {
 }
 
 /** 卡片详情(含 content/context) */
-export interface KnowledgeCardDetail extends KnowledgeCardSummary {
+interface KnowledgeCardDetail extends KnowledgeCardSummary {
   content: string
   context: Record<string, unknown> | null
   userId: string | null
@@ -47,7 +47,7 @@ export interface KnowledgeCardDetail extends KnowledgeCardSummary {
 }
 
 /** 创建入参 */
-export interface KnowledgeCardCreateInput {
+interface KnowledgeCardCreateInput {
   repoName: string
   kind?: KnowledgeCardKind
   title: string
@@ -58,7 +58,7 @@ export interface KnowledgeCardCreateInput {
 }
 
 /** 编辑入参(全可选) */
-export interface KnowledgeCardUpdateInput {
+interface KnowledgeCardUpdateInput {
   kind?: KnowledgeCardKind
   title?: string
   content?: string

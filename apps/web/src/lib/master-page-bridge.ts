@@ -23,11 +23,11 @@
  */
 
 /** 频道名带版本号:以后改载荷形状时换版本,老窗口读不懂新消息也不会误读。 */
-export const MASTER_PAGE_CHANNEL = 'ihui.master.page.v1'
+const MASTER_PAGE_CHANNEL = 'ihui.master.page.v1'
 /** 兜底存储键,与频道同名同版本。 */
 export const MASTER_PAGE_STORAGE_KEY = 'ihui.master.page.v1'
 
-export interface MasterPageSnapshot {
+interface MasterPageSnapshot {
   /** 主窗口算好的页面名(路由词典命中;未命中取末段可读化) */
   pageName: string
   /** 页面主标题(<main> 内 h1,退回全页 h1 / document.title) */

@@ -16,7 +16,7 @@
 import { verifyClientSignature as verifyShared } from '@ihui/shared'
 
 /** 结构化结论;`reason` 只为日志可读,不参与放行判断(判断只看 `signed`) */
-export type ClientSignatureVerdict = ReturnType<typeof verifyShared>
+type ClientSignatureVerdict = ReturnType<typeof verifyShared>
 
 /**
  * 校验请求头 `X-IHUI-Client`。

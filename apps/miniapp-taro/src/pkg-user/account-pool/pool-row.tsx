@@ -15,7 +15,7 @@ export interface PoolRow {
 
 type Tx = (key: string, vars?: Record<string, string | number>) => string
 
-export interface PoolRowCardProps {
+interface PoolRowCardProps {
   row: PoolRow
   t: Tx
   /** 处于"再点一次才真删"确认态的行 id(web 端同款二次确认语义) */

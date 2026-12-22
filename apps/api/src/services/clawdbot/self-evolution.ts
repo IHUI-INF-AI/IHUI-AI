@@ -16,7 +16,7 @@ import { buildInternalCallHeaders } from '../../utils/internal-call-headers.js'
 import { callRealLlm, type LlmMessage } from '../crew-llm-adapter.js'
 import { config } from '../../config/index.js'
 
-export interface EvolutionTask {
+interface EvolutionTask {
   id: string
   type: 'skill_creation' | 'skill_improvement' | 'tool_creation' | 'learning' | 'optimization'
   description: string
@@ -35,7 +35,7 @@ export interface SkillInstallation {
   source: 'auto_generated' | 'community' | 'official' | 'custom'
 }
 
-export interface BehaviorPattern {
+interface BehaviorPattern {
   id: string
   pattern: string
   frequency: number
@@ -44,7 +44,7 @@ export interface BehaviorPattern {
   context?: Record<string, unknown>
 }
 
-export interface CapabilityGap {
+interface CapabilityGap {
   id: string
   description: string
   detectedAt: number

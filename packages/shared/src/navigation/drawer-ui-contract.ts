@@ -17,10 +17,10 @@
  * 4. 文案「值」不在此处：值仍由三端词包承载，一致性由 `check-i18n-parity` 与 parity 测试兜。
  */
 
-export type DrawerPlatform = 'web' | 'rn' | 'miniapp'
+type DrawerPlatform = 'web' | 'rn' | 'miniapp'
 
 /** 动作身份（不用文案键当 key，改名不漂移） */
-export type DrawerActionId =
+type DrawerActionId =
   // 历史卡右上角动作条
   | 'search'
   | 'multiSelect'
@@ -35,7 +35,7 @@ export type DrawerActionId =
   | 'delete'
   | 'cancelSelection'
 
-export interface DrawerActionSpec {
+interface DrawerActionSpec {
   id: DrawerActionId
   /** 所在区块（历史卡动作条 / 批量操作条） */
   scope: 'historyHeader' | 'batchBar'

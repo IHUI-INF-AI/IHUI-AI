@@ -20,7 +20,7 @@ import {
 } from '../utils/system-locale.js';
 
 /** STT 语言条目 */
-export interface SttLanguage {
+interface SttLanguage {
   /** BCP-47 primary subtag,如 'en' / 'ja' / 'fil' */
   code: string;
   /** 显示名,如 'English' / 'Japanese' / 'Filipino' */
@@ -31,7 +31,7 @@ export interface SttLanguage {
 export const STT_LANGUAGE_AUTO = '__auto__';
 
 /** 默认语言(兜底) */
-export const STT_LANGUAGE_DEFAULT = 'en';
+const STT_LANGUAGE_DEFAULT = 'en';
 
 /** 25 种 STT 语言(2026 年 5 月文档) */
 export const STT_LANGUAGES: readonly SttLanguage[] = [

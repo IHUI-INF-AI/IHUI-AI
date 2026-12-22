@@ -34,7 +34,7 @@ interface BeginRequestHandle {
   isCurrent(): boolean
 }
 
-export interface RefreshStore<TSnapshot, TOptions> {
+interface RefreshStore<TSnapshot, TOptions> {
   subscribe(freshnessKey: string, listener: RefreshListener<TSnapshot>): () => void
   /**
    * 发起刷新:并发同键(同 generation)复用 in-flight;invalidate=true 递增

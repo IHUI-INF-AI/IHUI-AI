@@ -65,7 +65,7 @@ function monthlyBracket(cents: number): { rate: number; quickDeductionCents: num
   return { rate: 0.45, quickDeductionCents: 1_516_000 }
 }
 
-export interface AnnualBonusTaxResult {
+interface AnnualBonusTaxResult {
   bonusAmount: number
   /** 用于定档的月均摊额(奖金 ÷ 12) */
   monthlyEquivalent: number
@@ -94,7 +94,7 @@ export function calcAnnualBonusTax(bonusYuan: number): AnnualBonusTaxResult {
   }
 }
 
-export interface SeveranceCalcInput {
+interface SeveranceCalcInput {
   /** 入职日期 YYYY-MM-DD */
   hireDate: string
   /** 最后工作日 YYYY-MM-DD */
@@ -105,7 +105,7 @@ export interface SeveranceCalcInput {
   localAvgMonthlyWage: number
 }
 
-export interface SeveranceCalcResult {
+interface SeveranceCalcResult {
   yearsOfService: number
   /** 未封顶的协商年限(满 1 年 1 个月,满 6 个月不满 1 年按 1,不满 6 个月按 0.5) */
   rawYears: number

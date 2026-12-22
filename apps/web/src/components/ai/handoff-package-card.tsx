@@ -50,7 +50,7 @@ export const EMPTY_KEY: Record<HandoffSection, string | null> = {
   productSurface: 'empty.productSurface',
 }
 
-export interface HandoffPackageCardProps {
+interface HandoffPackageCardProps {
   /** 已构建的交接单(优先) */
   pkg?: HandoffPackage
   /** 原始上下文;未传 `pkg` 时由本卡现场构建(调用方只给数据,判据仍在共享层) */

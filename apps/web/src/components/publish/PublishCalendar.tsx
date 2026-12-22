@@ -29,7 +29,7 @@ export interface ScheduledTask {
   readonly platform?: string
 }
 
-export interface PublishCalendarProps {
+interface PublishCalendarProps {
   readonly tasks: ScheduledTask[]
   readonly onReschedule: (taskId: string, newDate: Date) => void
   readonly onCreateTask: (date: Date) => void

@@ -7,12 +7,12 @@ import { useState, type CSSProperties } from 'react'
 import { taroType, FONT_WEIGHTS, rnRadius, taroSpacing } from '@ihui/design-tokens'
 import { rpx } from '@/utils/rpx'
 
-export interface StudyBarItem {
+interface StudyBarItem {
   id: number
   name: string
 }
 
-export interface StudyBarProps {
+interface StudyBarProps {
   barList: StudyBarItem[]
   onChange?: (item: StudyBarItem) => void
   className?: string

@@ -38,7 +38,7 @@ interface StreamAuthorityVerdict {
   readonly reason: string | null
 }
 
-export interface StreamAuthorityRouter {
+interface StreamAuthorityRouter {
   /** 每一条已解析的 SSE data 帧都经这里;返回是否放行 */
   observeFrame(frame: unknown): StreamAuthorityVerdict
   /** 帧水位判出 gap 时调用:关闭闸门(仅权威感知流) */

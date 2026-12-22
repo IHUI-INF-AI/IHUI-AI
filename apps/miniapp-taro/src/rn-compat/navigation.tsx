@@ -22,7 +22,7 @@ import { CompatPassthrough } from './passthrough'
 import { RN_ROUTE_MAP } from './route-map.generated'
 import { onToast } from '@/host/on-toast'
 
-export type RouteParams = Record<string, unknown>
+type RouteParams = Record<string, unknown>
 
 /**
  * 参数通道:URL query 只能承载标量,对象/数组经 String(v) 会拼成 '[object Object]'。
@@ -193,7 +193,7 @@ export function subscribePageParams(
 }
 
 /** 未知路由/非法 action 的可观测出口:页面或自检工具可订阅,不再只有 console.warn */
-export type NavigationFailureReason =
+type NavigationFailureReason =
   'unmapped' | 'tab-params-dropped' | 'tab-mismatch' | 'unknown-action' | 'carrier-miss'
 export interface NavigationFailure {
   name?: string
@@ -215,7 +215,7 @@ export function emitNavigationFailure(failure: NavigationFailure): void {
  *  ② 本仓 CommonActions/StackActions: `{ type: 'navigate', name, params }`(无 payload)
  * 非法/未知一律落到 invalid,由调用方走失败通道(不再静默)。
  */
-export type NavigationOperation =
+type NavigationOperation =
   | { kind: 'navigate'; name: string; params?: RouteParams }
   | { kind: 'push'; name: string; params?: RouteParams }
   | { kind: 'replace'; name: string; params?: RouteParams }
@@ -292,7 +292,7 @@ function currentScope(): { page: object | null; path: string } {
  * `index` 取页面栈深度(小程序没有 RN 的 navigator state,栈深是等价语义);
  * `route` 是当前页路径,`params` 与 useRoute 同口径(内存通道 ⊕ URL 标量 ⊕ setParams 覆盖)。
  */
-export interface CompatNavigationState {
+interface CompatNavigationState {
   routeNames: string[]
   index: number
   route: string
@@ -345,7 +345,7 @@ export function getNavigationState(): CompatNavigationState {
  *   失败经 `emitNavigationFailure` 上报(不静默 no-op,与端内其余跳转同纪律)。
  * - `getCurrentRoute` 返回当前页面路径 + 参数,形状与 RN 的最小公共子集一致。
  */
-export interface CompatNavigationContainerRef {
+interface CompatNavigationContainerRef {
   isReady: () => boolean
   navigate: (name: string, params?: RouteParams) => void
   goBack: () => void
@@ -357,7 +357,7 @@ export interface CompatNavigationContainerRef {
  * 焦点 effect 的纯控制器(可脱离 React 单测):
  * run 幂等(同一可见周期只执行一次)、stop 幂等、卸载/异常/重入都有确定终态。
  */
-export interface FocusEffectController {
+interface FocusEffectController {
   run: () => void
   stop: () => void
   setEffect: (effect: (() => (() => void) | undefined) | null) => void
@@ -478,7 +478,7 @@ export function useRoute() {
   return route
 }
 
-export interface CompatNavigationDeps {
+interface CompatNavigationDeps {
   fail: (name: string, reason: NavigationFailureReason, detail?: string) => void
   focusListeners: Set<() => void>
   blurListeners: Set<() => void>
@@ -670,7 +670,7 @@ export const CommonActions = {
   setParams: (params: RouteParams) => ({ type: 'setParams', params }),
 }
 
-export const StackActions = {
+const StackActions = {
   push: (name: string, params?: RouteParams) => ({ type: 'push', name, params }),
   replace: (name: string, params?: RouteParams) => ({ type: 'replace', name, params }),
   pop: () => ({ type: 'pop' }),

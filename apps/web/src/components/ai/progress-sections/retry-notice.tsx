@@ -6,7 +6,7 @@
 
 import { useTranslations } from 'next-intl'
 
-export interface RetryNoticeData {
+interface RetryNoticeData {
   attempt: number
   maxRetries: number
   retryInMs: number

@@ -35,7 +35,7 @@ export type PostActionId = (typeof POST_ACTION_IDS)[number]
  * 动作图标名(与小程序 `LineIcon` 注册表同名)。
  * RN 侧由调用方映射到 lucide 组件,两端图标语义由此对齐。
  */
-export type PostActionIcon = 'heart' | 'message-circle' | 'star' | 'share-2'
+type PostActionIcon = 'heart' | 'message-circle' | 'star' | 'share-2'
 
 export const POST_ACTION_ICON: Record<PostActionId, PostActionIcon> = {
   like: 'heart',
@@ -45,7 +45,7 @@ export const POST_ACTION_ICON: Record<PostActionId, PostActionIcon> = {
 }
 
 /** 动作的计数(纯数据,平台注入) */
-export interface PostActionStats {
+interface PostActionStats {
   likes: number
   comments: number
   favorites: number
@@ -53,7 +53,7 @@ export interface PostActionStats {
 }
 
 /** 哪些动作当前处于"已选中"态(点赞过 / 收藏过) */
-export interface PostActionFlags {
+interface PostActionFlags {
   liked?: boolean
   favorited?: boolean
 }
@@ -71,7 +71,7 @@ export interface PostActionHandlers {
 }
 
 /** 单个动作的渲染描述:视图层只消费这个,不再自己判断"能不能点 / 亮不亮" */
-export interface PostActionDescriptor {
+interface PostActionDescriptor {
   id: PostActionId
   icon: PostActionIcon
   count: number

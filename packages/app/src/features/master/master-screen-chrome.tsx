@@ -30,7 +30,7 @@ export function masterPulseSummary(pulse: MasterPulseCounts): string {
 
 export type MasterPulseStatusTone = 'muted' | 'info' | 'success' | 'warning' | 'danger'
 
-export interface MasterPulseStatusView {
+interface MasterPulseStatusView {
   text: string
   tone: MasterPulseStatusTone
 }

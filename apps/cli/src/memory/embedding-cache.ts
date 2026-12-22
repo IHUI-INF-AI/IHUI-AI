@@ -38,7 +38,7 @@ const EMBED_BATCH_SIZE = 64
 const COMPACT_BYTES = 64 * 1024 * 1024
 const BYTES_PER_ENTRY_ESTIMATE = 2048
 
-export interface EmbeddingCacheOptions {
+interface EmbeddingCacheOptions {
   /** 缓存文件路径；默认 `~/.ihui/memory/embeddings-cache.jsonl` */
   cachePath?: string
   /** 最多保留多少个不同文本的向量；默认 10000 */
@@ -112,7 +112,7 @@ function decodeVector(b64: string): number[] | null {
  * 语义与直连 provider 完全一致：`embedBatch(texts)` 必须返回与输入顺序对齐的向量。
  * 只有「命中缓存」与「写盘统计」是新增的，调用方无感。
  */
-export class CachedEmbeddingProvider implements EmbeddingProvider {
+class CachedEmbeddingProvider implements EmbeddingProvider {
   private readonly backing: EmbeddingProvider
   private readonly cachePath: string
   private readonly maxEntries: number

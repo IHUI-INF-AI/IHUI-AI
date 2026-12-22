@@ -26,7 +26,7 @@ export interface ProviderHealth {
 }
 
 /** provider_code -> {status, error_type} */
-export type HealthMap = Map<string, ProviderHealth>
+type HealthMap = Map<string, ProviderHealth>
 
 /**
  * 一轮健康度取数的结果(G-726 立,2026-09-29)。
@@ -55,7 +55,7 @@ export interface ProviderHealthSnapshot {
  * 消费面的三态判定(G-726):把"可用 / 不可用 / 本轮未取到"分开展达。
  * 不得再被折叠成 boolean —— 折叠正是本票要修的那一型。
  */
-export type ProviderAvailability = 'available' | 'unavailable' | 'unknown'
+type ProviderAvailability = 'available' | 'unavailable' | 'unknown'
 
 /**
  * 拉取 ai-service provider 可用性。
@@ -147,7 +147,7 @@ export function resolveProviderAvailability(
 }
 
 /** 由 modelCode/code/name 推断 provider_code(best-effort 前缀/关键词映射) */
-export const PROVIDER_PREFIX_MAP: Array<[string, string]> = [
+const PROVIDER_PREFIX_MAP: Array<[string, string]> = [
   ['stepfun/', 'stepfun'],
   ['agnes/', 'agnes'],
   ['openrouter/', 'openrouter'],

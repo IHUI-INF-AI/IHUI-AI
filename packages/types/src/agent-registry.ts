@@ -107,7 +107,7 @@ export type ErrorCode =
 // ---------------------------------------------------------------------------
 
 /** 清单统计（GET /definitions 的 stats）。 */
-export interface DefinitionStats {
+interface DefinitionStats {
   /** 近 7 天运行数。 */
   runs7d: number
   /** 近 7 天成功率（0–1）。 */
@@ -117,7 +117,7 @@ export interface DefinitionStats {
 }
 
 /** 定义摘要（列表项 / 创建响应）。 */
-export interface DefinitionSummary {
+interface DefinitionSummary {
   id: string
   name: string
   displayName: string
@@ -135,10 +135,10 @@ export interface DefinitionSummary {
 }
 
 /** 权限授予档（对齐 01 §4.2 create 示例）。 */
-export type PermissionGrant = 'allow' | 'read' | 'write' | 'deny'
+type PermissionGrant = 'allow' | 'read' | 'write' | 'deny'
 
 /** 定义级权限（filesystem/network/shell 为已知键，允许扩展）。 */
-export interface DefinitionPermissions {
+interface DefinitionPermissions {
   filesystem?: PermissionGrant
   network?: PermissionGrant
   shell?: PermissionGrant
@@ -146,17 +146,17 @@ export interface DefinitionPermissions {
 }
 
 /** 记忆访问档。 */
-export type MemoryAccess = 'none' | 'read' | 'write'
+type MemoryAccess = 'none' | 'read' | 'write'
 
 /** 三层记忆策略。 */
-export interface MemoryPolicy {
+interface MemoryPolicy {
   global?: MemoryAccess
   project?: MemoryAccess
   agent?: MemoryAccess
 }
 
 /** 定义预算（01 §4.2 / §5.3 两处示例的并集）。 */
-export interface DefinitionBudget {
+interface DefinitionBudget {
   dailyTokens?: number
   perRunTokens?: number
   maxPoints?: number
@@ -164,7 +164,7 @@ export interface DefinitionBudget {
 }
 
 /** 定义元数据（自由 JSON，不含提示词/密钥）。 */
-export type DefinitionMetadata = Record<string, unknown>
+type DefinitionMetadata = Record<string, unknown>
 
 /** 定义详情（GET /definitions/:id）。systemPrompt 仅 owner/team_admin/admin 可见。 */
 export interface DefinitionDetail extends DefinitionSummary {
@@ -254,7 +254,7 @@ export interface ApprovalSummary {
 }
 
 /** 预检阻断项（12 域之一）。 */
-export interface PrecheckBlockingItem {
+interface PrecheckBlockingItem {
   domain: string
   count: number
   ids: readonly string[]
@@ -274,7 +274,7 @@ export interface ApprovalImpactSnapshot {
 // ---------------------------------------------------------------------------
 
 /** 结果元信息。requestId 与审计 requestId 一致，便于对账。 */
-export interface ToolResultMeta {
+interface ToolResultMeta {
   requestId?: string
   traceId?: string
   durationMs?: number
@@ -282,7 +282,7 @@ export interface ToolResultMeta {
 }
 
 /** 结构化失败（01 §5.2 失败信封）。 */
-export interface ToolResultError {
+interface ToolResultError {
   code: ErrorCode
   message: string
   retryable: boolean
@@ -291,7 +291,7 @@ export interface ToolResultError {
 }
 
 /** 审批待办投影（破坏性动作返回，用户点击前不得写「已删除」）。 */
-export interface ToolResultApproval {
+interface ToolResultApproval {
   approvalId: string
   action: ApprovalAction
   status: ApprovalStatus

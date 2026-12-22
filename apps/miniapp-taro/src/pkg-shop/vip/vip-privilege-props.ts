@@ -33,7 +33,7 @@ export function buildVipBenefitEntries(
 }
 
 /** 弹层内容(未含回调;回调由壳页注入) */
-export type VipBenefitPopupContent =
+type VipBenefitPopupContent =
   | Omit<Extract<VipBenefitPopup, { kind: 'matrix' }>, 'onPrimary' | 'onClose'>
   | Omit<Extract<VipBenefitPopup, { kind: 'benefits' }>, 'onPrimary' | 'onClose'>
 

@@ -13,15 +13,15 @@ import type { Tool, ToolContext } from './index.js'
 import { auditLog } from '../audit.js'
 
 /** 工具能被哪一类调用方看见。缺省 = 两类都可见(与引入前一致)。 */
-export const TOOL_AUDIENCES = ['main', 'subagent'] as const
-export type ToolAudience = (typeof TOOL_AUDIENCES)[number]
+const TOOL_AUDIENCES = ['main', 'subagent'] as const
+type ToolAudience = (typeof TOOL_AUDIENCES)[number]
 
 /** 静态审批语义:auto = 沿用 dangerLevel/权限规则;ask = 强制进确认窗;deny = 直接拒。 */
-export type ToolApprovalMode = 'auto' | 'ask' | 'deny'
+type ToolApprovalMode = 'auto' | 'ask' | 'deny'
 
 /** 三段式审批决策的落账形状（与 PROJECT_PLAN RP-1 对齐，不用散文代替）。 */
-export type ToolPermissionScope = 'tool' | 'subagent' | 'session'
-export type ToolPermissionKind = 'allow' | 'deny' | 'ask' | 'auto'
+type ToolPermissionScope = 'tool' | 'subagent' | 'session'
+type ToolPermissionKind = 'allow' | 'deny' | 'ask' | 'auto'
 
 export interface PermissionDecision {
   readonly scope: ToolPermissionScope
@@ -121,7 +121,7 @@ export function auditToolRegistrationDecision(input: {
  * 主代理恒可见:它是宿主,不存在“主代理被自己下架”的场景;缺省(不写 registration/publish)
  * = 子代理也可见,与引入前一致。
  */
-export function isToolPublishedFor(tool: Tool, audience: ToolAudience): boolean {
+function isToolPublishedFor(tool: Tool, audience: ToolAudience): boolean {
   if (audience === 'main') return true
   const scopes = normalizeToolRegistration(tool.registration).publish
   return scopes.includes(audience)

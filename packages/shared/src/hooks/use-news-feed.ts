@@ -33,7 +33,7 @@ import {
 } from '../news/feed'
 import { useDebounce } from './use-debounce'
 
-export interface UseNewsFeedOptions {
+interface UseNewsFeedOptions {
   /** 初始分类,缺省「全部」 */
   initialCategoryId?: string
   /** 初始搜索词（来自 URL 查询参数时直接进入已提交态，避免首屏空搜一次） */
@@ -48,7 +48,7 @@ export interface UseNewsFeedOptions {
   debounceMs?: number
 }
 
-export interface UseNewsFeedResult {
+interface UseNewsFeedResult {
   /** 搜索框当前输入(受控值,可含首尾空白) */
   searchText: string
   /** 输入变化(防抖后再进请求) */

@@ -16,7 +16,7 @@ interface ConfirmDialogState {
   resolve: ((value: boolean) => void) | null
 }
 
-export interface UseConfirmDialogReturn {
+interface UseConfirmDialogReturn {
   open: boolean
   title: string
   description?: string

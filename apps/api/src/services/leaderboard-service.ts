@@ -23,7 +23,7 @@ import { modelLeaderboard } from '@ihui/database'
 // 类型定义
 // =============================================================================
 
-export interface ListLeaderboardOpts {
+interface ListLeaderboardOpts {
   /** 分类:overall(总榜)/ llm / image / video / multimodal / audio / embedding / agent */
   category?: string
   /** LLM 子类:general / coding / reasoning(仅 category=llm 时有效) */

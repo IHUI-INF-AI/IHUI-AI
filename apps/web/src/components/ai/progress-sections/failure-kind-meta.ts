@@ -10,7 +10,7 @@
 // 单一真相源:活跃渲染组件(SubAgentTaskTree)与批次聚合层(agent-task-progress-pane)
 // 共同 import 本模块,禁止各自重写一份导致两处文案漂移。
 
-export interface FailureKindMeta {
+interface FailureKindMeta {
   /** i18n 标签键(ai.pane 命名空间) */
   labelKey: string
   /** i18n 处置提示键(ai.pane 命名空间) */

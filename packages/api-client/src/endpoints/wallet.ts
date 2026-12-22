@@ -102,7 +102,7 @@ export interface ZhihuiValueTransactionItem {
   createdAt: string
 }
 
-export interface ZhihuiValueTransactionsData {
+interface ZhihuiValueTransactionsData {
   list: ZhihuiValueTransactionItem[]
   total: number
   page: number
@@ -166,7 +166,7 @@ export async function getRechargeRecords(
 }
 
 /** 单日消耗桶(date 为业务日 YYYY-MM-DD;缺日由服务端补零) */
-export interface CreditsUsageBucket {
+interface CreditsUsageBucket {
   date: string
   /** 当日消耗笔数 */
   count: number

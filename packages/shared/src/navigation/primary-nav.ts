@@ -14,9 +14,9 @@
  * 这里只放“语义槽位 + 路由锚点”，不放任何端内组件或 i18n 实现：
  * 端内文案仍走各自词库，避免共享层反向依赖 UI 框架。
  */
-export type PrimaryNavId = 'ai' | 'community' | 'company' | 'news' | 'me'
+type PrimaryNavId = 'ai' | 'community' | 'company' | 'news' | 'me'
 
-export interface PrimaryNavSlot {
+interface PrimaryNavSlot {
   readonly id: PrimaryNavId
   /** 中文短名，端内词库缺失时的只读对照值 */
   readonly labelZh: string
@@ -66,7 +66,7 @@ export const PRIMARY_NAV_SLOTS: readonly PrimaryNavSlot[] = [
   },
 ]
 
-export const PRIMARY_NAV_BY_ID: Readonly<Record<PrimaryNavId, PrimaryNavSlot>> = Object.fromEntries(
+const PRIMARY_NAV_BY_ID: Readonly<Record<PrimaryNavId, PrimaryNavSlot>> = Object.fromEntries(
   PRIMARY_NAV_SLOTS.map((slot) => [slot.id, slot]),
 ) as Record<PrimaryNavId, PrimaryNavSlot>
 

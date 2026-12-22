@@ -17,7 +17,7 @@ import { wechatHubManager } from './manager.js'
 import type { WechatMemberMapEntry } from './types.js'
 
 /** 一次下发的明细：条目全量 + 按来源计数 + 桥回执。 */
-export interface WechatMemberMapPushSummary {
+interface WechatMemberMapPushSummary {
   accountId: string
   entries: WechatMemberMapEntry[]
   contactCount: number

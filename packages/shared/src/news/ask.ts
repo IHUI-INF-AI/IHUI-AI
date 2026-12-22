@@ -22,11 +22,11 @@ const ENTITY_TOPIC_SLUGS = new Set(
   ).flatMap((group) => group.topics.map((topic) => topic.slug)),
 )
 
-export const NEWS_ASK_MAX_QUERY_LENGTH = 80
+const NEWS_ASK_MAX_QUERY_LENGTH = 80
 export const NEWS_ASK_DEFAULT_LIMIT = 5
-export const NEWS_ASK_MAX_LIMIT = 8
+const NEWS_ASK_MAX_LIMIT = 8
 
-export interface NewsAskSource {
+interface NewsAskSource {
   id: string
   kind: 'article' | 'story'
   title: string
@@ -40,13 +40,13 @@ export interface NewsAskSource {
   matchedTopics: string[]
 }
 
-export interface NewsAskTopicHit {
+interface NewsAskTopicHit {
   slug: string
   label: string
 }
 
 /** 直答覆盖面的确定性统计(2026-12-20 直答 2.0):信源数、主题数、时间跨度与平均 AI 评分。 */
-export interface NewsAskStats {
+interface NewsAskStats {
   sourceCount: number
   topicCount: number
   latestAt: string | null
@@ -55,7 +55,7 @@ export interface NewsAskStats {
 }
 
 /** 直答延伸追问(点击后直接以该问句重新检索站内资讯)。 */
-export interface NewsAskFollowUp {
+interface NewsAskFollowUp {
   query: string
   label: string
 }
@@ -73,7 +73,7 @@ export interface NewsAskResult {
 }
 
 /** 排序用的最小文章读面(DB 行 / 归一化文章均可直接传入) */
-export interface NewsAskCandidate {
+interface NewsAskCandidate {
   id?: string | number | null
   title?: string | null
   summary?: string | null
@@ -89,7 +89,7 @@ export interface NewsAskCandidate {
   url?: string | null
 }
 
-export interface RankedNewsAskCandidate<T extends NewsAskCandidate = NewsAskCandidate> {
+interface RankedNewsAskCandidate<T extends NewsAskCandidate = NewsAskCandidate> {
   item: T
   score: number
   matchedTopics: string[]
@@ -169,7 +169,7 @@ export function normalizeNewsAskQuery(value: unknown): string {
   return value.replace(/\s+/g, ' ').trim().slice(0, NEWS_ASK_MAX_QUERY_LENGTH)
 }
 
-export interface NewsAskQueryAnalysis {
+interface NewsAskQueryAnalysis {
   /** 去停用词后的检索词(英文按词,中文按去虚词后的短语/二元组) */
   terms: string[]
   /** 命中的主题目录 slug(用于主题加权与前端标签展示) */
@@ -285,7 +285,7 @@ function candidateTopics(item: NewsAskCandidate, text: string): string[] {
 }
 
 /** 相关度打分:纯函数,服务端排序与单测共用,保证结果可复现。 */
-export function scoreNewsAskCandidate<T extends NewsAskCandidate>(
+function scoreNewsAskCandidate<T extends NewsAskCandidate>(
   item: T,
   analysis: NewsAskQueryAnalysis,
   nowMs: number = Date.now(),
@@ -362,7 +362,7 @@ export function rankNewsAskCandidates<T extends NewsAskCandidate>(
 }
 
 /** 把候选项归一成前端可直接渲染的引用来源。 */
-export function toNewsAskSource(
+function toNewsAskSource(
   item: NewsAskCandidate,
   matchedTopics: readonly string[] = [],
 ): NewsAskSource | null {
@@ -429,7 +429,7 @@ const EMPTY_ASK_STATS: NewsAskStats = {
 }
 
 /** 从直答引用列表确定性汇总覆盖统计(不额外请求、不编造)。 */
-export function computeNewsAskStats(
+function computeNewsAskStats(
   bullets: readonly NewsAskSource[],
   matchedTopics: readonly NewsAskTopicHit[] = [],
 ): NewsAskStats {
@@ -465,7 +465,7 @@ export function computeNewsAskStats(
 }
 
 /** 根据命中主题与引用里共现的邻近主题生成 2-3 个可点击延伸追问。 */
-export function buildNewsAskFollowUps(input: {
+function buildNewsAskFollowUps(input: {
   query: string
   analysis: NewsAskQueryAnalysis
   bullets: readonly NewsAskSource[]

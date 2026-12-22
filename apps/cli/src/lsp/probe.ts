@@ -26,7 +26,7 @@ const LOOKUP_TIMEOUT_MS = 5_000;
 /** `--version` 一类的版本探针超时。同上:版本探针不该比它要保护的启动更贵。 */
 const VERSION_TIMEOUT_MS = 5_000;
 
-export type LspProbeStatus =
+type LspProbeStatus =
   | 'ready'
   | 'not-installed'
   | 'version-too-low'
@@ -34,7 +34,7 @@ export type LspProbeStatus =
   | 'probe-failed';
 
 /** 版本判据的三态。把"没判"与"判过且通过"分开写,是这张表唯一的诚实方式。 */
-export type LspVersionJudgement =
+type LspVersionJudgement =
   | 'checked'
   | 'skipped-no-version-args'
   | 'skipped-no-min-version';
@@ -60,7 +60,7 @@ export interface LspProbeOutcome {
   capabilities: LspRequestKind[] | null;
 }
 
-export type LspCandidateResolution =
+type LspCandidateResolution =
   | { ok: true; candidate: LspBinaryCandidate; probed: LspProbeOutcome[] }
   | { ok: false; candidate: null; probed: LspProbeOutcome[] };
 
@@ -140,7 +140,7 @@ function baseOutcome(config: LspServerConfig, candidate: LspBinaryCandidate): Om
  * 而 Node ≥ 20 无 shell 启动 `.cmd` 直接 EINVAL(CVE-2024-27980 的收口)。
  * 参数只有来自语言表的字面量,不接受任何用户输入拼接。
  */
-export function probeLspCandidate(
+function probeLspCandidate(
   config: LspServerConfig,
   candidate: LspBinaryCandidate,
 ): LspProbeOutcome {

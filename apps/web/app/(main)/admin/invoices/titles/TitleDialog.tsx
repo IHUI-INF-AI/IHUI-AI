@@ -23,7 +23,7 @@ import {
 import type { TitleForm } from './types'
 import { FormDialogFooter } from '@/components/common/form-dialog-footer'
 
-export interface TitleDialogProps {
+interface TitleDialogProps {
   open: boolean
   setOpen: (v: boolean) => void
   editing: boolean

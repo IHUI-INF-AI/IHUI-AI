@@ -59,7 +59,7 @@ const COCKPIT_WIDE_MIN_WIDTH = 1536
 type CockpitOverlay = ConsoleView | 'schedule'
 
 /** 深链可带的 view：除工作区面板各页签/待办外，`project` 直接弹「项目档案」（2026-12-19 补）。 */
-export type MasterCockpitInitialView = CockpitOverlay | 'project'
+type MasterCockpitInitialView = CockpitOverlay | 'project'
 
 export function MasterCockpit({
   initialView,

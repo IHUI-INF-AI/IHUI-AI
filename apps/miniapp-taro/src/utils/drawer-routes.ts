@@ -15,7 +15,7 @@
  * tab 页只能 switchTab(微信硬约束),其余 navigateTo。
  */
 
-export interface DrawerRouteTarget {
+interface DrawerRouteTarget {
   url: string
   /** tabBar 页:只能 switchTab,用 navigateTo 打 tab 页必然失败 */
   tab?: boolean

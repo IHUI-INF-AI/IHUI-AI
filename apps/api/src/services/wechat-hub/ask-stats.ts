@@ -18,9 +18,9 @@ import { dayKey } from './export-formats.js'
 const TOP_N_DEFAULT = 5
 const TOP_N_MAX = 20
 
-export type AskIntentKind = 'sender-rank' | 'day-peak' | 'hour-peak' | 'reply-latency' | 'count'
+type AskIntentKind = 'sender-rank' | 'day-peak' | 'hour-peak' | 'reply-latency' | 'count'
 
-export interface AskIntent {
+interface AskIntent {
   kind: AskIntentKind
   topN: number
 }
@@ -89,7 +89,7 @@ export interface AskRow {
   sentAt: Date
 }
 
-export interface AskStatsResult {
+interface AskStatsResult {
   text: string
   /** 结构化结果，前端可拿去画图，也方便排查「为什么是这个答案」 */
   data: Record<string, unknown>

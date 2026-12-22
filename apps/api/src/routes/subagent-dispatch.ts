@@ -170,7 +170,7 @@ export function buildFleetRow(
 // 纯函数 ⇒ 判据可直接引源(apps/api/tests/subagents-all-route.test.ts),不在测试里另抄一份。
 
 /** 状态取值唯一来源 = shared 的 DispatchStatus/ExtendedDispatchStatus(不在此处另立枚举) */
-export const DISPATCH_STATUS_LITERALS: readonly string[] = [
+const DISPATCH_STATUS_LITERALS: readonly string[] = [
   'pending',
   'running',
   'completed',
@@ -212,14 +212,14 @@ export function parseDispatchStatusFilter(raw: unknown): string[] | null {
  * limit 夹取:非法/非正 ⇒ 默认页大小;超上界 ⇒ 夹到上界(**不 400**,
  * 与文件内既有「透传式」参数风格一致:客户端多要只给上界,不因多要而报错)。
  */
-export function clampDispatchLimit(raw: unknown): number {
+function clampDispatchLimit(raw: unknown): number {
   const n = Number(raw)
   if (!Number.isFinite(n) || n < 1) return SUBAGENTS_ALL_DEFAULT_LIMIT
   return Math.min(Math.floor(n), SUBAGENTS_ALL_MAX_LIMIT)
 }
 
 /** offset 夹取:非法/负数 ⇒ 0 */
-export function clampDispatchOffset(raw: unknown): number {
+function clampDispatchOffset(raw: unknown): number {
   const n = Number(raw)
   if (!Number.isFinite(n) || n < 0) return 0
   return Math.floor(n)

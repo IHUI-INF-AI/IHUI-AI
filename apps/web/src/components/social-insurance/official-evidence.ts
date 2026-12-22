@@ -9,7 +9,7 @@ import { downloadBlob } from '@/lib/download'
 
 const OFFICIAL = '/api/social-insurance/unit/official'
 
-export interface OfficialEvidenceJob {
+interface OfficialEvidenceJob {
   id: string
   periodMonth: string
   jobLabel: string

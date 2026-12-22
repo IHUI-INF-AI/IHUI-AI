@@ -7,7 +7,7 @@ import type { AgentSessionEndEvent } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatDuration } from './progress-sections/foldable-section'
 
-export interface AgentTaskSessionEndNoticeProps {
+interface AgentTaskSessionEndNoticeProps {
   sessionEnd: AgentSessionEndEvent
   t: (key: string, values?: Record<string, string | number>) => string
 }

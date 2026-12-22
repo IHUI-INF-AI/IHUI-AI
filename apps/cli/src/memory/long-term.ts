@@ -153,7 +153,7 @@ function insertEntryLines(content: string, lines: readonly string[], category: s
   return next;
 }
 
-export interface LongTermEntry {
+interface LongTermEntry {
   text: string;
   category: string;
   ts: number;

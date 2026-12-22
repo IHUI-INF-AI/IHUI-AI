@@ -85,7 +85,7 @@ const BASIS_KEY: Record<string, string> = {
   'missing-evidence': 'goalBasisMissingEvidence',
 }
 
-export interface AgentVerificationSectionProps {
+interface AgentVerificationSectionProps {
   view: GoalVerificationView
 }
 

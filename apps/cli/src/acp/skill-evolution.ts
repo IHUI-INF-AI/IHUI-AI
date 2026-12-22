@@ -78,7 +78,7 @@ const ALLOWED_TRANSITIONS: Record<SuggestionStatus, readonly SuggestionStatus[]>
 };
 
 /** 一条进化提议(遵循统一工程规范)。 */
-export interface EvolutionSuggestion {
+interface EvolutionSuggestion {
   readonly id: string;
   /** 目标技能 id(此提议要进化哪个技能)。 */
   readonly skillId: string;
@@ -222,7 +222,7 @@ export function isHashInvalidated(
 const STORE_VERSION = 1;
 
 /** 一个技能的进化提议集(遵循统一工程规范)。 */
-export interface SkillEvolutionStore {
+interface SkillEvolutionStore {
   readonly skillId: string;
   /** 安装/最近 reconcile 时的技能内容指纹。 */
   readonly installedHash: string;

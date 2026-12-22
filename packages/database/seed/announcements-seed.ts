@@ -99,7 +99,7 @@ const SEED_ANNOUNCEMENTS: SeedAnnouncement[] = [
   },
 ]
 
-export async function seedAnnouncements() {
+async function seedAnnouncements() {
   console.info(`[seed] announcements: 开始导入 ${SEED_ANNOUNCEMENTS.length} 条公告基线...`)
   // 幂等:announcements 表无 title 唯一约束,先查已存在标题,只插缺失的
   const existing = await db.select({ title: announcements.title }).from(announcements)

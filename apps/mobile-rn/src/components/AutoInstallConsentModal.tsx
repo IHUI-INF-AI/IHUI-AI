@@ -21,7 +21,7 @@ import { tokens } from '../theme/active-tokens'
 import { Button, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { t as tStatic } from '../i18n'
 
-export interface AutoInstallConsentModalProps {
+interface AutoInstallConsentModalProps {
   visible: boolean
   /** Android 13+ 受限制设置风险：为真时在说明里补一段解除受限的引导。 */
   restricted: boolean

@@ -42,7 +42,7 @@ interface UploadResponseData {
  * 服务端校验为最终防线;客户端预校验用于超大/超类型文件在发起请求前快速失败,
  * 避免把整个文件流上传后才收到 400。
  */
-export interface UploadOptions {
+interface UploadOptions {
   /** 文件大小上限(字节)。RN 文件无 size 字段时自动跳过大小校验。 */
   maxSize?: number
   /** 允许的 MIME 类型列表(大小写不敏感)。未传则跳过类型校验。 */
@@ -50,7 +50,7 @@ export interface UploadOptions {
 }
 
 /** GET /api/files/upload/form 返回的上传表单元数据(后端已带 maxSize)。 */
-export interface UploadFormInfo {
+interface UploadFormInfo {
   uploadUrl: string
   method: string
   encoding: string
@@ -205,7 +205,7 @@ export function resolveFileUrl(path: string): string {
 // =============================================================================
 
 /** base64 上传响应中的文件信息 */
-export interface UploadedBase64File {
+interface UploadedBase64File {
   id: string
   name: string
   size: number

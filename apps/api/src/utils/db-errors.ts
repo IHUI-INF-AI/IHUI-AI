@@ -7,7 +7,7 @@
  * 这里沿 cause 链取唯一冲突的约束名，供路由把 23505 转成可读 409；
  * 不直接把所有 23505 都当成业务冲突，避免把别的唯一约束误报成回单号占用。
  */
-export interface UniqueViolationInfo {
+interface UniqueViolationInfo {
   code: '23505'
   /** Postgres 约束名；驱动没有回传时为空串 */
   constraint: string

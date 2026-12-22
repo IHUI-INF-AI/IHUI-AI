@@ -14,7 +14,7 @@ import { badgeTextStyle, cardSurface, Refreshable } from '@ihui/ui-native'
 import { ErrorToast } from '../../components/ErrorToast'
 
 /** 会话摘要的公共三字段:两个列表项类型(私信 / 群聊)语义相同、名字不同。 */
-export interface ConversationSummaryFields {
+interface ConversationSummaryFields {
   lastMessage: string
   lastMessageTime: string
   unreadCount: number

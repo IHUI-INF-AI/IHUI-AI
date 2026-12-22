@@ -80,7 +80,7 @@ export function normalizeCode(code: string): string {
  */
 export const MAX_REDEMPTION_TOKEN_AMOUNT = 2_000_000_000
 
-export interface BatchGenerateInput {
+interface BatchGenerateInput {
   count: number
   faceValueCents: number
   tokenAmount: number
@@ -321,14 +321,14 @@ export async function redeemCode(
 // 3. listCodes — 列表查询(admin)
 // =============================================================================
 
-export interface ListCodesFilter {
+interface ListCodesFilter {
   status?: string
   batchId?: string
   page?: number
   pageSize?: number
 }
 
-export interface ListCodesResult {
+interface ListCodesResult {
   items: RedemptionCode[]
   total: number
 }
@@ -405,7 +405,7 @@ export async function disableCode(id: string): Promise<RedemptionCode> {
 // 5. getStats — 统计(admin)
 // =============================================================================
 
-export interface CodesStats {
+interface CodesStats {
   total: number
   unused: number
   used: number

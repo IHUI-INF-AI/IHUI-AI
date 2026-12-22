@@ -58,7 +58,7 @@ interface DailyCreditAccount {
   }
 }
 
-export interface DailyCheckInPromptProps {
+interface DailyCheckInPromptProps {
   /** 隐私政策弹窗或启动屏仍在前台时先不弹，避免两层原生弹窗互相覆盖 */
   hidden?: boolean
 }

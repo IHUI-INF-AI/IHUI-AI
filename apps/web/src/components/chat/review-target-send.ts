@@ -23,7 +23,7 @@ import {
 } from './review-context'
 
 /** 本轮发送正文的三种形态。 */
-export type ReviewSendPlan =
+type ReviewSendPlan =
   /** 无审查对象消费:正文原样 */
   | { mode: 'plain'; text: string }
   /** git 目标档:正文改为 slash 命令;`restoreDraft` = 用户原有草稿(发送后回填) */

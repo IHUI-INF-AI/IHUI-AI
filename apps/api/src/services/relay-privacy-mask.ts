@@ -31,7 +31,7 @@ import {
   minePrivacyWithBuiltinModel,
 } from './relay-privacy-builtin-model.js'
 
-export type PrivacyMaskKind =
+type PrivacyMaskKind =
   | 'private_key'
   | 'api_key'
   | 'email'
@@ -43,7 +43,7 @@ export type PrivacyMaskKind =
   | 'password'
   | 'other'
 
-export interface PrivacyMaskRule {
+interface PrivacyMaskRule {
   kind: PrivacyMaskKind
   /** 占位符里的类型标签,如 email → {{EMAIL_1}} */
   tag: string
@@ -139,9 +139,9 @@ export function isPrivacyMaskEnabled(env: Record<string, string | undefined> = p
 //   （tag 仅大写字母/数字/下划线，不能与内置占位符标签冲突；pattern 可写正则字面量 `/.../i` 或纯正则体）
 // 配置非法一律抛错（fail-closed：调用方会返回 503，绝不静默按默认放行原文）。
 
-export type PrivacyMaskAction = 'mask' | 'warn' | 'block'
+type PrivacyMaskAction = 'mask' | 'warn' | 'block'
 
-export interface CustomPrivacyMaskRule {
+interface CustomPrivacyMaskRule {
   /** 占位符标签（大写），如 EMPLOYEE_ID → {{EMPLOYEE_ID_1}} */
   tag: string
   label: string
@@ -150,7 +150,7 @@ export interface CustomPrivacyMaskRule {
   action?: PrivacyMaskAction
 }
 
-export interface PrivacyMaskPolicy {
+interface PrivacyMaskPolicy {
   defaultAction: PrivacyMaskAction
   /** 键 = 内置 kind 或自定义 tag（大写） */
   actions: Record<string, PrivacyMaskAction>
@@ -187,7 +187,7 @@ function compileUserPattern(raw: string, flagsRaw: string | undefined): RegExp {
 const BUILTIN_TAGS: ReadonlySet<string> = new Set(PRIVACY_MASK_RULES.map((r) => r.tag))
 
 /** 读取并校验脱敏策略（每次建会话时调用，环境变量改动即时生效）。 */
-export function loadPrivacyMaskPolicy(
+function loadPrivacyMaskPolicy(
   env: Record<string, string | undefined> = process.env,
 ): PrivacyMaskPolicy {
   const rawDefault = (env.RELAY_PRIVACY_MASK_ACTION ?? '').trim()
@@ -608,7 +608,7 @@ export function createPrivacyMaskSession(policy?: PrivacyMaskPolicy): PrivacyMas
   return new PrivacyMaskSession(policy)
 }
 
-export interface PrivacyMaskSummary {
+interface PrivacyMaskSummary {
   enabled: true
   hits: number
   distinct: number
@@ -652,7 +652,7 @@ export function privacyMaskFingerprint(session: PrivacyMaskSession): string {
 // =============================================================================
 
 /** 单个文本字段的流式还原器:push 扔进增量文本,flush 吐出结尾被扣留的尾巴。 */
-export class PlaceholderStreamUnmasker {
+class PlaceholderStreamUnmasker {
   private buf = ''
   constructor(private readonly lookup: (placeholder: string) => string | undefined) {}
 
@@ -801,7 +801,7 @@ export function createPrivacyStreamUnmasker(session: PrivacyMaskSession): Privac
 // Insights › Masking 审计状态与 Try it（2026-12-20）
 // =============================================================================
 
-export interface PrivacyMaskAdminStatus {
+interface PrivacyMaskAdminStatus {
   enabled: boolean
   builtinModel: {
     enabled: boolean
@@ -875,7 +875,7 @@ export function privacyMaskAdminStatus(
   }
 }
 
-export interface PrivacyMaskPreviewResult {
+interface PrivacyMaskPreviewResult {
   masked: string
   hits: number
   distinct: number

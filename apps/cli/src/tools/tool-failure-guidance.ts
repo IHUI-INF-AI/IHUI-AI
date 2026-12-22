@@ -22,7 +22,7 @@
  *   ③ **原文一个字不改**，建议另起一行。原文里往往带着 errno 与路径，那是排查的唯一线索。
  */
 
-export interface ToolFailureInput {
+interface ToolFailureInput {
   toolName: string
   args: Record<string, unknown>
   /** 工具回传的错误文本（可能是 stderr、errno 消息或我们自己的错误码） */

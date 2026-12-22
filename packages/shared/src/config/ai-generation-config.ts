@@ -129,7 +129,7 @@ export const BYOK_PROVIDERS: readonly ByokProviderEntry[] = [
 export const MODEL_CONFIG_ASPECT_RATIOS = ['1:1', '3:4', '4:3', '16:9', '9:16'] as const
 
 /** 图片生成三档基准尺寸（x 分隔写法，豆包/智谱等接口）。 */
-export const AI_IMAGE_DIMENSIONS = [
+const AI_IMAGE_DIMENSIONS = [
   { width: 1024, height: 1024 },
   { width: 1280, height: 720 },
   { width: 720, height: 1280 },

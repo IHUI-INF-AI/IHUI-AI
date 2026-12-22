@@ -12,7 +12,7 @@ import type {
 } from '@ihui/types'
 
 /** 模型能力位(Phase C+D:后端 /llm/models 返回的 caps 字段,可选,旧端点无此字段时缺失) */
-export interface LlmModelCaps {
+interface LlmModelCaps {
   supports_stream_usage?: boolean
   supports_tools?: boolean
   supports_vision?: boolean
@@ -308,7 +308,7 @@ export async function fetchModels(): Promise<FetchModelsResult> {
  * 2026-12-12 门 73:补两个**单次请求级**覆盖项,给 CLI 的 `--api-url` / `--api-key` 用。
  * 缺省一律走 setBaseUrl 注册值与 tokenProvider 注入,既有调用方零变化。
  */
-export interface FetchChatModelsOptions {
+interface FetchChatModelsOptions {
   baseUrl?: string
   apiKey?: string
   /** 单次请求超时(毫秒);缺省走 fetchApi 的 30s。 */
@@ -501,7 +501,7 @@ export type ProviderAvailabilityStatus =
   'healthy' | 'degraded' | 'down' | 'not_configured' | 'local' | 'zero_cost' | 'pending'
 
 /** Provider 错误类型(细化 DOWN 原因,决定是否显示"去充值"按钮) */
-export type ProviderErrorType =
+type ProviderErrorType =
   | 'none'
   | 'payment_required' // 402 余额不足/账户没钱(需充值)
   | 'forbidden' // 403 无权限/key 失效
@@ -512,7 +512,7 @@ export type ProviderErrorType =
   | 'unknown'
 
 /** 单个 Provider 的可用性信息(后端 /llm/providers/availability 返回) */
-export interface ProviderAvailabilityItem {
+interface ProviderAvailabilityItem {
   provider_code: string
   status: ProviderAvailabilityStatus
   latency_ms: number
@@ -528,7 +528,7 @@ export interface ProviderAvailabilityItem {
 }
 
 /** /llm/providers/availability 响应(信封内 data 字段结构) */
-export interface ProviderAvailabilityResult {
+interface ProviderAvailabilityResult {
   providers: ProviderAvailabilityItem[]
   summary: {
     total: number
@@ -802,18 +802,18 @@ export interface UserLlmProvider {
   models?: unknown[]
 }
 
-export interface UserLlmProviderGroup {
+interface UserLlmProviderGroup {
   group: string
   groupLabel: string
   providers: UserLlmProvider[]
 }
 
-export interface UserLlmProviderList {
+interface UserLlmProviderList {
   groups: UserLlmProviderGroup[]
   total: number
 }
 
-export interface CreateUserLlmProviderInput {
+interface CreateUserLlmProviderInput {
   providerCode: string
   name: string
   apiKey: string
@@ -826,7 +826,7 @@ export interface CreateUserLlmProviderInput {
   defaultModelId?: string
 }
 
-export interface CreateUserLlmProviderResult {
+interface CreateUserLlmProviderResult {
   id: number
   created: boolean
   name: string
@@ -1048,7 +1048,7 @@ export async function deleteUserLlmGroup<T = { id: number; deleted: boolean }>(
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // ===== 个人号池 → 对话模型(恢复总管构建所需契约)=====
-export interface PoolChatModel {
+interface PoolChatModel {
   id: string
   name: string
   provider: string

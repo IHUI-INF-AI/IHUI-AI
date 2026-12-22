@@ -209,7 +209,7 @@ function directionSettled(dir: SlowDirection): boolean {
   )
 }
 
-export interface SlowClassification {
+interface SlowClassification {
   /** 形状合法、可落账的判定（含提案档，gate 已回填）。 */
   decided: { id: string; decision: SlowDecision }[]
   /** 未判定条目及点名原因。 */

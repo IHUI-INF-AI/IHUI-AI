@@ -49,7 +49,7 @@ export async function deleteItemAsync(key: string): Promise<void> {
   Taro.removeStorageSync(`${PREFIX}${key}`)
 }
 
-export async function isAvailableAsync(): Promise<boolean> {
+async function isAvailableAsync(): Promise<boolean> {
   warnOnce(
     'secure-level',
     'expo-secure-store 在小程序端由本地存储承载(无系统 Keychain/Keystore 等级)',
@@ -57,7 +57,7 @@ export async function isAvailableAsync(): Promise<boolean> {
   return true
 }
 
-export const ACCESSIBLE = {
+const ACCESSIBLE = {
   WHEN_UNLOCKED: 'WhenUnlocked',
   AFTER_FIRST_UNLOCK: 'AfterFirstUnlock',
   ALWAYS: 'Always',

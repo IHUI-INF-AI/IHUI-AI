@@ -58,7 +58,7 @@ export async function getAigcToolDetail(id: string): Promise<ApiResult<{ tool: A
 // ===================== teacher-certification =====================
 
 /** 单条教师认证(ai-education.ts:292-334 行形,web certification/page.tsx:46 同源)。 */
-export interface TeacherCertificationItem {
+interface TeacherCertificationItem {
   id: string
   certName: string
   issuingAuthority: string
@@ -94,7 +94,7 @@ export async function getTeacherCertificationDetail(
 // ===================== k12-curriculum =====================
 
 /** 单条 K12 AI 课程(ai-education.ts:512 域行形,web courses/page.tsx:42 同源)。 */
-export interface K12CurriculumItem {
+interface K12CurriculumItem {
   id: string
   stage?: string
   gradeRange?: string
@@ -127,7 +127,7 @@ export async function getK12CurriculumDetail(
 // ===================== university-course =====================
 
 /** 单条高校 AI 课程(ai-education.ts:613 域行形,web courses/page.tsx:58 同源;isRequired 线格式三态由消费侧 isTruthy 归一)。 */
-export interface UniversityCourseItem {
+interface UniversityCourseItem {
   id: string
   courseName?: string
   courseType?: string
@@ -163,7 +163,7 @@ export async function getUniversityCourseDetail(
 // ===================== policy =====================
 
 /** 单条 AI 教育政策(ai-education.ts:190-229 行形,web policy/page.tsx:47 同源)。 */
-export interface EduPolicyItem {
+interface EduPolicyItem {
   id: string
   policyName: string
   issuingAuthority: string
@@ -195,8 +195,8 @@ export async function getEduPolicyDetail(
 
 // ===================== ai-video-compose =====================
 
-export type VideoComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
-export type VideoComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
+type VideoComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
+type VideoComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 /** 编排单步(ai-video-compose.ts 行形,web video-compose/page.tsx:33 同源;result 为透传 JSON,消费侧防御性提取)。 */
 export interface VideoComposeStep {

@@ -9,7 +9,7 @@ export interface VipMineRow {
   endTime?: string | null
 }
 
-export interface VipInfoShape {
+interface VipInfoShape {
   level: number
   name: string
   expireTime: string

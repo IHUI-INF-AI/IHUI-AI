@@ -105,7 +105,7 @@ async function resolveBoundaryRoot(
   }
 }
 
-export interface CleanupStats {
+interface CleanupStats {
   uploadDir: string
   outputDir: string
   maxAgeHours: number

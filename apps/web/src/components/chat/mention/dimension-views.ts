@@ -33,7 +33,7 @@ import {
   type MentionSelection,
 } from '@ihui/shared/chat/mention-engine'
 
-export interface MentionDimensionView {
+interface MentionDimensionView {
   icon: LucideIcon
   /** 图标着色类(仅用于浮层列表与 chip,沿用既有档) */
   colorClass: string

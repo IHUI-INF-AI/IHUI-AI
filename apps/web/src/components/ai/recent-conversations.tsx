@@ -25,7 +25,7 @@ import { formatRelativeTimeCompact } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { TapTarget } from '@ihui/ui-react'
 
-export interface RecentConversationsProps {
+interface RecentConversationsProps {
   onSelect: (conversationId: string) => void
   /** 最多显示几条(默认 3:空态高度有限,多了会挤压提示词与输入框) */
   limit?: number

@@ -153,7 +153,7 @@ export interface SyncDeps {
   home?: string
 }
 
-export interface SyncOutcome {
+interface SyncOutcome {
   synced: number
   unchanged: number
   decryptFailures: number

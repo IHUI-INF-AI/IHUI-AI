@@ -885,7 +885,7 @@ function BlockList({
 // 应用外壳
 // ===========================================================================
 
-export interface CapabilityAppRendererProps {
+interface CapabilityAppRendererProps {
   app: CapabilityAppRecord
   className?: string
 }

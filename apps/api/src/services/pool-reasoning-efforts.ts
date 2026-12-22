@@ -31,7 +31,7 @@ function isStringArray(v: unknown): v is string[] {
 }
 
 /** 现读账本(60s 进程内缓存,刷新脚本写盘后最迟一分钟可见) */
-export function loadPoolReasoningEfforts(): Map<string, string[]> {
+function loadPoolReasoningEfforts(): Map<string, string[]> {
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return cache.map
   const map = new Map<string, string[]>()
   try {

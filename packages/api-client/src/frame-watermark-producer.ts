@@ -255,7 +255,7 @@ export interface FrameWatermarkFacts {
   readonly disposition?: 'drop' | 'replace-segment'
 }
 
-export interface FrameWatermarkFactInput {
+interface FrameWatermarkFactInput {
   readonly kind: string
   readonly dropped: number
   readonly seqCursor: number | null

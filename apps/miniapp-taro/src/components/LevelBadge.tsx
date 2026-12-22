@@ -5,7 +5,7 @@
 import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 
-export interface LevelBadgeProps {
+interface LevelBadgeProps {
   level?: number
   title?: string
   progress?: number

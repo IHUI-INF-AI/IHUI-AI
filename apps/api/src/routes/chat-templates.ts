@@ -88,7 +88,7 @@ export const chatTemplateRoutes: FastifyPluginAsync = async (server) => {
  *     不得改成 `items`(全仓 133 处 `success({ list:` vs `paginatedSuccess` 15 处,主流是 list)。
  */
 
-export type ChatTemplateStatus = 'published' | 'draft'
+type ChatTemplateStatus = 'published' | 'draft'
 
 export interface ChatTemplateCategory {
   id: string
@@ -96,7 +96,7 @@ export interface ChatTemplateCategory {
 }
 
 /** 目录行:含**不下发**的内部字段(运营备注、创建人),故本类型不得出现在响应面。 */
-export interface ChatTemplateRecord {
+interface ChatTemplateRecord {
   id: string
   title: string
   description: string | null
@@ -110,7 +110,7 @@ export interface ChatTemplateRecord {
 }
 
 /** 对外投影:字段闭集,恰为 web /chat/templates 与 CLI `Template` 已声明的那六个。 */
-export interface PublicChatTemplate {
+interface PublicChatTemplate {
   id: string
   title: string
   description: string | null
@@ -119,13 +119,13 @@ export interface PublicChatTemplate {
   createdAt: string
 }
 
-export interface ChatTemplatePageQuery {
+interface ChatTemplatePageQuery {
   page: number
   pageSize: number
   category?: string
 }
 
-export interface ChatTemplatePage {
+interface ChatTemplatePage {
   list: PublicChatTemplate[]
   total: number
   page: number
@@ -280,7 +280,7 @@ function toPublicTemplate(row: ChatTemplateRecord): PublicChatTemplate {
  * `category` 命中不到任何分类时返回空集(而不是"当作没筛"):拼错的分类名不得静默变成全量,
  * 那会让消费方以为筛选项生效了。
  */
-export function listPublishedChatTemplates(query: ChatTemplatePageQuery): ChatTemplatePage {
+function listPublishedChatTemplates(query: ChatTemplatePageQuery): ChatTemplatePage {
   const published = CHAT_TEMPLATE_RECORDS.filter((row) => row.status === 'published')
   const filtered = query.category
     ? published.filter((row) => row.categoryId === query.category)

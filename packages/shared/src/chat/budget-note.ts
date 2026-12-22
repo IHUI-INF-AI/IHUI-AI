@@ -33,7 +33,7 @@ export interface BudgetNoteKeys {
   tier: string
 }
 
-export type BudgetNoteTranslate = (key: string, params?: Record<string, string | number>) => string
+type BudgetNoteTranslate = (key: string, params?: Record<string, string | number>) => string
 
 /** 段间分隔符:语言中立的中点,不写进任何译文(写进译文就无法复用它拼多段) */
 export const BUDGET_DETAIL_SEPARATOR = ' · '

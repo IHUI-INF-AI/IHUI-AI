@@ -16,7 +16,7 @@ export interface AnalyticsEvent {
   props?: Record<string, unknown>
 }
 
-export interface UseAnalyticsReturn {
+interface UseAnalyticsReturn {
   track: (event: AnalyticsEvent) => void
   trackPageView: (path: string, title?: string) => void
   trackClick: (label: string, category?: string) => void

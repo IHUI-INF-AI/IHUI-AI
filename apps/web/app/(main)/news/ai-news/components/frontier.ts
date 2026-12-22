@@ -4,13 +4,13 @@ import { parseNumeric } from './text-utils'
 /** 斩杀线横轴价格口径：输入价 / 输出价 / 混合估算（输入 3 : 输出 1）。 */
 export type LeaderboardPriceMetric = 'input' | 'output' | 'blend'
 
-export interface LeaderboardFrontierPoint {
+interface LeaderboardFrontierPoint {
   entry: LeaderboardEntry
   price: number
   score: number
 }
 
-export interface LeaderboardFrontierResult {
+interface LeaderboardFrontierResult {
   /** 按价格升序、同价高分在前排列的全部有效点。 */
   points: LeaderboardFrontierPoint[]
   /** 斩杀线：价格递增过程中评分不断创新高的模型。 */
@@ -19,7 +19,7 @@ export interface LeaderboardFrontierResult {
   dominatedBy: Map<string, LeaderboardFrontierPoint>
 }
 
-export function leaderboardPriceOf(
+function leaderboardPriceOf(
   entry: Pick<LeaderboardEntry, 'inputPrice' | 'outputPrice'>,
   metric: LeaderboardPriceMetric,
 ): number | null {

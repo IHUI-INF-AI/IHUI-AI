@@ -35,7 +35,7 @@ import {
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
-export interface MasterAgentCreateSheetProps {
+interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
   /** 宿主正在提交（按钮转圈、禁止重复点）。 */

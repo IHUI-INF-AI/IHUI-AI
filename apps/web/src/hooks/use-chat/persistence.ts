@@ -10,10 +10,10 @@ import { useChatStore, type SendReliabilityStatus } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 
 /** D60 发送可靠性状态族(2026-09-23 立):persist 层对外状态,复用 store 的单一真相源类型 */
-export type PersistSendStatus = SendReliabilityStatus
+type PersistSendStatus = SendReliabilityStatus
 
 /** persistMessageSafe 的归一化结果(调用方据此渲染输入框/重试按钮,禁止自行解析 error 文案) */
-export interface PersistSendOutcome {
+interface PersistSendOutcome {
   /** 'ok' = 持久化成功;其余四态见 SendReliabilityStatus 注释 */
   status: 'ok' | PersistSendStatus
   /** 失败时输入正文是否已写入 store.failedDraft(空正文不写,为 false) */
@@ -23,7 +23,7 @@ export interface PersistSendOutcome {
 }
 
 /** classifyPersistFailure 的输入(ApiResult 失败分支的最小结构,不依赖具体 data 泛型) */
-export interface PersistFailureInput {
+interface PersistFailureInput {
   success: false
   error?: string
   status?: number
@@ -38,7 +38,7 @@ export interface PersistFailureInput {
  * 3. idempotent_conflict: HTTP 409 / errorCode contains CONFLICT/IDEMPOTEN / English text contains CONFLICT/IDEMPOTEN
  * 4. fallback failed_retryable (network/5xx/401/429, all retryable; Chinese-only messages fall here transitionally)
  */
-export function classifyPersistFailure(res: PersistFailureInput): PersistSendStatus {
+function classifyPersistFailure(res: PersistFailureInput): PersistSendStatus {
   const code = (res.errorCode ?? '').toUpperCase()
   const upperMsg = (res.error ?? '').toUpperCase()
   // 1. Archived: explicit code first (future ARCHIVED code), 410 Gone shares archived semantics
@@ -71,7 +71,7 @@ export function classifyPersistFailure(res: PersistFailureInput): PersistSendSta
 }
 
 /** Four-state user-visible texts (TRANSITIONAL English until D60 vocab lands in messages; replaces inline Chinese fallback, zero new keys) */
-export interface PersistTexts {
+interface PersistTexts {
   title: string
   description: string
   /** 有值 = toast 配重发类按钮;archived/deleted 终态无按钮,为 undefined */
@@ -115,7 +115,7 @@ export function resolvePersistTexts(status: PersistSendStatus, rawError?: string
 const MESSAGE_ID_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** persistMessageSafe 的扩展选项(全可选,既有调用方零改动) */
-export interface PersistMessageOptions {
+interface PersistMessageOptions {
   /** 失败 toast 重发按钮回调(由调用方传入重发闭包);不传则 toast 无按钮 */
   retry?: () => void
   /** 草稿落 store 后的通知钩子(测试/埋点用);默认行为(写 store)不受影响 */

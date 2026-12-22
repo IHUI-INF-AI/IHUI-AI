@@ -20,7 +20,7 @@ import { callRealLlm, type LlmMessage } from '../crew-llm-adapter.js'
 
 type PromptType = 'text' | 'image' | 'code' | 'summary' | 'translation' | 'default'
 
-export interface OptimizeOptions {
+interface OptimizeOptions {
   type?: PromptType
   language?: 'zh' | 'en' | 'ja' | 'ko'
   maxLength?: number
@@ -28,7 +28,7 @@ export interface OptimizeOptions {
   role?: string
 }
 
-export interface OptimizeResult {
+interface OptimizeResult {
   original: string
   optimized: string
   improvements: string[]

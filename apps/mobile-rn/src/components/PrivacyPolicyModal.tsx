@@ -39,7 +39,7 @@ import { Button } from '@ihui/ui-native'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogHeightStyle } from '../lib/use-dialog-height'
 
-export interface PrivacyPolicyModalProps {
+interface PrivacyPolicyModalProps {
   /** 是否显示弹窗 */
   visible: boolean
   /** 用户点击"同意"回调(由父组件写 storage + 关闭弹窗 + 触发后续初始化) */

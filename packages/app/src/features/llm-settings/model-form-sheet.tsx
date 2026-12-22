@@ -34,7 +34,7 @@ import { getTokens, type AppThemeMode } from '../../theme/tokens'
 import { FormSurfaceShell, type LlmFormLayout } from './form-surface-shell'
 
 /** 结构化默认参数 —— 与 Web 侧 ModelDefaultParamsStructured 一致 */
-export interface LlmModelParamsValues {
+interface LlmModelParamsValues {
   temperature?: number
   maxTokens?: number
   topP?: number
@@ -45,7 +45,7 @@ export interface LlmModelParamsValues {
 }
 
 /** 表单初值 / 提交值 —— 字段与 Web 侧 ModelFormState 一一对应 */
-export interface LlmModelFormValues {
+interface LlmModelFormValues {
   modelId: string
   displayName: string
   contextLength: number
@@ -58,7 +58,7 @@ export interface LlmModelFormValues {
   sortOrder: number
 }
 
-export interface LlmModelFormSheetProps {
+interface LlmModelFormSheetProps {
   visible: boolean
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: AppThemeMode

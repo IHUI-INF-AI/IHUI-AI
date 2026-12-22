@@ -80,7 +80,7 @@ function orderedPages(hours: number) {
 
 
 /** SQL 侧回来的一行页对(主机名/路径原样)。 */
-export interface TransitionPairRow {
+interface TransitionPairRow {
   fromUrl: string | null
   toUrl: string | null
   n: number

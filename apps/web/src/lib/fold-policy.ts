@@ -116,19 +116,19 @@ interface FoldRowBase {
 }
 
 /** 连续同类 ≥2 且不含永不折叠工具 ⇒ 折成一句计数短语。 */
-export interface FoldSummaryRow extends FoldRowBase {
+interface FoldSummaryRow extends FoldRowBase {
   readonly kind: 'summary'
   readonly folded: true
 }
 
 /** 连续同类 ≥2 但含永不折叠工具 ⇒ 整组保留(不折,但作为一行参与遍历)。 */
-export interface FoldGroupRow extends FoldRowBase {
+interface FoldGroupRow extends FoldRowBase {
   readonly kind: 'group'
   readonly folded: false
 }
 
 /** 单条活动自成一行。 */
-export interface FoldItemRow extends FoldRowBase {
+interface FoldItemRow extends FoldRowBase {
   readonly kind: 'item'
   readonly count: 1
   readonly folded: false
@@ -207,7 +207,7 @@ export function foldedAwayIds(rows: readonly FoldRow[]): ReadonlySet<string> {
 }
 
 /** 端内取词函数(与 `toolActivitySummaryText` 同形,便于同一处 mock)。 */
-export type FoldTranslate = (key: string, values?: Record<string, number | string>) => string
+type FoldTranslate = (key: string, values?: Record<string, number | string>) => string
 
 /**
  * 单行摘要取词(取词失败 ⇒ 空串)。

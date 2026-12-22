@@ -18,7 +18,7 @@ import { useEffect, useRef } from 'react'
 
 import { registerRnField } from './ui-field-registry'
 
-export interface UseUiTextFieldOptions {
+interface UseUiTextFieldOptions {
   /** 可读标签:优先 placeholder 原文,其次 accessibilityLabel / 相邻 Text */
   label: string
   /** 该输入框当下显示的值(与 JSX 里 value 同源) */

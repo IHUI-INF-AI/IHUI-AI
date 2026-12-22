@@ -26,9 +26,9 @@ import type { ChatMode } from './spec.js'
  *               白名单外工具被幻觉调用时返回 errorCode=CHAT_MODE_TOOL_BLOCKED)
  * - 'none':     禁用全部工具(纯问答,不进 tool loop)
  */
-export type ChatModeToolPolicy = 'all' | 'readonly' | 'none'
+type ChatModeToolPolicy = 'all' | 'readonly' | 'none'
 
-export interface ChatModeToolPolicyEntry {
+interface ChatModeToolPolicyEntry {
   allow: ChatModeToolPolicy
   /** 中文语义说明(跨端文案/审计共用口径) */
   description: string
@@ -133,7 +133,7 @@ export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
 const READONLY_TOOL_SET: ReadonlySet<string> = new Set(CHAT_MODE_READONLY_TOOLS)
 
 /** 未知 mode(如历史入参脏值)按 build 全开放处理,与 llm.py _resolve_chat_mode 返回 None 的兜底一致。 */
-export function chatModeToolPolicy(mode: string | null | undefined): ChatModeToolPolicy {
+function chatModeToolPolicy(mode: string | null | undefined): ChatModeToolPolicy {
   if (!mode) return 'all'
   return CHAT_MODE_TOOL_POLICY[mode as ChatMode]?.allow ?? 'all'
 }

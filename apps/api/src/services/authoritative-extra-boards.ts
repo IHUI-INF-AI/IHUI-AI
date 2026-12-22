@@ -135,7 +135,7 @@ interface HelmProject {
   releases: string[]
 }
 
-export async function fetchHelmBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchHelmBoard(): Promise<AiWorldLeaderboardBoard> {
   const projects = await fetchJson<HelmProject[]>(HELM_PROJECT_URL)
   const project = projects.find((item) => item.id === 'capabilities')
   const release = project?.releases?.[0]
@@ -260,7 +260,7 @@ interface OpenCompassSnapshot {
   board: AiWorldLeaderboardBoard
 }
 
-export async function fetchOpenCompassBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchOpenCompassBoard(): Promise<AiWorldLeaderboardBoard> {
   // 官方榜单页是 SPA，公开接口只返回前 10 名；页面快照保留官方可见的全量 27 行，
   // 并明确标注 live=false，不伪装成实时接口。
   const raw = readFileSync(new URL('../data/opencompass-snapshot.json', import.meta.url), 'utf8')
@@ -287,7 +287,7 @@ function firstAvailableMonth(js: string): string | null {
   return months[0] ?? null
 }
 
-export async function fetchSuperclueBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchSuperclueBoard(): Promise<AiWorldLeaderboardBoard> {
   const page = await fetchText(SUPERCLUE_PAGE_URL)
   const scriptUrl = page.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1]
   let month: string | null = null
@@ -399,7 +399,7 @@ function liveBenchOverall(values: Record<string, number | null>): number | null 
   return nums.length ? round(nums.reduce((sum, n) => sum + n, 0) / nums.length, 1) : null
 }
 
-export async function fetchLivebenchBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchLivebenchBoard(): Promise<AiWorldLeaderboardBoard> {
   const page = await fetchText(LIVEBENCH_PAGE_URL)
   const scriptUrl = page.match(/src="(\.\/static\/js\/main\.[^"]+\.js)"/)?.[1]
   const release = page.match(/data\/(\d{8})\//)?.[1] ?? ''
@@ -524,7 +524,7 @@ interface SweRow {
   tags?: string[]
 }
 
-export async function fetchSwebenchBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchSwebenchBoard(): Promise<AiWorldLeaderboardBoard> {
   const html = await fetchText(SWEBENCH_PAGE_URL, 90_000)
   const $ = loadDom(html)
   const raw = $('#leaderboard-data').text()
@@ -595,7 +595,7 @@ export async function fetchSwebenchBoard(): Promise<AiWorldLeaderboardBoard> {
 
 /* ------------------------------------------------------------------ Epoch */
 
-export async function fetchEpochBoard(): Promise<AiWorldLeaderboardBoard> {
+async function fetchEpochBoard(): Promise<AiWorldLeaderboardBoard> {
   const [scoresCsv, modelsCsv] = await Promise.all([
     fetchText(EPOCH_ECI_URL, 60_000),
     fetchText(EPOCH_MODELS_URL, 90_000).catch(() => ''),

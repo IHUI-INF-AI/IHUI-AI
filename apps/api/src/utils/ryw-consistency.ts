@@ -16,7 +16,7 @@
 import type IORedis from 'ioredis'
 
 /** RYW 配置。 */
-export interface RywConfig {
+interface RywConfig {
   /** 默认 RYW 窗口时长（秒），默认 2 */
   windowSec: number
   /** 窗口上限（秒），防止过大窗口导致长时间走主库，默认 30 */
@@ -30,7 +30,7 @@ export const DEFAULT_RYW_CONFIG: RywConfig = {
 }
 
 /** 待决写入记录。 */
-export interface PendingWrite {
+interface PendingWrite {
   key: string
   userId: string
   /** 区域标识（跨地域一致性窗口用） */
@@ -40,7 +40,7 @@ export interface PendingWrite {
 }
 
 /** RYW 统计。 */
-export interface RywStats {
+interface RywStats {
   /** 强制走主库次数 */
   forcedMaster: number
   /** 允许走从库次数 */

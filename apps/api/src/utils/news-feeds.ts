@@ -10,9 +10,9 @@
  */
 import { NEWS_CHANNELS, NEWS_TOPIC_GROUPS } from '@ihui/shared/news'
 
-export type NewsFeedStream = 'selected' | 'all' | 'full' | 'daily' | 'weekly' | 'monthly'
+type NewsFeedStream = 'selected' | 'all' | 'full' | 'daily' | 'weekly' | 'monthly'
 export type NewsFeedFormat = 'atom' | 'rss' | 'json'
-export type NewsFeedReportStream = 'daily' | 'weekly' | 'monthly'
+type NewsFeedReportStream = 'daily' | 'weekly' | 'monthly'
 
 export interface NewsFeedStreamSpec {
   id: NewsFeedStream
@@ -29,7 +29,7 @@ export interface NewsFeedStreamSpec {
 
 export const NEWS_FEEDS_API_VERSION = '3.4.0'
 export const NEWS_FEEDS_OPML_CONTENT_TYPE = 'application/xml; charset=utf-8'
-export const NEWS_FEEDS_OPML_DEFAULT_FORMAT: NewsFeedFormat = 'atom'
+const NEWS_FEEDS_OPML_DEFAULT_FORMAT: NewsFeedFormat = 'atom'
 
 export const NEWS_FEED_STREAMS: readonly NewsFeedStreamSpec[] = [
   {
@@ -400,7 +400,7 @@ export function buildNewsJsonFeed(doc: NewsFeedDocument): Record<string, unknown
   }
 }
 
-export interface NewsFeedFormatLink {
+interface NewsFeedFormatLink {
   path: string
   url: string
   contentType: string

@@ -45,7 +45,7 @@ export const TOOL_ARG_VALIDATION_ENV = 'IHUI_TOOL_ARG_VALIDATION';
 
 export const TOOL_ARG_VALIDATION_MODES = ['off', 'shadow', 'enforce'] as const;
 
-export type ToolArgValidationMode = (typeof TOOL_ARG_VALIDATION_MODES)[number];
+type ToolArgValidationMode = (typeof TOOL_ARG_VALIDATION_MODES)[number];
 
 /**
  * 默认档位。守门 `check-tool-arg-validation-wired.mjs` 直接读**这一行**判"默认不是 enforce" ——
@@ -104,7 +104,7 @@ export function resolveToolArgValidationMode(
 // ==================== 计数器 ====================
 
 /** 单工具累计。字段名全部是**描述面**信息,没有任何入参值(见文件头隐私口径)。 */
-export interface ToolArgShadowStats {
+interface ToolArgShadowStats {
   tool: string;
   /** shadow 档实际跑了多少次校验 */
   shadowRuns: number;
@@ -130,7 +130,7 @@ export interface ToolArgShadowStats {
   coercedRuns: number;
 }
 
-export interface ToolArgShadowSnapshot {
+interface ToolArgShadowSnapshot {
   /** 读快照时的档位(与计数器无关,只为报表有一行现值) */
   mode: ToolArgValidationMode;
   totalShadowRuns: number;
@@ -251,7 +251,7 @@ function buildShadowSchema(tool: Tool): ToolSchema {
 // ==================== enforce 档(A36 第③步:容错复验 → 拒绝 → 有界 repair)====================
 
 /** enforce 档进程内计数(与影子账分家;同样**不落任何入参值**)。 */
-export interface ToolArgEnforceStats {
+interface ToolArgEnforceStats {
   /** enforce 判定实际跑了多少次 */
   runs: number;
   /** 原值即过(一次 parse 都没做) */
@@ -294,7 +294,7 @@ const enforceStats: ToolArgEnforceStats = {
  */
 const repairStreaks = new Map<string, number>();
 
-export interface ToolArgEnforceDecision {
+interface ToolArgEnforceDecision {
   /**
    * pass             原值即过 ⇒ 参数与返回值逐字不动;
    * pass-normalized  容错解析复验通过 ⇒ 调用方**必须**用 `args`(归一树,原键全保留);

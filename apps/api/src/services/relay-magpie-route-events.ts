@@ -12,9 +12,9 @@
  * 目录或错误文本。进程内环形缓冲最多保留 1000 条变化，游标为单调递增整数；客户端拿
  * 旧/未来/非法游标重新订阅时返回 409 `snapshot_required`，要求重新取快照。
  */
-export type RouteEventPhase = 'slot' | 'rpm' | 'upstream' | 'done' | 'dropped'
+type RouteEventPhase = 'slot' | 'rpm' | 'upstream' | 'done' | 'dropped'
 
-export interface MagpieRouteEvent {
+interface MagpieRouteEvent {
   id: string
   time: string
   agent: string
@@ -29,7 +29,7 @@ export interface MagpieRouteEvent {
   ttft_ms: number | null
 }
 
-export type MagpieRouteEventKind = 'started' | 'updated' | 'done' | 'dropped'
+type MagpieRouteEventKind = 'started' | 'updated' | 'done' | 'dropped'
 
 export interface MagpieRouteChange {
   cursor: number
@@ -37,7 +37,7 @@ export interface MagpieRouteChange {
   route: MagpieRouteEvent
 }
 
-export interface MagpieRouteSnapshot {
+interface MagpieRouteSnapshot {
   cursor: number
   active: MagpieRouteEvent[]
   routes: MagpieRouteEvent[]
@@ -57,7 +57,7 @@ interface InternalRoute {
   ttft_ms: number | null
 }
 
-export interface RouteEventPatch {
+interface RouteEventPatch {
   agent?: string
   provider?: string
   model?: string
@@ -206,7 +206,7 @@ export function snapshotMagpieRouteEvents(now = Date.now()): MagpieRouteSnapshot
   return { cursor, active, routes: active }
 }
 
-export interface RouteEventsAfterResult {
+interface RouteEventsAfterResult {
   ok: boolean
   cursor?: number
   events?: MagpieRouteChange[]

@@ -86,7 +86,7 @@ export function prepareLeadDays(taxType: TaxType, cycle: FilingCycle): number {
   return 5
 }
 
-export interface PrepGuide {
+interface PrepGuide {
   taxType: TaxType
   taxName: string
   materials: string[]

@@ -27,7 +27,7 @@ interface ServiceFile {
   accounts: Record<string, string>
 }
 
-export interface FileCredentialStoreOptions {
+interface FileCredentialStoreOptions {
   /** 密文落盘目录,由调用方给(模块内不猜系统路径)。 */
   dir: string
   protector: CredentialProtector

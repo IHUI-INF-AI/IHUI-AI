@@ -30,7 +30,7 @@ import { createBubbleUpsert } from './master-chat-bubble'
 import { postMasterFallback } from './master-chat-fallback'
 import { runMasterChatStream } from './master-chat-stream-reader'
 
-export interface UseMasterChatSendOptions {
+interface UseMasterChatSendOptions {
   masterName: string
   model: string
   pageContext: MasterChatPanelProps['pageContext']

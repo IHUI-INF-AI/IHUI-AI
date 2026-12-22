@@ -26,13 +26,13 @@ export interface McpSkillsCapability {
   directoryRead: boolean;
 }
 
-export interface McpSkillResource {
+interface McpSkillResource {
   uri: string;
   digest: string;
   size: number;
 }
 
-export interface McpSkillFrontmatter extends Record<string, unknown> {
+interface McpSkillFrontmatter extends Record<string, unknown> {
   name: string;
   description: string;
 }
@@ -43,14 +43,14 @@ export interface McpSkillEntry {
   resources: McpSkillResource[] | 'dynamic';
 }
 
-export interface McpSkillsPage {
+interface McpSkillsPage {
   skills: McpSkillEntry[];
   nextCursor?: string;
   ttlMs?: number;
   cacheScope?: string;
 }
 
-export interface McpSkillFile {
+interface McpSkillFile {
   uri: string;
   mimeType?: string;
   text?: string;
@@ -61,7 +61,7 @@ export interface McpSkillFile {
   verified: boolean;
 }
 
-export interface McpSkillDirectoryEntry {
+interface McpSkillDirectoryEntry {
   uri: string;
   name?: string;
   mimeType?: string;
@@ -409,7 +409,7 @@ export async function listMcpSkillDirectory(
   return { resources, ...(nextCursor ? { nextCursor } : {}) };
 }
 
-export interface McpSkillToolHost {
+interface McpSkillToolHost {
   serverName: string;
   capability: McpSkillsCapability;
   rpc: (method: string, params: Record<string, unknown>) => Promise<unknown>;
@@ -435,7 +435,7 @@ function formatSkillList(serverName: string, skills: McpSkillEntry[]): string {
  * Skills over MCP 的两枚宿主工具名。集中一处生成，A13 等价性测试与运行时工厂共用，
  * 避免门面/运行面各写一份模板。
  */
-export type McpSkillToolKind = 'list' | 'load';
+type McpSkillToolKind = 'list' | 'load';
 
 export function mcpSkillToolName(serverName: string, kind: McpSkillToolKind): string {
   return `mcp__${serverName}__skill_${kind}`;

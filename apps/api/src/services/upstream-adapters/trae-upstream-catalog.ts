@@ -22,7 +22,7 @@ export const TRAE_UPSTREAM_CATALOG_URL =
   'https://trae-api-cn.mchost.guru/api/ide/v1/batch_get_detail_param'
 
 /** 云端目录端点(测试/网关可覆写;默认直连 Trae 云端) */
-export function resolveTraeUpstreamCatalogUrl(): string {
+function resolveTraeUpstreamCatalogUrl(): string {
   const override = process.env.TRAE_UPSTREAM_CATALOG_URL?.trim()
   return override || TRAE_UPSTREAM_CATALOG_URL
 }
@@ -45,14 +45,14 @@ const TRAE_IDE_VERSION_CODE = '20261201'
 const NON_MODEL_PAT =
   /(远程资源|资源管理器|refactor_|code-review|scoper|finder|planner|incrementer|judge|^custom_model_|^search_agent_)/i
 
-export interface TraeUpstreamAccount {
+interface TraeUpstreamAccount {
   uid: string
   token: string
   deviceId?: string | null
   machineId?: string | null
 }
 
-export interface TraeUpstreamCatalogFetchOptions {
+interface TraeUpstreamCatalogFetchOptions {
   fetchImpl?: typeof fetch
   endpoint?: string
   /** 计算错峰倍率的基准时刻(默认当前时间) */
@@ -83,7 +83,7 @@ export interface TraeUpstreamModelEntry {
   baseUrl: string | null
 }
 
-export interface TraeUpstreamCatalogResult {
+interface TraeUpstreamCatalogResult {
   entries: TraeUpstreamModelEntry[]
   /** 归一成旧 model_list 形状的模型配置,供 chat 组 custom_model 时使用 */
   configs: Record<string, unknown>[]
@@ -201,7 +201,7 @@ export function buildTraeCatalogHeaders(
 }
 
 /** 当前时刻是否落在错峰窗口内(weekdays 1=周一…7=周日,分钟从 0 点起算) */
-export function traeInDiscountWindows(
+function traeInDiscountWindows(
   windows: unknown,
   timeZone: string,
   now: number = Date.now(),
@@ -242,7 +242,7 @@ export function traeInDiscountWindows(
   }
 }
 
-export interface TraeRateResult {
+interface TraeRateResult {
   rate: number | null
   /** 活动前原价(仅当原价高于现价时有值) */
   rateWas: number | null
@@ -383,7 +383,7 @@ interface RawConfigOccurrence {
 }
 
 /** 从 batch_get_detail_param 的原始响应里展开所有 function 的 config 列表 */
-export function flattenTraeCatalogConfigs(raw: unknown): RawConfigOccurrence[] {
+function flattenTraeCatalogConfigs(raw: unknown): RawConfigOccurrence[] {
   const top = asRecord(raw)
   const groupsRaw = top.function_configs
   const groups: unknown[] = Array.isArray(groupsRaw)

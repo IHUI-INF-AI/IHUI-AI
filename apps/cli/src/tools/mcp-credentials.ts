@@ -159,7 +159,7 @@ export interface McpCredentials {
 
 // ==================== 档位可见化(D146 第①步:止血先于根治) ====================
 
-export type CredentialStoreBackend = 'keychain' | 'encrypted-file' | 'plaintext-file';
+type CredentialStoreBackend = 'keychain' | 'encrypted-file' | 'plaintext-file';
 
 /** 人类可读的档位名(进 `--capabilities` 与授权完成提示;不含任何凭据内容) */
 const BACKEND_LABEL: Record<CredentialStoreBackend, string> = {
@@ -168,7 +168,7 @@ const BACKEND_LABEL: Record<CredentialStoreBackend, string> = {
   'plaintext-file': 'plaintext file',
 };
 
-export interface CredentialStoreDescription {
+interface CredentialStoreDescription {
   /** 现在这一档 */
   backend: CredentialStoreBackend;
   /** 凭据落点绝对路径(降级档也必须给,这是本票的存在理由) */
@@ -413,7 +413,7 @@ export function sealCredentialEnvelope(
   return sealVaultEnvelope(plain, masterKey, kid, DOMAIN_INFO, ENVELOPE_FIELD);
 }
 
-export function openCredentialEnvelope(body: CredentialEnvelopeBody, masterKey: Uint8Array): string | null {
+function openCredentialEnvelope(body: CredentialEnvelopeBody, masterKey: Uint8Array): string | null {
   return openVaultEnvelope(body, masterKey, DOMAIN_INFO);
 }
 
@@ -761,7 +761,7 @@ function classifyCredentialPayload(text: string): PayloadVerdict {
  *                     密钥文件被清)⇒ **不产隔离件**(那份文件并不坏),但仍然抛 ——
  *                     悄悄用新内容重写它,同样是清空。
  */
-export type McpCredentialStoreState = 'ok' | 'absent' | 'corrupt' | 'unreadable' | 'undecryptable';
+type McpCredentialStoreState = 'ok' | 'absent' | 'corrupt' | 'unreadable' | 'undecryptable';
 
 /** 故障档(= 状态去掉 ok/absent)。调用方据此把"存储坏了"与"这条没有凭据"分开的唯一依据。 */
 export type McpCredentialStoreProblem = Exclude<McpCredentialStoreState, 'ok' | 'absent'>;

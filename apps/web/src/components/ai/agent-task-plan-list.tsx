@@ -311,7 +311,7 @@ const PlanStepItem = React.memo(function PlanStepItem({
   )
 })
 
-export interface AgentTaskPlanListProps {
+interface AgentTaskPlanListProps {
   planSteps: PlanStep[]
   planStepLinkMap: Map<string, { messageId: string; preview: string | null }>
   toolsByStep: Map<string, readonly AgentToolCall[]>

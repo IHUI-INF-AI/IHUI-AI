@@ -24,21 +24,21 @@ import {
   type UpdateHandoffPlan,
 } from './updater.js'
 
-export const NPM_INSTALL_TIMEOUT_MS = 120_000
+const NPM_INSTALL_TIMEOUT_MS = 120_000
 
 /** `shell:true` 时命令串未加引号会把 `C:\Program Files\...` 拆成 `C:\Program`。 */
 function shellQuoteCommand(command: string): string {
   return /\s/.test(command) ? `"${command}"` : command
 }
 
-export type InstallPlanReason =
+type InstallPlanReason =
   | 'install'
   | 'no-update'
   | 'version-unparsed'
   | 'current-unmeasured'
   | 'current-not-older'
 
-export type InstallResultReason =
+type InstallResultReason =
   | 'installed'
   | 'spawn-failed'
   | 'exit-nonzero'
@@ -70,7 +70,7 @@ type SpawnFn = (
   options: SpawnOptions,
 ) => ChildProcess
 
-export interface InstallDeps {
+interface InstallDeps {
   readonly spawn?: SpawnFn
   readonly platform?: NodeJS.Platform
   readonly env?: NodeJS.ProcessEnv

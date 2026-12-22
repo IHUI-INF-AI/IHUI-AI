@@ -47,7 +47,7 @@ export interface ExportPaths {
   exportsRoot: string
 }
 
-export function defaultExportPaths(home = homedir()): ExportPaths {
+function defaultExportPaths(home = homedir()): ExportPaths {
   return {
     sessionsRoot: join(home, '.workbuddy', 'workspace', 'sessions'),
     projectsRoot: join(home, '.workbuddy', 'projects'),
@@ -72,7 +72,7 @@ export interface ExportMessage {
   timestamp: string | null
 }
 
-export interface ParsedTranscript {
+interface ParsedTranscript {
   /** 首个非空标题;取不到是空串(不编造) */
   title: string
   messages: ExportMessage[]
@@ -159,7 +159,7 @@ export function parseTranscript(raw: string): ParsedTranscript {
 
 /** HTML 转义(标题与每条消息都过这一道,防注入) */
 /** 导出形状(与官方会话报告对齐) */
-export interface ConversationExport {
+interface ConversationExport {
   conversationId: string
   title: string
   messages: ExportMessage[]
@@ -215,7 +215,7 @@ export function renderHtml(conv: ConversationExport, exportedAt: string): string
   ].join('\n')
 }
 
-export interface ExportTarget {
+interface ExportTarget {
   conversationId: string
   transcriptPath: string
   jsonPath: string
@@ -230,7 +230,7 @@ export interface ExportTarget {
   badLines: number
 }
 
-export interface ExportPlan {
+interface ExportPlan {
   outDir: string
   targets: ExportTarget[]
   /** 缺转写等原因逐条跳过(不阻断其余;单会话模式下等于整批不可判定) */
@@ -241,13 +241,13 @@ export interface ExportPlan {
   totalBadLines: number
 }
 
-export interface ExportSkip {
+interface ExportSkip {
   conversationId: string
   reason: string
 }
 
 /** 会话 id 会直接做文件名:只许安全字符,挡路径穿越 */
-export function assertSafeConversationId(conversationId: string): void {
+function assertSafeConversationId(conversationId: string): void {
   if (
     !/^[A-Za-z0-9._-]+$/.test(conversationId) ||
     conversationId === '.' ||
@@ -260,7 +260,7 @@ export function assertSafeConversationId(conversationId: string): void {
 }
 
 /** 输出目录不得落进会话库(源库只读红线;手滑 --out 也不能击穿) */
-export function assertOutDirOutsideStore(outDir: string, paths: ExportPaths): void {
+function assertOutDirOutsideStore(outDir: string, paths: ExportPaths): void {
   const target = resolve(outDir)
   for (const root of [paths.sessionsRoot, paths.projectsRoot]) {
     const base = resolve(root)
@@ -271,7 +271,7 @@ export function assertOutDirOutsideStore(outDir: string, paths: ExportPaths): vo
 }
 
 /** 定位逐会话转写:projects/<ws>/<conv>.jsonl(本机实测每会话恒一份;多份取字典序第一并点名) */
-export function locateTranscript(conversationId: string, paths: ExportPaths): string {
+function locateTranscript(conversationId: string, paths: ExportPaths): string {
   assertSafeConversationId(conversationId)
   const cf = findConversationFiles(conversationId, paths.sessionsRoot, paths.projectsRoot)
   const candidates = cf.projectFiles.filter((p) => basename(p) === `${conversationId}.jsonl`).sort()
@@ -286,7 +286,7 @@ export function locateTranscript(conversationId: string, paths: ExportPaths): st
 }
 
 /** 账号模式:从台账取该账号名下会话(resolveAccountId 复用搬移腿,前缀不唯一即拒绝) */
-export function conversationIdsForAccount(raw: string, paths: ExportPaths): string[] {
+function conversationIdsForAccount(raw: string, paths: ExportPaths): string[] {
   const ledger = loadLedger(paths.ledgerFile)
   if (!ledger) {
     throw new Error(`台账不存在: ${paths.ledgerFile}。先跑 pnpm relay:session-links rebuild --auto`)
@@ -383,7 +383,7 @@ export function formatPlan(plan: ExportPlan, dryRun: boolean): string {
   return lines.join('\n')
 }
 
-export interface AppliedFile {
+interface AppliedFile {
   path: string
   bytes: number
   sha256: string

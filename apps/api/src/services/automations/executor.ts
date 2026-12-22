@@ -27,7 +27,7 @@ export function createStubExecutor(sink?: FixTask[]): FixExecutor {
   }
 }
 
-export interface AgentExecutorOptions {
+interface AgentExecutorOptions {
   /** ai-service 侧目标 agent id(env IHUI_AUTOMATIONS_AGENT_ID) */
   agentId: string
   /**

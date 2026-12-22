@@ -22,7 +22,7 @@ export interface ChatSkillInput {
   enabled?: boolean
 }
 
-export interface ChatSkillRow {
+interface ChatSkillRow {
   id: string
   userId: string
   name: string

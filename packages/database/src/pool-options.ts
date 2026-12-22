@@ -35,7 +35,7 @@ const DEFAULT_MAX_LIFETIME_SEC = 30 * 60
 const DEFAULT_STATEMENT_TIMEOUT_MS = 30_000
 
 /** 建池选项的可覆盖项；未给则取默认值（max 可由 DB_POOL_MAX 覆盖）。 */
-export interface PoolLimitConfig {
+interface PoolLimitConfig {
   max?: number
   /** 空闲回收（毫秒，兼容既有 DatabaseConfig 字段名，内部换算成秒）。 */
   idleTimeoutMillis?: number
@@ -48,7 +48,7 @@ export interface PoolLimitConfig {
 }
 
 /** 交给 postgres() 的池选项。 */
-export interface PoolOptions {
+interface PoolOptions {
   max: number
   idle_timeout: number
   connect_timeout: number

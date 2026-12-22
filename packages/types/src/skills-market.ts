@@ -125,13 +125,13 @@ export interface SkillMarketDetailScreenProps {
 }
 
 /** 购买状态：paid = 在购；refunded = 已退款。 */
-export type SkillMyPurchaseStatus = 'paid' | 'refunded'
+type SkillMyPurchaseStatus = 'paid' | 'refunded'
 
 /** 退款申请状态（与后端 skill_market_refund_requests.status 同值）。 */
 export type SkillRefundRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
 
 /** 买家可见的最近一次退款申请摘要（不暴露审核人）。 */
-export interface SkillRefundRequestView {
+interface SkillRefundRequestView {
   id: string
   status: SkillRefundRequestStatus
   reason: string

@@ -18,9 +18,9 @@ import { createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 
-export type AuditLedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
+type AuditLedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
-export interface AuditLedgerCheck {
+interface AuditLedgerCheck {
   status: AuditLedgerStatus
   entries: number
   latestVersion: number | null
@@ -46,7 +46,7 @@ interface StoredLedgerEntry {
   ledgerHash: string
 }
 
-export interface AuditLedgerEventRef {
+interface AuditLedgerEventRef {
   version: number
   eventHash: string
 }

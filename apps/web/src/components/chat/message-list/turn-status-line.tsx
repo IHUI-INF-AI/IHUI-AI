@@ -74,7 +74,7 @@ export function shouldShowTurnStatusLine(state: TurnState | null): state is Turn
   return state !== null && isActiveTurnState(state)
 }
 
-export interface TurnStatusLineProps {
+interface TurnStatusLineProps {
   /**
    * 轮次状态直传位。**当前生产侧恒不传**:store 里没有轮次状态字段
    * (`turnState` / `turnStatus`),只有 `isStreaming` + 消息上的工具态/错误态,

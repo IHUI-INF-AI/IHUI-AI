@@ -107,7 +107,7 @@ export function useSwarmTopology() {
 }
 
 /** 创建派单 mutation(同时更新 store) */
-export function useCreateDispatch() {
+function useCreateDispatch() {
   const queryClient = useQueryClient()
   const createInStore = useSubagentDispatchStore((s) => s.createDispatch)
 

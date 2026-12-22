@@ -12,7 +12,7 @@
  */
 import { toStringArray } from '@ihui/shared/utils/trim-string'
 
-export interface PluginMarketItem {
+interface PluginMarketItem {
   id: string
   name: string
   description: string
@@ -25,13 +25,13 @@ export interface PluginMarketItem {
   updatedAt?: string
 }
 
-export interface PluginMarketSourceStatus {
+interface PluginMarketSourceStatus {
   ok: boolean
   count: number
   error?: string
 }
 
-export interface PluginMarketSearchResult {
+interface PluginMarketSearchResult {
   query: string
   items: PluginMarketItem[]
   sources: { github: PluginMarketSourceStatus; npm: PluginMarketSourceStatus }
@@ -39,7 +39,7 @@ export interface PluginMarketSearchResult {
   fetchedAt: string
 }
 
-export interface PluginMarketSearchOptions {
+interface PluginMarketSearchOptions {
   fetchImpl?: typeof fetch
   ttlMs?: number
   githubLimit?: number

@@ -25,7 +25,7 @@ import { z } from 'zod'
 // ------------------------------------------------------------------ kind ----
 
 /** 交付物五型(与 apps/ai-service create_artifact 工具白名单逐字一致)。 */
-export const DELIVERABLE_ARTIFACT_KINDS = [
+const DELIVERABLE_ARTIFACT_KINDS = [
   'html_report',
   'slides',
   'sheet',
@@ -36,7 +36,7 @@ export const DELIVERABLE_ARTIFACT_KINDS = [
 export type DeliverableKind = (typeof DELIVERABLE_ARTIFACT_KINDS)[number]
 
 /** 产物状态:草稿 / 定稿(更新即 version+1,旧版 payload 保留)。 */
-export const ARTIFACT_STATUSES = ['draft', 'final'] as const
+const ARTIFACT_STATUSES = ['draft', 'final'] as const
 
 export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number]
 
@@ -75,7 +75,7 @@ export const slidesDeckSchema = z.object({
 export type SlidesDeck = z.infer<typeof slidesDeckSchema>
 
 /** sheet 单元格:字符串 / 数字 / 空。 */
-export const sheetCellSchema = z.union([z.string(), z.number(), z.null()])
+const sheetCellSchema = z.union([z.string(), z.number(), z.null()])
 export type SheetCell = z.infer<typeof sheetCellSchema>
 
 /** sheet 电子表格:列名 + 行数组(每行长度应与 columns 一致,渲染层按列名对齐)。 */
@@ -86,10 +86,10 @@ export const sheetPayloadSchema = z.object({
 export type SheetPayload = z.infer<typeof sheetPayloadSchema>
 
 /** html_report:自包含 HTML 字符串(非引用;引用关系由 payload_ref 承担)。 */
-export const htmlReportPayloadSchema = z.string().min(1)
+const htmlReportPayloadSchema = z.string().min(1)
 
 /** doc:Markdown 正文。 */
-export const docPayloadSchema = z.string().min(1)
+const docPayloadSchema = z.string().min(1)
 
 /** video_ref:视频外链引用(产物只存指针,不存视频本体)。 */
 export const videoRefPayloadSchema = z.object({
@@ -117,7 +117,7 @@ export function deliverablePayloadSchemaOf(kind: DeliverableKind) {
 // -------------------------------------------------------------- Artifact ----
 
 /** 源转录锚点:产物挂在会话哪条消息(必填)、可选该消息内的序号。 */
-export const turnAnchorSchema = z.object({
+const turnAnchorSchema = z.object({
   message_id: z.string().min(1, 'turn_anchor.message_id 必填(源转录锚点)'),
   index: z.number().int().min(0).optional(),
 })

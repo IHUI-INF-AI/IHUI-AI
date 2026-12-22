@@ -179,7 +179,7 @@ function requireWechatField(what: string, body: Record<string, unknown>, field: 
   return value
 }
 
-export interface WechatMiniSession {
+interface WechatMiniSession {
   openId: string
   unionId: string
   sessionKey: string
@@ -233,7 +233,7 @@ export async function getPhoneNumber(code: string): Promise<string> {
 // code 由 sendAuthRequest('snsapi_userinfo') 取得,经 sns/oauth2/access_token 换 token。
 // ============================================================================
 
-export interface WechatAppSession {
+interface WechatAppSession {
   openId: string
   unionId: string
   refreshToken?: string
@@ -322,7 +322,7 @@ export async function generateQrcode(scene: string, page: string): Promise<Buffe
 //   - suite 模式:WECOM_SECRET / WECOM_SUITE_ID / WECOM_SUITE_TICKET
 // ============================================================================
 
-export interface WecomSession {
+interface WecomSession {
   userId: string
   sessionKey: string
   openUserId: string
@@ -441,7 +441,7 @@ export async function wecomPcCode2session(
 }
 
 /** suite 模式:获取 suite_access_token(仅第三方应用服务商场景) */
-export async function getSuiteAccessToken(): Promise<string> {
+async function getSuiteAccessToken(): Promise<string> {
   const suiteTicket = env.WECOM_SUITE_TICKET ?? ''
   const resp = await oauthFetch('https://qyapi.weixin.qq.com/cgi-bin/service/get_suite_token', {
     method: 'POST',
@@ -481,7 +481,7 @@ export async function wecomCode2session(code: string): Promise<WecomSession> {
 // 钉钉（DingTalk）扫码登录
 // ============================================================================
 
-export interface DingtalkUserInfo {
+interface DingtalkUserInfo {
   openId: string
   unionId: string
   nick: string
@@ -489,7 +489,7 @@ export interface DingtalkUserInfo {
 }
 
 /** 租户级钉钉应用凭据；不传则回退进程环境。 */
-export interface DingtalkCredentials {
+interface DingtalkCredentials {
   appKey: string
   appSecret: string
   redirectUri: string
@@ -573,7 +573,7 @@ import {
   formatTimestamp,
 } from './alipay.js'
 
-export interface AlipayUserInfo {
+interface AlipayUserInfo {
   openId: string
   unionId?: string
   nick: string
@@ -713,7 +713,7 @@ export { isAlipayPayConfigured }
 const FEISHU_OAUTH_URL = 'https://open.feishu.cn/open-apis/authen/v1/oidc/access_token'
 const FEISHU_USER_INFO_URL = 'https://open.feishu.cn/open-apis/authen/v1/user_info'
 
-export interface FeishuUserInfo {
+interface FeishuUserInfo {
   openId: string
   unionId?: string
   name: string
@@ -722,7 +722,7 @@ export interface FeishuUserInfo {
 }
 
 /** 租户级飞书应用凭据；不传则回退进程环境。 */
-export interface FeishuCredentials {
+interface FeishuCredentials {
   appId: string
   appSecret: string
 }

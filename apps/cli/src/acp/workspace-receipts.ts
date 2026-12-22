@@ -46,7 +46,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 /** 权威命令操作枚举(遵循统一工程规范)。 */
-export type WorkspaceOperation =
+type WorkspaceOperation =
   | 'create'
   | 'update'
   | 'archive'
@@ -54,7 +54,7 @@ export type WorkspaceOperation =
   | 'delete';
 
 /** 一条命令回执(遵循统一工程规范)。 */
-export interface WorkspaceReceipt {
+interface WorkspaceReceipt {
   /** 操作主体(谁发起:用户/agent/系统)。 */
   readonly principalId: string;
   /** 幂等键:同一主体下唯一,重放据此识别。 */
@@ -175,7 +175,7 @@ export function findReceipt(
 // ─────────────────────────────────────────────────────────────
 
 /** ensureReceipt 的三种判定结果。 */
-export type ReceiptDecision =
+type ReceiptDecision =
   /** 无既有回执 → 允许执行(首次)。 */
   | { kind: 'execute' }
   /** 命中有效回执 → 幂等,返回缓存结果,不重复执行。 */

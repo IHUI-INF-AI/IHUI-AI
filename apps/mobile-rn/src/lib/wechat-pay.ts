@@ -67,12 +67,12 @@ function miniProgramWx(): MiniProgramWx | null {
   return typeof wx?.requestPayment === 'function' ? wx : null
 }
 
-export function isMiniProgramHost(): boolean {
+function isMiniProgramHost(): boolean {
   return miniProgramWx() !== null
 }
 
 /** VIP 下单的统一返回面：RN 的 APP 支付和小程序的 JSAPI 共用。 */
-export interface VipWechatPaymentOrder {
+interface VipWechatPaymentOrder {
   outTradeNo: string
   amount?: number
   mock?: boolean
@@ -80,7 +80,7 @@ export interface VipWechatPaymentOrder {
   payInfo?: VipPayInfo
 }
 
-export interface VipWechatPaymentResult {
+interface VipWechatPaymentResult {
   success: boolean
   data?: VipWechatPaymentOrder
   error?: string

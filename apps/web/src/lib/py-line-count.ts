@@ -67,7 +67,7 @@ export function pyLineCount(text: string): number {
 }
 
 /** tool_call.args 的形状:后端是 `dict[str, Any]`,前端拿到的是 `Record<string, unknown>`。 */
-export type ToolCallArgs = Record<string, unknown> | undefined
+type ToolCallArgs = Record<string, unknown> | undefined
 
 /**
  * 从单个 tool_call 的 args 提取新增行数 —— 与 llm.py `calculate_added_lines` 逐条同口径:

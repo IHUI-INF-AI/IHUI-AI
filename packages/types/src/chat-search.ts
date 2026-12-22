@@ -9,7 +9,7 @@
  * 返回的命中已带 snippet,调用方只负责渲染与高亮,不再二次截断正文。
  */
 
-export interface ChatMessageSearchHit {
+interface ChatMessageSearchHit {
   messageId: string
   conversationId: string
   conversationTitle: string | null

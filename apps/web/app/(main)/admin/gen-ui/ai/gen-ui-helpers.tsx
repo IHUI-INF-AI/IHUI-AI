@@ -13,7 +13,7 @@ import type { PageSpecSource } from '@/gen-ui/spec/store'
 export const MagicIcon = semanticIconComponent('aiMagic')
 
 /** AI 页能产出的来源；rollback 只发生在管理台，不在本页 */
-export type PublishSource = Exclude<PageSpecSource, 'rollback'>
+type PublishSource = Exclude<PageSpecSource, 'rollback'>
 
 export interface PublishProvenance {
   source: PublishSource

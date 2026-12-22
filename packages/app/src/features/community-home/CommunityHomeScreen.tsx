@@ -60,7 +60,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
-export type CommunityHomeLabelKey =
+type CommunityHomeLabelKey =
   | 'title'
   | 'subtitle'
   | 'posts'

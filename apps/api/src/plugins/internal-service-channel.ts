@@ -40,7 +40,7 @@ export function isInternalServiceChannel(
  *   ③ 生产上负载均衡/监控会因 429 摘掉一个其实健康的节点。
  * 健康检查是运维地基,不是用户流量,按路径豁免。
  */
-export function isHealthProbePath(req: Pick<FastifyRequest, 'url'>): boolean {
+function isHealthProbePath(req: Pick<FastifyRequest, 'url'>): boolean {
   const path = req.url.split('?')[0]
   return path === '/api/health' || path === '/health'
 }

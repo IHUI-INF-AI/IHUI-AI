@@ -15,7 +15,7 @@ export interface ChangeIndexRow {
   paths: readonly string[]
 }
 
-export type ChangeIndexVerdict =
+type ChangeIndexVerdict =
   | { disposition: 'projected'; reason: 'summary-only'; row: ChangeIndexRow }
   | { disposition: 'refused'; reason: 'detail-inlined'; row: null }
   | {

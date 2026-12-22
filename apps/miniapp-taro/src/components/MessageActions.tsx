@@ -6,7 +6,7 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import { useState } from 'react'
 
-export interface MessageActionsProps {
+interface MessageActionsProps {
   onMarkRead?: () => void
   onPin?: () => void
   onDelete?: () => void

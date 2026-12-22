@@ -22,7 +22,7 @@ export function asNonEmptyString(value: unknown): string | null {
   return asNonEmptyStringOrUndefined(value) ?? null
 }
 
-export interface ToStringArrayOptions {
+interface ToStringArrayOptions {
   /** 最多保留的条目数，不传不限制。 */
   max?: number
   /** 是否裁剪每条首尾空白，默认裁剪。 */

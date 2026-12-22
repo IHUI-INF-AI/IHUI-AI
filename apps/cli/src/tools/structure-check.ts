@@ -27,7 +27,7 @@ import {
   skipTemplate,
 } from './symbol-locate.js';
 
-export type StructureIssueKind =
+type StructureIssueKind =
   | 'unclosed-bracket'
   | 'unexpected-close'
   | 'unterminated-string'
@@ -35,7 +35,7 @@ export type StructureIssueKind =
   | 'unterminated-regex'
   | 'unterminated-comment';
 
-export interface StructureIssue {
+interface StructureIssue {
   kind: StructureIssueKind;
   /** 1-based 行号 */
   line: number;

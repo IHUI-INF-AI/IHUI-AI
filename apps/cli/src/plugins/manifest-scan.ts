@@ -137,7 +137,7 @@ export function normalizeManifest(raw: PluginManifest, source: string): PluginDe
 }
 
 /** 单个清单的解析结果:manifest 为 null 表示该清单被跳过,diagnostics 是它留下的诊断 */
-export interface ManifestParseOutcome {
+interface ManifestParseOutcome {
   manifest: PluginManifest | null;
   diagnostics: PluginDiagnostic[];
 }
@@ -186,7 +186,7 @@ export function parseManifestFile(file: string): ManifestParseOutcome {
 }
 
 /** 目录内清单查找结果:primary = 实际装载的那份;diagnostics = 被优先级压掉的那份留下的 warning */
-export interface ManifestLookup {
+interface ManifestLookup {
   primary: string | null;
   diagnostics: PluginDiagnostic[];
 }

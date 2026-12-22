@@ -419,7 +419,7 @@ async function loadCandidates(since: Date): Promise<CandidateRow[]> {
     .limit(MAX_CANDIDATES)
 }
 
-export interface NewsAlertScanSummary {
+interface NewsAlertScanSummary {
   scannedRules: number
   matched: number
   delivered: number
@@ -493,7 +493,7 @@ export async function scanNewsAlertsForUser(
 }
 
 /** 扫描全部用户的提醒规则（定时器调用）。 */
-export async function scanAllNewsAlerts(): Promise<{
+async function scanAllNewsAlerts(): Promise<{
   users: number
   matched: number
   delivered: number

@@ -29,7 +29,7 @@
  */
 
 /** 序列化失败原因(超越项:WorkBuddy 只抛笼统 Error) */
-export type BoundedJsonFailReason = 'tooLarge' | 'tooComplex'
+type BoundedJsonFailReason = 'tooLarge' | 'tooComplex'
 
 /** 序列化结果(结构化,超越 WorkBuddy 的笼统 Error) */
 export type BoundedJsonResult =

@@ -127,19 +127,19 @@ export function withRespondedIdentity(
  */
 
 /** 每路由 settled 墓碑:单调水位 + 该序号上的身份 */
-export interface ReplayWatermarkRecord {
+interface ReplayWatermarkRecord {
   lastOrdinal: number
   lastId: string
 }
 
 /** 水位判定结论(接线端据此走四条处置路径:执行 / 幂等忽略 / 静默丢 / 记故障) */
-export type ReplayVerdict =
+type ReplayVerdict =
   | { kind: 'fresh' }
   | { kind: 'duplicate' }
   | { kind: 'stale' }
   | { kind: 'conflict'; message: string }
 
-export interface ReplayWatermark {
+interface ReplayWatermark {
   observe(route: string, ordinal: number, id: string): ReplayVerdict
   peek(route: string): ReplayWatermarkRecord | undefined
 }

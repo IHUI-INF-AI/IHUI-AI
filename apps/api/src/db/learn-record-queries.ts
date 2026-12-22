@@ -24,9 +24,9 @@ import {
 const AUTO_COMPLETE_PROGRESS = 90
 const AUTO_COMPLETE_DURATION_RATIO = 0.9
 
-export type RecordAction = 'heartbeat' | 'seek' | 'pause' | 'complete'
+type RecordAction = 'heartbeat' | 'seek' | 'pause' | 'complete'
 
-export interface UpsertRecordInput {
+interface UpsertRecordInput {
   userId: string
   lessonId: string
   sectionId?: string | null
@@ -118,7 +118,7 @@ export async function upsertRecord(input: UpsertRecordInput): Promise<LessonReco
 /**
  * 追加一条学习记录日志。
  */
-export async function appendRecordLog(data: {
+async function appendRecordLog(data: {
   recordId: string
   userId: string
   action?: RecordAction
@@ -186,7 +186,7 @@ export interface SectionProgress {
   lastPosition: number
 }
 
-export interface LessonProgressResult {
+interface LessonProgressResult {
   progress: number
   status: number
   watchDuration: number
@@ -293,7 +293,7 @@ export async function getRanking(lessonId: string, limit = 50): Promise<RankingR
 // 6. updateWatchPosition — 心跳上报(更新 lastPosition + watchDuration + progress,追加 log,检查自动完成)
 // =============================================================================
 
-export interface UpdateWatchPositionResult {
+interface UpdateWatchPositionResult {
   record: LessonRecord
   log: LessonRecordLog
   autoCompleted: boolean

@@ -23,7 +23,7 @@ export async function getSubscriptions(
 }
 
 /** 收藏资源类型(与后端 FAVORITE_RESOURCE_TYPE_ENUM 对齐)。 */
-export type FavoriteResourceType =
+type FavoriteResourceType =
   | 'project'
   | 'file'
   | 'doc'

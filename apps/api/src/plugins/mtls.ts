@@ -27,7 +27,7 @@ import fp from 'fastify-plugin'
 import { logger } from '../utils/logger.js'
 import { error } from '../utils/response.js'
 
-export interface MtlsClientIdentity {
+interface MtlsClientIdentity {
   /** 证书 Common Name(客户端身份标识) */
   cn: string
   /** SHA-256 指纹(hex,无冒号) */

@@ -49,9 +49,9 @@ export function applyAppCsp(html: string): string {
 /** 宿主愿意代理的方法白名单 —— 不在表里的一律 -32601,不给"未知即放行"。 */
 export const MCP_APP_METHODS = ['ui/initialize', 'tools/call', 'resources/read', 'ping'] as const
 
-export type McpAppMethod = (typeof MCP_APP_METHODS)[number]
+type McpAppMethod = (typeof MCP_APP_METHODS)[number]
 
-export interface McpAppRpcRequest {
+interface McpAppRpcRequest {
   jsonrpc: '2.0'
   id: string | number
   method: string
@@ -87,13 +87,13 @@ export function isAppRpcRequest(value: unknown): value is McpAppRpcRequest {
   return true
 }
 
-export interface McpAppRpcResult {
+interface McpAppRpcResult {
   jsonrpc: '2.0'
   id: string | number
   result: unknown
 }
 
-export interface McpAppRpcError {
+interface McpAppRpcError {
   jsonrpc: '2.0'
   id: string | number
   error: { code: number; message: string }

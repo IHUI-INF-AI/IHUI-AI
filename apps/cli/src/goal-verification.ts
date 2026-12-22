@@ -105,18 +105,18 @@ export interface GoalVerifyRequest {
 }
 
 /** 调用方只需要这三项就能决定"能不能宣布完成" */
-export interface GoalVerdictLike {
+interface GoalVerdictLike {
   status: string;
   treat_as_complete: boolean;
   goal_status: string;
 }
 
-export interface BuildGoalEvidenceInput {
+interface BuildGoalEvidenceInput {
   criteria: GoalHardCriterion[];
   calls: GoalToolCallRecord[];
 }
 
-export interface BuildGoalEvidenceResult {
+interface BuildGoalEvidenceResult {
   evidence: GoalVerifyRequest['evidence'];
   /** 声明了 probe_command 但本轮根本没跑过 —— 只点名,不冒充 */
   unprobed: Array<{ criterion_id: string; reason: string }>;
@@ -246,7 +246,7 @@ export function normalizeGoalVerdict(raw: unknown): GoalVerification {
   };
 }
 
-export interface RunGoalVerificationInput {
+interface RunGoalVerificationInput {
   goal: string;
   criteria: GoalHardCriterion[];
   calls: GoalToolCallRecord[];
@@ -337,9 +337,9 @@ export function applyGoalVerificationToStopReason<R extends string>(
  *   按未达标交账。把它写成 `pass` 就是 fail-open；把它并入 `blocked` 就是谎报生命周期档位
  *   （"没预算"与"干不动了"是两件事，恢复端要分得出来）。
  */
-export type GoalContinuationAction = 'pass' | 'continue' | 'blocked' | 'deliver_unverified';
+type GoalContinuationAction = 'pass' | 'continue' | 'blocked' | 'deliver_unverified';
 
-export interface GoalContinuationInput {
+interface GoalContinuationInput {
   /** 本轮独立校验结论（`runGoalVerification` 的返回值） */
   verification: GoalVerification;
   /** 进入本轮之前已累计的连续未过次数 */
@@ -350,7 +350,7 @@ export interface GoalContinuationInput {
   maxConsecutiveFailures?: number | null;
 }
 
-export interface GoalContinuationDecision {
+interface GoalContinuationDecision {
   action: GoalContinuationAction;
   /** 本轮之后累计的连续未过次数（通过即归零） */
   consecutiveFailures: number;
@@ -373,7 +373,7 @@ export interface GoalContinuationDecision {
  * （唯一出口 `neutralizeBoundaries`）—— 否则第三方文本里出现 `[GOAL_VERIFICATION_*]`
  * 这类前缀就能冒充宿主在说话。
  */
-export function buildGoalFeedbackMessage(
+function buildGoalFeedbackMessage(
   verification: GoalVerification,
   attempt: number,
   maxAttempts: number,

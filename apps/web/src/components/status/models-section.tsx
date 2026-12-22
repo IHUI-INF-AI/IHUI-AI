@@ -45,7 +45,7 @@ import { formatDateTimeFields, formatPercent } from '@/lib/format'
  *   的正确性不依赖本组件的渲染条数，故截断渲染不影响判定。
  */
 
-export interface StatusModelItem {
+interface StatusModelItem {
   modelId: string
   displayName: string | null
   providerCode: string

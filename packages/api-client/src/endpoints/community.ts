@@ -115,13 +115,13 @@ export interface NewsDetailRow {
   topicTags?: string[] | null
 }
 
-export type CircleListQuery = {
+type CircleListQuery = {
   page?: number
   pageSize?: number
   keyword?: string
 }
 
-export type AskListQuery = {
+type AskListQuery = {
   page?: number
   pageSize?: number
   keyword?: string
@@ -133,7 +133,7 @@ export type AskListQuery = {
   authorId?: string
 }
 
-export type NewsListQuery = {
+type NewsListQuery = {
   page?: number
   pageSize?: number
   /**
@@ -177,7 +177,7 @@ export async function getCircleById(id: string): Promise<ApiResult<{ circle: Cir
  * `CreateCommunityPostInput`;回包 201 + `{ id, title, content, tags, authorId,
  * status, publishedAt }`。
  */
-export interface CreateCommunityPostInput {
+interface CreateCommunityPostInput {
   title: string
   content: string
   tags?: string[]
@@ -189,7 +189,7 @@ export interface CreateCommunityPostInput {
 }
 
 /** POST /api/community/posts 的回包。 */
-export interface CommunityPostCreated {
+interface CommunityPostCreated {
   id: string
   title: string
   content: string
@@ -401,7 +401,7 @@ export async function getLikeCounts(
   })
 }
 
-export interface LikeCountItem {
+interface LikeCountItem {
   resourceId: string
   count: number
 }
@@ -410,7 +410,7 @@ export interface LikeCountItem {
 // 评论(对齐后端 /api/comments,资讯/文章详情评论;对齐原 /pagesA/news/comment 评论页)
 // =============================================================================
 
-export type CommentResourceType = 'project' | 'file' | 'doc' | 'post'
+type CommentResourceType = 'project' | 'file' | 'doc' | 'post'
 
 export interface CommentItem {
   id: string
@@ -424,7 +424,7 @@ export interface CommentItem {
   createdAt: string
 }
 
-export type CommentListQuery = {
+type CommentListQuery = {
   resourceType: CommentResourceType
   resourceId: string
   page?: number
@@ -467,7 +467,7 @@ export async function createComment(input: {
 // 社区名片(对齐后端 /api/business-card + /remote/business-card/upload)
 // =============================================================================
 
-export interface BusinessCardRecord {
+interface BusinessCardRecord {
   id: string
   imageUrl: string | null
   name: string | null

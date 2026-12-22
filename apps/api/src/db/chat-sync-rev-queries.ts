@@ -70,7 +70,7 @@ export async function readChatSyncRev(messageId: string): Promise<number> {
 }
 
 /** 快照行:内容与归属来自 chat_messages(权威),rev 来自账本(无行 ⇒ 0 = 链上无 patch)。 */
-export interface ChatSyncSnapshotRow {
+interface ChatSyncSnapshotRow {
   conversationId: string
   messageId: string
   /** chat_messages.role 原样(字符串);封闭集校验归消费面(路由层判 409,不在此冒判)。 */

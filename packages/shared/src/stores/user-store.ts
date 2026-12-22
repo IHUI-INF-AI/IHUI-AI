@@ -55,7 +55,7 @@ export interface UserStoreState<TProfile> {
   reset: () => void
 }
 
-export interface CreateUserStoreOptions<TProfile> {
+interface CreateUserStoreOptions<TProfile> {
   /** 持久化 transport(可选,不传则不持久化) */
   transport?: PersistTransport
   /** storage key,默认 'ihui-user' */
@@ -66,7 +66,7 @@ export interface CreateUserStoreOptions<TProfile> {
   version?: number
 }
 
-export interface CreatedUserStore<TProfile> {
+interface CreatedUserStore<TProfile> {
   useUserStore: UseBoundStore<StoreApi<UserStoreState<TProfile>>>
   getState: () => UserStoreState<TProfile>
   setState: StoreApi<UserStoreState<TProfile>>['setState']

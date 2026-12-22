@@ -251,7 +251,7 @@ export function MasterIdentityHeader({
 }
 
 /** 实机 TRAE 宝的像素机器人头像：深色方块 + 两个白点眼睛 + 一条浅绿嘴线。 */
-export function MasterPixelAvatar() {
+function MasterPixelAvatar() {
   return (
     <span
       aria-hidden

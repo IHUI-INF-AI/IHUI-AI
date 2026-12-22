@@ -154,7 +154,7 @@ export function taskStepCount(task: AgentTaskView): number {
   ).length
 }
 
-export function latestProgressStep(task: AgentTaskView): AgentStepView | undefined {
+function latestProgressStep(task: AgentTaskView): AgentStepView | undefined {
   return [...(task.steps ?? [])].reverse().find((step) => step.type !== 'tool_result')
 }
 

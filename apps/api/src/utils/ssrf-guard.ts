@@ -226,7 +226,7 @@ export function isBlockedTargetIp(ip: string): boolean {
   return LOCAL_IPS.includes(normalizedIp)
 }
 
-export interface SsrfCheckResult {
+interface SsrfCheckResult {
   safe: boolean
   reason?: string
 }
@@ -393,17 +393,17 @@ import { lookup as guardedDnsLookupAll } from 'node:dns/promises'
 import type { LookupFunction } from 'node:net'
 import { Agent as UndiciAgent, fetch as undiciFetch, type Dispatcher } from 'undici'
 
-export interface SsrfLookupOptions {
+interface SsrfLookupOptions {
   all?: boolean
   family?: number
 }
 
-export type SsrfLookupCallback = (
+type SsrfLookupCallback = (
   err: NodeJS.ErrnoException | null,
   addresses: { address: string; family: number }[] | string,
 ) => void
 
-export type SsrfGuardedLookup = (
+type SsrfGuardedLookup = (
   hostname: string,
   options: SsrfLookupOptions,
   callback: SsrfLookupCallback,
