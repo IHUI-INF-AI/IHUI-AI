@@ -11,7 +11,7 @@ import {
   normalizeContextLimitOverride,
 } from '@ihui/shared/utils/context-window-tiers'
 import { formatContextWindow } from '@ihui/shared/utils/format'
-import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { badgeBox, badgeTextStyle, Button, cardSurface } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     marginHorizontal: rnSpacing.sm,
-    marginBottom: rnSpacing.xs,
+    marginBottom: rnSpacingFor.cardGap,
   },
   headerRow: {
     flexDirection: 'row',

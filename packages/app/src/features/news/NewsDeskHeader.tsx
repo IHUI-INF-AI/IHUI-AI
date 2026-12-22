@@ -193,7 +193,7 @@ export function NewsDeskHeader({
               bordered={false}
               onPress={() => onChangeView(item)}
               label={viewLabel[item]}
-              style={styles.tab}
+              style={styles.viewTabChip}
               palette={tabPalette}
             />
           )
@@ -346,7 +346,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['2xs'],
       // 整行容器透明无底色(与 Web NewsFeedToolbar 同一口径):只有选中项自身带状态底
     },
-    tab: {
+    viewTabChip: {
       alignSelf: 'stretch',
       justifyContent: 'center',
       paddingHorizontal: rnSpacing.md,
