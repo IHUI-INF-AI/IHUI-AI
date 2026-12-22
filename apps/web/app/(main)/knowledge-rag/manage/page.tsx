@@ -5,6 +5,7 @@
 'use client'
 
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -24,6 +25,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ManageRow } from './ManageRow'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
@@ -64,9 +66,9 @@ export default function KnowledgeRagManagePage() {
   )
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['knowledgeRag', 'docs'],
     queryFn: () => apiOrThrow<DocSummary[]>('/api/knowledge/docs'),
     enabled: allow,
@@ -98,7 +100,7 @@ export default function KnowledgeRagManagePage() {
       })
       setFeedback({ type: 'success', msg: t('deleteSuccess') })
     },
-    onError: (e) => setFeedback({ type: 'error', msg: (e as Error).message }),
+    onError: () => setFeedback({ type: 'error', msg: t('deleteFailed') }),
   })
 
   const batchDeleteMut = useMutation({
@@ -117,7 +119,7 @@ export default function KnowledgeRagManagePage() {
         msg: failed === 0 ? t('deleteSuccess') : t('partialFailed', { failed }),
       })
     },
-    onError: (e) => setFeedback({ type: 'error', msg: (e as Error).message }),
+    onError: () => setFeedback({ type: 'error', msg: t('deleteFailed') }),
   })
 
   return (
@@ -149,8 +151,13 @@ export default function KnowledgeRagManagePage() {
           <span>{feedback.msg}</span>
         </div>
       )}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的知识文档" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tCommon('loading')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : (
         <>
           <div className="flex items-center justify-between rounded-md bg-muted/30 px-3 py-2">
@@ -183,7 +190,12 @@ export default function KnowledgeRagManagePage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">{(error as Error).message}</div>
+            <ErrorState
+              message={tCommon('loadFailed')}
+              hint={errorMessageOr(error, undefined)}
+              onRetry={() => void refetch()}
+              retryLabel={tCommon('retry')}
+            />
           ) : docs.length === 0 ? (
             <div className="rounded-lg p-12 text-center text-body text-muted-foreground">
               {t('empty')}

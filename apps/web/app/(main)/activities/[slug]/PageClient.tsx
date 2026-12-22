@@ -5,6 +5,7 @@
 'use client'
 
 import { formatDateTimeYmdHm } from '@/lib/format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -14,6 +15,9 @@ import Image from 'next/image'
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 
 type Status = 'upcoming' | 'active' | 'ended'
 
@@ -58,10 +62,13 @@ export default function ActivityDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const router = useRouter()
   const t = useTranslations('activities')
+  const tc = useTranslations('common')
+  const tGate = useTranslations('chatHistory')
   const locale = useLocale()
   const qc = useQueryClient()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['activities', slug],
     queryFn: () =>
       apiOrThrow<{ activity: Activity }>(`/api/activities/${slug}`).then((d) => d.activity),
@@ -99,7 +106,12 @@ export default function ActivityDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        <ErrorState
+          message={error ? tc('loadFailed') : t('notFound')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={error ? () => void refetch() : undefined}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
 
@@ -178,27 +190,34 @@ export default function ActivityDetailPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant={a.joined ? 'outline' : 'default'}
-          onClick={() => mut.mutate(a.id)}
-          disabled={mut.isPending || ended}
-        >
-          {mut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : a.joined ? (
-            <X className="h-4 w-4" />
-          ) : (
-            <Check className="h-4 w-4" />
-          )}
-          {a.joined ? t('leave') : t('join')}
-        </Button>
+        {!ready ? (
+          <div className="empty-state-center">
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            {tc('loading')}
+          </div>
+        ) : !allow ? (
+          <AuthGatePrompt message={tGate('loginRequired')} />
+        ) : (
+          <Button
+            variant={a.joined ? 'outline' : 'default'}
+            onClick={() => mut.mutate(a.id)}
+            disabled={mut.isPending || ended}
+          >
+            {mut.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : a.joined ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Check className="h-4 w-4" />
+            )}
+            {a.joined ? t('leave') : t('join')}
+          </Button>
+        )}
         {ended && <span className="text-label text-muted-foreground">{t('endedHint')}</span>}
       </div>
 
       {(joinMut.isError || leaveMut.isError) && (
-        <div className="text-label text-destructive">
-          {((joinMut.error ?? leaveMut.error) as Error)?.message}
-        </div>
+        <div className="text-label text-destructive">{t('actionFailed')}</div>
       )}
     </div>
   )

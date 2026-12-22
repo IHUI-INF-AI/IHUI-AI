@@ -4471,11 +4471,10 @@ function prewarmPublicPages() {
           if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
         }
       }
-      // 热门动态页插在静态中文桶之后、英文与多语言长尾之前：边缘重启后先保首页/核心静态页，
-      // 随即预热最可能被点的热门详情，不再排在 48 个多语言桶之后等几十秒。
-      const routeCount = PUBLIC_PREWARM_ROUTES.length
-      if (hotZh.length) keys.splice(routeCount, 0, ...hotZh)
-      if (hotEn.length) keys.splice(routeCount * 2 + hotZh.length, 0, ...hotEn)
+      // 热门动态页紧跟最常用的前 4 个静态中文页（/en、/pricing、/news、/plugins）之后，
+      // 边缘重启/切流时 4 个并发预热工人下一批就拉今日头条、热门故事与热门标签，首访不再冷等 SSR。
+      const hotPriorityPrefix = Math.min(4, PUBLIC_PREWARM_ROUTES.length)
+      if (hotZh.length || hotEn.length) keys.splice(hotPriorityPrefix, 0, ...hotZh, ...hotEn)
     } catch {}
     let cursor = 0
     const worker = async () => {

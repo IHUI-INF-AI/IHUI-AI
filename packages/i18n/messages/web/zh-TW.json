@@ -1168,7 +1168,8 @@
       "ended": "已結束",
       "unknown": "未知",
       "upcoming": "未開始"
-    }
+    },
+    "actionFailed": "操作失敗，請稍後重試"
   },
   "admin": {
     "wallboard": {
@@ -19741,7 +19742,8 @@
       "singleDelete": "刪除",
       "subtitle": "批次管理知識庫文件",
       "title": "知識庫管理",
-      "loginRequired": "請先登入後查看我的知識文件"
+      "loginRequired": "請先登入後查看我的知識文件",
+      "deleteFailed": "刪除失敗，請稍後重試"
     },
     "upload": {
       "charCount": "{count} 字符",

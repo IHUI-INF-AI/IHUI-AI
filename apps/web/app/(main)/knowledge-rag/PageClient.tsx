@@ -5,6 +5,7 @@
 'use client'
 
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -16,6 +17,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter, Button } from '@i
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { UploadDialog } from './UploadDialog'
 import { PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface DocSummary {
   id: number
@@ -35,6 +37,7 @@ interface SearchHit {
 
 export default function KnowledgeRagPageClient() {
   const t = useTranslations('knowledgeRag.list')
+  const tc = useTranslations('common')
   const tSource = useTranslations('knowledgeRag.list.sourceType')
   const tSearch = useTranslations('knowledgeRag.list.search')
   const tChunks = useTranslations('knowledgeRag.chunks')
@@ -119,7 +122,15 @@ export default function KnowledgeRagPageClient() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => {
+            if (isSearchMode) void searchQuery.refetch()
+            else void listQuery.refetch()
+          }}
+          retryLabel={tc('retry')}
+        />
       ) : isSearchMode ? (
         hits.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">

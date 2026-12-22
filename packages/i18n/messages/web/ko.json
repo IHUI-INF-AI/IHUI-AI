@@ -1198,7 +1198,8 @@
       "ended": "종료됨",
       "unknown": "알 수 없음",
       "upcoming": "시작 예정"
-    }
+    },
+    "actionFailed": "작업하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "admin": {
     "aboutUs": {
@@ -19760,7 +19761,8 @@
       "singleDelete": "삭제",
       "subtitle": "지식베이스 문서 일괄 관리",
       "title": "지식베이스 관리",
-      "loginRequired": "로그인 후 지식 문서를 확인하세요"
+      "loginRequired": "로그인 후 지식 문서를 확인하세요",
+      "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요."
     },
     "upload": {
       "charCount": "{count}자",

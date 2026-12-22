@@ -1168,7 +1168,8 @@
       "ended": "已结束",
       "unknown": "未知",
       "upcoming": "未开始"
-    }
+    },
+    "actionFailed": "操作失败，请稍后重试"
   },
   "admin": {
     "wallboard": {
@@ -19751,7 +19752,8 @@
       "singleDelete": "删除",
       "subtitle": "批量管理知识库文档",
       "title": "知识库管理",
-      "loginRequired": "请先登录后查看我的知识文档"
+      "loginRequired": "请先登录后查看我的知识文档",
+      "deleteFailed": "删除失败，请稍后重试"
     },
     "upload": {
       "charCount": "{count} 字符",
