@@ -276,7 +276,7 @@ export function useMasterReports({
         refresh()
         return {
           ok: true,
-          message: reportBatchResultSummary(res.data),
+          message: reportBatchResultSummary(res.data, t),
           result: res.data,
         }
       } catch (err) {
@@ -323,7 +323,7 @@ export function useMasterReports({
         refresh()
         return {
           ok: true,
-          message: reportBatchFollowupSummary(res.data),
+          message: reportBatchFollowupSummary(res.data, t),
           result: res.data,
         }
       } catch (err) {

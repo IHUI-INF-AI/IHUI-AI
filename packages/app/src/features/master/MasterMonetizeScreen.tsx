@@ -194,7 +194,7 @@ export function MasterMonetizeScreen({
       inquiries: metricInquiries,
       orders: metricOrders,
       revenueYuan: metricRevenue,
-    })
+    }, new Date().toISOString(), t)
     if (!applied.ok) {
       setMetricMsg(applied.error)
       return
@@ -631,7 +631,7 @@ export function MasterMonetizeScreen({
             ) : null}
             {metrics.status === 'ok' ? (
               <View style={styles.mutedBox}>
-                <Text style={styles.subNote}>{metricsSummaryText(metrics.data)}</Text>
+                <Text style={styles.subNote}>{metricsSummaryText(metrics.data, t)}</Text>
                 {metrics.data.items.map((item) => (
                   <View key={item.name} style={styles.row}>
                     <View style={styles.rowMain}>

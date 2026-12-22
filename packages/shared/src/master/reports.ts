@@ -9,6 +9,7 @@
  */
 
 import { padNumber } from '../utils/pad'
+import { resolveMasterText, type MasterTextFn } from './i18n'
 
 export const REPORT_INBOX_TITLE = '值班汇报'
 /** 值班汇报首屏展示条数与「加载更早」每次追加条数。 */
@@ -213,8 +214,13 @@ function briefingLine(text: string, limit = 200): string {
 export function buildReportBriefing(
   items: readonly MasterReportItem[],
   now: Date = new Date(),
-  options: { execution?: MasterReportExecutionBudget | null; total?: number | null } = {},
+  options: {
+    execution?: MasterReportExecutionBudget | null
+    total?: number | null
+    t?: MasterTextFn
+  } = {},
 ): string {
+  const tr = resolveMasterText(options.t)
   const digest = buildReportDigest(items, now)
   const pending = reportFilterCounts(items).pending
   const requestedTotal =
@@ -223,26 +229,43 @@ export function buildReportBriefing(
       : 0
   const cumulative = Math.max(digest.total, requestedTotal)
   const partial = cumulative > digest.total
-  const lines = [`值班简报 · ${localDateStamp(now)}`]
+  const lines = [tr('master.shared.briefingTitle', { date: localDateStamp(now) })]
   if (digest.todayTotal === 0) {
-    lines.push('今天还没有新的值班回报。')
+    lines.push(tr('master.shared.briefingEmpty'))
   } else {
-    const scope = partial ? `（已加载最近 ${digest.total} 条，按这部分统计）` : ''
+    const scope = partial ? tr('master.shared.briefingPartial', { count: digest.total }) : ''
     lines.push(
-      `今日 ${digest.todayTotal} 轮：成功 ${digest.todayOk}，没跑成 ${digest.todayFailed}${scope}`,
+      tr('master.shared.briefingToday', {
+        total: digest.todayTotal,
+        ok: digest.todayOk,
+        failed: digest.todayFailed,
+        scope,
+      }),
     )
   }
-  lines.push(`待处理 ${pending} 条 · 累计 ${cumulative} 条`)
+  lines.push(
+    tr('master.shared.briefingPending', { pending, total: cumulative }),
+  )
   if (options.execution) {
-    lines.push(`今日执行剩余 ${options.execution.remaining}/${options.execution.dailyLimit}`)
+    lines.push(
+      tr('master.shared.briefingRemaining', {
+        remaining: options.execution.remaining,
+        limit: options.execution.dailyLimit,
+      }),
+    )
   }
   const activeGroups = digest.groups.filter((group) => group.todayTotal > 0)
   if (activeGroups.length > 0) {
     lines.push('')
     for (const group of activeGroups) {
-      const failed = group.todayFailed > 0 ? `，没跑成 ${group.todayFailed}` : ''
+      const failed = group.todayFailed > 0 ? tr('master.shared.briefingGroupFailed', { failed: group.todayFailed }) : ''
       lines.push(
-        `· ${briefingLine(group.title, 60)}：今日 ${group.todayTotal} 轮${failed}；最新：${briefingLine(group.latestSummary)}`,
+        tr('master.shared.briefingGroup', {
+          title: briefingLine(group.title, 60),
+          total: group.todayTotal,
+          failed,
+          summary: briefingLine(group.latestSummary),
+        }),
       )
     }
   }
@@ -260,11 +283,12 @@ function localDateTimeStamp(iso: string | null | undefined): string {
  * 单条值班汇报的可复制文本：状态、班组、类型、时间、摘要与完整正文。
  * 供用户把某一条失败回报直接转给同事或贴进工单，Web 与 RN 共用同一份格式。
  */
-export function buildReportShareText(item: MasterReportItem): string {
+export function buildReportShareText(item: MasterReportItem, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
   const lines: string[] = []
-  const title = (item.title || '').trim() || REPORT_INBOX_TITLE
-  lines.push(`【${reportStatusLabel(item.ok)}】${title}`)
-  const meta = [reportKindLabel(item.kind), localDateTimeStamp(item.created_at)].filter(Boolean)
+  const title = (item.title || '').trim() || tr('master.reports.title')
+  lines.push(tr('master.shared.shareTitle', { status: reportStatusLabel(item.ok, t), title }))
+  const meta = [reportKindLabel(item.kind, t), localDateTimeStamp(item.created_at)].filter(Boolean)
   if (meta.length > 0) lines.push(meta.join(' · '))
   const summary = (item.summary || '').trim()
   if (summary) lines.push(summary)
@@ -276,14 +300,15 @@ export function buildReportShareText(item: MasterReportItem): string {
   return lines.join('\n')
 }
 
-export function reportKindLabel(kind: string): string {
-  if (kind === 'always_on') return '7×24 常驻'
-  if (kind === 'schedule') return '定时任务'
-  if (kind === 'automation') return '自动化'
-  if (kind === 'team_discussion') return '协作团队'
-  if (kind === 'master_auto_followup') return '总管跟进'
-  if (kind === 'master_auto_execution') return '总管执行'
-  return '值班回报'
+export function reportKindLabel(kind: string, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
+  if (kind === 'always_on') return tr('master.shared.reportKindAlwaysOn')
+  if (kind === 'schedule') return tr('master.shared.reportKindSchedule')
+  if (kind === 'automation') return tr('master.shared.reportKindAutomation')
+  if (kind === 'team_discussion') return tr('master.shared.reportKindTeam')
+  if (kind === 'master_auto_followup') return tr('master.shared.reportKindFollowup')
+  if (kind === 'master_auto_execution') return tr('master.shared.reportKindExecution')
+  return tr('master.shared.reportKindReport')
 }
 
 /** 只有总管自动生成的「总管跟进」建议可以一键交给总管带工具执行。 */
@@ -529,16 +554,17 @@ export interface MasterReportBatchFollowupResult {
 }
 
 /** 批量执行/支招被跳过的原因码，统一翻译成人话，两端不各写一套。 */
-export function reportBatchSkipReasonLabel(reason: string | null | undefined): string {
-  if (reason === 'not_found') return '这条汇报已不存在或过期'
-  if (reason === 'not_followup') return '不是总管跟进建议'
-  if (reason === 'not_report') return '这条本身就是总管跟进，不需要再支招'
-  if (reason === 'already_running') return '总管正在处理这一条'
-  if (reason === 'already_suggested') return '总管已经为这条支过招了'
-  if (reason === 'over_budget') return '今日总管执行次数已用完'
-  if (reason === 'record_failed') return '执行次数没记上，稍后再试'
-  if (reason === 'queue_failed') return '任务排队失败，稍后再试'
-  return '没有排队'
+export function reportBatchSkipReasonLabel(reason: string | null | undefined, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
+  if (reason === 'not_found') return tr('master.shared.reasonNotFound')
+  if (reason === 'not_followup') return tr('master.shared.reasonNotFollowup')
+  if (reason === 'not_report') return tr('master.shared.reasonNotReport')
+  if (reason === 'already_running') return tr('master.shared.reasonAlreadyRunning')
+  if (reason === 'already_suggested') return tr('master.shared.reasonAlreadySuggested')
+  if (reason === 'over_budget') return tr('master.shared.reasonOverBudget')
+  if (reason === 'record_failed') return tr('master.shared.reasonRecordFailed')
+  if (reason === 'queue_failed') return tr('master.shared.reasonQueueFailed')
+  return tr('master.shared.reasonDefault')
 }
 
 /** 一键处理待办：把「能执行的总管跟进」和「需支招的失败回报」本轮各自选中的数量。 */
@@ -569,49 +595,57 @@ interface ReportHandleAllSummaryInput {
 }
 
 /** 「一键处理待办」完成后的合并回执摘要，把执行与支招两边结果收成一句话。 */
-export function reportHandleAllSummary(input: ReportHandleAllSummaryInput): string {
+export function reportHandleAllSummary(input: ReportHandleAllSummaryInput, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
   const parts: string[] = []
   const execute = input.execute
   if (execute) {
-    const skipped = execute.skipped > 0 ? `（跳过 ${execute.skipped} 条）` : ''
+    const skipped = execute.skipped > 0 ? tr('master.shared.skippedParen', { count: execute.skipped }) : ''
     parts.push(
       execute.queued > 0
-        ? `已交给总管执行 ${execute.queued} 条${skipped}`
-        : `这次没有新交给总管的建议${skipped}`,
+        ? tr('master.shared.handleExecQueued', { count: execute.queued, skipped })
+        : tr('master.shared.handleExecNone', { skipped }),
     )
   }
   const followup = input.followup
   if (followup) {
-    const skipped = followup.skipped > 0 ? `（跳过 ${followup.skipped} 条）` : ''
+    const skipped = followup.skipped > 0 ? tr('master.shared.skippedParen', { count: followup.skipped }) : ''
     parts.push(
       followup.queued > 0
-        ? `已请总管为 ${followup.queued} 条汇报支招${skipped}`
-        : `这次没有新请总管支招${skipped}`,
+        ? tr('master.shared.handleFollowupQueued', { count: followup.queued, skipped })
+        : tr('master.shared.handleFollowupNone', { skipped }),
     )
   }
-  if (parts.length === 0) return '这次没有可一键处理的待办。'
-  return `一键处理完成：${parts.join('；')}。完成后结果会自动刷新到值班汇报里。`
+  if (parts.length === 0) return tr('master.shared.handleAllNone')
+  return tr('master.shared.handleAllDone', { parts: parts.join('；') })
 }
 
 /** 批量支招结果的一句人话摘要，用于提示条与无障碍播报。 */
 export function reportBatchFollowupSummary(
   result: Pick<MasterReportBatchFollowupResult, 'queued' | 'skipped'>,
+  t?: MasterTextFn,
 ): string {
+  const tr = resolveMasterText(t)
   if (result.queued > 0) {
-    return `已请总管为 ${result.queued} 条汇报支招${result.skipped > 0 ? `，跳过 ${result.skipped} 条` : ''}；想好后会生成新的「总管跟进」建议。`
+    const skipped = result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
+    return tr('master.shared.followupQueued', { count: result.queued, skipped })
   }
-  return `这次没有新请总管支招${result.skipped > 0 ? `（跳过 ${result.skipped} 条）` : ''}。`
+  const skipped = result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : ''
+  return tr('master.shared.followupNone', { skipped })
 }
 
 /** 批量执行结果的一句人话摘要，用于提示条与无障碍播报。 */
 export function reportBatchResultSummary(
   result: Pick<MasterReportBatchExecuteResult, 'queued' | 'skipped' | 'remaining'>,
+  t?: MasterTextFn,
 ): string {
+  const tr = resolveMasterText(t)
+  const skipped = result.skipped > 0 ? tr('master.shared.skippedComma', { count: result.skipped }) : ''
   const base =
     result.queued > 0
-      ? `已交给总管 ${result.queued} 条${result.skipped > 0 ? `，跳过 ${result.skipped} 条` : ''}`
-      : `这次没有新交给总管的建议${result.skipped > 0 ? `（跳过 ${result.skipped} 条）` : ''}`
-  return `${base}；今天还能执行 ${result.remaining} 次。`
+      ? tr('master.shared.execQueued', { count: result.queued, skipped })
+      : tr('master.shared.execNone', { skipped: result.skipped > 0 ? tr('master.shared.skippedParen', { count: result.skipped }) : '' })
+  return tr('master.shared.remainingLine', { base, remaining: result.remaining })
 }
 
 /** 总管执行/跟进两类报告在展开项里展示正文；执行失败原因也靠它完整露出。 */
@@ -661,36 +695,46 @@ export function reportExecutionAttempts(
 }
 
 /** 从失败执行报告里抽出人话原因，去掉固定前缀避免和界面标题重复。 */
-export function executionFailureReason(item: Pick<MasterReportItem, 'summary' | 'detail'>): string {
+export function executionFailureReason(
+  item: Pick<MasterReportItem, 'summary' | 'detail'>,
+  t?: MasterTextFn,
+): string {
+  const tr = resolveMasterText(t)
   const raw = (item.summary || item.detail || '').trim()
-  if (!raw) return '原因未记录'
-  return raw.replace(/^总管执行没跑成[：:]\s*/, '').trim() || '原因未记录'
+  if (!raw) return tr('master.shared.reasonUnknown')
+  return raw.replace(/^总管执行没跑成[：:]\s*/, '').trim() || tr('master.shared.reasonUnknown')
 }
 
 /** 执行耗时文案：不到 1 秒、秒、分秒或整分钟；旧记录没有耗时返回空串。 */
-export function executionDurationLabel(ms: number | null | undefined): string {
+export function executionDurationLabel(ms: number | null | undefined, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
   if (ms === null || ms === undefined || !Number.isFinite(ms) || ms < 0) return ''
-  if (ms < 1000) return '不到 1 秒'
+  if (ms < 1000) return tr('master.shared.durLtSecond')
   const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return `${seconds} 秒`
+  if (seconds < 60) return tr('master.shared.durSeconds', { count: seconds })
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return rest ? `${minutes} 分 ${rest} 秒` : `${minutes} 分钟`
+  return rest
+    ? tr('master.shared.durMinSec', { minutes, seconds: rest })
+    : tr('master.shared.durMinutes', { count: minutes })
 }
 
 /** 执行中用时文案（随轮询刷新），让用户不用盲等。 */
 export function executionElapsedLabel(
   startedAt: string | null | undefined,
   now: Date = new Date(),
+  t?: MasterTextFn,
 ): string {
+  const tr = resolveMasterText(t)
   if (!startedAt) return ''
   const start = Date.parse(startedAt)
   if (!Number.isFinite(start)) return ''
   const seconds = Math.max(0, Math.floor((now.getTime() - start) / 1000))
-  if (seconds < 60) return `已用时 ${seconds} 秒`
-  return `已用时 ${Math.floor(seconds / 60)} 分钟`
+  if (seconds < 60) return tr('master.shared.elapsedSeconds', { count: seconds })
+  return tr('master.shared.elapsedMinutes', { count: Math.floor(seconds / 60) })
 }
 
-export function reportStatusLabel(ok: boolean): string {
-  return ok ? '成功' : '没跑成'
+export function reportStatusLabel(ok: boolean, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
+  return ok ? tr('master.shared.reportStatusOk') : tr('master.shared.reportStatusFailed')
 }

@@ -325,7 +325,7 @@ export function MasterReportsSheet({
       const summary = reportHandleAllSummary({
         execute: execOutcome.result,
         followup: followupOutcome.result,
-      })
+      }, t)
       setExecuteNotice({ ok: execOutcome.ok && followupOutcome.ok, text: summary })
     } finally {
       setAutoHandling(false)
@@ -362,7 +362,7 @@ export function MasterReportsSheet({
   }
   const handleCopyBriefing = async () => {
     if (!onCopyBriefing || items.length === 0) return
-    const text = buildReportBriefing(items, new Date(), { execution, total: totalCount })
+    const text = buildReportBriefing(items, new Date(), { execution, total: totalCount, t })
     try {
       const ok = await onCopyBriefing(text)
       setExecuteNotice(
@@ -377,7 +377,7 @@ export function MasterReportsSheet({
 
   const handleCopyReport = async (item: MasterReportItem) => {
     if (!onCopyReport) return
-    const text = buildReportShareText(item)
+    const text = buildReportShareText(item, t)
     try {
       const ok = await onCopyReport(text)
       setExecuteNotice(
@@ -620,7 +620,7 @@ export function MasterReportsSheet({
                       </Text>
                       {line.queued
                         ? ` ${line.title}`
-                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason) })}`}
+                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason, t) })}`}
                     </Text>
                   ))}
                 </ScrollView>
@@ -654,7 +654,7 @@ export function MasterReportsSheet({
                       </Text>
                       {line.queued
                         ? ` ${line.title}`
-                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason) })}`}
+                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason, t) })}`}
                     </Text>
                   ))}
                 </ScrollView>
@@ -733,7 +733,7 @@ export function MasterReportsSheet({
                               highlightStyle={styles.reportHighlight}
                             />
                           </Text>
-                          <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind)}</Text>
+                          <Text style={styles.reportGroupKind}>{reportKindLabel(group.kind, t)}</Text>
                         </View>
                         {/* error-presentation-exempt: 报告分组中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
                         <Text style={styles.reportGroupMeta}>
@@ -777,15 +777,15 @@ export function MasterReportsSheet({
                               suggestedIds.has(item.id) ||
                               suggestingIds.has(item.id)
                             const suggestionElapsed = liveSuggestingRunning
-                              ? executionElapsedLabel(liveSuggesting?.startedAt)
+                              ? executionElapsedLabel(liveSuggesting?.startedAt, new Date(), t)
                               : ''
                             const failedExecution = failedExecutions.get(item.id) ?? null
                             const failedReason =
                               !running && !executed && failedExecution
-                                ? executionFailureReason(failedExecution)
+                                ? executionFailureReason(failedExecution, t)
                                 : ''
                             const elapsed = liveRunning
-                              ? executionElapsedLabel(liveExecution?.startedAt)
+                              ? executionElapsedLabel(liveExecution?.startedAt, new Date(), t)
                               : ''
                             const attempts: MasterReportExecutionAttempt[] = isExecutableReport(
                               item,
@@ -802,7 +802,7 @@ export function MasterReportsSheet({
                                         : styles.reportItemStatusDanger
                                     }
                                   >
-                                    {reportStatusLabel(item.ok)}
+                                    {reportStatusLabel(item.ok, t)}
                                   </Text>
                                   <Text style={styles.reportItemTime}>
                                     {formatRunTime(item.created_at)}
@@ -873,7 +873,7 @@ export function MasterReportsSheet({
                                 {isExecutableReport(item) && attempts.length > 0 ? (
                                   <View style={styles.reportTimeline}>
                                     {attempts.map((attempt, index) => {
-                                      const duration = executionDurationLabel(attempt.durationMs)
+                                      const duration = executionDurationLabel(attempt.durationMs, t)
                                       return (
                                         <Text key={attempt.id} style={styles.reportItemSummary}>
                                           <Text
@@ -882,7 +882,7 @@ export function MasterReportsSheet({
                                                 ? styles.reportItemStatusOk
                                                 : styles.reportItemStatusDanger
                                             }
-                                          >{t('master.reports.attemptIndex', { index: index + 1, status: reportStatusLabel(attempt.ok) })}</Text>
+                                          >{t('master.reports.attemptIndex', { index: index + 1, status: reportStatusLabel(attempt.ok, t) })}</Text>
                                           {`${duration ? t('master.reports.attemptDuration', { duration }) : ''}${
                                             attempt.createdAt
                                               ? ` · ${formatRunTime(attempt.createdAt)}`

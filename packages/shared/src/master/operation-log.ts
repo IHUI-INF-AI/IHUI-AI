@@ -8,6 +8,8 @@
  * 各端只负责画界面，不再各抄一套口径。
  */
 
+import { resolveMasterText, type MasterTextFn } from './i18n'
+
 export type MasterAuditFilterKey = 'all' | 'create' | 'update' | 'toggle' | 'delete' | 'rollback'
 
 export const MASTER_AUDIT_FILTERS: ReadonlyArray<{ key: MasterAuditFilterKey; label: string }> = [
@@ -40,23 +42,24 @@ export interface MasterServerAuditPayload {
 
 export type MasterAuditTone = 'success' | 'warning' | 'danger' | 'neutral'
 
-const ACTION_LABELS: Record<string, string> = {
-  'agent.definition.created': '新增了智能体',
-  'agent.definition.updated': '修改了智能体',
-  'agent.definition.enabled': '启用了智能体',
-  'agent.definition.disabled': '停用了智能体',
-  'agent.definition.delete_requested': '发起了删除申请',
-  'agent.definition.delete_rejected': '驳回了删除申请',
-  'agent.definition.deleted': '删除了智能体',
-  'agent.definition.purge_requested': '发起了彻底清除申请',
-  'agent.definition.purged': '彻底清除了智能体',
-  'agent.definition.restored': '恢复了智能体',
-  'agent.definition.rollback_requested': '发起了回滚申请',
-  'agent.definition.rolled_back': '回滚了智能体',
+const ACTION_KEYS: Record<string, string> = {
+  'agent.definition.created': 'master.shared.opsActionCreated',
+  'agent.definition.updated': 'master.shared.opsActionUpdated',
+  'agent.definition.enabled': 'master.shared.opsActionEnabled',
+  'agent.definition.disabled': 'master.shared.opsActionDisabled',
+  'agent.definition.delete_requested': 'master.shared.opsActionDeleteRequested',
+  'agent.definition.delete_rejected': 'master.shared.opsActionDeleteRejected',
+  'agent.definition.deleted': 'master.shared.opsActionDeleted',
+  'agent.definition.purge_requested': 'master.shared.opsActionPurgeRequested',
+  'agent.definition.purged': 'master.shared.opsActionPurged',
+  'agent.definition.restored': 'master.shared.opsActionRestored',
+  'agent.definition.rollback_requested': 'master.shared.opsActionRollbackRequested',
+  'agent.definition.rolled_back': 'master.shared.opsActionRolledBack',
 }
 
-export function auditActionLabel(action: string): string {
-  return ACTION_LABELS[action] ?? '操作了智能体'
+export function auditActionLabel(action: string, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
+  return tr(ACTION_KEYS[action] ?? 'master.shared.opsActionUnknown')
 }
 
 export function auditActionTone(action: string): MasterAuditTone {
@@ -87,17 +90,18 @@ export function auditActionTone(action: string): MasterAuditTone {
 }
 
 /** 条目第二行：改动说明、版本变化、结果异常，按有值才出现的顺序拼。 */
-export function summarizeMasterAudit(entry: MasterServerAuditEntry): string {
+export function summarizeMasterAudit(entry: MasterServerAuditEntry, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
   const parts: string[] = []
   if (entry.changeSummary) parts.push(entry.changeSummary)
   if (entry.fromVersion !== null && entry.toVersion !== null) {
-    parts.push(`第 ${entry.fromVersion} 版 → 第 ${entry.toVersion} 版`)
+    parts.push(tr('master.shared.opsVersionRange', { from: entry.fromVersion, to: entry.toVersion }))
   } else if (entry.toVersion !== null) {
-    parts.push(`第 ${entry.toVersion} 版`)
+    parts.push(tr('master.shared.opsVersion', { version: entry.toVersion }))
   } else if (entry.version !== null) {
-    parts.push(`第 ${entry.version} 版`)
+    parts.push(tr('master.shared.opsVersion', { version: entry.version }))
   }
-  if (entry.result === 'failure') parts.push('这次没有执行成功')
+  if (entry.result === 'failure') parts.push(tr('master.shared.opsExecFailed'))
   return parts.join(' · ')
 }
 

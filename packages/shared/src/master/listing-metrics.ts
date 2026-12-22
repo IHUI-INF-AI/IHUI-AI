@@ -15,6 +15,8 @@
  * 存储位置：user_preferences(group='master_monetize_metrics', key='store')，零新表。
  */
 
+import { resolveMasterText, type MasterTextFn } from './i18n'
+
 const LISTING_METRICS_VERSION = 1
 /** 最多记多少条在售记录（防止偏好值无限膨胀）。 */
 export const LISTING_METRICS_MAX = 30
@@ -147,17 +149,19 @@ export function applyListingMetric(
   store: ListingMetricsStore,
   draft: ListingMetricDraft,
   nowIso = new Date().toISOString(),
+  t?: MasterTextFn,
 ): ListingMetricSaveResult {
+  const tr = resolveMasterText(t)
   const name = cleanName(draft.name)
-  if (!name) return { ok: false, error: '先写清是哪一件在售的产物/智能体', store }
+  if (!name) return { ok: false, error: tr('master.shared.metricErrName'), store }
   const exposure = toMetricNumber(draft.exposure || '0', 0)
-  if (exposure === null) return { ok: false, error: '曝光量要填 0 或正整数', store }
+  if (exposure === null) return { ok: false, error: tr('master.shared.metricErrExposure'), store }
   const inquiries = toMetricNumber(draft.inquiries || '0', 0)
-  if (inquiries === null) return { ok: false, error: '咨询数要填 0 或正整数', store }
+  if (inquiries === null) return { ok: false, error: tr('master.shared.metricErrInquiries'), store }
   const orders = toMetricNumber(draft.orders || '0', 0)
-  if (orders === null) return { ok: false, error: '成交数要填 0 或正整数', store }
+  if (orders === null) return { ok: false, error: tr('master.shared.metricErrOrders'), store }
   const revenueYuan = toMetricNumber(draft.revenueYuan || '0', 2)
-  if (revenueYuan === null) return { ok: false, error: '收入要填 0 或非负数字（元）', store }
+  if (revenueYuan === null) return { ok: false, error: tr('master.shared.metricErrRevenue'), store }
   const entry: ListingMetricEntry = {
     name,
     exposure,
@@ -223,11 +227,18 @@ export function yuanText(value: number): string {
 }
 
 /** 面板上那行汇总文案（三端共用）。 */
-export function metricsSummaryText(store: ListingMetricsStore): string {
-  if (store.items.length === 0)
-    return '还没记过真实数据：上架之后有曝光/咨询/成交就记一笔，总管才有真数可分析。'
-  const t = summarizeListingMetrics(store)
-  return `共 ${t.listings} 条在售 · 曝光 ${t.exposure} · 咨询 ${t.inquiries} · 成交 ${t.orders} · 收入 ${yuanText(t.revenueYuan)} · 咨询转成交 ${metricPercentText(t.conversionRate)}`
+export function metricsSummaryText(store: ListingMetricsStore, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
+  if (store.items.length === 0) return tr('master.shared.metricEmpty')
+  const total = summarizeListingMetrics(store)
+  return tr('master.shared.metricSummary', {
+    listings: total.listings,
+    exposure: total.exposure,
+    inquiries: total.inquiries,
+    orders: total.orders,
+    revenue: yuanText(total.revenueYuan),
+    rate: metricPercentText(total.conversionRate),
+  })
 }
 
 /**

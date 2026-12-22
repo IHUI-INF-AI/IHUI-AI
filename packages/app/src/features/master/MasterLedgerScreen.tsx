@@ -169,7 +169,7 @@ export function MasterLedgerScreen({
               {summary.byMode.map((bucket, index) => (
                 <View key={bucket.mode} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>
-                    <Text style={styles.rowTitle}>{modeLabel(bucket.mode)}</Text>
+                    <Text style={styles.rowTitle}>{modeLabel(bucket.mode, t)}</Text>
                     <Text style={styles.rowText}>
                       {t('master.ledger.bucket', {
                         total: bucket.total,
@@ -190,7 +190,7 @@ export function MasterLedgerScreen({
                 <View key={emp.id} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>
                     <Text style={styles.rowTitle}>{emp.title}</Text>
-                    <Text style={styles.rowText}>{employeeText(emp)}</Text>
+                    <Text style={styles.rowText}>{employeeText(emp, t)}</Text>
                   </View>
                   <View style={styles.badge}>
                     <Text style={styles.badgeText}>{emp.sourceLabel}</Text>

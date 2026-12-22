@@ -146,12 +146,12 @@ export function MasterOperationLogSheet({
             >
               {entries.map((entry) => {
                 const tone = auditActionTone(entry.action)
-                const summary = summarizeMasterAudit(entry)
+                const summary = summarizeMasterAudit(entry, t)
                 return (
                   <View key={entry.id} style={ownStyles.row}>
                     <View style={ownStyles.rowHead}>
                       <Text style={[ownStyles.title, { color: toneColor(tone, tk) }]}>
-                        {auditActionLabel(entry.action)}
+                        {auditActionLabel(entry.action, t)}
                         {entry.agentName ? ` · ${entry.agentName}` : ''}
                       </Text>
                       <Text style={ownStyles.time}>{formatMasterAuditTime(entry.timestamp)}</Text>

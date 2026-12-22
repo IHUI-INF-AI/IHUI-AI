@@ -8,15 +8,21 @@
  * 内置注册表定义的 name 常被写成「前端开发专家:React/Next.js/...」，displayName 为空；
  * 这里只在标题位做纯展示拆分，不改任何接口数据。
  */
-export function unifiedRowLabel(input: {
-  displayName?: string | null
-  name?: string | null
-  description?: string | null
-}): { title: string; description: string } {
+import { resolveMasterText, type MasterTextFn } from './i18n'
+
+export function unifiedRowLabel(
+  input: {
+    displayName?: string | null
+    name?: string | null
+    description?: string | null
+  },
+  t?: MasterTextFn,
+): { title: string; description: string } {
+  const tr = resolveMasterText(t)
   const name = (input.name ?? '').trim()
   const shown = (input.displayName ?? '').trim() || name
   const colon = shown.match(/^([^:：]{2,24})[:：]\s*(.*)$/)
-  const title = (colon?.[1] ?? shown).trim() || '未命名智能体'
+  const title = (colon?.[1] ?? shown).trim() || tr('master.shared.unnamedAgent')
   const tail = colon ? (colon?.[2] ?? '').trim() : ''
   let description = (input.description ?? '').trim()
   // 总管描述是「总管:唯一有管理权限…」；标题已经写了「总管」，

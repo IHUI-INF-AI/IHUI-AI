@@ -12,6 +12,8 @@
  */
 import { isMasterAgent, unifiedRowLabel } from './naming'
 
+import { resolveMasterText, type MasterTextFn } from './i18n'
+
 /** 与 packages/shared/src/agent-registry/run-summary.ts 的 RunSummary 对齐。 */
 export interface LedgerModeBucket {
   mode: string
@@ -292,31 +294,39 @@ export function percentText(rate: number): string {
 }
 
 /** 员工一行的人话摘要：没派过活的不写成功率，派过的三个数一起给。 */
-export function employeeText(emp: LedgerEmployee): string {
+export function employeeText(emp: LedgerEmployee, t?: MasterTextFn): string {
+  const tr = resolveMasterText(t)
   if (emp.runs7d <= 0) {
-    return emp.runsTotal > 0 ? `近 7 天没派过活（累计 ${emp.runsTotal} 次）` : '还没派过活'
+    return emp.runsTotal > 0
+      ? tr('master.shared.empRecentNone', { total: emp.runsTotal })
+      : tr('master.shared.empNever')
   }
-  return `派 ${emp.runs7d} 次 · 成功率 ${percentText(emp.successRate)} · 消耗 ${costText(emp.costPoints7d)} 智汇值`
+  return tr('master.shared.empLine', {
+    runs: emp.runs7d,
+    rate: percentText(emp.successRate),
+    cost: costText(emp.costPoints7d),
+  })
 }
 
 /** 员工账本最多列 20 行，再多滚屏也没人看，其余用一行尾注交代。 */
 export const EMPLOYEE_LIMIT = 20
 
 /** 活种的人话叫法（Web「我的任务」与经营账本共用这一份）。 */
-const MODE_LABELS: Record<string, string> = {
-  single: '单任务',
-  parallel: '并行',
-  pipeline: '流水线',
-  debate: '辩论',
-  vote: '投票',
-  critique: '评审',
-  team: '团队',
-  hierarchical: '两级编排',
-  decomposed: '任务拆解',
-  recursive: '递归',
+const MODE_KEYS: Record<string, string> = {
+  single: 'master.shared.modeSingle',
+  parallel: 'master.shared.modeParallel',
+  pipeline: 'master.shared.modePipeline',
+  debate: 'master.shared.modeDebate',
+  vote: 'master.shared.modeVote',
+  critique: 'master.shared.modeCritique',
+  team: 'master.shared.modeTeam',
+  hierarchical: 'master.shared.modeHierarchical',
+  decomposed: 'master.shared.modeDecomposed',
+  recursive: 'master.shared.modeRecursive',
 }
 
-export function modeLabel(mode?: string): string {
+export function modeLabel(mode?: string, t?: MasterTextFn): string {
   if (!mode) return ''
-  return MODE_LABELS[mode] ?? '任务'
+  const tr = resolveMasterText(t)
+  return tr(MODE_KEYS[mode] ?? 'master.shared.modeFallback')
 }
