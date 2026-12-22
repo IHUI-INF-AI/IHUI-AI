@@ -40,7 +40,7 @@ function row(over = {}) {
 test('默认值来自线上 apk 实测(文件名/响应头),不是票面文字', () => {
   assert.equal(DEFAULTS.version, '0.0.9')
   assert.equal(DEFAULTS.buildNumber, 26102816)
-  assert.equal(DEFAULTS.downloadUrl, 'https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk')
+  assert.equal(DEFAULTS.downloadUrl, 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk')
   assert.equal(DEFAULTS.platform, 'android')
 })
 
@@ -260,7 +260,7 @@ test('A 腿 create:POST 后重读 /latest 自证;写后不一致必须抛错(不
       }),
     /不符/,
   )
-  assert.ok(calls.includes('POST https://www.aizhs.top/api/app-version'))
+  assert.ok(calls.includes('POST https://fast.aizhs.top:8443/api/app-version'))
 })
 
 test('A 腿 create 成功后自证通过', async () => {

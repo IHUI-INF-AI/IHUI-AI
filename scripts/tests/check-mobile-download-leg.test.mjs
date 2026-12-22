@@ -35,7 +35,7 @@ test('单源:默认 URL 来自 scripts/data/mobile-download-leg.json', () => {
   assert.equal(MOBILE_DOWNLOAD_LEG_CONFIG_PATH.endsWith('mobile-download-leg.json'), true)
   assert.equal(
     DEFAULT_MOBILE_DOWNLOAD_URL,
-    'https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk',
+    'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk',
   )
   assert.equal(resolveMobileDownloadUrl({}).source, MOBILE_DOWNLOAD_LEG_CONFIG_PATH)
 })

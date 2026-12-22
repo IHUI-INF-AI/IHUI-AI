@@ -32,7 +32,7 @@ function fakeFetch(routes) {
 }
 
 test('T1 站点腿公网地址与落点形态(与线上 cdn-server 的 --root 同形)', () => {
-  assert.equal(pub.siteLegUrl('ihui-ai-latest.apk'), 'https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk')
+  assert.equal(pub.siteLegUrl('ihui-ai-latest.apk'), 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk')
   assert.equal(pub.SITE_LEG.RelDir.split(/[\\/]/).join('/'), 'deploy/server-root/downloads/mobile')
 })
 
