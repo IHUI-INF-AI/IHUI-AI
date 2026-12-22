@@ -515,40 +515,95 @@ function resolveMirroredDesktop(nowIso: string): LivePlatformInfo | null {
  * 上游为什么降级一并带在 reason 里 —— 降级原因(扫了几页、几条)是排查"页面为何还旧"的
  * 唯一入口,吞掉它等于把下一次事故重新藏起来。
  */
+/**
+ * 进程内桌面端真值缓存：首屏渲染不再同步等 GitHub Releases 分页扫描。
+ * 冷进程首访先用构建快照秒开，同时后台刷新 live；10 分钟内的后续请求直接复用，
+ * 过期后先回旧值并后台更新（stale-while-revalidate），避免单次上游抖动把页面拖到数秒。
+ */
+const DESKTOP_LIVE_FRESH_MS = 10 * 60 * 1000
+let desktopLiveCache: { info: LivePlatformInfo; at: number } | null = null
+let desktopLiveRefreshPromise: Promise<void> | null = null
+
+function resolveDesktopRemote(nowIso: string): Promise<LivePlatformInfo> {
+  return resolveLiveDesktopFeed().then((resolved) => {
+    if (resolved.source === 'live') {
+      const info = toDesktopLiveInfo(resolved.data, nowIso, resolved.data.scan)
+      // 2026-12-16 立(真实浏览器复验抓到的"对外两个版本"):线上 /download/desktop 曾显示 v0.1.96,
+      // 而站点/安卓/扩展都是 1.33.4 —— GitHub 上最新的 desktop-v* release 停在 11-26 的 0.1.96,
+      // 1.33.4 的包只发到了本站。运行期真值的职责是报最新,不能让落后的上游腿把页面拽回旧号;
+      // 上游旧于本站已发布快照 ⇒ 交回底稿快照,并把谁比谁旧写进 reason(排查不用猜)。
+      if (DESKTOP_FEED.version && info.version && isVersionOlder(info.version, DESKTOP_FEED.version)) {
+        return {
+          platform: 'desktop',
+          source: 'snapshot',
+          reason: `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`.slice(0, 160),
+          resolvedAt: nowIso,
+        }
+      }
+      // 已镜像进 /downloads/desktop 的资产改走本地 CDN;未镜像的保持 GitHub 原链。
+      return {
+        ...info,
+        assets: info.assets?.map((asset) => ({
+          ...asset,
+          href: preferMirroredDesktopAsset(asset.href),
+        })),
+      }
+    }
+    return {
+      platform: 'desktop',
+      source: 'snapshot',
+      reason: `desktop-feed-${resolved.source}:${resolved.reason}`.slice(0, 160),
+      ...(resolved.scan === undefined ? {} : { scan: resolved.scan }),
+      resolvedAt: nowIso,
+    }
+  })
+}
+
+function refreshDesktopLiveInBackground(): Promise<void> {
+  if (desktopLiveRefreshPromise) return desktopLiveRefreshPromise
+  const nowIso = new Date().toISOString()
+  desktopLiveRefreshPromise = resolveDesktopRemote(nowIso)
+    .then((info) => {
+      desktopLiveCache = { info, at: Date.now() }
+    })
+    .catch(() => {})
+    .finally(() => {
+      desktopLiveRefreshPromise = null
+    })
+  return desktopLiveRefreshPromise
+}
+
 async function resolveDesktop(nowIso: string): Promise<LivePlatformInfo> {
   const mirrored = resolveMirroredDesktop(nowIso)
   if (mirrored) return mirrored
-  const resolved = await resolveLiveDesktopFeed()
-  if (resolved.source === 'live') {
-    const info = toDesktopLiveInfo(resolved.data, nowIso, resolved.data.scan)
-    // 2026-12-16 立(真实浏览器复验抓到的"对外两个版本"):线上 /download/desktop 曾显示 v0.1.96,
-    // 而站点/安卓/扩展都是 1.33.4 —— GitHub 上最新的 desktop-v* release 停在 11-26 的 0.1.96,
-    // 1.33.4 的包只发到了本站。运行期真值的职责是报最新,不能让落后的上游腿把页面拽回旧号;
-    // 上游旧于本站已发布快照 ⇒ 交回底稿快照,并把谁比谁旧写进 reason(排查不用猜)。
-    if (DESKTOP_FEED.version && info.version && isVersionOlder(info.version, DESKTOP_FEED.version)) {
-      return {
-        platform: 'desktop',
-        source: 'snapshot',
-        reason: `desktop-live-older-than-site-feed:${info.version}<${DESKTOP_FEED.version}`.slice(0, 160),
-        resolvedAt: nowIso,
-      }
-    }
-    // 已镜像进 /downloads/desktop 的资产改走本地 CDN;未镜像的保持 GitHub 原链。
+  const cached = desktopLiveCache
+  if (cached && Date.now() - cached.at < DESKTOP_LIVE_FRESH_MS) {
+    return { ...cached.info, resolvedAt: nowIso }
+  }
+  if (cached) {
+    void refreshDesktopLiveInBackground()
+    return { ...cached.info, resolvedAt: nowIso }
+  }
+  // 冷进程首访：快照已在构建期内联，先返回快照把页面秒开，后台补 live 给下一次请求。
+  // 只有快照完全不可用时才同步等待上游，避免把无版本可显示的页面变成空白。
+  if (DESKTOP_FEED.version && (DESKTOP_FEED.assets?.length ?? 0) > 0) {
+    void refreshDesktopLiveInBackground()
     return {
-      ...info,
-      assets: info.assets?.map((asset) => ({
-        ...asset,
-        href: preferMirroredDesktopAsset(asset.href),
-      })),
+      platform: 'desktop',
+      source: 'snapshot',
+      reason: 'desktop-live-warming',
+      resolvedAt: nowIso,
     }
   }
-  return {
-    platform: 'desktop',
-    source: 'snapshot',
-    reason: `desktop-feed-${resolved.source}:${resolved.reason}`.slice(0, 160),
-    ...(resolved.scan === undefined ? {} : { scan: resolved.scan }),
-    resolvedAt: nowIso,
-  }
+  await refreshDesktopLiveInBackground()
+  return (
+    desktopLiveCache?.info ?? {
+      platform: 'desktop',
+      source: 'snapshot',
+      reason: 'desktop-live-unavailable',
+      resolvedAt: nowIso,
+    }
+  )
 }
 
 function unavailableEnd(
