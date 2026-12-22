@@ -8281,70 +8281,104 @@
     }
   },
   "aiCareerQuestions": {
-    "school.title": "1. 자녀가 현재 다니는 학교",
-    "school.opt0": "일반 공립학교",
-    "school.opt1": "일반 사립학교",
-    "school.opt2": "시 지정 중점 학교",
-    "classLevel.title": "2. 자녀 반의 전반적인 수준은 어떤가요",
-    "classLevel.opt0": "일반 반",
-    "classLevel.opt1": "우등 반",
-    "scoreRange.title": "3. 자녀의 최근 국어·영어 시험 대략적 점수 범위",
-    "scoreRange.placeholder": "점수 범위를 입력하세요. 예: 80-90",
-    "languageDifficulty.title": "4. 국어와 영어 학습에서 자녀가 현재 겪는 가장 큰 어려움은 무엇인가요",
-    "languageDifficulty.opt0": "독해 속도",
-    "languageDifficulty.opt1": "이해력",
-    "languageDifficulty.opt2": "어휘량",
-    "languageDifficulty.opt3": "작문 표현",
-    "scienceCharacteristics.title": "5. 이과 영역에서 자녀가 생각하고 문제를 해결할 때 어떤 특징이 있는지 관찰하셨나요?",
-    "scienceCharacteristics.placeholder": "관찰한 내용을 입력하세요...",
-    "learningObstacle.title": "6. 자녀의 일상 학습에서 가장 영향을 미치는 요인은 무엇이라고 생각하시나요?",
-    "learningObstacle.opt0": "게임에 빠져 있음",
-    "learningObstacle.opt1": "학습 중 딴생각·멍때림",
-    "learningObstacle.opt2": "미루는 습관",
-    "learningObstacle.opt3": "학습 효율이 낮음",
-    "hobbies.title": "7. 학습 과제가 없을 때 자녀가 가장 좋아하는 일은 무엇인가요? 오래 유지해 온 관심사나 특기가 있나요?",
-    "hobbies.placeholder": "예: 음악, 그림",
-    "personality.title": "8. 자녀는 대인관계와 성격이 대체로 어떤가요? 좌절을 겪을 때 보통 어떻게 반응하나요?",
-    "personality.opt0": "내성적",
-    "personality.opt1": "외향적",
-    "personality.opt2": "문제 해결을 잘함",
-    "personality.opt3": "좌절을 잘 견디지 못함",
-    "extraTime.title": "9. 매주 학교 과제 외에 자녀가 방과 후 학습이나 학원에 쓸 수 있는 여유가 얼마나 될까요?",
-    "extraTime.opt0": "학교 학습 과제가 매우 많음",
-    "extraTime.opt1": "자유 시간이 충분함",
-    "pressureTolerance.title": "10. 학습과 교육 일정을 정할 때 자녀가 스트레스를 견디는 정도는 어느 정도라고 생각하시나요?",
-    "pressureTolerance.opt0": "편안한 훈련이 적합",
-    "pressureTolerance.opt1": "도전적인 훈련이 적합",
-    "pressureTolerance.opt2": "적당한 훈련",
-    "learningGoal.title": "11. 1~5점으로 매긴다면 향후 3~5년 자녀의 학습 목표에 대한 기대는 몇 점 정도인가요?",
-    "personalityTest1.title": "【성격 검사】자녀는 학교나 또래 모임에서 보통:",
-    "personalityTest1.opt0": "쉽게 무리에 섞여 여러 또래와 어울리고 자주 화제의 중심이 됨",
-    "personalityTest1.opt1": "친한 친구 한두 명과 어울리거나 혼자 조용히 있는 것을 선호",
-    "personalityTest2.title": "【성격 검사】자녀는 학습하거나 생각할 때 더 자주:",
-    "personalityTest2.opt0": "사실, 절차, 선생님의 명확한 지시를 중시하며 '구체적인 것'을 좋아함",
-    "personalityTest2.opt1": "교과서 밖 질문을 하고 연상을 잘하며 '개념'과 가능성 탐구를 좋아함",
-    "personalityTest3.title": "【성격 검사】자녀는 갈등이나 선택을 마주할 때 보통:",
-    "personalityTest3.opt0": "논리와 공정을 중시하고 '이유'와 '근거'를 표현함",
-    "personalityTest3.opt1": "자신이나 타인의 감정을 더 중시하고 감정에 따라 결정을 내리기 쉬움",
-    "personalityTest4.title": "【성격 검사】학습 계획이나 일상 생활에서는 자녀가 더 가까운 쪽은:",
-    "personalityTest4.opt0": "미리 계획하고(책상 정리, 학습 계획 작성 등) 순서대로 과제를 완수하는 것을 좋아함",
-    "personalityTest4.opt1": "꽤 즉흥적이고 알림이 있어야 시작하며 갑작스러운 변화에도 비교적 유연함",
-    "personalityTest5.title": "【성격 검사】자녀가 피곤하거나 스트레스를 받을 때 더 선호하는 것은:",
-    "personalityTest5.opt0": "친구와 수다를 떨거나 밖에 나가 어울리며 스트레스를 푼다",
-    "personalityTest5.opt1": "음악 듣기, 혼자 있기, 개인 취미 활동 등으로 조용히 쉬고 싶어 함",
-    "required.school": "자녀가 현재 다니는 학교",
-    "required.classLevel": "자녀 반의 전반적인 수준",
-    "required.scoreRange": "국어·영어 시험 점수 범위",
-    "required.languageDifficulty": "국어·영어 학습 어려움",
-    "required.learningObstacle": "학습에 영향을 주는 요인",
-    "required.personality": "대인관계와 성격",
-    "required.extraTime": "방과 후 학습 여유",
-    "required.pressureTolerance": "스트레스 대처 능력",
-    "required.learningGoal": "학습 목표 기대",
-    "required.personalityTest1": "성격 검사 1",
-    "required.personalityTest2": "성격 검사 2",
-    "required.personalityTest3": "성격 검사 3",
-    "required.personalityTest4": "성격 검사 4",
-    "required.personalityTest5": "성격 검사 5"
+    "school": {
+      "title": "1. 자녀가 현재 다니는 학교",
+      "opt0": "일반 공립학교",
+      "opt1": "일반 사립학교",
+      "opt2": "시 지정 중점 학교"
+    },
+    "classLevel": {
+      "title": "2. 자녀 반의 전반적인 수준은 어떤가요",
+      "opt0": "일반 반",
+      "opt1": "우등 반"
+    },
+    "scoreRange": {
+      "title": "3. 자녀의 최근 국어·영어 시험 대략적 점수 범위",
+      "placeholder": "점수 범위를 입력하세요. 예: 80-90"
+    },
+    "languageDifficulty": {
+      "title": "4. 국어와 영어 학습에서 자녀가 현재 겪는 가장 큰 어려움은 무엇인가요",
+      "opt0": "독해 속도",
+      "opt1": "이해력",
+      "opt2": "어휘량",
+      "opt3": "작문 표현"
+    },
+    "scienceCharacteristics": {
+      "title": "5. 이과 영역에서 자녀가 생각하고 문제를 해결할 때 어떤 특징이 있는지 관찰하셨나요?",
+      "placeholder": "관찰한 내용을 입력하세요..."
+    },
+    "learningObstacle": {
+      "title": "6. 자녀의 일상 학습에서 가장 영향을 미치는 요인은 무엇이라고 생각하시나요?",
+      "opt0": "게임에 빠져 있음",
+      "opt1": "학습 중 딴생각·멍때림",
+      "opt2": "미루는 습관",
+      "opt3": "학습 효율이 낮음"
+    },
+    "hobbies": {
+      "title": "7. 학습 과제가 없을 때 자녀가 가장 좋아하는 일은 무엇인가요? 오래 유지해 온 관심사나 특기가 있나요?",
+      "placeholder": "예: 음악, 그림"
+    },
+    "personality": {
+      "title": "8. 자녀는 대인관계와 성격이 대체로 어떤가요? 좌절을 겪을 때 보통 어떻게 반응하나요?",
+      "opt0": "내성적",
+      "opt1": "외향적",
+      "opt2": "문제 해결을 잘함",
+      "opt3": "좌절을 잘 견디지 못함"
+    },
+    "extraTime": {
+      "title": "9. 매주 학교 과제 외에 자녀가 방과 후 학습이나 학원에 쓸 수 있는 여유가 얼마나 될까요?",
+      "opt0": "학교 학습 과제가 매우 많음",
+      "opt1": "자유 시간이 충분함"
+    },
+    "pressureTolerance": {
+      "title": "10. 학습과 교육 일정을 정할 때 자녀가 스트레스를 견디는 정도는 어느 정도라고 생각하시나요?",
+      "opt0": "편안한 훈련이 적합",
+      "opt1": "도전적인 훈련이 적합",
+      "opt2": "적당한 훈련"
+    },
+    "learningGoal": {
+      "title": "11. 1~5점으로 매긴다면 향후 3~5년 자녀의 학습 목표에 대한 기대는 몇 점 정도인가요?"
+    },
+    "personalityTest1": {
+      "title": "【성격 검사】자녀는 학교나 또래 모임에서 보통:",
+      "opt0": "쉽게 무리에 섞여 여러 또래와 어울리고 자주 화제의 중심이 됨",
+      "opt1": "친한 친구 한두 명과 어울리거나 혼자 조용히 있는 것을 선호"
+    },
+    "personalityTest2": {
+      "title": "【성격 검사】자녀는 학습하거나 생각할 때 더 자주:",
+      "opt0": "사실, 절차, 선생님의 명확한 지시를 중시하며 '구체적인 것'을 좋아함",
+      "opt1": "교과서 밖 질문을 하고 연상을 잘하며 '개념'과 가능성 탐구를 좋아함"
+    },
+    "personalityTest3": {
+      "title": "【성격 검사】자녀는 갈등이나 선택을 마주할 때 보통:",
+      "opt0": "논리와 공정을 중시하고 '이유'와 '근거'를 표현함",
+      "opt1": "자신이나 타인의 감정을 더 중시하고 감정에 따라 결정을 내리기 쉬움"
+    },
+    "personalityTest4": {
+      "title": "【성격 검사】학습 계획이나 일상 생활에서는 자녀가 더 가까운 쪽은:",
+      "opt0": "미리 계획하고(책상 정리, 학습 계획 작성 등) 순서대로 과제를 완수하는 것을 좋아함",
+      "opt1": "꽤 즉흥적이고 알림이 있어야 시작하며 갑작스러운 변화에도 비교적 유연함"
+    },
+    "personalityTest5": {
+      "title": "【성격 검사】자녀가 피곤하거나 스트레스를 받을 때 더 선호하는 것은:",
+      "opt0": "친구와 수다를 떨거나 밖에 나가 어울리며 스트레스를 푼다",
+      "opt1": "음악 듣기, 혼자 있기, 개인 취미 활동 등으로 조용히 쉬고 싶어 함"
+    },
+    "required": {
+      "school": "자녀가 현재 다니는 학교",
+      "classLevel": "자녀 반의 전반적인 수준",
+      "scoreRange": "국어·영어 시험 점수 범위",
+      "languageDifficulty": "국어·영어 학습 어려움",
+      "learningObstacle": "학습에 영향을 주는 요인",
+      "personality": "대인관계와 성격",
+      "extraTime": "방과 후 학습 여유",
+      "pressureTolerance": "스트레스 대처 능력",
+      "learningGoal": "학습 목표 기대",
+      "personalityTest1": "성격 검사 1",
+      "personalityTest2": "성격 검사 2",
+      "personalityTest3": "성격 검사 3",
+      "personalityTest4": "성격 검사 4",
+      "personalityTest5": "성격 검사 5"
+    }
   }
 }
