@@ -16,6 +16,10 @@ import { authenticate } from '../plugins/auth.js'
 import { directEgressFetch, boundedOptionsFromRequestInit } from '../utils/proxy-dispatcher.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../config/body-limits.js'
 import { chargeMediaPoints, ensureMediaPointsBalance } from '../services/media-billing.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 import { publicUploadsDir } from '../utils/upload-paths.js'
 
 const DASHSCOPE_BASE = process.env.DASHSCOPE_BASE ?? 'https://dashscope.aliyuncs.com/api/v1'
@@ -453,6 +457,32 @@ async function saveHistory(opts: {
 // =============================================================================
 
 export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
+  // 平台 Key 图像生成/编辑统一付费硬闸：豆包与通义按「渠道 + 模型」校验管理员授权。
+  server.addHook('preHandler', async (request, reply) => {
+    if (request.method !== 'POST') return
+    const path = request.url.split('?')[0] ?? ''
+    const provider = path.includes('/ai-image/doubao/')
+      ? 'doubao'
+      : path.includes('/ai-image/tongyi/')
+        ? 'dashscope'
+        : null
+    if (!provider) return
+    if (!request.userId) {
+      try {
+        await authenticate(request)
+      } catch {
+        // 鉴权失败留给具体路由按原有语义回 401/403，这里不改变错误口径。
+        return
+      }
+    }
+    const body = (request.body ?? {}) as { model?: unknown }
+    const fallback = provider === 'doubao' ? 'doubao-image-edit-2.0' : 'wanx-v1'
+    const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : fallback
+    const allowed = await isPaidChannelRequestAllowed(request, provider, model)
+    if (!allowed) {
+      return reply.status(403).send(paidChannelDeniedResponse(provider, model))
+    }
+  })
   // -------------------------------------------------------------------------
   // POST /ai-image/doubao/edit - 豆包图片编辑
   // -------------------------------------------------------------------------

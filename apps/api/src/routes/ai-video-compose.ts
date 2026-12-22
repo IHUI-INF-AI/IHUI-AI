@@ -19,6 +19,10 @@ import { z } from 'zod'
 import { success, error } from '../utils/response.js'
 import { requireAuth, callVendor, recordUsage, genId } from './ai-vendors/_shared.js'
 import { chargeMediaPoints, ensureMediaPointsBalance, releaseMediaPointsHold } from '../services/media-billing.js'
+import {
+  isPaidChannelRequestAllowed,
+  paidChannelDeniedResponse,
+} from '../services/ai-paid-channel-policy.js'
 
 type StepName = EduVideoComposeStep
 type StepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -190,6 +194,18 @@ const regenerateSchema = z.object({
 export const aiVideoComposeRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!(await requireAuth(request, reply))) return
+    // 一键视频编排会依次调用通义脚本/素材/合成模型：涉及付费渠道的每个模型都需管理员授权。
+    if (request.method === 'POST') {
+      const body = (request.body ?? {}) as { model?: unknown }
+      const taskModel = typeof body.model === 'string' && body.model ? body.model : 'wan2.5-t2v-plus'
+      const needed = [...new Set(['qwen-plus', 'wanx-v1', taskModel])]
+      for (const model of needed) {
+        const allowed = await isPaidChannelRequestAllowed(request, 'dashscope', model)
+        if (!allowed) {
+          return reply.status(403).send(paidChannelDeniedResponse('dashscope', model))
+        }
+      }
+    }
   })
 
   // POST / — 创建编排任务并顺序执行全部步骤
