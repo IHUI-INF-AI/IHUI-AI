@@ -270,7 +270,7 @@ function FormPanel({
   return (
     <View style={s.chipWrap}>
       {/* 收起 ≠ 决策:被拒/收起后仍留重新打开的入口(与同族 ToolApprovalSheet 同语义) */}
-      <Button variant="secondary" size="md" onPress={onReopen}>
+      <Button variant="secondary" size="md" style={s.chipLayout} onPress={onReopen}>
         {kind === 'calendarEvent' ? (
           <CalendarDays size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
@@ -379,6 +379,7 @@ function FormPanel({
 function createStyles() {
   return StyleSheet.create({
     chipWrap: { marginBottom: rnSpacing.sm },
+    chipLayout: { justifyContent: 'flex-start', gap: rnSpacing['xs-loose'] },
     chipText: {
       flex: 1,
       fontSize: rnType.bodySm.size,

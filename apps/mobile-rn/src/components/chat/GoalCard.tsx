@@ -410,6 +410,7 @@ export function GoalCard(props: GoalCardProps) {
                     <Button
                       variant="secondary"
                       size="mini"
+                      style={s.pillBtn}
                       disabled={!blockerDraft.trim()}
                       onPress={() => {
                         props.onAddBlocker(blockerDraft)
@@ -577,6 +578,7 @@ const s = StyleSheet.create({
     color: tokens.text.secondary,
   },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
+  pillBtn: { gap: rnSpacing['2xs'] },
   blockerRow: {
     flexDirection: 'row',
     alignItems: 'center',
