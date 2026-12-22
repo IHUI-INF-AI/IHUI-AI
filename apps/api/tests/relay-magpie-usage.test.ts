@@ -123,6 +123,23 @@ describe('Magpie 用量账本纯函数', () => {
       flow_ms: 90,
       effort: 'high',
     })
+    const retriedRow = mapCallLogToUsageRow(
+      log('retried-from-attempts', '2026-12-22T01:32:40.000Z', {
+        metadata: {
+          otel_attempts: [
+            { status: 'failed', latency_ms: 10 },
+            { status: 'success', latency_ms: 20 },
+          ],
+        },
+      }),
+    )
+    expect(retriedRow.retried).toBe(true)
+    const singleAttemptRow = mapCallLogToUsageRow(
+      log('single-attempt', '2026-12-22T01:32:45.000Z', {
+        metadata: { otel_attempts: [{ status: 'success', latency_ms: 20 }] },
+      }),
+    )
+    expect(singleAttemptRow.retried).toBe(false)
     const plain = mapCallLogToUsageRow(log('plain', '2026-12-22T01:33:00.000Z'))
     expect('asked_effort' in plain).toBe(false)
     expect('upstream_status' in plain).toBe(false)
