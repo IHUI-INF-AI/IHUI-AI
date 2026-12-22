@@ -254,10 +254,8 @@ export { ModelPlazaScreen } from './model-plaza-mock'
  * "Element type is invalid"。
  */
 export { CategoryMenu } from '../../../../packages/app/src/components/category/CategoryMenu'
-export type {
-  CategoryItem,
-  CategoryMenuProps,
-} from '../../../../packages/app/src/components/category'
+export type { CategoryItem } from '../../../../packages/app/src/components/category/types'
+export type { CategoryMenuProps } from '../../../../packages/app/src/components/category/CategoryMenu'
 // 分段页签(全仓唯一「页面级切换」控件):同上方纪律 —— re-export 真实组件,不另写假实现。
 // 缺这条出口时,任何换用它的屏在用例里渲染到就是 "Element type is invalid: got: undefined"。
 export {
