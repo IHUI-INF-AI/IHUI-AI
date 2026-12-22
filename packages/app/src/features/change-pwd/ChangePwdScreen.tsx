@@ -7,14 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePwdScreenProps, TFunction } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { PasswordField } from '../../components/PasswordField'
 import { FieldError } from '../../components/FieldError'
 import { assertRequiredPort } from '../../host/ports'
@@ -172,7 +165,6 @@ function PwdInput({
       <Text style={styles.label}>{label}</Text>
       <PasswordField
         colorScheme={colorScheme}
-        containerStyle={styles.inputBox}
         style={styles.input}
         value={value}
         onChangeText={onChange}
@@ -202,14 +194,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.secondary,
-    },
-    inputBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: tk.surface.inputBg,
-      borderRadius: rnRadiusFor.panel,
-      paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.touch,
     },
     input: {
       flex: 1,

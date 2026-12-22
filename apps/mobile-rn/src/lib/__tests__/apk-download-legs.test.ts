@@ -18,6 +18,7 @@ import {
   buildLegCandidates,
   buildSelfHostedApkUrl,
   isAllowedLegUrl,
+  isSelfHostedApkDownloadUrl,
   isSelfHostedApkUrl,
   parseProbeTotal,
   pickLeg,
@@ -96,6 +97,24 @@ describe('生产自建直出地址(零成本高速源)', () => {
       false,
     )
     expect(isSelfHostedApkUrl('https://fast.aizhs.top:8443.evil.com/downloads/mobile/x.apk')).toBe(
+      false,
+    )
+  })
+  it('快腿下载入口判据同时认服务端跳板 /api/app-version/download/latest,且同域限制不放宽', () => {
+    expect(
+      isSelfHostedApkDownloadUrl(
+        `${APK_SELF_HOSTED_ORIGIN}/api/app-version/download/latest?platform=android`,
+      ),
+    ).toBe(true)
+    expect(
+      isSelfHostedApkDownloadUrl(
+        `${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/ihui-ai-1.35.0-103500000.apk`,
+      ),
+    ).toBe(true)
+    expect(
+      isSelfHostedApkDownloadUrl('https://www.aizhs.top/api/app-version/download/latest'),
+    ).toBe(false)
+    expect(isSelfHostedApkDownloadUrl(`${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/evil.html`)).toBe(
       false,
     )
   })

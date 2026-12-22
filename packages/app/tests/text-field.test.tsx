@@ -154,6 +154,20 @@ describe('TextField 聚焦描边', () => {
     expect(styleOf(input).borderColor).toBe(rnLightTokens.line.container)
   })
 
+  it('invalid 错误态静息与聚焦都走 line.danger,语义优先于聚焦墨档', () => {
+    const { input } = renderField({ invalid: true })
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.line.danger)
+    fireEvent.focus(input)
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.line.danger)
+    fireEvent.blur(input)
+    expect(styleOf(input).borderColor).toBe(rnLightTokens.line.danger)
+  })
+
+  it('invalid 深色错误态走深色 line.danger', () => {
+    const { input } = renderField({ colorScheme: 'dark', invalid: true })
+    expect(styleOf(input).borderColor).toBe(rnDarkTokens.line.danger)
+  })
+
   it('调用方自带描边时逐字生效(本组件不得覆盖已定稿外观)', () => {
     const { input } = renderField({ style: { borderWidth: 2, borderColor: '#123456', height: 40 } })
     expect(styleOf(input)).toMatchObject({ borderWidth: 2, borderColor: '#123456', height: 40 })

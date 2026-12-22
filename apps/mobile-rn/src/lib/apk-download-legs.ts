@@ -33,18 +33,16 @@
  */
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
-import { DIRECT_API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
-
 export type ApkLegId = 'site' | 'cn'
 
-interface ApkLeg {
+export interface ApkLeg {
   id: ApkLegId
   url: string
 }
 
 /** 国内腿固定 tag:发布脚本每次替换同名附件,URL 恒定(与站点腿 latest 指针同形)。 */
-const APK_CN_LEG_TAG = 'mobile-apk-latest'
-const APK_CN_LEG_ASSET = 'ihui-ai-latest.apk'
+export const APK_CN_LEG_TAG = 'mobile-apk-latest'
+export const APK_CN_LEG_ASSET = 'ihui-ai-latest.apk'
 /** 固定 tag 下所有附件共用的直链前缀(单文件腿与多分片清单都挂在它下面)。 */
 const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/${APK_CN_LEG_TAG}`
 export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
@@ -59,17 +57,15 @@ export const APK_PARTS_MANIFEST_URL = `${APK_CN_LEG_BASE}/${APK_PARTS_MANIFEST_A
 
 /**
  * 零成本国内自建直出源(2026-12-18 立):生产服务器自带的 cdn-server 直接托管
- * `deploy/server-root/downloads/mobile/` 下的版本化 APK,支持 Range 分片、7 天缓存头,
- * 客户端 16 路并行实测 70,817,497 字节整包 0.67s(约 100MB/s,千兆跑满)。
- * 不引入任何付费对象存储/CDN;文件名与 scripts/publish-mobile-apk.mjs 的 versionKey 同源。
+ * `deploy/server-root/downloads/mobile/` 下的版本化 APK,支持 Range 分片、7 天缓存头。
+ * 2026-12-23 根治:必须写死国内直连边缘,不再随 API/Web 直连基址 env 推导 ——
+ * 一旦构建环境把 DIRECT_WEB 指到 www.aizhs.top,快腿会被悄悄漂到 Cloudflare 慢腿
+ * (端内下载从 ~15MB/s 掉到 <1MB/s),而 APK 下载源只有 fast.aizhs.top:8443 这一处。
  */
-export const APK_SELF_HOSTED_ORIGIN = (() => {
-  const configured = (DIRECT_WEB_BASE_URL || DIRECT_API_BASE_URL || '').replace(/\/+$/, '')
-  return /^https:\/\//.test(configured) ? configured : 'https://fast.aizhs.top:8443'
-})()
+export const APK_SELF_HOSTED_ORIGIN = 'https://fast.aizhs.top:8443'
 
 /** 域名白名单,与 desktop-download-leg.ts 的 RELEASE_TARGET_ALLOWED_ORIGINS 同源纪律。 */
-const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
+export const APK_LEG_ALLOWED_ORIGINS: readonly string[] = [
   // 2026-11-06: 快腿 = 阿里云 OSS 北京节点(CNAME apk.aizhs.top,签名直链)。
   // 实测单流 38–48MB/s,而站点腿(EdgeOne)单流 0.28MB/s、12 路并发封顶 3.87MB/s。
   // 服务端 latest 的 downloadUrl 指向它;Gitee 仍是国内兜底腿。
@@ -87,7 +83,7 @@ export const APK_MIN_BYTES = 50 * 1024 * 1024
 /** 探针片:256KB 足够让慢腿暴露吞吐,又不会把首片拖成几分钟。 */
 export const APK_PROBE_BYTES = 256 * 1024
 /** 单腿探针上限:现网跨境主腿 8s 内拿不回 256KB,正好被淘汰。 */
-const DEFAULT_LEG_PROBE_TIMEOUT_MS = 8000
+export const DEFAULT_LEG_PROBE_TIMEOUT_MS = 8000
 
 export function isAllowedLegUrl(raw: string): boolean {
   try {
@@ -112,19 +108,31 @@ export function buildSelfHostedApkUrl(
   return `${APK_SELF_HOSTED_ORIGIN}/downloads/mobile/ihui-ai-${v}-${b}.apk`
 }
 
-/** 是否属于生产自建边缘的版本化 APK 直链(下载时据此优先走 16 路 Range)。 */
-export function isSelfHostedApkUrl(raw: string): boolean {
+function parseSelfHostedHttpsUrl(raw: string): URL | null {
   try {
     const u = new URL(String(raw ?? ''))
-    return (
-      u.protocol === 'https:' &&
-      u.origin === APK_SELF_HOSTED_ORIGIN &&
-      u.pathname.startsWith('/downloads/mobile/') &&
-      u.pathname.endsWith('.apk')
-    )
+    return u.protocol === 'https:' && u.origin === APK_SELF_HOSTED_ORIGIN ? u : null
   } catch {
-    return false
+    return null
   }
+}
+
+/** 是否属于生产自建边缘的版本化 APK 直链(下载时据此走原生单流直写盘,不进 Gitee 慢腿)。 */
+export function isSelfHostedApkUrl(raw: string): boolean {
+  const u = parseSelfHostedHttpsUrl(raw)
+  return !!u && u.pathname.startsWith('/downloads/mobile/') && u.pathname.endsWith('.apk')
+}
+
+/**
+ * 自建边缘的 APK 获取入口:版本化直链,或服务端跳板 `/api/app-version/download/latest`。
+ * 后者不带 Range 时 302 到数据库登记地址(正常即 fast 固定指针),同样应走原生单流,
+ * 避免旧客户端/缺构建号时被分片清单拖进 Gitee 慢腿。
+ */
+export function isSelfHostedApkDownloadUrl(raw: string): boolean {
+  const u = parseSelfHostedHttpsUrl(raw)
+  if (!u) return false
+  if (u.pathname === '/api/app-version/download/latest') return true
+  return u.pathname.startsWith('/downloads/mobile/') && u.pathname.endsWith('.apk')
 }
 
 /**
@@ -173,7 +181,7 @@ export interface LegProbe {
   error: string | null
 }
 
-interface LegChoice {
+export interface LegChoice {
   url: string
   leg: ApkLegId
   reason: string
@@ -241,7 +249,7 @@ export type LegProbeTransport = (
  *     靠 onprogress 数真实到货字节,到 256KB 主动 abort,总量取最终资源的 Content-Length。
  * 不 abort 的话,85MB 会整包进 JS 堆 —— 探针不该比下载本身更重。
  */
-const xhrLegProbe: LegProbeTransport = (leg, timeoutMs) =>
+export const xhrLegProbe: LegProbeTransport = (leg, timeoutMs) =>
   new Promise((resolve) => {
     const started = Date.now()
     let settled = false
@@ -356,7 +364,7 @@ const xhrLegProbe: LegProbeTransport = (leg, timeoutMs) =>
     }
   })
 
-interface ResolveLegOptions {
+export interface ResolveLegOptions {
   timeoutMs?: number
   /** 测试注入点;生产省略走 xhrLegProbe */
   transport?: LegProbeTransport

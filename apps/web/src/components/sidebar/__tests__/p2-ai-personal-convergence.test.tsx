@@ -394,11 +394,11 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     expect(labelsOf('/user/profile', PERSONAL_HUB_ITEMS)).toBe(2)
   })
 
-  it('④ 三层可见性判据未合并:两域无 adminOnly/permission;档位逐档照旧生效;入口不被档位锁死', () => {
+  it('④ 三层可见性判据未合并:两域仅内部角色契约 /personas 标 adminOnly;档位逐档照旧生效;入口不被档位锁死', () => {
     const all = [...flattenNavItems(AI_HUB_ITEMS), ...flattenNavItems(PERSONAL_HUB_ITEMS)]
-    // 权限层:两域全部条目都不带 adminOnly / permission(带了就是本次误改 —— 收敛不是加门)
+    // 权限层:两域不带 permission;adminOnly 仅允许 /personas(2026-12-23 内部角色契约收口为管理员可见)
     expect(all.some((i) => i.permission !== undefined)).toBe(false)
-    expect(all.some((i) => i.adminOnly !== undefined)).toBe(false)
+    expect(all.filter((i) => i.adminOnly !== undefined).map((i) => i.href)).toEqual(['/personas'])
     expect(aiGroup.items[0]?.adminOnly).toBeUndefined()
     expect(personalGroup.items[0]?.adminOnly).toBeUndefined()
 
@@ -431,12 +431,14 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-12-17〕零入口补登记 11 项均未标档 → 13+11=24;〔页面治理〕/context-compaction 并入
     // 上下文压缩页(-1 档位项)、/knowledge-planet 补进知识库子菜单(+1 未标档项) → 55/25；〔2026-12-22〕知识星球三端真删(-1)→ 54/24。
     expect(flattenNavItems(allHidden)).toHaveLength(24)
-    // 正向对照:不藏时 55 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(53)
-    // role 层对两域无差别:admin 与普通用户看到的一样多(permission 层没被拿来当降噪用)
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], [])).length).toBe(
-      flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], [])).length,
-    )
+    // 正向对照:不藏时普通用户 52 项全在(管理员 53,多 /personas) —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(52)
+    // role 层:管理员比普通用户只多出 /personas(内部角色契约页仅管理员可见)
+    const adminAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], []))
+    const normalAiHrefs = collectHrefs(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))
+    expect(adminAiHrefs).toContain('/personas')
+    expect(normalAiHrefs).not.toContain('/personas')
+    expect(adminAiHrefs.filter((h) => !normalAiHrefs.includes(h))).toEqual(['/personas'])
   })
 
   it('⑤ DomainHub 与 Sidebar 对同一清单过滤结果一致(共用 useNavVisibilityFilter)', () => {
@@ -478,7 +480,13 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
     //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
     //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53;〔2026-12-17〕/agent-teams 并入 /subagents -1 → 52。
-    expect(fullAi).toHaveLength(51)
+    //      〔2026-12-23〕/personas 内部角色契约页收口为管理员可见,普通用户 -1 → 50(管理员仍为 51)。
+    expect(fullAi).toHaveLength(50)
+    expect(fullAi).not.toContain('/personas')
+    setPersona({ id: 'u3', roleId: 1, permissions: ['*:*:*'] }, [])
+    expect(domainHubHrefs(AI_HUB_ITEMS)).toHaveLength(51)
+    expect(domainHubHrefs(AI_HUB_ITEMS)).toContain('/personas')
+    setPersona({ id: 'u1', roleId: 0, permissions: [] }, [])
     // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
       'developer',

@@ -12,6 +12,7 @@ import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_NAV_HUBS } from '../navigation/drawer-nav'
 import type { DomainKey } from '../navigation/domain-hub'
+import { useAuthStore } from '../stores/auth-store'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'DomainHub'>
 type DomainRouteProp = RouteProp<RootStackParamList, 'DomainHub'>
@@ -34,8 +35,10 @@ export default function DomainHubScreen() {
   const route = useRoute<DomainRouteProp>()
   const domain = route.params?.domain as DomainKey | undefined
   const hub = domain ? DRAWER_NAV_HUBS[domain] : undefined
+  const isAdminUser = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+  const visibleItems = (hub?.items ?? []).filter((item) => !item.adminOnly || isAdminUser)
 
-  const items: DomainHubItem[] = (hub?.items ?? []).map((item) => {
+  const items: DomainHubItem[] = visibleItems.map((item) => {
     const ItemIcon = item.Icon
     return {
       key: item.labelKey,
@@ -45,7 +48,7 @@ export default function DomainHubScreen() {
   })
 
   const openTarget = (key: string) => {
-    const item = (hub?.items ?? []).find((i) => i.labelKey === key)
+    const item = visibleItems.find((i) => i.labelKey === key)
     if (!item) return
     if (item.target.type === 'main') {
       navigation.navigate('Main', { screen: item.target.screen })

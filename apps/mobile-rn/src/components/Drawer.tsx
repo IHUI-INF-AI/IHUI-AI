@@ -71,6 +71,7 @@ import { useNavigation, useNavigationState } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
+import { useAuthStore } from '../stores/auth-store'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import type { DomainKey, HubGlyph } from '../navigation/domain-hub'
@@ -742,6 +743,7 @@ export function Drawer(props: DrawerProps) {
   const fades = useChatScrollFades()
   const { t } = useI18n()
   const { logout, user: authUser } = useAuth()
+  const isAdminUser = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const { resolvedTheme, setThemeMode } = useTheme()
   const navigation = useNavigation<DrawerNav>()
   // 分屏或远控横屏等窗口尺寸变化时抽屉宽度必须随窗口变化(常态永久竖屏,仅远控运行时切横屏)。
@@ -1008,7 +1010,9 @@ export function Drawer(props: DrawerProps) {
    * 父项 active = 自身命中 **或任一子项命中**(与 web 折叠父项同口径)。
    */
   const buildNavRow = (item: DrawerNavItem): NavRowModel => {
-    const children = item.children?.map(buildNavRow)
+    const children = item.children
+      ?.filter((child) => !child.adminOnly || isAdminUser)
+      .map(buildNavRow)
     const selfActive = item.route !== undefined && item.route === activeRouteName
     return {
       key: item.labelKey,
@@ -1027,7 +1031,7 @@ export function Drawer(props: DrawerProps) {
     title: t(group.titleKey),
     variant: group.variant,
     defaultOpen: group.defaultOpen,
-    items: group.items.map(buildNavRow),
+    items: group.items.filter((item) => !item.adminOnly || isAdminUser).map(buildNavRow),
   }))
 
   /** 首页行 / 快捷区自动化任务 / 扫一扫:同取导航单源,不在 JSX 里再写一份(§0.6 单一真相源) */

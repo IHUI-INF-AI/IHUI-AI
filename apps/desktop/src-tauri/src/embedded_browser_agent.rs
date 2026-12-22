@@ -6307,6 +6307,120 @@ async fn embedded_browser_agent_inner(
                     let data = dock::embedded_browser_dock_container_rename(app.clone(), id, name)?;
                     Ok(json!({"ok": true, "action": "containers", "operation": "rename", "data": data}))
                 }
+                "update" => {
+                    let id = p_str(&params, "id").ok_or_else(|| "containers update 需要 id".to_string())?;
+                    let proxy_port = match params.get("proxyPort") {
+                        Some(Value::Number(n)) => Some(
+                            n.as_u64()
+                                .filter(|v| (1..=65535).contains(v))
+                                .ok_or_else(|| "containers update proxyPort 需在 1-65535 之间".to_string())?
+                                as u16,
+                        ),
+                        Some(Value::String(raw)) => {
+                            let trimmed = raw.trim();
+                            if trimmed.is_empty() {
+                                None
+                            } else {
+                                Some(
+                                    trimmed
+                                        .parse::<u16>()
+                                        .ok()
+                                        .filter(|v| *v > 0)
+                                        .ok_or_else(|| "containers update proxyPort 需在 1-65535 之间".to_string())?,
+                                )
+                            }
+                        }
+                        _ => None,
+                    };
+                    let data = dock::embedded_browser_dock_container_update(
+                        app.clone(),
+                        id,
+                        p_str(&params, "userAgent"),
+                        p_str(&params, "timezone"),
+                        p_str(&params, "locale"),
+                        p_str(&params, "cpuCores"),
+                        p_str(&params, "deviceMemory"),
+                        p_str(&params, "webglVendor"),
+                        p_str(&params, "webglRenderer"),
+                        p_str(&params, "screenWidth"),
+                        p_str(&params, "screenHeight"),
+                        p_str(&params, "devicePixelRatio"),
+                        p_str(&params, "screenColorDepth"),
+                        params.get("canvasNoise").and_then(Value::as_bool),
+                        params.get("textMetricsNoise").and_then(Value::as_bool),
+                        params.get("audioNoise").and_then(Value::as_bool),
+                        params.get("webglNoise").and_then(Value::as_bool),
+                        params.get("clientRectsNoise").and_then(Value::as_bool),
+                        p_str(&params, "platform"),
+                        params.get("disableWebRtc").and_then(Value::as_bool),
+                        p_str(&params, "maxTouchPoints"),
+                        p_str(&params, "doNotTrack"),
+                        p_str(&params, "pluginsMode"),
+                        p_str(&params, "cameraCount"),
+                        p_str(&params, "microphoneCount"),
+                        p_str(&params, "speakerCount"),
+                        p_str(&params, "geoLatitude"),
+                        p_str(&params, "geoLongitude"),
+                        p_str(&params, "geoAccuracy"),
+                        p_str(&params, "batteryLevel"),
+                        params.get("batteryCharging").and_then(Value::as_bool),
+                        params.get("disableSensors").and_then(Value::as_bool),
+                        p_str(&params, "connectionType"),
+                        params.get("disableGpu").and_then(Value::as_bool),
+                        p_str(&params, "lanIp"),
+                        p_str(&params, "webrtcPublicIp"),
+                        p_str(&params, "fontProfile"),
+                        p_str(&params, "speechVoices"),
+                        p_str(&params, "webgpuProfile"),
+                        p_str(&params, "keyboardLayout"),
+                        p_str(&params, "notificationPermission"),
+                        p_str(&params, "cameraPermission"),
+                        p_str(&params, "microphonePermission"),
+                        p_str(&params, "clipboardPermission"),
+                        Some(p_bool(&params, "clearEnvironment", false)),
+                        p_str(&params, "proxyProtocol"),
+                        p_str(&params, "proxyHost"),
+                        proxy_port,
+                        p_str(&params, "proxyUsername"),
+                        p_str(&params, "proxyPassword"),
+                        Some(p_bool(&params, "clearProxy", false)),
+                    )?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "update", "data": data}))
+                }
+                "check_proxy" => {
+                    let id = p_str(&params, "id")
+                        .unwrap_or_else(|| dock::active_container_id(&app));
+                    let proxy_port = match params.get("proxyPort") {
+                        None | Some(Value::Null) => None,
+                        Some(Value::Number(n)) => Some(
+                            n.as_u64()
+                                .filter(|v| (1..=65535).contains(v))
+                                .ok_or_else(|| "containers check_proxy proxyPort 需在 1-65535 之间".to_string())?
+                                as u16,
+                        ),
+                        Some(Value::String(raw)) if raw.trim().is_empty() => None,
+                        Some(Value::String(raw)) => Some(
+                            raw.trim()
+                                .parse::<u16>()
+                                .ok()
+                                .filter(|v| *v > 0)
+                                .ok_or_else(|| "containers check_proxy proxyPort 需在 1-65535 之间".to_string())?,
+                        ),
+                        _ => return Err("containers check_proxy proxyPort 需在 1-65535 之间".to_string()),
+                    };
+                    let data = dock::embedded_browser_dock_proxy_check(
+                        app.clone(),
+                        Some(id.clone()),
+                        p_str(&params, "proxyProtocol"),
+                        p_str(&params, "proxyHost"),
+                        proxy_port,
+                        p_str(&params, "proxyUsername"),
+                        p_str(&params, "proxyPassword"),
+                        p_str(&params, "lang"),
+                    )
+                    .await?;
+                    Ok(json!({"ok": true, "action": "containers", "operation": "check_proxy", "id": id, "result": data}))
+                }
                 "select" => {
                     let id = p_str(&params, "id").ok_or_else(|| "containers select 需要 id".to_string())?;
                     let data = dock::embedded_browser_dock_container_select(app.clone(), id)?;

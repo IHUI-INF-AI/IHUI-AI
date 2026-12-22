@@ -34,6 +34,7 @@ import { getTokens, type AppThemeMode } from '../theme/tokens'
  *    这是 AGENTS §4"描边不得取墨档"的**唯一例外位**(聚焦态),守门 83 的 R8 按
  *    `focused ? …` 条件形态放行 —— 所以这里必须写成三元,不得改成 `&&` 短路
  *    (判据只认条件取值,写成 `focused && {…}` 会被算成绕门)。
+ *  - `invalid`:错误态走 `line.danger`,静息与聚焦都保持危险色(语义优先于聚焦墨档)。
  *  - `focusedStyle`:调用方确有差异需求时最后覆盖,但**只准覆盖颜色、不得带几何键**
  *    (高度/描边宽度/内边距):固定高度下把描边 1px→2px 会压缩内容区,RN 把框内文字顶起
  *    约 3px —— 2026-10-20 登录框真机实测,聚焦档 `borderWidth` 由 1 改 2 时文字上移 3 设备像素。
@@ -47,6 +48,8 @@ export type TextFieldProps = Omit<
 > & {
   colorScheme: AppThemeMode
   style?: StyleProp<TextStyle>
+  /** 语义错误态：静息与聚焦描边都走 `line.danger`（错误优先于聚焦墨档） */
+  invalid?: boolean
   /** 聚焦时追加的差异化样式,排在共享墨档之后(只准覆盖颜色,不得改几何 —— 见文件头) */
   focusedStyle?: StyleProp<TextStyle>
   onFocus?: ComponentPropsWithRef<typeof TextInput>['onFocus']
@@ -104,6 +107,7 @@ export function TextField({
   colorScheme,
   style,
   placeholderTextColor,
+  invalid = false,
   focusedStyle,
   onFocus,
   onBlur,
@@ -125,7 +129,7 @@ export function TextField({
           : null,
         // 静止描边、输入底与正文排版走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
         {
-          borderColor: tk.line.container,
+          borderColor: invalid ? tk.line.danger : tk.line.container,
           backgroundColor: tk.surface.inputBg,
           color: tk.text.primary,
           fontSize: rnType.body.size,
@@ -136,7 +140,7 @@ export function TextField({
         inShell
           ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' }
           : null,
-        !inShell && focused ? { borderColor: tk.line.focus } : null,
+        !inShell && focused ? { borderColor: invalid ? tk.line.danger : tk.line.focus } : null,
         !inShell && focused ? focusedStyle : null,
       ]}
       onFocus={(e) => {

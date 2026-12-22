@@ -1131,16 +1131,15 @@ if ($NoPublish) {
     } else {
       throw "缺 $GiteeScript —— 分片腿无处发布,不许静默跳过"
     }
-    # 5.0b 国内快腿:APK ≤100MB 时 Gitee 会同时把整包传成 ihui-ai-latest.apk(公网自证 exit 0),
-    # 存量旧客户端(只认单文件地址)改走这条,国内直连稳定 2MB/s 以上;新客户端主走 32 路分片(~36MB/s)。
-    # 2026-12-17:腾讯云 COS 欠费停服、R2/OSS 无可用凭据,这条不花钱的单文件腿是存量升级的唯一稳路。
+    # 5.0b 自建站点腿是唯一国内快腿(2026-12-23 根治):
+    # 旧逻辑把 Gitee 单文件地址当 $FastUrl 传给 publish-mobile-apk.mjs --download-url,
+    # 导致 app_versions.latest.download_url 被登记成 Gitee(实测仅 ~2MB/s,新链还会被反爬挡成 HTML),
+    # 检查更新/浏览器降级拿到的就是慢地址。高速源只有生产 fast.aizhs.top:8443 固定指针,
+    # 缺省时由 publish-mobile-apk.mjs 按单源 mobile-download-leg.json 自动登记;Gitee 只作客户端兜底分片。
     $FastUrl = ''
     $ApkBytes = (Get-Item -LiteralPath $Apk).Length
-    if ($giteeExit -eq 0 -and $ApkBytes -le 100MB -and $MobileLeg.cnLegUrl) {
-      $FastUrl = $MobileLeg.cnLegUrl
-      Write-Host "[publish] Gitee 单文件腿已就绪($([Math]::Round($ApkBytes / 1MB, 1)) MB ≤ 100MB): $FastUrl" -ForegroundColor Green
-    } elseif ($ApkBytes -gt 100MB) {
-      Write-Warning "[publish] APK $([Math]::Round($ApkBytes / 1MB, 1)) MB 超 Gitee 单附件 100MB 上限: 存量旧端单文件腿回落到站点固定指针"
+    if ($ApkBytes -gt 100MB) {
+      Write-Warning "[publish] APK $([Math]::Round($ApkBytes / 1MB, 1)) MB 超 Gitee 单附件 100MB 上限: 客户端仅走 fast 直出,分片兜底可能不完整"
     }
     # 5.0c 快腿(OSS `apk.aizhs.top`,CNAME 直连 oss-cn-beijing):先体检证书(剩余 <21 天自动续签),
     # 再上传 + 签名 + 公网自证(Range 读回总长)。任何一步不绿都**不阻断发布**,只是回落到上面的腿

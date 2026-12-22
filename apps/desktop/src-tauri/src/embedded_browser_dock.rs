@@ -16,7 +16,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -65,6 +65,35 @@ const BROWSER_PROFILE_DIR: &str = "builtin-browser-profile";
 const DEFAULT_CONTAINER_ID: &str = "default";
 const CONTAINER_FILE: &str = "dock-containers.json";
 
+/// 身份容器的上游代理节点（住宅/机房 IP）。仅作用于该容器的 WebView2 数据目录。
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct DockProxyConfig {
+    /// http / https / socks5
+    protocol: String,
+    host: String,
+    port: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    username: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    password: Option<String>,
+}
+
+impl DockProxyConfig {
+    fn host_for_url(&self) -> String {
+        let trimmed = self.host.trim();
+        if trimmed.contains(':') && !trimmed.starts_with('[') {
+            format!("[{trimmed}]")
+        } else {
+            trimmed.to_string()
+        }
+    }
+
+    fn server_arg(&self) -> String {
+        format!("{}://{}:{}", self.protocol, self.host_for_url(), self.port)
+    }
+}
+
 /// 多身份容器：每个容器一份独立 WebView2 数据目录（Cookie / 缓存 / 本地存储互不相通）。
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -73,6 +102,135 @@ struct DockContainer {
     name: String,
     #[serde(default)]
     created_at: u64,
+    /// 容器级自定义浏览器标识（桌面 UA）。留空表示沿用 WebView2 默认桌面标识。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    user_agent: Option<String>,
+    /// 容器级时区（IANA 名称，如 Asia/Shanghai）；通过 CDP 时区覆盖注入页面。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    timezone: Option<String>,
+    /// 容器级页面语言（BCP 47，如 zh-CN）；通过 CDP locale 覆盖注入页面。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    locale: Option<String>,
+    /// 容器级 CPU 核心数（navigator.hardwareConcurrency）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cpu_cores: Option<u32>,
+    /// 容器级设备内存 GB（navigator.deviceMemory）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    device_memory: Option<u32>,
+    /// 容器级 WebGL 厂商字符串（UNMASKED_VENDOR_WEBGL）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    webgl_vendor: Option<String>,
+    /// 容器级 WebGL 渲染器字符串（UNMASKED_RENDERER_WEBGL）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    webgl_renderer: Option<String>,
+    /// 容器级屏幕宽度（screen.width / availWidth，单位 CSS 像素）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    screen_width: Option<u32>,
+    /// 容器级屏幕高度（screen.height / availHeight，单位 CSS 像素）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    screen_height: Option<u32>,
+    /// 容器级屏幕缩放（window.devicePixelRatio）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    device_pixel_ratio: Option<f64>,
+    /// 容器级屏幕色深（screen.colorDepth / pixelDepth，16/24/30/32）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    screen_color_depth: Option<u32>,
+    /// 是否对该容器启用 Canvas 指纹噪声保护（按容器 id 生成稳定确定性扰动）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    canvas_noise: Option<bool>,
+    /// 是否对该容器启用 Canvas 文字测宽指纹保护（measureText 亚像素级稳定扰动）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    text_metrics_noise: Option<bool>,
+    /// 是否对该容器启用 AudioContext 指纹噪声保护（按容器 id 生成稳定确定性扰动）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    audio_noise: Option<bool>,
+    /// 是否对该容器启用 WebGL readPixels 指纹噪声保护（按容器 id 稳定扰动像素）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    webgl_noise: Option<bool>,
+    /// 是否对该容器启用 Client Rects / Range 测量噪声保护（亚像素级稳定扰动）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    client_rects_noise: Option<bool>,
+    /// 容器级系统平台（navigator.platform，如 Win32 / MacIntel / Linux x86_64）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    platform: Option<String>,
+    /// 是否禁用该容器的 WebRTC（隐藏 RTCPeerConnection，防止真实 IP 泄漏）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    disable_web_rtc: Option<bool>,
+    /// 容器级最大触摸点数（navigator.maxTouchPoints，0-10）；None 表示沿用默认。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    max_touch_points: Option<u32>,
+    /// 容器级 Do Not Track 值（"1" 开启 / "0" 关闭）；None 表示沿用默认。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    do_not_track: Option<String>,
+    /// 容器级插件列表模式（"pdf" 仅 PDF 查看器 / "none" 隐藏插件）；None 表示沿用默认。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    plugins_mode: Option<String>,
+    /// 容器级摄像头数量（navigator.mediaDevices.enumerateDevices，0-8）；None 表示沿用真实设备。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    camera_count: Option<u32>,
+    /// 容器级麦克风数量（0-8）；None 表示沿用真实设备。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    microphone_count: Option<u32>,
+    /// 容器级扬声器数量（0-8）；None 表示沿用真实设备。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    speaker_count: Option<u32>,
+    /// 容器级地理定位纬度（-90 至 90）；需与经度成对配置。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    geo_latitude: Option<f64>,
+    /// 容器级地理定位经度（-180 至 180）；需与纬度成对配置。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    geo_longitude: Option<f64>,
+    /// 容器级地理定位精度（米，1-100000）；默认 50。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    geo_accuracy: Option<u32>,
+    /// 容器级电池电量百分比（0-100）；None 表示沿用真实电池。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    battery_level: Option<u32>,
+    /// 容器级电池充电状态；None 表示沿用真实状态。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    battery_charging: Option<bool>,
+    /// 是否屏蔽运动/环境传感器与方向事件。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    disable_sensors: Option<bool>,
+    /// 容器级网络类型（navigator.connection.effectiveType）：slow-2g / 2g / 3g / 4g。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    connection_type: Option<String>,
+    /// 是否禁用该容器硬件加速（WebView2 启动参数关闭 GPU/2D 加速与合成）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    disable_gpu: Option<bool>,
+    /// 容器级 WebRTC 局域网 IP 伪装（私有 IPv4，如 192.168.1.100）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    lan_ip: Option<String>,
+    /// 容器级 WebRTC 公网 IP 伪装（srflx/prflx 候选）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    webrtc_public_ip: Option<String>,
+    /// 容器级系统字体列表档位（windows / macos / minimal）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    font_profile: Option<String>,
+    /// 容器级语音合成列表档位（windows / macos / silent）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    speech_voices: Option<String>,
+    /// 容器级 WebGPU 适配器档位（nvidia-rtx3060 / amd-rx6700xt / intel-iris-xe / apple-m2 / disabled）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    webgpu_profile: Option<String>,
+    /// 容器级键盘布局档位（us / uk / de / fr）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    keyboard_layout: Option<String>,
+    /// 容器级通知权限状态（granted / denied / default）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    notification_permission: Option<String>,
+    /// 容器级摄像头权限状态（granted / denied / default）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    camera_permission: Option<String>,
+    /// 容器级麦克风权限状态（granted / denied / default）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    microphone_permission: Option<String>,
+    /// 容器级剪贴板权限状态（granted / denied / default，同时作用于 clipboard-read/clipboard-write）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    clipboard_permission: Option<String>,
+    /// 容器级上游代理节点；None 表示沿用系统代理/直连。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    proxy: Option<DockProxyConfig>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -90,6 +248,49 @@ fn default_container() -> DockContainer {
         id: DEFAULT_CONTAINER_ID.to_string(),
         name: "默认身份".to_string(),
         created_at: 0,
+        user_agent: None,
+        timezone: None,
+        locale: None,
+        cpu_cores: None,
+        device_memory: None,
+        webgl_vendor: None,
+        webgl_renderer: None,
+        screen_width: None,
+        screen_height: None,
+        device_pixel_ratio: None,
+        screen_color_depth: None,
+        canvas_noise: None,
+        text_metrics_noise: None,
+        audio_noise: None,
+        webgl_noise: None,
+        client_rects_noise: None,
+        platform: None,
+        disable_web_rtc: None,
+        max_touch_points: None,
+        do_not_track: None,
+        plugins_mode: None,
+        camera_count: None,
+        microphone_count: None,
+        speaker_count: None,
+        geo_latitude: None,
+        geo_longitude: None,
+        geo_accuracy: None,
+        battery_level: None,
+        battery_charging: None,
+        disable_sensors: None,
+        connection_type: None,
+        disable_gpu: None,
+        lan_ip: None,
+        webrtc_public_ip: None,
+        font_profile: None,
+        speech_voices: None,
+        webgpu_profile: None,
+        keyboard_layout: None,
+        notification_permission: None,
+        camera_permission: None,
+        microphone_permission: None,
+        clipboard_permission: None,
+        proxy: None,
     }
 }
 
@@ -184,6 +385,3010 @@ fn validate_container_name(name: &str) -> Result<String, String> {
     Ok(trimmed.to_string())
 }
 
+/// 规范化容器自定义浏览器标识：空串表示清除覆盖；拒绝换行/控制字符防止头注入。
+fn clean_container_user_agent(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 512 {
+        return Err("浏览器标识最多 512 个字符".to_string());
+    }
+    if trimmed.chars().any(|c| c.is_control()) {
+        return Err("浏览器标识不能包含换行或控制字符".to_string());
+    }
+    if trimmed.len() < 8 || !trimmed.contains('/') {
+        return Err("浏览器标识格式不正确（应类似 Mozilla/5.0 ...）".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 规范化容器时区：支持 UTC 或 IANA 区域名（如 Asia/Shanghai）。
+fn clean_container_timezone(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 64 {
+        return Err("时区名称最多 64 个字符".to_string());
+    }
+    let valid_chars = trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '+' | '-' | '/'));
+    let valid_shape = trimmed == "UTC"
+        || (trimmed.contains('/')
+            && !trimmed.starts_with('/')
+            && !trimmed.ends_with('/')
+            && !trimmed.contains("..")
+            && !trimmed.contains("//"));
+    if !valid_chars || !valid_shape {
+        return Err("时区格式不正确，请填写 IANA 时区名（如 Asia/Shanghai）或 UTC".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 规范化容器页面语言：BCP 47 形式（如 zh-CN、en-US），下划线自动转连字符。
+fn clean_container_locale(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim().replace('_', "-");
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 35 {
+        return Err("语言代码最多 35 个字符".to_string());
+    }
+    let valid = trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-')
+        && !trimmed.starts_with('-')
+        && !trimmed.ends_with('-')
+        && !trimmed.contains("--");
+    if !valid {
+        return Err("语言格式不正确，请填写 BCP 47 语言代码（如 zh-CN、en-US）".to_string());
+    }
+    let normalized = trimmed
+        .split('-')
+        .enumerate()
+        .map(|(idx, part)| {
+            if idx == 0 {
+                part.to_ascii_lowercase()
+            } else if part.len() == 2 {
+                part.to_ascii_uppercase()
+            } else {
+                part.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("-");
+    Ok(Some(normalized))
+}
+
+/// 按容器 id 读取环境配置快照（不存在时返回 None）。
+fn container_spec_by_id(app: &AppHandle, id: &str) -> Option<DockContainer> {
+    let mut guard = container_lock(app);
+    let store = guard.as_mut()?;
+    *guard = Some(normalize_container_store(store.clone()));
+    guard
+        .as_ref()?
+        .containers
+        .iter()
+        .find(|c| c.id == id)
+        .cloned()
+}
+
+/// 读取标签所属身份容器的环境配置。
+fn tab_container_spec(app: &AppHandle, tab_id: u64) -> Option<DockContainer> {
+    let container_id = {
+        let s = state(app);
+        s.tabs
+            .iter()
+            .find(|t| t.id == tab_id)
+            .map(|t| t.container.clone())?
+    };
+    container_spec_by_id(app, &container_id)
+}
+
+/// 规范化容器 CPU 核心数：空串清除；合法范围 1-128。
+fn clean_container_cpu_cores(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| (1..=128).contains(v))
+        .map(Some)
+        .ok_or_else(|| "CPU 核心数需为 1-128 的整数".to_string())
+}
+
+/// 规范化容器设备内存（GB）：空串清除；合法范围 1-64。
+fn clean_container_device_memory(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| (1..=64).contains(v))
+        .map(Some)
+        .ok_or_else(|| "设备内存需为 1-64 的整数（GB）".to_string())
+}
+
+/// 规范化容器 WebGL 厂商/渲染器字符串：空串清除，拒绝控制字符与超长内容。
+fn clean_container_webgl_string(raw: &str, label: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 160 {
+        return Err(format!("{label}最多 160 个字符"));
+    }
+    if trimmed.chars().any(|c| c.is_control()) {
+        return Err(format!("{label}不能包含换行或控制字符"));
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 把容器环境配置翻译成 CDP 覆盖调用参数（按需生成，空配置不调用）。
+fn container_emulation_cdp_calls(spec: &DockContainer) -> Vec<(&'static str, String)> {
+    let mut calls = Vec::new();
+    if let Some(tz) = spec.timezone.as_deref().filter(|s| !s.is_empty()) {
+        calls.push((
+            "Emulation.setTimezoneOverride",
+            json!({ "timezoneId": tz }).to_string(),
+        ));
+    }
+    if let Some(locale) = spec.locale.as_deref().filter(|s| !s.is_empty()) {
+        calls.push((
+            "Emulation.setLocaleOverride",
+            json!({ "locale": locale }).to_string(),
+        ));
+    }
+    calls
+}
+
+/// 按 UA + 容器系统平台推导 navigator.platform（与前端注入脚本保持同一套规则）。
+fn container_nav_platform_for_ua(ua: &str, platform_override: Option<&str>) -> String {
+    if let Some(p) = platform_override.map(str::trim).filter(|s| !s.is_empty()) {
+        return p.to_string();
+    }
+    let lc = ua.to_ascii_lowercase();
+    if lc.contains("windows") {
+        "Win32".to_string()
+    } else if lc.contains("iphone") {
+        "iPhone".to_string()
+    } else if lc.contains("ipad") {
+        "MacIntel".to_string()
+    } else if lc.contains("android") {
+        "Linux armv8l".to_string()
+    } else if lc.contains("macintosh") || lc.contains("mac os x") {
+        "MacIntel".to_string()
+    } else if lc.contains("cros") {
+        "Linux x86_64".to_string()
+    } else if lc.contains("linux") {
+        "Linux x86_64".to_string()
+    } else {
+        String::new()
+    }
+}
+
+/// 生成 CDP `userAgentMetadata`（让 Sec-CH-UA* 请求头与页面内 userAgentData 保持一致）。
+fn container_ua_metadata_value(ua: &str, platform_override: Option<&str>) -> Value {
+    let lc = ua.to_ascii_lowercase();
+    // 与注入脚本一致：优先按显式系统平台推导 OS 信息，否则按 UA 推导。
+    let info = if let Some(p) = platform_override.map(str::trim).filter(|s| !s.is_empty()) {
+        let pl = p.to_ascii_lowercase();
+        if pl.starts_with("win") {
+            ("Windows", "10.0.0", "x86")
+        } else if pl.contains("mac") {
+            ("macOS", "14.6.0", "arm")
+        } else if pl.contains("iphone") || pl.contains("ipad") || pl.contains("ios") {
+            ("iOS", "17.5.0", "arm")
+        } else if pl.contains("android") {
+            ("Android", "14.0.0", "arm")
+        } else if pl.contains("linux") {
+            ("Linux", "6.8.0", if pl.contains("arm") || pl.contains("aarch") { "arm" } else { "x86" })
+        } else {
+            (p, "10.0.0", "x86")
+        }
+    } else if lc.contains("windows") {
+        ("Windows", "10.0.0", "x86")
+    } else if lc.contains("iphone") {
+        ("iOS", "17.5.0", "arm")
+    } else if lc.contains("ipad") {
+        ("iOS", "17.5.0", "arm")
+    } else if lc.contains("android") {
+        ("Android", "14.0.0", "arm")
+    } else if lc.contains("macintosh") || lc.contains("mac os x") {
+        ("macOS", "14.6.0", "arm")
+    } else if lc.contains("cros") {
+        ("Chrome OS", "15.0.0", "x86")
+    } else if lc.contains("linux") {
+        ("Linux", "6.8.0", "x86")
+    } else {
+        ("Windows", "10.0.0", "x86")
+    };
+    let major = ["edg/", "chrome/", "chromium/", "opr/"]
+        .iter()
+        .find_map(|prefix| {
+            lc.find(prefix).and_then(|idx| {
+                let rest = &ua[idx + prefix.len()..];
+                let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+                (!digits.is_empty()).then_some(digits)
+            })
+        })
+        .unwrap_or_else(|| "131".to_string());
+    let full = format!("{major}.0.0.0");
+    let is_edge = lc.contains("edg/");
+    let brand_names: [&str; 3] = if is_edge {
+        ["Not_A Brand", "Chromium", "Microsoft Edge"]
+    } else {
+        ["Not_A Brand", "Chromium", "Google Chrome"]
+    };
+    let brands: Vec<Value> = brand_names
+        .iter()
+        .map(|brand| json!({ "brand": brand, "version": major }))
+        .collect();
+    let full_version_list: Vec<Value> = brand_names
+        .iter()
+        .map(|brand| json!({ "brand": brand, "version": full }))
+        .collect();
+    let mobile = lc.contains("mobile")
+        || lc.contains("android")
+        || lc.contains("iphone")
+        || lc.contains("ipad");
+    json!({
+        "brands": brands,
+        "fullVersionList": full_version_list,
+        "platform": info.0,
+        "platformVersion": info.1,
+        "architecture": info.2,
+        "model": "",
+        "mobile": mobile,
+        "bitness": "64",
+        "wow64": false,
+    })
+}
+
+/// 由语言标签推导浏览器语言列表（如 zh-CN -> ["zh-CN", "zh"]），与 Accept-Language 共用同一套口径。
+fn locale_language_list(locale: &str) -> Vec<String> {
+    let normalized = locale.trim().replace('_', "-");
+    if normalized.is_empty() {
+        return Vec::new();
+    }
+    let primary = normalized.split('-').next().unwrap_or("");
+    let mut list = vec![normalized.clone()];
+    if !primary.is_empty() && !primary.eq_ignore_ascii_case(&normalized) {
+        list.push(primary.to_string());
+    }
+    list
+}
+
+/// 生成与容器语言标签一致的 Accept-Language 语言列表；WebView2/Chromium 会按顺序自动补 q 权重。
+fn accept_language_for_locale(locale: &str) -> String {
+    locale_language_list(locale).join(",")
+}
+
+/// 把自定义 UA 同步下发到 CDP 层：浏览器请求头里的 User-Agent 与
+/// Sec-CH-UA / Sec-CH-UA-Platform / Sec-CH-UA-Mobile 才能和页面内指纹一致。
+/// 非 Chromium UA 不带 userAgentMetadata，避免凭空冒出 Client Hints 请求头。
+fn ua_override_cdp_call(
+    ua: &str,
+    platform_override: Option<&str>,
+    locale: Option<&str>,
+) -> (&'static str, String) {
+    let trimmed = ua.trim();
+    let nav_platform = container_nav_platform_for_ua(trimmed, platform_override);
+    let lc = trimmed.to_ascii_lowercase();
+    let is_chromium = lc.contains("chrome/")
+        || lc.contains("chromium/")
+        || lc.contains("edg/")
+        || lc.contains("opr/")
+        || lc.contains("crios/");
+    let mut payload = json!({ "userAgent": trimmed });
+    if !nav_platform.is_empty() {
+        payload["platform"] = json!(nav_platform);
+    }
+    if is_chromium {
+        payload["userAgentMetadata"] = container_ua_metadata_value(trimmed, platform_override);
+    }
+    if let Some(locale) = locale.map(str::trim).filter(|s| !s.is_empty()) {
+        payload["acceptLanguage"] = json!(accept_language_for_locale(locale));
+    }
+    ("Emulation.setUserAgentOverride", payload.to_string())
+}
+
+/// 清空 CDP 自定义 UA 覆盖（传入空 userAgent 会恢复 WebView2 原生默认值）。
+fn ua_clear_cdp_call() -> (&'static str, String) {
+    ("Emulation.setUserAgentOverride", json!({ "userAgent": "" }).to_string())
+}
+
+/// 决定 CDP 层的有效 UA：容器自定义 UA 或站点移动版 UA 优先；
+/// 只配了系统平台或语言时回落到宿主默认 UA，用来补齐 Client Hints 平台与 Accept-Language。
+fn container_cdp_effective_user_agent<'a>(
+    desired_ua: Option<&'a str>,
+    platform_override: Option<&str>,
+    default_ua: Option<&'a str>,
+    locale: Option<&str>,
+) -> Option<&'a str> {
+    let explicit = desired_ua.map(str::trim).filter(|s| !s.is_empty());
+    if explicit.is_some() {
+        return explicit;
+    }
+    let platform = platform_override.map(str::trim).filter(|s| !s.is_empty());
+    if platform.is_some() {
+        return default_ua.map(str::trim).filter(|s| !s.is_empty());
+    }
+    let has_locale = locale.map(str::trim).is_some_and(|s| !s.is_empty());
+    if has_locale {
+        return default_ua.map(str::trim).filter(|s| !s.is_empty());
+    }
+    None
+}
+
+/// 生成一条 UA/Client Hints/Accept-Language 的 CDP 覆盖调用；无需要覆盖时清空恢复宿主默认。
+fn container_ua_cdp_call(
+    desired_ua: Option<&str>,
+    platform_override: Option<&str>,
+    default_ua: Option<&str>,
+    locale: Option<&str>,
+) -> (&'static str, String) {
+    match container_cdp_effective_user_agent(desired_ua, platform_override, default_ua, locale) {
+        Some(ua) => ua_override_cdp_call(ua, platform_override, locale),
+        None => ua_clear_cdp_call(),
+    }
+}
+
+/// 容器环境 CDP 调用集合：时区/语言 + 按需 UA 元数据与 Accept-Language 覆盖。
+/// 只配置了系统平台或语言、没填自定义 UA 时，用宿主默认 UA 补齐 Client Hints 平台和请求语言，
+/// 避免请求头 Sec-CH-UA-Platform / Accept-Language 与页面内指纹对不上。
+fn container_cdp_env_calls(
+    spec: &DockContainer,
+    desired_ua: Option<&str>,
+    default_ua: Option<&str>,
+) -> Vec<(&'static str, String)> {
+    let mut calls = container_emulation_cdp_calls(spec);
+    let platform = spec.platform.as_deref();
+    let locale = spec.locale.as_deref();
+    if container_cdp_effective_user_agent(desired_ua, platform, default_ua, locale).is_some() {
+        calls.push(container_ua_cdp_call(
+            desired_ua, platform, default_ua, locale,
+        ));
+    }
+    calls
+}
+
+/// 规范化容器屏幕宽/高：空串清除；分别限制 800-7680 / 600-4320 的整数。
+fn clean_container_screen_dimension(
+    raw: &str,
+    label: &str,
+    min: u32,
+    max: u32,
+) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| (min..=max).contains(v))
+        .map(Some)
+        .ok_or_else(|| format!("{label}需为 {min}-{max} 的整数"))
+}
+
+/// 规范化容器屏幕缩放（devicePixelRatio）：空串清除；范围 0.5-4，保留两位小数。
+fn clean_container_device_pixel_ratio(raw: &str) -> Result<Option<f64>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && (0.5..=4.0).contains(v))
+        .map(|v| Some((v * 100.0).round() / 100.0))
+        .ok_or_else(|| "屏幕缩放需为 0.5-4 之间的数字".to_string())
+}
+
+/// 规范化容器屏幕色深（screen.colorDepth / pixelDepth）：空串清除；仅接受 16 / 24 / 30 / 32。
+fn clean_container_screen_color_depth(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| matches!(v, 16 | 24 | 30 | 32))
+        .map(Some)
+        .ok_or_else(|| "屏幕色深仅支持 16 / 24 / 30 / 32 位".to_string())
+}
+
+/// 规范化容器网络类型（navigator.connection.effectiveType）：空串清除，仅接受四档预设。
+fn clean_container_connection_type(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "slow-2g" | "2g" | "3g" | "4g") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("网络类型仅支持 slow-2g / 2g / 3g / 4g".to_string())
+}
+
+/// 判断 IPv4 是否属于可伪装的局域网私有/链路本地网段。
+fn is_private_lan_ipv4(raw: &str) -> bool {
+    let Ok(ip) = raw.parse::<std::net::Ipv4Addr>() else {
+        return false;
+    };
+    let o = ip.octets();
+    o[0] == 10
+        || (o[0] == 172 && (16..=31).contains(&o[1]))
+        || (o[0] == 192 && o[1] == 168)
+        || (o[0] == 169 && o[1] == 254)
+}
+
+/// 规范化容器 WebRTC 局域网 IP：空串清除，仅接受私有/链路本地 IPv4。
+fn clean_container_lan_ip(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if !is_private_lan_ipv4(trimmed) {
+        return Err(
+            "局域网 IP 需为 192.168.x.x / 10.x.x.x / 172.16-31.x.x 格式".to_string(),
+        );
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 判断 IPv4 是否为可用于 WebRTC 伪装的公网地址（排除内网/回环/保留段）。
+fn is_public_ipv4(raw: &str) -> bool {
+    let Ok(ip) = raw.parse::<std::net::Ipv4Addr>() else {
+        return false;
+    };
+    let o = ip.octets();
+    if o[0] == 0
+        || o[0] == 10
+        || o[0] == 127
+        || o[0] >= 224
+        || (o[0] == 100 && (64..=127).contains(&o[1]))
+        || (o[0] == 169 && o[1] == 254)
+        || (o[0] == 172 && (16..=31).contains(&o[1]))
+        || (o[0] == 192 && o[1] == 168)
+        || (o[0] == 192 && o[1] == 0 && (o[2] == 0 || o[2] == 2))
+        || (o[0] == 198 && (o[1] == 18 || o[1] == 19))
+        || (o[0] == 198 && o[1] == 51 && o[2] == 100)
+        || (o[0] == 203 && o[1] == 0 && o[2] == 113)
+    {
+        return false;
+    }
+    true
+}
+
+/// 规范化容器 WebRTC 公网 IP：空串清除，仅接受公网 IPv4。
+fn clean_container_webrtc_public_ip(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if !is_public_ipv4(trimmed) {
+        return Err("公网 IP 需为有效的公网 IPv4 地址".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 规范化容器系统字体列表档位：空串清除，仅接受 windows / macos / minimal。
+fn clean_container_font_profile(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "windows" | "macos" | "minimal") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("字体列表仅支持 windows / macos / minimal".to_string())
+}
+
+/// 规范化容器语音合成列表档位：空串清除，仅接受 windows / macos / silent。
+fn clean_container_speech_voices(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "windows" | "macos" | "silent") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("语音合成列表仅支持 windows / macos / silent".to_string())
+}
+
+/// 规范化容器 WebGPU 适配器档位：空串清除。
+fn clean_container_webgpu_profile(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(
+        trimmed,
+        "nvidia-rtx3060" | "amd-rx6700xt" | "intel-iris-xe" | "apple-m2" | "disabled"
+    ) {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("WebGPU 适配器仅支持 nvidia-rtx3060 / amd-rx6700xt / intel-iris-xe / apple-m2 / disabled"
+        .to_string())
+}
+
+/// 规范化容器键盘布局档位：空串清除，仅接受 us / uk / de / fr。
+fn clean_container_keyboard_layout(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "us" | "uk" | "de" | "fr") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("键盘布局仅支持 us / uk / de / fr".to_string())
+}
+
+/// 规范化容器通知权限状态：空串清除，仅接受 granted / denied / default。
+fn clean_container_notification_permission(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "granted" | "denied" | "default") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err("通知权限仅支持 granted / denied / default".to_string())
+}
+
+fn clean_container_permission_state(raw: &str, label: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if matches!(trimmed, "granted" | "denied" | "default") {
+        return Ok(Some(trimmed.to_string()));
+    }
+    Err(format!("{label}仅支持 granted / denied / default"))
+}
+
+/// 规范化容器系统平台字符串（navigator.platform）：空串清除，最多 64 字，拒绝控制字符。
+fn clean_container_platform(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 64 {
+        return Err("系统平台最多 64 个字符".to_string());
+    }
+    if trimmed.chars().any(|c| c.is_control()) {
+        return Err("系统平台不能包含换行或控制字符".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+/// 规范化容器触摸点数：空串清除；合法范围 0-10。
+fn clean_container_touch_points(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| *v <= 10)
+        .map(Some)
+        .ok_or_else(|| "触摸点数需为 0-10 的整数".to_string())
+}
+
+/// 规范化容器 Do Not Track：空串/默认清除；"1" 开启、"0" 关闭。
+fn clean_container_do_not_track(raw: &str) -> Result<Option<String>, String> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "default" => Ok(None),
+        "1" | "true" => Ok(Some("1".to_string())),
+        "0" | "false" => Ok(Some("0".to_string())),
+        _ => Err("Do Not Track 仅支持 1、0 或留空".to_string()),
+    }
+}
+
+/// 规范化容器插件列表模式：空串/默认清除；仅支持 pdf / none。
+fn clean_container_plugins_mode(raw: &str) -> Result<Option<String>, String> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "default" => Ok(None),
+        "pdf" => Ok(Some("pdf".to_string())),
+        "none" => Ok(Some("none".to_string())),
+        _ => Err("插件列表模式仅支持 pdf 或 none".to_string()),
+    }
+}
+
+/// 规范化容器媒体设备数量：空串清除；合法范围 0-8。
+fn clean_container_media_count(raw: &str, label: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| *v <= 8)
+        .map(Some)
+        .ok_or_else(|| format!("{label}需为 0-8 的整数"))
+}
+
+/// 规范化容器地理纬度：空串清除；范围 -90 至 90，保留 6 位小数。
+fn clean_container_geo_latitude(raw: &str) -> Result<Option<f64>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && (-90.0..=90.0).contains(v))
+        .map(|v| Some((v * 1_000_000.0).round() / 1_000_000.0))
+        .ok_or_else(|| "纬度需为 -90 至 90 之间的数字".to_string())
+}
+
+/// 规范化容器地理经度：空串清除；范围 -180 至 180，保留 6 位小数。
+fn clean_container_geo_longitude(raw: &str) -> Result<Option<f64>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && (-180.0..=180.0).contains(v))
+        .map(|v| Some((v * 1_000_000.0).round() / 1_000_000.0))
+        .ok_or_else(|| "经度需为 -180 至 180 之间的数字".to_string())
+}
+
+/// 规范化容器地理定位精度（米）：空串清除；范围 1-100000。
+fn clean_container_geo_accuracy(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| (1..=100_000).contains(v))
+        .map(Some)
+        .ok_or_else(|| "定位精度需为 1-100000 的整数（米）".to_string())
+}
+
+/// 规范化容器电池电量百分比：空串清除；范围 0-100。
+fn clean_container_battery_level(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| *v <= 100)
+        .map(Some)
+        .ok_or_else(|| "电池电量需为 0-100 的整数".to_string())
+}
+
+/// 按容器 id 生成稳定的 FNV-1a 种子，保证同一容器 Canvas/Audio 噪声跨刷新稳定、
+/// 不同容器之间互相区分。
+fn container_fingerprint_seed(id: &str) -> u32 {
+    let mut hash: u32 = 2_166_136_261;
+    for byte in id.as_bytes() {
+        hash ^= u32::from(*byte);
+        hash = hash.wrapping_mul(16_777_619);
+    }
+    hash.max(1)
+}
+
+/// 生成注入到容器页面的硬件/屏幕/媒体指纹覆盖脚本（文档创建前执行）。
+/// 覆盖 navigator.hardwareConcurrency / deviceMemory、WebGL 厂商/渲染器、
+/// screen.width/height/availWidth/availHeight、devicePixelRatio，以及可选的
+/// Canvas / OfflineAudioContext / AnalyserNode 确定性噪声；
+/// 全部用可配置属性定义，页面自身的正常能力不受影响。
+fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
+    let vendor = spec
+        .webgl_vendor
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let renderer = spec
+        .webgl_renderer
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let screen_color_depth = spec
+        .screen_color_depth
+        .filter(|v| matches!(v, 16 | 24 | 30 | 32));
+    let has_screen = spec.screen_width.is_some()
+        || spec.screen_height.is_some()
+        || spec.device_pixel_ratio.is_some()
+        || screen_color_depth.is_some();
+    let canvas_noise = spec.canvas_noise == Some(true);
+    let text_metrics_noise = spec.text_metrics_noise == Some(true);
+    let audio_noise = spec.audio_noise == Some(true);
+    let webgl_noise = spec.webgl_noise == Some(true);
+    let client_rects_noise = spec.client_rects_noise == Some(true);
+    let platform = spec
+        .platform
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let has_ua = spec
+        .user_agent
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|s| !s.is_empty());
+    let locale = spec
+        .locale
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let has_system_fp = platform.is_some() || has_ua;
+    let disable_web_rtc = spec.disable_web_rtc == Some(true);
+    let max_touch_points = spec.max_touch_points;
+    let do_not_track = spec
+        .do_not_track
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| *s == "1" || *s == "0");
+    let plugins_mode = spec
+        .plugins_mode
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| *s == "pdf" || *s == "none");
+    let camera_count = spec.camera_count;
+    let microphone_count = spec.microphone_count;
+    let speaker_count = spec.speaker_count;
+    let has_media_counts =
+        camera_count.is_some() || microphone_count.is_some() || speaker_count.is_some();
+    let geo_latitude = spec
+        .geo_latitude
+        .filter(|v| v.is_finite() && (-90.0..=90.0).contains(v));
+    let geo_longitude = spec
+        .geo_longitude
+        .filter(|v| v.is_finite() && (-180.0..=180.0).contains(v));
+    let has_geo = geo_latitude.is_some() && geo_longitude.is_some();
+    let geo_accuracy = spec.geo_accuracy.filter(|v| (1..=100_000).contains(v)).unwrap_or(50);
+    let battery_level = spec.battery_level.filter(|v| *v <= 100);
+    let battery_charging = spec.battery_charging.unwrap_or(true);
+    let disable_sensors = spec.disable_sensors == Some(true);
+    let connection_type = spec
+        .connection_type
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "slow-2g" | "2g" | "3g" | "4g"));
+    let lan_ip = spec
+        .lan_ip
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| is_private_lan_ipv4(v));
+    let font_profile = spec
+        .font_profile
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "windows" | "macos" | "minimal"));
+    let webrtc_public_ip = spec
+        .webrtc_public_ip
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| is_public_ipv4(v));
+    let speech_voices = spec
+        .speech_voices
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "windows" | "macos" | "silent"));
+    let webgpu_profile = spec.webgpu_profile.as_deref().map(str::trim).filter(|v| {
+        matches!(
+            *v,
+            "nvidia-rtx3060" | "amd-rx6700xt" | "intel-iris-xe" | "apple-m2" | "disabled"
+        )
+    });
+    let keyboard_layout = spec
+        .keyboard_layout
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "us" | "uk" | "de" | "fr"));
+    let notification_permission = spec
+        .notification_permission
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "granted" | "denied" | "default"));
+    let camera_permission = spec
+        .camera_permission
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "granted" | "denied" | "default"));
+    let microphone_permission = spec
+        .microphone_permission
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "granted" | "denied" | "default"));
+    let clipboard_permission = spec
+        .clipboard_permission
+        .as_deref()
+        .map(str::trim)
+        .filter(|v| matches!(*v, "granted" | "denied" | "default"));
+    if spec.cpu_cores.is_none()
+        && spec.device_memory.is_none()
+        && vendor.is_none()
+        && renderer.is_none()
+        && !has_screen
+        && !canvas_noise
+        && !text_metrics_noise
+        && !audio_noise
+        && !webgl_noise
+        && !client_rects_noise
+        && !has_system_fp
+        && !disable_web_rtc
+        && max_touch_points.is_none()
+        && do_not_track.is_none()
+        && plugins_mode.is_none()
+        && !has_media_counts
+        && !has_geo
+        && battery_level.is_none()
+        && !disable_sensors
+        && connection_type.is_none()
+        && lan_ip.is_none()
+        && webrtc_public_ip.is_none()
+        && font_profile.is_none()
+        && speech_voices.is_none()
+        && webgpu_profile.is_none()
+        && keyboard_layout.is_none()
+        && notification_permission.is_none()
+        && camera_permission.is_none()
+        && microphone_permission.is_none()
+        && clipboard_permission.is_none()
+        && locale.is_none()
+    {
+        return None;
+    }
+    let seed = container_fingerprint_seed(&spec.id);
+    let mut js = String::from("(() => {\n");
+    if let Some(locale) = locale {
+        let normalized = locale.replace('_', "-");
+        let langs = locale_language_list(&normalized);
+        let locale_json = serde_json::to_string(&normalized).unwrap_or_else(|_| "\"\"".to_string());
+        let langs_json = serde_json::to_string(&langs).unwrap_or_else(|_| "[]".to_string());
+        let lang_js = r#"(function () {
+  if (window.__ihuiLanguagePatched) return;
+  try { Object.defineProperty(window, '__ihuiLanguagePatched', { value: true, configurable: true }); } catch (e) {}
+  const LANG = __LOCALE__;
+  const LANGS = Object.freeze(__LANGS__);
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { get: function () { return value; }, configurable: true }); } catch (e) {}
+  };
+  try {
+    def(Navigator.prototype, 'language', LANG);
+    def(Navigator.prototype, 'languages', LANGS);
+    def(navigator, 'language', LANG);
+    def(navigator, 'languages', LANGS);
+  } catch (e) {}
+})();
+"#
+        .replace("__LOCALE__", &locale_json)
+        .replace("__LANGS__", &langs_json);
+        js.push_str(&lang_js);
+    }
+    if let Some(cores) = spec.cpu_cores {
+        js.push_str(&format!(
+            "try {{ Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', {{ get: () => {cores}, configurable: true }}); }} catch (e) {{ try {{ Object.defineProperty(navigator, 'hardwareConcurrency', {{ get: () => {cores}, configurable: true }}); }} catch (e2) {{}} }}\n"
+        ));
+    }
+    if let Some(memory) = spec.device_memory {
+        js.push_str(&format!(
+            "try {{ Object.defineProperty(Navigator.prototype, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e) {{ try {{ Object.defineProperty(navigator, 'deviceMemory', {{ get: () => {memory}, configurable: true }}); }} catch (e2) {{}} }}\n"
+        ));
+    }
+    if vendor.is_some() || renderer.is_some() {
+        let vendor_json =
+            serde_json::to_string(&vendor).unwrap_or_else(|_| "null".to_string());
+        let renderer_json =
+            serde_json::to_string(&renderer).unwrap_or_else(|_| "null".to_string());
+        let webgl = r#"(function () {
+  const VENDOR = __VENDOR__;
+  const RENDERER = __RENDERER__;
+  const patch = function (proto) {
+    if (!proto || !proto.getParameter || proto.__ihuiFpPatched) return;
+    try {
+      Object.defineProperty(proto, '__ihuiFpPatched', { value: true, configurable: true });
+      const orig = proto.getParameter;
+      proto.getParameter = function (param) {
+        if (VENDOR !== null && (param === 0x9245 || param === 0x1F00)) return VENDOR;
+        if (RENDERER !== null && (param === 0x9246 || param === 0x1F01)) return RENDERER;
+        return orig.call(this, param);
+      };
+    } catch (e) {}
+  };
+  try { patch(window.WebGLRenderingContext && window.WebGLRenderingContext.prototype); } catch (e) {}
+  try { patch(window.WebGL2RenderingContext && window.WebGL2RenderingContext.prototype); } catch (e) {}
+})();
+"#
+        .replace("__VENDOR__", &vendor_json)
+        .replace("__RENDERER__", &renderer_json);
+        js.push_str(&webgl);
+    }
+    if has_screen || max_touch_points.is_some() {
+        let sw = spec
+            .screen_width
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let sh = spec
+            .screen_height
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let dpr = spec
+            .device_pixel_ratio
+            .map(|v| format!("{v:.2}"))
+            .unwrap_or_else(|| "null".to_string());
+        let color_depth = screen_color_depth
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let touch_json = max_touch_points
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let mobile_json = {
+            let ua = spec.user_agent.as_deref().unwrap_or("").to_ascii_lowercase();
+            let plat = spec.platform.as_deref().unwrap_or("").to_ascii_lowercase();
+            let mobile = ua.contains("mobile")
+                || ua.contains("android")
+                || ua.contains("iphone")
+                || ua.contains("ipad")
+                || plat.contains("iphone")
+                || plat.contains("ipad")
+                || plat.contains("android");
+            if mobile { "true" } else { "false" }
+        };
+        let screen = r#"(function () {
+  if (window.__ihuiScreenPatched) return;
+  try { Object.defineProperty(window, '__ihuiScreenPatched', { value: true, configurable: true }); } catch (e) {}
+  const SW = __SW__, SH = __SH__, DPR = __DPR__, CDEPTH = __CDEPTH__;
+  const TOUCH = __TOUCH__, MOBILE = __MOBILE__;
+  const def = function (obj, key, val) {
+    if (!obj || val === null) return;
+    try { Object.defineProperty(obj, key, { get: function () { return val; }, configurable: true }); } catch (e) {}
+  };
+  const defGet = function (obj, key, getter) {
+    if (!obj) return;
+    try { Object.defineProperty(obj, key, { get: getter, configurable: true }); } catch (e) {}
+  };
+  try {
+    if (window.Screen && Screen.prototype) {
+      def(Screen.prototype, 'width', SW);
+      def(Screen.prototype, 'height', SH);
+      def(Screen.prototype, 'availWidth', SW);
+      def(Screen.prototype, 'availHeight', SH);
+      def(Screen.prototype, 'availLeft', 0);
+      def(Screen.prototype, 'availTop', 0);
+      def(Screen.prototype, 'colorDepth', CDEPTH);
+      def(Screen.prototype, 'pixelDepth', CDEPTH);
+    }
+  } catch (e) {}
+  try {
+    if (window.screen) {
+      def(screen, 'width', SW);
+      def(screen, 'height', SH);
+      def(screen, 'availWidth', SW);
+      def(screen, 'availHeight', SH);
+      def(screen, 'availLeft', 0);
+      def(screen, 'availTop', 0);
+      def(screen, 'colorDepth', CDEPTH);
+      def(screen, 'pixelDepth', CDEPTH);
+    }
+  } catch (e) {}
+  try {
+    if (SW !== null && SH !== null) {
+      const OTYPE = SH > SW ? 'portrait-primary' : 'landscape-primary';
+      if (window.ScreenOrientation && ScreenOrientation.prototype) {
+        def(ScreenOrientation.prototype, 'type', OTYPE);
+        def(ScreenOrientation.prototype, 'angle', 0);
+      }
+      if (window.screen && screen.orientation) {
+        def(screen.orientation, 'type', OTYPE);
+        def(screen.orientation, 'angle', 0);
+      }
+      def(window, 'orientation', 0);
+    }
+  } catch (e) {}
+  try { def(window, 'devicePixelRatio', DPR); } catch (e) {}
+  try { if (window.Window && Window.prototype) def(Window.prototype, 'devicePixelRatio', DPR); } catch (e) {}
+  // 真实浏览器外框比视口多一圈边框和顶部标签/地址栏；停靠子窗的 innerWidth 与
+  // outerWidth 原本相等，容易被风控判为“自动化/WebView”。同时把窗口坐标归零，
+  // 并与已配置的屏幕宽高保持 outer <= screen，避免出现比屏幕还大的窗口。
+  try {
+    const outerW = function () {
+      const iw = Number(window.innerWidth) || 0;
+      const plus = iw + 16;
+      if (SW === null) return plus;
+      return plus > SW ? Math.max(iw, SW) : plus;
+    };
+    const outerH = function () {
+      const ih = Number(window.innerHeight) || 0;
+      const plus = ih + 88;
+      if (SH === null) return plus;
+      return plus > SH ? Math.max(ih, SH) : plus;
+    };
+    defGet(window, 'outerWidth', outerW);
+    defGet(window, 'outerHeight', outerH);
+    defGet(window, 'screenX', function () { return 0; });
+    defGet(window, 'screenY', function () { return 0; });
+    defGet(window, 'screenLeft', function () { return 0; });
+    defGet(window, 'screenTop', function () { return 0; });
+    if (window.Window && Window.prototype) {
+      defGet(Window.prototype, 'outerWidth', outerW);
+      defGet(Window.prototype, 'outerHeight', outerH);
+      defGet(Window.prototype, 'screenX', function () { return 0; });
+      defGet(Window.prototype, 'screenY', function () { return 0; });
+      defGet(Window.prototype, 'screenLeft', function () { return 0; });
+      defGet(Window.prototype, 'screenTop', function () { return 0; });
+    }
+  } catch (e) {}
+  // 只改 screen.width / devicePixelRatio 会被 CSS 媒体查询拆穿：
+  // matchMedia('(resolution: 2dppx)') 或 '(device-width: 1280px)' 仍会读到宿主真实值。
+  // 把设备尺寸/分辨率/宽高比媒体查询改为按本容器配置求值，其余未知查询原样交给浏览器。
+  try {
+    if (typeof window.matchMedia === 'function') {
+      const nativeMM = window.matchMedia.bind(window);
+      const EPS = 0.001;
+      const parsePx = function (raw) {
+        const m = String(raw || '').trim().match(/^(-?[0-9.]+)px$/i);
+        return m ? parseFloat(m[1]) : null;
+      };
+      const parseRatio = function (raw) {
+        const s = String(raw || '').trim();
+        const m = s.match(/^([0-9.]+)\s*\/\s*([0-9.]+)$/);
+        if (m) return parseFloat(m[1]) / parseFloat(m[2]);
+        const f = parseFloat(s);
+        return isFinite(f) ? f : null;
+      };
+      const parseDppx = function (raw) {
+        const m = String(raw || '').trim().match(/^([0-9.]+)\s*(dppx|x|dpi|dpcm)?$/i);
+        if (!m) return null;
+        const v = parseFloat(m[1]);
+        if (!isFinite(v)) return null;
+        const u = (m[2] || 'dppx').toLowerCase();
+        if (u === 'dpi') return v / 96;
+        if (u === 'dpcm') return (v * 2.54) / 96;
+        return v;
+      };
+      const evalFeature = function (feature, value) {
+        const f = feature.trim().toLowerCase();
+        const v = String(value || '').trim();
+        if (f === 'device-width' || f === 'min-device-width' || f === 'max-device-width') {
+          if (SW === null) return null;
+          const n = parsePx(v);
+          if (n === null) return null;
+          return f === 'device-width' ? Math.abs(SW - n) <= EPS : f === 'min-device-width' ? SW >= n : SW <= n;
+        }
+        if (f === 'device-height' || f === 'min-device-height' || f === 'max-device-height') {
+          if (SH === null) return null;
+          const n = parsePx(v);
+          if (n === null) return null;
+          return f === 'device-height' ? Math.abs(SH - n) <= EPS : f === 'min-device-height' ? SH >= n : SH <= n;
+        }
+        if (f === 'resolution' || f === 'min-resolution' || f === 'max-resolution') {
+          if (DPR === null) return null;
+          const n = parseDppx(v);
+          if (n === null) return null;
+          return f === 'resolution' ? Math.abs(DPR - n) <= EPS : f === 'min-resolution' ? DPR + EPS >= n : DPR - EPS <= n;
+        }
+        if (f === '-webkit-device-pixel-ratio' || f === '-webkit-min-device-pixel-ratio' || f === '-webkit-max-device-pixel-ratio') {
+          if (DPR === null) return null;
+          const n = parseFloat(v);
+          if (!isFinite(n)) return null;
+          return f === '-webkit-device-pixel-ratio' ? Math.abs(DPR - n) <= EPS : f === '-webkit-min-device-pixel-ratio' ? DPR + EPS >= n : DPR - EPS <= n;
+        }
+        if (f === 'device-aspect-ratio' || f === 'min-device-aspect-ratio' || f === 'max-device-aspect-ratio') {
+          if (SW === null || SH === null) return null;
+          const n = parseRatio(v);
+          if (n === null || !isFinite(n)) return null;
+          const cur = SW / SH;
+          return f === 'device-aspect-ratio' ? Math.abs(cur - n) <= EPS : f === 'min-device-aspect-ratio' ? cur + EPS >= n : cur - EPS <= n;
+        }
+        if (f === 'orientation') {
+          if (v !== 'landscape' && v !== 'portrait') return null;
+          const landscape = Number(window.innerWidth) >= Number(window.innerHeight);
+          return v === 'landscape' ? landscape : !landscape;
+        }
+        if (f === 'pointer' || f === 'any-pointer') {
+          if (TOUCH === null) return null;
+          if (v !== 'fine' && v !== 'coarse' && v !== 'none') return null;
+          if (TOUCH === 0) return v === 'fine';
+          if (MOBILE) return v === 'coarse';
+          return v === 'fine' || (f === 'any-pointer' && v === 'coarse');
+        }
+        if (f === 'hover' || f === 'any-hover') {
+          if (TOUCH === null) return null;
+          if (v !== 'hover' && v !== 'none') return null;
+          if (TOUCH === 0) return v === 'hover';
+          if (MOBILE) return v === 'none';
+          return v === 'hover';
+        }
+        return null;
+      };
+      const evalQuery = function (q) {
+        const text = String(q || '').trim().toLowerCase();
+        if (!text) return null;
+        const parts = text.split(/\s+and\s+/);
+        let negate = false;
+        const clauses = [];
+        for (let i = 0; i < parts.length; i++) {
+          let p = parts[i].trim();
+          if (i === 0) {
+            if (p.indexOf('not ') === 0) { negate = true; p = p.slice(4).trim(); }
+            else if (p.indexOf('only ') === 0) { p = p.slice(5).trim(); }
+          }
+          if (p === 'screen' || p === 'all') continue;
+          if (p === 'print' || p === 'speech') { clauses.push(false); continue; }
+          if (p.charAt(0) === '(' && p.charAt(p.length - 1) === ')') {
+            const inner = p.slice(1, -1);
+            const idx = inner.indexOf(':');
+            if (idx < 0) return null;
+            const r = evalFeature(inner.slice(0, idx), inner.slice(idx + 1));
+            if (r === null) return null;
+            clauses.push(!!r);
+          } else return null;
+        }
+        let result = clauses.length ? clauses.every(Boolean) : true;
+        if (negate) result = !result;
+        return result;
+      };
+      const patchedMM = function (query) {
+        const q = String(query == null ? '' : query);
+        try {
+          const top = q.split(',');
+          let any = false;
+          for (let i = 0; i < top.length; i++) {
+            const r = evalQuery(top[i]);
+            if (r === null) return nativeMM(q);
+            if (r) any = true;
+          }
+          const list = Object.create(window.MediaQueryList && MediaQueryList.prototype ? MediaQueryList.prototype : Object.prototype);
+          const listeners = [];
+          Object.defineProperties(list, {
+            media: { value: q, configurable: true },
+            matches: { value: any, configurable: true, enumerable: true },
+            onchange: { value: null, writable: true, configurable: true },
+          });
+          list.addListener = function (fn) { if (fn) listeners.push(fn); };
+          list.removeListener = function (fn) { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+          list.addEventListener = function (type, fn) { if (type === 'change' && fn) listeners.push(fn); };
+          list.removeEventListener = function (type, fn) { if (type === 'change') { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); } };
+          list.dispatchEvent = function (ev) {
+            const copy = listeners.slice();
+            for (let i = 0; i < copy.length; i++) {
+              try {
+                const fn = copy[i];
+                if (typeof fn === 'function') fn.call(list, ev);
+                else if (fn && typeof fn.handleEvent === 'function') fn.handleEvent(ev);
+              } catch (e) {}
+            }
+            return true;
+          };
+          return list;
+        } catch (e) { return nativeMM(q); }
+      };
+      try { window.matchMedia = patchedMM; } catch (e) {}
+      try { if (window.Window && Window.prototype) Object.defineProperty(Window.prototype, 'matchMedia', { value: patchedMM, writable: true, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+"#
+        .replace("__SW__", &sw)
+        .replace("__SH__", &sh)
+        .replace("__DPR__", &dpr)
+        .replace("__CDEPTH__", &color_depth)
+        .replace("__TOUCH__", &touch_json)
+        .replace("__MOBILE__", &mobile_json);
+        js.push_str(&screen);
+    }
+    if canvas_noise {
+        let canvas = r#"(function () {
+  if (window.__ihuiCanvasNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiCanvasNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  const SEED = __SEED__;
+  const proto = window.HTMLCanvasElement && HTMLCanvasElement.prototype;
+  const nativeGet = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype.getImageData;
+  if (!proto || !nativeGet) return;
+  const perturb = function (data, w, h) {
+    if (!data || !w || !h) return;
+    const total = w * h;
+    if (total <= 0 || data.length < total * 4) return;
+    const i1 = (SEED % total) * 4;
+    data[i1] = (data[i1] + ((SEED & 1) ? 1 : 255)) & 255;
+    const i2 = (((SEED * 31 + 17) % total) * 4) + 1;
+    data[i2] = (data[i2] + ((SEED & 2) ? 1 : 255)) & 255;
+  };
+  try {
+    Object.defineProperty(CanvasRenderingContext2D.prototype, 'getImageData', {
+      configurable: true,
+      writable: true,
+      value: function () {
+        const out = nativeGet.apply(this, arguments);
+        try { perturb(out.data, out.width, out.height); } catch (e) {}
+        return out;
+      },
+    });
+  } catch (e) {}
+  try {
+    const offProto = window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype;
+    if (offProto && offProto.getImageData) {
+      const nativeOff = offProto.getImageData;
+      Object.defineProperty(offProto, 'getImageData', {
+        configurable: true,
+        writable: true,
+        value: function () {
+          const out = nativeOff.apply(this, arguments);
+          try { perturb(out.data, out.width, out.height); } catch (e) {}
+          return out;
+        },
+      });
+    }
+  } catch (e) {}
+  const clonePerturbed = function (canvas) {
+    try {
+      const w = canvas.width, h = canvas.height;
+      if (!w || !h) return null;
+      const clone = document.createElement('canvas');
+      clone.width = w;
+      clone.height = h;
+      const ctx = clone.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(canvas, 0, 0);
+      const img = nativeGet.call(ctx, 0, 0, w, h);
+      perturb(img.data, w, h);
+      ctx.putImageData(img, 0, 0);
+      return clone;
+    } catch (e) { return null; }
+  };
+  const nativeToDataURL = proto.toDataURL;
+  try {
+    proto.toDataURL = function () {
+      const clone = clonePerturbed(this);
+      if (!clone) return nativeToDataURL.apply(this, arguments);
+      return nativeToDataURL.apply(clone, arguments);
+    };
+  } catch (e) {}
+  const nativeToBlob = proto.toBlob;
+  try {
+    proto.toBlob = function () {
+      const args = Array.prototype.slice.call(arguments);
+      const clone = clonePerturbed(this);
+      if (!clone) return nativeToBlob.apply(this, args);
+      return nativeToBlob.apply(clone, args);
+    };
+  } catch (e) {}
+})();
+"#
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&canvas);
+    }
+    if text_metrics_noise {
+        let text_metrics = r#"(function () {
+  if (window.__ihuiTextMetricsNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiTextMetricsNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  const SEED = __SEED__;
+  const hashOf = function (font, text) {
+    let h = SEED >>> 0;
+    const src = String(font || '') + '|' + String(text || '');
+    for (let i = 0; i < src.length; i++) h = Math.imul(h ^ src.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  };
+  const bump = function (value, hash) {
+    if (typeof value !== 'number' || !isFinite(value) || value === 0) return value;
+    const delta = (((hash % 2001) - 1000) / 1000) * 0.06;
+    return value + (value < 0 ? -delta : delta);
+  };
+  const metricKeys = ['width', 'actualBoundingBoxLeft', 'actualBoundingBoxRight', 'actualBoundingBoxAscent', 'actualBoundingBoxDescent', 'fontBoundingBoxAscent', 'fontBoundingBoxDescent', 'emHeightAscent', 'emHeightDescent', 'hangingBaseline', 'alphabeticBaseline', 'ideographicBaseline'];
+  const wrapMetrics = function (metrics, font, text) {
+    if (!metrics) return metrics;
+    const hash = hashOf(font, text);
+    return new Proxy(metrics, {
+      get: function (target, prop) {
+        const val = Reflect.get(target, prop, target);
+        if (typeof prop === 'string' && metricKeys.indexOf(prop) !== -1) return bump(val, (hash + prop.length * 131) >>> 0);
+        return val;
+      },
+    });
+  };
+  const patchProto = function (proto) {
+    if (!proto || typeof proto.measureText !== 'function' || proto.__ihuiMeasureTextPatched) return;
+    try { Object.defineProperty(proto, '__ihuiMeasureTextPatched', { value: true, configurable: true }); } catch (e) {}
+    const orig = proto.measureText;
+    proto.measureText = function (text) {
+      const metrics = orig.apply(this, arguments);
+      let font = '';
+      try { font = this.font; } catch (e) {}
+      return wrapMetrics(metrics, font, text);
+    };
+  };
+  try { patchProto(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype); } catch (e) {}
+  try { patchProto(window.OffscreenCanvasRenderingContext2D && OffscreenCanvasRenderingContext2D.prototype); } catch (e) {}
+})();
+"#
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&text_metrics);
+    }
+    if audio_noise {
+        let audio = r#"(function () {
+  if (window.__ihuiAudioNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiAudioNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  const SEED = __SEED__;
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  try {
+    if (Offline && Offline.prototype && Offline.prototype.startRendering) {
+      const origStart = Offline.prototype.startRendering;
+      Object.defineProperty(Offline.prototype, 'startRendering', {
+        configurable: true,
+        writable: true,
+        value: function () {
+          return origStart.apply(this, arguments).then(function (buffer) {
+            try {
+              const getData = AudioBuffer.prototype.getChannelData;
+              const channels = buffer.numberOfChannels;
+              for (let c = 0; c < channels; c++) {
+                const data = getData.call(buffer, c);
+                if (!data || !data.length) continue;
+                const eps = ((SEED + c) & 1) ? 0.00000025 : -0.00000025;
+                const i = (SEED + c * 131) % data.length;
+                data[i] = data[i] + eps;
+                const j = (SEED * 17 + c * 977) % data.length;
+                data[j] = data[j] - eps;
+              }
+            } catch (e) {}
+            return buffer;
+          });
+        },
+      });
+    }
+  } catch (e) {}
+  try {
+    const analyser = window.AnalyserNode && AnalyserNode.prototype;
+    if (analyser && analyser.getFloatFrequencyData) {
+      const origFloat = analyser.getFloatFrequencyData;
+      analyser.getFloatFrequencyData = function (arr) {
+        origFloat.apply(this, arguments);
+        try {
+          if (arr && arr.length) {
+            const i = SEED % arr.length;
+            arr[i] = arr[i] + (((SEED & 1) ? 1 : -1) * 0.00001);
+          }
+        } catch (e) {}
+      };
+    }
+  } catch (e) {}
+})();
+"#
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&audio);
+    }
+    if webgl_noise {
+        let webgl_noise_js = r#"(function () {
+  if (window.__ihuiWebglNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiWebglNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  const SEED = __SEED__;
+  const perturb = function (pixels) {
+    if (!pixels || typeof pixels.length !== 'number' || pixels.length < 8) return;
+    if (pixels.BYTES_PER_ELEMENT !== 1) return;
+    const total = pixels.length;
+    const i1 = SEED % total;
+    pixels[i1] = (pixels[i1] + ((SEED & 1) ? 1 : 255)) & 255;
+    const i2 = (SEED * 53 + 29) % total;
+    pixels[i2] = (pixels[i2] + ((SEED & 2) ? 1 : 254)) & 255;
+  };
+  const patch = function (proto) {
+    if (!proto || typeof proto.readPixels !== 'function' || proto.__ihuiReadPixelsPatched) return;
+    try { Object.defineProperty(proto, '__ihuiReadPixelsPatched', { value: true, configurable: true }); } catch (e) {}
+    const orig = proto.readPixels;
+    proto.readPixels = function () {
+      const res = orig.apply(this, arguments);
+      try { perturb(arguments[6]); } catch (e) {}
+      return res;
+    };
+  };
+  try { patch(window.WebGLRenderingContext && WebGLRenderingContext.prototype); } catch (e) {}
+  try { patch(window.WebGL2RenderingContext && WebGL2RenderingContext.prototype); } catch (e) {}
+})();
+"#
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&webgl_noise_js);
+    }
+    if client_rects_noise {
+        let rects_noise_js = r#"(function () {
+  if (window.__ihuiClientRectsNoisePatched) return;
+  try { Object.defineProperty(window, '__ihuiClientRectsNoisePatched', { value: true, configurable: true }); } catch (e) {}
+  const SEED = __SEED__;
+  const unit = function (slot) {
+    const n = Math.imul((SEED + slot * 7919) >>> 0, 2654435761) >>> 0;
+    return ((n % 2001) - 1000) / 10000000;
+  };
+  const makeRect = function (src, slot) {
+    const baseX = Number(src && src.x) || 0;
+    const baseY = Number(src && src.y) || 0;
+    const baseW = Number(src && src.width) || 0;
+    const baseH = Number(src && src.height) || 0;
+    const x = baseX + unit(slot);
+    const y = baseY + unit(slot + 1);
+    const width = Math.max(0, baseW + unit(slot + 2));
+    const height = Math.max(0, baseH + unit(slot + 3));
+    try {
+      if (typeof DOMRect === 'function') return new DOMRect(x, y, width, height);
+    } catch (e) {}
+    return {
+      x: x, y: y, width: width, height: height,
+      top: y, left: x, right: x + width, bottom: y + height,
+      toJSON: function () { return { x: this.x, y: this.y, width: this.width, height: this.height, top: this.top, right: this.right, bottom: this.bottom, left: this.left }; },
+    };
+  };
+  const patchRect = function (proto, key) {
+    if (!proto || typeof proto[key] !== 'function' || proto[key].__ihuiRectNoisePatched) return;
+    const orig = proto[key];
+    const wrapped = function () {
+      const raw = orig.apply(this, arguments);
+      if (key === 'getClientRects') {
+        const out = [];
+        for (let i = 0; i < raw.length; i++) out.push(makeRect(raw[i], i * 19));
+        out.item = function (i) { return out[i] || null; };
+        return out;
+      }
+      return makeRect(raw, 0);
+    };
+    try { Object.defineProperty(wrapped, '__ihuiRectNoisePatched', { value: true, configurable: true }); } catch (e) {}
+    try { Object.defineProperty(proto, key, { value: wrapped, configurable: true, writable: true }); } catch (e) { try { proto[key] = wrapped; } catch (e2) {} }
+  };
+  try { patchRect(window.Element && Element.prototype, 'getBoundingClientRect'); } catch (e) {}
+  try { patchRect(window.Element && Element.prototype, 'getClientRects'); } catch (e) {}
+  try { patchRect(window.Range && Range.prototype, 'getBoundingClientRect'); } catch (e) {}
+  try { patchRect(window.Range && Range.prototype, 'getClientRects'); } catch (e) {}
+})();
+"#
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&rects_noise_js);
+    }
+    if has_system_fp {
+        let platform_json =
+            serde_json::to_string(&platform).unwrap_or_else(|_| "null".to_string());
+        let system = r#"(function () {
+  const PLATFORM_OVERRIDE = __PLATFORM__;
+  const ua = String((navigator && navigator.userAgent) || '');
+  const detect = function () {
+    if (/Windows/i.test(ua)) return { nav: 'Win32', os: 'Windows', ver: '10.0.0', arch: 'x86' };
+    if (/iPhone/i.test(ua)) return { nav: 'iPhone', os: 'iOS', ver: '17.5.0', arch: 'arm' };
+    if (/iPad/i.test(ua)) return { nav: 'MacIntel', os: 'iOS', ver: '17.5.0', arch: 'arm' };
+    if (/Android/i.test(ua)) return { nav: 'Linux armv8l', os: 'Android', ver: '14.0.0', arch: 'arm' };
+    if (/Macintosh|Mac OS X/i.test(ua)) return { nav: 'MacIntel', os: 'macOS', ver: '14.6.0', arch: 'arm' };
+    if (/CrOS/i.test(ua)) return { nav: 'Linux x86_64', os: 'Chrome OS', ver: '15.0.0', arch: 'x86' };
+    if (/Linux/i.test(ua)) return { nav: 'Linux x86_64', os: 'Linux', ver: '6.8.0', arch: 'x86' };
+    return null;
+  };
+  let info = detect();
+  if (PLATFORM_OVERRIDE) {
+    const p = String(PLATFORM_OVERRIDE);
+    let os = p, ver = '10.0.0', arch = 'x86';
+    if (/^Win/i.test(p)) { os = 'Windows'; }
+    else if (/Mac/i.test(p)) { os = 'macOS'; ver = '14.6.0'; arch = 'arm'; }
+    else if (/iPhone|iPad|iOS/i.test(p)) { os = 'iOS'; ver = '17.5.0'; arch = 'arm'; }
+    else if (/Android/i.test(p)) { os = 'Android'; ver = '14.0.0'; arch = 'arm'; }
+    else if (/Linux/i.test(p)) { os = 'Linux'; ver = '6.8.0'; arch = /arm|aarch/i.test(p) ? 'arm' : 'x86'; }
+    info = { nav: p, os: os, ver: ver, arch: arch };
+  }
+  if (info) {
+    try { Object.defineProperty(Navigator.prototype, 'platform', { get: function () { return info.nav; }, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'platform', { get: function () { return info.nav; }, configurable: true }); } catch (e2) {} }
+  }
+  if (!info || !/Chrome\/|Chromium\/|Edg\//.test(ua)) {
+    try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return undefined; }, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return undefined; }, configurable: true }); } catch (e2) {} }
+    return;
+  }
+  const majorMatch = ua.match(/(?:Chrome|Chromium)\/(\d+)/);
+  const major = majorMatch ? majorMatch[1] : '131';
+  const isEdge = /Edg\//.test(ua);
+  const full = major + '.0.0.0';
+  const brands = isEdge
+    ? [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Microsoft Edge', version: major }]
+    : [{ brand: 'Not_A Brand', version: '24' }, { brand: 'Chromium', version: major }, { brand: 'Google Chrome', version: major }];
+  const mobile = /Mobile|Android|iPhone|iPad/i.test(ua);
+  const high = function () {
+    return Promise.resolve({
+      brands: brands.slice(),
+      mobile: mobile,
+      platform: info.os,
+      platformVersion: info.ver,
+      architecture: info.arch,
+      model: '',
+      uaFullVersion: full,
+      fullVersionList: brands.map(function (b) { return { brand: b.brand, version: full }; }),
+      bitness: '64',
+      wow64: false,
+      formFactors: mobile ? ['Mobile'] : ['Desktop'],
+    });
+  };
+  const uaData = { brands: brands.slice(), mobile: mobile, platform: info.os, getHighEntropyValues: high, toJSON: function () { return { brands: brands.slice(), mobile: mobile, platform: info.os }; } };
+  try { Object.defineProperty(Navigator.prototype, 'userAgentData', { get: function () { return uaData; }, configurable: true }); }
+  catch (e) { try { Object.defineProperty(navigator, 'userAgentData', { get: function () { return uaData; }, configurable: true }); } catch (e2) {} }
+})();
+"#
+        .replace("__PLATFORM__", &platform_json);
+        js.push_str(&system);
+    }
+    if max_touch_points.is_some()
+        || do_not_track.is_some()
+        || plugins_mode.is_some()
+        || has_media_counts
+        || camera_permission.is_some()
+        || microphone_permission.is_some()
+    {
+        let touch_json = max_touch_points
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let dnt_json =
+            serde_json::to_string(&do_not_track).unwrap_or_else(|_| "null".to_string());
+        let plugins_json =
+            serde_json::to_string(&plugins_mode).unwrap_or_else(|_| "null".to_string());
+        let cam_json = camera_count
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let mic_json = microphone_count
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let spk_json = speaker_count
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let cam_perm_json =
+            serde_json::to_string(&camera_permission).unwrap_or_else(|_| "null".to_string());
+        let mic_perm_json =
+            serde_json::to_string(&microphone_permission).unwrap_or_else(|_| "null".to_string());
+        let device = r#"(function () {
+  if (window.__ihuiDevicePatched) return;
+  try { Object.defineProperty(window, '__ihuiDevicePatched', { value: true, configurable: true }); } catch (e) {}
+  const TOUCH = __TOUCH__, DNT = __DNT__, PLUGINS = __PLUGINS__;
+  const CAMERAS = __CAM__, MICS = __MIC__, SPEAKERS = __SPK__, SEED = __SEED__;
+  const CAM_PERM = __CAM_PERM__, MIC_PERM = __MIC_PERM__;
+  const defNav = function (key, getter) {
+    try { Object.defineProperty(Navigator.prototype, key, { get: getter, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, key, { get: getter, configurable: true }); } catch (e2) {} }
+  };
+  if (TOUCH !== null) {
+    defNav('maxTouchPoints', function () { return TOUCH; });
+    // 触屏指纹不只看 maxTouchPoints：真实触屏设备 window 上存在 ontouch* 事件处理器。
+    // Windows 桌面宿主默认没有这些属性，只改数字会形成“有触摸点却收不到触摸事件”的组合。
+    try {
+      if (TOUCH > 0) {
+        ['ontouchstart', 'ontouchmove', 'ontouchend', 'ontouchcancel'].forEach(function (name) {
+          if (!(name in window)) {
+            try { Object.defineProperty(window, name, { value: null, writable: true, configurable: true }); } catch (e) {}
+          }
+        });
+        if (typeof window.TouchEvent !== 'function') {
+          const TouchEventCtor = function TouchEvent() { throw new TypeError('Illegal constructor'); };
+          const base = window.UIEvent || window.Event;
+          if (base && base.prototype) {
+            try { TouchEventCtor.prototype = Object.create(base.prototype, { constructor: { value: TouchEventCtor, configurable: true, writable: true } }); } catch (e) {}
+          }
+          try { window.TouchEvent = TouchEventCtor; } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  }
+  if (DNT !== null) {
+    defNav('doNotTrack', function () { return DNT; });
+    try { Object.defineProperty(window, 'doNotTrack', { get: function () { return DNT; }, configurable: true }); } catch (e) {}
+  }
+  if (PLUGINS === 'pdf' || PLUGINS === 'none') {
+    try {
+      const pluginNames = PLUGINS === 'pdf'
+        ? ['PDF Viewer', 'Chrome PDF Viewer', 'Chromium PDF Viewer', 'Microsoft Edge PDF Viewer', 'WebKit built-in PDF']
+        : [];
+      const iteratorOf = function (getItem, count) {
+        return function () {
+          let i = 0;
+          return { next: function () { return i < count ? { value: getItem(i++), done: false } : { value: undefined, done: true }; } };
+        };
+      };
+      const makeMime = function (type, plugin) {
+        return { description: 'Portable Document Format', suffixes: 'pdf', type: type, enabledPlugin: plugin };
+      };
+      const makePlugin = function (name) {
+        const plugin = { name: name, filename: 'internal-pdf-viewer', description: 'Portable Document Format' };
+        const m1 = makeMime('application/pdf', plugin);
+        const m2 = makeMime('text/pdf', plugin);
+        const mimes = [m1, m2];
+        Object.defineProperty(plugin, 'length', { value: 2, configurable: true });
+        Object.defineProperty(plugin, 0, { value: m1, enumerable: true, configurable: true });
+        Object.defineProperty(plugin, 1, { value: m2, enumerable: true, configurable: true });
+        plugin.item = function (i) { return mimes[i] || null; };
+        plugin.namedItem = function (n) {
+          const key = String(n);
+          for (let i = 0; i < mimes.length; i++) if (mimes[i].type === key) return mimes[i];
+          return null;
+        };
+        plugin[Symbol.iterator] = iteratorOf(function (i) { return mimes[i]; }, mimes.length);
+        return plugin;
+      };
+      const plugins = pluginNames.map(makePlugin);
+      const pluginProto = window.PluginArray && window.PluginArray.prototype;
+      const pluginList = pluginProto ? Object.create(pluginProto) : {};
+      const pluginNamed = Object.create(null);
+      for (let i = 0; i < plugins.length; i++) {
+        Object.defineProperty(pluginList, i, { value: plugins[i], enumerable: true, configurable: true });
+        pluginNamed[plugins[i].name] = plugins[i];
+      }
+      Object.defineProperty(pluginList, 'length', { value: plugins.length, configurable: true });
+      pluginList.item = function (i) { return plugins[i] || null; };
+      pluginList.namedItem = function (n) {
+        const key = String(n);
+        return Object.prototype.hasOwnProperty.call(pluginNamed, key) ? pluginNamed[key] : null;
+      };
+      pluginList.refresh = function () {};
+      pluginList[Symbol.iterator] = iteratorOf(function (i) { return plugins[i]; }, plugins.length);
+
+      const mimeEntries = plugins.length ? [plugins[0].item(0), plugins[0].item(1)] : [];
+      const mimeProto = window.MimeTypeArray && window.MimeTypeArray.prototype;
+      const mimeList = mimeProto ? Object.create(mimeProto) : {};
+      const mimeNamed = Object.create(null);
+      for (let i = 0; i < mimeEntries.length; i++) {
+        Object.defineProperty(mimeList, i, { value: mimeEntries[i], enumerable: true, configurable: true });
+        mimeNamed[mimeEntries[i].type] = mimeEntries[i];
+      }
+      Object.defineProperty(mimeList, 'length', { value: mimeEntries.length, configurable: true });
+      mimeList.item = function (i) { return mimeEntries[i] || null; };
+      mimeList.namedItem = function (n) {
+        const key = String(n);
+        return Object.prototype.hasOwnProperty.call(mimeNamed, key) ? mimeNamed[key] : null;
+      };
+      mimeList[Symbol.iterator] = iteratorOf(function (i) { return mimeEntries[i]; }, mimeEntries.length);
+
+      defNav('plugins', function () { return pluginList; });
+      defNav('mimeTypes', function () { return mimeList; });
+      defNav('pdfViewerEnabled', function () { return PLUGINS === 'pdf'; });
+    } catch (e) {}
+  }
+  if (CAMERAS !== null || MICS !== null || SPEAKERS !== null || CAM_PERM !== null || MIC_PERM !== null) {
+    const hex64 = function (kind, index) {
+      let s = SEED >>> 0;
+      for (let i = 0; i < kind.length; i++) s = Math.imul(s ^ kind.charCodeAt(i), 16777619) >>> 0;
+      s = (s ^ Math.imul(index + 1, 374761393)) >>> 0;
+      let out = '';
+      for (let i = 0; i < 32; i++) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        out += (s >>> 24).toString(16).padStart(2, '0');
+      }
+      return out;
+    };
+    const deviceLabel = function (kind) {
+      if (kind === 'videoinput' && CAM_PERM === 'granted') return 'HD Webcam';
+      if (kind === 'audioinput' && MIC_PERM === 'granted') return 'Internal Microphone';
+      return '';
+    };
+    const makeDevices = function (kind, count) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        out.push({
+          deviceId: hex64(kind, i),
+          groupId: hex64(kind + ':group', 0),
+          kind: kind,
+          label: deviceLabel(kind),
+          toJSON: function () { return { deviceId: this.deviceId, groupId: this.groupId, kind: this.kind, label: this.label }; }
+        });
+      }
+      return out;
+    };
+    const patchDevices = function (target) {
+      if (!target || target.__ihuiMediaPatched) return;
+      try { Object.defineProperty(target, '__ihuiMediaPatched', { value: true, configurable: true }); } catch (e) {}
+      if (typeof target.enumerateDevices === 'function') {
+        const orig = target.enumerateDevices;
+        target.enumerateDevices = function () {
+          const self = this, args = arguments;
+          return orig.apply(self, args).then(function (native) {
+            let out = Array.prototype.slice.call(native || []);
+            const override = { videoinput: CAMERAS, audioinput: MICS, audiooutput: SPEAKERS };
+            Object.keys(override).forEach(function (kind) {
+              const count = override[kind];
+              if (count === null) return;
+              out = out.filter(function (d) { return !d || d.kind !== kind; });
+              out = out.concat(makeDevices(kind, count));
+            });
+            return out;
+          });
+        };
+      }
+    };
+    const makeFakeVideoTrack = function () {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 480;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const grad = ctx.createLinearGradient(0, 0, 640, 480);
+          grad.addColorStop(0, '#20344a');
+          grad.addColorStop(1, '#7fa5c9');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 640, 480);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          for (let i = 0; i < 18; i++) {
+            const x = (SEED + i * 97) % 600;
+            const y = (SEED + i * 53) % 420;
+            ctx.fillRect(x, y, 36 + (i % 4) * 12, 8);
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '24px sans-serif';
+          ctx.fillText('IHUI Camera', 24, 448);
+        }
+        const cap = typeof canvas.captureStream === 'function' ? canvas.captureStream(5) : null;
+        const track = cap && cap.getVideoTracks ? cap.getVideoTracks()[0] || null : null;
+        if (track) {
+          try { Object.defineProperty(track, 'label', { value: 'HD Webcam', configurable: true }); } catch (e) {}
+          try {
+            const baseSettings = track.getSettings ? track.getSettings.bind(track) : null;
+            Object.defineProperty(track, 'getSettings', {
+              value: function () {
+                const s = baseSettings ? baseSettings() : {};
+                s.deviceId = hex64('videoinput', 0);
+                s.groupId = hex64('videoinput:group', 0);
+                return s;
+              },
+              configurable: true,
+            });
+          } catch (e) {}
+        }
+        return track;
+      } catch (e) { return null; }
+    };
+    const makeFakeAudioTrack = function () {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        const ac = new AC();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        const dest = ac.createMediaStreamDestination();
+        osc.frequency.value = 440;
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        if (ac.state === 'suspended' && typeof ac.resume === 'function') {
+          try { const p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        }
+        const track = dest.stream.getAudioTracks()[0] || null;
+        if (track) {
+          try { Object.defineProperty(track, 'label', { value: 'Internal Microphone', configurable: true }); } catch (e) {}
+          try {
+            const stopTrack = track.stop.bind(track);
+            Object.defineProperty(track, 'stop', {
+              value: function () {
+                try { osc.stop(); } catch (e) {}
+                try { if (ac.close) { const p = ac.close(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+                stopTrack();
+              },
+              configurable: true,
+            });
+          } catch (e) {}
+          try {
+            const baseSettings = track.getSettings ? track.getSettings.bind(track) : null;
+            Object.defineProperty(track, 'getSettings', {
+              value: function () {
+                const s = baseSettings ? baseSettings() : {};
+                s.deviceId = hex64('audioinput', 0);
+                s.groupId = hex64('audioinput:group', 0);
+                return s;
+              },
+              configurable: true,
+            });
+          } catch (e) {}
+        }
+        return track;
+      } catch (e) { return null; }
+    };
+    const makeSyntheticStream = function (wantVideo, wantAudio) {
+      const stream = new MediaStream();
+      if (wantVideo) {
+        const vt = makeFakeVideoTrack();
+        if (!vt) return null;
+        stream.addTrack(vt);
+      }
+      if (wantAudio) {
+        const at = makeFakeAudioTrack();
+        if (!at) {
+          stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+          return null;
+        }
+        stream.addTrack(at);
+      }
+      return stream;
+    };
+    const patchUserMedia = function (target) {
+      if (!target || typeof target.getUserMedia !== 'function' || target.__ihuiGumPatched) return;
+      try { Object.defineProperty(target, '__ihuiGumPatched', { value: true, configurable: true }); } catch (e) {}
+      const origGum = target.getUserMedia;
+      target.getUserMedia = function (constraints) {
+        const c = constraints || {};
+        const wantVideo = c.video !== undefined && c.video !== false;
+        const wantAudio = c.audio !== undefined && c.audio !== false;
+        if (!wantVideo && !wantAudio) return origGum.apply(this, arguments);
+        if ((wantVideo && CAM_PERM === 'denied') || (wantAudio && MIC_PERM === 'denied')) {
+          return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+        }
+        if ((wantVideo && CAMERAS === 0) || (wantAudio && MICS === 0)) {
+          return Promise.reject(new DOMException('Requested device not found', 'NotFoundError'));
+        }
+        const fakeVideo = wantVideo && CAMERAS !== null && CAMERAS > 0;
+        const fakeAudio = wantAudio && MICS !== null && MICS > 0;
+        if ((!wantVideo || fakeVideo) && (!wantAudio || fakeAudio)) {
+          try {
+            const stream = makeSyntheticStream(!!wantVideo, !!wantAudio);
+            if (stream) return Promise.resolve(stream);
+          } catch (e) {}
+          return Promise.reject(new DOMException('Could not start synthetic media source', 'NotReadableError'));
+        }
+        return origGum.apply(this, arguments);
+      };
+    };
+    try { if (window.MediaDevices) patchDevices(MediaDevices.prototype); } catch (e) {}
+    try { if (navigator.mediaDevices) patchDevices(navigator.mediaDevices); } catch (e) {}
+    try { if (window.MediaDevices) patchUserMedia(MediaDevices.prototype); } catch (e) {}
+    try { if (navigator.mediaDevices) patchUserMedia(navigator.mediaDevices); } catch (e) {}
+  }
+})();
+"#
+        .replace("__TOUCH__", &touch_json)
+        .replace("__DNT__", &dnt_json)
+        .replace("__PLUGINS__", &plugins_json)
+        .replace("__CAM__", &cam_json)
+        .replace("__MIC__", &mic_json)
+        .replace("__SPK__", &spk_json)
+        .replace("__CAM_PERM__", &cam_perm_json)
+        .replace("__MIC_PERM__", &mic_perm_json)
+        .replace("__SEED__", &seed.to_string());
+        js.push_str(&device);
+    }
+    if has_geo || battery_level.is_some() || disable_sensors {
+        let geo_lat_json = geo_latitude
+            .map(|v| format!("{v}"))
+            .unwrap_or_else(|| "null".to_string());
+        let geo_lon_json = geo_longitude
+            .map(|v| format!("{v}"))
+            .unwrap_or_else(|| "null".to_string());
+        let batt_level_json = battery_level
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "null".to_string());
+        let status = r#"(function () {
+  const LAT = __LAT__, LON = __LON__, ACC = __ACC__;
+  const BATT_LEVEL = __BATT_LEVEL__, BATT_CHARGING = __BATT_CHARGING__;
+  const DISABLE_SENSORS = __SENSORS__;
+  const tag = function (obj, name) {
+    try { Object.defineProperty(obj, Symbol.toStringTag, { value: name, configurable: true }); } catch (e) {}
+    return obj;
+  };
+  const OVERRIDES = {};
+  if (LAT !== null && LON !== null) OVERRIDES.geolocation = 'granted';
+  if (DISABLE_SENSORS) {
+    ['accelerometer', 'gyroscope', 'magnetometer', 'ambient-light-sensor'].forEach(function (name) {
+      OVERRIDES[name] = 'denied';
+    });
+  }
+  if (Object.keys(OVERRIDES).length) {
+    try {
+      const makeStatus = function (name, state) {
+        return tag({
+          name: name,
+          state: state,
+          onchange: null,
+          addEventListener: function () {},
+          removeEventListener: function () {},
+          dispatchEvent: function () { return true; }
+        }, 'PermissionStatus');
+      };
+      const PermissionsCtor = window.Permissions;
+      let origQuery = null;
+      if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
+        origQuery = PermissionsCtor.prototype.query;
+      } else if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        origQuery = navigator.permissions.query.bind(navigator.permissions);
+      }
+      if (origQuery) {
+        const query = function (desc) {
+          const name = desc && desc.name;
+          if (name && Object.prototype.hasOwnProperty.call(OVERRIDES, name)) {
+            return Promise.resolve(makeStatus(name, OVERRIDES[name]));
+          }
+          return origQuery.apply(this, arguments);
+        };
+        if (PermissionsCtor && PermissionsCtor.prototype && typeof PermissionsCtor.prototype.query === 'function') {
+          PermissionsCtor.prototype.query = query;
+        } else {
+          try { Object.defineProperty(navigator.permissions, 'query', { value: query, configurable: true, writable: true }); }
+          catch (e) { navigator.permissions.query = query; }
+        }
+      }
+    } catch (e) {}
+  }
+  if (LAT !== null && LON !== null) {
+    const makeCoords = function () {
+      return tag({
+        latitude: LAT,
+        longitude: LON,
+        accuracy: ACC,
+        altitude: null,
+        altitudeAccuracy: null,
+        heading: null,
+        speed: null,
+        toJSON: function () {
+          return {
+            latitude: LAT, longitude: LON, accuracy: ACC,
+            altitude: null, altitudeAccuracy: null, heading: null, speed: null
+          };
+        }
+      }, 'GeolocationCoordinates');
+    };
+    const makePosition = function () { return { coords: makeCoords(), timestamp: Date.now() }; };
+    let watchSeq = 0;
+    const timers = Object.create(null);
+    const geo = tag({
+      getCurrentPosition: function (success, error) {
+        if (typeof success === 'function') {
+          setTimeout(function () { try { success(makePosition()); } catch (e) {} }, 0);
+        }
+      },
+      watchPosition: function (success, error) {
+        const id = ++watchSeq;
+        timers[id] = setTimeout(function () {
+          delete timers[id];
+          if (typeof success === 'function') { try { success(makePosition()); } catch (e) {} }
+        }, 0);
+        return id;
+      },
+      clearWatch: function (id) {
+        if (timers[id]) { clearTimeout(timers[id]); delete timers[id]; }
+      }
+    }, 'Geolocation');
+    try { Object.defineProperty(Navigator.prototype, 'geolocation', { get: function () { return geo; }, configurable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'geolocation', { get: function () { return geo; }, configurable: true }); } catch (e2) {} }
+  }
+  if (BATT_LEVEL !== null) {
+    const ratio = Math.max(0, Math.min(1, BATT_LEVEL / 100));
+    const charging = BATT_CHARGING === true;
+    const dischargingTime = charging ? Infinity : Math.max(60, Math.round(ratio * 6 * 3600));
+    const manager = typeof EventTarget !== 'undefined' ? new EventTarget() : {};
+    const values = {
+      charging: charging,
+      chargingTime: charging ? 0 : Infinity,
+      dischargingTime: dischargingTime,
+      level: ratio
+    };
+    ['charging', 'chargingTime', 'dischargingTime', 'level'].forEach(function (key) {
+      try {
+        Object.defineProperty(manager, key, {
+          get: function () { return values[key]; },
+          enumerable: true,
+          configurable: true
+        });
+      } catch (e) {}
+    });
+    ['onchargingchange', 'onchargingtimechange', 'ondischargingtimechange', 'onlevelchange'].forEach(function (key) {
+      try { manager[key] = null; } catch (e) {}
+    });
+    tag(manager, 'BatteryManager');
+    const getBattery = function () { return Promise.resolve(manager); };
+    try { Object.defineProperty(Navigator.prototype, 'getBattery', { value: getBattery, configurable: true, writable: true }); }
+    catch (e) { try { Object.defineProperty(navigator, 'getBattery', { value: getBattery, configurable: true, writable: true }); } catch (e2) {} }
+  }
+  if (DISABLE_SENSORS) {
+    const sensorGlobals = [
+      'Accelerometer', 'LinearAccelerationSensor', 'GravitySensor', 'Gyroscope',
+      'AbsoluteOrientationSensor', 'RelativeOrientationSensor', 'Magnetometer',
+      'AmbientLightSensor', 'DeviceMotionEvent', 'DeviceOrientationEvent'
+    ];
+    sensorGlobals.forEach(function (name) {
+      try { Object.defineProperty(window, name, { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+    });
+    ['ondevicemotion', 'ondeviceorientation', 'ondeviceorientationabsolute'].forEach(function (name) {
+      try {
+        Object.defineProperty(window, name, {
+          get: function () { return null; },
+          set: function () {},
+          configurable: true
+        });
+      } catch (e) {}
+    });
+    const eventTypes = ['devicemotion', 'deviceorientation', 'deviceorientationabsolute'];
+    try {
+      const proto = EventTarget.prototype;
+      if (proto && !proto.__ihuiSensorBlocked) {
+        Object.defineProperty(proto, '__ihuiSensorBlocked', { value: true, configurable: true });
+        const origAdd = proto.addEventListener;
+        const origRemove = proto.removeEventListener;
+        proto.addEventListener = function (type) {
+          if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
+          return origAdd.apply(this, arguments);
+        };
+        proto.removeEventListener = function (type) {
+          if (eventTypes.indexOf(String(type).toLowerCase()) >= 0) return;
+          return origRemove.apply(this, arguments);
+        };
+      }
+    } catch (e) {}
+  }
+})();
+"#
+        .replace("__LAT__", &geo_lat_json)
+        .replace("__LON__", &geo_lon_json)
+        .replace("__ACC__", &geo_accuracy.to_string())
+        .replace("__BATT_LEVEL__", &batt_level_json)
+        .replace("__BATT_CHARGING__", &battery_charging.to_string())
+        .replace("__SENSORS__", &disable_sensors.to_string());
+        js.push_str(&status);
+    }
+    if let Some(net) = connection_type {
+        let (rtt, downlink, save_data) = match net {
+            "slow-2g" => (2000u32, 0.05f64, true),
+            "2g" => (1400u32, 0.25f64, true),
+            "3g" => (300u32, 1.5f64, false),
+            _ => (50u32, 10.0f64, false),
+        };
+        let net_js = r#"(function () {
+  if (window.__ihuiConnectionPatched) return;
+  try { Object.defineProperty(window, '__ihuiConnectionPatched', { value: true, configurable: true }); } catch (e) {}
+  const conn = {};
+  try {
+    if (window.NetworkInformation && NetworkInformation.prototype) Object.setPrototypeOf(conn, NetworkInformation.prototype);
+  } catch (e) {}
+  const def = function (name, value) {
+    try { Object.defineProperty(conn, name, { configurable: true, enumerable: true, get: function () { return value; } }); } catch (e) {}
+  };
+  def('effectiveType', __TYPE__);
+  def('rtt', __RTT__);
+  def('downlink', __DOWNLINK__);
+  def('saveData', __SAVE_DATA__);
+  try {
+    Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
+  } catch (e) {}
+  try {
+    Object.defineProperty(navigator, 'connection', { configurable: true, enumerable: true, get: function () { return conn; } });
+  } catch (e) {}
+})();
+"#
+        .replace(
+            "__TYPE__",
+            &serde_json::to_string(net).unwrap_or_else(|_| "\"4g\"".to_string()),
+        )
+        .replace("__RTT__", &rtt.to_string())
+        .replace(
+            "__DOWNLINK__",
+            &serde_json::to_string(&downlink).unwrap_or_else(|_| "10.0".to_string()),
+        )
+        .replace("__SAVE_DATA__", &save_data.to_string());
+        js.push_str(&net_js);
+    }
+    if let Some(profile) = font_profile {
+        let families: &[&str] = match profile {
+            "macos" => &[
+                "American Typewriter",
+                "Arial",
+                "Arial Black",
+                "Avenir",
+                "Avenir Next",
+                "Courier",
+                "Courier New",
+                "Georgia",
+                "Helvetica",
+                "Helvetica Neue",
+                "Hiragino Kaku Gothic ProN",
+                "Menlo",
+                "Monaco",
+                "Optima",
+                "Palatino",
+                "PingFang SC",
+                "SF Pro Display",
+                "SF Pro Text",
+                "Songti SC",
+                "STHeiti",
+                "Times New Roman",
+                "Trebuchet MS",
+                "Verdana",
+            ],
+            "minimal" => &["Arial", "Courier New", "Segoe UI", "Times New Roman"],
+            _ => &[
+                "Arial",
+                "Arial Black",
+                "Calibri",
+                "Cambria",
+                "Candara",
+                "Comic Sans MS",
+                "Consolas",
+                "Constantia",
+                "Corbel",
+                "Courier New",
+                "Georgia",
+                "Impact",
+                "Lucida Console",
+                "Microsoft JhengHei",
+                "Microsoft YaHei",
+                "MingLiU",
+                "MS Gothic",
+                "Palatino Linotype",
+                "Segoe UI",
+                "SimSun",
+                "Tahoma",
+                "Times New Roman",
+                "Trebuchet MS",
+                "Verdana",
+            ],
+        };
+        let families_json =
+            serde_json::to_string(&families).unwrap_or_else(|_| "[]".to_string());
+        let font_js = r#"(function () {
+  if (window.__ihuiFontProfilePatched) return;
+  try { Object.defineProperty(window, '__ihuiFontProfilePatched', { value: true, configurable: true }); } catch (e) {}
+  const FAMILIES = __FAMILIES__;
+  const ALLOWED = new Set(FAMILIES.map(function (f) { return f.toLowerCase(); }));
+  const list = FAMILIES.map(function (f) {
+    return {
+      family: f,
+      fullName: f,
+      postscriptName: f.replace(/\s+/g, '') + '-Regular',
+      style: 'Regular'
+    };
+  });
+  const query = function () { return Promise.resolve(list.slice()); };
+  try {
+    Object.defineProperty(window, 'queryLocalFonts', { configurable: true, writable: true, value: query });
+  } catch (e) {
+    try { window.queryLocalFonts = query; } catch (e2) {}
+  }
+  try {
+    const proto = window.FontFaceSet && FontFaceSet.prototype;
+    if (proto && proto.check && !proto.__ihuiFontCheckPatched) {
+      Object.defineProperty(proto, '__ihuiFontCheckPatched', { value: true, configurable: true });
+      const origCheck = proto.check;
+      proto.check = function (font, text) {
+        const raw = String(font || '');
+        const families = [];
+        raw.replace(/["']([^"']+)["']/g, function (_, name) { families.push(name.toLowerCase()); return ''; });
+        if (!families.length) return origCheck.apply(this, arguments);
+        const loaded = new Set();
+        try { this.forEach(function (face) { loaded.add(String(face.family || '').replace(/["']/g, '').toLowerCase()); }); } catch (e) {}
+        for (let i = 0; i < families.length; i++) {
+          const fam = families[i];
+          if (loaded.has(fam)) continue;
+          if (ALLOWED.has(fam)) return true;
+          return false;
+        }
+        return origCheck.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+})();
+"#
+            .replace("__FAMILIES__", &families_json);
+        js.push_str(&font_js);
+    }
+    if let Some(voices) = speech_voices {
+        let defs: Vec<(&str, &str, bool)> = match voices {
+            "windows" => vec![
+                ("Microsoft David - English (United States)", "en-US", true),
+                ("Microsoft Zira - English (United States)", "en-US", false),
+                ("Microsoft Mark - English (United States)", "en-US", false),
+                ("Microsoft Huihui - Chinese (Simplified, PRC)", "zh-CN", false),
+                ("Microsoft Kangkang - Chinese (Simplified, PRC)", "zh-CN", false),
+                ("Microsoft Yaoyao - Chinese (Simplified, PRC)", "zh-CN", false),
+                ("Microsoft Haruka - Japanese (Japan)", "ja-JP", false),
+                ("Microsoft Heami - Korean (Korea)", "ko-KR", false),
+            ],
+            "macos" => vec![
+                ("Samantha", "en-US", true),
+                ("Alex", "en-US", false),
+                ("Victoria", "en-US", false),
+                ("Ting-Ting", "zh-CN", false),
+                ("Mei-Jia", "zh-TW", false),
+                ("Yuna", "ko-KR", false),
+                ("Kyoko", "ja-JP", false),
+            ],
+            _ => Vec::new(),
+        };
+        let voices_json = serde_json::to_string(
+            &defs
+                .iter()
+                .map(|(name, lang, is_default)| {
+                    serde_json::json!({
+                        "name": name,
+                        "lang": lang,
+                        "default": *is_default,
+                    })
+                })
+                .collect::<Vec<_>>(),
+        )
+        .unwrap_or_else(|_| "[]".to_string());
+        let speech_js = r#"(function () {
+  if (window.__ihuiSpeechVoicesPatched) return;
+  try { Object.defineProperty(window, '__ihuiSpeechVoicesPatched', { value: true, configurable: true }); } catch (e) {}
+  const DEFS = __VOICES__;
+  const proto = window.SpeechSynthesisVoice && SpeechSynthesisVoice.prototype;
+  const list = DEFS.map(function (v) {
+    const voice = proto ? Object.create(proto) : {};
+    const def = function (key, value) {
+      try { Object.defineProperty(voice, key, { value: value, configurable: true, enumerable: true }); } catch (e) { voice[key] = value; }
+    };
+    def('voiceURI', v.name);
+    def('name', v.name);
+    def('lang', v.lang);
+    def('localService', true);
+    def('default', !!v.default);
+    return voice;
+  });
+  const getVoices = function () { return list.slice(); };
+  try {
+    const synth = window.speechSynthesis;
+    if (synth) Object.defineProperty(synth, 'getVoices', { configurable: true, writable: true, value: getVoices });
+  } catch (e) {}
+  try {
+    const P = window.SpeechSynthesis && SpeechSynthesis.prototype;
+    if (P && !P.__ihuiSpeechVoicesPatched) {
+      Object.defineProperty(P, '__ihuiSpeechVoicesPatched', { value: true, configurable: true });
+      P.getVoices = getVoices;
+    }
+  } catch (e) {}
+})();
+"#
+        .replace("__VOICES__", &voices_json);
+        js.push_str(&speech_js);
+    }
+    if let Some(profile) = webgpu_profile {
+        if profile == "disabled" {
+            let disabled_js = r#"(function () {
+  if (window.__ihuiWebgpuPatched) return;
+  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(navigator, 'gpu', { get: function () { return undefined; }, configurable: true }); } catch (e) {}
+  try { if (typeof window.GPU !== 'undefined') Object.defineProperty(window, 'GPU', { value: undefined, configurable: true }); } catch (e) {}
+})();
+"#;
+            js.push_str(disabled_js);
+        } else {
+            let (vendor, architecture, device, description) = match profile {
+                "nvidia-rtx3060" => ("nvidia", "ampere", "0x2504", "NVIDIA GeForce RTX 3060"),
+                "amd-rx6700xt" => ("amd", "rdna-2", "0x73df", "AMD Radeon RX 6700 XT"),
+                "intel-iris-xe" => ("intel", "gen-12lp", "0x9a49", "Intel(R) Iris(R) Xe Graphics"),
+                _ => ("apple", "metal-3", "", "Apple M2"),
+            };
+            let preset_json = serde_json::to_string(&serde_json::json!({
+                "vendor": vendor,
+                "architecture": architecture,
+                "device": device,
+                "description": description,
+            }))
+            .unwrap_or_else(|_| "null".to_string());
+            let gpu_js = r#"(function () {
+  if (window.__ihuiWebgpuPatched) return;
+  try { Object.defineProperty(window, '__ihuiWebgpuPatched', { value: true, configurable: true }); } catch (e) {}
+  const PRESET = __PRESET__;
+  const P = window.GPUAdapter && GPUAdapter.prototype;
+  const def = function (obj, key, value) {
+    try { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } catch (e) { try { obj[key] = value; } catch (e2) {} }
+  };
+  const buildInfo = function (base) {
+    const info = Object.create(window.GPUAdapterInfo ? GPUAdapterInfo.prototype : Object.prototype);
+    def(info, 'vendor', PRESET.vendor);
+    def(info, 'architecture', PRESET.architecture);
+    def(info, 'device', PRESET.device);
+    def(info, 'description', PRESET.description);
+    const extras = ['subgroupMinSize', 'subgroupMaxSize', 'isFallbackAdapter'];
+    for (let i = 0; i < extras.length; i++) {
+      const key = extras[i];
+      let val;
+      try { if (base && key in base) val = base[key]; } catch (e) {}
+      if (val === undefined) {
+        if (key === 'subgroupMinSize') val = 4;
+        else if (key === 'subgroupMaxSize') val = 128;
+        else val = false;
+      }
+      def(info, key, val);
+    }
+    return info;
+  };
+  const buildFeatures = function () {
+    const set = new Set(['depth-clip-control', 'depth32float-stencil8', 'texture-compression-bc', 'timestamp-query', 'indirect-first-instance', 'shader-f16', 'rg11b10ufloat-renderable', 'bgra8unorm-storage']);
+    try {
+      if (window.GPUSupportedFeatures && GPUSupportedFeatures.prototype) {
+        return new Proxy(set, {
+          get: function (target, prop) {
+            const v = Reflect.get(target, prop, target);
+            return typeof v === 'function' ? v.bind(target) : v;
+          },
+          getPrototypeOf: function () { return GPUSupportedFeatures.prototype; },
+        });
+      }
+    } catch (e) {}
+    return set;
+  };
+  const buildLimits = function () {
+    const vals = {
+      maxTextureDimension1D: 8192, maxTextureDimension2D: 8192, maxTextureDimension3D: 2048,
+      maxTextureArrayLayers: 256, maxBindGroups: 4, maxBindGroupsPlusVertexBuffers: 24,
+      maxBindingsPerBindGroup: 640, maxDynamicUniformBuffersPerPipelineLayout: 8,
+      maxDynamicStorageBuffersPerPipelineLayout: 4, maxSampledTexturesPerShaderStage: 16,
+      maxSamplersPerShaderStage: 16, maxStorageBuffersPerShaderStage: 8,
+      maxStorageTexturesPerShaderStage: 4, maxUniformBuffersPerShaderStage: 12,
+      maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728,
+      minUniformBufferOffsetAlignment: 256, minStorageBufferOffsetAlignment: 256,
+      maxVertexBuffers: 8, maxBufferSize: 268435456, maxVertexAttributes: 16,
+      maxVertexBufferArrayStride: 2048, maxInterStageShaderComponents: 60,
+      maxInterStageShaderVariables: 16, maxColorAttachments: 8,
+      maxColorAttachmentBytesPerSample: 32, maxComputeWorkgroupStorageSize: 16384,
+      maxComputeInvocationsPerWorkgroup: 256, maxComputeWorkgroupSizeX: 256,
+      maxComputeWorkgroupSizeY: 256, maxComputeWorkgroupSizeZ: 64,
+      maxComputeWorkgroupsPerDimension: 65535
+    };
+    const proto = window.GPUSupportedLimits && GPUSupportedLimits.prototype;
+    const obj = proto ? Object.create(proto) : {};
+    Object.keys(vals).forEach(function (k) { def(obj, k, vals[k]); });
+    return obj;
+  };
+  const makeFakeDevice = function () {
+    const noop = function () {};
+    return {
+      features: buildFeatures(),
+      limits: buildLimits(),
+      lost: new Promise(function () {}),
+      queue: {
+        submit: noop,
+        onSubmittedWorkDone: function () { return Promise.resolve(); },
+        writeBuffer: noop,
+        writeTexture: noop,
+        copyExternalImageToTexture: noop
+      },
+      destroy: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      createShaderModule: function () { return { getCompilationInfo: function () { return Promise.resolve({ messages: [] }); } }; },
+      createBuffer: function () { return { destroy: noop, mapAsync: function () { return Promise.resolve(); }, getMappedRange: function () { return new ArrayBuffer(8); }, unmap: noop }; },
+      createTexture: function () { return { createView: function () { return {}; }, destroy: noop }; },
+      createSampler: function () { return {}; },
+      createBindGroupLayout: function () { return {}; },
+      createBindGroup: function () { return {}; },
+      createPipelineLayout: function () { return {}; },
+      createComputePipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createComputePipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createRenderPipeline: function () { return { getBindGroupLayout: function () { return {}; } }; },
+      createRenderPipelineAsync: function () { return Promise.resolve({ getBindGroupLayout: function () { return {}; } }); },
+      createCommandEncoder: function () {
+        const pass = { setPipeline: noop, setBindGroup: noop, dispatchWorkgroups: noop, draw: noop, end: noop };
+        return { beginComputePass: function () { return pass; }, beginRenderPass: function () { return pass; }, finish: function () { return {}; } };
+      },
+      createQuerySet: function () { return {}; }
+    };
+  };
+  const makeFakeAdapter = function () {
+    const adapter = P ? Object.create(P) : {};
+    const info = buildInfo(null);
+    def(adapter, 'info', info);
+    def(adapter, 'features', buildFeatures());
+    def(adapter, 'limits', buildLimits());
+    def(adapter, 'isFallbackAdapter', false);
+    def(adapter, 'isCompatibilityMode', false);
+    def(adapter, 'requestDevice', function () { return Promise.resolve(makeFakeDevice()); });
+    def(adapter, 'requestAdapterInfo', function () { return Promise.resolve(info); });
+    return adapter;
+  };
+  const makeFakeGpu = function () {
+    const gpu = window.GPU && GPU.prototype ? Object.create(GPU.prototype) : {};
+    def(gpu, 'requestAdapter', function () { return Promise.resolve(makeFakeAdapter()); });
+    def(gpu, 'getPreferredCanvasFormat', function () { return 'bgra8unorm'; });
+    def(gpu, 'wgslLanguageFeatures', new Set(['readonly_and_readwrite_storage_textures']));
+    return gpu;
+  };
+  if (!window.GPU) {
+    const GPUStub = function GPU() {};
+    GPUStub.prototype.requestAdapter = function () { return Promise.resolve(makeFakeAdapter()); };
+    GPUStub.prototype.getPreferredCanvasFormat = function () { return 'bgra8unorm'; };
+    try { Object.defineProperty(window, 'GPU', { value: GPUStub, writable: true, configurable: true }); } catch (e) {}
+  }
+  const GP = window.GPU && GPU.prototype;
+  if (GP) {
+    try {
+      const desc = Object.getOwnPropertyDescriptor(P || {}, 'info');
+      const origGet = desc && desc.get;
+      if (P && desc && desc.configurable !== false) {
+        Object.defineProperty(P, 'info', {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: function () {
+            let base = null;
+            try { base = origGet ? origGet.call(this) : null; } catch (e) {}
+            return buildInfo(base);
+          },
+        });
+      }
+      if (P && typeof P.requestAdapterInfo === 'function') {
+        P.requestAdapterInfo = function () {
+          const self = this;
+          return Promise.resolve().then(function () { return self.info; });
+        };
+      }
+      if (typeof GP.requestAdapter === 'function') {
+        const origReq = GP.requestAdapter;
+        GP.requestAdapter = function () {
+          const self = this;
+          let pending;
+          try { pending = origReq.apply(self, arguments); } catch (e) { return Promise.resolve(makeFakeAdapter()); }
+          return Promise.resolve(pending).then(function (adapter) {
+            return adapter || makeFakeAdapter();
+          }, function () {
+            return makeFakeAdapter();
+          });
+        };
+      }
+    } catch (e) {}
+  }
+  try {
+    let nativeGpu = null;
+    try { nativeGpu = navigator.gpu; } catch (e) {}
+    if (!nativeGpu) {
+      Object.defineProperty(Navigator.prototype, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true });
+      try { Object.defineProperty(navigator, 'gpu', { get: function () { return makeFakeGpu(); }, configurable: true }); } catch (e) {}
+    }
+  } catch (e) {}
+})();
+"#
+            .replace("__PRESET__", &preset_json);
+            js.push_str(&gpu_js);
+        }
+    }
+    if let Some(layout) = keyboard_layout {
+        let mut overrides = match layout {
+            "uk" => serde_json::json!({
+                "IntlBackslash": "\\",
+                "Digit2": "\"",
+                "Digit3": "£",
+                "Quote": "#",
+                "Backslash": "~",
+            }),
+            "de" => serde_json::json!({
+                "IntlBackslash": "<",
+                "Backquote": "^",
+                "Minus": "ß",
+                "Equal": "´",
+                "KeyY": "z",
+                "KeyZ": "y",
+                "BracketLeft": "ü",
+                "BracketRight": "+",
+                "Semicolon": "ö",
+                "Quote": "ä",
+                "Backslash": "#",
+                "Slash": "-",
+            }),
+            "fr" => serde_json::json!({
+                "IntlBackslash": "<",
+                "Backquote": "²",
+                "Digit1": "&",
+                "Digit2": "é",
+                "Digit3": "\"",
+                "Digit4": "'",
+                "Digit5": "(",
+                "Digit6": "-",
+                "Digit7": "è",
+                "Digit8": "_",
+                "Digit9": "ç",
+                "Digit0": "à",
+                "Minus": ")",
+                "Equal": "=",
+                "KeyQ": "a",
+                "KeyW": "z",
+                "KeyA": "q",
+                "BracketLeft": "^",
+                "BracketRight": "$",
+                "Backslash": "*",
+                "Semicolon": "m",
+                "Quote": "ù",
+                "Comma": ";",
+            }),
+            _ => serde_json::json!({}),
+        };
+        if let Some(obj) = overrides.as_object_mut() {
+            obj.insert("__layout".to_string(), serde_json::json!(layout));
+        }
+        let overrides_json = serde_json::to_string(&overrides).unwrap_or_else(|_| "{}".to_string());
+        let keyboard_js = r#"(function () {
+  if (window.__ihuiKeyboardLayoutPatched) return;
+  try { Object.defineProperty(window, '__ihuiKeyboardLayoutPatched', { value: true, configurable: true }); } catch (e) {}
+  const OVERRIDES = __OVERRIDES__;
+  const base = {
+    Backquote: '`', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', Digit6: '6', Digit7: '7', Digit8: '8', Digit9: '9', Digit0: '0', Minus: '-', Equal: '=',
+    KeyQ: 'q', KeyW: 'w', KeyE: 'e', KeyR: 'r', KeyT: 't', KeyY: 'y', KeyU: 'u', KeyI: 'i', KeyO: 'o', KeyP: 'p', BracketLeft: '[', BracketRight: ']', Backslash: '\\',
+    KeyA: 'a', KeyS: 's', KeyD: 'd', KeyF: 'f', KeyG: 'g', KeyH: 'h', KeyJ: 'j', KeyK: 'k', KeyL: 'l', Semicolon: ';', Quote: "'",
+    KeyZ: 'z', KeyX: 'x', KeyC: 'c', KeyV: 'v', KeyB: 'b', KeyN: 'n', KeyM: 'm', Comma: ',', Period: '.', Slash: '/',
+  };
+  for (const k in OVERRIDES) {
+    if (k !== '__layout' && Object.prototype.hasOwnProperty.call(OVERRIDES, k)) base[k] = OVERRIDES[k];
+  }
+  const map = new Map(Object.keys(base).map(function (k) { return [k, base[k]]; }));
+  const getLayoutMap = function () { return Promise.resolve(new Map(map)); };
+  try {
+    const P = window.Keyboard && Keyboard.prototype;
+    if (P) Object.defineProperty(P, 'getLayoutMap', { value: getLayoutMap, configurable: true, writable: true });
+  } catch (e) {}
+  try {
+    const kb = navigator.keyboard;
+    if (kb) {
+      Object.defineProperty(kb, 'getLayoutMap', { value: getLayoutMap, configurable: true, writable: true });
+    } else {
+      const proto = window.Keyboard ? Keyboard.prototype : Object.prototype;
+      const fake = Object.create(proto);
+      Object.defineProperty(fake, 'getLayoutMap', { value: getLayoutMap, configurable: true, writable: true });
+      Object.defineProperty(Navigator.prototype, 'keyboard', { configurable: true, get: function () { return fake; } });
+    }
+  } catch (e) {}
+})();
+"#
+        .replace("__OVERRIDES__", &overrides_json);
+        js.push_str(&keyboard_js);
+    }
+    let mut permission_overrides = serde_json::Map::new();
+    if let Some(state) = notification_permission {
+        permission_overrides.insert("notifications".to_string(), serde_json::json!(state));
+    }
+    if let Some(state) = camera_permission {
+        permission_overrides.insert("camera".to_string(), serde_json::json!(state));
+    }
+    if let Some(state) = microphone_permission {
+        permission_overrides.insert("microphone".to_string(), serde_json::json!(state));
+    }
+    if let Some(state) = clipboard_permission {
+        permission_overrides.insert("clipboard-read".to_string(), serde_json::json!(state));
+        permission_overrides.insert("clipboard-write".to_string(), serde_json::json!(state));
+    }
+    if !permission_overrides.is_empty() {
+        let overrides_json = serde_json::Value::Object(permission_overrides)
+            .to_string();
+        let perm_js = r#"(function () {
+  if (window.__ihuiPermissionsPatched) return;
+  try { Object.defineProperty(window, '__ihuiPermissionsPatched', { value: true, configurable: true }); } catch (e) {}
+  const OVER = __OVERRIDES__;
+  const NOTIF = Object.prototype.hasOwnProperty.call(OVER, 'notifications') ? OVER['notifications'] : null;
+  if (NOTIF !== null) {
+    try { Object.defineProperty(window, '__ihuiNotificationPermissionPatched', { value: true, configurable: true }); } catch (e) {}
+    try {
+      const NativeN = window.Notification;
+      if (NativeN) {
+        const ProxyN = new Proxy(NativeN, {
+          get: function (target, prop) {
+            if (prop === 'permission') return NOTIF;
+            if (prop === 'requestPermission') return function () { return Promise.resolve(NOTIF); };
+            const v = Reflect.get(target, prop, target);
+            return typeof v === 'function' ? v.bind(target) : v;
+          },
+          construct: function (target, args) { return Reflect.construct(target, args, target); },
+        });
+        try {
+          Object.defineProperty(window, 'Notification', { value: ProxyN, configurable: true, writable: true });
+        } catch (e) {
+          try { window.Notification = ProxyN; } catch (e2) {}
+        }
+      }
+    } catch (e) {}
+  }
+  try {
+    const P = window.Permissions && Permissions.prototype;
+    const origQuery = P && P.query;
+    if (origQuery) {
+      const wrap = function (ps, state) {
+        return new Proxy(ps, {
+          get: function (t, p) {
+            if (p === 'state') return state;
+            const v = Reflect.get(t, p, t);
+            return typeof v === 'function' ? v.bind(t) : v;
+          },
+          getOwnPropertyDescriptor: function (t, p) {
+            if (p === 'state') return { configurable: true, enumerable: true, value: state, writable: false };
+            return Reflect.getOwnPropertyDescriptor(t, p);
+          },
+        });
+      };
+      P.query = function (desc) {
+        return origQuery.apply(this, arguments).then(function (ps) {
+          try {
+            if (desc && typeof desc.name === 'string' && Object.prototype.hasOwnProperty.call(OVER, desc.name)) {
+              return wrap(ps, OVER[desc.name]);
+            }
+          } catch (e) {}
+          return ps;
+        });
+      };
+    }
+  } catch (e) {}
+})();
+"#
+        .replace("__OVERRIDES__", &overrides_json);
+        js.push_str(&perm_js);
+    }
+    if disable_web_rtc {
+        let webrtc = r#"(function () {
+  try { delete window.RTCPeerConnection; } catch (e) {}
+  try { delete window.webkitRTCPeerConnection; } catch (e) {}
+  try {
+    if (typeof window.RTCPeerConnection !== 'undefined') {
+      Object.defineProperty(window, 'RTCPeerConnection', { get: function () { return undefined; }, configurable: true });
+    }
+  } catch (e) {}
+  try {
+    if (typeof window.webkitRTCPeerConnection !== 'undefined') {
+      Object.defineProperty(window, 'webkitRTCPeerConnection', { get: function () { return undefined; }, configurable: true });
+    }
+  } catch (e) {}
+})();
+"#;
+        js.push_str(webrtc);
+    }
+    if lan_ip.is_some() || webrtc_public_ip.is_some() {
+        let ip_json = serde_json::to_string(&lan_ip).unwrap_or_else(|_| "null".to_string());
+        let public_ip_json = serde_json::to_string(&webrtc_public_ip)
+            .unwrap_or_else(|_| "null".to_string());
+        let lan_js = r#"(function () {
+  if (!window.RTCPeerConnection || window.__ihuiLanIpPatched) return;
+  const LAN_IP = __LAN_IP__;
+  const PUBLIC_IP = __PUBLIC_IP__;
+  try { Object.defineProperty(window, '__ihuiLanIpPatched', { value: true, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(window, '__ihuiWebrtcPublicIpPatched', { value: true, configurable: true }); } catch (e) {}
+  const rewriteSdp = function (sdp) {
+    if (typeof sdp !== 'string') return sdp;
+    const isLanV4 = function (ip) {
+      const p = ip.split('.').map(Number);
+      if (p.length !== 4 || p.some(function (n) { return !Number.isInteger(n) || n < 0 || n > 255; })) return false;
+      return p[0] === 10 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254);
+    };
+    let out = sdp.replace(/(candidate:\S+ \d+ \S+ \d+ )(\S+)( \d+ typ )(host|srflx|relay|prflx)/g, function (m, a, host, c, typ) {
+      if (typ === 'host') return LAN_IP ? a + LAN_IP + c + typ : m;
+      if (typ === 'srflx' || typ === 'prflx' || typ === 'relay') return PUBLIC_IP ? a + PUBLIC_IP + c + typ : m;
+      return m;
+    });
+    if (PUBLIC_IP || LAN_IP) {
+      out = out.replace(/(c=IN IP4 )(\d{1,3}(?:\.\d{1,3}){3})/g, function (m, a, ip) {
+        if (ip === '0.0.0.0') return m;
+        const lan = isLanV4(ip);
+        if (lan && LAN_IP) return a + LAN_IP;
+        if (!lan && ip.indexOf('127.') !== 0 && PUBLIC_IP) return a + PUBLIC_IP;
+        return m;
+      });
+    }
+    if (LAN_IP) {
+      out = out.replace(/(\braddr )(\S+)( rport )/g, function (m, a, host, c) {
+        return a + LAN_IP + c;
+      });
+    }
+    return out;
+  };
+  const rewriteCandidate = function (cand) {
+    if (!cand || typeof cand.candidate !== 'string' || !cand.candidate) return cand;
+    const text = rewriteSdp(cand.candidate);
+    if (text === cand.candidate) return cand;
+    try {
+      return new RTCIceCandidate({
+        candidate: text,
+        sdpMid: cand.sdpMid,
+        sdpMLineIndex: cand.sdpMLineIndex,
+        usernameFragment: cand.usernameFragment
+      });
+    } catch (e) {
+      return { candidate: text, sdpMid: cand.sdpMid, sdpMLineIndex: cand.sdpMLineIndex, usernameFragment: cand.usernameFragment };
+    }
+  };
+  const wrapDesc = function (desc) {
+    if (!desc || typeof desc.sdp !== 'string') return desc;
+    const sdp = rewriteSdp(desc.sdp);
+    if (sdp === desc.sdp) return desc;
+    try { return new RTCSessionDescription({ type: desc.type, sdp: sdp }); } catch (e) { return { type: desc.type, sdp: sdp }; }
+  };
+  const wrapEvent = function (ev, pc) {
+    if (!ev || ev.type !== 'icecandidate' || !ev.candidate) return ev;
+    const next = rewriteCandidate(ev.candidate);
+    if (next === ev.candidate) return ev;
+    try {
+      return new RTCPeerConnectionIceEvent('icecandidate', { candidate: next, url: ev.url });
+    } catch (e) {
+      return { type: 'icecandidate', candidate: next, url: ev.url || null, target: pc, currentTarget: pc };
+    }
+  };
+  const wrapReport = function (report) {
+    if (!report || typeof report.forEach !== 'function') return report;
+    const fix = function (stat) {
+      if (!stat || stat.type !== 'local-candidate') return stat;
+      const ctype = stat.candidateType;
+      const target = ctype === 'host' ? LAN_IP : (ctype === 'srflx' || ctype === 'prflx' || ctype === 'relay') ? PUBLIC_IP : null;
+      if (!target && !LAN_IP) return stat;
+      let copy = null;
+      const ensure = function () { if (!copy) copy = {}; for (const k in stat) copy[k] = stat[k]; return copy; };
+      try {
+        if (target) {
+          const out = ensure();
+          out.ip = target;
+          out.address = target;
+        }
+        if ('relatedAddress' in stat && stat.relatedAddress && LAN_IP) ensure().relatedAddress = LAN_IP;
+      } catch (e) {}
+      return copy || stat;
+    };
+    const api = {
+      get: function (id) { return fix(report.get(id)); },
+      forEach: function (cb, thisArg) { report.forEach(function (v, k) { cb.call(thisArg, fix(v), k, api); }); },
+      entries: function () {
+        const out = [];
+        report.forEach(function (v, k) { out.push([k, fix(v)]); });
+        return out[Symbol.iterator]();
+      },
+      values: function () {
+        const out = [];
+        report.forEach(function (v) { out.push(fix(v)); });
+        return out[Symbol.iterator]();
+      },
+      keys: function () { return report.keys(); },
+      get size() { return report.size; }
+    };
+    api[Symbol.iterator] = function () { return api.entries(); };
+    return api;
+  };
+  const patchInstance = function (pc) {
+    try {
+      const nativeProto = window.RTCPeerConnection.prototype;
+      const origAdd = pc.addEventListener.bind(pc);
+      const origRemove = pc.removeEventListener.bind(pc);
+      const listenerMap = new WeakMap();
+      const wrapListener = function (listener) {
+        if (typeof listener !== 'function') return listener;
+        let wrapped = listenerMap.get(listener);
+        if (!wrapped) {
+          wrapped = function (ev) { return listener.call(this, wrapEvent(ev, pc)); };
+          listenerMap.set(listener, wrapped);
+        }
+        return wrapped;
+      };
+      pc.addEventListener = function (type, listener, options) {
+        if (String(type) === 'icecandidate') return origAdd(type, wrapListener(listener), options);
+        return origAdd(type, listener, options);
+      };
+      pc.removeEventListener = function (type, listener, options) {
+        if (String(type) === 'icecandidate' && listenerMap.has(listener)) return origRemove(type, listenerMap.get(listener), options);
+        return origRemove(type, listener, options);
+      };
+      let oncandidate = null;
+      Object.defineProperty(pc, 'onicecandidate', {
+        configurable: true,
+        get: function () { return oncandidate; },
+        set: function (fn) {
+          oncandidate = typeof fn === 'function' ? fn : null;
+          const wrapped = oncandidate ? function (ev) { return oncandidate.call(pc, wrapEvent(ev, pc)); } : null;
+          try {
+            const desc = Object.getOwnPropertyDescriptor(nativeProto, 'onicecandidate');
+            if (desc && desc.set) desc.set.call(pc, wrapped);
+          } catch (e) {}
+        }
+      });
+      ['localDescription', 'currentLocalDescription', 'pendingLocalDescription'].forEach(function (key) {
+        try {
+          const desc = Object.getOwnPropertyDescriptor(nativeProto, key);
+          if (desc && desc.get) Object.defineProperty(pc, key, { configurable: true, get: function () { return wrapDesc(desc.get.call(pc)); } });
+        } catch (e) {}
+      });
+      const origSetLocal = pc.setLocalDescription.bind(pc);
+      pc.setLocalDescription = function () {
+        const out = origSetLocal.apply(pc, arguments);
+        if (out && typeof out.then === 'function') return out.then(function (v) { return wrapDesc(v); });
+        return out;
+      };
+      const origCreateOffer = pc.createOffer && pc.createOffer.bind(pc);
+      if (origCreateOffer) pc.createOffer = function () {
+        const out = origCreateOffer.apply(pc, arguments);
+        if (out && typeof out.then === 'function') return out.then(function (v) { return wrapDesc(v); });
+        return out;
+      };
+      const origGetStats = pc.getStats && pc.getStats.bind(pc);
+      if (origGetStats) pc.getStats = function () {
+        return origGetStats.apply(pc, arguments).then(function (r) { return wrapReport(r); });
+      };
+    } catch (e) {}
+  };
+  try {
+    const Orig = window.RTCPeerConnection;
+    const Proxied = new Proxy(Orig, {
+      construct: function (target, args, newTarget) {
+        const pc = Reflect.construct(target, args, newTarget === Proxied ? target : newTarget);
+        patchInstance(pc);
+        return pc;
+      }
+    });
+    Object.defineProperty(window, 'RTCPeerConnection', { configurable: true, writable: true, value: Proxied });
+    if (window.webkitRTCPeerConnection === Orig) {
+      Object.defineProperty(window, 'webkitRTCPeerConnection', { configurable: true, writable: true, value: Proxied });
+    }
+  } catch (e) {}
+})();
+"#
+            .replace("__LAN_IP__", &ip_json)
+            .replace("__PUBLIC_IP__", &public_ip_json);
+        js.push_str(&lan_js);
+    }
+    js.push_str("})();");
+    Some(js)
+}
+
+/// 规范化容器代理协议：仅接受 HTTP / HTTPS / SOCKS5（socks5h 归一为 socks5）。
+fn normalize_container_proxy_protocol(raw: &str) -> Result<String, String> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "http" => Ok("http".to_string()),
+        "https" => Ok("https".to_string()),
+        "socks5" | "socks5h" => Ok("socks5".to_string()),
+        other => Err(format!(
+            "不支持的代理协议: {other}（仅支持 http / https / socks5）"
+        )),
+    }
+}
+
+fn clean_container_proxy_host(raw: &str) -> Result<String, String> {
+    let mut host = raw.trim().to_string();
+    if host.starts_with('[') && host.ends_with(']') && host.len() > 2 {
+        host = host[1..host.len() - 1].to_string();
+    }
+    if host.is_empty() {
+        return Err("代理主机不能为空".to_string());
+    }
+    if host.chars().count() > 253 {
+        return Err("代理主机最多 253 个字符".to_string());
+    }
+    if host.parse::<std::net::Ipv6Addr>().is_ok() {
+        return Ok(host);
+    }
+    let valid_hostname = host
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        && !host.starts_with('.')
+        && !host.ends_with('.')
+        && !host.contains("..");
+    if !valid_hostname {
+        return Err("代理主机格式不正确，请填写 IP 或域名（不含协议/端口/空格）".to_string());
+    }
+    Ok(host.to_ascii_lowercase())
+}
+
+fn clean_container_proxy_username(raw: &str) -> Result<Option<String>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    if trimmed.chars().count() > 256 || trimmed.chars().any(|c| c.is_control()) {
+        return Err("代理账号过长或包含控制字符".to_string());
+    }
+    Ok(Some(trimmed.to_string()))
+}
+
+fn clean_container_proxy_password(raw: &str) -> Result<Option<String>, String> {
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    if raw.chars().count() > 256 || raw.chars().any(|c| c.is_control()) {
+        return Err("代理密码过长或包含控制字符".to_string());
+    }
+    Ok(Some(raw.to_string()))
+}
+
+/// 给停靠浏览器拼命令行参数：容器配了自定义代理节点时，替换系统代理参数，
+/// 只保留本地回环直连，并强制 WebRTC 不走非代理 UDP（防止真实 IP 经 STUN 泄漏）；
+/// 未配置时完全沿用系统代理策略。
+fn container_browser_args(container: Option<&DockContainer>) -> String {
+    let base = crate::embedded_browser::browser_args_with_extensions();
+    let proxy = container.and_then(|c| c.proxy.as_ref());
+    let disable_gpu = container.and_then(|c| c.disable_gpu).unwrap_or(false);
+    if proxy.is_none() && !disable_gpu {
+        return base;
+    }
+    let cleaned = base
+        .split_whitespace()
+        .filter(|token| {
+            !token.starts_with("--proxy-server=")
+                && !token.starts_with("--proxy-bypass-list=")
+                && !token.starts_with("--force-webrtc-ip-handling-policy=")
+                && !matches!(
+                    *token,
+                    "--disable-gpu"
+                        | "--disable-gpu-compositing"
+                        | "--disable-accelerated-2d-canvas"
+                )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut args = cleaned;
+    if let Some(proxy) = proxy {
+        args.push_str(&format!(
+            " --proxy-server={} --proxy-bypass-list=localhost;127.0.0.1;::1 --force-webrtc-ip-handling-policy=disable_non_proxied_udp",
+            proxy.server_arg()
+        ));
+    }
+    if disable_gpu {
+        args.push_str(" --disable-gpu --disable-gpu-compositing --disable-accelerated-2d-canvas");
+    }
+    args
+}
+
+/// 判断 WebView2 抛来的认证挑战 URI 是否就是当前容器的代理节点，
+/// 避免把代理账号密码误填给需要 Basic 认证的普通网站。
+fn proxy_auth_uri_matches(uri: &str, proxy: &DockProxyConfig) -> bool {
+    let Ok(parsed) = Url::parse(uri) else {
+        return false;
+    };
+    let Some(host) = parsed.host_str() else {
+        return false;
+    };
+    if !host.eq_ignore_ascii_case(proxy.host.trim_matches(|c| c == '[' || c == ']')) {
+        return false;
+    }
+    match parsed.port() {
+        Some(port) => port == proxy.port,
+        None => true,
+    }
+}
+
+/// 安装代理认证处理器：WebView2 的 BasicAuthenticationRequested 同时覆盖代理 407 挑战；
+/// 仅当挑战 URI 命中当前容器代理节点时才自动填入账号密码。
+#[cfg(target_os = "windows")]
+fn install_dock_proxy_auth(
+    app: &AppHandle,
+    core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    container: &str,
+) {
+    use webview2_com::BasicAuthenticationRequestedEventHandler;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_10;
+    use windows::core::{Interface, HSTRING, PCWSTR, PWSTR};
+
+    let Ok(core10) = core.cast::<ICoreWebView2_10>() else {
+        log::warn!("[embedded-browser-dock] 当前 WebView2 不支持代理认证事件接口");
+        return;
+    };
+    let app_handler = app.clone();
+    let container_handler = container.to_string();
+    let handler = BasicAuthenticationRequestedEventHandler::create(Box::new(move |_sender, args| {
+        let Some(args) = args else {
+            return Ok(());
+        };
+        let Some(spec) = container_spec_by_id(&app_handler, &container_handler) else {
+            return Ok(());
+        };
+        let Some(proxy) = spec.proxy.as_ref() else {
+            return Ok(());
+        };
+        let Some(username) = proxy.username.as_deref().filter(|s| !s.is_empty()) else {
+            return Ok(());
+        };
+        let mut raw_uri = PWSTR::null();
+        let _ = unsafe { args.Uri(&mut raw_uri) };
+        let uri = if raw_uri.is_null() {
+            String::new()
+        } else {
+            unsafe { raw_uri.to_string() }.unwrap_or_default()
+        };
+        if !proxy_auth_uri_matches(&uri, proxy) {
+            return Ok(());
+        }
+        let Ok(response) = (unsafe { args.Response() }) else {
+            return Ok(());
+        };
+        let user_wide = HSTRING::from(username);
+        let _ = unsafe { response.SetUserName(PCWSTR(user_wide.as_ptr())) };
+        let password = proxy.password.as_deref().unwrap_or("");
+        let pass_wide = HSTRING::from(password);
+        let _ = unsafe { response.SetPassword(PCWSTR(pass_wide.as_ptr())) };
+        Ok(())
+    }));
+    let mut token = 0i64;
+    if let Err(e) = unsafe { core10.add_BasicAuthenticationRequested(&handler, &mut token) } {
+        log::warn!("[embedded-browser-dock] 安装代理认证处理器失败: {e}");
+    }
+}
+
 fn containers_json(app: &AppHandle) -> Value {
     let mut guard = container_lock(app);
     let Some(store) = guard.as_mut() else {
@@ -200,10 +3405,264 @@ fn containers_json(app: &AppHandle) -> Value {
                 "name": c.name,
                 "createdAt": c.created_at,
                 "default": c.id == DEFAULT_CONTAINER_ID,
+                "userAgent": c.user_agent,
+                "timezone": c.timezone,
+                "locale": c.locale,
+                "cpuCores": c.cpu_cores,
+                "deviceMemory": c.device_memory,
+                "webglVendor": c.webgl_vendor,
+                "webglRenderer": c.webgl_renderer,
+                "screenWidth": c.screen_width,
+                "screenHeight": c.screen_height,
+                "devicePixelRatio": c.device_pixel_ratio,
+                "screenColorDepth": c.screen_color_depth,
+                "canvasNoise": c.canvas_noise,
+                "textMetricsNoise": c.text_metrics_noise,
+                "audioNoise": c.audio_noise,
+                "webglNoise": c.webgl_noise,
+                "clientRectsNoise": c.client_rects_noise,
+                "platform": c.platform,
+                "disableWebRtc": c.disable_web_rtc,
+                "maxTouchPoints": c.max_touch_points,
+                "doNotTrack": c.do_not_track,
+                "pluginsMode": c.plugins_mode,
+                "cameraCount": c.camera_count,
+                "microphoneCount": c.microphone_count,
+                "speakerCount": c.speaker_count,
+                "geoLatitude": c.geo_latitude,
+                "geoLongitude": c.geo_longitude,
+                "geoAccuracy": c.geo_accuracy,
+                "batteryLevel": c.battery_level,
+                "batteryCharging": c.battery_charging,
+                "disableSensors": c.disable_sensors,
+                "connectionType": c.connection_type,
+                "disableGpu": c.disable_gpu,
+                "lanIp": c.lan_ip,
+                "webrtcPublicIp": c.webrtc_public_ip,
+                "fontProfile": c.font_profile,
+                "speechVoices": c.speech_voices,
+                "webgpuProfile": c.webgpu_profile,
+                "keyboardLayout": c.keyboard_layout,
+                "notificationPermission": c.notification_permission,
+                "cameraPermission": c.camera_permission,
+                "microphonePermission": c.microphone_permission,
+                "clipboardPermission": c.clipboard_permission,
+                "proxy": c.proxy.as_ref().map(|p| json!({
+                    "protocol": p.protocol,
+                    "host": p.host,
+                    "port": p.port,
+                    "username": p.username,
+                    "hasPassword": p.password.as_deref().is_some_and(|s| !s.is_empty()),
+                })),
             })
         })
         .collect::<Vec<_>>();
     json!({ "active": store.active, "containers": list })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ProxyExitInfo {
+    ip: String,
+    location: String,
+}
+
+/// 代理检测出口 IP 服务的语言：只接受前端已知五语，其它一律回落中文。
+fn normalize_proxy_check_lang(raw: Option<&str>) -> &'static str {
+    match raw.map(str::trim).unwrap_or("") {
+        "zh-TW" => "zh-TW",
+        "en" => "en",
+        "ja" => "ja",
+        "ko" => "ko",
+        _ => "zh-CN",
+    }
+}
+
+/// 解析出口 IP 检测响应：兼容 ipwho.is（ip/country/region/city/connection.isp）、
+/// ipinfo.io（ip/city/region/country/org）与 api.ipify.org（仅 ip）。
+fn parse_proxy_exit_info(body: &str) -> Option<ProxyExitInfo> {
+    let value: Value = serde_json::from_str(body.trim()).ok()?;
+    if value.get("success").and_then(Value::as_bool) == Some(false) {
+        return None;
+    }
+    let ip = value.get("ip").and_then(Value::as_str)?.trim();
+    if ip.is_empty() {
+        return None;
+    }
+    let mut parts: Vec<String> = Vec::new();
+    let org = value
+        .get("org")
+        .and_then(Value::as_str)
+        .or_else(|| value.pointer("/connection/isp").and_then(Value::as_str))
+        .or_else(|| value.pointer("/connection/org").and_then(Value::as_str));
+    for raw in [
+        value.get("country").and_then(Value::as_str),
+        value.get("region").and_then(Value::as_str),
+        value.get("city").and_then(Value::as_str),
+        org,
+    ] {
+        if let Some(part) = raw.map(str::trim).filter(|s| !s.is_empty()) {
+            if !parts.iter().any(|p| p == part) {
+                parts.push(part.to_string());
+            }
+        }
+    }
+    Some(ProxyExitInfo {
+        ip: ip.to_string(),
+        location: parts.join(" · "),
+    })
+}
+
+/// 解析本次要检测的代理配置：优先用表单当前值；未传密码时，只有主机/端口/账号
+/// 与已保存配置一致才复用已存密码，避免把旧密码误发给新节点。
+fn resolve_proxy_check_config(
+    stored: Option<&DockContainer>,
+    proxy_protocol: Option<&str>,
+    proxy_host: Option<&str>,
+    proxy_port: Option<u16>,
+    proxy_username: Option<&str>,
+    proxy_password: Option<&str>,
+) -> Result<DockProxyConfig, String> {
+    let stored_proxy = stored.and_then(|c| c.proxy.as_ref());
+    let host_raw = proxy_host.map(str::trim).filter(|s| !s.is_empty());
+    let Some(host_raw) = host_raw else {
+        return stored_proxy
+            .cloned()
+            .ok_or_else(|| "尚未配置代理节点，请先填写代理主机和端口".to_string());
+    };
+    let protocol = match proxy_protocol {
+        Some(raw) => normalize_container_proxy_protocol(raw)?,
+        None => stored_proxy
+            .map(|p| p.protocol.clone())
+            .unwrap_or_else(|| "http".to_string()),
+    };
+    let host = clean_container_proxy_host(host_raw)?;
+    let port = proxy_port
+        .or_else(|| stored_proxy.map(|p| p.port))
+        .ok_or_else(|| "检测代理需要填写端口".to_string())?;
+    if port == 0 {
+        return Err("代理端口需在 1-65535 之间".to_string());
+    }
+    let username = match proxy_username {
+        Some(raw) => clean_container_proxy_username(raw)?,
+        None => stored_proxy.and_then(|p| p.username.clone()),
+    };
+    let password = match proxy_password {
+        Some(raw) => clean_container_proxy_password(raw)?,
+        None => stored_proxy
+            .filter(|p| p.host == host && p.port == port && p.username == username)
+            .and_then(|p| p.password.clone()),
+    };
+    Ok(DockProxyConfig {
+        protocol,
+        host,
+        port,
+        username,
+        password,
+    })
+}
+
+fn build_container_proxy_client(proxy: &DockProxyConfig) -> Result<reqwest::Client, String> {
+    let server_arg = proxy.server_arg();
+    let mut req_proxy = reqwest::Proxy::all(server_arg.as_str())
+        .map_err(|e| format!("代理配置无效：{e}"))?;
+    if let Some(user) = proxy.username.as_deref().filter(|s| !s.is_empty()) {
+        req_proxy = req_proxy.basic_auth(user, proxy.password.as_deref().unwrap_or(""));
+    }
+    reqwest::Client::builder()
+        .proxy(req_proxy)
+        .connect_timeout(Duration::from_secs(4))
+        .timeout(Duration::from_secs(7))
+        .build()
+        .map_err(|e| format!("代理检测客户端初始化失败：{e}"))
+}
+
+fn describe_proxy_check_error(err: &reqwest::Error) -> String {
+    let lower = err.to_string().to_ascii_lowercase();
+    let debug = format!("{err:?}").to_ascii_lowercase();
+    if err.is_timeout() {
+        "代理检测超时，请检查节点是否可用".to_string()
+    } else if debug.contains("407")
+        || debug.contains("proxy authentication")
+        || debug.contains("authentication required")
+        || debug.contains("proxy auth")
+    {
+        "代理认证失败，请检查账号密码".to_string()
+    } else if lower.contains("proxy")
+        || lower.contains("socks")
+        || debug.contains("proxy")
+        || debug.contains("socks")
+    {
+        "代理节点连接失败，请检查协议、主机、端口与账号密码".to_string()
+    } else if err.is_connect() {
+        "无法连接代理节点，请检查主机、端口与账号密码".to_string()
+    } else {
+        format!("代理检测请求失败：{err}")
+    }
+}
+
+/// 依次尝试多个免费出口 IP 源（都走容器配置的代理），首个成功即返回。
+async fn probe_proxy_exit(
+    client: &reqwest::Client,
+    lang: &str,
+) -> Result<ProxyExitInfo, String> {
+    let endpoints = [
+        (
+            "https://ipwho.is",
+            format!("https://ipwho.is/?lang={lang}"),
+        ),
+        ("https://ipinfo.io", "https://ipinfo.io/json".to_string()),
+        (
+            "https://api.ipify.org",
+            "https://api.ipify.org?format=json".to_string(),
+        ),
+    ];
+    let mut first_error: Option<String> = None;
+    let mut last_error = String::new();
+    for (guard_target, url) in endpoints {
+        if let Err(denied) = crate::egress_gate::guard_egress_target(guard_target) {
+            last_error = format!("出口门拒绝检测源：{denied}");
+            continue;
+        }
+        match client
+            .get(&url)
+            .header("Accept", "application/json")
+            .header("User-Agent", "IHUI-ProxyCheck/1.0")
+            .send()
+            .await
+        {
+            Ok(resp) => {
+                if resp.status() == reqwest::StatusCode::PROXY_AUTHENTICATION_REQUIRED {
+                    return Err("代理认证失败，请检查账号密码".to_string());
+                }
+                if !resp.status().is_success() {
+                    last_error = format!("出口检测源返回 HTTP {}", resp.status().as_u16());
+                    continue;
+                }
+                match resp.text().await {
+                    Ok(body) => match parse_proxy_exit_info(&body) {
+                        Some(info) => return Ok(info),
+                        None => last_error = "出口检测源返回内容无法解析".to_string(),
+                    },
+                    Err(e) => {
+                        let message = describe_proxy_check_error(&e);
+                        first_error.get_or_insert_with(|| message.clone());
+                        last_error = message;
+                    }
+                }
+            }
+            Err(e) => {
+                let message = describe_proxy_check_error(&e);
+                if message == "代理认证失败，请检查账号密码" {
+                    return Err(message);
+                }
+                first_error.get_or_insert_with(|| message.clone());
+                last_error = message;
+            }
+        }
+    }
+    Err(first_error
+        .or_else(|| (!last_error.is_empty()).then_some(last_error))
+        .unwrap_or_else(|| "代理检测失败，请检查节点配置".to_string()))
 }
 
 /// 当前设置的主页(非法/空值回退到内置默认主页)。
@@ -541,6 +4000,8 @@ struct DockState {
     openers: HashMap<u64, u64>,
     /// 子标签 -> 父页给它的窗口 key（父页按 key 找到自己那个假子窗对象）。
     child_keys: HashMap<u64, String>,
+    /// 每个标签当前注册的容器硬件指纹脚本 id（Page.addScriptToEvaluateOnNewDocument）。
+    fp_scripts: HashMap<u64, String>,
 }
 
 /// 停靠浏览器会话。所有标签都是 main 窗口的子 webview；`open=false` 只表示
@@ -2417,11 +5878,15 @@ fn site_mode_applied_map() -> &'static Mutex<HashMap<u64, String>> {
     DOCK_SITE_MODE_APPLIED.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn mark_site_mode_applied(id: u64, key: &str, mobile: bool) {
+fn site_mode_fingerprint(key: &str, mobile: bool, desktop_ua: Option<&str>) -> String {
+    format!("{key}|{mobile}|{}", desktop_ua.unwrap_or(""))
+}
+
+fn mark_site_mode_applied(id: u64, key: &str, mobile: bool, desktop_ua: Option<&str>) {
     site_mode_applied_map()
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .insert(id, format!("{key}|{mobile}"));
+        .insert(id, site_mode_fingerprint(key, mobile, desktop_ua));
 }
 
 fn site_mode_applied_key(id: u64) -> Option<String> {
@@ -2436,17 +5901,28 @@ fn default_user_agent_map() -> &'static Mutex<HashMap<u64, String>> {
     DOCK_DEFAULT_USER_AGENTS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-/// 把当前网页控件的浏览器标识设为移动版（Android Chrome）或恢复 WebView2 默认桌面标识。
-/// WebView2 的设置接口只能在界面线程调用，这里用通道等它真正执行完再返回，
-/// 保证「先改标识、再重载/首次打开」不会颠倒顺序。
+/// 读取该标签已缓存的 WebView2 原生默认 UA（需先由 set_webview_user_agent 记录）。
+fn cached_default_user_agent(id: u64) -> Option<String> {
+    default_user_agent_map()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&id)
+        .cloned()
+        .filter(|s| !s.trim().is_empty())
+}
+
+/// 按目标浏览器标识设置当前网页控件：`Some(ua)` 写入指定标识，`None` 恢复该标签
+/// 原生 WebView2 默认桌面标识。WebView2 的设置接口只能在界面线程调用，这里用通道
+/// 等它真正执行完再返回，保证「先改标识、再重载/首次打开」不会颠倒顺序。
 ///
 /// 注意：WebView2 的 SetUserAgent 传空字符串在部分运行时不会真的恢复默认值，
-/// 所以第一次修改前先把该标签原生桌面标识读出来记下，切回桌面版时原样写回。
+/// 所以第一次修改前先把该标签原生桌面标识读出来记下，切回时原样写回。
 #[cfg(target_os = "windows")]
-fn set_webview_user_agent(wv: &Webview, id: u64, mobile: bool) -> Result<(), String> {
+fn set_webview_user_agent(wv: &Webview, id: u64, target: Option<&str>) -> Result<(), String> {
     use std::sync::mpsc;
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings2;
     use windows_core::{Interface, HSTRING, PCWSTR, PWSTR};
+    let desired = target.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     let (tx, rx) = mpsc::channel::<Result<(), String>>();
     wv.with_webview(move |pw| {
         let result = (|| -> Result<(), String> {
@@ -2484,12 +5960,12 @@ fn set_webview_user_agent(wv: &Webview, id: u64, mobile: bool) -> Result<(), Str
                     }
                 }
             };
-            let target_ua = if mobile {
-                MOBILE_SITE_USER_AGENT.to_string()
-            } else if default_ua.is_empty() {
-                return Err("取不到默认桌面浏览器标识，无法切回桌面版".to_string());
-            } else {
-                default_ua
+            let target_ua = match desired {
+                Some(ua) => ua,
+                None if default_ua.is_empty() => {
+                    return Err("取不到默认桌面浏览器标识，无法恢复桌面版".to_string());
+                }
+                None => default_ua,
             };
             let agent = HSTRING::from(target_ua);
             unsafe { settings2.SetUserAgent(PCWSTR(agent.as_ptr())) }
@@ -2506,32 +5982,132 @@ fn set_webview_user_agent(wv: &Webview, id: u64, mobile: bool) -> Result<(), Str
 }
 
 #[cfg(not(target_os = "windows"))]
-fn set_webview_user_agent(_wv: &Webview, _id: u64, _mobile: bool) -> Result<(), String> {
-    Err("移动版/桌面版切换仅支持桌面端 Windows".to_string())
+fn set_webview_user_agent(_wv: &Webview, _id: u64, _target: Option<&str>) -> Result<(), String> {
+    Err("浏览器标识设置仅支持桌面端 Windows".to_string())
 }
 
-/// 页面加载完成后按当前站点偏好校正浏览器标识；若与已下发模式不同则重载一次，
-/// 让网站用新的浏览器标识重新返回对应排版。已一致时什么也不做，不会循环刷新。
+/// 按站点偏好 + 容器自定义桌面标识，算出该标签此刻应写入的 UA；`None` = 原生默认。
+fn desired_site_user_agent(
+    mobile: bool,
+    container: Option<&DockContainer>,
+) -> Option<String> {
+    if mobile {
+        return Some(MOBILE_SITE_USER_AGENT.to_string());
+    }
+    container
+        .and_then(|c| c.user_agent.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+#[cfg(target_os = "windows")]
+async fn run_container_cdp_calls(wv: &Webview, calls: Vec<(&'static str, String)>) -> bool {
+    let mut all_ok = true;
+    for (method, params) in calls {
+        if let Err(e) = call_dock_cdp_method(wv, method, params).await {
+            log::warn!("[embedded-browser-dock] 容器环境覆盖 {method} 失败: {e}");
+            all_ok = false;
+        }
+    }
+    all_ok
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn run_container_cdp_calls(_wv: &Webview, _calls: Vec<(&'static str, String)>) -> bool {
+    false
+}
+
+/// 同步单个标签的容器硬件指纹脚本：先移除旧脚本，再按需注册新脚本。
+/// 脚本在每次新文档创建时自动执行，跨导航持续生效；清空所有硬件字段即彻底移除。
+#[cfg(target_os = "windows")]
+async fn apply_container_fingerprint_script(
+    app: &AppHandle,
+    tab_id: u64,
+    wv: &Webview,
+    script: Option<String>,
+) -> Result<(), String> {
+    // WebView2 的 CDP 需要先启用 Page 域，addScriptToEvaluateOnNewDocument 才会真正在后续新文档生效。
+    let _ = call_dock_cdp_method(wv, "Page.enable", "{}".to_string()).await;
+    let previous = { state(app).fp_scripts.get(&tab_id).cloned() };
+    if let Some(old_id) = previous {
+        let _ = call_dock_cdp_method(
+            wv,
+            "Page.removeScriptToEvaluateOnNewDocument",
+            json!({ "identifier": old_id }).to_string(),
+        )
+        .await;
+        state(app).fp_scripts.remove(&tab_id);
+    }
+    if let Some(source) = script {
+        let parsed = call_dock_cdp_method(
+            wv,
+            "Page.addScriptToEvaluateOnNewDocument",
+            json!({ "source": source }).to_string(),
+        )
+        .await?;
+        if let Some(identifier) = parsed.get("identifier").and_then(Value::as_str) {
+            state(app)
+                .fp_scripts
+                .insert(tab_id, identifier.to_string());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+async fn apply_container_fingerprint_script(
+    _app: &AppHandle,
+    _tab_id: u64,
+    _wv: &Webview,
+    _script: Option<String>,
+) -> Result<(), String> {
+    Err("容器硬件指纹覆盖仅支持桌面端 Windows".to_string())
+}
+
+/// 页面加载完成后按当前站点偏好与容器自定义 UA 校正浏览器标识；若与已下发值不同则重载一次。
 fn apply_site_mode_for_url(app: &AppHandle, id: u64, url: &str, reload_if_changed: bool) {
     let Some(key) = site_mode_key(url) else {
         return;
     };
     let mobile = site_mode_is_mobile(app, &key);
-    let wanted = format!("{key}|{mobile}");
+    let container = tab_container_spec(app, id);
+    let desktop_ua = container.as_ref().and_then(|c| c.user_agent.clone());
+    let wanted = site_mode_fingerprint(&key, mobile, desktop_ua.as_deref());
     if site_mode_applied_key(id).as_deref() == Some(wanted.as_str()) {
         return;
     }
     let Some(wv) = app.get_webview(&tab_label(id)) else {
         return;
     };
-    match set_webview_user_agent(&wv, id, mobile) {
+    let target = desired_site_user_agent(mobile, container.as_ref());
+    let platform_override = container.as_ref().and_then(|c| c.platform.clone());
+    let locale_override = container.as_ref().and_then(|c| c.locale.clone());
+    match set_webview_user_agent(&wv, id, target.as_deref()) {
         Ok(()) => {
-            mark_site_mode_applied(id, &key, mobile);
-            if reload_if_changed {
-                std::thread::sleep(Duration::from_millis(80));
-                let _ = wv.reload();
-                log::info!("[embedded-browser-dock] 站点 {key} 已切换为{}版并重载", if mobile { "移动" } else { "桌面" });
-            }
+            mark_site_mode_applied(id, &key, mobile, desktop_ua.as_deref());
+            let app_cdp = app.clone();
+            let target_cdp = target.clone();
+            let default_ua = cached_default_user_agent(id);
+            tauri::async_runtime::spawn(async move {
+                if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
+                    let call = container_ua_cdp_call(
+                        target_cdp.as_deref(),
+                        platform_override.as_deref(),
+                        default_ua.as_deref(),
+                        locale_override.as_deref(),
+                    );
+                    let _ = run_container_cdp_calls(&wv_cdp, vec![call]).await;
+                    if reload_if_changed {
+                        std::thread::sleep(Duration::from_millis(80));
+                        let _ = wv_cdp.reload();
+                        log::info!(
+                            "[embedded-browser-dock] 站点 {key} 已切换为{}版并重载",
+                            if mobile { "移动" } else { "桌面" }
+                        );
+                    }
+                }
+            });
         }
         Err(e) => log::warn!(
             "[embedded-browser-dock] 应用站点浏览模式失败 host={key} mobile={mobile}: {e}"
@@ -2565,9 +6141,28 @@ fn set_active_site_mode(app: &AppHandle, mobile: bool) -> Result<Value, String> 
         }
     }
     save_site_modes(app);
-    set_webview_user_agent(&wv, id, mobile)?;
-    mark_site_mode_applied(id, &key, mobile);
-    let _ = wv.reload();
+    let container = tab_container_spec(app, id);
+    let desktop_ua = container.as_ref().and_then(|c| c.user_agent.clone());
+    let target = desired_site_user_agent(mobile, container.as_ref());
+    set_webview_user_agent(&wv, id, target.as_deref())?;
+    let platform_override = container.as_ref().and_then(|c| c.platform.clone());
+    let locale_override = container.as_ref().and_then(|c| c.locale.clone());
+    mark_site_mode_applied(id, &key, mobile, desktop_ua.as_deref());
+    let app_cdp = app.clone();
+    let target_cdp = target.clone();
+    let default_ua = cached_default_user_agent(id);
+    tauri::async_runtime::spawn(async move {
+        if let Some(wv_cdp) = app_cdp.get_webview(&tab_label(id)) {
+            let call = container_ua_cdp_call(
+                target_cdp.as_deref(),
+                platform_override.as_deref(),
+                default_ua.as_deref(),
+                locale_override.as_deref(),
+            );
+            let _ = run_container_cdp_calls(&wv_cdp, vec![call]).await;
+            let _ = wv_cdp.reload();
+        }
+    });
     log::info!("[embedded-browser-dock] 用户切换站点 {key} 为{}版", if mobile { "移动" } else { "桌面" });
     Ok(json!({ "host": key, "mobile": mobile }))
 }
@@ -6771,7 +10366,7 @@ fn inject_opener_proxy(app: &AppHandle, id: u64) {
 }
 
 #[cfg(target_os = "windows")]
-fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
+fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64, container: &str) {
     use webview2_com::{AcceleratorKeyPressedEventHandler, NewWindowRequestedEventHandler};
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN, COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN,
@@ -6780,6 +10375,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
 
     let app = app.clone();
+    let container_id = container.to_string();
     let _ = wv.with_webview(move |pw| {
         let controller = pw.controller();
         let environment = pw.environment();
@@ -6864,6 +10460,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
         install_dock_adblock(&core, &environment, tab_id);
         install_dock_downloads(&app, &core, tab_id);
         install_dock_permissions(&app, &core);
+        install_dock_proxy_auth(&app, &core, &container_id);
         install_dock_opener_channel(&app, &core, tab_id);
         let app_new = app.clone();
         let new_window_handler =
@@ -6911,7 +10508,7 @@ fn install_dock_accelerator(app: &AppHandle, wv: &Webview, tab_id: u64) {
 }
 
 #[cfg(not(target_os = "windows"))]
-fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64) {}
+fn install_dock_accelerator(_app: &AppHandle, _wv: &Webview, _tab_id: u64, _container: &str) {}
 
 fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Result<u64, String> {
     if !container_exists(app, container) {
@@ -6925,6 +10522,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
     };
     let label = tab_label(id);
     let host_label = host_label(id);
+    let container_spec = container_spec_by_id(app, &container);
     if let Some(old) = app.get_webview(&label) {
         let _ = old.close();
     }
@@ -6961,7 +10559,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
     let app_nav = app.clone();
     let app_load = app.clone();
     let token_nav = token.clone();
-    let browser_args_str = crate::embedded_browser::browser_args_with_extensions();
+    let browser_args_str = container_browser_args(container_spec.as_ref());
     // 宿位先建在 about:blank，目标地址只在 add_child 成功后显式导航一次：
     // 直接给目标地址会被 Builder 先加载一次、末尾又显式 navigate 一次，下载链接
     // 等响应会触发两次 DownloadStarting（用户点一次重试出现两条下载记录）。
@@ -7030,6 +10628,30 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                 PageLoadEvent::Started | PageLoadEvent::Finished
             ) {
                 inject_opener_proxy(&app, id);
+            }
+            // 每次导航开始都校正一次容器级时区/语言覆盖：WebView2 新建、恢复或
+            // 跨文档导航后可能丢失 CDP 覆盖，这里补上，保证容器环境稳定。
+            if matches!(payload.event(), PageLoadEvent::Started) {
+                let spec_opt = tab_container_spec(&app, id);
+                let mobile = site_mode_key(&url)
+                    .map(|key| site_mode_is_mobile(&app, &key))
+                    .unwrap_or(false);
+                let desired = desired_site_user_agent(mobile, spec_opt.as_ref());
+                let default_ua = cached_default_user_agent(id);
+                let env_calls = spec_opt
+                    .as_ref()
+                    .map(|spec| {
+                        container_cdp_env_calls(spec, desired.as_deref(), default_ua.as_deref())
+                    })
+                    .unwrap_or_default();
+                if !env_calls.is_empty() {
+                    let app_env = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(wv_env) = app_env.get_webview(&tab_label(id)) {
+                            let _ = run_container_cdp_calls(&wv_env, env_calls).await;
+                        }
+                    });
+                }
             }
             // 2026-12-10 真机事故兜底:标签 profile 的 HTTP 缓存损坏时,解析器会永远
             // 卡在 <script src> 上(readyState 恒为 loading、整页白、刷新无效),而
@@ -7202,6 +10824,8 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         "[embedded-browser-dock] add_child id={id} rect=({:.0},{:.0},{:.0},{:.0}) scale={scale} url={url}",
         rect.x, rect.y, rect.width, rect.height
     );
+    let deferred_fp_script = container_spec.as_ref().and_then(container_fingerprint_script);
+    let mut deferred_container_calls: Option<Vec<(&'static str, String)>> = None;
     match host.add_child(
         builder,
         PhysicalPosition::new(0, NATIVE_TAB_H),
@@ -7211,7 +10835,7 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
         ),
     ) {
         Ok(wv) => {
-            install_dock_accelerator(app, &wv, id);
+            install_dock_accelerator(app, &wv, id, &container);
             crate::embedded_browser_agent_tools::install_frame_hooks(&wv);
             if let (Ok(pos), Ok(size)) = (wv.position(), wv.size()) {
                 log::info!(
@@ -7219,22 +10843,56 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
                     pos.x, pos.y, size.width, size.height
                 );
             }
-            // 新标签在首次导航前先套用该站点的移动版/桌面版偏好，
+            // 新标签在首次导航前先套用该站点的移动版/桌面版偏好与容器自定义 UA，
             // 否则网站已经按桌面 UA 返回页面，再去改 UA 就得白刷新一次。
+            let desktop_ua = container_spec
+                .as_ref()
+                .and_then(|c| c.user_agent.clone())
+                .filter(|s| !s.is_empty());
+            let initial_mobile = site_mode_key(url.as_str())
+                .map(|key| site_mode_is_mobile(app, &key))
+                .unwrap_or(false);
+            let initial_ua = desired_site_user_agent(initial_mobile, container_spec.as_ref());
             if let Some(key) = site_mode_key(url.as_str()) {
-                let mobile = site_mode_is_mobile(app, &key);
-                if mobile {
-                    match set_webview_user_agent(&wv, id, true) {
-                        Ok(()) => mark_site_mode_applied(id, &key, mobile),
+                if initial_ua.is_some() {
+                    match set_webview_user_agent(&wv, id, initial_ua.as_deref()) {
+                        Ok(()) => mark_site_mode_applied(id, &key, initial_mobile, desktop_ua.as_deref()),
                         Err(e) => log::warn!(
-                            "[embedded-browser-dock] 新标签套用移动版标识失败 host={key}: {e}"
+                            "[embedded-browser-dock] 新标签套用站点/容器标识失败 host={key}: {e}"
                         ),
                     }
                 } else {
-                    mark_site_mode_applied(id, &key, mobile);
+                    mark_site_mode_applied(id, &key, initial_mobile, desktop_ua.as_deref());
+                }
+            }
+            // 只配置系统平台、没填自定义 UA 的新标签：先读出并缓存宿主默认 UA，
+            // 下面 CDP 才能带上当前运行时版本，把 Sec-CH-UA-Platform 同步成容器平台。
+            let has_platform = container_spec
+                .as_ref()
+                .and_then(|c| c.platform.as_deref())
+                .map(|p| !p.trim().is_empty())
+                .unwrap_or(false);
+            if initial_ua.is_none() && has_platform {
+                if let Err(e) = set_webview_user_agent(&wv, id, None) {
+                    log::warn!(
+                        "[embedded-browser-dock] 新标签读取宿主默认标识失败: {e}"
+                    );
                 }
             }
             schedule_native_tabstrip(app);
+            // 容器级时区/语言/UA 元数据必须赶在首次导航前经 CDP 写入，脚本才能拿到正确环境；
+            // 硬件指纹脚本同样要在首次导航前注册，有配置时把首次导航挪到异步任务里。
+            let env_spec = container_spec_by_id(app, &container);
+            let default_ua = cached_default_user_agent(id);
+            let env_calls = env_spec
+                .as_ref()
+                .map(|spec| {
+                    container_cdp_env_calls(spec, initial_ua.as_deref(), default_ua.as_deref())
+                })
+                .unwrap_or_default();
+            if !env_calls.is_empty() {
+                deferred_container_calls = Some(env_calls);
+            }
         }
         Err(e) => {
             let mut s = state(app);
@@ -7273,7 +10931,29 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect, container: &str) -> Res
     }
 
     // add_child 不会自动加载 Builder 里的 URL，显式导航一次（与独立窗同一条实测结论）。
-    if let Some(wv) = app.get_webview(&label) {
+    if deferred_container_calls.is_some() || deferred_fp_script.is_some() {
+        let calls = deferred_container_calls.unwrap_or_default();
+        let fp_script = deferred_fp_script;
+        let app_nav = app.clone();
+        let label_nav = label.clone();
+        let url_nav = url.clone();
+        tauri::async_runtime::spawn(async move {
+            let Some(wv_nav) = app_nav.get_webview(&label_nav) else {
+                return;
+            };
+            if fp_script.is_some() {
+                if let Err(e) =
+                    apply_container_fingerprint_script(&app_nav, id, &wv_nav, fp_script).await
+                {
+                    log::warn!("[embedded-browser-dock] 标签 {id} 容器硬件指纹注册失败: {e}");
+                }
+            }
+            let _ = run_container_cdp_calls(&wv_nav, calls).await;
+            if let Err(e) = wv_nav.navigate(url_nav.clone()) {
+                log::warn!("[embedded-browser-dock] 标签 {id} 容器环境首次导航失败: {e}");
+            }
+        });
+    } else if let Some(wv) = app.get_webview(&label) {
         if let Err(e) = wv.navigate(url.clone()) {
             log::warn!("[embedded-browser-dock] 标签 {id} 首次导航失败: {e}");
         }
@@ -8858,6 +12538,49 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         id: id.clone(),
         name,
         created_at: now_unix_ms(),
+        user_agent: None,
+        timezone: None,
+        locale: None,
+        cpu_cores: None,
+        device_memory: None,
+        webgl_vendor: None,
+        webgl_renderer: None,
+        screen_width: None,
+        screen_height: None,
+        device_pixel_ratio: None,
+        screen_color_depth: None,
+        canvas_noise: None,
+        text_metrics_noise: None,
+        audio_noise: None,
+        webgl_noise: None,
+        client_rects_noise: None,
+        platform: None,
+        disable_web_rtc: None,
+        max_touch_points: None,
+        do_not_track: None,
+        plugins_mode: None,
+        camera_count: None,
+        microphone_count: None,
+        speaker_count: None,
+        geo_latitude: None,
+        geo_longitude: None,
+        geo_accuracy: None,
+        battery_level: None,
+        battery_charging: None,
+        disable_sensors: None,
+        connection_type: None,
+        disable_gpu: None,
+        lan_ip: None,
+        webrtc_public_ip: None,
+        font_profile: None,
+        speech_voices: None,
+        webgpu_profile: None,
+        keyboard_layout: None,
+        notification_permission: None,
+        camera_permission: None,
+        microphone_permission: None,
+        clipboard_permission: None,
+        proxy: None,
     };
     store.containers.push(created);
     let snapshot = store.clone();
@@ -8895,6 +12618,727 @@ pub fn embedded_browser_dock_container_rename(
     let snapshot = store.clone();
     drop(guard);
     save_container_store(&app, &snapshot);
+    emit_tabs(&app);
+    Ok(containers_json(&app))
+}
+
+/// 检测身份容器的代理节点连通性并查询出口 IP / 归属地 / 延迟。
+///
+/// 优先检测表单当前提交的协议/主机/端口/账号；未传密码时，仅在主机/端口/账号与已保存
+/// 配置一致时复用已存密码。省略 `proxyHost` 时直接检测该容器已保存的代理节点。
+/// 检测请求本身强制走该代理，不读取系统代理，也不会修改容器里已保存的配置。
+#[tauri::command]
+pub async fn embedded_browser_dock_proxy_check(
+    app: AppHandle,
+    id: Option<String>,
+    proxy_protocol: Option<String>,
+    proxy_host: Option<String>,
+    proxy_port: Option<u16>,
+    proxy_username: Option<String>,
+    proxy_password: Option<String>,
+    lang: Option<String>,
+) -> Result<Value, String> {
+    let stored = id.as_deref().and_then(|cid| container_spec_by_id(&app, cid));
+    let proxy = resolve_proxy_check_config(
+        stored.as_ref(),
+        proxy_protocol.as_deref(),
+        proxy_host.as_deref(),
+        proxy_port,
+        proxy_username.as_deref(),
+        proxy_password.as_deref(),
+    )?;
+    let client = build_container_proxy_client(&proxy)?;
+    let started = Instant::now();
+    let info = probe_proxy_exit(&client, normalize_proxy_check_lang(lang.as_deref())).await?;
+    let latency_ms = started.elapsed().as_millis().min(u64::MAX as u128) as u64;
+    Ok(json!({
+        "ok": true,
+        "ip": info.ip,
+        "location": info.location,
+        "latencyMs": latency_ms,
+        "protocol": proxy.protocol,
+        "host": proxy.host,
+        "port": proxy.port,
+    }))
+}
+
+/// 更新身份容器的环境指纹（自定义 UA / 时区 / 语言 / 硬件指纹 / 上游代理节点）。
+///
+/// 传 `clear=true` 会清空 UA/时区/语言/硬件指纹；否则只更新本次传入的字段（空串表示清除该项）。
+/// 代理字段通过 `proxyProtocol/proxyHost/proxyPort/proxyUsername/proxyPassword` 更新，
+/// `clearProxy=true` 或 `proxyHost` 传空串表示清除代理。修改代理要求该容器当前没有
+/// 打开中的标签（WebView2 同一数据目录的参数必须保持一致，否则会拒建 0x8007139F）。
+/// 环境指纹更新后，该容器内已打开的标签会被异步套用新指纹并刷新一次。
+#[tauri::command]
+pub fn embedded_browser_dock_container_update(
+    app: AppHandle,
+    id: String,
+    user_agent: Option<String>,
+    timezone: Option<String>,
+    locale: Option<String>,
+    cpu_cores: Option<String>,
+    device_memory: Option<String>,
+    webgl_vendor: Option<String>,
+    webgl_renderer: Option<String>,
+    screen_width: Option<String>,
+    screen_height: Option<String>,
+    device_pixel_ratio: Option<String>,
+    screen_color_depth: Option<String>,
+    canvas_noise: Option<bool>,
+    text_metrics_noise: Option<bool>,
+    audio_noise: Option<bool>,
+    webgl_noise: Option<bool>,
+    client_rects_noise: Option<bool>,
+    platform: Option<String>,
+    disable_web_rtc: Option<bool>,
+    max_touch_points: Option<String>,
+    do_not_track: Option<String>,
+    plugins_mode: Option<String>,
+    camera_count: Option<String>,
+    microphone_count: Option<String>,
+    speaker_count: Option<String>,
+    geo_latitude: Option<String>,
+    geo_longitude: Option<String>,
+    geo_accuracy: Option<String>,
+    battery_level: Option<String>,
+    battery_charging: Option<bool>,
+    disable_sensors: Option<bool>,
+    connection_type: Option<String>,
+    disable_gpu: Option<bool>,
+    lan_ip: Option<String>,
+    webrtc_public_ip: Option<String>,
+    font_profile: Option<String>,
+    speech_voices: Option<String>,
+    webgpu_profile: Option<String>,
+    keyboard_layout: Option<String>,
+    notification_permission: Option<String>,
+    camera_permission: Option<String>,
+    microphone_permission: Option<String>,
+    clipboard_permission: Option<String>,
+    clear: Option<bool>,
+    proxy_protocol: Option<String>,
+    proxy_host: Option<String>,
+    proxy_port: Option<u16>,
+    proxy_username: Option<String>,
+    proxy_password: Option<String>,
+    clear_proxy: Option<bool>,
+) -> Result<Value, String> {
+    let clear_all = clear.unwrap_or(false);
+    let ua_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        user_agent
+            .map(|raw| clean_container_user_agent(&raw))
+            .transpose()?
+    };
+    let tz_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        timezone
+            .map(|raw| clean_container_timezone(&raw))
+            .transpose()?
+    };
+    let locale_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        locale
+            .map(|raw| clean_container_locale(&raw))
+            .transpose()?
+    };
+    let cpu_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        cpu_cores
+            .map(|raw| clean_container_cpu_cores(&raw))
+            .transpose()?
+    };
+    let memory_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        device_memory
+            .map(|raw| clean_container_device_memory(&raw))
+            .transpose()?
+    };
+    let webgl_vendor_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        webgl_vendor
+            .map(|raw| clean_container_webgl_string(&raw, "WebGL 厂商"))
+            .transpose()?
+    };
+    let webgl_renderer_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        webgl_renderer
+            .map(|raw| clean_container_webgl_string(&raw, "WebGL 渲染器"))
+            .transpose()?
+    };
+    let screen_width_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        screen_width
+            .map(|raw| clean_container_screen_dimension(&raw, "屏幕宽度", 800, 7680))
+            .transpose()?
+    };
+    let screen_height_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        screen_height
+            .map(|raw| clean_container_screen_dimension(&raw, "屏幕高度", 600, 4320))
+            .transpose()?
+    };
+    let dpr_patch: Option<Option<f64>> = if clear_all {
+        Some(None)
+    } else {
+        device_pixel_ratio
+            .map(|raw| clean_container_device_pixel_ratio(&raw))
+            .transpose()?
+    };
+    let color_depth_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        screen_color_depth
+            .map(|raw| clean_container_screen_color_depth(&raw))
+            .transpose()?
+    };
+    let canvas_noise_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        canvas_noise.map(Some)
+    };
+    let text_metrics_noise_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        text_metrics_noise.map(Some)
+    };
+    let audio_noise_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        audio_noise.map(Some)
+    };
+    let webgl_noise_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        webgl_noise.map(Some)
+    };
+    let client_rects_noise_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        client_rects_noise.map(Some)
+    };
+    let platform_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        platform.map(|raw| clean_container_platform(&raw)).transpose()?
+    };
+    let disable_web_rtc_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        disable_web_rtc.map(Some)
+    };
+    let touch_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        max_touch_points
+            .map(|raw| clean_container_touch_points(&raw))
+            .transpose()?
+    };
+    let dnt_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        do_not_track
+            .map(|raw| clean_container_do_not_track(&raw))
+            .transpose()?
+    };
+    let plugins_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        plugins_mode
+            .map(|raw| clean_container_plugins_mode(&raw))
+            .transpose()?
+    };
+    let camera_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        camera_count
+            .map(|raw| clean_container_media_count(&raw, "摄像头数量"))
+            .transpose()?
+    };
+    let microphone_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        microphone_count
+            .map(|raw| clean_container_media_count(&raw, "麦克风数量"))
+            .transpose()?
+    };
+    let speaker_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        speaker_count
+            .map(|raw| clean_container_media_count(&raw, "扬声器数量"))
+            .transpose()?
+    };
+    let geo_lat_patch: Option<Option<f64>> = if clear_all {
+        Some(None)
+    } else {
+        geo_latitude
+            .map(|raw| clean_container_geo_latitude(&raw))
+            .transpose()?
+    };
+    let geo_lon_patch: Option<Option<f64>> = if clear_all {
+        Some(None)
+    } else {
+        geo_longitude
+            .map(|raw| clean_container_geo_longitude(&raw))
+            .transpose()?
+    };
+    let geo_acc_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        geo_accuracy
+            .map(|raw| clean_container_geo_accuracy(&raw))
+            .transpose()?
+    };
+    let battery_level_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        battery_level
+            .map(|raw| clean_container_battery_level(&raw))
+            .transpose()?
+    };
+    let battery_charging_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        battery_charging.map(Some)
+    };
+    let disable_sensors_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        disable_sensors.map(Some)
+    };
+    let connection_type_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        connection_type
+            .map(|raw| clean_container_connection_type(&raw))
+            .transpose()?
+    };
+    let disable_gpu_patch: Option<Option<bool>> = if clear_all {
+        Some(None)
+    } else {
+        disable_gpu.map(Some)
+    };
+    let lan_ip_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        lan_ip
+            .map(|raw| clean_container_lan_ip(&raw))
+            .transpose()?
+    };
+    let webrtc_public_ip_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        webrtc_public_ip
+            .map(|raw| clean_container_webrtc_public_ip(&raw))
+            .transpose()?
+    };
+    let font_profile_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        font_profile
+            .map(|raw| clean_container_font_profile(&raw))
+            .transpose()?
+    };
+    let speech_voices_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        speech_voices
+            .map(|raw| clean_container_speech_voices(&raw))
+            .transpose()?
+    };
+    let webgpu_profile_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        webgpu_profile
+            .map(|raw| clean_container_webgpu_profile(&raw))
+            .transpose()?
+    };
+    let keyboard_layout_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        keyboard_layout
+            .map(|raw| clean_container_keyboard_layout(&raw))
+            .transpose()?
+    };
+    let notification_permission_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        notification_permission
+            .map(|raw| clean_container_notification_permission(&raw))
+            .transpose()?
+    };
+    let camera_permission_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        camera_permission
+            .map(|raw| clean_container_permission_state(&raw, "摄像头权限"))
+            .transpose()?
+    };
+    let microphone_permission_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        microphone_permission
+            .map(|raw| clean_container_permission_state(&raw, "麦克风权限"))
+            .transpose()?
+    };
+    let clipboard_permission_patch: Option<Option<String>> = if clear_all {
+        Some(None)
+    } else {
+        clipboard_permission
+            .map(|raw| clean_container_permission_state(&raw, "剪贴板权限"))
+            .transpose()?
+    };
+    let tab_ids: Vec<u64> = {
+        let s = state(&app);
+        s.tabs
+            .iter()
+            .filter(|t| t.container == id)
+            .map(|t| t.id)
+            .collect()
+    };
+    let old_spec = container_spec_by_id(&app, &id)
+        .ok_or_else(|| format!("身份容器不存在: {id}"))?;
+    let merged_geo_lat = match &geo_lat_patch {
+        Some(v) => *v,
+        None => old_spec.geo_latitude,
+    };
+    let merged_geo_lon = match &geo_lon_patch {
+        Some(v) => *v,
+        None => old_spec.geo_longitude,
+    };
+    if merged_geo_lat.is_some() != merged_geo_lon.is_some() {
+        return Err("纬度与经度需同时填写或同时清空".to_string());
+    }
+    let geo_coords_cleared =
+        (geo_lat_patch.is_some() || geo_lon_patch.is_some()) && merged_geo_lat.is_none();
+    if !geo_coords_cleared
+        && merged_geo_lat.is_none()
+        && geo_acc_patch.is_some_and(|v| v.is_some())
+    {
+        return Err("设置定位精度前需先填写纬度和经度".to_string());
+    }
+    let merged_battery_level = match &battery_level_patch {
+        Some(v) => *v,
+        None => old_spec.battery_level,
+    };
+    let merged_battery_charging = match &battery_charging_patch {
+        Some(v) => *v,
+        None => old_spec.battery_charging,
+    };
+    if merged_battery_level.is_none() {
+        if battery_charging_patch.is_some_and(|v| v.is_some()) {
+            return Err("设置电池充电状态前需先填写电池电量".to_string());
+        }
+    } else if merged_battery_charging.is_none() {
+        return Err("设置电池电量后需选择充电状态".to_string());
+    }
+    let proxy_patch: Option<Option<DockProxyConfig>> = if clear_proxy.unwrap_or(false)
+        || proxy_host
+            .as_deref()
+            .map(|h| h.trim().is_empty())
+            .unwrap_or(false)
+    {
+        Some(None)
+    } else if proxy_protocol.is_some()
+        || proxy_host.is_some()
+        || proxy_port.is_some()
+        || proxy_username.is_some()
+        || proxy_password.is_some()
+    {
+        let protocol = match proxy_protocol {
+            Some(raw) => normalize_container_proxy_protocol(&raw)?,
+            None => old_spec
+                .proxy
+                .as_ref()
+                .map(|p| p.protocol.clone())
+                .unwrap_or_else(|| "http".to_string()),
+        };
+        let host_raw = proxy_host
+            .or_else(|| old_spec.proxy.as_ref().map(|p| p.host.clone()))
+            .ok_or_else(|| "设置容器代理需要 proxyHost（主机/IP）".to_string())?;
+        let host = clean_container_proxy_host(&host_raw)?;
+        let port = proxy_port
+            .or_else(|| old_spec.proxy.as_ref().map(|p| p.port))
+            .ok_or_else(|| "设置容器代理需要 proxyPort（端口）".to_string())?;
+        if port == 0 {
+            return Err("代理端口需在 1-65535 之间".to_string());
+        }
+        let username = match proxy_username {
+            Some(raw) => clean_container_proxy_username(&raw)?,
+            None => old_spec.proxy.as_ref().and_then(|p| p.username.clone()),
+        };
+        let password = match proxy_password {
+            Some(raw) => clean_container_proxy_password(&raw)?,
+            None => old_spec.proxy.as_ref().and_then(|p| p.password.clone()),
+        };
+        Some(Some(DockProxyConfig {
+            protocol,
+            host,
+            port,
+            username,
+            password,
+        }))
+    } else {
+        None
+    };
+    if let Some(next) = proxy_patch.clone() {
+        if old_spec.proxy != next && !tab_ids.is_empty() {
+            return Err(format!(
+                "该身份容器还有 {} 个标签打开，请先关闭它们再修改代理节点",
+                tab_ids.len()
+            ));
+        }
+    }
+    if let Some(next) = disable_gpu_patch {
+        if old_spec.disable_gpu != next && !tab_ids.is_empty() {
+            return Err(format!(
+                "该身份容器还有 {} 个标签打开，请先关闭它们再修改硬件加速设置",
+                tab_ids.len()
+            ));
+        }
+    }
+    let spec = {
+        let mut guard = container_lock(&app);
+        let Some(store) = guard.as_mut() else {
+            return Err("容器存储未初始化".to_string());
+        };
+        *guard = Some(normalize_container_store(store.clone()));
+        let store = guard.as_mut().unwrap();
+        let target = store
+            .containers
+            .iter_mut()
+            .find(|c| c.id == id)
+            .ok_or_else(|| format!("身份容器不存在: {id}"))?;
+        if let Some(next) = ua_patch {
+            target.user_agent = next;
+        }
+        if let Some(next) = tz_patch {
+            target.timezone = next;
+        }
+        if let Some(next) = locale_patch {
+            target.locale = next;
+        }
+        if let Some(next) = cpu_patch {
+            target.cpu_cores = next;
+        }
+        if let Some(next) = memory_patch {
+            target.device_memory = next;
+        }
+        if let Some(next) = webgl_vendor_patch {
+            target.webgl_vendor = next;
+        }
+        if let Some(next) = webgl_renderer_patch {
+            target.webgl_renderer = next;
+        }
+        if let Some(next) = screen_width_patch {
+            target.screen_width = next;
+        }
+        if let Some(next) = screen_height_patch {
+            target.screen_height = next;
+        }
+        if let Some(next) = dpr_patch {
+            target.device_pixel_ratio = next;
+        }
+        if let Some(next) = color_depth_patch {
+            target.screen_color_depth = next;
+        }
+        if let Some(next) = canvas_noise_patch {
+            target.canvas_noise = next;
+        }
+        if let Some(next) = text_metrics_noise_patch {
+            target.text_metrics_noise = next;
+        }
+        if let Some(next) = audio_noise_patch {
+            target.audio_noise = next;
+        }
+        if let Some(next) = webgl_noise_patch {
+            target.webgl_noise = next;
+        }
+        if let Some(next) = client_rects_noise_patch {
+            target.client_rects_noise = next;
+        }
+        if let Some(next) = platform_patch {
+            target.platform = next;
+        }
+        if let Some(next) = disable_web_rtc_patch {
+            target.disable_web_rtc = next;
+        }
+        if let Some(next) = touch_patch {
+            target.max_touch_points = next;
+        }
+        if let Some(next) = dnt_patch {
+            target.do_not_track = next;
+        }
+        if let Some(next) = plugins_patch {
+            target.plugins_mode = next;
+        }
+        if let Some(next) = camera_patch {
+            target.camera_count = next;
+        }
+        if let Some(next) = microphone_patch {
+            target.microphone_count = next;
+        }
+        if let Some(next) = speaker_patch {
+            target.speaker_count = next;
+        }
+        if let Some(next) = geo_lat_patch {
+            target.geo_latitude = next;
+        }
+        if let Some(next) = geo_lon_patch {
+            target.geo_longitude = next;
+        }
+        if let Some(next) = geo_acc_patch {
+            target.geo_accuracy = next;
+        }
+        if let Some(next) = battery_level_patch {
+            target.battery_level = next;
+        }
+        if let Some(next) = battery_charging_patch {
+            target.battery_charging = next;
+        }
+        if target.geo_latitude.is_none() || target.geo_longitude.is_none() {
+            target.geo_latitude = None;
+            target.geo_longitude = None;
+            target.geo_accuracy = None;
+        }
+        if target.battery_level.is_none() {
+            target.battery_charging = None;
+        }
+        if let Some(next) = disable_sensors_patch {
+            target.disable_sensors = next;
+        }
+        if let Some(next) = connection_type_patch {
+            target.connection_type = next;
+        }
+        if let Some(next) = disable_gpu_patch {
+            target.disable_gpu = next;
+        }
+        if let Some(next) = lan_ip_patch {
+            target.lan_ip = next;
+        }
+        if let Some(next) = webrtc_public_ip_patch {
+            target.webrtc_public_ip = next;
+        }
+        if let Some(next) = font_profile_patch {
+            target.font_profile = next;
+        }
+        if let Some(next) = speech_voices_patch {
+            target.speech_voices = next;
+        }
+        if let Some(next) = webgpu_profile_patch {
+            target.webgpu_profile = next;
+        }
+        if let Some(next) = keyboard_layout_patch {
+            target.keyboard_layout = next;
+        }
+        if let Some(next) = notification_permission_patch {
+            target.notification_permission = next;
+        }
+        if let Some(next) = camera_permission_patch {
+            target.camera_permission = next;
+        }
+        if let Some(next) = microphone_permission_patch {
+            target.microphone_permission = next;
+        }
+        if let Some(next) = clipboard_permission_patch {
+            target.clipboard_permission = next;
+        }
+        if let Some(next) = proxy_patch {
+            target.proxy = next;
+        }
+        let snapshot = store.clone();
+        drop(guard);
+        save_container_store(&app, &snapshot);
+        snapshot
+            .containers
+            .iter()
+            .find(|c| c.id == id)
+            .cloned()
+            .ok_or_else(|| format!("身份容器不存在: {id}"))?
+    };
+    let tab_count = tab_ids.len();
+    if !tab_ids.is_empty() {
+        let app_bg = app.clone();
+        let spec_bg = spec.clone();
+        tauri::async_runtime::spawn(async move {
+            for tab_id in tab_ids {
+                let Some(wv) = app_bg.get_webview(&tab_label(tab_id)) else {
+                    continue;
+                };
+                let url = {
+                    let s = state(&app_bg);
+                    s.tabs
+                        .iter()
+                        .find(|t| t.id == tab_id)
+                        .map(|t| t.url.clone())
+                };
+                let site_key = url.as_deref().and_then(site_mode_key);
+                let mobile = site_key
+                    .as_deref()
+                    .map(|key| site_mode_is_mobile(&app_bg, key))
+                    .unwrap_or(false);
+                let target = desired_site_user_agent(mobile, Some(&spec_bg));
+                if let Err(e) = set_webview_user_agent(&wv, tab_id, target.as_deref()) {
+                    log::warn!("[embedded-browser-dock] 更新容器 UA 失败 tab={tab_id}: {e}");
+                }
+                let mut calls: Vec<(&'static str, String)> = Vec::new();
+                match spec_bg.timezone.as_deref().filter(|s| !s.is_empty()) {
+                    Some(tz) => calls.push((
+                        "Emulation.setTimezoneOverride",
+                        json!({ "timezoneId": tz }).to_string(),
+                    )),
+                    None => calls.push((
+                        "Emulation.setTimezoneOverride",
+                        json!({ "timezoneId": "" }).to_string(),
+                    )),
+                }
+                match spec_bg.locale.as_deref().filter(|s| !s.is_empty()) {
+                    Some(locale) => calls.push((
+                        "Emulation.setLocaleOverride",
+                        json!({ "locale": locale }).to_string(),
+                    )),
+                    None => calls.push((
+                        "Emulation.setLocaleOverride",
+                        json!({ "locale": "" }).to_string(),
+                    )),
+                }
+                let default_ua = cached_default_user_agent(tab_id);
+                let ua_call = container_ua_cdp_call(
+                    target.as_deref(),
+                    spec_bg.platform.as_deref(),
+                    default_ua.as_deref(),
+                    spec_bg.locale.as_deref(),
+                );
+                calls.push(ua_call);
+                let _ = run_container_cdp_calls(&wv, calls).await;
+                let fp_script = container_fingerprint_script(&spec_bg);
+                if let Err(e) =
+                    apply_container_fingerprint_script(&app_bg, tab_id, &wv, fp_script).await
+                {
+                    log::warn!(
+                        "[embedded-browser-dock] 更新容器硬件指纹失败 tab={tab_id}: {e}"
+                    );
+                }
+                if let Some(key) = site_key.as_deref() {
+                    mark_site_mode_applied(tab_id, key, mobile, spec_bg.user_agent.as_deref());
+                }
+                let _ = wv.reload();
+            }
+        });
+    }
+    log::info!(
+        "[embedded-browser-dock] 更新容器环境指纹 id={id} tabs={tab_count}"
+    );
     emit_tabs(&app);
     Ok(containers_json(&app))
 }
@@ -9447,6 +13891,838 @@ mod tests {
         assert_eq!(site_mode_key("about:blank"), None);
         assert_eq!(site_mode_key("ftp://example.com"), None);
         assert!(MOBILE_SITE_USER_AGENT.contains("Mobile"));
+    }
+
+    #[test]
+    fn container_environment_values_are_validated() {
+        assert_eq!(
+            clean_container_user_agent("  Mozilla/5.0 (Windows NT 10.0) TestKit/1.0 ").unwrap().as_deref(),
+            Some("Mozilla/5.0 (Windows NT 10.0) TestKit/1.0")
+        );
+        assert_eq!(clean_container_user_agent("   ").unwrap(), None);
+        assert!(clean_container_user_agent("Mozilla/5.0\r\nX-Inject: 1").is_err());
+        assert!(clean_container_user_agent("short").is_err());
+
+        assert_eq!(clean_container_timezone(" Asia/Shanghai ").unwrap().as_deref(), Some("Asia/Shanghai"));
+        assert_eq!(clean_container_timezone("UTC").unwrap().as_deref(), Some("UTC"));
+        assert_eq!(clean_container_timezone("").unwrap(), None);
+        assert!(clean_container_timezone("Asia//Shanghai").is_err());
+        assert!(clean_container_timezone("Asia/../etc").is_err());
+        assert!(clean_container_timezone("not a zone").is_err());
+
+        assert_eq!(clean_container_locale(" zh_cn ").unwrap().as_deref(), Some("zh-CN"));
+        assert_eq!(clean_container_locale("en-US").unwrap().as_deref(), Some("en-US"));
+        assert_eq!(clean_container_locale("").unwrap(), None);
+        assert!(clean_container_locale("zh--CN").is_err());
+        assert!(clean_container_locale("-zh").is_err());
+    }
+
+    #[test]
+    fn container_hardware_fingerprint_values_and_script() {
+        assert_eq!(clean_container_cpu_cores(" 8 ").unwrap(), Some(8));
+        assert_eq!(clean_container_cpu_cores("").unwrap(), None);
+        assert!(clean_container_cpu_cores("0").is_err());
+        assert!(clean_container_cpu_cores("129").is_err());
+        assert!(clean_container_cpu_cores("abc").is_err());
+        assert_eq!(clean_container_device_memory("16").unwrap(), Some(16));
+        assert_eq!(clean_container_device_memory("").unwrap(), None);
+        assert!(clean_container_device_memory("0").is_err());
+        assert!(clean_container_device_memory("65").is_err());
+        assert_eq!(
+            clean_container_webgl_string("  IHUI GPU  ", "WebGL 厂商").unwrap().as_deref(),
+            Some("IHUI GPU")
+        );
+        assert_eq!(clean_container_webgl_string("   ", "WebGL 厂商").unwrap(), None);
+        assert!(clean_container_webgl_string("GPU\nX", "WebGL 厂商").is_err());
+
+        let mut spec = default_container();
+        assert!(container_fingerprint_script(&spec).is_none());
+        spec.cpu_cores = Some(4);
+        spec.device_memory = Some(8);
+        spec.webgl_vendor = Some("IHUI GPU".to_string());
+        spec.webgl_renderer = Some("IHUI ANGLE Renderer".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("hardwareConcurrency"));
+        assert!(js.contains("get: () => 4"));
+        assert!(js.contains("deviceMemory"));
+        assert!(js.contains("get: () => 8"));
+        assert!(js.contains("\"IHUI GPU\""));
+        assert!(js.contains("\"IHUI ANGLE Renderer\""));
+        assert!(js.contains("0x9245"));
+        assert!(js.contains("0x9246"));
+    }
+
+    #[test]
+    fn container_screen_media_fingerprint_values_and_script() {
+        assert_eq!(
+            clean_container_screen_dimension(" 1920 ", "屏幕宽度", 800, 7680).unwrap(),
+            Some(1920)
+        );
+        assert_eq!(
+            clean_container_screen_dimension("", "屏幕宽度", 800, 7680).unwrap(),
+            None
+        );
+        assert!(clean_container_screen_dimension("799", "屏幕宽度", 800, 7680).is_err());
+        assert!(clean_container_screen_dimension("7681", "屏幕宽度", 800, 7680).is_err());
+        assert!(clean_container_screen_dimension("abc", "屏幕宽度", 800, 7680).is_err());
+        assert_eq!(
+            clean_container_screen_dimension("1080", "屏幕高度", 600, 4320).unwrap(),
+            Some(1080)
+        );
+        assert!(clean_container_screen_dimension("599", "屏幕高度", 600, 4320).is_err());
+
+        assert_eq!(clean_container_device_pixel_ratio(" 1.25 ").unwrap(), Some(1.25));
+        assert_eq!(clean_container_device_pixel_ratio("1.256").unwrap(), Some(1.26));
+        assert_eq!(clean_container_device_pixel_ratio("").unwrap(), None);
+        assert!(clean_container_device_pixel_ratio("0.49").is_err());
+        assert!(clean_container_device_pixel_ratio("4.01").is_err());
+        assert!(clean_container_device_pixel_ratio("NaN").is_err());
+
+        assert_eq!(clean_container_screen_color_depth(" 24 ").unwrap(), Some(24));
+        assert_eq!(clean_container_screen_color_depth("16").unwrap(), Some(16));
+        assert_eq!(clean_container_screen_color_depth("30").unwrap(), Some(30));
+        assert_eq!(clean_container_screen_color_depth("32").unwrap(), Some(32));
+        assert_eq!(clean_container_screen_color_depth("").unwrap(), None);
+        assert!(clean_container_screen_color_depth("20").is_err());
+        assert!(clean_container_screen_color_depth("64").is_err());
+
+        let mut toggles_only = default_container();
+        toggles_only.canvas_noise = Some(false);
+        toggles_only.text_metrics_noise = Some(false);
+        toggles_only.audio_noise = Some(false);
+        toggles_only.webgl_noise = Some(false);
+        toggles_only.client_rects_noise = Some(false);
+        assert!(container_fingerprint_script(&toggles_only).is_none());
+
+        let mut spec = default_container();
+        spec.id = "c7".to_string();
+        spec.screen_width = Some(1920);
+        spec.screen_height = Some(1080);
+        spec.device_pixel_ratio = Some(1.25);
+        spec.screen_color_depth = Some(24);
+        spec.canvas_noise = Some(true);
+        spec.text_metrics_noise = Some(true);
+        spec.audio_noise = Some(true);
+        spec.webgl_noise = Some(true);
+        spec.client_rects_noise = Some(true);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const SW = 1920, SH = 1080, DPR = 1.25, CDEPTH = 24;"));
+        assert!(js.contains("'colorDepth'"));
+        assert!(js.contains("'pixelDepth'"));
+        assert!(js.contains("__ihuiCanvasNoisePatched"));
+        assert!(js.contains("getImageData"));
+        assert!(js.contains("__ihuiTextMetricsNoisePatched"));
+        assert!(js.contains("measureText"));
+        assert!(js.contains("actualBoundingBoxRight"));
+        assert!(js.contains("OffscreenCanvasRenderingContext2D"));
+        assert!(js.contains("toDataURL"));
+        assert!(js.contains("startRendering"));
+        assert!(js.contains("getFloatFrequencyData"));
+        assert!(js.contains("__ihuiWebglNoisePatched"));
+        assert!(js.contains("readPixels"));
+        assert!(js.contains("__ihuiClientRectsNoisePatched"));
+        assert!(js.contains("getBoundingClientRect"));
+        assert!(js.contains("getClientRects"));
+        let seed = container_fingerprint_seed("c7");
+        assert_eq!(seed, container_fingerprint_seed("c7"));
+        assert_ne!(seed, container_fingerprint_seed("c8"));
+        assert!(js.contains(&format!("const SEED = {seed};")));
+    }
+
+    #[test]
+    fn container_system_and_webrtc_fingerprint_values_and_script() {
+        assert_eq!(
+            clean_container_platform("  MacIntel  ").unwrap().as_deref(),
+            Some("MacIntel")
+        );
+        assert_eq!(clean_container_platform("   ").unwrap(), None);
+        assert!(clean_container_platform("Linux\nX").is_err());
+        assert!(clean_container_platform(&"x".repeat(65)).is_err());
+
+        assert_eq!(
+            clean_container_connection_type(" 4g ").unwrap().as_deref(),
+            Some("4g")
+        );
+        assert_eq!(clean_container_connection_type("").unwrap(), None);
+        assert!(clean_container_connection_type("5g").is_err());
+
+        assert_eq!(
+            clean_container_lan_ip(" 192.168.1.100 ").unwrap().as_deref(),
+            Some("192.168.1.100")
+        );
+        assert_eq!(clean_container_lan_ip("10.8.0.2").unwrap().as_deref(), Some("10.8.0.2"));
+        assert_eq!(clean_container_lan_ip("").unwrap(), None);
+        assert!(clean_container_lan_ip("8.8.8.8").is_err());
+        assert!(clean_container_lan_ip("127.0.0.1").is_err());
+        assert!(clean_container_lan_ip("not-an-ip").is_err());
+        assert_eq!(
+            clean_container_webrtc_public_ip(" 45.77.12.34 ")
+                .unwrap()
+                .as_deref(),
+            Some("45.77.12.34")
+        );
+        assert_eq!(clean_container_webrtc_public_ip("").unwrap(), None);
+        assert!(clean_container_webrtc_public_ip("192.168.1.100").is_err());
+        assert!(clean_container_webrtc_public_ip("127.0.0.1").is_err());
+        assert!(clean_container_webrtc_public_ip("192.0.2.10").is_err());
+        assert!(clean_container_webrtc_public_ip("not-an-ip").is_err());
+        assert_eq!(
+            clean_container_font_profile(" macos ").unwrap().as_deref(),
+            Some("macos")
+        );
+        assert_eq!(clean_container_font_profile("").unwrap(), None);
+        assert!(clean_container_font_profile("linux").is_err());
+        assert_eq!(
+            clean_container_speech_voices(" macos ").unwrap().as_deref(),
+            Some("macos")
+        );
+        assert_eq!(
+            clean_container_speech_voices("silent").unwrap().as_deref(),
+            Some("silent")
+        );
+        assert_eq!(clean_container_speech_voices("").unwrap(), None);
+        assert!(clean_container_speech_voices("linux").is_err());
+        assert_eq!(
+            clean_container_webgpu_profile(" nvidia-rtx3060 ")
+                .unwrap()
+                .as_deref(),
+            Some("nvidia-rtx3060")
+        );
+        assert_eq!(
+            clean_container_webgpu_profile("disabled").unwrap().as_deref(),
+            Some("disabled")
+        );
+        assert_eq!(clean_container_webgpu_profile("").unwrap(), None);
+        assert!(clean_container_webgpu_profile("apple-m9").is_err());
+        assert_eq!(
+            clean_container_keyboard_layout(" de ").unwrap().as_deref(),
+            Some("de")
+        );
+        assert_eq!(clean_container_keyboard_layout("").unwrap(), None);
+        assert!(clean_container_keyboard_layout("jp").is_err());
+        assert_eq!(
+            clean_container_notification_permission(" granted ")
+                .unwrap()
+                .as_deref(),
+            Some("granted")
+        );
+        assert_eq!(
+            clean_container_notification_permission("default").unwrap().as_deref(),
+            Some("default")
+        );
+        assert_eq!(clean_container_notification_permission("").unwrap(), None);
+        assert!(clean_container_notification_permission("prompt").is_err());
+        assert_eq!(
+            clean_container_permission_state(" denied ", "摄像头权限")
+                .unwrap()
+                .as_deref(),
+            Some("denied")
+        );
+        assert_eq!(
+            clean_container_permission_state("", "剪贴板权限").unwrap(),
+            None
+        );
+        assert!(clean_container_permission_state("prompt", "摄像头权限")
+            .unwrap_err()
+            .contains("摄像头权限"));
+
+        let mut lan_font_only = default_container();
+        lan_font_only.lan_ip = Some("192.168.1.100".to_string());
+        lan_font_only.font_profile = Some("macos".to_string());
+        let lf_js = container_fingerprint_script(&lan_font_only).unwrap();
+        assert!(lf_js.contains("const LAN_IP = \"192.168.1.100\";"));
+        assert!(lf_js.contains("__ihuiLanIpPatched"));
+        assert!(lf_js.contains("RTCPeerConnectionIceEvent"));
+        assert!(lf_js.contains("__ihuiFontProfilePatched"));
+        assert!(lf_js.contains("queryLocalFonts"));
+        assert!(lf_js.contains("Helvetica Neue"));
+        assert!(lf_js.contains("__ihuiFontCheckPatched"));
+
+        let mut public_ip_only = default_container();
+        public_ip_only.webrtc_public_ip = Some("45.77.12.34".to_string());
+        let pub_js = container_fingerprint_script(&public_ip_only).unwrap();
+        assert!(pub_js.contains("const LAN_IP = null;"));
+        assert!(pub_js.contains("const PUBLIC_IP = \"45.77.12.34\";"));
+        assert!(pub_js.contains("__ihuiLanIpPatched"));
+        assert!(pub_js.contains("__ihuiWebrtcPublicIpPatched"));
+        assert!(pub_js.contains("srflx"));
+        assert!(pub_js.contains("relatedAddress"));
+
+        let mut voices_only = default_container();
+        voices_only.speech_voices = Some("macos".to_string());
+        let voices_js = container_fingerprint_script(&voices_only).unwrap();
+        assert!(voices_js.contains("__ihuiSpeechVoicesPatched"));
+        assert!(voices_js.contains("speechSynthesis"));
+        assert!(voices_js.contains("getVoices"));
+        assert!(voices_js.contains("Samantha"));
+        assert!(voices_js.contains("Ting-Ting"));
+        let mut silent_voices = default_container();
+        silent_voices.speech_voices = Some("silent".to_string());
+        let silent_js = container_fingerprint_script(&silent_voices).unwrap();
+        assert!(silent_js.contains("__ihuiSpeechVoicesPatched"));
+        assert!(silent_js.contains("const DEFS = [];"));
+
+        let mut gpu_only = default_container();
+        gpu_only.webgpu_profile = Some("nvidia-rtx3060".to_string());
+        let gpu_js = container_fingerprint_script(&gpu_only).unwrap();
+        assert!(gpu_js.contains("__ihuiWebgpuPatched"));
+        assert!(gpu_js.contains("\"vendor\":\"nvidia\""));
+        assert!(gpu_js.contains("\"architecture\":\"ampere\""));
+        assert!(gpu_js.contains("NVIDIA GeForce RTX 3060"));
+        assert!(gpu_js.contains("requestAdapterInfo"));
+        assert!(gpu_js.contains("makeFakeAdapter"));
+        assert!(gpu_js.contains("makeFakeDevice"));
+        assert!(gpu_js.contains("requestDevice"));
+        assert!(gpu_js.contains("GPUSupportedLimits"));
+        assert!(gpu_js.contains("GPUStub"));
+        let mut gpu_off = default_container();
+        gpu_off.webgpu_profile = Some("disabled".to_string());
+        let gpu_off_js = container_fingerprint_script(&gpu_off).unwrap();
+        assert!(gpu_off_js.contains("__ihuiWebgpuPatched"));
+        assert!(gpu_off_js.contains("Navigator.prototype, 'gpu'"));
+
+        let mut keyboard_only = default_container();
+        keyboard_only.keyboard_layout = Some("de".to_string());
+        let keyboard_js = container_fingerprint_script(&keyboard_only).unwrap();
+        assert!(keyboard_js.contains("__ihuiKeyboardLayoutPatched"));
+        assert!(keyboard_js.contains("\"KeyY\":\"z\""));
+        assert!(keyboard_js.contains("getLayoutMap"));
+        assert!(keyboard_js.contains("Keyboard.prototype"));
+
+        let mut notif_only = default_container();
+        notif_only.notification_permission = Some("granted".to_string());
+        let notif_js = container_fingerprint_script(&notif_only).unwrap();
+        assert!(notif_js.contains("__ihuiPermissionsPatched"));
+        assert!(notif_js.contains("__ihuiNotificationPermissionPatched"));
+        assert!(notif_js.contains("\"notifications\":\"granted\""));
+        assert!(notif_js.contains("const NOTIF ="));
+        assert!(notif_js.contains("requestPermission"));
+        assert!(notif_js.contains("Permissions.prototype"));
+        assert!(notif_js.contains("notifications"));
+
+        let mut perm_only = default_container();
+        perm_only.camera_permission = Some("granted".to_string());
+        perm_only.microphone_permission = Some("denied".to_string());
+        perm_only.clipboard_permission = Some("default".to_string());
+        let perm_js = container_fingerprint_script(&perm_only).unwrap();
+        assert!(perm_js.contains("__ihuiPermissionsPatched"));
+        assert!(perm_js.contains("\"camera\":\"granted\""));
+        assert!(perm_js.contains("\"microphone\":\"denied\""));
+        assert!(perm_js.contains("\"clipboard-read\":\"default\""));
+        assert!(perm_js.contains("\"clipboard-write\":\"default\""));
+        assert!(!perm_js.contains("\"notifications\":\""));
+
+        let mut orientation_only = default_container();
+        orientation_only.screen_width = Some(1080);
+        orientation_only.screen_height = Some(1920);
+        let orientation_js = container_fingerprint_script(&orientation_only).unwrap();
+        assert!(orientation_js.contains("SH > SW ? 'portrait-primary' : 'landscape-primary'"));
+        assert!(orientation_js.contains("def(Screen.prototype, 'availLeft', 0)"));
+        assert!(orientation_js.contains("def(screen, 'availTop', 0)"));
+        assert!(orientation_js.contains("ScreenOrientation.prototype"));
+        assert!(orientation_js.contains("__ihuiScreenPatched"));
+        assert!(orientation_js.contains("defGet(window, 'outerWidth', outerW)"));
+        assert!(orientation_js.contains("defGet(window, 'outerHeight', outerH)"));
+        assert!(orientation_js.contains("defGet(Window.prototype, 'outerWidth', outerW)"));
+        assert!(orientation_js.contains("defGet(window, 'screenX', function () { return 0; })"));
+        assert!(orientation_js.contains("defGet(window, 'screenLeft', function () { return 0; })"));
+        assert!(orientation_js.contains("const nativeMM = window.matchMedia.bind(window);"));
+        assert!(orientation_js.contains("device-width"));
+        assert!(orientation_js.contains("-webkit-device-pixel-ratio"));
+        assert!(orientation_js.contains("window.matchMedia = patchedMM"));
+        assert!(orientation_js.contains("const TOUCH = null, MOBILE = false;"));
+        assert!(orientation_js.contains("f === 'pointer' || f === 'any-pointer'"));
+        assert!(orientation_js.contains("f === 'hover' || f === 'any-hover'"));
+
+        let mut net_only = default_container();
+        net_only.connection_type = Some("3g".to_string());
+        let net_js = container_fingerprint_script(&net_only).unwrap();
+        assert!(net_js.contains("__ihuiConnectionPatched"));
+        assert!(net_js.contains("def('effectiveType', \"3g\")"));
+        assert!(net_js.contains("def('rtt', 300)"));
+        assert!(net_js.contains("def('downlink', 1.5)"));
+        assert!(net_js.contains("def('saveData', false)"));
+        assert!(net_js.contains("Navigator.prototype, 'connection'"));
+        assert!(!net_js.contains("PLATFORM_OVERRIDE"));
+
+        let mut spec = default_container();
+        spec.disable_web_rtc = Some(false);
+        assert!(container_fingerprint_script(&spec).is_none());
+
+        spec.platform = Some("MacIntel".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const PLATFORM_OVERRIDE = \"MacIntel\";"));
+        assert!(js.contains("Navigator.prototype, 'platform'"));
+        assert!(js.contains("userAgentData"));
+        assert!(js.contains("getHighEntropyValues"));
+        assert!(js.contains("platformVersion"));
+        assert!(!js.contains("delete window.RTCPeerConnection"));
+
+        let mut ua_only = default_container();
+        ua_only.user_agent = Some(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36".to_string(),
+        );
+        let ua_js = container_fingerprint_script(&ua_only).unwrap();
+        assert!(ua_js.contains("const PLATFORM_OVERRIDE = null;"));
+        assert!(ua_js.contains("userAgentData"));
+        assert!(ua_js.contains("formFactors: mobile ? ['Mobile'] : ['Desktop']"));
+
+        let mut webrtc_only = default_container();
+        webrtc_only.disable_web_rtc = Some(true);
+        let rtc_js = container_fingerprint_script(&webrtc_only).unwrap();
+        assert!(rtc_js.contains("delete window.RTCPeerConnection"));
+        assert!(rtc_js.contains("delete window.webkitRTCPeerConnection"));
+        assert!(!rtc_js.contains("PLATFORM_OVERRIDE"));
+    }
+
+    #[test]
+    fn container_device_browser_fingerprint_values_and_script() {
+        assert_eq!(clean_container_touch_points(" 5 ").unwrap(), Some(5));
+        assert_eq!(clean_container_touch_points("0").unwrap(), Some(0));
+        assert_eq!(clean_container_touch_points("").unwrap(), None);
+        assert!(clean_container_touch_points("11").is_err());
+        assert!(clean_container_touch_points("-1").is_err());
+
+        assert_eq!(clean_container_do_not_track(" 1 ").unwrap().as_deref(), Some("1"));
+        assert_eq!(clean_container_do_not_track("0").unwrap().as_deref(), Some("0"));
+        assert_eq!(clean_container_do_not_track("").unwrap(), None);
+        assert!(clean_container_do_not_track("yes").is_err());
+
+        assert_eq!(clean_container_plugins_mode(" PDF ").unwrap().as_deref(), Some("pdf"));
+        assert_eq!(clean_container_plugins_mode("none").unwrap().as_deref(), Some("none"));
+        assert_eq!(clean_container_plugins_mode("").unwrap(), None);
+        assert!(clean_container_plugins_mode("flash").is_err());
+
+        assert_eq!(clean_container_media_count(" 2 ", "摄像头数量").unwrap(), Some(2));
+        assert_eq!(clean_container_media_count("0", "麦克风数量").unwrap(), Some(0));
+        assert_eq!(clean_container_media_count("", "扬声器数量").unwrap(), None);
+        assert!(clean_container_media_count("9", "摄像头数量").is_err());
+
+        let mut spec = default_container();
+        spec.id = "c9".to_string();
+        spec.max_touch_points = Some(5);
+        spec.do_not_track = Some("1".to_string());
+        spec.plugins_mode = Some("pdf".to_string());
+        spec.camera_count = Some(2);
+        spec.microphone_count = Some(0);
+        spec.speaker_count = Some(1);
+        spec.camera_permission = Some("granted".to_string());
+        spec.microphone_permission = Some("denied".to_string());
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const TOUCH = 5, DNT = \"1\", PLUGINS = \"pdf\";"));
+        assert!(js.contains("const CAMERAS = 2, MICS = 0, SPEAKERS = 1"));
+        assert!(js.contains("CAM_PERM = \"granted\", MIC_PERM = \"denied\""));
+        assert!(js.contains("'maxTouchPoints'"));
+        assert!(js.contains("__ihuiDevicePatched"));
+        assert!(js.contains("ontouchstart"));
+        assert!(js.contains("ontouchcancel"));
+        assert!(js.contains("TouchEventCtor"));
+        assert!(js.contains("'doNotTrack'"));
+        assert!(js.contains("'plugins'"));
+        assert!(js.contains("'mimeTypes'"));
+        assert!(js.contains("'pdfViewerEnabled'"));
+        assert!(js.contains("Microsoft Edge PDF Viewer"));
+        assert!(js.contains("enumerateDevices"));
+        assert!(js.contains("__ihuiMediaPatched"));
+        assert!(js.contains("patchUserMedia"));
+        assert!(js.contains("makeSyntheticStream"));
+        assert!(js.contains("captureStream"));
+        assert!(js.contains("NotAllowedError"));
+        assert!(js.contains("NotFoundError"));
+        assert!(js.contains("deviceLabel"));
+        assert!(js.contains("HD Webcam"));
+        assert!(js.contains("Internal Microphone"));
+        let seed = container_fingerprint_seed("c9");
+        assert!(js.contains(&format!("SEED = {seed}")));
+        assert!(js.contains("const TOUCH = 5, MOBILE = false;"));
+        assert!(js.contains("any-pointer"));
+
+        let mut mobile_touch = default_container();
+        mobile_touch.max_touch_points = Some(5);
+        mobile_touch.user_agent = Some("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36".to_string());
+        let mobile_js = container_fingerprint_script(&mobile_touch).unwrap();
+        assert!(mobile_js.contains("const TOUCH = 5, MOBILE = true;"));
+        assert!(mobile_js.contains("return v === 'coarse';"));
+        assert!(mobile_js.contains("return v === 'none';"));
+
+        let mut only_off = default_container();
+        only_off.do_not_track = Some("0".to_string());
+        let off_js = container_fingerprint_script(&only_off).unwrap();
+        assert!(off_js.contains("DNT = \"0\""));
+        assert!(off_js.contains("PLUGINS = null"));
+        assert!(off_js.contains("CAMERAS = null, MICS = null, SPEAKERS = null"));
+
+        let mut only_empty_plugin = default_container();
+        only_empty_plugin.plugins_mode = Some("none".to_string());
+        let none_js = container_fingerprint_script(&only_empty_plugin).unwrap();
+        assert!(none_js.contains("PLUGINS = \"none\""));
+        assert!(none_js.contains("PLUGINS === 'pdf'"));
+
+        let mut perm_only = default_container();
+        perm_only.camera_permission = Some("denied".to_string());
+        let perm_js = container_fingerprint_script(&perm_only).unwrap();
+        assert!(perm_js.contains("CAMERAS = null, MICS = null, SPEAKERS = null"));
+        assert!(perm_js.contains("CAM_PERM = \"denied\", MIC_PERM = null"));
+        assert!(perm_js.contains("patchUserMedia"));
+        assert!(perm_js.contains("NotAllowedError"));
+    }
+
+    #[test]
+    fn container_location_status_fingerprint_values_and_script() {
+        assert_eq!(clean_container_geo_latitude(" 39.9042 ").unwrap(), Some(39.9042));
+        assert_eq!(clean_container_geo_latitude("-90").unwrap(), Some(-90.0));
+        assert_eq!(clean_container_geo_latitude("").unwrap(), None);
+        assert!(clean_container_geo_latitude("90.1").is_err());
+        assert!(clean_container_geo_latitude("abc").is_err());
+
+        assert_eq!(clean_container_geo_longitude(" 116.4074 ").unwrap(), Some(116.4074));
+        assert_eq!(clean_container_geo_longitude("180").unwrap(), Some(180.0));
+        assert_eq!(clean_container_geo_longitude("").unwrap(), None);
+        assert!(clean_container_geo_longitude("-180.1").is_err());
+
+        assert_eq!(clean_container_geo_accuracy(" 50 ").unwrap(), Some(50));
+        assert_eq!(clean_container_geo_accuracy("").unwrap(), None);
+        assert!(clean_container_geo_accuracy("0").is_err());
+        assert!(clean_container_geo_accuracy("100001").is_err());
+
+        assert_eq!(clean_container_battery_level(" 73 ").unwrap(), Some(73));
+        assert_eq!(clean_container_battery_level("0").unwrap(), Some(0));
+        assert_eq!(clean_container_battery_level("100").unwrap(), Some(100));
+        assert_eq!(clean_container_battery_level("").unwrap(), None);
+        assert!(clean_container_battery_level("101").is_err());
+
+        let mut spec = default_container();
+        spec.id = "g1".to_string();
+        spec.geo_latitude = Some(39.9042);
+        spec.geo_longitude = Some(116.4074);
+        spec.geo_accuracy = Some(25);
+        spec.battery_level = Some(73);
+        spec.battery_charging = Some(true);
+        spec.disable_sensors = Some(true);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("const LAT = 39.9042, LON = 116.4074, ACC = 25;"));
+        assert!(js.contains("const BATT_LEVEL = 73, BATT_CHARGING = true;"));
+        assert!(js.contains("const DISABLE_SENSORS = true;"));
+        assert!(js.contains("getCurrentPosition"));
+        assert!(js.contains("watchPosition"));
+        assert!(js.contains("clearWatch"));
+        assert!(js.contains("'geolocation'"));
+        assert!(js.contains("'Geolocation'"));
+        assert!(js.contains("getBattery"));
+        assert!(js.contains("'BatteryManager'"));
+        assert!(js.contains("__ihuiSensorBlocked"));
+        assert!(js.contains("deviceorientation"));
+        assert!(js.contains("DeviceMotionEvent"));
+
+        let mut coords_only = default_container();
+        coords_only.geo_latitude = Some(-33.8688);
+        coords_only.geo_longitude = Some(151.2093);
+        let coords_js = container_fingerprint_script(&coords_only).unwrap();
+        assert!(coords_js.contains("const LAT = -33.8688, LON = 151.2093, ACC = 50;"));
+        assert!(coords_js.contains("const BATT_LEVEL = null, BATT_CHARGING = true;"));
+        assert!(coords_js.contains("getCurrentPosition"));
+
+        let mut battery_only = default_container();
+        battery_only.battery_level = Some(15);
+        battery_only.battery_charging = Some(false);
+        let battery_js = container_fingerprint_script(&battery_only).unwrap();
+        assert!(battery_js.contains("const LAT = null, LON = null, ACC = 50;"));
+        assert!(battery_js.contains("const BATT_LEVEL = 15, BATT_CHARGING = false;"));
+        assert!(battery_js.contains("getBattery"));
+        assert!(battery_js.contains("const DISABLE_SENSORS = false;"));
+        assert!(battery_js.contains("if (LAT !== null && LON !== null)"));
+
+        let mut sensors_only = default_container();
+        sensors_only.disable_sensors = Some(true);
+        let sensors_js = container_fingerprint_script(&sensors_only).unwrap();
+        assert!(sensors_js.contains("const DISABLE_SENSORS = true;"));
+        assert!(sensors_js.contains("__ihuiSensorBlocked"));
+
+        let mut accuracy_only = default_container();
+        accuracy_only.geo_accuracy = Some(30);
+        assert!(container_fingerprint_script(&accuracy_only).is_none());
+    }
+
+    #[test]
+    fn container_emulation_calls_cover_timezone_and_locale() {
+        let mut spec = default_container();
+        assert!(container_emulation_cdp_calls(&spec).is_empty());
+        spec.timezone = Some("Asia/Shanghai".to_string());
+        spec.locale = Some("zh-CN".to_string());
+        let calls = container_emulation_cdp_calls(&spec);
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].0, "Emulation.setTimezoneOverride");
+        let tz: Value = serde_json::from_str(&calls[0].1).unwrap();
+        assert_eq!(tz.get("timezoneId").and_then(Value::as_str), Some("Asia/Shanghai"));
+        assert_eq!(calls[1].0, "Emulation.setLocaleOverride");
+        let loc: Value = serde_json::from_str(&calls[1].1).unwrap();
+        assert_eq!(loc.get("locale").and_then(Value::as_str), Some("zh-CN"));
+    }
+
+    #[test]
+    fn container_locale_syncs_language_list_and_accept_language() {
+        let mut spec = default_container();
+        spec.locale = Some("en-US".to_string());
+        let host_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0";
+        let calls = container_cdp_env_calls(&spec, None, Some(host_ua));
+        assert_eq!(calls.len(), 2);
+        assert_eq!(calls[0].0, "Emulation.setLocaleOverride");
+        assert_eq!(calls[1].0, "Emulation.setUserAgentOverride");
+        let payload: Value = serde_json::from_str(&calls[1].1).unwrap();
+        assert_eq!(payload.get("userAgent").and_then(Value::as_str), Some(host_ua));
+        assert_eq!(
+            payload.get("acceptLanguage").and_then(Value::as_str),
+            Some("en-US,en")
+        );
+        assert_eq!(container_cdp_env_calls(&spec, None, None).len(), 1);
+        let js = container_fingerprint_script(&spec).unwrap();
+        assert!(js.contains("__ihuiLanguagePatched"));
+        assert!(js.contains("const LANG = \"en-US\""));
+        assert!(js.contains("const LANGS = Object.freeze([\"en-US\",\"en\"])"));
+        assert_eq!(locale_language_list("zh_CN"), vec!["zh-CN", "zh"]);
+        assert_eq!(accept_language_for_locale("ja-JP"), "ja-JP,ja");
+
+        spec.locale = Some("ja".to_string());
+        let single = container_cdp_env_calls(&spec, None, Some(host_ua));
+        let single_payload: Value = serde_json::from_str(&single[1].1).unwrap();
+        assert_eq!(
+            single_payload.get("acceptLanguage").and_then(Value::as_str),
+            Some("ja")
+        );
+        let single_js = container_fingerprint_script(&spec).unwrap();
+        assert!(single_js.contains("const LANGS = Object.freeze([\"ja\"])"));
+
+        spec.user_agent = Some(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36".to_string(),
+        );
+        spec.platform = Some("MacIntel".to_string());
+        spec.locale = Some("ja-JP".to_string());
+        let both = container_cdp_env_calls(&spec, spec.user_agent.as_deref(), None);
+        assert_eq!(both.len(), 2);
+        let both_payload: Value = serde_json::from_str(&both[1].1).unwrap();
+        assert_eq!(
+            both_payload.get("acceptLanguage").and_then(Value::as_str),
+            Some("ja-JP,ja")
+        );
+        assert_eq!(both_payload.get("platform").and_then(Value::as_str), Some("MacIntel"));
+    }
+
+    #[test]
+    fn container_ua_cdp_override_syncs_client_hints_with_platform() {
+        let mut spec = default_container();
+        spec.user_agent = Some(
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36".to_string(),
+        );
+        spec.platform = Some("MacIntel".to_string());
+        let calls = container_cdp_env_calls(&spec, spec.user_agent.as_deref(), None);
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "Emulation.setUserAgentOverride");
+        let payload: Value = serde_json::from_str(&calls[0].1).unwrap();
+        assert!(payload.get("userAgent").and_then(Value::as_str).unwrap().contains("Macintosh"));
+        assert_eq!(payload.get("platform").and_then(Value::as_str), Some("MacIntel"));
+        let meta = payload.get("userAgentMetadata").unwrap();
+        assert_eq!(meta.get("platform").and_then(Value::as_str), Some("macOS"));
+        assert_eq!(meta.get("platformVersion").and_then(Value::as_str), Some("14.6.0"));
+        assert_eq!(meta.get("architecture").and_then(Value::as_str), Some("arm"));
+        assert_eq!(meta.get("mobile").and_then(Value::as_bool), Some(false));
+        assert_eq!(meta.get("bitness").and_then(Value::as_str), Some("64"));
+        let brands = meta.get("brands").and_then(Value::as_array).unwrap();
+        assert!(brands.iter().any(|b| b.get("brand").and_then(Value::as_str) == Some("Google Chrome")
+            && b.get("version").and_then(Value::as_str) == Some("130")));
+        let full = meta.get("fullVersionList").and_then(Value::as_array).unwrap();
+        assert!(full.iter().any(|b| b.get("version").and_then(Value::as_str) == Some("130.0.0.0")));
+
+        // 只有平台、没有自定义 UA：不下发空覆盖；拿到宿主默认 UA 后用它补齐 Client Hints 平台。
+        spec.user_agent = None;
+        assert!(container_cdp_env_calls(&spec, None, None).is_empty());
+        let host_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0";
+        let platform_only = container_cdp_env_calls(&spec, None, Some(host_ua));
+        assert_eq!(platform_only.len(), 1);
+        let p_payload: Value = serde_json::from_str(&platform_only[0].1).unwrap();
+        assert_eq!(p_payload.get("userAgent").and_then(Value::as_str), Some(host_ua));
+        assert_eq!(p_payload.get("platform").and_then(Value::as_str), Some("MacIntel"));
+        let p_meta = p_payload.get("userAgentMetadata").unwrap();
+        assert_eq!(p_meta.get("platform").and_then(Value::as_str), Some("macOS"));
+        assert_eq!(p_meta.get("platformVersion").and_then(Value::as_str), Some("14.6.0"));
+        let p_brands = p_meta.get("brands").and_then(Value::as_array).unwrap();
+        assert!(p_brands
+            .iter()
+            .any(|b| b.get("brand").and_then(Value::as_str) == Some("Microsoft Edge")
+                && b.get("version").and_then(Value::as_str) == Some("159")));
+        let fallback_clear = container_ua_cdp_call(None, None, Some(host_ua), None);
+        assert_eq!(
+            serde_json::from_str::<Value>(&fallback_clear.1)
+                .unwrap()
+                .get("userAgent")
+                .and_then(Value::as_str),
+            Some("")
+        );
+        // Firefox UA 不带 Client Hints 元数据。
+        let ff = ua_override_cdp_call(
+            "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
+            Some("Linux x86_64"),
+            None,
+        );
+        let ff_payload: Value = serde_json::from_str(&ff.1).unwrap();
+        assert_eq!(ff_payload.get("platform").and_then(Value::as_str), Some("Linux x86_64"));
+        assert!(ff_payload.get("userAgentMetadata").is_none());
+        let cleared = ua_clear_cdp_call();
+        let clear_payload: Value = serde_json::from_str(&cleared.1).unwrap();
+        assert_eq!(clear_payload.get("userAgent").and_then(Value::as_str), Some(""));
+    }
+
+    #[test]
+    fn container_proxy_is_validated_and_builds_browser_args() {
+        assert_eq!(normalize_container_proxy_protocol("SOCKS5h").unwrap(), "socks5");
+        assert_eq!(normalize_container_proxy_protocol("").unwrap(), "http");
+        assert!(normalize_container_proxy_protocol("ftp").is_err());
+        assert_eq!(clean_container_proxy_host(" 1.2.3.4 ").unwrap(), "1.2.3.4");
+        assert_eq!(clean_container_proxy_host("[2001:db8::1]").unwrap(), "2001:db8::1");
+        assert!(clean_container_proxy_host("1.2.3.4:8080").is_err());
+        assert!(clean_container_proxy_host("").is_err());
+
+        let mut spec = default_container();
+        assert_eq!(
+            container_browser_args(Some(&spec)),
+            crate::embedded_browser::browser_args_with_extensions()
+        );
+        spec.proxy = Some(DockProxyConfig {
+            protocol: "socks5".to_string(),
+            host: "2001:db8::1".to_string(),
+            port: 1080,
+            username: Some("u".to_string()),
+            password: Some("p".to_string()),
+        });
+        let args = container_browser_args(Some(&spec));
+        assert!(args.contains("--proxy-server=socks5://[2001:db8::1]:1080"));
+        assert_eq!(args.matches("--proxy-server=").count(), 1);
+        assert!(args.contains("--proxy-bypass-list=localhost;127.0.0.1;::1"));
+        assert!(args.contains(
+            "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"
+        ));
+        assert_eq!(
+            args.matches("--force-webrtc-ip-handling-policy=").count(),
+            1
+        );
+        assert!(!args.contains("*.gov.cn"));
+        spec.disable_gpu = Some(true);
+        let gpu_args = container_browser_args(Some(&spec));
+        assert!(gpu_args.contains("--proxy-server=socks5://[2001:db8::1]:1080"));
+        let tokens: Vec<&str> = gpu_args.split_whitespace().collect();
+        assert!(tokens.contains(&"--disable-gpu"));
+        assert!(tokens.contains(&"--disable-gpu-compositing"));
+        assert!(tokens.contains(&"--disable-accelerated-2d-canvas"));
+        spec.proxy = None;
+        let gpu_only = container_browser_args(Some(&spec));
+        assert!(gpu_only.split_whitespace().any(|t| t == "--disable-gpu"));
+        assert!(!gpu_only.contains("--proxy-server="));
+    }
+
+    #[test]
+    fn proxy_check_parses_exit_info_and_language() {
+        let ipwho: Value = serde_json::from_str(
+            r#"{"success":true,"ip":"203.0.113.7","country":"中国","region":"吉林省","city":"长春","connection":{"isp":"Example ISP"}}"#,
+        )
+        .unwrap();
+        let info = parse_proxy_exit_info(&ipwho.to_string()).unwrap();
+        assert_eq!(info.ip, "203.0.113.7");
+        assert_eq!(info.location, "中国 · 吉林省 · 长春 · Example ISP");
+
+        let ipinfo: Value = serde_json::from_str(
+            r#"{"ip":"198.51.100.9","city":"Tokyo","region":"Tokyo","country":"JP","org":"AS64500 Example"}"#,
+        )
+        .unwrap();
+        let info = parse_proxy_exit_info(&ipinfo.to_string()).unwrap();
+        assert_eq!(info.ip, "198.51.100.9");
+        assert_eq!(info.location, "JP · Tokyo · AS64500 Example");
+
+        let ipify: Value = serde_json::from_str(r#"{"ip":"192.0.2.4"}"#).unwrap();
+        let info = parse_proxy_exit_info(&ipify.to_string()).unwrap();
+        assert_eq!(info.ip, "192.0.2.4");
+        assert!(info.location.is_empty());
+
+        assert!(parse_proxy_exit_info(
+            r#"{"success":false,"message":"reserved range"}"#
+        )
+        .is_none());
+        assert!(parse_proxy_exit_info("not json").is_none());
+
+        assert_eq!(normalize_proxy_check_lang(Some("zh-TW")), "zh-TW");
+        assert_eq!(normalize_proxy_check_lang(Some("ja")), "ja");
+        assert_eq!(normalize_proxy_check_lang(Some("fr")), "zh-CN");
+        assert_eq!(normalize_proxy_check_lang(None), "zh-CN");
+    }
+
+    #[test]
+    fn proxy_check_reuses_saved_password_only_for_same_node() {
+        let stored = DockContainer {
+            proxy: Some(DockProxyConfig {
+                protocol: "http".to_string(),
+                host: "203.0.113.9".to_string(),
+                port: 8080,
+                username: Some("alice".to_string()),
+                password: Some("s3cret".to_string()),
+            }),
+            ..default_container()
+        };
+        let same = resolve_proxy_check_config(
+            Some(&stored),
+            Some("http"),
+            Some("203.0.113.9"),
+            Some(8080),
+            Some("alice"),
+            None,
+        )
+        .unwrap();
+        assert_eq!(same.password.as_deref(), Some("s3cret"));
+
+        let changed_host = resolve_proxy_check_config(
+            Some(&stored),
+            Some("http"),
+            Some("203.0.113.10"),
+            Some(8080),
+            Some("alice"),
+            None,
+        )
+        .unwrap();
+        assert_eq!(changed_host.password, None);
+
+        let saved_only = resolve_proxy_check_config(
+            Some(&stored),
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(saved_only.host, "203.0.113.9");
+        assert_eq!(saved_only.password.as_deref(), Some("s3cret"));
+
+        assert!(resolve_proxy_check_config(
+            Some(&default_container()),
+            Some("http"),
+            Some("203.0.113.9"),
+            Some(0),
+            None,
+            None,
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn proxy_auth_uri_matches_only_proxy_node() {
+        let proxy = DockProxyConfig {
+            protocol: "http".to_string(),
+            host: "203.0.113.9".to_string(),
+            port: 8080,
+            username: None,
+            password: None,
+        };
+        assert!(proxy_auth_uri_matches("http://203.0.113.9:8080/", &proxy));
+        assert!(!proxy_auth_uri_matches("http://203.0.113.9:9090/", &proxy));
+        assert!(!proxy_auth_uri_matches("https://example.com/login", &proxy));
+        assert!(!proxy_auth_uri_matches("not a uri", &proxy));
     }
 
     #[test]

@@ -72,7 +72,14 @@ import { BadgeCheck, Phone, User } from 'lucide-react-native'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { useState } from 'react'
 import { CarrierOneClickError, carrierLogin, getRecentPhone } from '../lib/carrier-one-click'
-import { ErrorToast, FieldError, PasswordField, TextField } from '@ihui/rn-app'
+import {
+  ErrorToast,
+  FieldError,
+  InputShellProvider,
+  PasswordField,
+  TextField,
+  useWrapFocus,
+} from '@ihui/rn-app'
 import {
   CloseButton,
   Avatar,
@@ -435,6 +442,8 @@ function ProfileForm({
   const [toastError, setToastError] = useState('')
   // 运营商一键登录绑定中(绑定按钮 loading)
   const [bindPhoneLoading, setBindPhoneLoading] = useState(false)
+  const nicknameFocus = useWrapFocus(tokens)
+  const phoneFocus = useWrapFocus(tokens)
 
   const handleNicknameChange = (raw: string) => {
     const next = filterNickname(raw)
@@ -525,19 +534,22 @@ function ProfileForm({
       </View>
 
       {/* 昵称 */}
-      <View style={styles.row}>
+      <View style={[styles.row, nicknameFocus.focusBorder]}>
         <View style={styles.iconBadge}>
           <User size={LOGIN_POPUP_ICON_GLYPH_FONT_PX} color={tokens.text.secondary} />
         </View>
-        <TextField
-          colorScheme={currentRnTheme()}
-          style={styles.input}
-          value={nickname}
-          onChangeText={handleNicknameChange}
-          placeholder={t('lp.usernamePh')}
-          placeholderTextColor={tokens.text.secondary}
-          maxLength={20}
-        />
+        <InputShellProvider>
+          <TextField
+            {...nicknameFocus.spread}
+            colorScheme={currentRnTheme()}
+            style={styles.input}
+            value={nickname}
+            onChangeText={handleNicknameChange}
+            placeholder={t('lp.usernamePh')}
+            placeholderTextColor={tokens.text.secondary}
+            maxLength={20}
+          />
+        </InputShellProvider>
       </View>
       {nicknameError ? (
         <View style={styles.fieldNotice}>
@@ -567,20 +579,23 @@ function ProfileForm({
       </View>
 
       {/* 手机号 */}
-      <View style={styles.row}>
+      <View style={[styles.row, phoneFocus.focusBorder]}>
         <View style={styles.iconBadge}>
           <Phone size={LOGIN_POPUP_ICON_GLYPH_FONT_PX} color={tokens.text.secondary} />
         </View>
-        <TextField
-          colorScheme={currentRnTheme()}
-          style={styles.input}
-          value={phone}
-          onChangeText={handlePhoneChange}
-          placeholder={t('lp.phonePh')}
-          placeholderTextColor={tokens.text.secondary}
-          maxLength={11}
-          keyboardType="phone-pad"
-        />
+        <InputShellProvider>
+          <TextField
+            {...phoneFocus.spread}
+            colorScheme={currentRnTheme()}
+            style={styles.input}
+            value={phone}
+            onChangeText={handlePhoneChange}
+            placeholder={t('lp.phonePh')}
+            placeholderTextColor={tokens.text.secondary}
+            maxLength={11}
+            keyboardType="phone-pad"
+          />
+        </InputShellProvider>
         {onBindPhone ? (
           <Button
             variant="default"

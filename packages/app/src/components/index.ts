@@ -41,7 +41,7 @@ export { ScrollJumpButton } from './ScrollJumpButton'
 
 export { SearchInput } from './SearchInput'
 
-export { TextField } from './TextField'
+export { TextField, InputShellProvider } from './TextField'
 export { LabeledField } from './LabeledField'
 
 export { PasswordField } from './PasswordField'

@@ -315,6 +315,8 @@ export interface DrawerNavItem {
   children?: readonly DrawerNavItem[]
   /** 纯图标入口(2026-11-06 用户定「扫一扫」只留图标):行内不渲染文字,label 转 a11y */
   iconOnly?: boolean
+  /** 仅管理员可见(内部调试/契约类入口,普通用户抽屉与域入口都不展示) */
+  adminOnly?: boolean
 }
 
 interface DrawerNavGroup {
@@ -874,6 +876,7 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: UsersRound,
         route: 'AiPersonas',
         target: { type: 'route', name: 'AiPersonas' },
+        adminOnly: true,
       },
       {
         labelKey: 'aiOrchestration.title',
@@ -1368,7 +1371,7 @@ function groupItemsForHub(key: string): HubItem[] {
       const id = target.type === 'route' ? `route:${target.name}` : `main:${target.screen}`
       if (!seen.has(id)) {
         seen.add(id)
-        out.push({ labelKey: item.labelKey, Icon: item.Icon, route: item.route, target })
+        out.push({ labelKey: item.labelKey, Icon: item.Icon, route: item.route, target, adminOnly: item.adminOnly })
       }
     }
     item.children?.forEach(visit)

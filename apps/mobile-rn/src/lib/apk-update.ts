@@ -36,26 +36,21 @@ import { Platform } from 'react-native'
 import { useSyncExternalStore } from 'react'
 import { LegacyFs as FileSystem } from '@/platform/fs'
 import { checkAppVersion } from '@ihui/api-client'
-import {
-  createSpeedMeter,
-  downloadRanged,
-  DownloadCancellation,
-  DownloadCancelledError,
-} from './ranged-download'
+import { downloadRanged, DownloadCancellation, DownloadCancelledError } from './ranged-download'
 import { APP_BUILD_NUMBER, APP_USER_AGENT, APP_VERSION } from './config'
 import {
   APK_CN_LEG_URL,
   APK_MIN_BYTES,
   APK_PARTS_MANIFEST_URL,
   buildSelfHostedApkUrl,
-  isSelfHostedApkUrl,
+  isSelfHostedApkDownloadUrl,
   resolveApkDownloadUrl,
   type ApkLegId,
 } from './apk-download-legs'
 import { downloadApkParts } from './multipart-download'
 
 import { openExternal } from '@ihui/ui-native/open-external'
-type ApkUpdateState =
+export type ApkUpdateState =
   | 'idle'
   /** 正在问服务端 latest 版本 */
   | 'checking'
@@ -71,7 +66,7 @@ type ApkUpdateState =
   | 'unsupported'
 
 /** 安装入口:应用内直装 / 浏览器降级。文案与排查都靠它区分,不靠猜。 */
-type ApkInstallMode = 'in-app' | 'browser' | null
+export type ApkInstallMode = 'in-app' | 'browser' | null
 
 export interface ApkStore {
   state: ApkUpdateState
@@ -87,8 +82,8 @@ export interface ApkStore {
   downloadedBytes: number
   totalBytes: number
   /**
-   * 实测速率(字节/秒,4 秒滚动窗口)。为什么非要有:85MB 走跨境腿时"百分比不动"
-   * 与"几十 B/s 在动"对用户是两种完全不同的体感,而前者会被当成死机。
+   * 实测速率(字节/秒)。2026-12-23 起报「本次下载墙钟均速」:几秒下完 70MB 时
+   * 4 秒滚动窗口前半程天然是斜坡,会短暂显示几 MB/s,既误导用户也掩盖真实带宽。
    */
   bytesPerSecond: number
   /** 当前并发连接数(分片下载的真实读数;单流降级时为 1) */
@@ -222,7 +217,7 @@ export function onApkAppForeground(): void {
 }
 
 /** 只有 Android 能装 APK;web 与 iOS 上没有这条通道。 */
-function isApkUpdateSupported(): boolean {
+export function isApkUpdateSupported(): boolean {
   return Platform.OS === 'android'
 }
 
@@ -401,14 +396,14 @@ async function runCheck(): Promise<ApkUpdateState> {
       return 'up-to-date'
     }
     const serverDownloadUrl = typeof data.downloadUrl === 'string' ? data.downloadUrl : null
-    // 2026-12-18:版本号 + 构建号齐全时,优先改写成生产服务器自建直出的版本化 APK
-    // (支持 Range 16 路,零成本跑满千兆);服务端未下发地址时不绕过既有校验。
+    // 2026-12-18:版本号 + 构建号齐全时,优先改写成生产服务器自建直出的版本化 APK。
+    // 2026-12-23 根治:不再要求服务端一定下发 downloadUrl —— 构建号是服务端必返字段,
+    // 只要版本号 + 构建号齐全就直连 fast;服务端地址只是拼不出来时的退路。
+    const fastDownloadUrl = buildSelfHostedApkUrl(latestVersion, latestBuildNumber)
     patch({
       state: 'available',
       latestVersion,
-      downloadUrl: serverDownloadUrl
-        ? (buildSelfHostedApkUrl(latestVersion, latestBuildNumber) ?? serverDownloadUrl)
-        : null,
+      downloadUrl: fastDownloadUrl ?? serverDownloadUrl,
       releaseNotes: typeof data.releaseNotes === 'string' ? data.releaseNotes : null,
       forceUpdate: data.forceUpdate === true,
       progress: 0,
@@ -439,7 +434,7 @@ async function runCheck(): Promise<ApkUpdateState> {
  *     回退单文件直链只剩 ~2 MB/s —— 这就是用户看到的「最快 3MB/s」。
  * 16 路既跑满当前免费源的安全吞吐上限,又留出反爬安全余量;分片份数由发布侧决定(当前 48)。
  */
-const APK_PARTS_CONCURRENCY = 16
+export const APK_PARTS_CONCURRENCY = 16
 
 /**
  * 自建边缘直出源超时(2026-12-18 真机复测后改回原生单流直写盘)。
@@ -454,7 +449,28 @@ const APK_PARTS_CONCURRENCY = 16
  * 首片慢热就切过去等于把用户踢进慢腿。只有真正失败或超过 FAST_LEG_STALL_TIMEOUT_MS 仍无数据
  * 才回退 Gitee 分片。
  */
-const FAST_LEG_STALL_TIMEOUT_MS = 8000
+export const FAST_LEG_STALL_TIMEOUT_MS = 8000
+
+/**
+ * 2026-12-23 根治:自建边缘瞬时中断(部署重启/边缘看门狗/网络抖动)时先重试快腿。
+ * 以前失败一次就直接掉进 Gitee 16 路分片(实测仅 ~2-10MB/s 且可能被反爬挡回 HTML),
+ * 用户看到的就是「明明有快源却慢得像断网」。同一条 URL 最多连试 3 次,结果里没有慢字节。
+ */
+export const FAST_LEG_MAX_ATTEMPTS = 3
+export const FAST_LEG_RETRY_BASE_DELAY_MS = 500
+
+/** HTTP 4xx(除 408/429 这类临时限流)是永久错误,重试同一地址只会白等。 */
+function isPermanentFastLegFailure(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e)
+  const m = /\bHTTP\s+(\d{3})\b/.exec(msg)
+  if (!m) return false
+  const code = Number(m[1])
+  return code >= 400 && code < 500 && code !== 408 && code !== 429
+}
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
 
 /** 进度回写节流:原生 100ms 一次,渲染层 200ms 一次足够,顺序错开只为省 JS 线程。 */
 const PROGRESS_PATCH_INTERVAL_MS = 200
@@ -502,12 +518,10 @@ async function downloadApkLegacy(
   } catch {
     // 删旧失败不阻断:downloadAsync 失败会由上层报错/回退
   }
-  const meter = createSpeedMeter()
   const startedAt = Date.now()
   let previous = 0
   let lastProgressAt = startedAt
   let lastPatchAt = 0
-  let pushes = 0
   let stalled = false
   const active: Extract<ActiveDownload, { kind: 'legacy' }> = {
     kind: 'legacy',
@@ -523,24 +537,22 @@ async function downloadApkLegacy(
     (p) => {
       const total = p.totalBytesExpectedToWrite
       const written = Math.max(0, p.totalBytesWritten)
-      const delta = Math.max(0, written - previous)
       const now = Date.now()
       if (written > previous) {
         previous = written
         lastProgressAt = now
-        pushes += 1
-        meter.push(delta)
       }
       // 原生侧已是 100ms 一次回调;渲染再按 200ms 节流,顺序错开只会白烧 JS 线程。
       // 收尾那一次必须落(patch 到 100%),否则卡片会停在 97%。
       if (now - lastPatchAt < PROGRESS_PATCH_INTERVAL_MS && written < total) return
       lastPatchAt = now
+      const elapsedMs = Math.max(1, now - startedAt)
       patch({
         progress: total > 0 ? Math.min(100, Math.round((written / total) * 100)) : 0,
         downloadedBytes: written,
         totalBytes: total > 0 ? total : 0,
-        // 只有 1 个样本时窗口跨度≈0,算出来是天文数字;两个样本起才报速率。
-        bytesPerSecond: pushes >= 2 ? meter.bytesPerSecond(now) : 0,
+        // 报本题均速:几秒下完 70MB 时窗口瞬时值前半程必然虚低。
+        bytesPerSecond: written > 0 ? Math.round((written / elapsedMs) * 1000) : 0,
         connections: 1,
       })
     },
@@ -590,6 +602,14 @@ async function downloadApkSingle(
 ): Promise<string> {
   const target = apkFileUri(version)
   if (!target) throw new Error('设备没有可写的缓存目录')
+
+  // 2026-12-23 根治:自建边缘(版本化直链或服务端跳板)不允许再走 JS Range 慢路径;
+  // 之前分片失败后 resolveApkDownloadUrl 选中 fast 也会先走 downloadRanged(XHR→JS堆→写盘),
+  // 真机只有 ~10MB/s 且 GC 抖动掉到 1MB/s —— 快源必须始终由 OkHttp 原生单流直写盘。
+  if (isSelfHostedApkDownloadUrl(url)) {
+    patch({ downloadLeg: 'site', connections: 1 })
+    return downloadApkLegacy(url, target, { stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS })
+  }
 
   const cancellation = new DownloadCancellation()
   activeDownload = { kind: 'ranged', cancellation }
@@ -681,19 +701,27 @@ async function downloadApk(
   primaryUrl: string,
   version: string,
 ): Promise<{ uri: string; url: string }> {
-  if (isSelfHostedApkUrl(primaryUrl)) {
+  if (isSelfHostedApkDownloadUrl(primaryUrl)) {
     patch({ downloadLeg: 'site', connections: 1 })
-    try {
-      const target = apkFileUri(version)
-      if (!target) throw new Error('设备没有可写的缓存目录')
-      const uri = await downloadApkLegacy(primaryUrl, target, {
-        stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS,
-      })
-      return { uri, url: primaryUrl }
-    } catch (e) {
-      if (e instanceof DownloadCancelledError) throw e
-      // 自建边缘不可达/超时/未同步 ⇒ 换 Gitee 分片腿兜底
+    const target = apkFileUri(version)
+    if (!target) throw new Error('设备没有可写的缓存目录')
+    for (let attempt = 1; attempt <= FAST_LEG_MAX_ATTEMPTS; attempt += 1) {
+      try {
+        const uri = await downloadApkLegacy(primaryUrl, target, {
+          stallTimeoutMs: FAST_LEG_STALL_TIMEOUT_MS,
+        })
+        return { uri, url: primaryUrl }
+      } catch (e) {
+        if (e instanceof DownloadCancelledError) throw e
+        if (isPermanentFastLegFailure(e) || attempt >= FAST_LEG_MAX_ATTEMPTS) break
+        // 边缘重启/网络抖动是瞬时故障:等一拍,同一条 fast 直链重试,绝不带用户去 Gitee 慢腿。
+        if (store.state !== 'downloading') throw new DownloadCancelledError()
+        await waitMs(FAST_LEG_RETRY_BASE_DELAY_MS * attempt)
+        if (store.state !== 'downloading') throw new DownloadCancelledError()
+        patch({ progress: 0, downloadedBytes: 0, totalBytes: 0, bytesPerSecond: 0, connections: 1 })
+      }
     }
+    // 快腿连续重试仍失败(例如设备网络与 fast 域名完全不通)才退回 Gitee 分片兜底。
   }
 
   patch({ downloadLeg: 'cn', connections: APK_PARTS_CONCURRENCY, sourceHost: 'gitee.com' })
@@ -794,12 +822,12 @@ export async function applyApkUpdate(): Promise<ApkUpdateState> {
     downloadedBytes: 0,
     totalBytes: 0,
     bytesPerSecond: 0,
-    connections: isSelfHostedApkUrl(downloadUrl) ? 1 : APK_PARTS_CONCURRENCY,
+    connections: isSelfHostedApkDownloadUrl(downloadUrl) ? 1 : APK_PARTS_CONCURRENCY,
     finalBytesPerSecond: 0,
     finalElapsedMs: 0,
     sourceHost: null,
     // 自建直出源优先(原生单流直写盘);回退到 Gitee 分片腿时 downloadApk 会按真实路径更新。
-    downloadLeg: isSelfHostedApkUrl(downloadUrl) ? 'site' : 'cn',
+    downloadLeg: isSelfHostedApkDownloadUrl(downloadUrl) ? 'site' : 'cn',
     lastError: null,
   })
   let downloaded: { uri: string; url: string }

@@ -18,7 +18,8 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { TextField } from '../../components/TextField'
+import { InputShellProvider, TextField } from '../../components/TextField'
+import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 
@@ -68,6 +69,7 @@ export function ModelEditScreen({
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const priceFocus = useWrapFocus(tk)
 
   // 置灰判定与数据层同一份清单:这些字段的改动不会进入 PUT /agents/:agentId 的 body。
   const isCategoryReadOnly = MODEL_EDIT_READ_ONLY_FIELDS.includes('categories')
@@ -253,17 +255,20 @@ export function ModelEditScreen({
               })}
             </View>
             <Text style={styles.label}>{t('modelEdit.labelPrice', { cycle: cycleLabel })}</Text>
-            <View style={styles.priceRow}>
+            <View style={[styles.priceRow, priceFocus.focusBorder]}>
               <Text style={styles.priceUnit}>¥</Text>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.priceInput}
-                value={fields.price}
-                onChangeText={(v) => onChange('price', v)}
-                placeholder={t('modelEdit.pricePlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                keyboardType="numeric"
-              />
+              <InputShellProvider>
+                <TextField
+                  {...priceFocus.spread}
+                  colorScheme={colorScheme}
+                  style={styles.priceInput}
+                  value={fields.price}
+                  onChangeText={(v) => onChange('price', v)}
+                  placeholder={t('modelEdit.pricePlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                  keyboardType="numeric"
+                />
+              </InputShellProvider>
             </View>
             {fields.saleType === 'limited' ? (
               <>

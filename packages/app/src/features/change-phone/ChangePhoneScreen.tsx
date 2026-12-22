@@ -18,7 +18,8 @@ import {
   rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { TextField } from '../../components/TextField'
+import { InputShellProvider, TextField } from '../../components/TextField'
+import { useWrapFocus } from '../../hooks/use-wrap-focus'
 import { Button, Tappable } from '@ihui/ui-native'
 
 /** 换绑手机共享屏 — props 注入式跨端组件(wrapper 负责 fetchApi + setInterval 倒计时)。
@@ -52,6 +53,9 @@ export function ChangePhoneScreen({
 }: ChangePhoneScreenProps & { codeSending?: boolean; oldCodeSending?: boolean }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const oldCodeFocus = useWrapFocus(tk)
+  const phoneFocus = useWrapFocus(tk)
+  const codeFocus = useWrapFocus(tk)
   const oldCodeMissing = !!oldPhone && !(oldCode ?? '').trim()
 
   return (
@@ -70,17 +74,20 @@ export function ChangePhoneScreen({
           </View>
           <View style={styles.inputWbox}>
             <Text style={styles.fieldLabel}>{t('user.profile.oldCode')}</Text>
-            <View style={styles.inputBox}>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.input}
-                value={oldCode ?? ''}
-                onChangeText={onOldCodeChange}
-                placeholder={t('user.profile.codePlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
+            <View style={[styles.inputBox, oldCodeFocus.focusBorder]}>
+              <InputShellProvider>
+                <TextField
+                  {...oldCodeFocus.spread}
+                  colorScheme={colorScheme}
+                  style={styles.input}
+                  value={oldCode ?? ''}
+                  onChangeText={onOldCodeChange}
+                  placeholder={t('user.profile.codePlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                />
+              </InputShellProvider>
               {oldCodeMin && oldCodeMin > 0 ? (
                 <Text style={styles.countdownText}>
                   {t('user.profile.resend', { seconds: oldCodeMin })}
@@ -104,7 +111,7 @@ export function ChangePhoneScreen({
       ) : null}
 
       <View style={styles.inputWbox}>
-        <View style={styles.inputBox}>
+        <View style={[styles.inputBox, phoneFocus.focusBorder]}>
           <Tappable
             style={styles.areaBox}
             onPress={onToggleNationShow}
@@ -117,16 +124,19 @@ export function ChangePhoneScreen({
               style={{ marginLeft: rnSpacing.sm }}
             />
           </Tappable>
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={phoneNumber}
-            onChangeText={onPhoneChange}
-            placeholder={t('user.profile.newPhonePlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            keyboardType="phone-pad"
-            maxLength={11}
-          />
+          <InputShellProvider>
+            <TextField
+              {...phoneFocus.spread}
+              colorScheme={colorScheme}
+              style={styles.input}
+              value={phoneNumber}
+              onChangeText={onPhoneChange}
+              placeholder={t('user.profile.newPhonePlaceholder')}
+              placeholderTextColor={tk.text.secondary}
+              keyboardType="phone-pad"
+              maxLength={11}
+            />
+          </InputShellProvider>
         </View>
         {nationShow ? (
           <View style={styles.nationBox}>
@@ -146,17 +156,20 @@ export function ChangePhoneScreen({
       </View>
 
       <View style={styles.inputWbox}>
-        <View style={styles.inputBox}>
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={codeValue}
-            onChangeText={onCodeChange}
-            placeholder={t('user.profile.codePlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            keyboardType="number-pad"
-            maxLength={6}
-          />
+        <View style={[styles.inputBox, codeFocus.focusBorder]}>
+          <InputShellProvider>
+            <TextField
+              {...codeFocus.spread}
+              colorScheme={colorScheme}
+              style={styles.input}
+              value={codeValue}
+              onChangeText={onCodeChange}
+              placeholder={t('user.profile.codePlaceholder')}
+              placeholderTextColor={tk.text.secondary}
+              keyboardType="number-pad"
+              maxLength={6}
+            />
+          </InputShellProvider>
           {sendCodeShow ? (
             <Button
               variant="ghost"

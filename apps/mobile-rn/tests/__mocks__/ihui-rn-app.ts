@@ -211,7 +211,7 @@ export type { ConversationHistoryGroup } from '../../../../packages/app/src/feat
 // 取共享 ChatScreen 整屏复用(D137 纠偏后恢复的消费面)。两者此前不在替身导出面里 ⇒
 // 渲染到即 "Element type is invalid: got: undefined"(use-ui-text-field 那条正是这么红的)。
 // 同上方纪律:补的是替身(re-export 真实组件),不是逐套件 vi.mock。
-export { TextField } from '../../../../packages/app/src/components/TextField'
+export { TextField, InputShellProvider } from '../../../../packages/app/src/components/TextField'
 export type { TextFieldProps } from '../../../../packages/app/src/components/TextField'
 export { ChatScreen } from '../../../../packages/app/src/features/chat/ChatScreen'
 export type {

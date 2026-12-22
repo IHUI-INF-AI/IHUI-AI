@@ -207,7 +207,10 @@ describe('三方合并档位对账:advancedOnly', () => {
     expect(removedByTier(AI_HUB_ITEMS, 'experimental')).toEqual(
       [...HEAD_ADVANCED_DIRECT.experimental].sort(),
     )
-    expect(removedByTier(AI_HUB_ITEMS, 'advancedAi')).toEqual(HEAD_ADVANCED_AI_EFFECTIVE)
+    // 〔2026-12-23〕/personas 内部角色契约页收口为管理员可见,普通用户 role 过滤先移除,不再进入档位差集。
+    expect(removedByTier(AI_HUB_ITEMS, 'advancedAi')).toEqual(
+      HEAD_ADVANCED_AI_EFFECTIVE.filter((h) => h !== '/personas'),
+    )
   })
 })
 

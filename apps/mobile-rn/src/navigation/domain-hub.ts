@@ -96,6 +96,8 @@ export interface HubItem {
   /** active 高亮匹配用路由名(main 目标填 MainTabKey,与抽屉 active 判据同口径) */
   route?: string
   target: HubTarget
+  /** 仅管理员可见(与抽屉 DrawerNavItem.adminOnly 同口径,普通用户过滤掉) */
+  adminOnly?: boolean
 }
 
 export interface HubDomain {
