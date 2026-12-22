@@ -24,7 +24,7 @@ import { FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
 
 import { floatingBarFace, floatingBarOutline, floatingBarShell, floatingBarThicknessBase } from '@ihui/ui-native';
 
-import { TAB_BAR_FONT_SIZE_ACTIVE_PX, TAB_BAR_FONT_SIZE_PX, TAB_BAR_GAP_TOP_PX, TAB_BAR_HEIGHT_PX, TAB_BAR_HEIGHT_SHORT_PX, TAB_BAR_ICON_SIZE_PX, TAB_BAR_INDICATOR_H_PX, TAB_BAR_INDICATOR_INSET_PX, TAB_BAR_MARGIN_H_PX, TAB_BAR_SHORT_VIEWPORT_DP } from '@ihui/shared/ui/tab-bar-spec'
+import { TAB_BAR_FONT_SIZE_ACTIVE_PX, TAB_BAR_FONT_SIZE_PX, TAB_BAR_GAP_BOTTOM_MIN_PX, TAB_BAR_GAP_TOP_PX, TAB_BAR_HEIGHT_PX, TAB_BAR_HEIGHT_SHORT_PX, TAB_BAR_ICON_SIZE_PX, TAB_BAR_INDICATOR_H_PX, TAB_BAR_INDICATOR_INSET_PX, TAB_BAR_MARGIN_H_PX, TAB_BAR_SHORT_VIEWPORT_DP } from '@ihui/shared/ui/tab-bar-spec'
 
 /*
  * 下面这批同名量一律**转发** @ihui/shared/ui/tab-bar-spec —— 两端底部胶囊是同一个界面元素,
@@ -69,6 +69,7 @@ export const TAB_BAR_FLOAT_MARGIN_H = TAB_BAR_MARGIN_H_PX
 /** 胶囊顶部与内容的间距 */
 const TAB_BAR_FLOAT_GAP_TOP = TAB_BAR_GAP_TOP_PX
 /** 胶囊底部最小悬浮间距(无 safe-area 时兜底) */
+export const TAB_BAR_FLOAT_GAP_BOTTOM_MIN = TAB_BAR_GAP_BOTTOM_MIN_PX
 
 /** 胶囊圆角(小圆角悬浮卡,对齐钉钉风格;2026-09-22 用户定稿"小圆角";原 14,R1 吸附至 xl(12)) */
 export const TAB_BAR_RADIUS = rnRadiusFor.panel

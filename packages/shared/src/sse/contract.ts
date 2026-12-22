@@ -141,7 +141,7 @@ export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS]
 export const SSE_CHAT_SYNC_EVENT_NAMES = CHAT_SYNC_EVENT_NAMES
 
 /** 每个事件的共享元信息(顶层注入字段)。 */
-interface SSEEventMeta {
+export interface SSEEventMeta {
   /** 网关在 agent 绑定的流上注入,用于前端 subagent 卡片分流(见 ai-chat-stream.ts)。 */
   agentId?: string
   /**
