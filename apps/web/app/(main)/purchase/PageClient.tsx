@@ -21,12 +21,12 @@ import { useTranslations } from 'next-intl'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 
-/** 订阅与充值按当前标签页异步加载，进入购买页首屏不再同时打包两条支付链路。 */
+/** 订阅与充值按标签页拆分异步加载，保留首屏服务端渲染，首屏不再同时打包两条支付链路。 */
 const SubscribeTab = dynamic(() => import('./SubscribeTab').then((m) => m.SubscribeTab), {
-  ssr: false,
+  loading: () => <div className="min-h-[12rem]" aria-busy="true" />,
 })
 const TopupTab = dynamic(() => import('./TopupTab').then((m) => m.TopupTab), {
-  ssr: false,
+  loading: () => <div className="min-h-[12rem]" aria-busy="true" />,
 })
 
 type PurchaseTab = 'subscribe' | 'topup'
