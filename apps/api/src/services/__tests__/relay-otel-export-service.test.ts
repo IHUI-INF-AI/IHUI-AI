@@ -27,6 +27,7 @@ import {
   saveOtelSettings,
   sendRelayOtelBatch,
   testRelayOtelExport,
+  traceIdForRoute,
   type RelayOtelCapture,
   type RelayOtelSettings,
 } from '../relay-otel-export-service.js'
@@ -504,6 +505,22 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
     expect(libraryAttrs['magpie.agent']).toBe('library/demo')
     expect(libraryAttrs['gen_ai.agent.name']).toBeUndefined()
     expect(libraryAttrs['langfuse.observation.cost_details']).toBeUndefined()
+  })
+
+  it('同 routeId 的多次尝试共享确定性 traceId，span 带 flags=1', () => {
+    expect(traceIdForRoute(42)).toMatch(/^[0-9a-f]{32}$/)
+    expect(traceIdForRoute(42)).toBe(traceIdForRoute(42))
+    const payload = buildOtlpTracePayload(
+      [record({ routeId: 777, model: 'm-a' }), record({ routeId: 777, model: 'm-b' }), record({ routeId: 778 })],
+      settings(),
+    ) as {
+      resourceSpans: Array<{ scopeSpans: Array<{ spans: Array<Record<string, unknown>> }> }>
+    }
+    const spans = payload.resourceSpans[0]!.scopeSpans[0]!.spans
+    expect(spans[0]!['traceId']).toBe(spans[1]!['traceId'])
+    expect(spans[0]!['spanId']).not.toBe(spans[1]!['spanId'])
+    expect(spans[2]!['traceId']).not.toBe(spans[0]!['traceId'])
+    expect(spans[0]!['flags']).toBe(1)
   })
 
   it('SSE 回复抽取可见文本，正文属性保留原文', () => {

@@ -586,3 +586,10 @@
 - **实现**：`relay-otel-export-service.ts` 新增导出 `inboundTraceparentFromHeaders`（支持单值/数组请求头，校验 version-00 与非零 trace/span，非法直接忽略），`RelayOtelCapture` 增加 `firstTextMs/firstReasoningMs/reasoningHidden`，span 属性补 `magpie.first_text_ms`、`magpie.first_reasoning_ms`（>0 时写入，取整）与 `magpie.reasoning_hidden=1`。`relay-billing-service.ts` 的 `recordCall` 捕获块在 metadata 未显式给 `traceparent` 时，自动从当前请求 ALS 的 `request.headers.traceparent` 取合法值；同时从 metadata 透传 `first_text_ms/firstTextMs`、`first_reasoning_ms/firstReasoningMs`、`reasoning_hidden/reasoningHidden`。
 - **验证读数**：`relay-otel-export-service.test.ts` 既有 trace 用例补充 `inboundTraceparentFromHeaders`（合法/非法/缺失）与三个新属性断言；单文件 13 条通过；OTLP service/test 2 文件 ESLint 0 错 0 告警；干净重建的计费 blob 过 ESLint `--stdin` 校验。
 - **边界说明**：`first_text_ms/first_reasoning_ms/reasoning_hidden` 依赖上游调用方在 metadata 写入，三协议路由尚未逐点产出首文本/首推理时间；父/子尝试 span、Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 211 批（2026-12-22）：同 routeId 共享确定性 traceId 与 span flags
+
+- **参考范围**：Magpie `internal/otlp/otel_wire.go` traces 构造：同一 `RouteID` 的多次尝试用「8 字节进程盐 + 8 字节大端路由 ID」生成同一 traceId；span 显式带 `flags: 1`。
+- **实现**：`relay-otel-export-service.ts` 新增模块级 8 字节随机盐与导出 `traceIdForRoute(routeId)`；`buildOtlpTracePayload` 在无合法入站 `traceparent` 且记录带正数 `routeId` 时使用确定性 traceId，否则沿用 `traceId`/随机值；span 顶层统一写 `flags: 1`。
+- **验证读数**：`relay-otel-export-service.test.ts` 新增 1 条（同 routeId 两次尝试 traceId 相同、spanId 不同、不同 routeId traceId 不同、flags=1），单文件 14 条通过；2 文件 ESLint 0 错 0 告警。
+- **边界说明**：仅完成 traceId 共享与 flags；父请求 span 与每次尝试的子 span 仍待从转发器尝试历史接入；Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

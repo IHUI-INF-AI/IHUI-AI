@@ -492,6 +492,14 @@ function sanitizeTraceId(raw: string | undefined): string {
   return randomBytes(16).toString('hex')
 }
 
+const OTEL_TRACE_SALT = randomBytes(8)
+
+/** 同一 routeId 共享同一 traceId（8 字节进程盐 + 8 字节大端 routeId），让多次尝试落入同一瀑布图。 */
+export function traceIdForRoute(routeId: number): string {
+  const id = Math.max(1, Math.trunc(routeId))
+  return OTEL_TRACE_SALT.toString('hex') + BigInt(id).toString(16).padStart(16, '0').slice(-16)
+}
+
 function truncateText(text: string, whole: boolean): string {
   const max = whole ? WHOLE_BODY_LIMIT_BYTES : BODY_LIMIT_BYTES
   if (Buffer.byteLength(text, 'utf8') <= max) return text
@@ -683,12 +691,17 @@ export function buildOtlpTracePayload(
           },
         ]
       : []
+    const routeTraceId =
+      typeof record.routeId === 'number' && Number.isFinite(record.routeId) && record.routeId > 0
+        ? traceIdForRoute(record.routeId)
+        : null
     const parent = parseW3cTraceparent(record.traceparent)
     const span: Record<string, unknown> = {
-      traceId: parent?.traceId ?? sanitizeTraceId(record.traceId),
+      traceId: parent?.traceId ?? routeTraceId ?? sanitizeTraceId(record.traceId),
       spanId: randomBytes(8).toString('hex'),
       name: `${record.callType || 'chat'} ${record.model}`.trim(),
       kind: 3,
+      flags: 1,
       startTimeUnixNano: `${BigInt(startMs) * 1_000_000n}`,
       endTimeUnixNano: `${BigInt(endMs) * 1_000_000n}`,
       attributes: spanAttributes(record, settings, capturedAt),
