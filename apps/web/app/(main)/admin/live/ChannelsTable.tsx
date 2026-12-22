@@ -6,7 +6,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Edit, Radio } from 'lucide-react'
 import { Button } from '@ihui/ui-react'

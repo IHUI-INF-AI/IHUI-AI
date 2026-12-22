@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Code, Loader2, Copy, Rocket, KeyRound, Zap, Coins } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'

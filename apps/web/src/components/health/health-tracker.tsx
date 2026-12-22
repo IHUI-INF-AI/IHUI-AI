@@ -10,7 +10,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, HeartPulse, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { deleteHealthRecord, type HealthOverviewResult } from '@ihui/api-client'
 import {

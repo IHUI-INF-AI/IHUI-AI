@@ -11,7 +11,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, ArrowLeft, Copy, User, Bot } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'

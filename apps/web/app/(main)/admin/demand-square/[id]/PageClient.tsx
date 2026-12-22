@@ -10,7 +10,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { CheckCircle2, XCircle } from 'lucide-react'
 
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'

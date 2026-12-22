@@ -10,7 +10,7 @@ import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarDays, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { eduFeeSchedule, eduFeeScheduleGenerate } from '@ihui/api-client'
 import {

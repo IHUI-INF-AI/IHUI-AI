@@ -40,7 +40,7 @@ import { applyLeaderboardSlice, leaderboardEntryTraits, type LeaderboardSliceKey
 import { parseNumeric, highlight } from './text-utils'
 // 向后兼容:旧导入 `import { parseNumeric } from './Leaderboard'` 仍可用
 
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Tooltip } from '@/components/feedback'
 
 interface Props {

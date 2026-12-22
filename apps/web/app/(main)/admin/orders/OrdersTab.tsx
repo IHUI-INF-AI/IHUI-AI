@@ -10,7 +10,7 @@ import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, ShoppingCart, Download, Plus, Edit, Truck } from 'lucide-react'
 import type { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'

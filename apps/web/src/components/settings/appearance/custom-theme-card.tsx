@@ -15,7 +15,7 @@
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 import { Moon, Palette, RotateCcw, Sun } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button } from '@ihui/ui-react'
 import { contrastForeground, contrastRatio } from '@/lib/color-contrast'

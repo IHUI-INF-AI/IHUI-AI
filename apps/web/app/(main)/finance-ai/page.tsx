@@ -17,7 +17,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   Calculator,
   ClipboardList,

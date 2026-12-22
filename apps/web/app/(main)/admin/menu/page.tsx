@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Menu as MenuIcon, Plus } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 
 import { MenuFilter } from './MenuFilter'

@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ShieldAlert, Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge, cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'

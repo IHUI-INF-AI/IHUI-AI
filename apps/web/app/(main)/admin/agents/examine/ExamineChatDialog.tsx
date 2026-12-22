@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { CheckCircle2, XCircle, Send } from 'lucide-react'
 import {
   Dialog,

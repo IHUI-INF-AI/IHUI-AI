@@ -20,7 +20,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Clock, Loader2, Plus, Search } from 'lucide-react'
 
 import {

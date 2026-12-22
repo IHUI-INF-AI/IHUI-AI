@@ -10,7 +10,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { fetchProvidersV2 } from '../../settings/llm/helpers-v2'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'

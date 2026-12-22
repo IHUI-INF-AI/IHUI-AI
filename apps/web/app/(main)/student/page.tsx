@@ -31,7 +31,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useReportGenerator } from '@/hooks/use-report-generator'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'

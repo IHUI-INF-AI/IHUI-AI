@@ -34,7 +34,7 @@ import {
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
 import { formatDateOnly } from '@/lib/date-utils'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { LEVEL_NUM_KEY } from '../helpers'
 import { ErrorState } from '@/components/common/ErrorState'
 import { PageShell } from '@/components/common'

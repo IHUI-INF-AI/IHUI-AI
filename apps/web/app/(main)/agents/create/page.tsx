@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ArrowLeft } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'

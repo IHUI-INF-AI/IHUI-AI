@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { useBatchMutation } from '@/hooks/use-batch-mutation'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'

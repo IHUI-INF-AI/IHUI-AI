@@ -10,7 +10,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 
 import {

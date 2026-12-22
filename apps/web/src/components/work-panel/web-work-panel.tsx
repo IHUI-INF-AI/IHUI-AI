@@ -58,7 +58,7 @@ import {
   Puzzle,
 } from 'lucide-react'
 import { Maximize2, Minimize2 } from '@/components/icons/lucide-safe'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   useWorkPanelStore,
   normalizeUrl,

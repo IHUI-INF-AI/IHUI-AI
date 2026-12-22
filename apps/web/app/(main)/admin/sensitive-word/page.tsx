@@ -5,7 +5,7 @@
 'use client'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ChevronLeft, ChevronRight, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'

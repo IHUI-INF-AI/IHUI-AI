@@ -17,7 +17,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { type useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { BookOpen, Calculator, Download, RotateCcw, Play, TriangleAlert } from 'lucide-react'
 
 import { HasPermi } from '@/components/auth/HasPermi'

@@ -14,7 +14,7 @@ import { NativeSelect, Input } from '@ihui/ui-react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Check, X, Banknote, Link2, CircleSlash, ClipboardList } from 'lucide-react'
 
 import { api, rowsOf } from './types'

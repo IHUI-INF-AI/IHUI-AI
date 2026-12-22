@@ -7,7 +7,7 @@
 import { makeOpenEditFormHandler, makeCloseFormHandler, makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Plus, Download, Key } from 'lucide-react'
 import { exportFromApi } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'

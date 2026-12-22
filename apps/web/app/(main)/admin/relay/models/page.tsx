@@ -10,7 +10,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Copy, Loader2, Package, Pencil, Power } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {

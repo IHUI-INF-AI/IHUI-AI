@@ -5,7 +5,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { api } from './helpers'
 import type { AdminUser } from './types'
 

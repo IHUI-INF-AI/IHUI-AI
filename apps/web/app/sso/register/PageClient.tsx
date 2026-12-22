@@ -20,7 +20,7 @@ import {
 import { resolvePostLoginLanding } from '@/lib/post-login-landing'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { Loader2, ArrowRight, Check } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { AuthShell, AuthShellPage } from '@/components/auth/AuthShell'
 import { AgreementCheckbox } from '@/components/auth/AgreementCheckbox'
 import { PasswordInput } from '@/components/login'

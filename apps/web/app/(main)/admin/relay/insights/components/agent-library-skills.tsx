@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Download, Loader2, Plus, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import { libraryRequest, type LibraryStatus } from './agent-library-types'
 import { makeLibraryRefreshHandler } from './agent-library-refresh'

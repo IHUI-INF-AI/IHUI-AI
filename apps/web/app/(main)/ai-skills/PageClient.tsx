@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   Sparkles,
   ExternalLink,

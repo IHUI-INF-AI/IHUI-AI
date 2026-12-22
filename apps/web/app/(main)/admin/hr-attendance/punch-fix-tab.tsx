@@ -16,7 +16,7 @@ import * as React from 'react'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { RESOURCE, api } from './helpers'
 import type { HrEmployee, ListData } from './types'

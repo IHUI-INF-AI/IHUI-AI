@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { makeCloseFormHandler, openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { exportFromApi, exportToExcel } from '@/lib/export-utils'
 import { PAGE_SIZE, type VipCrudConfig } from './helpers'

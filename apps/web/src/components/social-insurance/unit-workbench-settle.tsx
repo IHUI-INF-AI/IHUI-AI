@@ -11,7 +11,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { RefreshCw } from 'lucide-react'
 
 import { Button, Input } from '@ihui/ui-react'

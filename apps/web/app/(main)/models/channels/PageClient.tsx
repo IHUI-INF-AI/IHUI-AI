@@ -9,7 +9,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Cable, Plus, Pencil, Activity } from 'lucide-react'
 
 import {

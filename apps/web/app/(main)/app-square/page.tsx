@@ -29,7 +29,7 @@ import { AiAssistButton } from '@/components/ai/ai-assist'
 import { usePrompt } from '@/hooks/use-confirm'
 import { Button, SelectableChip } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Tooltip } from '@/components/feedback'
 
 const SORTS = [

@@ -7,7 +7,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Ban, Loader2, Search, ShieldAlert, ShieldCheck } from 'lucide-react'
 import {
   Badge,

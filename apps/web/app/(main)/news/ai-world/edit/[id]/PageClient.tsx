@@ -10,7 +10,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'

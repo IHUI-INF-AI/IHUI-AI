@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { AppWindow, FolderPlus, Puzzle, Settings } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Switch, Tooltip } from '@ihui/ui-react'
 import {
   addDockedBrowserExtension,

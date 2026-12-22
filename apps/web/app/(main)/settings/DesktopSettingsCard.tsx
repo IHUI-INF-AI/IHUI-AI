@@ -25,7 +25,7 @@ import { DesktopPrefsSection, SwitchRow } from './DesktopPrefsSection'
 import type { DesktopPrefsPatch } from '@/lib/desktop-prefs-bridge'
 import { useDesktopPrefsSync } from '@/lib/desktop-prefs-sync'
 import { useAuthStore } from '@/stores/auth'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 /**
  * DesktopSettingsCard — 客户端独占设置卡片(2026-07-25 立,2026-09-28 补托盘/关闭偏好)。

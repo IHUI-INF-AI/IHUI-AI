@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { AgentLibraryMcpRow } from './agent-library-mcp-row'
 import {

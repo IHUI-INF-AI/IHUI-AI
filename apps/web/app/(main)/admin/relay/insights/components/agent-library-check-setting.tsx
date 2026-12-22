@@ -4,7 +4,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Switch } from '@ihui/ui-react'
 import { LIBRARY_QUERY_KEY, libraryRequest, type LibraryStatus } from './agent-library-types'
 

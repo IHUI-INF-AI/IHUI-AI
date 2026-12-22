@@ -11,7 +11,7 @@ import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, FileText } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'

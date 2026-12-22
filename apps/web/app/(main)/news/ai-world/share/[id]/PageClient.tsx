@@ -10,7 +10,7 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, ArrowLeft, Copy, Eye, Calendar, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 

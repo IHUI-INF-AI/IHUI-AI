@@ -6,7 +6,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
 
 import { Button, Input, NativeSelect } from '@ihui/ui-react'

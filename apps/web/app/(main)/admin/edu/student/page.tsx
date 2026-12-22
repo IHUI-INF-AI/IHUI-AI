@@ -14,7 +14,7 @@ import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { api, rowsOf, todayStr } from './types'

@@ -9,7 +9,7 @@ import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { AgreementFilter } from './AgreementFilter'
 import { AgreementTable } from './AgreementTable'

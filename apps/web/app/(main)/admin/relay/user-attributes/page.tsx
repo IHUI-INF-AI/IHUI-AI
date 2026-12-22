@@ -19,7 +19,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, Plus, Tags, UserSearch } from 'lucide-react'
 
 import { Badge, Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'

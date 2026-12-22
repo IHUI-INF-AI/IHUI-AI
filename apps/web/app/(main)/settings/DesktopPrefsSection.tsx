@@ -8,7 +8,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Eye, MousePointerClick, BadgeCheck, Rocket, SquareX, MonitorPlay } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import type { LucideIcon } from 'lucide-react'
 import { Button, Switch } from '@ihui/ui-react'
 import type {

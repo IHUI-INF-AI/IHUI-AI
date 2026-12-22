@@ -7,7 +7,7 @@
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { RefreshCw, Save, Loader2, Settings2 } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {

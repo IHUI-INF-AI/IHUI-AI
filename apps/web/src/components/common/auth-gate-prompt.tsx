@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 
 /**
  * 登录图标(内联矢量)。
@@ -56,12 +57,41 @@ export function AuthGatePrompt({
   actionLabel?: string
 }) {
   const t = useTranslations('common')
+  // 登录态尚未恢复时先显示加载占位，避免已登录用户首帧误闪登录引导（各页面无需再逐个区分 ready/allow）。
+  const { ready } = useAuthGate()
   const handleClick = React.useCallback(() => {
     const target =
       returnTo ??
       (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)
     openLoginDialogOnce(target)
   }, [returnTo])
+  if (!ready) {
+    return (
+      <div
+        className={
+          'flex flex-col items-center justify-center gap-3 py-10 text-center text-muted-foreground' +
+          (className ? ` ${className}` : '')
+        }
+        role="status"
+        aria-live="polite"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="h-6 w-6 animate-spin opacity-60"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+        </svg>
+        <p className="text-body">{t('loading')}</p>
+      </div>
+    )
+  }
+
   return (
     <div
       className={

@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 import { AgentLibrarySubagentForm } from './agent-library-subagent-form'
 import {

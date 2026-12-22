@@ -7,7 +7,7 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Download, Image as ImageIcon, Loader2, Music, Sparkles, Upload, Video } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, Textarea } from '@ihui/ui-react'
 import {
   fetchMediaDownload,

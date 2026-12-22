@@ -15,7 +15,7 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
 import { RotateCcw, Save, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button, Input } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'

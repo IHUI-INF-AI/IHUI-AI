@@ -10,7 +10,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Award } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { fetchRaw } from '@/lib/api'

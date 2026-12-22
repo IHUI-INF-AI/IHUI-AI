@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, PlugZap, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 import { RelayRemoteMagpieCard, type RemoteMagpieView } from './relay-remote-magpie-card'

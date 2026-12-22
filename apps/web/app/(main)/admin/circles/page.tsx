@@ -10,7 +10,7 @@ import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog, confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { CirclesFilter } from './CirclesFilter'
 import { CirclesTable } from './CirclesTable'

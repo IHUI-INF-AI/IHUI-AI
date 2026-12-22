@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'

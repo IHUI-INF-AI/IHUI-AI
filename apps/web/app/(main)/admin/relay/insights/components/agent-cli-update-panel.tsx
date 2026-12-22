@@ -10,7 +10,7 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpCircle, Loader2, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 

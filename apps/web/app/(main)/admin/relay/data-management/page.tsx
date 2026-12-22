@@ -18,7 +18,7 @@ import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Database, Eraser, Loader2, RefreshCw } from 'lucide-react'
 
 import { Button, Input, Label, Loader2 as LoaderIcon } from '@ihui/ui-react'

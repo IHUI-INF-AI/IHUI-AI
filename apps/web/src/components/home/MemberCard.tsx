@@ -18,7 +18,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
 import { useAuthStore } from '@/stores/auth'

@@ -6,7 +6,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Loader2, Plus, Router, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label, Switch } from '@ihui/ui-react'
 import {
   LIBRARY_QUERY_KEY,

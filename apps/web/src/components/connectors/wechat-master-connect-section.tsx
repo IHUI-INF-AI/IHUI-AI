@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, QrCode, RefreshCw } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   connectWechatAccount,
   createWechatAccount,

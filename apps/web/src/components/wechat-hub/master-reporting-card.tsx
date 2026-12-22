@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Check, Clock, Loader2, Moon } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import type { WechatMasterReportCategory, WechatMasterReportingPrefs } from '@ihui/types'
 import { fetchWechatMasterReporting, updateWechatMasterReporting } from '@ihui/api-client'

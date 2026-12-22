@@ -14,7 +14,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Check, Loader2, ShieldCheck, TriangleAlert, X } from 'lucide-react'
 
 import { Card, CardContent, Button } from '@ihui/ui-react'

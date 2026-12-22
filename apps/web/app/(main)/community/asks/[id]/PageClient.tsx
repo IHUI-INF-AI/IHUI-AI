@@ -9,7 +9,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { jsonLdHtml } from '@/lib/seo/json-ld'

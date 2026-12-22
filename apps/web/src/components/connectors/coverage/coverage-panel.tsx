@@ -7,7 +7,7 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Loader2, Plug, Radar, RefreshCw, Unplug } from 'lucide-react'
 
 import {

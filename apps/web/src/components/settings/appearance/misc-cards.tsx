@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Accessibility, Download, HardDriveDownload, RotateCcw, Upload } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button } from '@ihui/ui-react'
 import { useConfirm } from '@/hooks/use-confirm'

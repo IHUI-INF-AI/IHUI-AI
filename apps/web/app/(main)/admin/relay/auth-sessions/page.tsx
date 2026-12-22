@@ -18,7 +18,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, QrCode, RadioTower, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Badge, Button } from '@ihui/ui-react'
 import { QRCodeSVG } from 'qrcode.react'

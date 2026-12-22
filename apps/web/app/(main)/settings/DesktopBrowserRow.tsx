@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Globe } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 import { getDefaultBrowserStatus, openDefaultBrowserSettings } from '@/lib/tauri-bridge'
 

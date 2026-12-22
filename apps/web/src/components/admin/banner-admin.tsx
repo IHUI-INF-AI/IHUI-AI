@@ -9,7 +9,7 @@ import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { Download, Edit, Loader2, Plus, type LucideIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   Button,
   Dialog,

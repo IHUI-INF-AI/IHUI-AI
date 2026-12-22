@@ -41,7 +41,7 @@ import {
   eduTuitionStandardList,
   eduTuitionStandardUpdate,
 } from '@ihui/api-client'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { FeaturePageShell } from '@/components/layout'
 import { ApproveRefundDialog, type ApproveRefundTarget } from './components/approve-refund-dialog'
 import { RefundDialog } from './components/refund-dialog'

@@ -14,7 +14,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Copy, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button, Textarea } from '@ihui/ui-react'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { apiOrThrow } from '@/lib/api'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'

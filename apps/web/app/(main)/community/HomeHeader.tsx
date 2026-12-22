@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ImageIcon, Mic, Plus, Search } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Input } from '@ihui/ui-react'
 
 export function HomeHeader({

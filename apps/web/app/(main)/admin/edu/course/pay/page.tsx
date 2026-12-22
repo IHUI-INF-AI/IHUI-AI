@@ -8,7 +8,7 @@ import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import { eduApi, buildQs, type PageData } from '@/lib/edu'

@@ -27,7 +27,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { getCareerAdvice, exportCareerReport } from '@ihui/api-client'
 
 interface CareerForm {

@@ -14,7 +14,7 @@
 import { formatDate } from '@/lib/date-utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   MessageSquareMore,
   RefreshCw,

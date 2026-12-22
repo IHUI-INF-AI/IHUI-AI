@@ -10,7 +10,7 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Plus, Save, Loader2, AlertCircle, RefreshCw, Play, Pencil } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
 import {

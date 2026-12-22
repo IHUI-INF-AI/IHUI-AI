@@ -9,7 +9,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { CalendarCheck, Loader2, Plus, RefreshCw } from 'lucide-react'
 
 import {

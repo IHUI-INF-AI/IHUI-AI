@@ -11,7 +11,7 @@ import { formatShortDateWithYear } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Plus, Edit, FileText } from 'lucide-react'
 
 import { cn } from '@/lib/utils'

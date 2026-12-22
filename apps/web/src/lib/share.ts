@@ -23,7 +23,7 @@ import {
   type ShareOutcome,
   type SharePayload,
 } from '@ihui/shared/share'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { copyTextToClipboard } from './clipboard'
 
 interface WebShareOptions {

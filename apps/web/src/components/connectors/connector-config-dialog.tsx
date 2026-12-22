@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { FileJson, Loader2, Plus, Settings2, Upload } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 
 import {

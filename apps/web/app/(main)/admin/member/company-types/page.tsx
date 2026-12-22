@@ -8,7 +8,7 @@ import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@
 import * as React from 'react'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Edit, Building2 } from 'lucide-react'
 
 import { CompanyTypeFilter } from './CompanyTypeFilter'

@@ -15,7 +15,7 @@
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Download, FileJson, FileText, Loader2, Upload } from 'lucide-react'
 
 import {

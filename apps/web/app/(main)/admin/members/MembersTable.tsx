@@ -6,7 +6,7 @@
 
 import { confirmDeleteAction } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
 import { Users, CheckCircle2, XCircle, Ban, Unlock, KeyRound } from 'lucide-react'
 import { Button } from '@ihui/ui-react'

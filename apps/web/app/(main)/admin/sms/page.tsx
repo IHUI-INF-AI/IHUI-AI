@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { MessageSquare, Plus, Search, Send } from 'lucide-react'
 
 import {

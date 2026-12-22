@@ -8,7 +8,7 @@ import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { MessageSquare, Search } from 'lucide-react'
 import { Button, Input, Label, NativeSelect } from '@ihui/ui-react'
 

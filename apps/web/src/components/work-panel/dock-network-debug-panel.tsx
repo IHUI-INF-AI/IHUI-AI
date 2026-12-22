@@ -5,7 +5,7 @@
 
 import * as React from 'react'
 import { Download, Network, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, InputShell, Textarea } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { embeddedBrowserAgent, isTauri } from '@/lib/tauri-bridge'

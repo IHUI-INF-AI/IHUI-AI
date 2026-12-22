@@ -26,7 +26,7 @@ import {
   Star,
 } from 'lucide-react'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import {
   getAiSkill,

@@ -19,7 +19,7 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ChevronRight, FolderPlus, Layers, Loader2 } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'

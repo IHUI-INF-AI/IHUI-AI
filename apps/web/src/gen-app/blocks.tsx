@@ -18,7 +18,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLi
 
 import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app';
 
-import { toast } from 'sonner';
+import { toast } from '@/components/common/Toaster'
 
 import { usePrompt } from '@/hooks/use-confirm';
 

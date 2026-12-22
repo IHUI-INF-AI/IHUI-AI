@@ -13,7 +13,7 @@
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ArchiveRestore, Link2, Save } from 'lucide-react'
 
 import { Button, NativeSelect, Input } from '@ihui/ui-react'

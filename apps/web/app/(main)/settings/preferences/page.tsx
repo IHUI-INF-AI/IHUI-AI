@@ -15,7 +15,7 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations, useLocale } from 'next-intl'
 import { Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import {
   Button,

@@ -23,7 +23,7 @@ import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { ChevronDown, Code2, Copy, Loader2, Settings2, Sparkles } from 'lucide-react'
 
 import {

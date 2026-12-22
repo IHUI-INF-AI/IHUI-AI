@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 
 import { Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'

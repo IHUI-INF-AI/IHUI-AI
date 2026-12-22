@@ -19,7 +19,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button, Input, InputShell } from '@ihui/ui-react'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'

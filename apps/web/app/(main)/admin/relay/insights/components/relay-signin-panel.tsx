@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { Loader2, LogIn } from 'lucide-react'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import { Button } from '@ihui/ui-react'
 import {
   RELAY_WEB_LOGIN,
