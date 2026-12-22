@@ -10,7 +10,7 @@ import Taro from '@tarojs/taro'
 import { useState, useEffect, useCallback } from 'react'
 import { createSrsStream, updateSrsStream, type SrsStream } from '@ihui/api-client'
 import { LiveHostScreen } from '@ihui/rn-app/features/live-host/LiveHostScreen'
-import { formatDuration } from '@ihui/shared/utils'
+import { formatDuration, toFriendlyOr } from '@ihui/shared/utils'
 import { useTt } from '@/i18n'
 import ThemeRoot from '@/components/ThemeRoot'
 import { unwrapApi } from '@/utils/api-bridge'
@@ -104,7 +104,7 @@ export default function LiveHost() {
       setDuration(0)
       // 开播不再造"5~25 随机观众"假起点:真实计数待观众上报端点接通(见 HOST_PRODUCTS 同区在账)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : tt('liveHost.startFailed', '开启直播失败')
+      const msg = toFriendlyOr(e, tt('liveHost.startFailed', '开启直播失败'))
       setError(msg)
       onToast(msg, { kind: 'error' })
     } finally {
@@ -125,7 +125,7 @@ export default function LiveHost() {
         showCancel: false,
       })
     } catch (e) {
-      const msg = e instanceof Error ? e.message : tt('liveHost.endFailed', '结束直播失败')
+      const msg = toFriendlyOr(e, tt('liveHost.endFailed', '结束直播失败'))
       setError(msg)
       onToast(msg, { kind: 'error' })
     } finally {

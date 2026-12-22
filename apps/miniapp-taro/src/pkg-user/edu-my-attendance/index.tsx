@@ -7,6 +7,7 @@
 //   GET  /edu-ai-management/attendance/me?date=YYYY-MM-DD ⇒ { list: Row[] }(只认登录态;归属主体由后端按令牌身份收敛。不用 GET /attendance——那条要 edu:view/edu:manage,普通学生必 403)
 //   POST /edu-ai-management/attendance/self-check-in    { date?, remark? }  (学生本人自签;
 //        身份与班级均由后端按登录态/在册学籍现取,客户端不传 studentId/classId)
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -90,7 +91,7 @@ export default function Page() {
       await load()
     } catch (e) {
       // 401/403/409 的失败原因由 unwrapApi 抛出(含后端 message),必须上屏、不许静默
-      const msg = e instanceof Error ? e.message.trim() : ''
+      const msg = e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : ''
       Taro.showToast({ title: msg || t('common.loadFailed'), icon: 'none' })
     } finally {
       setSigning(false)
@@ -133,7 +134,7 @@ export default function Page() {
       await load()
     } catch (e) {
       // 401/403/400/409 的后端 message 必须上屏(过期/换班/未在册/已签过全靠它分辨)
-      const msg = e instanceof Error ? e.message.trim() : ''
+      const msg = e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : ''
       Taro.showToast({ title: msg || t('common.loadFailed'), icon: 'none' })
     } finally {
       setScanning(false)

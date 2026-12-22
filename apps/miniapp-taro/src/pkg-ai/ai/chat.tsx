@@ -49,7 +49,7 @@ import {
   // 跨设备接力:设备 A 签发的 token 在设备 B 的聊天页兑换后直接恢复同一会话
   redeemChatSessionHandoff,
 } from '@ihui/api-client'
-import { formatTokenCount, uploadKindOfName } from '@ihui/shared/utils'
+import { formatTokenCount, uploadKindOfName, toUserFriendlyMessage } from '@ihui/shared/utils'
 // D4(2026-11-12 修"逐 token setData 风暴"):打字机合帧泵与 web/RN 同源(三端单一真相源)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 // 差距①第 ① 腿:准入回执配对的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
@@ -545,7 +545,7 @@ export default function ChatPage() {
         setBusinessForms((prev) =>
           prev.map((f) =>
             f.requestId === entry.requestId
-              ? { ...f, status: 'failed' as const, error: (e as Error).message }
+              ? { ...f, status: 'failed' as const, error: toUserFriendlyMessage(e) }
               : f,
           ),
         )

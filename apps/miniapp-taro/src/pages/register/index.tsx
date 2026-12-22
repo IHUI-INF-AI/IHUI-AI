@@ -9,6 +9,7 @@
 //   ④ 端内控件 —— 区号选择器(`PhoneAreaCodePicker`,共享屏以 renderPhonePrefix 插槽承载)。
 // 表单状态与校验仍来自共享 hook `useRegisterForm`(与 RN 侧同一个 hook),
 // 收敛前本页把 hook 的每个字段各接一遍手写输入框(247 行);现在输入框由共享屏统一渲染。
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTt, useI18n, t } from '@/i18n'
 import { goToLogin } from '@/utils/auth'
 import Taro from '@tarojs/taro'
@@ -78,7 +79,7 @@ export default function RegisterIndex() {
       } catch (e) {
         // error 置空串会把 '' 写进 form.error ⇒ falsy ⇒ 注册按钮"没反应"。
         // 透传后端真实错误文案(对词典外键原样返回),取不到再落通用失败键。
-        const msg = e instanceof Error ? e.message.trim() : ''
+        const msg = e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : ''
         return { success: false, error: msg || 'common.failed' }
       }
     },

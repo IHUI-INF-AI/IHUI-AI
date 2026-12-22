@@ -19,7 +19,7 @@ import { get } from '@/api'
 import ThemeRoot from '@/components/ThemeRoot'
 import { onToast } from '@/host/on-toast'
 import { useTheme } from '@/rn-compat/theme'
-import { submitModelEdit } from '@ihui/shared/utils'
+import { submitModelEdit, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { updateAgentBilling } from '@ihui/api-client'
 import { ModelEditScreen as SharedModelEditScreen } from '@ihui/rn-app/features/model-edit/ModelEditScreen'
 import type {
@@ -208,10 +208,10 @@ export default function ModelEdit() {
       if (outcome.ok) {
         onToast(tt('devEnter.modelEdit.saveSuccess', '保存成功'), { kind: 'success' })
       } else {
-        onToast(outcome.error.message, { kind: 'error' })
+        onToast(toUserFriendlyMessage(outcome.error), { kind: 'error' })
       }
     } catch (e) {
-      onToast(e instanceof Error ? e.message : String(e), { kind: 'error' })
+      onToast(toUserFriendlyMessage(e), { kind: 'error' })
     } finally {
       setSubmitting(false)
     }
