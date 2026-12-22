@@ -11577,7 +11577,8 @@
       "archiveTitle": "過去の{kind}",
       "archiveTitlePlain": "過去の号",
       "archiveEmpty": "過去のアーカイブはありません",
-      "backToDesk": "← 情報台に戻る"
+      "backToDesk": "← 情報台に戻る",
+      "readTime": "約 {count} 分で読了"
     },
     "newsEngine": {
       "title": "自社ソースレーダー",
@@ -35972,7 +35973,8 @@
       "agentHint": "Skill / MCP / API 接続",
       "pageTitle": "AI ニュース",
       "pageSubtitle": "24 時間 365 日の世界 AI 情報——注目ニュース、ホットイベント、モデルランキング、デイリーを一画面で"
-    }
+    },
+    "readMinutes": "約 {count} 分で読了"
   },
   "supportNewTicketForm": {
     "errTitleMin": "タイトルは 2 文字以上で入力してください",

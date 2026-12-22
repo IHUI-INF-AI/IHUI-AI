@@ -11547,7 +11547,8 @@
       "archiveTitle": "Past {kind}",
       "archiveTitlePlain": "Archive",
       "archiveEmpty": "No archived issues yet",
-      "backToDesk": "← Back to the newsroom"
+      "backToDesk": "← Back to the newsroom",
+      "readTime": "About {count} min read"
     },
     "newsEngine": {
       "title": "Source Radar",
@@ -35968,7 +35969,8 @@
       "agentHint": "Skill / MCP / API access",
       "pageTitle": "AI News",
       "pageSubtitle": "24/7 global AI intelligence — curated stories, hot events, model boards and daily briefs in one place"
-    }
+    },
+    "readMinutes": "About {count} min read"
   },
   "supportNewTicketForm": {
     "errTitleMin": "Title must be at least 2 characters",

@@ -275,6 +275,9 @@ export function NewsDailyBoard({
               <Text style={styles.statsLine}>
                 {t('newsDesk.statsArticles')} {report.stats.articleCount} ·{' '}
                 {t('newsDesk.statsSources')} {report.stats.sourceCount}
+                {report.stats.readMinutes > 0
+                  ? ` · ${t('newsDesk.readMinutes', { count: report.stats.readMinutes })}`
+                  : ''}
                 {report.windowStart && report.windowEnd
                   ? ` · ${formatWindowPoint(report.windowStart)} – ${formatWindowPoint(report.windowEnd)}`
                   : ''}
@@ -303,7 +306,10 @@ export function NewsDailyBoard({
           ) : null}
           {report.sections.map((section, sIdx) => (
             <View key={`s-${sIdx}-${section.label}`} style={styles.section}>
-              <Text style={styles.sectionTitle}>{section.label}</Text>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionNumber}>{String(sIdx + 1).padStart(2, '0')}</Text>
+                <Text style={styles.sectionTitle}>{section.label}</Text>
+              </View>
               {section.items.map((item, idx) => (
                 <ReportItemCard
                   key={`s-${sIdx}-${idx}-${item.title}`}
@@ -535,6 +541,18 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+    },
+    sectionNumber: {
+      fontSize: rnType.caption.size,
+      lineHeight: rnType.caption.lineHeight,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+      fontVariant: ['tabular-nums'],
     },
     sectionTitle: {
       fontSize: rnType.label.size,
