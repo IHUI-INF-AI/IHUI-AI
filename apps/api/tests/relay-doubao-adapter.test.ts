@@ -273,7 +273,8 @@ describe('doubao buildChatRequest(2026-11-10 实证:POST /chat/completion)', () 
     const u = new URL(http.url)
     expect(u.searchParams.get('aid')).toBe('497858')
     expect(u.searchParams.get('real_aid')).toBe('497858')
-    expect(u.searchParams.get('device_platform')).toBe('web')
+    // 2026-12-23 实测:chat 面 device_platform=desktop 才能让旧登录态避开 710022004 风控
+    expect(u.searchParams.get('device_platform')).toBe('desktop')
     expect(u.searchParams.get('samantha_web')).toBe('1')
     // a_bogus 不是硬门(实测不传也 200)⇒ 适配器不该伪造签名
     expect(u.searchParams.get('a_bogus')).toBeNull()

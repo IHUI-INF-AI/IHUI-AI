@@ -535,7 +535,9 @@ function doubaoChatQuery(ctx: AdapterAccountContext): string {
     aid: DOUBAO_AID,
     real_aid: DOUBAO_AID,
     device_id: resolveDoubaoDeviceId(ctx.row),
-    device_platform: 'web',
+    // 2026-12-23 实测:多数旧登录态(桌面端签发)用 device_platform=web 会被风控 710022004,
+    // 改成 desktop 即恢复真实出流;新登录态在 desktop 下同样正常,故 chat 面统一走 desktop。
+    device_platform: 'desktop',
     doubao_device_platform: 'web',
     doubao_pc_version: DOUBAO_PC_VERSION,
     language: 'zh',
