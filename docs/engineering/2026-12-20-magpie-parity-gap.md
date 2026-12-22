@@ -767,3 +767,14 @@
   - 请求正文与决策响应正文不写入调用账本（`prompt:''`、`response:null`），避免把决策输入内容扩散到日志。
 - **验证读数**：`tests/v1-systemone-routes.test.ts` 决策组用例新增失败零计费/成功 token 提取/`/v1/decisions` 归属断言；`tests/relay-systemone.test.ts` + `tests/v1-systemone-routes.test.ts` 两文件 **22/22** 通过；两文件 ESLint 0 错。
 - **边界说明**：洞察页 Requests 面板按每次尝试展示尚需独立 UI/接口接线；成员类型混合校验、会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 235 批（2026-12-22）：本地 Agent 会话 trace/span 导出 OTLP（确定性 ID + Langfuse 会话归属）
+
+- **参考范围**：Magpie 文档「Trace agent conversations」与 `internal/otlp/otel/sessions.go` / `wire.go`——本地 Agent 会话记录可导出为 OTLP span，带 Langfuse 会话属性（`langfuse.session.id`、`langfuse.trace.name` = `<agent> interaction`、`langfuse.observation.type`、`magpie.timing.source` = `inferred`/`recorded`）与稳定 TraceID/SpanID。
+- **实现**：
+  - `relay-magpie-local-sessions.ts` 导出 `LocalSessionUsageEntry` 类型，`CollectLocalSessionsOptions` 新增 `onNewEntry` 回调（只对本次新去重条目触发，回调异常不阻断用量记账）。
+  - 新增 `relay-magpie-session-trace.ts`：`localSessionTraceId`（agent+session+rid 的 SHA-256 前 32 位十六进制）与 `localSessionSpanId`（rid 的 SHA-256 前 16 位十六进制）稳定派生；`localSessionToOtelCapture` 把本地条目转成 generation 捕获记录（`mode:'session'`、`timingSource:'inferred'`、`traceName:'<agent> interaction'`、token 含缓存与 reasoning、无正文、latency 0）；`offerLocalSessionOtel` 仅在 OTLP `enabled && endpoint && sessions` 时投递队列。
+  - `relay-otel-export-service.ts` 扩展 `RelayOtelCapture`（`sessionTrace`/`spanId`/`parentSpanId`/`traceName`/`timingSource`），`spanAttributes` 在会话 trace 下写入 `langfuse.session.id` / `langfuse.trace.name` / `magpie.timing.source` 并保留 `gen_ai.conversation.id`；`buildOtlpTracePayload` 在 sessionTrace 下校验并使用显式 16 位 SpanID、忽略与自身相同的 parentSpanId，非法值回落随机。
+  - `relay-magpie-local-session-poller.ts` 每轮 2 秒采集时通过 `onNewEntry` 调用 `offerLocalSessionOtel`，只有开启 OTLP 会话导出才入队，未开启零额外开销。
+- **验证读数**：新增 `tests/relay-magpie-session-trace.test.ts` 5 条断言；与本地会话/轮询/OTLP 四文件 **30/30** 通过；改动源文件与测试 ESLint 0 错。
+- **边界说明**：本地会话解析器目前只读取用量元数据，不读取提示词/回复正文，因此 OTLP `bodies` 开启时也无正文可传；本地存储没有 turn/工具执行边界，暂按「每次模型调用一条独立 inferred interaction trace + `langfuse.session.id` 归组」导出，不伪造 tool span 或真实起止耗时。洞察页 Requests 面板逐次尝试 UI、成员类型混合校验、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

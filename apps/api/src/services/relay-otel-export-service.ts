@@ -90,6 +90,16 @@ export interface RelayOtelCapture {
   /** 路由尝试历史（父请求 span 下的子 generation span） */
   attempts?: RelayOtelAttempt[]
   metadata?: Record<string, unknown>
+  /** 本地 Agent 会话 trace：导出确定性 spanId 与会话归属属性（第 235 批）。 */
+  sessionTrace?: boolean
+  /** 确定性 16 位十六进制 spanId；仅 sessionTrace 下生效，非法值回落随机生成。 */
+  spanId?: string
+  /** 显式父 spanId；仅 sessionTrace 下生效，须与 spanId 不同。 */
+  parentSpanId?: string
+  /** Langfuse trace 名称；sessionTrace 下写入 langfuse.trace.name。 */
+  traceName?: string
+  /** 计时来源：recorded=真实起止时间，inferred=由记录时间推断。 */
+  timingSource?: 'recorded' | 'inferred'
 }
 
 interface RelayOtelExportStats {
@@ -508,6 +518,12 @@ function sanitizeTraceId(raw: string | undefined): string {
   return randomBytes(16).toString('hex')
 }
 
+function sanitizeSpanId(raw: string | undefined): string | null {
+  const hex = (raw ?? '').trim().toLowerCase()
+  if (!/^[a-f0-9]{16}$/.test(hex) || /^0+$/.test(hex)) return null
+  return hex
+}
+
 const OTEL_TRACE_SALT = randomBytes(8)
 
 /** 同一 routeId 共享同一 traceId（8 字节进程盐 + 8 字节大端 routeId），让多次尝试落入同一瀑布图。 */
@@ -663,8 +679,15 @@ function spanAttributes(
       )
     }
   }
-  if (settings.sessions && record.conversationId) {
+  if ((settings.sessions || record.sessionTrace) && record.conversationId) {
     attrs.push(kv('gen_ai.conversation.id', record.conversationId))
+  }
+  if (record.sessionTrace) {
+    if (record.conversationId) attrs.push(kv('langfuse.session.id', record.conversationId))
+    attrs.push(
+      kv('langfuse.trace.name', record.traceName || `${record.agent || 'agent'} interaction`),
+    )
+    attrs.push(kv('magpie.timing.source', record.timingSource || 'inferred'))
   }
   if (settings.bodies) {
     const rawInput = stringifyBody(record.prompt)
@@ -795,9 +818,12 @@ export function buildOtlpTracePayload(
       spans.push(...childSpans)
       return
     }
+    const explicitSpanId = record.sessionTrace ? sanitizeSpanId(record.spanId) : null
+    const spanId = explicitSpanId ?? randomBytes(8).toString('hex')
+    const explicitParentSpanId = record.sessionTrace ? sanitizeSpanId(record.parentSpanId) : null
     const span: Record<string, unknown> = {
       traceId,
-      spanId: randomBytes(8).toString('hex'),
+      spanId,
       name: `${record.callType || 'chat'} ${record.model}`.trim(),
       kind: 3,
       flags: 1,
@@ -808,6 +834,9 @@ export function buildOtlpTracePayload(
       status: isError ? { code: 2, message: record.errorMessage || 'error' } : { code: 1 },
     }
     if (parent) span['parentSpanId'] = parent.parentSpanId
+    else if (explicitParentSpanId && explicitParentSpanId !== spanId) {
+      span['parentSpanId'] = explicitParentSpanId
+    }
     spans.push(span)
   })
   return {

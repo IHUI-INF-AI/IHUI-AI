@@ -7,14 +7,16 @@
  *
  * 参考文档说明 Magpie 每 2 秒从本机会话存储读取新事件；本模块把
  * `collectLocalSessionUsage` 以 2 秒间隔常驻执行，复用 mtime/size 文件头缓存跳过
- * 未变化文件，并把运行状态暴露给管理接口。只读会话元数据、只追加脱敏用量行，
- * 不读取或上传提示词、回复正文、目录、凭据与账号名。
+ * 未变化文件，并把运行状态暴露给管理接口。只读会话元数据、只追加脱敏用量行；
+ * 开启 OTLP 会话导出时，仅把同口径用量元数据转成 generation span（不读/传提示词、
+ * 回复正文、目录、凭据与账号名）。
  */
 import {
   collectLocalSessionUsage,
   type CollectLocalSessionsOptions,
   type CollectLocalSessionsResult,
 } from './relay-magpie-local-sessions.js'
+import { offerLocalSessionOtel } from './relay-magpie-session-trace.js'
 
 const MAGPIE_LOCAL_SESSION_POLL_DEFAULT_MS = 2000
 const MAGPIE_LOCAL_SESSION_POLL_MIN_MS = 500
@@ -75,7 +77,14 @@ function runMagpieLocalSessionPollOnce(
   options: Omit<CollectLocalSessionsOptions, 'skipUnchanged'> = {},
 ): CollectLocalSessionsResult {
   try {
-    const result = collectLocalSessionUsage({ ...options, skipUnchanged: true })
+    const result = collectLocalSessionUsage({
+      ...options,
+      skipUnchanged: true,
+      onNewEntry: (entry) => {
+        offerLocalSessionOtel(entry)
+        options.onNewEntry?.(entry)
+      },
+    })
     pollerStatus = {
       ...pollerStatus,
       runs: pollerStatus.runs + 1,

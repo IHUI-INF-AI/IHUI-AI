@@ -27,7 +27,7 @@ import { magpieDirectUsageFilePaths } from './relay-magpie-usage-extras.js'
 type LocalSessionAdapter =
   'claude-code' | 'codex' | 'pi' | 'oh-my-pi' | 'gemini-cli' | 'opencode'
 
-interface LocalSessionUsageEntry {
+export interface LocalSessionUsageEntry {
   rid: string
   t: string
   agent: LocalSessionAdapter
@@ -897,6 +897,8 @@ export interface CollectLocalSessionsOptions {
   maxScanBytes?: number
   /** 轮询模式：同一路径的 mtime/size 未变则跳过读取（默认关闭，手动采集仍全量重读）。 */
   skipUnchanged?: boolean
+  /** 新增会话用量条目回调（只对本次新去重的条目触发，供 OTLP 会话 trace 导出消费）。 */
+  onNewEntry?: (entry: LocalSessionUsageEntry) => void
 }
 
 /** 文件头缓存键 = 路径，值 = mtimeMs:size；供常驻轮询复用，避免每 2 秒重读未变化文件。 */
@@ -980,6 +982,11 @@ export function collectLocalSessionUsage(
       )
       added += 1
       byAgent[agent] = (byAgent[agent] ?? 0) + 1
+      try {
+        options.onNewEntry?.(entry)
+      } catch {
+        // 会话 trace 导出失败不影响本地用量记账主链路。
+      }
     }
   }
   for (const adapter of adapters) {
