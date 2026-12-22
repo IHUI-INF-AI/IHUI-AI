@@ -93,7 +93,7 @@ export function createNewsFreeTokenClaimStyles(tk: AppThemeTokens) {
       borderRadius: rnRadiusFor.control,
       gap: rnSpacing.xs,
     },
-    statusError: {
+    statusDanger: {
       backgroundColor: tk.danger.light,
     },
     statusWarn: {
@@ -121,7 +121,7 @@ export function createNewsFreeTokenClaimStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    statusErrorText: {
+    statusDangerText: {
       color: tk.danger.deepText,
     },
     statusWarnText: {
@@ -147,7 +147,7 @@ export function createNewsFreeTokenClaimStyles(tk: AppThemeTokens) {
       lineHeight: rnType.badge.lineHeight,
       color: tk.text.medium,
     },
-    logLineError: {
+    logLineDanger: {
       color: tk.danger.deepText,
     },
     footer: {

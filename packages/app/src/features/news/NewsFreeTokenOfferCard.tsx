@@ -2,21 +2,20 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-free-token-offer-card-20261222
 
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { Bot, ChevronDown, ChevronRight, ExternalLink, Gift, RotateCcw } from 'lucide-react-native'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import type { FreeTokenOffer } from '@ihui/api-client'
-import { Button, Tappable, buttonForeground } from '@ihui/ui-native'
+import { Button, Loading, Tappable, buttonForeground } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { NewsFreeTokensStyles } from './news-free-tokens-styles'
-import type { TFunction } from '../../types'
 import {
-  FREE_TOKEN_LEVEL_LABEL_KEYS,
+  FREE_TOKEN_LEVEL_LABELS,
   formatFreeTokenDay,
   formatFreeTokenYuan,
 } from './news-free-tokens-utils'
 
 interface Props {
-  t: TFunction
   offer: FreeTokenOffer
   tk: AppThemeTokens
   styles: NewsFreeTokensStyles
@@ -30,7 +29,6 @@ interface Props {
 
 /** 单条免费额度羊毛：官方原话、核验状态、领取入口与个人账本标记（标记不代点厂商按钮）。 */
 export function NewsFreeTokenOfferCard({
-  t,
   offer,
   tk,
   styles,
@@ -68,7 +66,7 @@ export function NewsFreeTokenOfferCard({
         </View>
         <View style={styles.offerAmountWrap}>
           <Text style={styles.offerAmount}>
-            {offer.amountCents > 0 ? t('aiNews.freeTokens.offer.approxYuan', { amount: formatFreeTokenYuan(offer.amountCents) }) : t('aiNews.freeTokens.offer.unpriced')}
+            {offer.amountCents > 0 ? `约 ¥${formatFreeTokenYuan(offer.amountCents)}` : '未能折算'}
           </Text>
           {offer.amountText ? (
             <Text style={styles.offerAmountText} numberOfLines={2}>
@@ -79,33 +77,33 @@ export function NewsFreeTokenOfferCard({
       </View>
 
       <Text style={styles.offerHowTo} numberOfLines={4}>
-        <Text style={{ color: tk.text.primary }}>{t('aiNews.freeTokens.offer.howToLabel')}</Text>
+        <Text style={{ color: tk.text.primary }}>领取方式：</Text>
         {offer.howToClaim}
       </Text>
 
       <View style={styles.tagRow}>
         <View style={styles.tag}>
-          <Text style={styles.tagText}>{t(FREE_TOKEN_LEVEL_LABEL_KEYS[offer.cardLevel])}</Text>
+          <Text style={styles.tagText}>{FREE_TOKEN_LEVEL_LABELS[offer.cardLevel]}</Text>
         </View>
         {offer.threshold ? (
           <View style={styles.tag}>
-            <Text style={styles.tagText}>{t('aiNews.freeTokens.offer.threshold', { value: offer.threshold })}</Text>
+            <Text style={styles.tagText}>门槛：{offer.threshold}</Text>
           </View>
         ) : null}
         {offer.deadline ? (
           <View style={styles.tag}>
-            <Text style={styles.tagText}>{t('aiNews.freeTokens.offer.deadline', { date: formatFreeTokenDay(offer.deadline) })}</Text>
+            <Text style={styles.tagText}>截止 {formatFreeTokenDay(offer.deadline)}</Text>
           </View>
         ) : null}
         {verified ? (
           <View style={styles.tag}>
             <Text style={[styles.tagText, styles.tagTextSuccess]}>
-              {t('aiNews.freeTokens.offer.verified', { date: formatFreeTokenDay(offer.verifiedAt) })}
+              已核实 {formatFreeTokenDay(offer.verifiedAt)}
             </Text>
           </View>
         ) : (
           <View style={styles.tag}>
-            <Text style={[styles.tagText, styles.tagTextWarn]}>{t('aiNews.freeTokens.offer.unverified')}</Text>
+            <Text style={[styles.tagText, styles.tagTextWarn]}>未核实</Text>
           </View>
         )}
       </View>
@@ -120,11 +118,11 @@ export function NewsFreeTokenOfferCard({
           >
             <View style={styles.actionRow}>
               {expanded ? (
-                <ChevronDown size={14} color={tk.text.medium} />
+                <ChevronDown size={ICON_SIZES.sm} color={tk.text.medium} />
               ) : (
-                <ChevronRight size={14} color={tk.text.medium} />
+                <ChevronRight size={ICON_SIZES.sm} color={tk.text.medium} />
               )}
-              <Text style={styles.meta}>{t('aiNews.freeTokens.offer.officialQuote')}</Text>
+              <Text style={styles.meta}>官方原话</Text>
             </View>
           </Tappable>
           {expanded ? <Text style={styles.quoteText}>{offer.quote}</Text> : null}
@@ -139,8 +137,8 @@ export function NewsFreeTokenOfferCard({
               onPress={() => onOpenUrl(primaryLink)}
               style={styles.actionRow}
             >
-              <Text style={styles.linkText}>{offer.deepLink ? t('aiNews.freeTokens.offer.openClient') : t('aiNews.freeTokens.offer.goClaim')}</Text>
-              <ExternalLink size={12} color={tk.brandAccent.deep} />
+              <Text style={styles.linkText}>{offer.deepLink ? '打开客户端' : '去领取'}</Text>
+              <ExternalLink size={ICON_SIZES.xs} color={tk.brandAccent.deep} />
             </Tappable>
           ) : null}
           {offer.deepLink && offer.downloadUrl ? (
@@ -149,7 +147,7 @@ export function NewsFreeTokenOfferCard({
               onPress={() => onOpenUrl(offer.downloadUrl || '')}
               style={styles.actionRow}
             >
-              <Text style={styles.linkText}>{t('aiNews.freeTokens.offer.downloadClient')}</Text>
+              <Text style={styles.linkText}>下载客户端</Text>
             </Tappable>
           ) : null}
         </View>
@@ -160,11 +158,11 @@ export function NewsFreeTokenOfferCard({
                 variant="secondary"
                 size="mini"
                 onPress={onAgentClaim}
-                accessibilityLabel={t('aiNews.freeTokens.offer.agentClaim')}
+                accessibilityLabel="让 AI 帮我领"
               >
                 <View style={styles.claimButtonRow}>
-                  <Bot size={12} color={agentInk} />
-                  <Text style={[styles.actionText, { color: agentInk }]}>{t('aiNews.freeTokens.offer.agentClaim')}</Text>
+                  <Bot size={ICON_SIZES.sm} color={agentInk} />
+                  <Text style={[styles.actionText, { color: agentInk }]}>让 AI 帮我领</Text>
                 </View>
               </Button>
             ) : null}
@@ -173,24 +171,18 @@ export function NewsFreeTokenOfferCard({
               size="mini"
               disabled={busy}
               onPress={onToggleClaim}
-              accessibilityLabel={
-                offer.claimed
-                  ? t('aiNews.freeTokens.offer.revokeClaimLabel')
-                  : t('aiNews.freeTokens.offer.markClaimedLabel')
-              }
+              accessibilityLabel={offer.claimed ? '撤销已领标记' : '标记为已领'}
             >
               <View style={styles.claimButtonRow}>
                 {busy ? (
-                  <ActivityIndicator size="small" color={claimInk} />
+                  <Loading size={ICON_SIZES.sm} color={claimInk} />
                 ) : offer.claimed ? (
-                  <RotateCcw size={12} color={claimInk} />
+                  <RotateCcw size={ICON_SIZES.sm} color={claimInk} />
                 ) : (
-                  <Gift size={12} color={claimInk} />
+                  <Gift size={ICON_SIZES.sm} color={claimInk} />
                 )}
                 <Text style={[styles.actionText, { color: claimInk }]}>
-                  {offer.claimed
-                    ? t('aiNews.freeTokens.offer.revokeClaim')
-                    : t('aiNews.freeTokens.offer.markClaimed')}
+                  {offer.claimed ? '撤销已领' : '标记为已领'}
                 </Text>
               </View>
             </Button>

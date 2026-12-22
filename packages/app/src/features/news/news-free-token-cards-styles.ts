@@ -66,7 +66,7 @@ export function createNewsFreeTokenCardsStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     cardBlue: {
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     cardGold: {
       backgroundColor: tk.warning.light,
@@ -141,3 +141,4 @@ export function createNewsFreeTokenCardsStyles(tk: AppThemeTokens) {
   })
 }
 
+export type NewsFreeTokenCardsStyles = ReturnType<typeof createNewsFreeTokenCardsStyles>

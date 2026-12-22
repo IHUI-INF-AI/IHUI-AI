@@ -4,7 +4,7 @@
 
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { buttonForeground, cardSurface } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, buttonForeground, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createNewsSubscriptionsStyles(tk: AppThemeTokens) {
@@ -104,14 +104,11 @@ export function createNewsSubscriptionsStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     badge: {
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
+      ...badgeTextStyle,
       color: tk.text.medium,
     },
     caption: {

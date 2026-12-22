@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   Button,
   buttonForeground,
@@ -295,9 +295,9 @@ export function NewsDailyBoard({
                         <Text style={styles.monthCount}>{group.entries.length}</Text>
                       </View>
                       {open ? (
-                        <ChevronDown size={16} color={tk.text.secondary} />
+                        <ChevronDown size={ICON_SIZES.md} color={tk.text.secondary} />
                       ) : (
-                        <ChevronRight size={16} color={tk.text.secondary} />
+                        <ChevronRight size={ICON_SIZES.md} color={tk.text.secondary} />
                       )}
                     </Tappable>
                     {open ? (

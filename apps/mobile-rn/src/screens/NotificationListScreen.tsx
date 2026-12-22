@@ -14,6 +14,7 @@ import {
   restoreNotification,
 } from '@ihui/api-client'
 import { apiFailureToError } from '@ihui/shared/utils'
+import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import {
   buildNoticeDetail,
   noticeDetailCopyText,
@@ -25,7 +26,6 @@ import {
   NoticeDetailSheet,
 } from '@ihui/rn-app'
 import type { NotificationListItem, NotificationRowStatus } from '@ihui/rn-app'
-import { useDebounce } from '../hooks'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -65,85 +65,75 @@ export function NotificationListScreen() {
   const { t } = useI18n()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
-  const [items, setItems] = useState<NotificationListItem[]>([])
-  const [loading, setLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
-  const [error, setError] = useState('')
   const [partition, setPartition] = useState<NotificationPartition>('active')
   const [tab, setTab] = useState<NotificationTabValue>('all')
   const [view, setView] = useState<'list' | 'timeline'>('list')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [searchInput, setSearchInput] = useState('')
-  const searchQuery = useDebounce(searchInput.trim().slice(0, 100), 300)
-  const [page, setPage] = useState(1)
-  const [rawTotal, setRawTotal] = useState(0)
+  const [searchQuery, setSearchQuery] = useState('')
+  // 输入即搜但防抖 300ms:避免每个字符都打一次接口。
+  useEffect(() => {
+    const next = searchInput.trim().slice(0, 100)
+    if (next === searchQuery) return
+    const timer = setTimeout(() => setSearchQuery(next), 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, searchQuery])
   const [rawUnread, setRawUnread] = useState(0)
-  const [loadingMore, setLoadingMore] = useState(false)
   const [markingAllRead, setMarkingAllRead] = useState(false)
+  const [actionError, setActionError] = useState('')
   const [rowStatus, setRowStatus] = useState<Record<string, NotificationRowStatus | undefined>>({})
   /** 2026-11-27 三端统一:点通知行 = 打开全文抽屉(与消息中心/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
 
-  const load = useCallback(
-    async (targetPage: number, append: boolean) => {
-      if (append) setLoadingMore(true)
-      else setLoading(true)
-      setError('')
-      try {
-        // 后端 GET /notifications 回分页信封(notifications.ts 的列表 handler：
-        // success({ list, total, page, pageSize, unread }))，此前本屏把整个信封当数组用
-        // ⇒ 通知列表永远空,且没有任何一层会红。
-        // D195:分区必须带上 —— 后端缺省 active,不带参数就是"隐藏后仍能在原处看见它"。
-        const query: {
-          page: number
-          pageSize: number
-          partition: NotificationPartition
-          type?: string
-          unread?: boolean
-          q?: string
-        } = { page: targetPage, pageSize: PAGE_SIZE, partition }
-        if (tab !== 'all') query.type = tab
-        if (unreadOnly) query.unread = true
-        if (searchQuery) query.q = searchQuery
-        const res = await getNotifications(query)
-        if (!res.success) throw apiFailureToError(res)
-        const rawList = (res.data?.list ?? []).map(toListItem)
-        // 只看未读再兜一层行级过滤:后端已按 unread=true 过滤,旧服务若忽略该参数也不把已读冒充未读。
-        const next = unreadOnly ? rawList.filter((item) => !item.read) : rawList
-        setItems((prev) => {
-          if (!append) return next
-          const seen = new Set(prev.map((item) => item.id))
-          return [...prev, ...next.filter((item) => !seen.has(item.id))]
-        })
-        setPage(targetPage)
-        setRawTotal(res.data?.total ?? 0)
-        const pageData = res.data as { unread?: number } | undefined
-        setRawUnread(typeof pageData?.unread === 'number' ? pageData.unread : 0)
-      } catch {
-        setError(t('notificationList.loadFailed'))
-      } finally {
-        setLoading(false)
-        setRefreshing(false)
-        setLoadingMore(false)
+  // 分页状态机走共享 usePaginatedList(过期响应丢弃 / 上拉连点锁 / 抛错必收尾);
+  // 换分区/筛选/搜索时 fetcher 身份变化 ⇒ 自动重取第 1 页并替换列表。
+  const fetchNotifications = useCallback(
+    async ({ page, pageSize }: { page: number; pageSize: number }) => {
+      // 后端 GET /notifications 回分页信封(notifications.ts 的列表 handler：
+      // success({ list, total, page, pageSize, unread }))，此前本屏把整个信封当数组用
+      // ⇒ 通知列表永远空,且没有任何一层会红。
+      // D195:分区必须带上 —— 后端缺省 active,不带参数就是"隐藏后仍能在原处看见它"。
+      const query: {
+        page: number
+        pageSize: number
+        partition: NotificationPartition
+        type?: string
+        unread?: boolean
+        q?: string
+      } = { page, pageSize, partition }
+      if (tab !== 'all') query.type = tab
+      if (unreadOnly) query.unread = true
+      if (searchQuery) query.q = searchQuery
+      const res = await getNotifications(query)
+      if (!res.success) {
+        return { success: false as const, error: res.error || t('notificationList.loadFailed') }
       }
+      const rawList = (res.data?.list ?? []).map(toListItem)
+      // 只看未读再兜一层行级过滤:后端已按 unread=true 过滤,旧服务若忽略该参数也不把已读冒充未读。
+      const next = unreadOnly ? rawList.filter((item) => !item.read) : rawList
+      const pageData = res.data as { unread?: number } | undefined
+      setRawUnread(typeof pageData?.unread === 'number' ? pageData.unread : 0)
+      return { success: true as const, data: { ...res.data, list: next } }
     },
     [t, partition, unreadOnly, tab, searchQuery],
   )
+  const paged = usePaginatedList<NotificationListItem>(fetchNotifications, PAGE_SIZE, {
+    dedupeBy: (item) => item.id,
+  })
+  const { refresh: refreshList, patchItem } = paged
 
-  // 换分区/未读筛选即换行集:清空旧行再取第 1 页,避免旧筛选的行留在屏上串台。
+  // 换分区/未读筛选即换行集:清掉旧行的行内状态,列表由共享分页钩子重取第 1 页。
   useEffect(() => {
     setRowStatus({})
-    setItems([])
-    setPage(1)
-    setRawTotal(0)
-    void load(1, false)
-  }, [load])
+    setActionError('')
+  }, [partition, tab, unreadOnly, searchQuery])
 
   const setStatus = (id: string, status: NotificationRowStatus | undefined) => {
     setRowStatus((prev) => ({ ...prev, [id]: status }))
   }
 
   const move = async (item: NotificationListItem, to: NotificationPartition) => {
+    setActionError('')
     const busyText = t(to === 'archived' ? 'notificationList.hiding' : 'notificationList.restoring')
     setStatus(item.id, { text: busyText, tone: 'muted', pending: true })
     const res =
@@ -159,11 +149,12 @@ export function NotificationListScreen() {
     }
     setStatus(item.id, undefined)
     // 归档/恢复会改变后端行集:重取第 1 页,避免 offset 分页在"删除一行后翻页"时漏掉一条。
-    await load(1, false)
+    refreshList()
   }
 
   /** 详情抽屉内的删除:物理删除后关抽屉并摘掉该行,失败保留抽屉并显式标红。 */
   const removeNotice = async (id: string) => {
+    setActionError('')
     setStatus(id, { text: t('notificationList.deleting'), tone: 'muted', pending: true })
     const res = await deleteNotification(id)
     if (!res.success) {
@@ -175,12 +166,13 @@ export function NotificationListScreen() {
     }
     setNoticeDetail(null)
     setStatus(id, undefined)
-    await load(1, false)
+    refreshList()
   }
 
   // 点击通知行 = 打开全文抽屉 + 未读标已读(2026-11-27 三端统一口径;
   // 此前已读行点下去完全没有反馈,用户以为列表卡死)。
   const handlePressItem = async (item: NotificationListItem) => {
+    setActionError('')
     setNoticeDetail(
       buildNoticeDetail({
         id: item.id,
@@ -196,35 +188,29 @@ export function NotificationListScreen() {
     if (item.read) return
     const res = await markNotificationRead(item.id)
     if (!res.success) {
-      setError(res.error || t('notificationList.loadFailed'))
+      setActionError(res.error || t('notificationList.loadFailed'))
       return
     }
     // 就地更新已读态:普通列表行集不变,不整表重取,已加载的分页与列表位置不丢。
     if (unreadOnly) {
       // 只看未读下列表成员发生变化(这条应离开行集),重取第 1 页避免 offset 翻页漏行。
-      await load(1, false)
+      refreshList()
     } else {
-      setItems((prev) => prev.map((row) => (row.id === item.id ? { ...row, read: true } : row)))
+      patchItem((row) => row.id === item.id, { read: true })
     }
-  }
-
-  const hasMore = rawTotal > page * PAGE_SIZE
-  const handleLoadMore = () => {
-    if (loadingMore || !hasMore) return
-    void load(page + 1, true)
   }
 
   /** 一键全部标记已读:成功后重取第 1 页;失败保留列表并在屏内报错。 */
   const handleMarkAllRead = async () => {
     if (markingAllRead) return
     setMarkingAllRead(true)
+    setActionError('')
     try {
       const res = await markAllNotificationsRead()
       if (!res.success) throw apiFailureToError(res)
-      setError('')
-      await load(1, false)
+      refreshList()
     } catch {
-      setError(t('notificationList.markAllReadFailed'))
+      setActionError(t('notificationList.markAllReadFailed'))
     } finally {
       setMarkingAllRead(false)
     }
@@ -251,14 +237,11 @@ export function NotificationListScreen() {
     <>
       <SharedNotificationListScreen
         t={t}
-        items={items}
-        loading={loading}
-        refreshing={refreshing}
-        error={error}
-        onRefresh={() => {
-          setRefreshing(true)
-          void load(1, false)
-        }}
+        items={paged.loading ? [] : paged.items}
+        loading={paged.loading}
+        refreshing={paged.refreshing}
+        error={actionError || paged.error}
+        onRefresh={refreshList}
         onPressItem={(item) => void handlePressItem(item)}
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
@@ -279,9 +262,9 @@ export function NotificationListScreen() {
         unreadCount={rawUnread}
         onMarkAllRead={() => void handleMarkAllRead()}
         markingAllRead={markingAllRead}
-        hasMore={hasMore}
-        loadingMore={loadingMore}
-        onLoadMore={handleLoadMore}
+        hasMore={paged.hasMore}
+        loadingMore={paged.loadingMore}
+        onLoadMore={paged.loadMore}
         onArchive={(item) => void move(item, 'archived')}
         onRestore={(item) => void move(item, 'active')}
         rowStatus={rowStatus}

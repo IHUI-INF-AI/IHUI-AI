@@ -4,7 +4,7 @@
 
 import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
-import { buttonForeground, cardSurface } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, buttonForeground, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
 export function createNewsMonitorStyles(tk: AppThemeTokens) {
@@ -96,10 +96,8 @@ export function createNewsMonitorStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     badge: {
-      borderRadius: rnRadiusFor.chip,
+      ...badgeBox,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing['2xs'],
     },
     badgeSuccess: {
       backgroundColor: tk.success.light,
@@ -108,9 +106,7 @@ export function createNewsMonitorStyles(tk: AppThemeTokens) {
       backgroundColor: tk.warning.light,
     },
     badgeText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
+      ...badgeTextStyle,
       color: tk.text.secondary,
     },
     badgeSuccessText: {

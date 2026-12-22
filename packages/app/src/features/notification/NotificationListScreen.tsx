@@ -8,7 +8,6 @@ import {
   Text,
   ScrollView,
   StyleSheet,
-  Pressable,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native'
@@ -37,13 +36,15 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import { SearchInput } from '../../components/SearchInput'
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Button, Refreshable, Tappable } from '@ihui/ui-native'
 /**
  * 通知列表共享屏 — props 注入式跨端组件
  *
  * 平台无关:只负责渲染列表 UI + 下拉刷新 + 通知卡片渲染。
  * 平台特定(导航 / API 调用)由 wrapper 通过 props 注入。
  */
+
+export type { NotificationListItem, NotificationListScreenProps, NotificationType }
 
 export function NotificationListScreen({
   t,
@@ -149,7 +150,7 @@ export function NotificationListScreen({
           <View style={[styles.tlDot, !item.read && styles.tlDotUnread]} />
         </View>
         <View style={styles.tlBody}>
-          <Pressable
+          <Tappable
             accessibilityRole="button"
             accessibilityLabel={item.title}
             disabled={!onPressItem}
@@ -158,7 +159,7 @@ export function NotificationListScreen({
             <Text style={styles.tlMeta}>{formatNotificationTime(item.createdAt)}</Text>
             <Text style={styles.tlTitle}>{item.title}</Text>
             {item.content ? <Text style={styles.tlContent}>{item.content}</Text> : null}
-          </Pressable>
+          </Tappable>
           {st?.text ? (
             <Text
               style={[cardStyles.status, st.tone === 'destructive' && cardStyles.statusDestructive]}

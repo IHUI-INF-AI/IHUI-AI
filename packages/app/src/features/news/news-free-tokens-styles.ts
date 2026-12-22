@@ -238,11 +238,6 @@ export function createNewsFreeTokensStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
     },
-    emptyText: {
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.secondary,
-    },
   })
 }
 

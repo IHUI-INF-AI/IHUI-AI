@@ -23,6 +23,7 @@ import { TextField } from '../../components/TextField'
 import { AppImage, Button, Tappable, badgeBox, cardSurface, Loading } from '@ihui/ui-native'
 
 /** 圈子帖子详情共享屏 — props 注入式跨端组件(Web /community/circles/posts/[id] 同口径) */
+export type { CirclePostDetailScreenProps }
 
 export function CirclePostDetailScreen({
   t,
@@ -224,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.sm,
-      marginTop: rnSpacing.md,
+      marginTop: rnSpacingFor.cardGap,
     },
     postTitle: {
       fontSize: rnType.title.size,
@@ -262,7 +263,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '31%',
       aspectRatio: 1,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     statsRow: {
       flexDirection: 'row',
@@ -275,7 +276,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing['2xs'],
-      backgroundColor: tk.surface.card,
+      backgroundColor: tk.surface.inputBg,
     },
     statBadgeActive: {
       borderWidth: STROKE_WIDTH.base,
@@ -331,7 +332,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacingFor.pagePadX,
     },
     input: {
       flex: 1,

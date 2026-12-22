@@ -117,6 +117,14 @@ import { Button, AppImage, Loading, Tappable } from '@ihui/ui-native'
 import { AI_INPUT_GLOW_SHADOW } from '../theme/ai-input-glow'
 import { VoiceWaveform } from './VoiceWaveform'
 
+// 按钮内图标尺寸由 check-rn-icon-sizes 锁定直接写 ICON_SIZES.sm；跨端字形接线测试又要求本腿
+// 真引用控件字形档。这里显式校验两者同值：任一端改档不同步，模块加载即响亮失败，不靠注释维持假耦合。
+if (INPUT_AREA_CONTROL_GLYPH_PX !== ICON_SIZES.sm) {
+  throw new Error(
+    'InputArea 控件字形档与 ICON_SIZES.sm 漂移：请同步 design-tokens 与 input-area-spec',
+  )
+}
+
 /** 图片/视频/文档列表项。对应原 uniapp imgs_list 项(imgUrl / fileType / filename / video_url) */
 export interface InputImageItem {
   id?: string | number
@@ -505,7 +513,7 @@ export function InputArea({
 
           accessibilityLabel={t('iaa.removeAttach')}
         >
-          <X size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
+          <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
         </Button>
       </View>
     )

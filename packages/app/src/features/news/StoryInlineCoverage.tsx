@@ -3,12 +3,13 @@
 // [IHUI-AI-PROVENANCE]: story-inline-coverage-rn-20261222
 
 import { useMemo } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { StyleSheet, Text, View } from 'react-native'
+import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useNewsStoryDetail } from '@ihui/shared/hooks/use-news-story-detail'
 import type { TFunction } from '@ihui/types'
-import { Tappable } from '@ihui/ui-native'
+import { Loading, Tappable } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { ErrorState } from '../../components/ScreenStates'
 
 interface Props {
   storyId: string
@@ -16,6 +17,11 @@ interface Props {
   colorScheme?: 'light' | 'dark'
   t: TFunction
   onPressArticle?: (articleId: string) => void
+}
+
+function tr(t: TFunction, key: string, vars: Record<string, string | number>, fallback: string) {
+  const out = t(key, vars)
+  return !out || out === key ? fallback : out
 }
 
 function formatCoverageTime(value?: string | null): string {
@@ -55,9 +61,9 @@ export function StoryInlineCoverage({
   if (isLoading) {
     return (
       <View style={styles.panel} accessibilityRole="progressbar">
-        <ActivityIndicator size="small" color={tk.brandAccent.deep} />
+        <Loading size={ICON_SIZES.xl} color={tk.brandAccent.deep} />
         <Text style={styles.muted}>
-          {t('common.loading')}
+          {tr(t, 'common.loading', {}, '加载中…')}
         </Text>
       </View>
     )
@@ -65,14 +71,12 @@ export function StoryInlineCoverage({
 
   if (error || !data) {
     return (
-      <View style={styles.panelError}>
-        <Text style={styles.muted}>
-          {error || t('common.loadFailed')}
-        </Text>
-        <Tappable onPress={refresh} accessibilityRole="button" style={styles.retry}>
-          <Text style={styles.retryText}>{t('common.retry')}</Text>
-        </Tappable>
-      </View>
+      <ErrorState
+        dense
+        message={error || tr(t, 'common.loadFailed', {}, '加载失败')}
+        onRetry={refresh}
+        colorScheme={colorScheme}
+      />
     )
   }
 
@@ -86,7 +90,7 @@ export function StoryInlineCoverage({
       {developments.length > 0 ? (
         <View>
           <Text style={styles.sectionTitle}>
-            {t('newsFeedUi.storyDevelopment', { count: developments.length })}
+            {tr(t, 'newsFeedUi.storyDevelopment', { count: developments.length }, `${developments.length} 条进展`)}
           </Text>
           {developments.slice(0, 4).map((row) => (
             <View key={row.factId} style={styles.row}>
@@ -103,7 +107,7 @@ export function StoryInlineCoverage({
       {coverage.length > 0 ? (
         <View>
           <Text style={styles.sectionTitle}>
-            {t('newsFeedUi.storyOtherCoverage', { count: coverage.length })}
+            {tr(t, 'newsFeedUi.storyOtherCoverage', { count: coverage.length }, `另外 ${coverage.length} 家也报道了`)}
           </Text>
           {coverage.map((row) => (
             <Tappable
@@ -126,7 +130,7 @@ export function StoryInlineCoverage({
 
       {developments.length === 0 && coverage.length === 0 ? (
         <Text style={styles.muted}>
-          {t('newsFeedUi.storyChronicle')}
+          {tr(t, 'newsFeedUi.storyChronicle', {}, '事件脉络')}
         </Text>
       ) : null}
     </View>
@@ -142,26 +146,10 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
-    },
-    panelError: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-      marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
     },
     panelBody: {
       gap: rnSpacing.sm,
       marginTop: rnSpacing.sm,
-      padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.muted,
     },
     sectionTitle: {
       fontSize: rnType.caption.size,
@@ -212,18 +200,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
-    },
-    retry: {
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.surface.card,
-    },
-    retryText: {
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.deep,
     },
   })
 }
