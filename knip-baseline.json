@@ -2,11 +2,11 @@
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
   "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)",
   "generatedAt": "2026-12-09T06:26:25.577Z",
-  "total": 4362,
+  "total": 4323,
   "counts": {
     "files": 52,
-    "exports": 2234,
-    "types": 1687,
+    "exports": 2219,
+    "types": 1663,
     "duplicates": 279,
     "enumMembers": 0,
     "namespaceMembers": 0,
@@ -3202,52 +3202,10 @@
         "fetchTaroChatSyncSnapshot",
         "taroChatSyncResyncPendingCount"
       ],
-      "apps/miniapp-taro/src/components/Ranking.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/ModelTypeButtonGroup.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/VideoInfo.tsx": [
-        "default"
-      ],
       "apps/miniapp-taro/src/components/VideoTabs.tsx": [
         "default"
       ],
-      "apps/miniapp-taro/src/components/LikeFavoriteShare.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/CourseHeader.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/LessonListItem.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/NoteEditor.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/TeacherCard.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/CourseIntro.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/LessonComplete.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/StudyStats.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/CourseRating.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/QrCodeShare.tsx": [
-        "default"
-      ],
       "apps/miniapp-taro/src/components/LearningStreak.tsx": [
-        "default"
-      ],
-      "apps/miniapp-taro/src/components/UnreadBadge.tsx": [
         "default"
       ],
       "apps/mobile-rn/src/utils/date-utils.ts": [
@@ -4016,9 +3974,6 @@
         "isStructurallyEmpty",
         "jaccard",
         "tokenizeFts"
-      ],
-      "apps/cli/src/memory/vector-search.ts": [
-        "VectorSearch"
       ],
       "apps/cli/src/plugins/interface-params.ts": [
         "toRouteParam"
@@ -5568,63 +5523,13 @@
       "apps/api/src/services/points-multiplier-resolver.ts": [
         "PointsMultiplierOverrideRow"
       ],
-      "apps/miniapp-taro/src/components/Ranking.tsx": [
-        "RankingItem",
-        "RankingProps"
-      ],
-      "apps/miniapp-taro/src/components/ModelTypeButtonGroup.tsx": [
-        "ModelTypeButtonGroupProps",
-        "ModelTypeConfig"
-      ],
-      "apps/miniapp-taro/src/components/VideoInfo.tsx": [
-        "VideoInfoData",
-        "VideoInfoProps"
-      ],
       "apps/miniapp-taro/src/components/VideoTabs.tsx": [
         "VideoTabItem",
         "VideoTabsProps"
       ],
-      "apps/miniapp-taro/src/components/LikeFavoriteShare.tsx": [
-        "LikeFavoriteShareProps"
-      ],
-      "apps/miniapp-taro/src/components/CourseHeader.tsx": [
-        "CourseHeaderData",
-        "CourseHeaderProps"
-      ],
-      "apps/miniapp-taro/src/components/LessonListItem.tsx": [
-        "LessonListItemData",
-        "LessonListItemProps",
-        "LessonListItemVariant"
-      ],
-      "apps/miniapp-taro/src/components/NoteEditor.tsx": [
-        "NoteEditorProps"
-      ],
-      "apps/miniapp-taro/src/components/TeacherCard.tsx": [
-        "TeacherCardProps"
-      ],
-      "apps/miniapp-taro/src/components/CourseIntro.tsx": [
-        "CourseIntroData",
-        "CourseIntroProps"
-      ],
-      "apps/miniapp-taro/src/components/LessonComplete.tsx": [
-        "LessonCompleteProps"
-      ],
-      "apps/miniapp-taro/src/components/StudyStats.tsx": [
-        "StudyStatsData",
-        "StudyStatsProps"
-      ],
-      "apps/miniapp-taro/src/components/CourseRating.tsx": [
-        "CourseRatingProps"
-      ],
-      "apps/miniapp-taro/src/components/QrCodeShare.tsx": [
-        "QrCodeShareProps"
-      ],
       "apps/miniapp-taro/src/components/LearningStreak.tsx": [
         "LearningStreakProps",
         "StreakDay"
-      ],
-      "apps/miniapp-taro/src/components/UnreadBadge.tsx": [
-        "UnreadBadgeProps"
       ],
       "apps/mobile-rn/src/components/IntroducePopup.tsx": [
         "IntroducePopupVariant"
@@ -5864,10 +5769,6 @@
         "SymbolCandidate",
         "SymbolKind",
         "SymbolLocateFailureCode"
-      ],
-      "apps/cli/src/memory/vector-search.ts": [
-        "VectorSearchEntry",
-        "VectorSearchResult"
       ],
       "packages/ui-native/src/field-host.ts": [
         "UiFieldKind"
