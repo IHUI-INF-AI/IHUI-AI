@@ -558,7 +558,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
             {mediaUnitPrice}
           </span>
           {hasMediaPromo && mediaBasePrice ? (
-            <span className="text-body tabular-nums text-muted-foreground line-through">
+            <span className="text-title tabular-nums text-muted-foreground line-through">
               {mediaBasePrice}
             </span>
           ) : null}
@@ -578,7 +578,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
             {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
           </span>
           {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
-            <span className="text-body tabular-nums text-muted-foreground line-through">
+            <span className="text-title tabular-nums text-muted-foreground line-through">
               {formatMultiplier(opt.basePointsMultiplier)}x
             </span>
           ) : null}
