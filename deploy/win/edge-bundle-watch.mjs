@@ -228,11 +228,19 @@ async function queryServiceState(serviceName) {
 
 // 2026-12-21：服务启停别再起 PowerShell（高负载下启动慢且曾把 Stop-Service 拖到 60s 超时，令本地加速器中断 100s+）。
 // 直接用系统自带 sc.exe 发停止/启动指令 + 轮询状态；NSSM 停止超过 12s 未完成时定点清理服务进程树，最坏十几秒收口。
+async function queryServicePid(serviceName) {
+  try {
+    const q = await run('sc.exe', ['queryex', serviceName], 6000)
+    const pm = /PID\s*:\s*(\d+)/.exec(q.out || '')
+    return pm ? Number(pm[1]) : 0
+  } catch { return 0 }
+}
 async function restartEdgeService(serviceName) {
   const isLocal = serviceName === LOCAL_EDGE_SERVICE
   let last = { code: 1, out: '' }
   for (let attempt = 1; attempt <= 2; attempt++) {
     let st = await queryServiceState(serviceName)
+    const beforePid = await queryServicePid(serviceName)
     let stopRes = { out: '' }
     if (st === 'missing') return { code: 0, out: 'service missing' }
     if (st !== 'stopped') {
@@ -250,9 +258,7 @@ async function restartEdgeService(serviceName) {
       if (!stopped) {
         // 兜底：按服务 PID 强制结束整个进程树（NSSM 卡在优雅停止时避免长时间中断）。
         try {
-          const q = await run('sc.exe', ['queryex', serviceName], 6000)
-          const pm = /PID\s*:\s*(\d+)/.exec(q.out || '')
-          const pid = pm ? Number(pm[1]) : 0
+          const pid = await queryServicePid(serviceName)
           if (pid > 0) await run('taskkill.exe', ['/F', '/T', '/PID', String(pid)], 8000)
           await sleep(700)
         } catch {}
@@ -272,10 +278,17 @@ async function restartEdgeService(serviceName) {
       }
     }
     if (running) {
-      last = { code: 0, out: '' }
-      if (!isLocal) return last
-      if (await waitPortListening(443, 10000)) return last
-      last = { code: 1, out: 'port 443 not listening after restart' }
+      const afterPid = await queryServicePid(serviceName)
+      // 权限不足时 stop/taskkill 会被拒绝，但 service 原本仍在 Running；只查状态会误报成功
+      // 并覆盖状态 hash，导致新边缘脚本永远不会被重试加载。必须核对服务 PID 确实换新。
+      if (beforePid > 0 && afterPid > 0 && afterPid === beforePid) {
+        last = { code: 1, out: `service pid unchanged ${afterPid}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
+      } else {
+        last = { code: 0, out: '' }
+        if (!isLocal) return last
+        if (await waitPortListening(443, 10000)) return last
+        last = { code: 1, out: 'port 443 not listening after restart' }
+      }
     } else {
       last = { code: 1, out: `service not running after start: ${st}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
     }
