@@ -155,7 +155,7 @@ export function RemoteStageControls({
           onPointerDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}
           className={
-            'flex flex-col gap-2 rounded-2xl bg-[#171b24]/95 p-2.5 text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
+            'flex flex-col gap-2 rounded-2xl bg-[#171b24] p-2.5 text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong ' +
             (phoneDeck ? 'absolute bottom-2 left-2 right-16 z-30' : 'relative z-20 w-full')
           }
         >

@@ -97,7 +97,7 @@ export function MobileDockRail({
         type="button"
         aria-label={t('expandDock')}
         onClick={onExpand}
-        className="pointer-events-auto absolute right-0 top-1/2 z-[82] flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-xl bg-[#080a0f]/95 py-2.5 pl-2 pr-1.5 text-white/80 shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong active:scale-95"
+        className="pointer-events-auto absolute right-0 top-1/2 z-[82] flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-xl bg-[#080a0f] py-2.5 pl-2 pr-1.5 text-white/80 shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong active:scale-95"
       >
         <ChevronLeft className="h-4 w-4" />
         <SlidersHorizontal className="h-4 w-4" />
@@ -115,7 +115,7 @@ export function MobileDockRail({
     <div
       role="toolbar"
       aria-label={t('controlCenter')}
-      className="pointer-events-auto absolute inset-y-0 right-0 z-[82] flex w-14 flex-col items-center justify-center gap-0.5 overflow-y-auto bg-[#080a0f]/95 px-1 py-1.5 shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="pointer-events-auto absolute inset-y-0 right-0 z-[82] flex w-14 flex-col items-center justify-center gap-0.5 overflow-y-auto bg-[#080a0f] px-1 py-1.5 shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <RailButton
         icon={<MousePointerClick />}
