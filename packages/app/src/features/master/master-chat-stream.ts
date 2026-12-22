@@ -13,11 +13,12 @@
  */
 import { createSseParser } from './sse-parse'
 import {
-  FAIL_TEXT,
+  failText,
   type ChatPayload,
   type MasterMemoryDistilled,
   type MasterStreamStarter,
 } from './master-chat-types'
+import { resolveMasterT } from './master-i18n'
 
 interface StreamReplyOptions {
   apiBase: string
@@ -77,7 +78,7 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
           }
         } else if (evt.name === 'error') {
           const payload = JSON.parse(evt.data) as { message?: string }
-          streamError = String(payload?.message ?? '').trim() || FAIL_TEXT
+          streamError = String(payload?.message ?? '').trim() || failText()
         }
       } catch {
         // 单帧坏掉不该打断整段:跳过它,后面的 token 继续落气泡
@@ -89,7 +90,7 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
 
     if (finalSid) onSession(finalSid)
     if (finalMemory !== undefined) onMemory?.(finalMemory)
-    if (!assembled && !streamError) flush('这次没有拿到回复内容。')
+    if (!assembled && !streamError) flush(resolveMasterT()('master.chatHook.emptyReply'))
     return { handled: true, error: streamError }
   } catch (err) {
     // 用户主动停止：这是正常收尾，不是通道故障，不能再回落非流式重发一遍。

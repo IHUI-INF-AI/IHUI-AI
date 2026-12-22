@@ -10,6 +10,7 @@
 import { useCallback, useState } from 'react'
 import type { AgentDraftSeed } from '@ihui/shared'
 import type { MasterAgentCreateInput } from './use-master-agents'
+import { useMasterT } from './master-i18n'
 
 export interface CreateForm {
   displayName: string
@@ -46,6 +47,7 @@ export function useMasterAgentCreateForm({
   busy: boolean
   onSubmit: (input: MasterAgentCreateInput) => void | Promise<void>
 }) {
+  const t = useMasterT()
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
   const [localError, setLocalError] = useState('')
   const [oneLiner, setOneLiner] = useState('')
@@ -82,7 +84,7 @@ export function useMasterAgentCreateForm({
   const submit = async () => {
     if (busy) return
     if (!form.displayName.trim()) {
-      setLocalError('先给智能体起个名字。')
+      setLocalError(t('master.agentsHook.nameRequired'))
       return
     }
     setLocalError('')

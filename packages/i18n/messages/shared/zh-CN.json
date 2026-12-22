@@ -8179,6 +8179,16 @@
       "loadNetwork": "网络不通，偏好没取回来。",
       "saveFailed": "保存没成功，稍后再试。",
       "saveNetwork": "网络不通，保存没成功。"
+    },
+    "agentsTypes": {
+      "sourceAgent": "智能体",
+      "unnamedAgent": "未命名智能体"
+    },
+    "operationLog": {
+      "readFailed": "操作记录读取失败"
+    },
+    "chatTypes": {
+      "failText": "总管暂时没接上,稍后再试。"
     }
   }
 }

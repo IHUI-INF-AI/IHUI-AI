@@ -8179,6 +8179,16 @@
       "loadNetwork": "네트워크 오류로 선호를 가져오지 못했습니다.",
       "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도하세요.",
       "saveNetwork": "네트워크 오류로 저장하지 못했습니다."
+    },
+    "agentsTypes": {
+      "sourceAgent": "에이전트",
+      "unnamedAgent": "이름 없는 에이전트"
+    },
+    "operationLog": {
+      "readFailed": "작업 기록을 불러오지 못했습니다"
+    },
+    "chatTypes": {
+      "failText": "총괄에 일시적으로 연결되지 않았습니다. 잠시 후 다시 시도하세요."
     }
   }
 }

@@ -61,7 +61,7 @@ export async function fetchAgentList(
       return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.listFailed') }
     }
     const list = Array.isArray(res.data.items) ? res.data.items : []
-    return { ok: true, value: list.map((row) => normalize(row)) }
+    return { ok: true, value: list.map((row) => normalize(row, resolveMasterT())) }
   } catch {
     return { ok: false, message: resolveMasterT()('master.agentsRequests.listNetwork') }
   }

@@ -23,6 +23,7 @@ import { cardSurface } from '@ihui/ui-native'
 
 export type { CategoryDetailScreenProps }
 
+// i18n-content-exempt: 页签 id 与宿主 activeTab 绑定，展示文案走 TAB_LABEL_KEYS
 const TABS = ['推荐', '热门', '最新'] as const
 const TAB_LABEL_KEYS = ['categoryDetail.tabRecommended', 'categoryDetail.tabHot', 'categoryDetail.tabLatest'] as const
 
