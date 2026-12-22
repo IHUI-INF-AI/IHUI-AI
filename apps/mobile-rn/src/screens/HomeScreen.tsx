@@ -34,7 +34,6 @@ import * as DocumentPicker from '@/platform/document-picker'
 import { Asset } from '@/platform/asset'
 import {
   BookOpen,
-  Bot,
   Camera,
   Folder,
   Library,
@@ -51,13 +50,8 @@ import {
   CheckCircle2,
   Calendar,
   Trophy,
-  MessageSquare,
   Image as ImageIcon,
-  Settings,
   Palette,
-  Film,
-  Volume2,
-  Mic,
   UserPlus,
   MessageCircle,
   SlidersHorizontal,
@@ -65,7 +59,7 @@ import {
 } from 'lucide-react-native'
 import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
-import { useNavigation } from '@react-navigation/native'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
   addFavorite,
@@ -81,9 +75,11 @@ import {
   getMyCreationDetail,
   getShareFirstStatus,
   fetchChatModels,
+  hasPersonalPoolModels,
   resolveFileUrl,
   uploadFileMultipart,
   type Course,
+  type LlmModel,
   type Live,
   type MyCreationType,
   type StudyProgress,
@@ -108,7 +104,6 @@ import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES, toFrien
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
-import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import AiModelCard from '../components/AiModelCard'
 import { KnowledgePlanet, type KnowledgePlanetItem } from '../components/KnowledgePlanet'
@@ -127,7 +122,9 @@ import { InputArea } from '../components/InputArea'
 import { VoiceNote } from '../components/chat/VoiceNote'
 import { AddPanel } from '../components/AddPanel'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
-import ModelList, { type ModelListGroup, type ModelListItem } from '../components/ModelList'
+import { type ModelListItem } from '../components/ModelList'
+import ModelPickerList, { ModelScopeSwitch } from '../components/ModelPickerList'
+import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import MaterialList, {
   type MaterialCategory,
   type MaterialItem,
@@ -273,22 +270,13 @@ function toPopularCourseItems(
  */
 type ModelType = ChatModelType
 
-/** 模型选择弹窗内的用途分组顺序(对齐 Web ModelSelector 按用途分组；不再渲染横滑分类按钮行) */
-const MODEL_TYPE_ORDER: readonly ModelType[] = [
-  'talk',
-  'image',
-  'video',
-  'audio',
-  'videoa',
-  'other',
-  'sck',
-]
-
 /** 当前选中的模型(对齐 Uniapp modelName/modelNameEN/modelId 三元组,简化为 type+id+name) */
 interface SelectedModel {
   type: ModelType
   id: string
   name: string
+  channel?: 'platform' | 'pool'
+  poolScope?: 'personal' | 'ops'
 }
 
 /** 素材卡片(对齐 Uniapp materialCards:点击素材作为卡片插入输入区上方,uid 保证可重复添加/独立移除) */
@@ -300,21 +288,6 @@ interface MaterialCard {
 }
 
 /** 模型用途展示名(弹窗内分组标题用;文案 2026-10-24 起走 i18n,键 = home.model*) */
-
-/**
- * 模型数字类型(0 其他/1 对话/2 图片/3 视频/4 音频/5 数字人,ModelListItem.type) →
- * 输入区分类 ModelType 的近似映射。仅用于「直接选模型面板」(无分类前置,2026-10-15
- * 对齐 web ModelSelector)回填 SelectedModel.type:提交链只送 name/id 不上送 type,
- * type 只影响选中高亮匹配与参数配置表单形态(toConfigModelType),近似即可。
- */
-const NUMERIC_MODEL_TYPE_TO_MODEL_TYPE: Record<number, ModelType> = {
-  0: 'other',
-  1: 'talk',
-  2: 'image',
-  3: 'video',
-  4: 'audio',
-  5: 'other',
-}
 
 /**
  * 模型 category(与 web 同源字段,fetchModels /llm/models 透传)→ 弹窗分类 tab 映射,
@@ -331,28 +304,6 @@ const MODEL_CATEGORY_TO_TAB: Readonly<Record<string, ModelType>> = {
   rerank: 'sck',
   guard: 'other',
   ocr: 'other',
-}
-
-/** 代次档位 → i18n 键(模型行 description 用;消费侧 t 解析;空 tier=老后端无档位不显示) */
-const MODEL_TIER_LABELS: Readonly<Record<string, string>> = {
-  latest: 'home.tierLatest',
-  standard: 'home.tierStandard',
-  legacy: 'home.tierLegacy',
-}
-/** 代次档位排序权重(组内 latest 在前,对齐 web MODEL_TIER_ORDER) */
-const MODEL_TIER_ORDER: Readonly<Record<string, number>> = {
-  latest: 0,
-  standard: 1,
-  legacy: 2,
-}
-
-/** 过滤掉 legacy 档模型(2026-11-20 机主定档:取消「历史模型」独立分组)。
- *  legacy 不再被收编成尾部分组,而是直接从分组里摘掉;非 legacy 分组保持原序。
- *  原实现把 legacy 收进尾部「历史模型(N)」组,现按新口径删除该组。 */
-function foldLegacyGroups(groups: ModelListGroup[]): ModelListGroup[] {
-  return groups
-    .map((g) => ({ ...g, models: g.models.filter((m) => m.modelTier !== 'legacy') }))
-    .filter((g) => g.models.length > 0)
 }
 
 /** 本屏 ModelType → ModelConfigDialog 期望的 ModelConfigType(对齐 ui-native ModelConfigType) */
@@ -391,122 +342,6 @@ const materialApiTypeForCategory = (key: string): MyCreationType | null => {
   }
 }
 
-/** 各类型占位模型列表(对齐 Uniapp modelList.imageList/videoList/audioList/... 分类,
- *  空数据占位待 API 接入,沿用 recentAgents 同款占位策略;每类 1 条样例保证 Modal 非空可演示) */
-const PLACEHOLDER_MODELS: Record<ModelType, ModelListGroup[]> = {
-  skills: [
-    {
-      vendor: 'home.phvSkills',
-      models: [
-        {
-          id: 'agent-default',
-          name: 'home.phnGenericAgent',
-          description: 'home.phdGenericAgent',
-          icon: Bot,
-          isFree: true,
-        },
-      ],
-    },
-  ],
-  talk: [
-    {
-      vendor: 'home.phvTalk',
-      models: [
-        {
-          id: 'talk-gpt',
-          name: 'home.phnGptChat',
-          description: 'home.phdTextChat',
-          icon: MessageSquare,
-          isFree: true,
-        },
-      ],
-    },
-  ],
-  image: [
-    {
-      vendor: 'home.phvImage',
-      models: [
-        {
-          id: 'img-sdxl',
-          name: 'home.phnSdxl',
-          description: 'home.phdHiImage',
-          icon: Palette,
-          isFree: false,
-        },
-      ],
-    },
-  ],
-  video: [
-    {
-      vendor: 'home.phvVideo',
-      models: [
-        {
-          id: 'vid-sora',
-          name: 'home.phnSora',
-          description: 'home.phdTextVideo',
-          icon: Film,
-          isFree: false,
-        },
-      ],
-    },
-  ],
-  audio: [
-    {
-      vendor: 'home.phvAudio',
-      models: [
-        {
-          id: 'aud-tts',
-          name: 'home.phnTts',
-          description: 'home.phdTextSpeech',
-          icon: Volume2,
-          isFree: true,
-        },
-      ],
-    },
-  ],
-  videoa: [
-    {
-      vendor: 'home.phvVideoa',
-      models: [
-        {
-          id: 'va-default',
-          name: 'home.phnAav',
-          description: 'home.phdBundledAv',
-          icon: Mic,
-          isFree: false,
-        },
-      ],
-    },
-  ],
-  other: [
-    {
-      vendor: 'home.phvOther',
-      models: [
-        {
-          id: 'other-default',
-          name: 'home.phnGenericModel',
-          description: 'home.phdOtherType',
-          icon: Settings,
-          isFree: true,
-        },
-      ],
-    },
-  ],
-  sck: [
-    {
-      vendor: 'home.phvSck',
-      models: [
-        {
-          id: 'sck-default',
-          name: 'home.phnDefaultKb',
-          description: 'home.phdKbSearch',
-          icon: BookOpen,
-          isFree: true,
-        },
-      ],
-    },
-  ],
-}
 
 /** Local do-not-disturb flag for the first-share reward popup (timestamp string). */
 const SHARE_FIRST_DISMISSED_KEY = 'share_first_dismissed'
@@ -624,19 +459,6 @@ export function HomeScreen() {
     ],
     [t],
   )
-  const modelTypeLabels = useMemo<Record<ModelType, string>>(
-    () => ({
-      skills: t('home.modelSkills'),
-      talk: t('home.modelTalk'),
-      image: t('home.modelImage'),
-      video: t('home.modelVideo'),
-      audio: t('home.modelAudio'),
-      videoa: t('home.modelVideoa'),
-      other: t('home.modelOther'),
-      sck: t('home.modelSck'),
-    }),
-    [t],
-  )
   const materialCategories = useMemo<MaterialCategory[]>(
     () => [
       { key: 'all', label: t('home.matAll') },
@@ -688,8 +510,9 @@ export function HomeScreen() {
   // ── 模型选择(对齐 web ModelSelector:输入区模型钮 → 同一弹窗,弹窗内按用途分组展示) ──
   // selectedModel:已选模型(显示在输入区小标签)
   const [selectedModel, setSelectedModel] = useState<SelectedModel | null>(null)
-  // 真实模型列表(fetchModels,按 provider 分组;加载成功替换 PLACEHOLDER_MODELS 占位样例)
-  const [realModelGroups, setRealModelGroups] = useState<ModelListGroup[]>([])
+  // 真实模型目录(统一 /chat/models 原始清单;按归属档 + 共享内核派生选择条目)
+  const [chatCatalog, setChatCatalog] = useState<LlmModel[]>([])
+  const [modelPoolScope, setModelPoolScope] = useState<'personal' | 'ops'>('ops')
   /**
    * 模型目录懒加载(2026-12-05 首屏取数裁剪):
    * 首页首屏只需要课程/直播/进度三请求,模型目录只在用户第一次打开模型弹窗时拉一次。
@@ -871,6 +694,8 @@ export function HomeScreen() {
       autoSendPrompt: text,
       modelName: selectedModel?.name,
       modelId: selectedModel?.id,
+      modelChannel: selectedModel?.channel,
+      modelPoolScope: selectedModel?.poolScope,
     })
   }
 
@@ -892,6 +717,8 @@ export function HomeScreen() {
             autoSendVoice: { url: resolveFileUrl(up.data.path), durationSec },
             modelName: selectedModel?.name,
             modelId: selectedModel?.id,
+            modelChannel: selectedModel?.channel,
+            modelPoolScope: selectedModel?.poolScope,
           })
         } else {
           showToast('warning', t('home.voiceUploadRetry'))
@@ -900,7 +727,7 @@ export function HomeScreen() {
         showToast('warning', t('home.voiceUploadRetry'))
       }
     },
-    [rootNav, selectedModel?.name, selectedModel?.id, showToast, t],
+    [rootNav, selectedModel?.name, selectedModel?.id, selectedModel?.channel, selectedModel?.poolScope, showToast, t],
   )
   // 麦克风不可用反馈(2026-10-15:useVoiceRecorder 原先失败路径静默,web 预览长按无任何提示)
   const handleVoiceUnavailable = useCallback(
@@ -936,50 +763,16 @@ export function HomeScreen() {
       .then((res) => {
         if (!homeAliveRef.current) return
         const list = res?.models ?? []
-        if (list.length === 0) return
-        const grouped = new Map<string, ModelListItem[]>()
-        for (const m of list) {
-          const key = t('home.availableModels')
-          const models = grouped.get(key) ?? []
-          models.push({
-            id: m.id,
-            name: publicModelLabel(m.name),
-            description:
-              m.model_tier && MODEL_TIER_LABELS[m.model_tier]
-                ? t(MODEL_TIER_LABELS[m.model_tier] ?? '')
-                : '',
-            // 厂商品牌图标优先:vendor 有值时 ModelList 渲染 BrandIcon 真实矢量。
-            // 唯一解析入口在 @ihui/shared/model-vendor，未知厂商由 BrandIcon 用平台图标兜底。
-            icon: (m.provider || 'M').charAt(0).toUpperCase(),
-            vendor:
-              resolveModelVendorAsset({
-                id: m.id,
-                name: publicModelLabel(m.name),
-                provider: m.provider,
-              }) ?? 'platform',
-            isFree: !m.input_price,
-            category: m.category,
-            modelTier: m.model_tier,
-          })
-          grouped.set(key, models)
+        if (list.length === 0) {
+          modelsRequestedRef.current = false
+          return
         }
-        setRealModelGroups(
-          Array.from(grouped.entries()).map(([vendor, models]) => ({
-            vendor,
-            // 组内代次排序:最新在前(web 同语义),同档保持原序
-            models: [...models].sort(
-              (a, b) =>
-                (MODEL_TIER_ORDER[a.modelTier ?? 'latest'] ?? 0) -
-                (MODEL_TIER_ORDER[b.modelTier ?? 'latest'] ?? 0),
-            ),
-          })),
-        )
+        setChatCatalog(list)
       })
       .catch(() => {
-        // 目录拉取失败不打扰用户:弹窗继续用 PLACEHOLDER_MODELS 兜底,下次打开重试
         modelsRequestedRef.current = false
       })
-  }, [t])
+  }, [])
 
   /** 关闭模型选择弹窗(搜索词与展开态一并重置,重开时是干净的分类浏览态) */
   const closeModelModal = (): void => {
@@ -989,99 +782,66 @@ export function HomeScreen() {
   }
   /** 打开模型选择弹窗 */
   const openModelModal = (): void => {
-    // 首屏不再预拉模型目录,打开弹窗才是真实需求点(占位列表先渲染,目录到达后替换)
+    // 首屏不再预拉模型目录,打开弹窗才是真实需求点(目录到达后由 ModelPickerList 展示)
     ensureChatModels()
     setShowModelSelect(true)
   }
-  /**
-   * 弹窗内模型分组:搜索词非空时按 名称/id/厂商 过滤(web 同语义);
-   * 否则按 category(与 web 同源字段,缺失兜底 chat)归入用途分组,分组顺序同 Web;
-   * 真实目录为空时回落 PLACEHOLDER_MODELS 占位。legacy 档统一由 foldLegacyGroups 摘除。
-   */
-  const modalModelGroups = useMemo<ModelListGroup[]>(() => {
-    /** 占位模型组 vendor/name/description 存的是 i18n 键,进列表渲染前本地化为展示词 */
-    const localizePlaceholderGroups = (gs: ModelListGroup[]): ModelListGroup[] =>
-      gs.map((g) => ({
-        ...g,
-        vendor: g.vendor ? t(g.vendor) : g.vendor,
-        models: g.models.map((m) => ({
-          ...m,
-          name: t(m.name),
-          description: m.description ? t(m.description) : m.description,
-        })),
-      }))
-    const q = modelSearch.trim().toLowerCase()
-    if (q) {
-      const hit = realModelGroups
-        .map((g) => ({
-          ...g,
-          models: g.models.filter(
-            (m) =>
-              m.name.toLowerCase().includes(q) ||
-              m.id.toLowerCase().includes(q) ||
-              (g.vendor ?? '').toLowerCase().includes(q),
-          ),
-        }))
-        .filter((g) => g.models.length > 0)
-      return foldLegacyGroups(hit)
-    }
-    if (realModelGroups.length > 0) {
-      const byType = new Map<ModelType, ModelListGroup['models']>()
-      for (const group of realModelGroups) {
-        for (const model of group.models) {
-          const type = MODEL_CATEGORY_TO_TAB[model.category ?? 'chat'] ?? 'other'
-          const list = byType.get(type) ?? []
-          list.push(model)
-          byType.set(type, list)
-        }
-      }
-      const grouped = MODEL_TYPE_ORDER.flatMap((type) => {
-        const models = byType.get(type)
-        if (!models || models.length === 0) return []
-        return [
-          {
-            vendor: modelTypeLabels[type],
-            models: [...models].sort(
-              (a, b) =>
-                (MODEL_TIER_ORDER[a.modelTier ?? 'latest'] ?? 0) -
-                (MODEL_TIER_ORDER[b.modelTier ?? 'latest'] ?? 0),
-            ),
-          },
-        ]
-      })
-      if (grouped.length > 0) return foldLegacyGroups(grouped)
-    }
-    const placeholderGroups = MODEL_TYPE_ORDER.flatMap((type) =>
-      localizePlaceholderGroups(PLACEHOLDER_MODELS[type] ?? []).map((g) => ({
-        ...g,
-        vendor: modelTypeLabels[type],
-      })),
-    )
-    return foldLegacyGroups(placeholderGroups)
-  }, [modelTypeLabels, realModelGroups, modelSearch, t])
-  const modalModelCount = useMemo(
-    () => modalModelGroups.reduce((n, g) => n + g.models.length, 0),
-    [modalModelGroups],
+  /** 深链 ihui://dashboard?openModelPicker=1 直达模型选择弹窗(一次性参数) */
+  const route = useRoute<RouteProp<RootStackParamList, 'Home'>>()
+  useEffect(() => {
+    if (!route.params?.openModelPicker) return
+    openModelModal()
+    navigation.setParams({ openModelPicker: undefined })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.params?.openModelPicker])
+  /** 普通用户强制运营档;管理员可选「我的号池 / 智汇AI」(与 Web 同口径) */
+  const effectiveModelScope: 'personal' | 'ops' = isAdmin ? modelPoolScope : 'ops'
+  const hasPersonalModels = useMemo(() => hasPersonalPoolModels(chatCatalog), [chatCatalog])
+  const allPickerItems = useMemo(
+    () => buildRnModelPickerItems(chatCatalog, effectiveModelScope),
+    [chatCatalog, effectiveModelScope],
   )
-  /**
-   * 选择模型(对齐 Uniapp modelList selectModel → 设置 modelName/modelId 后关闭弹窗)。
-   * SelectedModel.type 由模型 category 映射回填(与 web 同源字段;缺失按数字 type 近似,
-   * 提交链只送 name/id 不上送 type,type 只影响选中高亮匹配与参数配置表单形态)
-   */
-  const handleModelSelect = (ids: string[]): void => {
-    if (ids.length === 0) return
-    const foundGroup = modalModelGroups.find((g) => g.models.some((m) => m.id === ids[0]))
-    const found = foundGroup?.models.find((m) => m.id === ids[0])
-    if (!found || !foundGroup) return
-    const modelType: ModelType =
-      MODEL_CATEGORY_TO_TAB[found.category ?? 'chat'] ??
-      (found.type !== undefined
-        ? (NUMERIC_MODEL_TYPE_TO_MODEL_TYPE[found.type] ?? 'other')
-        : 'other')
-    setSelectedModel({ type: modelType, id: found.id, name: found.name })
-    setShowModelSelect(false)
-    setModelSearch('')
-    setShowModelSearch(false)
+  /** 搜索词非空时按名称/id 过滤(Web 选择器同语义) */
+  const modalPickerItems = useMemo(() => {
+    const q = modelSearch.trim().toLowerCase()
+    if (!q) return allPickerItems
+    return allPickerItems.filter(
+      (m) => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q),
+    )
+  }, [allPickerItems, modelSearch])
+  const modalModelCount = modalPickerItems.length
+  /** 切换来源档:尽量按 id/名称留住当前模型,留不住则回到自动 */
+  const handleModelScopeChange = (scope: 'personal' | 'ops'): void => {
+    if (!isAdmin) return
+    if (scope === 'personal' && !hasPersonalModels) return
+    setModelPoolScope(scope)
+    if (!selectedModel) return
+    const next = buildRnModelPickerItems(chatCatalog, scope)
+    const keep =
+      next.find((m) => m.id === selectedModel.id) ??
+      next.find((m) => m.name === selectedModel.name)
+    if (!keep) {
+      setSelectedModel(null)
+      return
+    }
+    setSelectedModel({
+      type: MODEL_CATEGORY_TO_TAB[keep.category ?? 'chat'] ?? selectedModel.type,
+      id: keep.id,
+      name: keep.name,
+      channel: keep.channel,
+      poolScope: keep.poolScope,
+    })
+  }
+  /** 选中模型:回填 id/name/类型与真实通道,关闭弹窗 */
+  const handleModelPickItem = (item: ModelListItem): void => {
+    setSelectedModel({
+      type: MODEL_CATEGORY_TO_TAB[item.category ?? 'chat'] ?? 'talk',
+      id: item.id,
+      name: item.name,
+      channel: item.channel,
+      poolScope: item.poolScope,
+    })
+    closeModelModal()
   }
   /** 清除已选模型(对齐 Uniapp 切换类型时清空 modelName) */
   const handleClearModel = (): void => setSelectedModel(null)
@@ -1285,6 +1045,8 @@ export function HomeScreen() {
           autoSendPrompt: `${AI_MARKING_QUICK_PROMPT}\n![作业图](${imageUrl})`,
           modelName: selectedModel?.name,
           modelId: selectedModel?.id,
+          modelChannel: selectedModel?.channel,
+          modelPoolScope: selectedModel?.poolScope,
         })
       } else {
         showToast('warning', t('home.imgUploadFailed'))
@@ -1862,7 +1624,7 @@ export function HomeScreen() {
               <View style={shellStyles.modelModalHeader}>
                 <View style={shellStyles.modelModalHeading}>
                   <Text style={shellStyles.modelModalTitle} numberOfLines={1}>
-                    {t('home.modelSelectTitle')}
+                    {t('chat.selectModel')}
                   </Text>
                   <Text style={shellStyles.modelModalSubtitle} numberOfLines={1}>
                     {modelSearch.trim()
@@ -1931,16 +1693,37 @@ export function HomeScreen() {
             </View>
             {/* 列表样式:实测内容高(封顶 70% - 内边距 - 固定区)即确定像素高度的弹性契约;
                 未测得(null)时该项被 RN 忽略,列表退回自然高度以铺开并上报内容尺寸 */}
-            <ModelList
+            <ModelPickerList
               style={[
                 shellStyles.modelModalListBody,
                 modelModalListHeight ? { height: modelModalListHeight } : null,
               ]}
-              groups={modalModelGroups}
-              selectionMode="single"
+              items={modalPickerItems}
               selectedIds={selectedModel ? [selectedModel.id] : []}
-              onSelectChange={handleModelSelect}
+              onSelectItem={handleModelPickItem}
               onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
+              onSelectAuto={
+                effectiveModelScope === 'ops'
+                  ? () => {
+                      setSelectedModel(null)
+                      closeModelModal()
+                    }
+                  : undefined
+              }
+              autoSelected={!selectedModel}
+              onManageModels={() => {
+                closeModelModal()
+                rootNav?.navigate('LlmSettings')
+              }}
+              topContent={
+                isAdmin && hasPersonalModels ? (
+                  <ModelScopeSwitch
+                    value={effectiveModelScope}
+                    onChange={handleModelScopeChange}
+                    personalAvailable={hasPersonalModels}
+                  />
+                ) : null
+              }
             />
           </View>
         </KeyboardAware>

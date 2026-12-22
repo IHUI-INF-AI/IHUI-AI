@@ -26,7 +26,7 @@
 import { useEffect, useRef } from 'react'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Bot, type LucideIcon } from 'lucide-react-native'
+import { Bot, ChevronDown, ChevronUp, type LucideIcon } from 'lucide-react-native'
 import { BrandIcon } from './brand-icon'
 import type { ModelTier, ModelUsageCategory } from '@ihui/types'
 import {
@@ -99,6 +99,18 @@ export interface ModelListItem {
   modelTier?: ModelTier
   /** 厂商代码(如 'openai';有值时图标位渲染 BrandIcon 厂商真实矢量,web 同源) */
   vendor?: string
+  /** 扣费倍率(智汇值):0=免费,其余直接显示 Nx(Web ModelTierTags 同口径) */
+  pointsMultiplier?: number
+  /** 通道归属:platform=平台目录,pool=个人/运营号池 */
+  channel?: 'platform' | 'pool'
+  poolScope?: 'personal' | 'ops'
+  /** 官方/补贴/锁定徽章(Web 行同口径) */
+  isOfficial?: boolean
+  subsidy?: boolean
+  locked?: boolean
+  /** 接入通道数(管理端详情用) */
+  routeCount?: number
+  accountCount?: number
 }
 
 /** 模型分组(legacy 按 vendor,现支持按 type 分组标题) */
@@ -109,13 +121,20 @@ export interface ModelListGroup {
   type?: number
   /** 自定义分组标题(最高优先级) */
   title?: string
+  /** 分组标识(折叠态按它记忆;缺省用 title) */
+  key?: string
+  /** 点击分组头折叠/展开(Web 模型选择器同交互) */
+  onToggle?: () => void
+  collapsed?: boolean
+  /** 折叠态下仍显示真实条数(缺省用 models.length) */
+  count?: number
   models: ModelListItem[]
 }
 
 /** 选中模式 */
-type ModelListSelectionMode = 'single' | 'multiple'
+export type ModelListSelectionMode = 'single' | 'multiple'
 
-interface ModelListProps {
+export interface ModelListProps {
   groups?: ModelListGroup[]
   /** 扁平模型目录(与小程序端同名同义):未给 groups 时由本端归档为单组渲染 */
   models?: ModelListItem[]
@@ -150,6 +169,8 @@ interface ModelListProps {
    * 列表必须先有确定高度才会渲染并上报内容尺寸,调用方据此把 height 收回到内容高。
    */
   onContentSizeChange?: (width: number, height: number) => void
+  /** 列表顶部固定内容(自动/管理模型入口等,随列表滚动) */
+  header?: React.ReactElement | null
 }
 
 function resolveTitle(group: ModelListGroup, t: (k: string) => string): string {
@@ -204,6 +225,15 @@ function Row({
   }, [animate, index, total, translateY, opacity])
 
   const rankOne = index === 0 && item.hideRank !== true
+  const priceText =
+    item.hidePrice === true
+      ? null
+      : typeof item.pointsMultiplier === 'number'
+        ? item.pointsMultiplier === 0
+          ? t('common.free')
+          : `${Number.isInteger(item.pointsMultiplier) ? String(item.pointsMultiplier) : item.pointsMultiplier.toFixed(2)}x`
+        : null
+  const isFree = typeof item.pointsMultiplier === 'number' ? item.pointsMultiplier === 0 : item.isFree
 
   return (
     <Animated.View style={{ opacity, transform: [{ translateY }] }}>
@@ -245,13 +275,23 @@ function Row({
             </Text>
           ) : null}
         </View>
-        {item.hidePrice === true ? null : item.isFree ? (
+        {priceText === null ? (
+          item.hidePrice === true ? null : isFree ? (
+            <View style={styles.freeBadge}>
+              <Text style={styles.freeBadgeText}>{t('common.free')}</Text>
+            </View>
+          ) : (
+            <View style={styles.paidBadge}>
+              <Text style={styles.paidBadgeText}>{t('agentMarket.paid')}</Text>
+            </View>
+          )
+        ) : isFree ? (
           <View style={styles.freeBadge}>
-            <Text style={styles.freeBadgeText}>{t('common.free')}</Text>
+            <Text style={styles.freeBadgeText}>{priceText}</Text>
           </View>
         ) : (
           <View style={styles.paidBadge}>
-            <Text style={styles.paidBadgeText}>{t('agentMarket.paid')}</Text>
+            <Text style={styles.paidBadgeText}>{priceText}</Text>
           </View>
         )}
         {selected ? <Checkbox checked /> : null}
@@ -308,6 +348,7 @@ export default function ModelList({
   animateEntrance = true,
   style,
   onContentSizeChange,
+  header,
 }: ModelListProps): React.ReactElement {
   const { t } = useI18n()
   /** 选择态:selectedIds(复数)优先,退化到单值 selectedId */
@@ -334,12 +375,16 @@ export default function ModelList({
   const effectiveGroups: ModelListGroup[] =
     groups && groups.length > 0 ? groups : flatModels.length > 0 ? [{ models: flatModels }] : []
 
+  interface ListSectionMeta {
+    title: string
+    group: ModelListGroup
+  }
   /** 列表分组 section 数据(组内按 isTop 排序,RN SectionList 要求 data 字段为 ItemT[]) */
-  const sections: SectionListData<ModelListItem, { title: string }>[] = effectiveGroups
-    .filter((g) => g.models.length > 0)
+  const sections: SectionListData<ModelListItem, ListSectionMeta>[] = effectiveGroups
+    .filter((g) => g.models.length > 0 || g.onToggle)
     .map((g) => {
       const models = [...g.models].sort((a, b) => (b.isTop ? 1 : 0) - (a.isTop ? 1 : 0))
-      return { title: resolveTitle(g, t), data: models }
+      return { title: resolveTitle(g, t), group: g, data: models }
     })
 
   const handlePress = (item: ModelListItem): void => {
@@ -358,7 +403,7 @@ export default function ModelList({
     onSelectChange(Array.from(next))
   }
 
-  const renderItem: SectionListRenderItem<ModelListItem, { title: string }> = ({
+  const renderItem: SectionListRenderItem<ModelListItem, ListSectionMeta> = ({
     item,
     index,
     section,
@@ -376,12 +421,41 @@ export default function ModelList({
   const renderSectionHeader = ({
     section,
   }: {
-    section: SectionListData<ModelListItem, { title: string }>
-  }): React.ReactElement => (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionHeaderText}>{section.title}</Text>
-    </View>
-  )
+    section: SectionListData<ModelListItem, ListSectionMeta>
+  }): React.ReactElement => {
+    const toggle = section.group.onToggle
+    const groupCount = section.group.count ?? section.group.models.length
+    const content = (
+      <>
+        <Text style={styles.sectionHeaderTitle} numberOfLines={1}>
+          {section.title}
+        </Text>
+        <View style={styles.sectionCount}>
+          <Text style={styles.sectionCountText}>{groupCount}</Text>
+        </View>
+        {toggle ? (
+          section.group.collapsed ? (
+            <ChevronDown size={ICON_SIZES.md} color={tokens.text.secondary} />
+          ) : (
+            <ChevronUp size={ICON_SIZES.md} color={tokens.text.secondary} />
+          )
+        ) : null}
+      </>
+    )
+    return toggle ? (
+      <Tappable
+        style={styles.sectionHeader}
+        onPress={toggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: !section.group.collapsed }}
+        accessibilityLabel={`${section.title} (${groupCount})`}
+      >
+        {content}
+      </Tappable>
+    ) : (
+      <View style={styles.sectionHeader}>{content}</View>
+    )
+  }
 
   const renderAgentHeader = showAgentMode
     ? (): React.ReactElement => (
@@ -390,7 +464,7 @@ export default function ModelList({
     : undefined
 
   return (
-    <SectionList<ModelListItem, { title: string }>
+    <SectionList<ModelListItem, ListSectionMeta>
       style={style}
       sections={sections}
       onContentSizeChange={onContentSizeChange}
@@ -401,7 +475,7 @@ export default function ModelList({
       // 命中 AGENTS §4「禁止分割线」禁止清单(允许出路只有完整描边收口/语义强调左边框/编辑器
       // chrome,列表项间线不在其中)。分隔改由行自带 paddingVertical 的间距 + 选中态背景对比
       // (rowSelected surface.card vs listBody surface.bg)承担 —— §4 允许的两条,不新增数值档。
-      ListHeaderComponent={renderAgentHeader}
+      ListHeaderComponent={header ?? renderAgentHeader}
       stickySectionHeadersEnabled
       ListEmptyComponent={
         <EmptyState
@@ -431,6 +505,9 @@ const styles = StyleSheet.create({
     paddingBottom: MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
   },
   sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
     paddingHorizontal: rnSpacing.lg,
     paddingVertical: rnSpacing.sm,
   },
@@ -442,6 +519,28 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     // 西文全大写字距统一走 TYPE_TRACKING.label(typography tracking),不是布局档。
     letterSpacing: TYPE_TRACKING.label,
+  },
+  sectionHeaderTitle: {
+    flex: 1,
+    fontSize: rnType.body.size,
+    lineHeight: rnType.body.lineHeight,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  sectionCount: {
+    minWidth: 20,
+    paddingHorizontal: rnSpacing.xs,
+    paddingVertical: 2,
+    borderRadius: rnRadiusFor.card,
+    backgroundColor: tokens.surface.muted,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionCountText: {
+    fontSize: rnType.label.size,
+    lineHeight: rnType.label.lineHeight,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.secondary,
   },
   row: {
     flexDirection: 'row',

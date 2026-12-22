@@ -9,10 +9,10 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, fetchChatModels } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
-import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { AgentCreateScreen as SharedAgentCreateScreen, ErrorState, ErrorToast } from '@ihui/rn-app'
 import { Loading, Sheet } from '@ihui/ui-native'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
+import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -59,23 +59,7 @@ export function AgentCreateScreen() {
         setModelError(t('common.loadFailed'))
         return
       }
-      setModels(
-        list.map((m) => ({
-          id: m.id,
-          name: publicModelLabel(m.name),
-          description: '',
-          icon: (m.provider || 'M').charAt(0).toUpperCase(),
-          vendor:
-            resolveModelVendorAsset({
-              id: m.id,
-              name: publicModelLabel(m.name),
-              provider: m.provider,
-            }) ?? 'platform',
-          isFree: !m.input_price,
-          category: m.category,
-          modelTier: m.model_tier,
-        })),
-      )
+      setModels(buildRnModelPickerItems(list, 'ops'))
       modelsLoadedRef.current = true
     } catch {
       setModelError(t('common.loadFailed'))

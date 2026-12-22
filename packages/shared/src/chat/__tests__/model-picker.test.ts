@@ -1,0 +1,126 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import {
+  buildModelPickerOptions,
+  formatModelDisplayLabel,
+  groupByCategory,
+  groupModelPickerOptions,
+  splitByTier,
+  type ModelPickerCatalogModel,
+} from '../model-picker'
+
+function catalogModel(
+  overrides: Partial<ModelPickerCatalogModel> & { id: string },
+): ModelPickerCatalogModel {
+  return {
+    name: overrides.id,
+    provider: 'openai',
+    channel: 'platform',
+    category: 'chat',
+    model_tier: 'latest',
+    health_status: 'healthy',
+    ...overrides,
+  }
+}
+
+describe('model-picker shared core', () => {
+  it('formats raw model codes the same way on Web and RN', () => {
+    expect(formatModelDisplayLabel('gpt-4o-mini', 'gpt-4o-mini', 'openai')).toBe('GPT 4O Mini')
+    expect(formatModelDisplayLabel('给我起个名', 'custom-name', 'openai')).toBe('给我起个名')
+  })
+
+  it('keeps chat and vision as separate categories in Web order', () => {
+    const grouped = groupByCategory([
+      { value: 'img-1', label: 'Flux Pro', category: 'image', tier: 'latest' },
+      { value: 'v-1', label: 'GPT-4o', category: 'vision', tier: 'latest' },
+      { value: 'c-1', label: 'DeepSeek V4', category: 'chat', tier: 'latest' },
+    ])
+    expect(grouped.map(([category]) => category)).toEqual(['chat', 'vision', 'image'])
+  })
+
+  it('drops legacy/non-selectable entries just like Web splitByTier', () => {
+    const { primary } = splitByTier([
+      { value: 'a', label: 'Old', category: 'chat', tier: 'legacy' },
+      { value: 'b', label: 'Embed', category: 'embedding', tier: 'latest' },
+      { value: 'c', label: 'Current', category: 'chat', tier: 'latest' },
+    ])
+    expect(primary.map((item) => item.value)).toEqual(['c'])
+  })
+
+  it('expands routes by pool scope and keeps only that scope in the picker', () => {
+    const catalog: ModelPickerCatalogModel[] = [
+      catalogModel({
+        id: 'platform-handle',
+        name: 'DeepSeek V4',
+        channel: 'platform',
+        points_multiplier: 0,
+        routes: [
+          {
+            id: 'platform-handle',
+            channel: 'platform',
+            provider: 'deepseek',
+            health_status: 'healthy',
+            points_multiplier: 0,
+          },
+        ],
+      }),
+      catalogModel({
+        id: 'pool-handle',
+        name: 'DeepSeek V4',
+        channel: 'pool',
+        pool_scope: 'personal',
+        model_key: 'pool|deepseek-v4',
+        points_multiplier: 0,
+        routes: [
+          {
+            id: 'pool-handle',
+            channel: 'pool',
+            pool_scope: 'personal',
+            provider: 'trae',
+            bare_model: 'deepseek-v4',
+            health_status: 'healthy',
+            points_multiplier: 0,
+            account_count: 3,
+          },
+        ],
+      }),
+    ]
+    const personal = buildModelPickerOptions(catalog, 'personal')
+    expect(personal).toHaveLength(1)
+    expect(personal[0]).toMatchObject({
+      channel: 'pool',
+      poolScope: 'personal',
+      pointsMultiplier: 0,
+      label: 'DeepSeek V4',
+    })
+    const ops = buildModelPickerOptions(catalog, 'ops')
+    expect(ops).toHaveLength(1)
+    expect(ops[0]).toMatchObject({ id: 'platform-handle', channel: 'platform', pointsMultiplier: 0 })
+  })
+
+  it('preserves points multiplier and groups with a caller-provided i18n label', () => {
+    const catalog: ModelPickerCatalogModel[] = [
+      catalogModel({
+        id: 'paid-vision',
+        name: 'GPT-4o',
+        category: 'vision',
+        points_multiplier: 3,
+      }),
+      catalogModel({ id: 'free-chat', name: 'GLM-5', points_multiplier: 0 }),
+    ]
+    const options = buildModelPickerOptions(catalog, 'ops')
+    const groups = groupModelPickerOptions(options, (category) =>
+      category === 'chat' ? '对话推理' : '视觉理解',
+    )
+    expect(groups.map((group) => [group.title, group.models.length])).toEqual([
+      ['对话推理', 1],
+      ['视觉理解', 1],
+    ])
+    expect(options.find((item) => item.id === 'paid-vision')?.pointsMultiplier).toBe(3)
+    expect(options.find((item) => item.id === 'free-chat')?.pointsMultiplier).toBe(0)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

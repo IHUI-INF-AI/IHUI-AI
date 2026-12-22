@@ -515,7 +515,7 @@ export type RootStackParamList = {
   // PC 端 App 扫码登录的移动端确认屏(扫码 → /auth/qr/confirm)
   ScanLogin: undefined
   Main: NavigatorScreenParams<MainStackParamList>
-  Home: undefined
+  Home: { openModelPicker?: boolean } | undefined
   // P3 侧边栏收敛:教育/交易/社区域入口二级屏,params.domain 指定域单源(navigation/domain-hub)
   DomainHub: { domain: DomainKey }
   // 对齐 Uniapp 跳 chat 传参(conversationId/title/modelName/modelId/remark),其余 12 参数中关键项已覆盖;
@@ -525,6 +525,11 @@ export type RootStackParamList = {
     title?: string
     modelName?: string
     modelId?: string
+    /** 首页/选择器带回的模型真实来源档(个人号池必须继续用个人号池算力,不得回落平台默认) */
+    modelChannel?: 'platform' | 'pool'
+    modelPoolScope?: 'personal' | 'ops'
+    /** 深链直达模型选择弹窗(ihui://chat?openModelPicker=1) */
+    openModelPicker?: boolean
     remark?: string
     /**
      * D28 补齐层(2026-10-03):进入后自动把这段文字作为**本会话的下一条用户消息**发出。

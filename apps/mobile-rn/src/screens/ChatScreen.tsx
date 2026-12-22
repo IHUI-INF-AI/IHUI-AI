@@ -161,7 +161,7 @@ import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from
 import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
 import { formatZhihui } from '@ihui/shared/utils/format'
-import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
+import { publicModelLabel } from '@ihui/shared/model-vendor'
 // D3(2026-11-12 修"RN 流式逐 token 全量 setState 卡顿"):打字机合帧泵三端同源(同一条子路径纪律)
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 import type { SmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
@@ -248,7 +248,11 @@ import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
 import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
+import ModelPickerList, {
+  ModelScopeSwitch,
+  type ModelListItem,
+} from '../components/ModelPickerList'
+import { buildRnModelPickerItems } from '../lib/model-catalog-picker'
 import { ContextLimitAxis } from '../components/ContextLimitAxis'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
@@ -319,7 +323,6 @@ import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { OnToast } from '@ihui/types'
 import {
   Checkbox,
-  OptionChip,
   AppImage,
   Input,
   KeyboardAware,
@@ -989,6 +992,12 @@ export function ChatScreen() {
   const [functionPanelVisible, setFunctionPanelVisible] = useState<boolean>(false)
   // 无限画布只允许在 AI 对话屏内使用(2026-12-19):在对话屏内整屏承载画布,返回即回到对话。
   const [canvasOpen, setCanvasOpen] = useState<boolean>(Boolean(route.params?.openCanvas))
+  // 深链 ihui://chat?openModelPicker=1 直达模型选择弹窗(一次性参数,消费后清掉)
+  useEffect(() => {
+    if (!route.params?.openModelPicker) return
+    setModelListVisible(true)
+    navigation.setParams({ openModelPicker: undefined })
+  }, [route.params?.openModelPicker, navigation])
   // 旧 AgentCanvas 路由跳进来时消费一次性参数,避免返回/切屏后再次自动打开画布。
   useEffect(() => {
     if (!route.params?.openCanvas) return
@@ -1502,7 +1511,10 @@ export function ChatScreen() {
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
         const scope =
-          isAdmin && route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'
+          isAdmin
+            ? (route.params?.modelPoolScope ??
+              (route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'))
+            : 'ops'
         setPoolScope(scope)
         const scoped = groupChatModelsByScope(list, scope)
         const routeModel =
@@ -1534,7 +1546,7 @@ export function ChatScreen() {
     return () => {
       cancelled = true
     }
-  }, [route.params?.modelId, isAdmin])
+  }, [route.params?.modelId, route.params?.modelPoolScope, route.params?.modelChannel, isAdmin])
 
   // ── Agent 列表加载(对齐 Uniapp getAgentApiList → AgentList) ──
   useEffect(() => {
@@ -3908,25 +3920,8 @@ export function ChatScreen() {
   // 其余(历史版本 + embedding/rerank/TTS/ASR/图像等非对话模型)收进「历史模型」折叠区。
   // 字段缺失(老后端/降级 FALLBACK_MODELS)时由共享层兜底为 latest+chat,不会误藏模型。
   const modelPickerItems: ModelListItem[] = useMemo(
-    () =>
-      models.map((m) => ({
-        id: m.id,
-        name: publicModelLabel(m.name),
-        // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
-        description: '',
-        icon: Bot,
-        isFree: !m.input_price,
-        category: m.category,
-        modelTier: m.model_tier,
-        vendor:
-          resolveModelVendorAsset({
-            id: m.id,
-            name: publicModelLabel(m.name),
-            provider: m.provider,
-            bareModel: m.bare_model,
-          }) ?? 'platform',
-      })),
-    [models],
+    () => buildRnModelPickerItems(modelsRaw, effectivePoolScope),
+    [modelsRaw, effectivePoolScope],
   )
 
   /** 来源档切换:尽量按 model_key 留住当前模型;没有则选新档第一项。 */
@@ -4613,41 +4608,11 @@ export function ChatScreen() {
         closeLabel={t('common.close')}
       >
         {isAdmin ? (
-          <View style={styles.modelScopeSwitch}>
-            {(
-              [
-                ['personal', t('chat.modelScopePersonal')],
-                ['ops', t('chat.modelScopePlatformOps')],
-              ] as const
-            ).map(([value, label]) => {
-              const active = effectivePoolScope === value
-              const disabled = value === 'personal' && !hasPersonalModels
-              return (
-                <OptionChip
-                  key={value}
-                  role="radio"
-                  selected={active}
-                  disabled={disabled}
-                  onPress={() => handleModelScopeChange(value)}
-                  label={label}
-                  variant="solid"
-                  bordered={false}
-                  palette={{
-                    activeBg: tokens.brand.cta,
-                    activeBorder: 'transparent',
-                    activeText: tokens.brand.ctaForeground,
-                    activeWeight: FONT_WEIGHTS.semibold,
-                    inactiveBg: 'transparent',
-                    inactiveBorder: 'transparent',
-                    inactiveText: tokens.text.secondary,
-                    inactiveWeight: FONT_WEIGHTS.regular,
-                  }}
-                  style={[styles.modelScopeOption, disabled && styles.modelScopeOptionDisabled]}
-                  textStyle={styles.modelScopeOptionText}
-                />
-              )
-            })}
-          </View>
+          <ModelScopeSwitch
+            value={effectivePoolScope}
+            onChange={handleModelScopeChange}
+            personalAvailable={hasPersonalModels}
+          />
         ) : null}
         <ContextLimitAxis
           value={modelConfigOverrides.contextLimit}
@@ -4657,16 +4622,33 @@ export function ChatScreen() {
         />
         <ModelPickerList
           items={modelPickerItems}
+          surfaceTone="card"
           selectedIds={[model]}
+          onSelectAuto={
+            effectivePoolScope === 'ops'
+              ? () => {
+                  setModel('auto')
+                  setModelChannel('platform')
+                  setModelPoolScope('ops')
+                  setModelListVisible(false)
+                }
+              : undefined
+          }
+          autoSelected={model === 'auto'}
+          onManageModels={() => {
+            setModelListVisible(false)
+            navigation.navigate('LlmSettings')
+          }}
           onSelectChange={(ids) => {
             const next = ids[0]
             if (next) {
-              const picked = models.find((m) => m.id === next)
               setModel(next)
-              setModelChannel(picked?.channel ?? 'platform')
-              setModelPoolScope(picked?.pool_scope ?? effectivePoolScope)
               setModelListVisible(false)
             }
+          }}
+          onSelectItem={(item) => {
+            setModelChannel(item.channel ?? 'platform')
+            setModelPoolScope(item.poolScope ?? effectivePoolScope)
           }}
         />
       </ListDialog>
