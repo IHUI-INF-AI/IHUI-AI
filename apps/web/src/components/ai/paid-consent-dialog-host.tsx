@@ -5,8 +5,18 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { setPaidChannelConsentResolver } from '@ihui/api-client'
 
-import { useAiPaidConsentDialogStore } from '@/stores/ai-paid-consent-dialog'
+import {
+  useAiPaidConsentDialogStore,
+  waitForPaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
+
+// 所有经 @ihui/api-client 发出的请求都走同一套付费确认弹窗与单次短票重试，
+// 不让未手写拦截逻辑的页面只显示原始 403；未命中拦截时零开销。
+setPaidChannelConsentResolver((context) =>
+  waitForPaidConsentToken('PAID_CHANNEL_NOT_AUTHORIZED', context, context.message),
+)
 
 const PaidConsentDialog = dynamic(
   () => import('@/components/ai/paid-consent-dialog').then((m) => m.PaidConsentDialog),

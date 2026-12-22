@@ -5,6 +5,7 @@
 'use client'
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Library, Loader2, Plug, Plus, Settings2 } from 'lucide-react'
 
@@ -20,8 +21,6 @@ import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 import { Badge } from '@/components/data'
 import { Button } from '@ihui/ui-react'
 
-import { ConnectorConfigDialog } from '@/components/connectors/connector-config-dialog'
-import { ConnectorInvokeDialog } from '@/components/connectors/connector-invoke-dialog'
 import { ConnectorCard } from '@/components/connectors/connector-card'
 import { ManagedQuickSection } from '@/components/connectors/managed-quick-section'
 import { WecomRobotSection } from '@/components/connectors/wecom-robot-section'
@@ -31,6 +30,18 @@ import { PersonalWechatSecretaryCard } from '@/components/connectors/personal-we
 import MasterReportingCard from '@/components/wechat-hub/master-reporting-card'
 import { useConnectorActions } from '@/components/connectors/use-connector-actions'
 import { CoveragePanel } from '@/components/connectors/coverage/coverage-panel'
+
+/** 连接器配置/调用弹窗仅在打开时渲染:按需拆包,连接器首屏不再下载两套重表单。 */
+const ConnectorConfigDialog = dynamic(
+  () =>
+    import('@/components/connectors/connector-config-dialog').then((m) => m.ConnectorConfigDialog),
+  { loading: () => null },
+)
+const ConnectorInvokeDialog = dynamic(
+  () =>
+    import('@/components/connectors/connector-invoke-dialog').then((m) => m.ConnectorInvokeDialog),
+  { loading: () => null },
+)
 
 /**
  * 连接器接入中心。
@@ -188,20 +199,24 @@ export default function ConnectorsPageClient() {
         </div>
       )}
 
-      <ConnectorConfigDialog
-        open={actions.configOpen}
-        onOpenChange={actions.setConfigOpen}
-        editing={actions.editing}
-        catalog={catalog}
-        saving={actions.saving}
-        onSubmit={(input) => void actions.handleSave(input)}
-      />
+      {actions.configOpen ? (
+        <ConnectorConfigDialog
+          open={actions.configOpen}
+          onOpenChange={actions.setConfigOpen}
+          editing={actions.editing}
+          catalog={catalog}
+          saving={actions.saving}
+          onSubmit={(input) => void actions.handleSave(input)}
+        />
+      ) : null}
 
-      <ConnectorInvokeDialog
-        entry={actions.invokeTarget}
-        open={actions.invokeTarget !== null}
-        onOpenChange={(v) => !v && actions.setInvokeTarget(null)}
-      />
+      {actions.invokeTarget !== null ? (
+        <ConnectorInvokeDialog
+          entry={actions.invokeTarget}
+          open={actions.invokeTarget !== null}
+          onOpenChange={(v) => !v && actions.setInvokeTarget(null)}
+        />
+      ) : null}
 
       {actions.docDialog && (
         // 2026-11-28:z-50 → z-modal(低于 AI 面板 z-sticky=990 会被盖住),并对齐项目手搓 dialog

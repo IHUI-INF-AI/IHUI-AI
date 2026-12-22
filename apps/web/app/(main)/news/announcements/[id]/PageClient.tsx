@@ -5,10 +5,10 @@
 'use client'
 
 import { useParams, useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import ReactMarkdown from 'react-markdown'
 import { Loader2, ArrowLeft, ArrowRight, Megaphone, CheckCheck, Pin } from 'lucide-react'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -17,13 +17,18 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import {
   api,
-  markdownComponents,
   ANN_TYPE_BADGE,
   ANN_TYPE_KEY,
   type Announcement,
   type AnnouncementDetail,
 } from '@/lib/content'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+
+/** 公告正文 Markdown 栈按需加载,避免 react-markdown/remark 进入公告详情入口包。 */
+const MarkdownBody = dynamic(
+  () => import('@/components/docs/markdown-body').then((m) => m.MarkdownBody),
+  { loading: () => null },
+)
 
 interface ListItem extends Announcement {
   isRead?: boolean
@@ -164,8 +169,8 @@ export default function AnnouncementDetailPage() {
             <h1 className="text-display font-semibold leading-tight tracking-tight">{a.title}</h1>
           </header>
 
-          <article className="prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown components={markdownComponents}>{a.content}</ReactMarkdown>
+          <article>
+            <MarkdownBody content={a.content} />
           </article>
         </CardContent>
       </Card>

@@ -22,6 +22,7 @@ import { authenticate } from '../plugins/auth.js'
 import { db, dbRead } from '../db/index.js'
 import { buildMarkingInsight, type MarkingRecordInput } from '../services/ai-marking-insight.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
+import { inlineLocalUploadImages, MarkingImageInputError } from '../utils/ai-marking-image-input.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 
@@ -145,10 +146,10 @@ function toMarkingResult(payload: unknown, fallbackMaxScore: number): AiMarkingR
   return result
 }
 
-/** 只把 http(s) 图片地址入库;data URI(base64)体积大且会过期,不落库。 */
+/** 只把站内图片地址入库;data URI(base64)体积大且会过期,不落库。 */
 function persistableImageUrls(images: string[] | undefined): string[] {
   if (!images) return []
-  return images.filter((url) => /^https?:\/\//i.test(url)).slice(0, 6)
+  return images.filter((url) => /^(https?:\/\/|\/uploads\/)/i.test(url)).slice(0, 6)
 }
 
 /**
@@ -164,8 +165,9 @@ async function saveMarkingRecord(
   try {
     const subject = body.subject?.trim() || null
     const question = body.question?.trim() || null
-    const title =
-      (subject ? `${subject}作业批改` : question ? question.slice(0, 40) : 'AI 批改').slice(0, 200)
+    const title = (
+      subject ? `${subject}作业批改` : question ? question.slice(0, 40) : 'AI 批改'
+    ).slice(0, 200)
     const [row] = await db
       .insert(aiMarkingRecord)
       .values({
@@ -223,8 +225,8 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
       // aiServiceFetch 不会注入任何凭证 ⇒ ai-service 恒 401(实测 cookie 会话下 401)。
       // 这里改用系统令牌版:ai-service 只认 JWT,system-worker 有权读模型清单。
       // 个人号池算力归属（2026-12-22 李总定规「批改必须用自己个人账户的算力」）：
-// poolUserId 只由这里按登录态注入，覆盖客户端自报值，ai-service 只认它来决定用谁的个人号池。
-const modelsPath = request.userId
+      // poolUserId 只由这里按登录态注入，覆盖客户端自报值，ai-service 只认它来决定用谁的个人号池。
+      const modelsPath = request.userId
         ? `/api/ai-marking/models?poolUserId=${encodeURIComponent(request.userId)}`
         : '/api/ai-marking/models'
       const upstream = await aiServiceSystemFetch(modelsPath, { method: 'GET' }, 20_000)
@@ -251,6 +253,7 @@ const modelsPath = request.userId
     const body: GradeBody = parseOrThrow(gradeBodySchema, request.body)
     const fallbackMaxScore = body.maxScore ?? 100
     try {
+      const upstreamImages = await inlineLocalUploadImages(body.images)
       // 同上:系统令牌调用;拍照批改在 ai-service 侧有 150s 多档轮转预算,
       // 这里 deadline 抬到 170s,不能被默认 60s 拦腰截断(视觉模型单档就要 20-40s)。
       const upstream = await aiServiceSystemFetch(
@@ -259,7 +262,9 @@ const modelsPath = request.userId
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(
-            request.userId ? { ...body, poolUserId: request.userId } : body,
+            request.userId
+              ? { ...body, images: upstreamImages, poolUserId: request.userId }
+              : { ...body, images: upstreamImages },
           ),
         },
         170_000,
@@ -293,6 +298,9 @@ const modelsPath = request.userId
           error(upstream.status, typeof detail === 'string' && detail ? detail : 'AI 批改请求失败'),
         )
     } catch (e) {
+      if (e instanceof MarkingImageInputError) {
+        return reply.status(400).send(error(400, e.message))
+      }
       request.log.error({ err: e }, 'ai-marking proxy failed')
       reply.status(502).send(error(502, 'ai-service unavailable'))
     }
@@ -378,10 +386,7 @@ const modelsPath = request.userId
         .select()
         .from(aiMarkingRecord)
         .where(
-          and(
-            eq(aiMarkingRecord.id, parsed.data.id),
-            eq(aiMarkingRecord.userId, request.userId!),
-          ),
+          and(eq(aiMarkingRecord.id, parsed.data.id), eq(aiMarkingRecord.userId, request.userId!)),
         )
         .limit(1)
       if (!row) return reply.status(404).send(error(404, '批改记录不存在'))
@@ -401,10 +406,7 @@ const modelsPath = request.userId
       const [row] = await db
         .delete(aiMarkingRecord)
         .where(
-          and(
-            eq(aiMarkingRecord.id, parsed.data.id),
-            eq(aiMarkingRecord.userId, request.userId!),
-          ),
+          and(eq(aiMarkingRecord.id, parsed.data.id), eq(aiMarkingRecord.userId, request.userId!)),
         )
         .returning({ id: aiMarkingRecord.id })
       if (!row) return reply.status(404).send(error(404, '批改记录不存在'))

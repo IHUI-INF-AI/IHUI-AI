@@ -37,11 +37,7 @@ import {
   type RefreshFailureKind,
 } from '@ihui/shared/auth/auto-login-policy'
 import { isSessionLoggedOut } from '@/lib/session-marker'
-import {
-  openPaidConsentFromError,
-  takePaidConsentToken,
-  useAiPaidConsentDialogStore,
-} from '@/stores/ai-paid-consent-dialog'
+import { waitForPaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 
 /**
  * /auth/refresh 的显式超时(2026-10-12 立,根治"生产 PG 退化时 web 端干等 18s+")。
@@ -327,32 +323,12 @@ async function retryAfterPaidConsent<T>(
     modelId?: string
     errorCode?: string
   }
-  const modelId = failed.modelId ?? ''
-  const opened = openPaidConsentFromError(
+  if (failed.errorCode !== 'PAID_CHANNEL_NOT_AUTHORIZED') return result
+  const token = await waitForPaidConsentToken(
     failed.errorCode,
-    { providerCode: failed.providerCode, modelId },
+    { providerCode: failed.providerCode, modelId: failed.modelId ?? '' },
     result.success ? undefined : result.error,
   )
-  if (!opened) return result
-  const token = await new Promise<string | undefined>((resolve) => {
-    let settled = false
-    let unsubscribe: (() => void) | null = null
-    const finish = (value?: string) => {
-      if (settled) return
-      settled = true
-      window.clearTimeout(timer)
-      unsubscribe?.()
-      resolve(value)
-    }
-    const timer = window.setTimeout(() => finish(undefined), 180_000)
-    const check = () => {
-      if (!useAiPaidConsentDialogStore.getState().request) {
-        finish(modelId ? takePaidConsentToken(modelId) : undefined)
-      }
-    }
-    unsubscribe = useAiPaidConsentDialogStore.subscribe(check)
-    check()
-  })
   if (!token) return result
   const headers = new Headers(options.headers)
   headers.set('x-ihui-paid-consent', token)

@@ -115,6 +115,8 @@ export {
   // 2026-12-04:URL 归一的公开出口。RN/小程序的流式通道用 XHR / Taro.request 自己发请求
   // (fetch 读不了增量),必须复用同一套 base 拼接,否则相对路径在原生端没有 origin 会直接失败。
   normalizeUrlPublic,
+  // 2026-12-22:付费通道运行时同意解析器注册口（Web/RN 弹窗统一由各端注册）。
+  setPaidChannelConsentResolver,
 } from './client.js'
 export type {
   TokenProvider,
@@ -214,6 +216,8 @@ export type {
   // 批次 2(2026-11-06):结构化审批决策信息的类型与封闭集(与 D159 同一显式命名清单纪律)。
   ToolApprovalReasonCode,
   ToolApprovalOperationScope,
+  PaidChannelConsentContext,
+  PaidChannelConsentResolver,
 } from './client.js'
 export {
   TOOL_APPROVAL_REASON_CODES,
