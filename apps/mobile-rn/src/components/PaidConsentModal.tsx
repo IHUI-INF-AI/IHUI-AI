@@ -391,10 +391,6 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
   },
   requestBox: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
     padding: rnSpacing.sm,
     gap: rnSpacing['2xs'],
   },
@@ -415,9 +411,6 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   channelBlock: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: tokens.line.container,
     padding: rnSpacing.sm,
     gap: rnSpacing.xs,
   },
