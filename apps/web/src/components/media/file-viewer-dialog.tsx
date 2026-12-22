@@ -195,9 +195,9 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           isWorkspace
             ? {
                 position: 'fixed',
-                left: 0,
+                left: 'var(--sidebar-width, 160px)',
                 right: 0,
-                top: 44,
+                top: 50,
                 bottom: 0,
                 width: 'auto',
                 maxWidth: 'none',
