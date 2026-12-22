@@ -1010,9 +1010,9 @@ pub fn set_caption_theme(_label: &str, _dark_bg: bool) {}
 #[cfg(not(target_os = "windows"))]
 pub fn apply_theme_on_page_load(_label: &str, _url: &str) {}
 
-/// GDI+ 进程级一次性初始化。
+/// GDI+ 进程级一次性初始化（任务栏未读角标复用同一份初始化，避免二次 GdiplusStartup）。
 #[cfg(target_os = "windows")]
-fn ensure_gdiplus() -> Result<(), String> {
+pub(crate) fn ensure_gdiplus() -> Result<(), String> {
     static TOKEN: std::sync::OnceLock<Result<usize, String>> = std::sync::OnceLock::new();
     TOKEN
         .get_or_init(|| unsafe {

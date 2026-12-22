@@ -21,7 +21,9 @@ export interface UnreadCountBadgeProps extends Omit<
  * 头像右上角与头像菜单「站内消息」trailing 共用这一枚组件，文案走
  * `@ihui/shared/ui/unread-badge-spec`（1–999 原样、>999 显示 999+）。
  * 与 Windows 任务栏 overlay 角标保持同一套数字口径与红色色值（Tailwind red-500 = #ef4444，
- * Rust 侧 `build_badge_rgba` 同值）；任务栏因是原生位图不能复用 DOM，但形状/字号/封顶同源。
+ * Rust 侧 `build_badge_rgba` 同值）；任务栏因是方形原生位图不能复用 DOM，但圆角方块几何
+ * （16px 高、6px 圆角、无描边）、10px Segoe UI Semibold 白字与封顶同源，多位数在方图内
+ * 等比缩字号，不再缩成带黑边的小圆点。
  */
 export function UnreadCountBadge({ count, className, ...rest }: UnreadCountBadgeProps) {
   const text = formatUnreadBadgeText(count)

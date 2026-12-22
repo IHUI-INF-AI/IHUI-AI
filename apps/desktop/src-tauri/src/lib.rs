@@ -5062,23 +5062,25 @@ fn resolve_close_choice(
     }
 }
 
-// ================== 任务栏未读徽标(2026-11-18 重做)==================
+// ================== 任务栏未读徽标(2026-12-22 与侧边栏头像统一)==================
 //
-// 旧实现的两个真问题(用户 2026-11-18 实拍指控,逐条对得上):
-//   ① 16×16 画布上画直径 15px 的实心圆、零留白 —— Windows 把 overlay 位图当"小图标"
-//      贴到任务栏按钮上并随 DPI 放大,于是变成一颗盖住图标的红球(截图实测 26×26,
-//      已经大过应用图标本体);
-//   ② 前端**一直在传未读条数**(`set_desktop_badge(unread: u32)`),这里只判 `== 0`,
-//      数字被整个丢掉 —— 1 条和 99 条长得一模一样。
+// 沿革:
+//   · 2026-11-18 旧实现:16×16 画布上画直径 15px 的实心圆、零留白 ⇒ 任务栏变成"红球盖图标";
+//   · 2026-11-19 起收成"74% 高 + 深色描边 + 5×7 点阵":数字口径对了,但 100% DPI 下红底
+//     实际只有约 11.8px 且带黑边;而侧边栏头像角标是 16px 红色圆角方块(6px 圆角、无描边、
+//     10px Segoe UI Semibold 白字)。2026-12-22 李总实拍指出"任务栏角标太小、跟侧边栏头像
+//     角标不一致",这一版按侧边栏同一套几何重做:
 //
-// 现在的口径(五条):
-//   · 画布边长按系统小图标尺寸取:16 × scale_factor(96dpi=16 / 120=20 / 144=24 / 192=32),
+//   · 画布边长 = 16 × scale_factor(96dpi=16 / 120=20 / 144=24 / 192=32),
 //     跨屏后由 ScaleFactorChanged 钩子按新 DPI 重建;
-//   · 徽标只占画布 ~70%(双字符 ~88% 宽),四周留透明边距,收回"红球盖图标"的观感;
-//   · 条数 1–999 原样画真实数字（单/双/三位），>999 折成「999+」—— 与 Web 头像右上角
-//     未读角标 `@ihui/shared/ui/unread-badge-spec` 同一数字、同一封顶（2026-12-22 李总定档）;
-//   · 数字用 5×7 点阵 + 每像素 4×4 采样,不引字体依赖,任何画布尺寸都有抗锯齿;
-//   · 颜色与 Web 头像角标 Tailwind red-500（#EF4444）对齐 + 白字，外缘一圈深色描边，浅色任务栏/浅色图标上也咬得住。
+//   · 红色圆角方块铺满整张画布,圆角半径 = 6/16 画布 —— 与侧边栏 `UnreadCountBadge` 的
+//     `h-4 rounded-md bg-red-500`(16px 高、6px 圆角、#EF4444)在任意 DPI 下同比例;
+//     不再画深色描边(侧边栏也没有),红底面积不再被描边吃掉;
+//   · 数字用 Windows 系统字体 Segoe UI Semibold、字号 10/16 画布,由 GDI+ 抗锯齿绘制
+//     (与侧边栏 `text-badge` 10px/600 同观感);位数多到超宽时等比缩小字号;
+//     GDI+ 初始化失败或非 Windows 平台回退 5×7 点阵,保证任何环境都有数字;
+//   · 条数 1–999 原样画真实数字,>999 折成「999+」—— 与 Web 头像右上角未读角标
+//     `@ihui/shared/ui/unread-badge-spec` 同一数字、同一封顶(2026-12-22 李总定档)。
 
 /// 最近一次推送的未读数(DPI 变化时要用它按新画布重建:命令本身不会再被调一次)。
 static LAST_BADGE_UNREAD: AtomicU32 = AtomicU32::new(0);
@@ -5140,46 +5142,12 @@ fn badge_glyphs(unread: u32) -> Vec<usize> {
     digits
 }
 
-/// 画布够不够放下一个能认出来的数字。
-///
-/// 2026-11-19 起 16px(100% DPI)档也画数字:机主点名"角标为啥不显示十位数",
-/// 而这一档此前只画圆点 ⇒ 两位数在这台机上根本不可能出现。位数放大到 2 位后,
-/// 16px 上字形高约 8px、每位宽约 6px(5×7 点阵 + 1 格字距),与 Windows 自带
-/// 通知角标同档,认得出来;低于 16px 的画布(理论不可达)才退成圆点。
-fn badge_shows_count(canvas: u32) -> bool {
-    canvas >= 16
-}
-
-/// 纯圆点盒形(画布坐标系):直径 56% 画布 —— Teams/Slack 那一档的比例,
-/// 既看得见又不至于盖住应用图标本体。
-fn badge_dot_box(canvas: u32) -> (f32, f32, f32, f32) {
-    let d = canvas as f32 * 0.56;
-    let x0 = (canvas as f32 - d) / 2.0;
-    let y0 = (canvas as f32 - d) / 2.0;
-    (x0, y0, d, d)
-}
-
-/// 徽标盒形(画布坐标系,单位=画布像素):(x0, y0, 宽, 高, 单元边长)。
-///
-/// 单字符 ⇒ 正圆(数字居中,观感与圆点角标一致);双字符(两位数 / 9+)⇒ 胶囊。
-/// 高度上限 74% 画布、宽度上限 86% 画布 —— 旧实现 100% 满幅正是"红球"的成因;
-/// 宽度从 90% 收到 86%(2026-11-19):16px 画布上两位数正好吃满 90%,
-/// 抗锯齿外扩后边距归零 ⇒ 角标贴边。收到 86% 后 16px 仍留 ~1.1px 透明边。
-/// 内边距只留 1.2 格:overlay 本来就只有 16–32px,留白多了字形就糊成一团点。
-fn badge_box(canvas: u32, glyph_count: usize) -> (f32, f32, f32, f32, f32) {
-    let canvas_f = canvas as f32;
-    let n = glyph_count.max(1) as f32;
-    // 字形占 n*5 格 + 字间 (n-1) 格;四周各留 1.2 格内边距 ⇒ 高度 7+2.4 格
-    let cells_w = n * 5.0 + (n - 1.0) + 2.4;
-    let cells_h = 7.0 + 2.4;
-    let max_w = canvas_f * 0.86;
-    let max_h = canvas_f * 0.74;
-    let cell = (max_h / cells_h).min(max_w / cells_w);
-    let h = cell * cells_h;
-    let w = (cell * cells_w).max(h);
-    let x0 = (canvas_f - w) / 2.0;
-    let y0 = (canvas_f - h) / 2.0;
-    (x0, y0, w, h, cell)
+/// 把字形索引转成显示文本(单测与 GDI+ 绘制共用同一份字符口径)。
+fn badge_text(glyphs: &[usize]) -> String {
+    glyphs
+        .iter()
+        .map(|&g| if g == 10 { '+' } else { (b'0' + g as u8) as char })
+        .collect()
 }
 
 /// 点 (x, y) 是否落在圆角矩形内(用"内缩矩形 + 半径"判距离,标准 SDF 写法)。
@@ -5187,12 +5155,10 @@ fn in_round_rect(x: f32, y: f32, x0: f32, y0: f32, x1: f32, y1: f32, radius: f32
     if x1 <= x0 || y1 <= y0 {
         return false;
     }
-    // 半径先夹到短边一半:16px 圆点减 1px 描边后正好"半径 == 半宽",
-    // 浮点误差会让 f32::clamp 的 min 比 max 大 5e-7 而直接 panic(2026-11-18 实测到)。
+    // 半径先夹到短边一半:浮点误差会让 f32::clamp 的 min 比 max 大 5e-7 而直接 panic(2026-11-18 实测到)。
     let max_r = (x1 - x0).min(y1 - y0) * 0.5;
     let r = radius.clamp(0.0, max_r);
-    // 2026-11-23 第二面:即使 r == max_r 合法,内缩后的区间在 f32 上仍会倒挂
-    // (bh=28 时 x0+r=14.0、x1-r=13.999999),clamp 照旧 panic,本地联调窗口起不来。
+    // 2026-11-23 第二面:即使 r == max_r 合法,内缩后的区间在 f32 上仍会倒挂,
     // 倒挂只可能出现在"半径已吃到短边一半",此时圆心在几何上只能居中;
     // 取盒心比再削半径更贴近预期形状,也不会把圆角画小。
     let (ix0, ix1) = (x0 + r, x1 - r);
@@ -5204,7 +5170,14 @@ fn in_round_rect(x: f32, y: f32, x0: f32, y0: f32, x1: f32, y1: f32, radius: f32
     dx * dx + dy * dy <= r * r
 }
 
-/// 点 (x, y) 是否落在某个字形的一次点亮单元内。
+/// RGBA ↔ BGRA 原地换序(GDI+ 的 32bppARGB 内存序是 BGRA,Tauri 的 `Image` 要 RGBA)。
+fn swap_rb(buf: &mut [u8]) {
+    for px in buf.chunks_exact_mut(4) {
+        px.swap(0, 2);
+    }
+}
+
+/// 点 (x, y) 是否落在某个字形的一次点亮单元内(仅 GDI+ 不可用时的兜底点阵使用)。
 ///
 /// 刻意**不做单元内缩**:16px 画布上单元边长只有 1.x 像素,再削 10% 边就等于
 /// 把笔画削成散点(实测预览里数字会碎成噪点);相邻格直接连成实心笔画更认得出。
@@ -5225,68 +5198,230 @@ fn in_badge_glyph(x: f32, y: f32, gx: f32, gy: f32, cell: f32, glyphs: &[usize])
     false
 }
 
-/// 画一枚未读徽标 RGBA(纯像素运算,不依赖窗口/宿主,因此可单测)。
-/// 返回 `(像素, 宽, 高)`;`unread == 0` 时返回全透明画布(调用方应直接清 overlay)。
-fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
-    let canvas = canvas.clamp(16, 48);
-    let mut buf = vec![0u8; (canvas * canvas * 4) as usize];
-    let mut glyphs = badge_glyphs(unread);
-    if glyphs.is_empty() {
-        return (buf, canvas, canvas);
-    }
-    // 16px 画布放不下可读数字 ⇒ 退成一条干净的红点(见 badge_shows_count)
-    if !badge_shows_count(canvas) {
-        glyphs.clear();
-    }
-
-    let (bx, by, bw, bh, cell) = if glyphs.is_empty() {
-        let (x, y, w, h) = badge_dot_box(canvas);
-        (x, y, w, h, 0.0f32)
-    } else {
-        badge_box(canvas, glyphs.len())
-    };
-    let n = glyphs.len() as f32;
-    let glyphs_w = (n * 5.0 + (n - 1.0)) * cell;
-    let gx = bx + (bw - glyphs_w) / 2.0;
-    let gy = by + (bh - 7.0 * cell) / 2.0;
-    // 描边按画布比例给(16px 画布上也要看得见),最厚 1.6 物理像素
-    let ring = (canvas as f32 / 16.0).min(1.6);
+/// 兜底点阵数字:铺在红底上(GDI+ 失败或非 Windows 时走这里)。
+/// 字高 7/16 画布(对应 10px 字号在 16px 角标里的字面大小),逐位居中;超宽时等比缩小。
+fn draw_badge_text_bitmap(buf: &mut [u8], canvas: u32, glyphs: &[usize]) {
+    let canvas_f = canvas as f32;
+    let n = glyphs.len().max(1) as f32;
+    let cells_w = n * 5.0 + (n - 1.0);
+    let cells_h = 7.0;
+    let pad = (canvas_f / 16.0).max(1.0);
+    let max_h = canvas_f * 7.0 / 16.0;
+    let max_w = canvas_f - pad * 2.0;
+    let cell = (max_h / cells_h).min(max_w / cells_w);
+    let gx = (canvas_f - cells_w * cell) / 2.0;
+    let gy = (canvas_f - cells_h * cell) / 2.0;
     let step = 1.0 / BADGE_SUPERSAMPLE as f32;
     let samples = (BADGE_SUPERSAMPLE * BADGE_SUPERSAMPLE) as f32;
-
     for py in 0..canvas {
         for px in 0..canvas {
             let mut cov = 0.0f32;
-            let (mut sum_r, mut sum_g, mut sum_b) = (0.0f32, 0.0f32, 0.0f32);
             for sy in 0..BADGE_SUPERSAMPLE {
                 for sx in 0..BADGE_SUPERSAMPLE {
                     let x = px as f32 + (sx as f32 + 0.5) * step;
                     let y = py as f32 + (sy as f32 + 0.5) * step;
-                    if in_badge_glyph(x, y, gx, gy, cell, &glyphs) {
+                    if in_badge_glyph(x, y, gx, gy, cell, glyphs) {
                         cov += 1.0;
-                        sum_r += 255.0;
-                        sum_g += 255.0;
-                        sum_b += 255.0;
-                    } else if in_round_rect(
-                        x,
-                        y,
-                        bx + ring,
-                        by + ring,
-                        bx + bw - ring,
-                        by + bh - ring,
-                        bh * 0.5 - ring,
-                    ) {
-                        // 描边**往里收**,不往外扩:盒形尺寸就是最终尺寸,
-                        // 否则 16px 画布上 1px 描边会把"70%"悄悄撑成 82%。
+                    }
+                }
+            }
+            if cov <= 0.0 {
+                continue;
+            }
+            let a = cov / samples;
+            let idx = ((py * canvas + px) * 4) as usize;
+            for c in 0..3 {
+                let dst = buf[idx + c] as f32;
+                buf[idx + c] = (255.0 * a + dst * (1.0 - a)).round() as u8;
+            }
+            buf[idx + 3] = 255;
+        }
+    }
+}
+
+/// Windows 上调用 GDI+ 在已画好的红底上叠白字(返回 false ⇒ 调用方回退点阵)。
+#[cfg(target_os = "windows")]
+fn draw_badge_text_with_gdiplus(buf: &mut [u8], canvas: u32, text: &str) -> bool {
+    if crate::window_chrome::ensure_gdiplus().is_err() {
+        return false;
+    }
+    swap_rb(buf); // GDI+ 32bppARGB 内存序是 BGRA
+    let ok = unsafe { draw_badge_text_gdiplus_bgra(buf, canvas, text) };
+    swap_rb(buf);
+    ok
+}
+
+#[cfg(target_os = "windows")]
+unsafe fn draw_badge_text_gdiplus_bgra(buf: &mut [u8], canvas: u32, text: &str) -> bool {
+    use windows::core::{w, PCWSTR};
+    use windows::Win32::Graphics::GdiPlus::{
+        GdipCreateBitmapFromScan0, GdipCreateFont, GdipCreateFontFamilyFromName,
+        GdipCreateSolidFill, GdipCreateStringFormat, GdipDeleteBrush, GdipDeleteFont,
+        GdipDeleteFontFamily, GdipDeleteGraphics, GdipDeleteStringFormat, GdipDisposeImage,
+        GdipDrawString, GdipGetImageGraphicsContext, GdipMeasureString, GdipSetPixelOffsetMode,
+        GdipSetStringFormatAlign, GdipSetStringFormatFlags, GdipSetStringFormatLineAlign,
+        GdipSetTextRenderingHint, FontStyleBold, FontStyleRegular, GpBitmap, GpBrush, GpFont,
+        GpFontFamily, GpGraphics, GpImage, GpSolidFill, GpStringFormat, PixelOffsetModeHighQuality,
+        RectF, Status, StringAlignmentCenter, StringFormatFlagsNoWrap,
+        TextRenderingHintAntiAliasGridFit, UnitPixel,
+    };
+
+    let size = canvas as i32;
+    let canvas_f = canvas as f32;
+    let mut bitmap: *mut GpBitmap = std::ptr::null_mut();
+    let mut graphics: *mut GpGraphics = std::ptr::null_mut();
+    let mut family: *mut GpFontFamily = std::ptr::null_mut();
+    let mut font: *mut GpFont = std::ptr::null_mut();
+    let mut format: *mut GpStringFormat = std::ptr::null_mut();
+    let mut brush: *mut GpSolidFill = std::ptr::null_mut();
+    let mut ok = false;
+
+    // PixelFormat32bppARGB = 0x0026200A(非预乘,边缘像素可直接给 Tauri 用)
+    if GdipCreateBitmapFromScan0(
+        size,
+        size,
+        size * 4,
+        0x0026_200A,
+        Some(buf.as_ptr()),
+        &mut bitmap,
+    ) == Status(0)
+    {
+        if GdipGetImageGraphicsContext(bitmap as *mut GpImage, &mut graphics) == Status(0) {
+            let _ = GdipSetTextRenderingHint(graphics, TextRenderingHintAntiAliasGridFit);
+            let _ = GdipSetPixelOffsetMode(graphics, PixelOffsetModeHighQuality);
+
+            let mut style = FontStyleRegular;
+            if GdipCreateFontFamilyFromName(
+                w!("Segoe UI Semibold"),
+                std::ptr::null_mut(),
+                &mut family,
+            ) != Status(0)
+            {
+                family = std::ptr::null_mut();
+                style = FontStyleBold;
+                let _ = GdipCreateFontFamilyFromName(
+                    w!("Segoe UI"),
+                    std::ptr::null_mut(),
+                    &mut family,
+                );
+            }
+
+            if !family.is_null() && GdipCreateStringFormat(0, 0, &mut format) == Status(0) {
+                let _ = GdipSetStringFormatAlign(format, StringAlignmentCenter);
+                let _ = GdipSetStringFormatLineAlign(format, StringAlignmentCenter);
+                let _ = GdipSetStringFormatFlags(format, StringFormatFlagsNoWrap.0);
+
+                let mut font_px = canvas_f * 10.0 / 16.0; // 侧边栏 text-badge = 10px,16px 高
+                if GdipCreateFont(family, font_px, style.0, UnitPixel, &mut font) == Status(0) {
+                    let text_w: Vec<u16> =
+                        text.encode_utf16().chain(std::iter::once(0)).collect();
+                    let pcw = PCWSTR(text_w.as_ptr());
+                    let measure_rect = RectF {
+                        X: 0.0,
+                        Y: 0.0,
+                        Width: 1000.0,
+                        Height: 1000.0,
+                    };
+                    let mut bounds = RectF::default();
+                    let mut fitted: i32 = 0;
+                    let mut lines: i32 = 0;
+                    if GdipMeasureString(
+                        graphics,
+                        pcw,
+                        -1,
+                        font,
+                        &measure_rect,
+                        format,
+                        &mut bounds,
+                        &mut fitted,
+                        &mut lines,
+                    ) == Status(0)
+                    {
+                        let pad = (canvas_f / 16.0).max(1.0);
+                        let max_w = canvas_f - pad * 2.0;
+                        if bounds.Width > max_w && bounds.Width > 0.0 {
+                            font_px = (font_px * max_w / bounds.Width).max(1.0);
+                            let _ = GdipDeleteFont(font);
+                            font = std::ptr::null_mut();
+                            if GdipCreateFont(family, font_px, style.0, UnitPixel, &mut font)
+                                != Status(0)
+                            {
+                                font = std::ptr::null_mut();
+                            }
+                        }
+                    }
+                    if !font.is_null()
+                        && GdipCreateSolidFill(0xFFFF_FFFF, &mut brush) == Status(0)
+                    {
+                        let layout = RectF {
+                            X: 0.0,
+                            Y: 0.0,
+                            Width: canvas_f,
+                            Height: canvas_f,
+                        };
+                        if GdipDrawString(
+                            graphics,
+                            pcw,
+                            -1,
+                            font,
+                            &layout,
+                            format,
+                            brush as *mut GpBrush,
+                        ) == Status(0)
+                        {
+                            ok = true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if !brush.is_null() {
+        let _ = GdipDeleteBrush(brush as *mut GpBrush);
+    }
+    if !font.is_null() {
+        let _ = GdipDeleteFont(font);
+    }
+    if !format.is_null() {
+        let _ = GdipDeleteStringFormat(format);
+    }
+    if !family.is_null() {
+        let _ = GdipDeleteFontFamily(family);
+    }
+    if !graphics.is_null() {
+        let _ = GdipDeleteGraphics(graphics);
+    }
+    if !bitmap.is_null() {
+        let _ = GdipDisposeImage(bitmap as *mut GpImage);
+    }
+    ok
+}
+
+/// 画一枚未读徽标 RGBA(纯像素运算 + Windows 下叠系统字体,不依赖窗口/宿主,因此可单测)。
+/// 返回 `(像素, 宽, 高)`;`unread == 0` 时返回全透明画布(调用方应直接清 overlay)。
+fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
+    let canvas = canvas.clamp(16, 48);
+    let mut buf = vec![0u8; (canvas * canvas * 4) as usize];
+    let glyphs = badge_glyphs(unread);
+    if glyphs.is_empty() {
+        return (buf, canvas, canvas);
+    }
+
+    // 红圆角方块铺满画布(半径 6/16 画布),与侧边栏 h-4 rounded-md bg-red-500 同比例,无描边
+    let canvas_f = canvas as f32;
+    let radius = canvas_f * 6.0 / 16.0;
+    let step = 1.0 / BADGE_SUPERSAMPLE as f32;
+    let samples = (BADGE_SUPERSAMPLE * BADGE_SUPERSAMPLE) as f32;
+    for py in 0..canvas {
+        for px in 0..canvas {
+            let mut cov = 0.0f32;
+            for sy in 0..BADGE_SUPERSAMPLE {
+                for sx in 0..BADGE_SUPERSAMPLE {
+                    let x = px as f32 + (sx as f32 + 0.5) * step;
+                    let y = py as f32 + (sy as f32 + 0.5) * step;
+                    if in_round_rect(x, y, 0.0, 0.0, canvas_f, canvas_f, radius) {
                         cov += 1.0;
-                        sum_r += 239.0;
-                        sum_g += 68.0;
-                        sum_b += 68.0;
-                    } else if in_round_rect(x, y, bx, by, bx + bw, by + bh, bh * 0.5) {
-                        cov += 1.0;
-                        sum_r += 18.0;
-                        sum_g += 18.0;
-                        sum_b += 18.0;
                     }
                 }
             }
@@ -5295,12 +5430,21 @@ fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
                 continue;
             }
             let idx = ((py * canvas + px) * 4) as usize;
-            buf[idx] = (sum_r / cov).round() as u8;
-            buf[idx + 1] = (sum_g / cov).round() as u8;
-            buf[idx + 2] = (sum_b / cov).round() as u8;
+            buf[idx] = 239;
+            buf[idx + 1] = 68;
+            buf[idx + 2] = 68;
             buf[idx + 3] = alpha;
         }
     }
+
+    #[cfg(target_os = "windows")]
+    {
+        let text = badge_text(&glyphs);
+        if draw_badge_text_with_gdiplus(&mut buf, canvas, &text) {
+            return (buf, canvas, canvas);
+        }
+    }
+    draw_badge_text_bitmap(&mut buf, canvas, &glyphs);
     (buf, canvas, canvas)
 }
 
@@ -5414,6 +5558,11 @@ mod desktop_badge_tests {
         // 超过 999 统一封顶「999+」(与 @ihui/shared/ui/unread-badge-spec 同口径)
         assert_eq!(badge_glyphs(1000), vec![9, 9, 9, 10]);
         assert_eq!(badge_glyphs(123456), vec![9, 9, 9, 10]);
+        // 字形索引 → 显示文本同口径
+        assert_eq!(badge_text(&badge_glyphs(1)), "1");
+        assert_eq!(badge_text(&badge_glyphs(23)), "23");
+        assert_eq!(badge_text(&badge_glyphs(999)), "999");
+        assert_eq!(badge_text(&badge_glyphs(1000)), "999+");
     }
 
     #[test]
@@ -5425,40 +5574,69 @@ mod desktop_badge_tests {
     }
 
     #[test]
-    fn 徽标不再满幅_四周留透明边距() {
-        // 旧实现是 16×16 上直径 15px 的实心圆(零边距)⇒ Windows 放大后成了"红球盖图标"。
+    fn 徽标是铺满画布的红色圆角方块_四角透明且没有深色描边() {
+        // 2026-12-22 与侧边栏头像角标统一:不再是 74% 高的小圆 + 深色描边,而是满画布
+        // 红色圆角方块(半径 6/16 画布、#EF4444),绝不出现旧的 #121212 描边。
         for canvas in [16u32, 20, 24, 32, 48] {
             let (rgba, w, h) = build_badge_rgba(3, canvas);
             let (x0, y0, x1, y1) = alpha_bounds(&rgba, w).expect("单字符必须画得出像素");
-            let ink_w = x1 - x0 + 1;
-            let ink_h = y1 - y0 + 1;
-            assert!(x0 >= 1 && y0 >= 1, "画布 {canvas}: 左/上边距被吃掉({x0},{y0})");
-            assert!(x1 + 1 < w && y1 + 1 < h, "画布 {canvas}: 右/下边距被吃掉({x1},{y1})");
-            assert!(
-                ink_h as f32 <= canvas as f32 * 0.80,
-                "画布 {canvas}: 高 {ink_h} 超过 80%(盒形上限 74% + AA 边)"
+            assert_eq!(
+                (x0, y0, x1, y1),
+                (0, 0, canvas - 1, canvas - 1),
+                "画布 {canvas}: 角标应铺满整张画布"
             );
+            assert_eq!(rgba[3], 0, "画布 {canvas}: 左上角圆角外必须透明");
+            let top_mid = ((canvas / 2) * 4) as usize; // (x=canvas/2, y=0) 顶边中点
+            assert_eq!(rgba[top_mid + 3], 255, "画布 {canvas}: 顶边中点必须不透明");
+            let left_mid = ((canvas / 2) * canvas * 4) as usize; // (x=0, y=canvas/2)
+            assert_eq!(rgba[left_mid + 3], 255, "画布 {canvas}: 左边中点必须不透明");
+
+            let mut dark = 0u32;
+            let mut red = 0u32;
+            for px in rgba.chunks_exact(4) {
+                if px[3] == 0 {
+                    continue;
+                }
+                // 旧描边 #121212:不透明且三通道都很暗;白字抗锯齿/红底都不会落到这个区间
+                if px[3] > 240 && px[0] < 60 && px[1] < 60 && px[2] < 60 {
+                    dark += 1;
+                }
+                // 红底主色 #EF4444 = (239,68,68),允许抗锯齿混入少量白/透明
+                if px[0] > 180 && px[1] < 120 && px[2] < 120 {
+                    red += 1;
+                }
+            }
+            assert_eq!(dark, 0, "画布 {canvas}: 不应再出现深色描边像素");
             assert!(
-                ink_w as f32 <= canvas as f32 * 0.94,
-                "画布 {canvas}: 宽 {ink_w} 超过 94%(盒形上限 90% + AA 边)"
+                red * 100 >= canvas * h * 55,
+                "画布 {canvas}: 红色底面积过小({red}/{})",
+                canvas * h
             );
         }
     }
 
     #[test]
-    fn 单字符是正圆_双字符才变宽() {
-        let (_, _, w1, h1, _) = badge_box(24, 1);
-        let (_, _, w2, h2, _) = badge_box(24, 2);
-        assert!((w1 - h1).abs() < 0.01, "单字符盒形应为正圆:{w1} vs {h1}");
-        assert!(w2 > h2, "双字符应比单字符宽(胶囊):{w2} vs {h2}");
-        assert!(h1 <= 24.0 * 0.74 + 0.01, "盒形高度上限失效:{h1}");
-        assert!(w2 <= 24.0 * 0.90 + 0.01, "盒形宽度上限失效:{w2}");
+    fn 单字符红底与侧边栏同尺寸_圆角半径是六比十六() {
+        // 侧边栏头像角标:h-4 = 16px、rounded-md = 6px、bg-red-500、无描边。
+        // 任务栏 16px 画布应与它完全同形同色。
+        let (rgba, w, _) = build_badge_rgba(1, 16);
+        assert_eq!(w, 16);
+        let a = |x: usize, y: usize| rgba[(y * 16 + x) * 4 + 3];
+        assert_eq!(a(0, 0), 0, "左上角应透明");
+        assert_eq!(a(2, 0), 0, "顶边靠近圆角处应透明(半径 6)");
+        assert_eq!(a(8, 0), 255, "顶边中点应不透明");
+        assert_eq!(a(0, 8), 255, "左边中点应不透明");
+        assert_eq!(a(15, 15), 0, "右下角应透明");
+        // 取左边直边上的 (1,8) 避开白字,核对底色 #EF4444
+        let idx = (8 * 16 + 1) * 4;
+        assert_eq!((rgba[idx], rgba[idx + 1], rgba[idx + 2]), (239, 68, 68));
     }
 
     #[test]
     fn 条数真的画进了像素_而不是永远一枚红点() {
         // 1..9 两两不同(数字被真画出来);10/23/42 两两不同(十位数逐位进像素);
-        // 99 与 100 不同(100 起才折「9+」),100 与 999 相同(三位早封顶,不假装画得下)
+        // 100/123/999 两两不同(三位真实数字进像素);999 与 1000 不同(1000 起才折「999+」),
+        // 1000 与 123456 相同(超过 999 统一封顶,与头像角标 999+ 同口径)
         let renders: Vec<Vec<u8>> = (1..=9u32).map(|n| build_badge_rgba(n, 24).0).collect();
         for i in 0..renders.len() {
             for j in (i + 1)..renders.len() {
@@ -5483,7 +5661,7 @@ mod desktop_badge_tests {
 
     #[test]
     fn 每种画布尺寸下都有红色底和白色字() {
-        for canvas in [20u32, 24, 32] {
+        for canvas in [16u32, 20, 24, 32] {
             let (rgba, w, _) = build_badge_rgba(5, canvas);
             let mut red = false;
             let mut white = false;
@@ -5491,7 +5669,7 @@ mod desktop_badge_tests {
                 if px[3] == 0 {
                     continue;
                 }
-                if px[0] > 150 && px[1] < 90 && px[2] < 90 {
+                if px[0] > 180 && px[1] < 120 && px[2] < 120 {
                     red = true;
                 }
                 if px[0] > 200 && px[1] > 200 && px[2] > 200 {
@@ -5506,18 +5684,32 @@ mod desktop_badge_tests {
 
     #[test]
     fn 十六像素画布也画数字_两位数不再退成圆点() {
-        // 2026-11-19 起:100% DPI(16px)档必须能显示十位数 —— 同尺寸下 1 条与 23 条
-        // 必须不同形(旧档这里两者同形,正是"看不到十位数"的根因)。
-        assert!(badge_shows_count(16));
-        assert!(badge_shows_count(24));
+        // 100% DPI(16px)档必须能显示十位数 —— 同尺寸下 1 条与 23 条必须不同形。
         assert_ne!(build_badge_rgba(1, 16).0, build_badge_rgba(23, 16).0);
         assert_ne!(build_badge_rgba(12, 16).0, build_badge_rgba(21, 16).0);
-        // 16px 下两位数仍要留边距(不许画满幅)
+        // 16px 角标同样铺满画布(与侧边栏 16px 头像角标同尺寸),不再缩成 74% 小圆
         let (rgba, w, h) = build_badge_rgba(23, 16);
         let (x0, y0, x1, y1) = alpha_bounds(&rgba, w).expect("两位数必须有像素");
-        assert!(x0 >= 1 && y0 >= 1 && x1 + 1 < w && y1 + 1 < h, "16px 两位数边距被吃掉");
-        assert!((w, h) == (16, 16));
+        assert_eq!((x0, y0, x1, y1), (0, 0, 15, 15), "16px 角标应铺满画布");
+        assert_eq!((w, h), (16, 16));
         assert_eq!(rgba.len(), 16 * 16 * 4);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_上_gdiplus_系统字体渲染可用() {
+        // 红底上叠白字:必须真正走 GDI+ 成功(返回 true)且留下亮白像素,
+        // 否则会静默回退点阵,侧边栏同款字体就没了。
+        let mut buf = vec![0u8; 24 * 24 * 4];
+        for px in buf.chunks_exact_mut(4) {
+            px.copy_from_slice(&[239, 68, 68, 255]);
+        }
+        assert!(draw_badge_text_with_gdiplus(&mut buf, 24, "23"), "GDI+ 字体渲染失败");
+        let white = buf
+            .chunks_exact(4)
+            .filter(|px| px[0] > 200 && px[1] > 200 && px[2] > 200)
+            .count();
+        assert!(white > 0, "GDI+ 返回成功但没有画出白色字形");
     }
 }
 
