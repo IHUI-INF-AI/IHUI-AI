@@ -397,10 +397,10 @@ export function DockContainersMenu({
       !lanIpRaw ||
       (lanParts.length === 4 &&
         lanParts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) &&
-        (lanParts[0] === 10 ||
-          (lanParts[0] === 172 && lanParts[1] >= 16 && lanParts[1] <= 31) ||
-          (lanParts[0] === 192 && lanParts[1] === 168) ||
-          (lanParts[0] === 169 && lanParts[1] === 254)))
+        (lanParts[0]! === 10 ||
+          (lanParts[0]! === 172 && lanParts[1]! >= 16 && lanParts[1]! <= 31) ||
+          (lanParts[0]! === 192 && lanParts[1]! === 168) ||
+          (lanParts[0]! === 169 && lanParts[1]! === 254)))
     if (!lanIpValid) {
       toast.error(t('dockContainerLanIpInvalid'))
       return
@@ -411,22 +411,22 @@ export function DockContainersMenu({
       !publicIpRaw ||
       (publicParts.length === 4 &&
         publicParts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) &&
-        publicParts[0] !== 0 &&
-        publicParts[0] !== 10 &&
-        publicParts[0] !== 127 &&
-        publicParts[0] < 224 &&
-        !(publicParts[0] === 100 && publicParts[1] >= 64 && publicParts[1] <= 127) &&
-        !(publicParts[0] === 169 && publicParts[1] === 254) &&
-        !(publicParts[0] === 172 && publicParts[1] >= 16 && publicParts[1] <= 31) &&
-        !(publicParts[0] === 192 && publicParts[1] === 168) &&
+        publicParts[0]! !== 0 &&
+        publicParts[0]! !== 10 &&
+        publicParts[0]! !== 127 &&
+        publicParts[0]! < 224 &&
+        !(publicParts[0]! === 100 && publicParts[1]! >= 64 && publicParts[1]! <= 127) &&
+        !(publicParts[0]! === 169 && publicParts[1]! === 254) &&
+        !(publicParts[0]! === 172 && publicParts[1]! >= 16 && publicParts[1]! <= 31) &&
+        !(publicParts[0]! === 192 && publicParts[1]! === 168) &&
         !(
-          publicParts[0] === 192 &&
-          publicParts[1] === 0 &&
-          (publicParts[2] === 0 || publicParts[2] === 2)
+          publicParts[0]! === 192 &&
+          publicParts[1]! === 0 &&
+          (publicParts[2]! === 0 || publicParts[2]! === 2)
         ) &&
-        !(publicParts[0] === 198 && (publicParts[1] === 18 || publicParts[1] === 19)) &&
-        !(publicParts[0] === 198 && publicParts[1] === 51 && publicParts[2] === 100) &&
-        !(publicParts[0] === 203 && publicParts[1] === 0 && publicParts[2] === 113))
+        !(publicParts[0]! === 198 && (publicParts[1]! === 18 || publicParts[1]! === 19)) &&
+        !(publicParts[0]! === 198 && publicParts[1]! === 51 && publicParts[2]! === 100) &&
+        !(publicParts[0]! === 203 && publicParts[1]! === 0 && publicParts[2]! === 113))
     if (!publicIpValid) {
       toast.error(t('dockContainerWebrtcPublicIpInvalid'))
       return
