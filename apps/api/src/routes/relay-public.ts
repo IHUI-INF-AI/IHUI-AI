@@ -30,6 +30,11 @@ import { aiModelConfigModels, aiModelConfig, aiPricing, plans } from '@ihui/data
 import { normalizeModelId } from '@ihui/shared'
 import { success } from '../utils/response.js'
 import { resolvePeakMultiplier, listPublicPeakWindows } from '../services/peak-pricing-service.js'
+import {
+  pickModelConfigRow,
+  resolvePublicDisplayBasePrices,
+  resolveRelayPriceMultiplier,
+} from '../services/relay-pricing-consistency.js'
 
 /** prompt cache 折扣系数(与 relay-billing-service 计费保持一致,勿单独调整) */
 const CACHE_READ_FACTOR = 0.1
@@ -120,13 +125,18 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
     try {
       const rows = await dbRead
         .select({
+          id: aiModelConfigModels.id,
           modelId: aiModelConfigModels.modelId,
           displayName: aiModelConfigModels.displayName,
           relayDisplayName: aiModelConfigModels.relayDisplayName,
           contextLength: aiModelConfigModels.contextLength,
           inputPricePer1k: aiModelConfigModels.inputPricePer1k,
           outputPricePer1k: aiModelConfigModels.outputPricePer1k,
+          costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+          costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
           relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
+          isRelayPublic: aiModelConfigModels.isRelayPublic,
+          enabled: aiModelConfigModels.enabled,
           relaySortOrder: aiModelConfigModels.relaySortOrder,
           providerCode: aiModelConfig.providerCode,
           configName: aiModelConfig.name,
@@ -142,7 +152,11 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
             isNull(aiModelConfig.ownerUuid),
           ),
         )
-        .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
+        .orderBy(
+          aiModelConfigModels.relaySortOrder,
+          aiModelConfigModels.modelId,
+          aiModelConfigModels.id,
+        )
 
       // 跨上游去重(2026-09-13):同一 modelId 可在多个 provider/config 上架
       // (如两个上游同时供同一模型),对外目录只展示一条——
@@ -154,6 +168,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         .select({
           modelId: aiPricing.modelId,
           billingMode: aiPricing.billingMode,
+          inputTokenPrice: aiPricing.inputTokenPrice,
+          outputTokenPrice: aiPricing.outputTokenPrice,
           perUnitPrice: aiPricing.perUnitPrice,
           tieredCallPrices: aiPricing.tieredCallPrices,
           videoUnit: aiPricing.videoUnit,
@@ -198,18 +214,28 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         // 套餐表异常不影响公开目录(降级为无订阅标记)
       }
 
-      const seenModelIds = new Set<string>()
+      // 同模型多配置行先归组，再用与计费相同的选行器选出唯一展示行；
+      // 基础价优先取 ai_pricing 生效价，保证「页面看到的价格 × 倍率」与实际扣费完全一致。
+      const rowsByModel = new Map<string, typeof rows>()
+      for (const row of rows) {
+        const key = normalizeModelId(row.modelId)
+        const bucket = rowsByModel.get(key)
+        if (bucket) bucket.push(row)
+        else rowsByModel.set(key, [row])
+      }
       const items: PublicRelayModelItem[] = []
-      for (const r of rows) {
-        const key = normalizeModelId(r.modelId)
-        if (seenModelIds.has(key)) continue
-        seenModelIds.add(key)
-        const multiplier = Math.max(0, toNumber(r.relayPriceMultiplier, 1))
+      for (const [key, group] of rowsByModel) {
+        const r = pickModelConfigRow(group) ?? group[0]
+        if (!r) continue
+        const multiplier = resolveRelayPriceMultiplier(r.relayPriceMultiplier)
+        const p = pricingMap.get(key)
         // OpenRouter 动态路由模型用 -100000 作为「按实际成本」哨兵价,
         // 直接透出会让客户端看到负价格;公开目录按 0 展示,billingMode 仍标 dynamic_cost。
-        const inputBase = Math.max(0, toNumber(r.inputPricePer1k, 0))
-        const outputBase = Math.max(0, toNumber(r.outputPricePer1k, 0))
-        const p = pricingMap.get(key)
+        const { inputBase, outputBase } = resolvePublicDisplayBasePrices({
+          configInput: r.inputPricePer1k,
+          configOutput: r.outputPricePer1k,
+          pricingRow: p ?? null,
+        })
         const billingMode = (p?.billingMode as PublicRelayModelItem['billingMode']) ?? 'token'
         const perUnit = toNumber(p?.perUnitPrice, 0)
         const tiered = p?.tieredCallPrices as {
@@ -350,7 +376,7 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
         if (!e.models.includes(key)) e.models.push(key)
         const inp = toNumber(r.inputPricePer1k, 0)
         const out = toNumber(r.outputPricePer1k, 0)
-        const mul = Math.max(0, toNumber(r.relayPriceMultiplier, 1))
+        const mul = resolveRelayPriceMultiplier(r.relayPriceMultiplier)
         e.minInput = Math.min(e.minInput, inp)
         e.maxInput = Math.max(e.maxInput, inp)
         e.minOutput = Math.min(e.minOutput, out)
