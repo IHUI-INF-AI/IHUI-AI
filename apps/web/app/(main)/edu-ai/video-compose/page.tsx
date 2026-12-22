@@ -21,9 +21,13 @@ import {
   Subtitles,
 } from 'lucide-react'
 
-import { apiOrThrow } from '@/lib/api'
+import { apiOrThrow, type ApiFailure } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
 import { Button, Card, CardContent, Input, Label, TapTarget, Textarea } from '@ihui/ui-react'
 
 import { Empty, PageShell } from '@/components/common'
@@ -88,6 +92,17 @@ const STEP_ICON: Record<ComposeStepName, React.ComponentType<{ className?: strin
   material: Images,
   compose: Film,
   subtitle: Subtitles,
+}
+
+/** 一键视频编排会顺序调用通义脚本、素材与合成模型，授权弹窗需一次性勾选本次会用到全部模型。 */
+function composeRequiredPaidModels(taskModel: string): Array<{ providerCode: string; modelId: string }> {
+  const models = ['qwen-plus', 'wanx-v1', taskModel || 'wan2.5-t2v-plus']
+  return [...new Set(models)].map((modelId) => ({ providerCode: 'dashscope', modelId }))
+}
+
+function paidConsentHeaders(): Record<string, string> {
+  const token = takePaidConsentToken('qwen-plus')
+  return token ? { 'x-ihui-paid-consent': token } : {}
 }
 
 
@@ -219,18 +234,34 @@ export default function EduAiVideoComposePage() {
   const handleCreate = async (): Promise<void> => {
     const content = prompt.trim()
     if (!content || creating) return
+    const taskModel = model.trim() || 'wan2.5-t2v-plus'
+    const requiredModels = composeRequiredPaidModels(taskModel)
     setCreating(true)
     setCreateError(null)
     try {
       const task = await apiOrThrow<ComposeTask>('/api/ai-video-compose', {
         method: 'POST',
+        headers: paidConsentHeaders(),
         body: JSON.stringify({ prompt: content, model: model.trim() || undefined }),
       })
       setTasks((prev) => [task, ...prev])
       setViewTaskId(task.id)
       setPrompt('')
     } catch (e) {
-      setCreateError((e as Error).message)
+      const failure = e as ApiFailure
+      if (failure.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? requiredModels[0].modelId
+        openPaidConsentFromError(
+          failure.errorCode,
+          { providerCode: 'dashscope', modelId, requiredModels },
+          failure.message,
+          undefined,
+          () => {
+            void handleCreate()
+          },
+        )
+      }
+      setCreateError(failure.message)
     } finally {
       setCreating(false)
     }
@@ -238,17 +269,32 @@ export default function EduAiVideoComposePage() {
 
   const handleRegenerate = async (taskId: string, step: ComposeStepName): Promise<void> => {
     if (regenerating) return
+    const requiredModels = composeRequiredPaidModels('wan2.5-t2v-plus')
     setRegenerating({ taskId, step })
     setRegenerateError(null)
     try {
       const task = await apiOrThrow<ComposeTask>(`/api/ai-video-compose/${taskId}/regenerate`, {
         method: 'POST',
+        headers: paidConsentHeaders(),
         body: JSON.stringify({ step }),
       })
       setTasks((prev) => prev.map((t) => (t.id === task.id ? task : t)))
       setViewTaskId(task.id)
     } catch (e) {
-      setRegenerateError((e as Error).message)
+      const failure = e as ApiFailure
+      if (failure.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? requiredModels[0].modelId
+        openPaidConsentFromError(
+          failure.errorCode,
+          { providerCode: 'dashscope', modelId, requiredModels },
+          failure.message,
+          undefined,
+          () => {
+            void handleRegenerate(taskId, step)
+          },
+        )
+      }
+      setRegenerateError(failure.message)
     } finally {
       setRegenerating(null)
     }

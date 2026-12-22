@@ -129,6 +129,10 @@ import {
 } from '@ihui/api-client'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '../stores/ai-paid-consent'
 // D77(承 G-106):业务表单卡 RN 腿 —— 投影与判定全部走 @ihui/shared, 端内只负责 RN 形态。
 import { useBusinessFormQueue } from '../components/ai/BusinessFormSheet'
 // D38(承 G-42):队列交互宿主 —— 排队/撤回/编辑/重排/打断并执行入口。
@@ -768,7 +772,7 @@ const REPLAYABLE_AUDIO_EXT_RE = /\.(?:m4a|mp3|wav|aac|ogg|opus)(?:$|\?)/i
  * 整段留在 text 里,对方看到的是纯文本。收不成唯一 audio 段就返回 null,
  * 调用方不得把这段原文当文本消息发出。
  */
-function voiceBubbleContent(url: string, durationSec: number): string | null {
+export function voiceBubbleContent(url: string, durationSec: number): string | null {
   const playUrl = replayableAudioUrl(url)
   if (!playUrl) return null
   const sec = voiceDurationSec(durationSec)
@@ -1736,7 +1740,8 @@ export function ChatScreen() {
     const aiMsg: ChatMessage = { id: nextId(), role: 'assistant', content: '' }
     // D77:本轮表单锚点在此锁定(回调里读 state 会拿到闭包旧值,与折叠键同一口径)。
     formAnchorIdRef.current = aiMsg.id
-    const history = [...(baseHistory ?? messages), userMsg]
+    const historyBase = baseHistory ?? messages
+    const history = [...historyBase, userMsg]
     setMessages([...history, aiMsg])
     // D135:折叠键在 send() 里就锁到本轮那条 assistant 消息(不在回调里现算"最后一条",
     // 否则流式期间再来一条消息,帧就会折到错误的卡上)
@@ -1813,11 +1818,14 @@ export function ChatScreen() {
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
     const roundInputId = createInputId()
+    const paidConsentToken = takePaidConsentToken(roundModel)
     await streamChat({
       model: roundModel,
       // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
       channel: roundChannel ?? 'platform',
       ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
+      // 管理员在确认弹窗勾选后签发的 2 分钟单次同意短票：只对票面模型生效，取走即消耗。
+      ...(paidConsentToken ? { paidChannelConsent: paidConsentToken } : {}),
       messages: apiMessages,
       // 采样参数只发当前会话真正显式覆盖的键；没改过的参数缺席，沿用模型默认。
       // 这里再做一次范围守门：弹窗允许输入中间态，非法值宁可不发也不能让整轮 400。
@@ -2235,6 +2243,14 @@ export function ChatScreen() {
         setMessages((prev) => applyStreamError(prev, formatted.message))
         setIsStreaming(false)
         abortRef.current = null
+        const paidPrompted = openPaidConsentFromError(
+          info?.errorCode ?? formatted.errorCode,
+          { providerCode: info?.providerCode, modelId: info?.modelId },
+          formatted.rawMessage ?? formatted.message,
+          () => {
+            sendRef.current(text, historyBase)
+          },
+        )
         if (formatted.severity === 'auth') {
           appAlert(formatted.title, formatted.message, [
             {
@@ -2249,7 +2265,7 @@ export function ChatScreen() {
             },
             { text: t('common.cancel'), style: 'cancel' },
           ])
-        } else {
+        } else if (!paidPrompted) {
           // 失败轮已由 applyStreamError 落成对话内错误卡片(可回看 + 重试),不再重复记一条提示
           showToast('error', formatted.message, { record: false })
         }

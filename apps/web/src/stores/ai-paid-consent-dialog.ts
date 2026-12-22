@@ -10,6 +10,8 @@ import { create } from 'zustand'
 export interface AiPaidConsentRequest {
   providerCode?: string
   modelId?: string
+  /** 一次请求需要同时授权的多个模型（如视频编排会顺序调用脚本/素材/合成模型）。 */
+  requiredModels?: Array<{ providerCode: string; modelId: string }>
   /** 被拦截的 AI 回复消息 id；用户同意后派发重试事件续跑本轮。 */
   messageId?: string
   paneId?: string
@@ -40,7 +42,11 @@ const PAID_CHANNEL_NOT_AUTHORIZED = 'PAID_CHANNEL_NOT_AUTHORIZED'
  */
 export function openPaidConsentFromError(
   errorCode: string | undefined,
-  info?: { providerCode?: string; modelId?: string },
+  info?: {
+    providerCode?: string
+    modelId?: string
+    requiredModels?: Array<{ providerCode: string; modelId: string }>
+  },
   message?: string,
   messageId?: string,
   onRetry?: () => void | Promise<void>,
@@ -51,6 +57,7 @@ export function openPaidConsentFromError(
   useAiPaidConsentDialogStore.getState().open({
     providerCode: info?.providerCode,
     modelId,
+    requiredModels: info?.requiredModels,
     messageId,
     onRetry,
   })

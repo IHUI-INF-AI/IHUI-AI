@@ -88,6 +88,7 @@ import { ShareHost } from './src/share/share-service'
 import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
 import { DailyCheckInPrompt } from './src/components/DailyCheckInPrompt'
 import { AppConfirmHost } from './src/components/BottomPops'
+import { PaidConsentModal } from './src/components/PaidConsentModal'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
 import './src/lib/web-shell'
 
@@ -811,6 +812,8 @@ function AppContent({
               树内位置不影响视觉层级;放在 Provider 子树内是硬要求 —— AppConfirmHost 调
               useI18n 取默认确认按钮文案,挂在子树外会直接抛 useI18n 上下文错误。 */}
           <AppConfirmHost />
+          {/* 运行时平台付费模型确认与模型选择弹窗(对齐 Web PaidConsentDialog):AI 请求命中付费硬闸时弹出。 */}
+          <PaidConsentModal />
           {/* 全局浮窗:赚米/客服/反馈,覆盖在 RootNavigator 之上(右下角悬浮)。
               对齐历史 Uniapp FloatBox.vue:靠右竖条 + 左滑展开,非箭头按钮显隐。
               未登录时这三个功能页不在导航器里(token 条件分支),先引导到登录页。

@@ -328,7 +328,7 @@ export async function fetchApi<T>(
  * 漂移，而移动端"把信封当数组 ⇒ 界面静默空列表"那 15 族正是同一个病的另一端。
  */
 /** 单源壳抛出的错误形状:`status` 是后端响应状态码(取不到时为 undefined),供调用方分型(如 401/409)。 */
-export type ApiFailure = Error & { status?: number }
+export type ApiFailure = Error & { status?: number; errorCode?: string }
 
 export async function apiOrThrow<T>(
   url: string,
@@ -339,6 +339,7 @@ export async function apiOrThrow<T>(
   if (!r.success) {
     const err = new Error(r.error || fallbackError || '请求失败') as ApiFailure
     err.status = r.status
+    err.errorCode = r.errorCode
     throw err
   }
   return r.data
