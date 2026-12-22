@@ -1361,3 +1361,14 @@
   - `apps/api/tests/relay-magpie-native.test.ts`：新增 5 条用例覆盖非 JSON 请求拒发、请求掩码且占位符跨分片 SSE 还原、非流式 JSON 整体还原、`block` 阻断 503 不发上游、SSE 还原器 flush 合成事件及 `parseNativeJsonBody` 三种输入。
 - **验证读数**：隔离 Vitest 2 文件 **32/32 通过**（原生透传 19/19、用量汇总 13/13）；隔离 TypeScript 改动文件 **0 诊断**（依赖图既有基线诊断 3 条）；Prettier 通过。
 - **边界说明**：本批为纯后端原生透传能力，无 Web/RN 页面改动、无页面截图；非 JSON 请求体仅在掩码开启时拒绝，掩码关闭时保持原样透传；流式还原按协议已知增量字段处理，未知自定义厂商 SSE 字段才按整串兜底；流中读到一半断开时，已洗出的原文无法撤回，与上游原始流语义一致；隐私摘要只记命中数量与类型，不记敏感原文或占位符映射；复用共享隐私掩码与占位符还原器，未新增第二套规则表。
+
+### 第 292 批（2026-12-23）：Ollama 端点发现（/ollama/api/* + /ollama/v1/chat/completions）
+
+- **缺口与目标**：上游 Magpie 为只接受「Ollama 服务器地址」的客户端（VS Code Copilot 自定义模型、Visual Studio BYOK）提供 `/api/version`、`/api/tags`、`/api/show`，模型窗口/工具/视觉/思考能力均按 Ollama 协议返回，对话复用现有 OpenAI `/v1/chat/completions`。本仓 `/api/tags` 已被社区标签业务占用，不能覆盖。
+- **实现**：
+  - 新增 `apps/api/src/routes/v1-magpie-ollama.ts`：整套端点挂独立前缀 `/ollama`（`/ollama/api/version` 返回 `0.12.6`；`/ollama/api/tags` 读取统一模型目录，模型 `name/model` 用目录 ID，附稳定 SHA-256 digest、固定 `modified_at`、`details.family=magpie`、已知上下文窗口与 `completion/tools/vision/thinking` 能力；`/ollama/api/show` 支持 `model` 与旧客户端 `name`、支持 `:latest` 与裸名匹配，未知模型 404，未知窗口不编数字；错误按 Ollama `{error:"..."}` 形状返回）；仅对 Key 白名单可见模型返回条目；`/ollama/v1/chat/completions` 复用 `getV1ChatCore()` 与同一鉴权/配额前置，不另写对话链路。
+  - `apps/api/src/routes/v1-public.ts`：导出 `chatCompletionSchema`；提取 `fetchV1GatewayModelCatalog`（含 Pi 网关模型追加与去重），`/v1/models` 与 Ollama 两端共用同一取数实现；`/ollama/api/tags`、`/ollama/api/show` 直接复用它，不复制模型目录查询。
+  - `apps/api/src/routes/index.ts`：注册 `v1MagpieOllamaRoutes` 到 `/ollama` 前缀，保留既有 `/api/tags` 社交标签路由不动。
+  - `apps/api/tests/relay-magpie-ollama.test.ts`：新增 5 条 HTTP 用例覆盖版本号、tags 字段与白名单过滤、show 窗口/能力/:latest/name/404、非法 JSON 的 Ollama 形状 400、chat 别名复用共享核。
+- **验证读数**：隔离 Vitest 单文件 **5/5 通过**；隔离 TypeScript 新增路由 **0 诊断**（`v1-public.ts` 存量依赖诊断 15 条均为既有基线）；Prettier 通过。
+- **边界说明**：本批为纯后端端点发现能力，无 Web/RN 页面改动、无页面截图；端点挂在 `/ollama` 是为了不破坏现有社区 `/api/tags` 业务，客户端把 Ollama 地址填成 `http://宿主:端口/ollama` 即可；`/ollama/api/*` 仍需 API Key，不走无密钥局域网放行；模型窗口未知时省略 `context_length`，不编造 32768；Ollama 自有 `/api/chat`、`/api/generate` 与 `ollama run` 不提供，对话仍走 OpenAI `/v1/chat/completions`；模型目录复用 `/v1/models` 同一份 DB/缓存/回退/Pi 追加逻辑，未新增第二套目录。

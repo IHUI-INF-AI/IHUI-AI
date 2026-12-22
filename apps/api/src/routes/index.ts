@@ -651,6 +651,8 @@ import v1MagpieAdminRoutes from './v1-magpie-admin.js'
 import v1MagpieRemoteRoutes from './v1-magpie-remote.js'
 // Magpie 原生接口透传（/v1/magpie/native/<provider>/<path>，2026-12-22 第 262 批）
 import v1MagpieNativeRoutes from './v1-magpie-native.js'
+// Ollama 端点发现（2026-12-23 第 292 批，对标 Magpie /api/version|/api/tags|/api/show）
+import v1MagpieOllamaRoutes from './v1-magpie-ollama.js'
 import { v1SystemOneRoutes } from './v1-systemone.js'
 // 用户自定义属性(2026-09-17,补强 55)
 import adminRelayUserAttributesRoutes from './admin/relay-user-attributes.js'
@@ -1724,6 +1726,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(v1MagpieAdminRoutes)
   server.register(v1MagpieRemoteRoutes)
   server.register(v1MagpieNativeRoutes)
+  // Ollama 发现端点挂在 /ollama，避开已占用的 /api/tags 社区标签路由
+  server.register(v1MagpieOllamaRoutes, { prefix: '/ollama' })
   server.register(v1SystemOneRoutes)
   // 数据管理(2026-09-17,补强 56)
   server.register(adminRelayDataManagementRoutes, { prefix: '/api/admin' })
