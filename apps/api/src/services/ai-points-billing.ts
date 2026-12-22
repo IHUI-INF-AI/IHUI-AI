@@ -124,6 +124,8 @@ export async function quoteLlmPoints(input: {
   modelId: string
   promptTokens: number
   completionTokens: number
+  /** 号池实际命中的上游平台;按上游 credits 独立计价的平台据此取自己的倍率 */
+  providerCode?: string | null
   /** 结算时传预扣快照;缺省才读当前倍率 */
   ratesOverride?: LlmRatesOverride | null
 }): Promise<LlmPointsQuote> {
@@ -150,7 +152,7 @@ export async function quoteLlmPoints(input: {
             }
           }
         }
-        const multiplier = await getPointsMultiplier(input.modelId)
+        const multiplier = await getPointsMultiplier(input.modelId, null, input.providerCode)
         return {
           inputPointsPer1k: multiplier,
           outputPointsPer1k: multiplier,
@@ -211,12 +213,14 @@ export async function reserveLlmPoints(input: {
   maxCompletionTokens?: number
   source?: string
   referenceId: string
+  providerCode?: string | null
 }): Promise<LlmReservationResult> {
   const maxCompletionTokens = input.maxCompletionTokens ?? DEFAULT_MAX_COMPLETION_TOKENS
   const quote = await quoteLlmPoints({
     modelId: input.modelId,
     promptTokens: input.promptTokens,
     completionTokens: maxCompletionTokens,
+    providerCode: input.providerCode,
   })
   // 0 倍率是后台显式免费档:quote.points = 0 直接放行,reservePointsUsage 会返回零冻结。
   const source = input.source ?? 'llm_chat'
@@ -291,7 +295,7 @@ export async function ensureLlmPointsBalance(
   modelId: string,
   estimatedPromptTokens: number,
   maxCompletionTokens = DEFAULT_MAX_COMPLETION_TOKENS,
-  options: { source?: string; referenceId?: string } = {},
+  options: { source?: string; referenceId?: string; providerCode?: string | null } = {},
 ): Promise<boolean> {
   const userId = request.userId
   if (!userId) return true
@@ -303,6 +307,7 @@ export async function ensureLlmPointsBalance(
       maxCompletionTokens,
       source: options.source ?? 'llm_chat',
       referenceId: options.referenceId ?? request.id,
+      providerCode: options.providerCode,
     })
     if (!result.ok) {
       reply.status(result.status).send({
@@ -339,6 +344,8 @@ export async function settleLlmPointsUsage(input: {
   referenceId?: string
   holdReferenceId?: string
   holdSource?: string
+  /** 实际命中的上游平台;无预扣快照时据此取 WorkBuddy 等平台自己的倍率 */
+  providerCode?: string | null
   /** 调用方已单独写平台成本账时置 true,跳过本函数内的 llm_chat 成本自动落账,避免双记。 */
   costRecordedByCaller?: boolean
 }): Promise<LlmPointsSettlement> {

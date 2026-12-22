@@ -41,6 +41,21 @@ export function normalizePointsModelId(modelId: string): string {
     .replace(/\s*\[[^\]]*\]\s*$/, '')
 }
 
+/**
+ * 按上游 credits 独立计价的平台(2026-12-22 立):
+ * WorkBuddy 的倍率就是官方 credits,不能参与全渠道「就高不就低」统一，
+ * 否则平台同款模型的成本倍率会把 WorkBuddy 个人号池抬成 9.51x/28.08x。
+ */
+const PROVIDER_SCOPED_MULTIPLIER_PROVIDERS = new Set(['workbuddy'])
+
+export function isProviderScopedPointsMultiplierProvider(providerCode?: string | null): boolean {
+  return PROVIDER_SCOPED_MULTIPLIER_PROVIDERS.has((providerCode || '').trim().toLowerCase())
+}
+
+function providerRowKey(providerCode: string, modelId: string): string {
+  return `providerRow:${providerCode}/${modelId}`
+}
+
 export interface PointsMultiplierOverrideRow {
   modelId: string
   displayName?: string | null
@@ -208,6 +223,15 @@ export function buildPointsMultiplierOverrideMap(
       if (!map.has(key)) map.set(key, canonical)
     }
   }
+  // provider 级原值：只给按上游 credits 独立计价的平台查自己的行,
+  // 不参与上面的跨渠道归组,也不影响任何通用 lookup 结果。
+  for (const item of validRows) {
+    const provider = (item.row.providerCode || '').trim().toLowerCase()
+    const raw = normalizePointsModelId(item.row.modelId)
+    if (!provider || !raw) continue
+    const key = providerRowKey(provider, raw)
+    if (!map.has(key)) map.set(key, item.value)
+  }
   return map
 }
 
@@ -242,6 +266,46 @@ export function lookupPointsMultiplierOverride(
     if (hit !== undefined) return hit
   }
   return undefined
+}
+
+/**
+ * 查指定平台自己的倍率原值(仅按上游 credits 独立计价的平台需要)。
+ * 先试完整 modelId,再试去前缀后的最后一段;查不到返回 undefined,
+ * 由调用方决定是否回落到通用覆盖表。
+ */
+export function lookupProviderPointsMultiplierOverride(
+  map: ReadonlyMap<string, number>,
+  providerCode: string | null | undefined,
+  modelId: string,
+): number | undefined {
+  const provider = (providerCode || '').trim().toLowerCase()
+  const normalized = normalizePointsModelId(modelId)
+  if (!provider || !normalized) return undefined
+  const candidates = [normalized]
+  const lastSegment = normalized.split('/').pop()
+  if (lastSegment && lastSegment !== normalized) candidates.push(lastSegment)
+  for (const candidate of candidates) {
+    const hit = map.get(providerRowKey(provider, candidate))
+    if (hit !== undefined) return hit
+  }
+  return undefined
+}
+
+/**
+ * 展示/计费统一入口：按上游 credits 独立计价的平台优先取自己的行,
+ * 其余平台继续走全渠道统一覆盖表。
+ */
+export function lookupPointsMultiplierForProvider(
+  map: ReadonlyMap<string, number>,
+  providerCode: string | null | undefined,
+  modelId: string,
+  displayName?: string | null,
+): number | undefined {
+  if (isProviderScopedPointsMultiplierProvider(providerCode)) {
+    const scoped = lookupProviderPointsMultiplierOverride(map, providerCode, modelId)
+    if (scoped !== undefined) return scoped
+  }
+  return lookupPointsMultiplierOverride(map, modelId, displayName)
 }
 
 /**

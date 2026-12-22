@@ -19,7 +19,7 @@ import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import {
   buildPointsMultiplierOverrideMap,
-  lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
   resolvePointsMultiplierWithOverride,
 } from './points-multiplier.js'
 import {
@@ -32,6 +32,7 @@ import { getActivePointsPromotionForModel } from './points-promotion-resolver.js
 /** 覆盖表构造/查找的纯实现住在 points-multiplier.ts,本层只做 IO 与缓存。 */
 export {
   buildPointsMultiplierOverrideMap,
+  lookupPointsMultiplierForProvider,
   lookupPointsMultiplierOverride,
   normalizePointsModelId,
   type PointsMultiplierOverrideRow,
@@ -120,11 +121,12 @@ export async function getEffectivePointsMultiplierDetail(
   modelId: string,
   displayName?: string | null,
   extraAliases?: ReadonlyArray<string | null | undefined>,
+  providerCode?: string | null,
 ): Promise<EffectivePointsMultiplierDetail> {
   const map = await loadPointsMultiplierOverrides()
   const baseMultiplier = resolvePointsMultiplierWithOverride(
     modelId,
-    lookupPointsMultiplierOverride(map, modelId, displayName),
+    lookupPointsMultiplierForProvider(map, providerCode, modelId, displayName),
   )
   const promo = await getActivePointsPromotionForModel(modelId, displayName, extraAliases)
   const multiplier = applyPromotionToMultiplier(baseMultiplier, promo?.discountMultiplier)
@@ -139,8 +141,14 @@ export async function getEffectivePointsMultiplierDetail(
 export async function getPointsMultiplier(
   modelId: string,
   displayName?: string | null,
+  providerCode?: string | null,
 ): Promise<number> {
-  const detail = await getEffectivePointsMultiplierDetail(modelId, displayName)
+  const detail = await getEffectivePointsMultiplierDetail(
+    modelId,
+    displayName,
+    undefined,
+    providerCode,
+  )
   return detail.multiplier
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

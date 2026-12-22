@@ -2210,6 +2210,8 @@ interface AccountPoolProbe {
   hasCapacity: boolean
   /** 首选候选是否属于运营池/他人共享号(需要按平台价扣积分) */
   billable: boolean
+  /** 首选候选所属上游平台(用于按平台独立倍率计费,如 WorkBuddy credits) */
+  providerCode?: string
 }
 
 export async function probeAccountPoolCapacity(
@@ -2238,6 +2240,7 @@ export async function probeAccountPoolCapacity(
     return {
       hasCapacity: true,
       billable: first.ownerUserId !== req.userId,
+      providerCode: first.providerCode ?? providers[0]?.providerCode,
     }
   } catch {
     return { hasCapacity: true, billable: false }

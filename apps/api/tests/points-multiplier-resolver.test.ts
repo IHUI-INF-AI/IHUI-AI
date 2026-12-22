@@ -17,7 +17,10 @@ import {
   buildPointsMultiplierOverrideMap,
   findPointsMultiplierGroupMembers,
   inferPointsMultiplier,
+  isProviderScopedPointsMultiplierProvider,
+  lookupPointsMultiplierForProvider,
   lookupPointsMultiplierOverride,
+  lookupProviderPointsMultiplierOverride,
   normalizePointsModelId,
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
@@ -133,6 +136,51 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'default')).toBe(2.2)
     expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(2.2)
     expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(2.2)
+  })
+
+  it('WorkBuddy 按上游 credits 独立取自己的行，不被平台同款高倍率抬走', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'glm-5.4',
+        displayName: 'GLM-5.4',
+        providerCode: 'openrouter',
+        pointsMultiplier: '9.51',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'glm-5.4',
+        displayName: 'GLM-5.4',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '0.69',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'deepseek-v4.1-flash',
+        displayName: 'DeepSeek-V4.1-Flash',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '0.11',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'hy4flash-free',
+        displayName: 'HY4 Flash Free',
+        providerCode: 'workbuddy',
+        pointsMultiplier: '0.00',
+        isRelayPublic: true,
+      },
+    ])
+    // 通用覆盖仍保持全渠道统一，供平台/其他渠道使用
+    expect(lookupPointsMultiplierOverride(map, 'glm-5.4')).toBe(9.51)
+    expect(lookupPointsMultiplierForProvider(map, 'openrouter', 'glm-5.4')).toBe(9.51)
+    // WorkBuddy 只取自己 provider 行的官方 credits，并支持前缀/大小写
+    expect(isProviderScopedPointsMultiplierProvider('WorkBuddy')).toBe(true)
+    expect(isProviderScopedPointsMultiplierProvider('openrouter')).toBe(false)
+    expect(lookupProviderPointsMultiplierOverride(map, 'workbuddy', 'glm-5.4')).toBe(0.69)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'glm-5.4')).toBe(0.69)
+    expect(lookupPointsMultiplierForProvider(map, 'WORKBUDDY', 'GLM-5.4')).toBe(0.69)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'workbuddy/glm-5.4')).toBe(0.69)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'deepseek-v4.1-flash')).toBe(0.11)
+    expect(lookupPointsMultiplierForProvider(map, 'workbuddy', 'hy4flash-free')).toBe(0)
   })
 
   it('个人号池历史别名按同一逻辑模型归组：person- 前缀与日期后缀自动对齐公开档', () => {

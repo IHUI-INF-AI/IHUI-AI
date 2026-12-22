@@ -2445,7 +2445,11 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             resolvedModel,
             Math.floor(estimateMessagesTokens(finalMessages)),
             readMaxCompletionTokens({ max_tokens: maxTokens }),
-            { source: 'pool_chat', referenceId: poolBillingReferenceId },
+            {
+              source: 'pool_chat',
+              referenceId: poolBillingReferenceId,
+              providerCode: poolProbe.providerCode,
+            },
           )
           if (!ok) return
           poolBillingPrechecked = true
@@ -2561,6 +2565,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                   source: 'pool_chat',
                   description: `pool chat ${resolvedModel}`,
                   referenceId: poolBillingReferenceId,
+                  providerCode: result.providerCode,
                   // 号池上游是用户自己的账号,平台没有 ai_cost_records 成本账;
                   // 只结算用户积分,不伪造平台成本。
                   costRecordedByCaller: true,
@@ -3008,7 +3013,11 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             resolvedModel,
             Math.floor(estimateMessagesTokens(finalMessages)),
             readMaxCompletionTokens({ max_tokens: maxTokens }),
-            { source: 'pool_chat', referenceId: answerPoolBillingReferenceId },
+            {
+              source: 'pool_chat',
+              referenceId: answerPoolBillingReferenceId,
+              providerCode: answerPoolCapacity.providerCode,
+            },
           )
           if (!ok) return
           answerPoolBillingPrechecked = true
@@ -3106,6 +3115,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
                   source: 'pool_chat',
                   description: `pool answer ${resolvedModel}`,
                   referenceId: answerPoolBillingReferenceId,
+                  providerCode: result.providerCode,
                   costRecordedByCaller: true,
                 })
               } catch (e) {

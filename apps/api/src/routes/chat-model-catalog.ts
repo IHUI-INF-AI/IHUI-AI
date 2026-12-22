@@ -37,7 +37,7 @@ import { loadModelContextIndex } from '../services/model-context-index.js'
 import { attachPointsMultiplier, isRestrictedModel } from './llm-models.js'
 import {
   loadPointsMultiplierOverrides,
-  lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
 } from '../services/points-multiplier-resolver.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
 import {
@@ -691,8 +691,9 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
         '统一模型倍率',
       )
       for (const route of rawRoutes) {
-        const canonical = lookupPointsMultiplierOverride(
+        const canonical = lookupPointsMultiplierForProvider(
           multiplierOverrides,
+          route.provider,
           route.id,
           route.name ?? route.bare_model,
         )

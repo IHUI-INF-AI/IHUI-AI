@@ -263,7 +263,11 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
             model,
             Math.floor(estimateMessagesTokens(finalMessages)),
             readMaxCompletionTokens({ max_tokens: maxTokens }),
-            { source: 'pool_chat', referenceId: resumePoolBillingReferenceId },
+            {
+              source: 'pool_chat',
+              referenceId: resumePoolBillingReferenceId,
+              providerCode: probe.providerCode,
+            },
           )
           if (!ok) return
           resumePoolBillingPrechecked = true
@@ -370,6 +374,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
                     source: 'pool_chat',
                     description: `pool resume ${model}`,
                     referenceId: resumePoolBillingReferenceId,
+                    providerCode: result.providerCode,
                     costRecordedByCaller: true,
                   })
                 } catch (e) {

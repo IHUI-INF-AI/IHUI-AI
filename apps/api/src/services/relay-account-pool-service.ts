@@ -41,7 +41,7 @@ import {
 } from './points-multiplier.js'
 import {
   loadPointsMultiplierOverrides,
-  lookupPointsMultiplierOverride,
+  lookupPointsMultiplierForProvider,
 } from './points-multiplier-resolver.js'
 import { getActivePointsPromotions } from './points-promotion-resolver.js'
 import {
@@ -2979,7 +2979,7 @@ export async function listUserPoolModels(
         pointsMultiplier: (() => {
           const base = resolvePointsMultiplierWithOverride(
             preset.id,
-            lookupPointsMultiplierOverride(pointsOverrides, preset.id, preset.name) ??
+            lookupPointsMultiplierForProvider(pointsOverrides, code, preset.id, preset.name) ??
               parsePointsMultiplierOverride(preset.pointsMultiplier),
           )
           const promo = applyPromotion
@@ -3026,7 +3026,7 @@ export async function listUserPoolModels(
         pointsMultiplier: (() => {
           const base = resolvePointsMultiplierWithOverride(
             id,
-            lookupPointsMultiplierOverride(pointsOverrides, id),
+            lookupPointsMultiplierForProvider(pointsOverrides, code, id),
           )
           const promo = applyPromotion
             ? selectActivePointsPromotion(activePromotions, id, upstreamId)
