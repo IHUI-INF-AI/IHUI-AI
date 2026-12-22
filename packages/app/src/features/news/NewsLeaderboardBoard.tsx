@@ -17,11 +17,13 @@ import {
   leaderboardCategoryLabel,
   type LeaderboardCategory,
 } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsHubStyles } from './news-hub-styles'
 import { NewsLeaderboardAuthority } from './NewsLeaderboardAuthority'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onOpenLink?: (url: string) => void
@@ -33,7 +35,7 @@ type BoardMode = 'overall' | 'authority'
  * RN 版「AI 模型榜」（2026-12-21）：
  * 综合模型榜与九源全球权威榜均以原生组件承载，与 Web 共用共享 Hook 与归一模型。
  */
-export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink }: Props) {
+export function NewsLeaderboardBoard({ t, colorScheme = 'light', header, onOpenLink }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsHubStyles(tk), [tk])
   const [mode, setMode] = useState<BoardMode>('overall')
@@ -55,23 +57,23 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
     >
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>AI 模型榜</Text>
+        <Text style={styles.title}>{t('aiNews.modelCenter.title')}</Text>
         <Text style={styles.desc}>
-          综合竞技场模型榜与九源全球权威榜双榜合一，支持能力画像、价格上下文与跨平台名次对照。
+          {t('aiNews.modelCenter.subtitle')}
         </Text>
         <View style={styles.chipRow}>
           <OptionChip
             selected={mode === 'overall'}
             role="tab"
             variant="soft"
-            label="综合榜"
+            label={t('aiNews.modelCenter.overall')}
             onPress={() => setMode('overall')}
           />
           <OptionChip
             selected={mode === 'authority'}
             role="tab"
             variant="soft"
-            label="九源权威榜"
+            label={t('aiNews.modelCenter.authoritative')}
             onPress={() => setMode('authority')}
           />
         </View>
@@ -111,20 +113,20 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
           ) : null}
           {board.isLoading && board.data.length === 0 ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateText}>正在加载模型榜…</Text>
+              <Text style={styles.stateText}>{t('aiNews.modelCenter.loading')}</Text>
             </View>
           ) : null}
           {board.error && board.data.length === 0 ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateText}>{board.error}</Text>
               <Button variant="secondary" size="mini" onPress={board.refresh}>
-                重试
+                {t('common.retry')}
               </Button>
             </View>
           ) : null}
           {!board.isLoading && !board.error && board.data.length === 0 ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateText}>该分类暂无上榜模型</Text>
+              <Text style={styles.stateText}>{t('aiNews.modelCenter.emptyCategory')}</Text>
             </View>
           ) : null}
           {board.data.map((entry, index) => {
@@ -142,17 +144,21 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
                 </View>
                 <Text style={styles.meta}>
                   {entry.vendor} · {leaderboardCategoryLabel(entry.category, entry.subcategory)}
-                  {entry.license && entry.license !== '—' ? ` · ${entry.license}` : ''} · 排名{' '}
-                  {deltaText}
+                  {entry.license && entry.license !== '—' ? ` · ${entry.license}` : ''} ·{' '}
+                  {t('aiNews.modelCenter.rankLabel')} {deltaText}
                 </Text>
                 <Text style={styles.body}>
-                  上下文 {entry.contextWindow || formatLeaderboardContext(null)} · 最大输出{' '}
-                  {entry.maxOutput || '—'} · 输入 {entry.inputPrice || '—'} · 输出{' '}
-                  {entry.outputPrice || '—'}
+                  {t('aiNews.leaderboard.colContextWindow')}{' '}
+                  {entry.contextWindow || formatLeaderboardContext(null)} ·{' '}
+                  {t('aiNews.leaderboard.colMaxOutput')} {entry.maxOutput || '—'} ·{' '}
+                  {t('aiNews.leaderboard.colInputPrice')} {entry.inputPrice || '—'} ·{' '}
+                  {t('aiNews.leaderboard.colOutputPrice')} {entry.outputPrice || '—'}
                 </Text>
                 {entry.winRate !== null || entry.voteCount !== null ? (
                   <Text style={styles.meta}>
-                    胜率 {entry.winRate !== null ? `${(entry.winRate * 100).toFixed(1)}%` : '—'} · 票数{' '}
+                    {t('aiNews.leaderboard.colWinRate')}{' '}
+                    {entry.winRate !== null ? `${(entry.winRate * 100).toFixed(1)}%` : '—'} ·{' '}
+                    {t('aiNews.leaderboard.colVoteCount')}{' '}
                     {entry.voteCount !== null ? entry.voteCount.toLocaleString('en-US') : '—'}
                   </Text>
                 ) : null}
@@ -164,7 +170,7 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
                       size="mini"
                       onPress={() => setExpandedId(expanded ? null : entry.id)}
                     >
-                      {expanded ? '收起能力画像' : '展开能力画像'}
+                      {expanded ? t('aiNews.modelCenter.collapseCapability') : t('aiNews.modelCenter.expandCapability')}
                     </Button>
                     {expanded
                       ? LEADERBOARD_CAPABILITY_ROWS.map((cap) => {
@@ -189,6 +195,7 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
         </>
       ) : authority.data ? (
         <NewsLeaderboardAuthority
+          t={t}
           styles={styles}
           data={authority.data}
           isLoading={authority.isLoading}
@@ -198,11 +205,13 @@ export function NewsLeaderboardBoard({ colorScheme = 'light', header, onOpenLink
       ) : (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>
-            {authority.isLoading ? '正在加载九源权威榜…' : authority.error || '权威榜暂无数据'}
+            {authority.isLoading
+              ? t('aiNews.modelCenter.authorityLoading')
+              : authority.error || t('aiNews.modelCenter.authorityNoData')}
           </Text>
           {authority.error ? (
             <Button variant="secondary" size="mini" onPress={authority.refresh}>
-              重试
+              {t('common.retry')}
             </Button>
           ) : null}
         </View>

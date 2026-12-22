@@ -733,7 +733,7 @@ export default function NewsScreenWrapper() {
               },
             ]}
           >
-            <NewsLeaderboardBoard colorScheme={resolvedTheme} header={deskHeader} />
+            <NewsLeaderboardBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'freeTokens' ? (
           <View

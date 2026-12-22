@@ -12,20 +12,22 @@ import {
   formatLeaderboardPrice,
   formatLeaderboardTokens,
 } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import type { NewsHubStyles } from './NewsAgentPanels'
 
 type AuthorityView = 'overall' | 'cross' | 'aa' | 'lmarena' | 'openrouter' | 'boards'
 
-const VIEWS: readonly { id: AuthorityView; label: string }[] = [
-  { id: 'overall', label: '全源总榜' },
-  { id: 'cross', label: '跨榜综合' },
-  { id: 'aa', label: 'AA' },
-  { id: 'lmarena', label: 'LMArena' },
-  { id: 'openrouter', label: 'OpenRouter' },
-  { id: 'boards', label: '平台榜' },
+const VIEWS: readonly { id: AuthorityView; labelKey: string }[] = [
+  { id: 'overall', labelKey: 'aiNews.authority.viewOverall' },
+  { id: 'cross', labelKey: 'aiNews.authority.viewCross' },
+  { id: 'aa', labelKey: 'aiNews.authority.viewAa' },
+  { id: 'lmarena', labelKey: 'aiNews.authority.viewLmArena' },
+  { id: 'openrouter', labelKey: 'aiNews.authority.viewOpenRouter' },
+  { id: 'boards', labelKey: 'aiNews.authority.viewBoards' },
 ]
 
 interface Props {
+  t: TFunction
   styles: NewsHubStyles
   data: AiWorldAuthoritativeLeaderboard
   isLoading: boolean
@@ -52,6 +54,7 @@ function formatWhen(value: string | null | undefined): string {
 
 /** RN 版九源全球权威榜：六个视图都走原生组件，不跳转 Web。 */
 export function NewsLeaderboardAuthority({
+  t,
   styles,
   data,
   isLoading,
@@ -67,18 +70,20 @@ export function NewsLeaderboardAuthority({
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
-        <Text style={styles.sectionTitle}>九源全球权威模型榜</Text>
+        <Text style={styles.sectionTitle}>{t('aiNews.authority.title')}</Text>
         <Button variant="ghost" size="mini" onPress={onRefresh}>
-          刷新
+          {t('aiNews.authority.refreshAction')}
         </Button>
       </View>
       <Text style={styles.desc}>
-        {data.subtitle || data.methodology || '聚合九家官方榜单，按覆盖度与百分位等权计算。'}
+        {data.subtitle || data.methodology || t('aiNews.authority.fallbackDesc')}
       </Text>
       <Text style={styles.meta}>
-        更新 {formatWhen(data.refresh.lastSuccessAt || data.generatedAt)} ·{' '}
-        {data.refresh.mode === 'auto' ? '自动刷新' : '兜底快照'}
-        {data.refresh.stale ? ' · 已过期' : ''}
+        {t('aiNews.authority.updated', {
+          date: formatWhen(data.refresh.lastSuccessAt || data.generatedAt),
+        })}{' '}
+        · {data.refresh.mode === 'auto' ? t('aiNews.authority.syncAuto') : t('aiNews.authority.syncSnapshot')}
+        {data.refresh.stale ? t('aiNews.authority.staleSuffix') : ''}
       </Text>
       <View style={styles.chipRow}>
         {VIEWS.map((item) => (
@@ -86,7 +91,7 @@ export function NewsLeaderboardAuthority({
             key={item.id}
             selected={view === item.id}
             variant="soft"
-            label={item.label}
+            label={t(item.labelKey)}
             onPress={() => setView(item.id)}
           />
         ))}
@@ -102,8 +107,12 @@ export function NewsLeaderboardAuthority({
                 <Text style={styles.score}>{row.averagePercentile.toFixed(1)}</Text>
               </View>
               <Text style={styles.meta}>
-                {row.vendor} · 覆盖 {row.coverage} 榜 · {row.tier === 'main' ? '主榜' : '长尾参考'}
-                {row.openWeights ? ' · 开放权重' : ''}
+                {row.vendor} ·{' '}
+                {t('aiNews.authority.coverageBoards', { count: row.coverage })} ·{' '}
+                {row.tier === 'main'
+                  ? t('aiNews.modelCenter.mainTier')
+                  : t('aiNews.modelCenter.longtailTier')}
+                {row.openWeights ? ` · ${t('aiNews.authority.openWeights')}` : ''}
               </Text>
               <View style={styles.chipRow}>
                 {AUTHORITATIVE_SOURCE_LABELS.filter((src) => row.sources[src.id as keyof typeof row.sources]).map(
@@ -129,12 +138,12 @@ export function NewsLeaderboardAuthority({
               <View style={styles.row}>
                 <Text style={styles.rank}>#{row.rank}</Text>
                 <Text style={styles.cardTitle}>{row.model}</Text>
-                <Text style={styles.meta}>覆盖 {row.coverage}/3</Text>
+                <Text style={styles.meta}>{t('aiNews.authority.coverageOfThree', { count: row.coverage })}</Text>
               </View>
               <Text style={styles.meta}>
                 {row.vendor}
-                {row.cn ? ' · 国产' : ''}
-                {row.openWeights ? ' · 开放权重' : ''}
+                {row.cn ? ` · ${t('aiNews.authority.tagCn')}` : ''}
+                {row.openWeights ? ` · ${t('aiNews.authority.openWeights')}` : ''}
               </Text>
               <Text style={styles.meta}>
                 AA {row.aa ? `#${row.aa.rank}` : '—'} · LMArena {row.lm ? `#${row.lm.rank}` : '—'} ·
@@ -154,13 +163,17 @@ export function NewsLeaderboardAuthority({
               </View>
               <Text style={styles.meta}>
                 {row.vendor}
-                {row.reasoning ? ' · 推理模型' : ''}
-                {row.openWeights ? ' · 开放权重' : ''}
-                {row.contextWindow ? ` · 上下文 ${formatLeaderboardContext(row.contextWindow)}` : ''}
+                {row.reasoning ? ` · ${t('aiNews.authority.reasoningModel')}` : ''}
+                {row.openWeights ? ` · ${t('aiNews.authority.openWeights')}` : ''}
+                {row.contextWindow
+                  ? ` · ${t('aiNews.authority.colContext')} ${formatLeaderboardContext(row.contextWindow)}`
+                  : ''}
               </Text>
               <Text style={styles.meta}>
-                输入 {formatLeaderboardPrice(row.inputPrice)} · 输出{' '}
-                {formatLeaderboardPrice(row.outputPrice)} / 百万 tokens
+                {t('aiNews.authority.priceLine', {
+                  input: formatLeaderboardPrice(row.inputPrice),
+                  output: formatLeaderboardPrice(row.outputPrice),
+                })}
               </Text>
             </View>
           ))
@@ -169,7 +182,10 @@ export function NewsLeaderboardAuthority({
       {view === 'lmarena' ? (
         <>
           <Text style={styles.sectionTitle}>
-            LMArena 总榜 · {data.lmarena.overallCount} 模型 / {formatLeaderboardTokens(data.lmarena.overallVotes)} 票
+            {t('aiNews.authority.lmOverallHeading', {
+              models: data.lmarena.overallCount,
+              votes: formatLeaderboardTokens(data.lmarena.overallVotes),
+            })}
           </Text>
           {lmOverall.map((row) => (
             <View key={`overall-${row.rank}-${row.model}`} style={styles.codeBlock}>
@@ -179,11 +195,14 @@ export function NewsLeaderboardAuthority({
                 <Text style={styles.score}>{row.score}</Text>
               </View>
               <Text style={styles.meta}>
-                {row.vendor} · {row.license} · ±{row.ci} · {formatLeaderboardTokens(row.votes)} 票
+                {row.vendor} · {row.license} · ±{row.ci} ·{' '}
+                {t('aiNews.modelCenter.authorityVotes', {
+                  votes: formatLeaderboardTokens(row.votes),
+                })}
               </Text>
             </View>
           ))}
-          <Text style={styles.sectionTitle}>LMArena 中文榜</Text>
+          <Text style={styles.sectionTitle}>{t('aiNews.authority.lmChineseHeading')}</Text>
           {lmChinese.map((row) => (
             <View key={`cn-${row.rank}-${row.model}`} style={styles.codeBlock}>
               <View style={styles.row}>
@@ -192,7 +211,10 @@ export function NewsLeaderboardAuthority({
                 <Text style={styles.score}>{row.score}</Text>
               </View>
               <Text style={styles.meta}>
-                {row.vendor} · {row.license} · ±{row.ci} · {formatLeaderboardTokens(row.votes)} 票
+                {row.vendor} · {row.license} · ±{row.ci} ·{' '}
+                {t('aiNews.modelCenter.authorityVotes', {
+                  votes: formatLeaderboardTokens(row.votes),
+                })}
               </Text>
             </View>
           ))}
@@ -209,7 +231,7 @@ export function NewsLeaderboardAuthority({
               </View>
               <Text style={styles.meta}>
                 {row.vendor} · {formatLeaderboardTokens(row.tokens)} tokens
-                {row.free ? ' · 免费' : ''}
+                {row.free ? ` · ${t('aiNews.authority.free')}` : ''}
                 {row.build ? ` · ${row.build}` : ''}
               </Text>
             </View>
@@ -223,12 +245,18 @@ export function NewsLeaderboardAuthority({
               <View style={styles.row}>
                 <Text style={styles.cardTitle}>{board.name}</Text>
                 <Button variant="ghost" size="mini" onPress={() => onOpenLink(board.url)}>
-                  官网
+                  {t('aiNews.authority.officialSite')}
                 </Button>
               </View>
               <Text style={styles.meta}>
-                {board.metric} · 共 {board.boardSize} 条 · 截至 {board.asOf}
-                {board.live ? ' · 可自动刷新' : ' · 官方快照'}
+                {board.metric} ·{' '}
+                {t('aiNews.authority.boardMeta', {
+                  count: board.boardSize,
+                  date: board.asOf,
+                })}
+                {board.live
+                  ? ` · ${t('aiNews.authority.boardAutoRefresh')}`
+                  : ` · ${t('aiNews.authority.boardOfficialSnapshot')}`}
               </Text>
               {board.rows.slice(0, 5).map((row) => (
                 <Text key={`${board.id}-${row.rank}`} style={styles.body}>
@@ -249,7 +277,8 @@ export function NewsLeaderboardAuthority({
             size="mini"
             onPress={() => onOpenLink(source.url)}
           >
-            {source.name} · {source.boardSize} 条
+            {source.name} ·{' '}
+            {t('aiNews.authority.sourceBoardCount', { count: source.boardSize })}
           </Button>
         ))}
       </View>
