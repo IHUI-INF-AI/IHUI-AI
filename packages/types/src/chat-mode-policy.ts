@@ -17,7 +17,8 @@
 // 该测试逐字解析本文件的 policy 矩阵与只读清单,与 Python 常量做集合相等断言,
 // 任一侧漂移即测试红。
 
-import type { ChatMode } from './spec.js'
+import type { ChatMode } from './spec.js';
+
 
 /**
  * 单个 ChatMode 的工具可用策略。
@@ -130,25 +131,14 @@ export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
   'special_deduction_calc',
 ]
 
-const READONLY_TOOL_SET: ReadonlySet<string> = new Set(CHAT_MODE_READONLY_TOOLS)
+
 
 /** 未知 mode(如历史入参脏值)按 build 全开放处理,与 llm.py _resolve_chat_mode 返回 None 的兜底一致。 */
-function chatModeToolPolicy(mode: string | null | undefined): ChatModeToolPolicy {
-  if (!mode) return 'all'
-  return CHAT_MODE_TOOL_POLICY[mode as ChatMode]?.allow ?? 'all'
-}
+
 
 /**
  * 按 ChatMode 过滤工具名列表(前端 UI 可用性判定 / 契约展示用)。
  * 与 Python 侧 llm.py 的 tools 数组收窄同语义:'none' 返回空,'readonly' 保留白名单内。
  */
-export function filterToolsForChatMode(
-  mode: string | null | undefined,
-  tools: readonly string[],
-): string[] {
-  const policy = chatModeToolPolicy(mode)
-  if (policy === 'none') return []
-  if (policy === 'all') return [...tools]
-  return tools.filter((name) => READONLY_TOOL_SET.has(name))
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

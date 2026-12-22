@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '@/lib/api'
+
 
 /**
  * Agent Step 录制回放(Record & Replay)前端 API 客户端(2026-09-03 立,遵循统一工程规范)。
@@ -70,61 +70,20 @@ interface StepRollback {
 }
 
 /** GET /api/agent-recorder/runs/{run_id}/steps 响应 */
-interface RunStepsResult {
-  list: RunStep[]
-  total: number
-  page: number
-  pageSize: number
-}
+
 
 /** GET /api/agent-recorder/runs/{run_id}/replay 响应(全量回放) */
-interface RunReplayResult {
-  run_id: string
-  steps: RunStep[]
-  total: number
-}
+
 
 /** GET /api/agent-recorder/runs/{run_id}/metrics 响应 */
-interface RunMetricsResult {
-  run_id: string
-  step_count: number
-  ok_count: number
-  error_count: number
-  total_tokens: number
-  total_tokens_in: number
-  total_tokens_out: number
-  total_duration_ms: number
-  total_cost: number
-}
+
 
 /** 按时间序分页列出某运行的 step 序列 */
-export async function fetchRunSteps(
-  runId: string,
-  page = 1,
-  pageSize = 50,
-): Promise<RunStepsResult> {
-  const r = await fetchApi<RunStepsResult>(
-    `/api/agent-recorder/runs/${encodeURIComponent(runId)}/steps?page=${page}&page_size=${pageSize}`,
-  )
-  if (!r.success) throw new Error(r.error || '加载 step 序列失败')
-  return r.data
-}
+
 
 /** 全量回放指定的运行步骤序列 */
-export async function fetchRunReplay(runId: string): Promise<RunReplayResult> {
-  const r = await fetchApi<RunReplayResult>(
-    `/api/agent-recorder/runs/${encodeURIComponent(runId)}/replay`,
-  )
-  if (!r.success) throw new Error(r.error || '回放失败')
-  return r.data
-}
+
 
 /** 获取单运行聚合指标:步数/成败/总 token/总耗时/总成本 */
-export async function fetchRunMetrics(runId: string): Promise<RunMetricsResult> {
-  const r = await fetchApi<RunMetricsResult>(
-    `/api/agent-recorder/runs/${encodeURIComponent(runId)}/metrics`,
-  )
-  if (!r.success) throw new Error(r.error || '加载指标失败')
-  return r.data
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

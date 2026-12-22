@@ -54,13 +54,7 @@ export async function verifyToken(token: string, blacklist?: TokenBlacklist): Pr
  * 吊销单个 access token（登出）。
  * 将 token 加入黑名单，TTL 取其剩余有效期。
  */
-export async function revokeToken(
-  token: string,
-  expiresAt: Date,
-  blacklist: TokenBlacklist,
-): Promise<void> {
-  await blacklist.add(token, expiresAt)
-}
+
 
 /**
  * 吊销某用户的所有 token（踢下线）。

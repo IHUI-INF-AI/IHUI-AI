@@ -220,11 +220,7 @@ export async function enrollLearnCourse(id: string): Promise<ApiResult<{ ok: boo
 }
 
 /** 获取我的学习课程 */
-export async function getMyLearnCourses(
-  query: PageQuery & { status?: LearnRecord['status'] } = {},
-): Promise<ApiResult<PageData<LearnCourse>>> {
-  return fetchApi<PageData<LearnCourse>>(`/api/learn/my-lessons${buildQs(query)}`)
-}
+
 
 /** 创建学习课程 */
 

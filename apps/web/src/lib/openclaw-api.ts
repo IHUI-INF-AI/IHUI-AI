@@ -2,8 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '@/lib/api'
-import { OPENCLAW_PATHS } from '@/config/backend-paths'
+import { fetchApi } from '@/lib/api';
+
+import { OPENCLAW_PATHS } from '@/config/backend-paths';
+
 
 // ===== OpenclawItem (本地类型,对齐 packages/database/src/schema/openclaw-items.ts) =====
 
@@ -26,36 +28,13 @@ interface OpenclawListResult {
   pageSize: number
 }
 
-interface ListOpenclawItemsParams {
-  page?: number
-  pageSize?: number
-  search?: string
-}
+
 
 // ===== /api/openclaw 主端点(后端已实现) =====
 
-export async function listOpenclawItems(
-  params: ListOpenclawItemsParams = {},
-): Promise<OpenclawListResult> {
-  const q = new URLSearchParams()
-  if (params.page !== undefined) q.set('page', String(params.page))
-  if (params.pageSize !== undefined) q.set('pageSize', String(params.pageSize))
-  if (params.search) q.set('search', params.search)
-  const qs = q.toString()
-  const url = qs
-    ? `${OPENCLAW_PATHS.gateway.status.replace('/gateway/status', '')}?${qs}`
-    : OPENCLAW_PATHS.gateway.status.replace('/gateway/status', '')
-  const res = await fetchApi<OpenclawListResult>(url)
-  if (!res.success) throw new Error(res.error || '查询 OpenClaw 列表失败')
-  return res.data
-}
 
-export async function getOpenclawItem(id: string): Promise<OpenclawItem> {
-  const base = OPENCLAW_PATHS.gateway.status.replace('/gateway/status', '')
-  const res = await fetchApi<{ openclaw: OpenclawItem }>(`${base}/${encodeURIComponent(id)}`)
-  if (!res.success) throw new Error(res.error || '查询 OpenClaw 条目失败')
-  return res.data.openclaw
-}
+
+
 
 // ===== Memory =====
 
