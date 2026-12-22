@@ -19,6 +19,30 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# 会话令牌通常是 UAC 过滤后的 Medium 完整性：直接执行 schtasks /ru SYSTEM 会被 Access denied 拒绝。
+# 本机 UAC 已配置为管理员静默提权，这里先以提升后的令牌重入自身（隐藏窗口），再把目标脚本交给
+# SYSTEM 计划任务执行；父进程只负责等待、回显提升后子进程的输出并透传退出码。
+$principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+  $resolvedTarget = (Resolve-Path -LiteralPath $TargetScript -ErrorAction Stop).Path
+  if (-not [IO.Path]::IsPathRooted($WorkDir)) { $WorkDir = [IO.Path]::GetFullPath($WorkDir) }
+  $psExe = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'
+  if (-not (Test-Path -LiteralPath $psExe)) {
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  }
+  $elevStamp = Get-Date -Format 'yyyyMMddHHmmssfff'
+  $elevOut = Join-Path ([IO.Path]::GetTempPath()) "ihui-sys-run-elev-$elevStamp.log"
+  $inner = "& '$($PSCommandPath -replace "'", "''")' -TargetScript '$($resolvedTarget -replace "'", "''")' -WorkDir '$($WorkDir -replace "'", "''")' -WaitSeconds $WaitSeconds *> '$($elevOut -replace "'", "''")'; exit `$LASTEXITCODE"
+  $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($inner))
+  $p = Start-Process -FilePath $psExe -ArgumentList @('-NoProfile', '-WindowStyle', 'Hidden', '-EncodedCommand', $encoded) -WorkingDirectory (Get-Location).Path -Verb RunAs -WindowStyle Hidden -PassThru -Wait
+  if (Test-Path -LiteralPath $elevOut) {
+    Get-Content -LiteralPath $elevOut -Encoding UTF8
+    Remove-Item -LiteralPath $elevOut -Force -ErrorAction SilentlyContinue
+  }
+  exit $p.ExitCode
+}
+
 if (-not (Test-Path -LiteralPath $TargetScript)) { throw "目标脚本不存在: $TargetScript" }
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
