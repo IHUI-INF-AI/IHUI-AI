@@ -16510,6 +16510,7 @@
     "teamScale": "团队规模",
     "teamSize": "团队规模",
     "teamTitle": "我的团队",
+    "teamLoadFailed": "团队数据加载失败，请稍后重试",
     "title": "分销中心",
     "tokenBalance": "代币余额",
     "tokenFlows": "代币流水",
