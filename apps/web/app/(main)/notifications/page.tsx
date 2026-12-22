@@ -7,10 +7,10 @@
 import * as React from 'react'
 import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw } from 'lucide-react'
+import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
-import { Button } from '@ihui/ui-react'
+import { Button, Input, InputShell } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -62,11 +62,14 @@ function findScrollParent(start: HTMLElement | null): HTMLElement | null {
 
 export default function NotificationsPage() {
   const t = useTranslations('user.notifications')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [tab, setTab] = React.useState<'all' | NotificationTabType>('all')
   const [view, setView] = React.useState<NotificationView>('list')
   const [partition, setPartition] = React.useState<NotificationPartition>('active')
   const [unreadOnly, setUnreadOnly] = React.useState(false)
+  const [searchInput, setSearchInput] = React.useState('')
+  const [q, setQ] = React.useState('')
   const [readAllFailed, setReadAllFailed] = React.useState(false)
   const [filtersReady, setFiltersReady] = React.useState(false)
   const [showBackTop, setShowBackTop] = React.useState(false)
@@ -82,8 +85,24 @@ export default function NotificationsPage() {
     if (sp.get('partition') === 'archived') setPartition('archived')
     else if (sp.get('partition') === 'active') setPartition('active')
     if (sp.get('unread') === '1') setUnreadOnly(true)
+    const urlQ = (sp.get('q') ?? '').trim().slice(0, 100)
+    if (urlQ) {
+      setSearchInput(urlQ)
+      setQ(urlQ)
+    }
     setFiltersReady(true)
   }, [])
+
+  // 输入即搜但防抖 300ms:避免每个字符都打一次接口,也避免清空时闪一帧旧结果。
+  React.useEffect(
+    function debounceSearch() {
+      const next = searchInput.trim().slice(0, 100)
+      if (next === q) return
+      const timer = window.setTimeout(() => setQ(next), 300)
+      return () => window.clearTimeout(timer)
+    },
+    [searchInput, q],
+  )
 
   // 筛选态 → URL:默认态不写多余参数,保持链接干净;其余就地 replaceState 不堆历史记录。
   React.useEffect(
@@ -95,6 +114,7 @@ export default function NotificationsPage() {
         view: view === 'list' ? null : view,
         partition: partition === 'active' ? null : partition,
         unread: unreadOnly ? '1' : null,
+        q: q || null,
       }
       for (const [key, value] of Object.entries(values)) {
         if (value === null) sp.delete(key)
@@ -111,7 +131,7 @@ export default function NotificationsPage() {
         // 内嵌 WebView 等环境可能禁止改写地址栏,筛选本身照常工作。
       }
     },
-    [tab, view, partition, unreadOnly, filtersReady],
+    [tab, view, partition, unreadOnly, q, filtersReady],
   )
 
   // 记录内部滚动容器的滚动位置,决定是否显示「回到顶部」。
@@ -150,13 +170,16 @@ export default function NotificationsPage() {
 
   const unread = unreadData?.count ?? 0
   const refreshing = useIsFetching({ queryKey: ['notifications'] }) > 0
-  const hasActiveFilter = tab !== 'all' || view !== 'list' || partition !== 'active' || unreadOnly
+  const hasActiveFilter =
+    tab !== 'all' || view !== 'list' || partition !== 'active' || unreadOnly || q !== ''
 
   const resetFilters = () => {
     setTab('all')
     setView('list')
     setPartition('active')
     setUnreadOnly(false)
+    setSearchInput('')
+    setQ('')
   }
 
   const scrollToTop = () => {
@@ -184,24 +207,19 @@ export default function NotificationsPage() {
           <div className="flex shrink-0 items-center gap-1.5">
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={() => void qc.invalidateQueries({ queryKey: ['notifications'] })}
               disabled={refreshing}
               aria-label={t('refresh')}
-              className="h-8 w-8 shrink-0 px-0"
             >
-              <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} />
+              <RefreshCw className={cn(refreshing && 'animate-spin')} />
             </Button>
-            <button
-              type="button"
+            <Button
+              variant={unreadOnly ? 'default' : 'outline'}
+              size="sm"
               aria-pressed={unreadOnly}
               onClick={() => setUnreadOnly((v) => !v)}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-body font-medium transition-colors',
-                unreadOnly
-                  ? 'bg-primary text-primary-foreground shadow-elevation-sm hover:bg-primary/90'
-                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-              )}
+              className="shrink-0 whitespace-nowrap"
             >
               <span
                 className={cn(
@@ -210,7 +228,7 @@ export default function NotificationsPage() {
                 )}
               />
               {t('unreadOnly')}
-            </button>
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -232,6 +250,32 @@ export default function NotificationsPage() {
 
       {allow && (
         <div className="flex flex-wrap items-center gap-1.5">
+          <InputShell className="flex h-9 w-full items-center gap-1.5 px-3 sm:w-72">
+            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <Input
+              data-testid="notification-search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchPlaceholder')}
+              maxLength={100}
+              className="h-8 min-w-0 border-0 px-0 text-body shadow-none"
+            />
+            {searchInput && (
+              <Button
+                variant="ghost"
+                size="icon-3xs"
+                onClick={() => {
+                  setSearchInput('')
+                  setQ('')
+                }}
+                aria-label={tc('clear')}
+                className="shrink-0"
+              >
+                <X />
+              </Button>
+            )}
+          </InputShell>
           {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
           <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             {(['active', 'archived'] as const).map((p) => (
@@ -316,7 +360,13 @@ export default function NotificationsPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看消息通知" />
       ) : (
-        <NotificationFeed tab={tab} partition={partition} view={view} unreadOnly={unreadOnly} />
+        <NotificationFeed
+          tab={tab}
+          partition={partition}
+          view={view}
+          unreadOnly={unreadOnly}
+          q={q}
+        />
       )}
 
       {showBackTop && (

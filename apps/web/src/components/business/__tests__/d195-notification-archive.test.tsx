@@ -23,7 +23,8 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: (_ns: string) => (key: string) => key,
+  useTranslations: (_ns: string) => (key: string, values?: Record<string, unknown>) =>
+    values ? `${key}:${JSON.stringify(values)}` : key,
 }))
 
 vi.mock('@ihui/api-client', () => ({
@@ -193,7 +194,57 @@ describe('D195 通知归档流', () => {
     expect(h.getNotifications.mock.calls[0]?.[0]).toMatchObject({ unread: true, page: 1 })
     // 即使后端旧版忽略 unread 参数把已读行也回回来,也不得把已读冒充成未读展示
     expect(screen.queryByText('关注二')).toBeNull()
-    expect(screen.getByText('showingCount')).toBeTruthy()
+    expect(screen.getByText(/^showingCount:/)).toBeTruthy()
+  })
+
+  it('⑬ 关键词搜索:请求带 q,总数改用筛选后的 total,已读区有分组标题', async () => {
+    h.getNotifications.mockResolvedValue({
+      success: true,
+      data: { list: ROWS, total: 2, page: 1, pageSize: 20, unread: 99 },
+    })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <NotificationFeed tab="all" partition="active" view="list" q="系统" unreadOnly />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('系统一')).toBeTruthy())
+    expect(h.getNotifications.mock.calls[0]?.[0]).toMatchObject({ q: '系统', unread: true })
+    // 筛选态下不能用全局未读 99 冒充筛选结果数,必须取后端筛选后的 total=2
+    expect(screen.getByText('showingCount:{"shown":1,"total":2}')).toBeTruthy()
+    expect(screen.queryByText('关注二')).toBeNull()
+
+    cleanup()
+    h.getNotifications.mockClear()
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <NotificationFeed tab="all" partition="active" view="list" q="系统" />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('系统一')).toBeTruthy())
+    expect(screen.getByText('readTitle')).toBeTruthy()
+  })
+
+  it('⑭ 搜索无结果:显式 searchNoResults,不冒充普通空态', async () => {
+    h.getNotifications.mockResolvedValue(page([]))
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <NotificationFeed tab="all" partition="active" view="list" q="不存在" />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('searchNoResults')).toBeTruthy())
+    expect(screen.queryByText('noData')).toBeNull()
+  })
+
+  it('⑮ 取数失败给重试按钮:点击后重新拉取并恢复正常列表', async () => {
+    h.getNotifications.mockResolvedValueOnce({ success: false, error: '网络中断' })
+    h.getNotifications.mockResolvedValueOnce(page(ROWS))
+    renderFeed('active')
+    await waitFor(() => expect(screen.getByText('unavailable')).toBeTruthy())
+    fireEvent.click(screen.getByText('retry'))
+    await waitFor(() => expect(screen.getByText('系统一')).toBeTruthy())
+    expect(h.getNotifications.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
   it('⑨ 加载更多:翻到第 2 页后按 id 去重追加,并保留首屏已有行', async () => {

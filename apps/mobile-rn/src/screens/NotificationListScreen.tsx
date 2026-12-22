@@ -72,6 +72,8 @@ export function NotificationListScreen() {
   const [tab, setTab] = useState<NotificationTabValue>('all')
   const [view, setView] = useState<'list' | 'timeline'>('list')
   const [unreadOnly, setUnreadOnly] = useState(false)
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
   const [rawTotal, setRawTotal] = useState(0)
   const [rawUnread, setRawUnread] = useState(0)
@@ -80,6 +82,14 @@ export function NotificationListScreen() {
   const [rowStatus, setRowStatus] = useState<Record<string, NotificationRowStatus | undefined>>({})
   /** 2026-11-27 三端统一:点通知行 = 打开全文抽屉(与消息中心/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
+
+  // 输入即搜但防抖 300ms:避免每个字符都打一次接口。
+  useEffect(() => {
+    const next = searchInput.trim().slice(0, 100)
+    if (next === searchQuery) return
+    const timer = setTimeout(() => setSearchQuery(next), 300)
+    return () => clearTimeout(timer)
+  }, [searchInput, searchQuery])
 
   const load = useCallback(
     async (targetPage: number, append: boolean) => {
@@ -97,9 +107,11 @@ export function NotificationListScreen() {
           partition: NotificationPartition
           type?: string
           unread?: boolean
+          q?: string
         } = { page: targetPage, pageSize: PAGE_SIZE, partition }
         if (tab !== 'all') query.type = tab
         if (unreadOnly) query.unread = true
+        if (searchQuery) query.q = searchQuery
         const res = await getNotifications(query)
         if (!res.success) throw apiFailureToError(res)
         const rawList = (res.data?.list ?? []).map(toListItem)
@@ -122,7 +134,7 @@ export function NotificationListScreen() {
         setLoadingMore(false)
       }
     },
-    [t, partition, unreadOnly, tab],
+    [t, partition, unreadOnly, tab, searchQuery],
   )
 
   // 换分区/未读筛选即换行集:清空旧行再取第 1 页,避免旧筛选的行留在屏上串台。
@@ -280,8 +292,15 @@ export function NotificationListScreen() {
         onArchive={(item) => void move(item, 'archived')}
         onRestore={(item) => void move(item, 'active')}
         rowStatus={rowStatus}
+        searchQuery={searchInput}
+        onSearchChange={setSearchInput}
+        searchPlaceholder={t('notificationList.searchPlaceholder')}
         emptyTitle={
-          unreadOnly && partition === 'active' ? t('notificationList.allRead') : undefined
+          searchQuery
+            ? t('notificationList.searchNoResults')
+            : unreadOnly && partition === 'active'
+              ? t('notificationList.allRead')
+              : undefined
         }
       />
       <NoticeDetailSheet

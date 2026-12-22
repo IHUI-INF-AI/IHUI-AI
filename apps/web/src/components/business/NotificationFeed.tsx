@@ -19,6 +19,7 @@ import {
   FolderGit,
   Loader2,
   MessageSquare,
+  RefreshCw,
   ShoppingCart,
   User,
 } from 'lucide-react'
@@ -95,12 +96,14 @@ function relativeTime(iso: string, t: ReturnType<typeof useTranslations>): strin
   return formatDateOnly(iso)
 }
 
-interface NotificationFeedProps {
+export interface NotificationFeedProps {
   tab: 'all' | NotificationTabType
   partition: NotificationPartition
   view: NotificationView
   /** 只看未读:直接带后端 unread=true 过滤,不是前端对当前一页做假筛选。 */
   unreadOnly?: boolean
+  /** 关键词:交给后端按标题/正文模糊匹配(空白串视为未搜索)。 */
+  q?: string
 }
 
 /**
@@ -115,8 +118,10 @@ export function NotificationFeed({
   partition,
   view,
   unreadOnly = false,
+  q = '',
 }: NotificationFeedProps) {
   const t = useTranslations('user.notifications')
+  const tc = useTranslations('common')
   const tn = useTranslations('notifications')
   const tm = useTranslations('messageDetail')
   const qc = useQueryClient()
@@ -127,18 +132,19 @@ export function NotificationFeed({
   // 换分区/换类型/换未读筛选后上一次失败的回显不再有意义(行集已换),整表清掉而不是留着串台。
   React.useEffect(() => {
     setRowStates({})
-  }, [tab, partition, unreadOnly])
+  }, [tab, partition, unreadOnly, q])
 
   const {
     data,
     isLoading,
     error,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
     isFetchNextPageError,
   } = useInfiniteQuery({
-    queryKey: ['notifications', 'list', tab, partition, unreadOnly],
+    queryKey: ['notifications', 'list', tab, partition, unreadOnly, q],
     queryFn: ({ pageParam }) => {
       const query: {
         page: number
@@ -146,9 +152,11 @@ export function NotificationFeed({
         partition: NotificationPartition
         type?: NotificationTabType
         unread?: boolean
+        q?: string
       } = { page: pageParam, pageSize: PAGE_SIZE, partition }
       if (tab !== 'all') query.type = tab
       if (unreadOnly) query.unread = true
+      if (q) query.q = q
       return unwrap(getNotifications(query))
     },
     initialPageParam: 1,
@@ -224,10 +232,15 @@ export function NotificationFeed({
     return out
   }, [data, unreadOnly])
   const firstPage = data?.pages?.[0] as { total: number; unread?: number } | undefined
-  // 「只看未读 + 动态流」的总数以后端 unread 未读计数为准(与标题旁红点同源):
-  // 旧版服务可能仍回全量 total,不沿用会让"已显示 20 / 共 364 条"与 361 条未读自相矛盾。
+  // 「只看未读 + 无分类/关键词筛选」的总数以后端 unread 未读计数为准(与标题旁红点同源):
+  // 旧版服务可能仍回全量 total,不沿用会让"已显示 20 / 共 364 条"与 361 条未读自相矛盾;
+  // 一旦加了分类或关键词,未读计数是全局口径,必须改用筛选后的 total。
   const total =
-    unreadOnly && partition === 'active' && typeof firstPage?.unread === 'number'
+    unreadOnly &&
+    partition === 'active' &&
+    tab === 'all' &&
+    !q &&
+    typeof firstPage?.unread === 'number'
       ? firstPage.unread
       : (firstPage?.total ?? rows.length)
 
@@ -318,9 +331,9 @@ export function NotificationFeed({
             disabled={isFetchingNextPage}
           >
             {isFetchingNextPage ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="animate-spin" />
             ) : (
-              <ChevronDown className="mr-1.5 h-3.5 w-3.5" />
+              <ChevronDown />
             )}
             {isFetchingNextPage ? t('loading') : t('loadMore')}
           </Button>
@@ -371,9 +384,15 @@ export function NotificationFeed({
 
   if (error && rows.length === 0) {
     return (
-      <div className="space-y-1 py-10 text-center">
+      <div className="space-y-2 py-10 text-center">
         <p className="text-body font-medium text-destructive">{t('unavailable')}</p>
         <p className="text-label text-muted-foreground">{(error as Error).message}</p>
+        <div className="flex justify-center pt-1">
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <RefreshCw />
+            {tc('retry')}
+          </Button>
+        </div>
       </div>
     )
   }
@@ -384,14 +403,16 @@ export function NotificationFeed({
         <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-muted/60">
           <Bell className="h-6 w-6 opacity-50" />
         </div>
-        <p className="text-body font-medium">{t('noData')}</p>
-        <p className="text-label">
-          {partition === 'archived'
-            ? t('emptyArchivedDescription')
-            : unreadOnly
-              ? t('allRead')
-              : t('emptyDescription')}
-        </p>
+        <p className="text-body font-medium">{q ? t('searchNoResults') : t('noData')}</p>
+        {!q && (
+          <p className="text-label">
+            {partition === 'archived'
+              ? t('emptyArchivedDescription')
+              : unreadOnly
+                ? t('allRead')
+                : t('emptyDescription')}
+          </p>
+        )}
       </div>
     )
   }
@@ -469,8 +490,11 @@ export function NotificationFeed({
           </div>
         )}
         {readRows.length > 0 && (
-          <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
-            {readRows.map(renderRow)}
+          <div className="space-y-1">
+            <p className="px-1 text-label font-semibold text-muted-foreground">{t('readTitle')}</p>
+            <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
+              {readRows.map(renderRow)}
+            </div>
           </div>
         )}
       </div>

@@ -26227,7 +26227,10 @@
       "showingCount": "已显示 {shown} / 共 {total} 条",
       "refresh": "刷新",
       "backToTop": "回到顶部",
-      "resetFilters": "重置筛选"
+      "resetFilters": "重置筛选",
+      "searchPlaceholder": "搜索通知标题或内容",
+      "searchNoResults": "没有找到匹配的通知",
+      "readTitle": "已读动态"
     },
     "profile": {
       "accountInfo": "账号信息",

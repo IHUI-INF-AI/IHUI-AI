@@ -85,6 +85,11 @@ export const listNotificationsQuery = z
     partition: z
       .transform((v) => (v === null || v === '' ? undefined : v))
       .pipe(z.enum(['active', 'archived']).default('active')),
+    // 关键词:去首尾空白,空串按未传;上限 100 字避免超长模式拖慢模糊匹配。
+    q: z.preprocess(
+      (v) => (typeof v === 'string' ? v.trim() : ''),
+      z.string().max(100).transform((v) => (v ? v : undefined)),
+    ),
     // 断点续读复合水位。refine 成对校验:半截参数(只给时间或只给 id)直接 400,
     // 绝不静默 strip 后退回普通分页——那会让调用方误以为"按水位对齐过了"。
     sinceCreatedAt: z.transform(emptyToUndefined).pipe(z.coerce.date().optional()),
@@ -166,7 +171,7 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
     {
       schema: {
         summary: '通知列表',
-        description: '分页查询当前用户通知列表,支持 type 筛选和 unread 只看未读',
+        description: '分页查询当前用户通知列表,支持 type 筛选、unread 只看未读与 q 关键词搜索',
         tags: ['notifications'],
         querystring: {
           type: 'object',
@@ -183,6 +188,11 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
               enum: ['active', 'archived'],
               description: '分区:active=动态流(缺省),archived=已归档(可选)',
               default: 'active',
+            },
+            q: {
+              type: 'string',
+              maxLength: 100,
+              description: '关键词搜索(匹配标题或正文,大小写不敏感;可选)',
             },
             sinceCreatedAt: {
               type: 'string',
@@ -204,13 +214,14 @@ export const notificationRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const { page, pageSize, type, unread, partition, sinceCreatedAt, sinceId } = parsed.data
+      const { page, pageSize, type, unread, partition, q, sinceCreatedAt, sinceId } = parsed.data
       const { list, total } = await findNotificationsByUser(request.userId!, {
         page,
         pageSize,
         type,
         unreadOnly: unread,
         partition,
+        q,
         // schema 的 refine 已保证成对;这里再按 pair 组装,不传半截对象下去
         since: sinceCreatedAt && sinceId ? { createdAt: sinceCreatedAt, id: sinceId } : undefined,
       })

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   View,
   Text,
@@ -34,6 +34,8 @@ import type {
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { SearchInput } from '../../components/SearchInput'
+import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 
 import { Button, Refreshable } from '@ihui/ui-native'
 /**
@@ -81,11 +83,16 @@ export function NotificationListScreen({
   emptyDescription,
   emptyIcon,
   renderIcon,
+  searchQuery = '',
+  onSearchChange,
+  searchPlaceholder,
 }: NotificationListScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const cardStyles = useMemo(() => createCardStyles(tk), [tk])
   const autoLoadAtRef = useRef(0)
+  const scrollRef = useRef<ScrollView>(null)
+  const [showBackTop, setShowBackTop] = useState(false)
   const isArchivedView = partition === 'archived'
   const isTimeline = activeView === 'timeline'
   // 「需要了解」分节只在 active 分区生效:archived 分区的组织维度是"何时收走的",未读只是行属性。
@@ -255,6 +262,18 @@ export function NotificationListScreen({
         </View>
       ) : null}
 
+      {onSearchChange ? (
+        <SearchInput
+          value={searchQuery}
+          onChangeText={onSearchChange}
+          placeholder={searchPlaceholder || t('common.search')}
+          accessibilityLabel={searchPlaceholder || t('common.search')}
+          colorScheme={colorScheme}
+          maxLength={100}
+          testID="notification-search"
+        />
+      ) : null}
+
       <ErrorToast message={error} />
 
       {/*
@@ -266,13 +285,15 @@ export function NotificationListScreen({
         改为 ScrollView 常驻(骨架作为它的子内容),刷新控件只挂载一次,不再随加载态重建。
       */}
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.listBody}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
-          if (!hasMore || loadingMore || !onLoadMore) return
           const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent
           if (!layoutMeasurement || !contentOffset || !contentSize) return
+          setShowBackTop(contentOffset.y > 420)
+          if (!hasMore || loadingMore || !onLoadMore) return
           if (layoutMeasurement.height + contentOffset.y < contentSize.height - 160) return
           const now = Date.now()
           if (now - autoLoadAtRef.current < 800) return
@@ -305,7 +326,14 @@ export function NotificationListScreen({
                 {unreadItems.map(rowOf)}
               </View>
             ) : null}
-            {readItems.map(rowOf)}
+            {readItems.length > 0 ? (
+              <View>
+                <Text style={styles.sectionLabel} testID="notification-read-header">
+                  {t('notificationList.readTitle')}
+                </Text>
+                {readItems.map(rowOf)}
+              </View>
+            ) : null}
           </View>
         ) : (
           items.map(rowOf)
@@ -325,6 +353,16 @@ export function NotificationListScreen({
           </View>
         ) : null}
       </ScrollView>
+      {showBackTop ? (
+        <ScrollJumpButton
+          direction="top"
+          onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          label={t('common.backToTop')}
+          colorScheme={colorScheme}
+          style={styles.backToTop}
+          testID="notification-back-to-top"
+        />
+      ) : null}
     </PageShell>
   )
 }
@@ -351,6 +389,11 @@ function createStyles(tk: AppThemeTokens) {
     loadMoreWrap: {
       alignItems: 'center',
       paddingVertical: rnSpacing.lg,
+    },
+    backToTop: {
+      position: 'absolute',
+      right: rnSpacingFor.pagePadX,
+      bottom: rnSpacingFor.pageBottom,
     },
     filterRow: {
       flexDirection: 'row',

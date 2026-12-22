@@ -4437,7 +4437,10 @@
     "markAllReadFailed": "Failed to mark all as read. Please try again.",
     "all": "All",
     "viewList": "List",
-    "viewTimeline": "Timeline"
+    "viewTimeline": "Timeline",
+    "searchPlaceholder": "Search notification titles or content",
+    "searchNoResults": "No matching notifications",
+    "readTitle": "Read"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",
