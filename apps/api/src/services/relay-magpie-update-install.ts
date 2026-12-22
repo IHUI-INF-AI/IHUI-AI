@@ -125,7 +125,7 @@ async function readLimitedResponse(
   return Buffer.concat(chunks, total)
 }
 
-export interface MagpieReleaseManifest {
+interface MagpieReleaseManifest {
   baseUrl: string
   checksums: string
   signature: string
@@ -335,7 +335,7 @@ async function hashFileSha256(path: string): Promise<string> {
   }
 }
 
-export interface MagpieUpdateRestartStatus {
+interface MagpieUpdateRestartStatus {
   state: 'waiting' | 'restarting' | 'restarted' | 'failed' | 'timeout'
   version: string
   file: string
@@ -362,7 +362,7 @@ export function shouldRestartWhenIdle(
   return nowMs - last >= Math.max(0, idleAfterMs)
 }
 
-export interface ScheduleMagpieIdleRestartInput {
+interface ScheduleMagpieIdleRestartInput {
   version: string
   file: string
   restart: () => void | Promise<void>
@@ -374,7 +374,7 @@ export interface ScheduleMagpieIdleRestartInput {
 }
 
 /** 轮询网关空闲态，满足条件后才触发重启；超时放弃并留下可查询状态。 */
-export function scheduleMagpieUpdateIdleRestart(
+function scheduleMagpieUpdateIdleRestart(
   input: ScheduleMagpieIdleRestartInput,
 ): MagpieUpdateRestartStatus {
   const nowFn = input.now ?? Date.now
@@ -434,7 +434,7 @@ export function requestMagpieProcessRestart(): void {
   process.exit(0)
 }
 
-export interface ApplyMagpieUpdatePushInput {
+interface ApplyMagpieUpdatePushInput {
   appDir: string
   currentVersion: string
   version: string
@@ -457,7 +457,7 @@ export interface ApplyMagpieUpdatePushInput {
   concurrencyState?: () => MagpieGatewayIdleState
 }
 
-export interface ApplyMagpieUpdatePushResult {
+interface ApplyMagpieUpdatePushResult {
   ok: true
   code: 'updated'
   version: string
