@@ -642,3 +642,10 @@
 - **实现**：`syncUsageFeedTombstones` 追加新删除记录后，如读取阶段发现已有记录滑出 30 天窗口（`expiredCount > 0`），立即调用 `compactUsageFeed` 原子重写 feed，只保留窗口内去重记录。无过期记录时不做额外 IO。
 - **验证读数**：`relay-magpie-usage-feed.test.ts` 新增 1 条并共 6 条通过；2 文件 ESLint 0 错 0 告警。
 - **边界说明**：压缩在同步写路径顺手执行，未加独立定时任务；游标过期的「早于保留窗口内最早删除记录」二次判定仍未实现（当前仍以 30 天最大年龄为准）；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 219 批（2026-12-22）：feed 保留窗口与游标过期二次判定
+
+- **参考范围**：Magpie `410 cursor_expired`：游标早于已保留删除指令的时间窗口时拒绝继续增量读取，要求 `cursor=start` 重读。
+- **实现**：feed 元信息新增 `prunedBefore`：压缩时把本次滑出窗口记录的最大 `deletedAt` 持久化进 `usage-feed.jsonl.meta.json`；`readUsageFeed` 返回 `prunedBefore` 与 `expiredBefore`，压缩成功后刷新 meta。`relay-magpie-usage.ts` 新增导出 `assertUsageCursorFeedWindow`，`after` 游标时间早于 `prunedBefore` 时抛 `410 cursor_expired`，并在 `getMagpieUsageRequestsForCaller` 解析游标后立即校验。
+- **验证读数**：`relay-magpie-usage-feed.test.ts` 新增 1 条并共 7 条，连同用量测试共 15 条通过；3 文件 ESLint 0 错 0 告警。
+- **边界说明**：仅已压缩的过期记录进入 `prunedBefore`，未压缩但读取时已过期的记录会通过下次同步压缩落盘；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

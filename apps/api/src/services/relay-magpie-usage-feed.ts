@@ -27,6 +27,10 @@ export interface UsageFeedState {
   /** 被 30 天保留窗口过滤掉的历史条数 */
   expiredCount: number
   oldestDeletedAt: number | null
+  /** 已被压缩/滑出窗口的最大删除时间；游标早于该时间视为 cursor_expired */
+  prunedBefore: number | null
+  /** 本次读取时被判过期（尚未压缩）记录里的最大删除时间 */
+  expiredBefore: number | null
 }
 
 export function usageFeedFilePath(env: NodeJS.ProcessEnv = process.env): string {
@@ -38,19 +42,46 @@ export function usageFeedMetaFilePath(feedPath: string): string {
   return `${feedPath}.meta.json`
 }
 
-async function ensureFeedId(feedPath: string): Promise<string> {
-  const metaPath = usageFeedMetaFilePath(feedPath)
+interface FeedMeta {
+  id: string
+  prunedBefore: number | null
+}
+
+async function readFeedMeta(metaPath: string): Promise<FeedMeta | null> {
   try {
     const raw = await readFile(metaPath, 'utf8')
-    const parsed = JSON.parse(raw) as { id?: unknown }
-    if (typeof parsed.id === 'string' && parsed.id.startsWith('f_')) return parsed.id
+    const parsed = JSON.parse(raw) as { id?: unknown; prunedBefore?: unknown }
+    if (typeof parsed.id === 'string' && parsed.id.startsWith('f_')) {
+      return {
+        id: parsed.id,
+        prunedBefore:
+          typeof parsed.prunedBefore === 'number' && Number.isFinite(parsed.prunedBefore)
+            ? parsed.prunedBefore
+            : null,
+      }
+    }
   } catch {
     /* 首次创建或损坏：重建 */
   }
-  const id = `f_${randomBytes(12).toString('hex')}`
+  return null
+}
+
+async function writeFeedMeta(metaPath: string, meta: FeedMeta): Promise<void> {
   await mkdir(dirname(metaPath), { recursive: true }).catch(() => {})
-  await writeFile(metaPath, JSON.stringify({ id, createdAt: Date.now() }), 'utf8').catch(() => {})
-  return id
+  await writeFile(
+    metaPath,
+    JSON.stringify({ id: meta.id, createdAt: Date.now(), prunedBefore: meta.prunedBefore }),
+    'utf8',
+  ).catch(() => {})
+}
+
+async function ensureFeedId(feedPath: string): Promise<FeedMeta> {
+  const metaPath = usageFeedMetaFilePath(feedPath)
+  const existing = await readFeedMeta(metaPath)
+  if (existing) return existing
+  const meta: FeedMeta = { id: `f_${randomBytes(12).toString('hex')}`, prunedBefore: null }
+  await writeFeedMeta(metaPath, meta)
+  return meta
 }
 
 function parseLines(raw: string): UsageFeedTombstone[] {
@@ -72,7 +103,7 @@ function parseLines(raw: string): UsageFeedTombstone[] {
 
 /** 读取 feed（过滤 30 天外记录并按 id 去重保留最大 seq / 最早删除时间），可选就地压缩。 */
 export async function readUsageFeed(feedPath: string, now = Date.now()): Promise<UsageFeedState> {
-  const feedId = await ensureFeedId(feedPath)
+  const meta = await ensureFeedId(feedPath)
   let raw = ''
   try {
     raw = await readFile(feedPath, 'utf8')
@@ -81,10 +112,10 @@ export async function readUsageFeed(feedPath: string, now = Date.now()): Promise
   }
   const parsed = parseLines(raw)
   const byId = new Map<string, UsageFeedTombstone>()
-  const expired = new Set<string>()
+  const expired = new Map<string, number>()
   for (const item of parsed) {
     if (now - item.deletedAt > USAGE_FEED_RETENTION_MS) {
-      expired.add(item.id)
+      expired.set(item.id, Math.max(expired.get(item.id) ?? 0, item.deletedAt))
       continue
     }
     expired.delete(item.id)
@@ -101,11 +132,14 @@ export async function readUsageFeed(feedPath: string, now = Date.now()): Promise
   const tombstones = [...byId.values()].sort(
     (a, b) => a.deletedAt - b.deletedAt || a.id.localeCompare(b.id),
   )
+  const expiredTimes = [...expired.values()]
   return {
-    feedId,
+    feedId: meta.id,
     tombstones,
     expiredCount: expired.size,
     oldestDeletedAt: tombstones.length > 0 ? tombstones[0]!.deletedAt : null,
+    prunedBefore: meta.prunedBefore,
+    expiredBefore: expiredTimes.length > 0 ? Math.max(...expiredTimes) : null,
   }
 }
 
@@ -135,13 +169,18 @@ export async function syncUsageFeedTombstones(
     return state
   }
   // 有记录滑出 30 天窗口时顺手压缩，避免 feed 无限增长
-  if (state.expiredCount > 0) await compactUsageFeed(feedPath, now)
+  let prunedBefore = state.prunedBefore
+  if (state.expiredCount > 0) {
+    await compactUsageFeed(feedPath, now)
+    const meta = await readFeedMeta(usageFeedMetaFilePath(feedPath))
+    if (meta) prunedBefore = meta.prunedBefore
+  }
   const merged = new Map(existing)
   for (const t of appended) merged.set(t.id, t)
   const tombstones = [...merged.values()].sort(
     (a, b) => a.deletedAt - b.deletedAt || a.id.localeCompare(b.id),
   )
-  return { ...state, tombstones }
+  return { ...state, tombstones, prunedBefore }
 }
 
 /** 游标绑定校验：旧游标带 feed id 且与当前 feed 不一致 → cursor_reset。 */
@@ -153,14 +192,25 @@ export function usageFeedToken(feedId: string): string {
 export async function compactUsageFeed(feedPath: string, now = Date.now()): Promise<number> {
   const state = await readUsageFeed(feedPath, now)
   const tmp = `${feedPath}.tmp-${process.pid}`
+  let compacted = false
   try {
     const lines = state.tombstones
       .map((t) => JSON.stringify({ id: t.id, seq: t.seq, at: t.deletedAt }))
       .join('\n')
     await writeFile(tmp, lines ? `${lines}\n` : '', 'utf8')
     await rename(tmp, feedPath)
+    compacted = true
   } catch {
     /* 压缩失败不阻塞读取 */
+  }
+  if (compacted) {
+    const metaPath = usageFeedMetaFilePath(feedPath)
+    const meta = await ensureFeedId(feedPath)
+    const candidates = [meta.prunedBefore, state.expiredBefore].filter(
+      (v): v is number => typeof v === 'number' && Number.isFinite(v),
+    )
+    const prunedBefore = candidates.length > 0 ? Math.max(...candidates) : null
+    await writeFeedMeta(metaPath, { id: meta.id, prunedBefore })
   }
   return state.tombstones.length
 }

@@ -650,6 +650,21 @@ export function resolveUsageCursor(
   }
 }
 
+/** 游标时间早于已被压缩/滑出保留窗口的最大删除时间 → cursor_expired。 */
+export function assertUsageCursorFeedWindow(
+  cursor: ResolvedCursor,
+  prunedBefore: number | null,
+): void {
+  if (
+    cursor.mode === 'after' &&
+    typeof prunedBefore === 'number' &&
+    Number.isFinite(prunedBefore) &&
+    cursor.at < prunedBefore
+  ) {
+    throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
+  }
+}
+
 export function compareUsageKey(
   a: { time: string; id: string },
   b: { time: string; id: string },
@@ -837,6 +852,7 @@ export async function getMagpieUsageRequestsForCaller(
   const cursor = rawCursor
     ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId)
     : null
+  if (cursor) assertUsageCursorFeedWindow(cursor, feedBefore?.prunedBefore ?? null)
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
   const since = cursor ? null : usagePeriodSince(period, now)
