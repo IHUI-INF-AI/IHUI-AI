@@ -7,14 +7,17 @@
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Loader2, GitCompare } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle, NativeSelect } from '@ihui/ui-react'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageTitle } from '@/components/common/AdminPageTitle'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface CompareEntry {
@@ -39,10 +42,11 @@ const LOCALES = [
 ]
 
 export default function I18nComparePage() {
+  const tc = useTranslations('common')
   const [left, setLeft] = React.useState('zh-CN')
   const [right, setRight] = React.useState('en')
 
-  const { data, isLoading, error } = useQuery<CompareData>({
+  const { data, isLoading, error, refetch } = useQuery<CompareData>({
     queryKey: ['i18n', 'compare', left, right],
     queryFn: async () => {
       const qs = new URLSearchParams({ left, right })
@@ -136,10 +140,15 @@ export default function I18nComparePage() {
         {isLoading ? (
           <div className="empty-state-center">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            加载中...
+            {tc('loading')}
           </div>
         ) : error ? (
-          <div className="form-error-box">{(error as Error).message}</div>
+          <ErrorState
+            message={tc('loadFailed')}
+            hint={errorMessageOr(error, undefined)}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
         ) : (
           <Card>
             <CardHeader className="pb-3">

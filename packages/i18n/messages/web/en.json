@@ -1168,7 +1168,8 @@
       "ended": "Ended",
       "unknown": "Unknown",
       "upcoming": "Upcoming"
-    }
+    },
+    "actionFailed": "Action failed. Please try again later."
   },
   "admin": {
     "aboutUs": {
@@ -19726,7 +19727,8 @@
       "singleDelete": "Delete",
       "subtitle": "Manage knowledge base documents in bulk",
       "title": "Knowledge base management",
-      "loginRequired": "Sign in to view your knowledge documents"
+      "loginRequired": "Sign in to view your knowledge documents",
+      "deleteFailed": "Failed to delete. Please try again later."
     },
     "upload": {
       "charCount": "{count} chars",

@@ -5,6 +5,7 @@
 'use client'
 
 import { formatDateTimeYmdHm } from '@/lib/format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -136,7 +137,7 @@ export default function DistributionTeamDetailPage() {
         {backLink}
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />
@@ -148,7 +149,7 @@ export default function DistributionTeamDetailPage() {
     return (
       <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
         {backLink}
-        <div className="form-error-box">{t('notExist')}</div>
+        <ErrorState message={t('notExist')} />
       </div>
     )
   }

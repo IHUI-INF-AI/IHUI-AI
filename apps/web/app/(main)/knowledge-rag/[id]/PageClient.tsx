@@ -5,6 +5,7 @@
 'use client'
 
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -22,6 +23,7 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface DocDetail {
   id: number
@@ -44,11 +46,12 @@ interface SearchHit {
 export default function KnowledgeRagDetailPage() {
   const { id } = useParams<{ id: string }>()
   const t = useTranslations('knowledgeRag.detail')
+  const tc = useTranslations('common')
   const tSource = useTranslations('knowledgeRag.list.sourceType')
   const tList = useTranslations('knowledgeRag.list')
   const locale = useLocale()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['knowledgeRag', 'doc', id],
     queryFn: () => apiOrThrow<DocDetail>(`/api/knowledge/docs/${id}`),
     enabled: Boolean(id),
@@ -94,7 +97,12 @@ export default function KnowledgeRagDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </Link>
-        <div className="form-error-box">{error ? (error as Error).message : t('notFound')}</div>
+        <ErrorState
+          message={error ? tc('loadFailed') : t('notFound')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={error ? () => void refetch() : undefined}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }

@@ -1198,7 +1198,8 @@
       "ended": "已終了",
       "unknown": "不明",
       "upcoming": "未開始"
-    }
+    },
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください。"
   },
   "admin": {
     "aboutUs": {
@@ -19760,7 +19761,8 @@
       "singleDelete": "削除",
       "subtitle": "ナレッジベース文書を一括管理",
       "title": "ナレッジベース管理",
-      "loginRequired": "ログインしてナレッジ文書を表示してください"
+      "loginRequired": "ログインしてナレッジ文書を表示してください",
+      "deleteFailed": "削除に失敗しました。しばらくしてから再度お試しください。"
     },
     "upload": {
       "charCount": "{count} 文字",
