@@ -7,15 +7,20 @@
  * `packages/app/src/features/llm-settings/LlmSettingsScreen.tsx`(经 `@ihui/rn-app` 具名导出)。
  * 本文件管平台侧:供应商列表取数、BYOK 四步状态机推进、verify-key / create 请求、提示。
  *
- * 端点契约(与 web helpers-v2.ts 同源;自带密钥调用永久免手续费):
+ * 端点契约(与 web helpers-v2.ts / byok-wizard.tsx 同源):
  *  - GET  /api/v2/user/llm-providers   ⇒ { groups: [{ providers: UserLlmProvider[] }], total }
  *  - POST /api/llm/verify-key          ⇒ { valid, message? }
  *  - POST /api/v2/user/llm-providers   ⇒ { id, created, name }
- * 厂商清单 = @ihui/shared BYOK_PROVIDERS 的镜像(改清单须两端同笔)。
+ * 厂商清单 = 复用 `GET /api/v2/user/llm-providers/templates`(`fetchTemplatesV2`),与 Web 同一套模板单一真相源;接口不可用时保留 `BYOK_PROVIDERS` 兜底。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
-import { createUserLlmProvider, listUserLlmProviders, verifyLlmKey } from '@ihui/api-client'
+import {
+  createUserLlmProvider,
+  fetchTemplatesV2,
+  listUserLlmProviders,
+  verifyLlmKey,
+} from '@ihui/api-client'
 import {
   LlmSettingsScreen as SharedLlmSettingsScreen,
   type ByokVerifyState,
@@ -24,7 +29,6 @@ import {
 import { BYOK_PROVIDERS } from '@ihui/rn-app/features/llm-settings/byok-providers'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
-import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -36,15 +40,23 @@ interface UserLlmProvider {
   enabled: boolean
 }
 
+interface WizardProvider {
+  code: string
+  name: string
+  baseUrl: string
+  defaultModelId: string
+  apiFormat?: string
+}
+
 function LlmSettingsScreen() {
   const { t } = useI18n()
-  const { ready, user } = useAuth()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp<RootStackParamList>>()
 
   const [providers, setProviders] = useState<LlmProviderRowView[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [wizardTemplates, setWizardTemplates] = useState<WizardProvider[]>([])
 
   const [wizardOpen, setWizardOpen] = useState(false)
   const [step, setStep] = useState<0 | 1 | 2 | 3>(0)
@@ -55,12 +67,6 @@ function LlmSettingsScreen() {
   const [actionPending, setActionPending] = useState(false)
 
   const load = useCallback(async () => {
-    if (!user) {
-      setProviders([])
-      setError(t('llmSettings.loginRequired'))
-      setLoading(false)
-      return
-    }
     setLoading(true)
     setError(null)
     try {
@@ -78,20 +84,53 @@ function LlmSettingsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [t, user])
+  }, [t])
 
   useEffect(() => {
-    if (!ready) return
     void load()
-  }, [ready, load])
+  }, [load])
+
+  const wizardProviders = useMemo<WizardProvider[]>(() => {
+    if (wizardTemplates.length > 0) return wizardTemplates
+    return BYOK_PROVIDERS.map(({ code, name, baseUrl, defaultModelId, apiFormat }) => ({
+      code,
+      name,
+      baseUrl,
+      defaultModelId,
+      apiFormat,
+    }))
+  }, [wizardTemplates])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchTemplatesV2()
+      .then((res) => {
+        if (cancelled) return
+        const rows = (res.templates ?? [])
+          .filter((tpl) => tpl.code !== 'custom')
+          .map((tpl) => ({
+            code: tpl.code,
+            name: tpl.name,
+            baseUrl: tpl.baseUrl,
+            defaultModelId: tpl.defaultModelId,
+            apiFormat: tpl.apiFormat,
+          }))
+        if (rows.length > 0) setWizardTemplates(rows)
+      })
+      .catch(() => {
+        // 模板接口不可用时保留内置厂商兜底,不阻断已有配置列表
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const onVerify = useCallback(async () => {
-    if (!user) return
     if (step === 0) {
       setStep(1)
       return
     }
-    const selected = BYOK_PROVIDERS.find((p) => p.code === selectedCode)
+    const selected = wizardProviders.find((p) => p.code === selectedCode)
     if (!selected || !apiKey.trim()) return
     setActionPending(true)
     setVerifyState('verifying')
@@ -120,11 +159,10 @@ function LlmSettingsScreen() {
     } finally {
       setActionPending(false)
     }
-  }, [step, selectedCode, apiKey, user])
+  }, [step, selectedCode, apiKey, wizardProviders])
 
   const onActivate = useCallback(async () => {
-    if (!user) return
-    const selected = BYOK_PROVIDERS.find((p) => p.code === selectedCode)
+    const selected = wizardProviders.find((p) => p.code === selectedCode)
     if (!selected) return
     setActionPending(true)
     try {
@@ -132,8 +170,8 @@ function LlmSettingsScreen() {
         providerCode: selected.code,
         name: selected.name,
         apiKey,
-        apiFormat: selected.apiFormat,
-        baseUrlOverride: undefined,
+        apiFormat: selected.apiFormat ?? 'openai_chat',
+        baseUrlOverride: selected.baseUrl || undefined,
         providerGroup: 'default',
         sortOrder: 0,
       })
@@ -145,7 +183,7 @@ function LlmSettingsScreen() {
     } finally {
       setActionPending(false)
     }
-  }, [selectedCode, apiKey, load, t, user])
+  }, [selectedCode, apiKey, load, t, wizardProviders])
 
   const closeWizard = useCallback(() => {
     setWizardOpen(false)
@@ -164,13 +202,8 @@ function LlmSettingsScreen() {
       loading={loading}
       error={error}
       providers={providers}
-      wizardProviders={BYOK_PROVIDERS.map(({ code, name, baseUrl, defaultModelId }) => ({
-        code,
-        name,
-        baseUrl,
-        defaultModelId,
-      }))}
-      wizardOpen={wizardOpen && Boolean(user)}
+      wizardProviders={wizardProviders}
+      wizardOpen={wizardOpen}
       wizardStep={step}
       selectedCode={selectedCode}
       apiKey={apiKey}
@@ -179,13 +212,7 @@ function LlmSettingsScreen() {
       actionPending={actionPending}
       onRetry={() => void load()}
       onNext={() => setStep(1)}
-      onWizardOpen={() => {
-        if (!user) {
-          setError(t('llmSettings.loginRequired'))
-          return
-        }
-        setWizardOpen(true)
-      }}
+      onWizardOpen={() => setWizardOpen(true)}
       onWizardClose={closeWizard}
       onSelectProvider={setSelectedCode}
       onApiKeyChange={setApiKey}

@@ -21,7 +21,7 @@ import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, ClipboardPaste, Loader2, Star } from 'lucide-react'
+import { CheckCircle2, ChevronDown, ClipboardPaste, Loader2, Star } from 'lucide-react'
 
 import {
   Button,
@@ -41,6 +41,11 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
+import {
+  formatLlmContextLength,
+  llmProtocolI18nKey,
+  pickLlmTemplateConfig,
+} from '@ihui/shared/utils/llm-templates'
 
 import {
   autoConfigureProviderV2,
@@ -106,10 +111,7 @@ export function ProviderFormDialog({
         const tpl = sortedTemplates[0]
         setForm({
           ...EMPTY_PROVIDER_FORM,
-          providerCode: tpl?.code ?? EMPTY_PROVIDER_FORM.providerCode,
-          name: tpl?.name ?? '',
-          baseUrlOverride: tpl?.baseUrl ?? '',
-          apiFormat: tpl?.apiFormat ?? 'openai_chat',
+          ...pickLlmTemplateConfig(tpl?.code ?? EMPTY_PROVIDER_FORM.providerCode, sortedTemplates),
         })
       }
     }
@@ -177,7 +179,9 @@ export function ProviderFormDialog({
         const name = res.name || form.name.trim() || 'API'
         if (res.modelsTotal <= 0) {
           toast.warning(t('autoSavedNoModel', { name }), {
-            description: res.modelError ? `${t('autoModelFailed')}：${res.modelError}` : t('autoModelFailed'),
+            description: res.modelError
+              ? `${t('autoModelFailed')}：${res.modelError}`
+              : t('autoModelFailed'),
           })
         } else if (res.testOk) {
           const balanceText = res.balance ? formatProviderBalance(res.balance) : ''
@@ -256,12 +260,18 @@ export function ProviderFormDialog({
   const [advancedOpen, setAdvancedOpen] = React.useState(false)
 
   React.useEffect(() => {
-    if (open) setAdvancedOpen(!!provider)
-  }, [open, provider])
+    if (open) {
+      // 编辑时直接展开高级设置;从免费渠道一键带入「自定义平台」时也展开,
+      // 让用户立刻看到自动填好的接口地址(自定义模板没有摘要卡片)。
+      setAdvancedOpen(!!provider || prefill?.providerCode === 'custom')
+    }
+  }, [open, provider, prefill])
+
+  const protocolLabel = (format: string) => tV2(llmProtocolI18nKey(format))
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{isEdit ? t('editTitle') : t('newTitle')}</DialogTitle>
           {!isEdit ? <DialogDescription>{t('createHint')}</DialogDescription> : null}
@@ -295,14 +305,12 @@ export function ProviderFormDialog({
               <Select
                 value={form.providerCode}
                 onValueChange={(v) => {
-                  const next = sortedTemplates.find((tt) => tt.code === v)
-                  setForm({
-                    ...form,
-                    providerCode: v,
-                    baseUrlOverride: next?.baseUrl ?? '',
-                    apiFormat: next?.apiFormat ?? 'openai_chat',
-                    name: next?.name || form.name || '',
-                  })
+                  const wasCustom = form.providerCode === 'custom'
+                  // 切换模板 = 整组配置换成新模板的(名称/地址/协议/默认模型摘要),
+                  // 不再残留上一个模板的配置名;已填写的 API Key 保留。
+                  setForm((prev) => ({ ...prev, ...pickLlmTemplateConfig(v, sortedTemplates) }))
+                  if (v === 'custom') setAdvancedOpen(true)
+                  else if (wasCustom) setAdvancedOpen(false)
                 }}
                 disabled={isEdit}
               >
@@ -331,6 +339,31 @@ export function ProviderFormDialog({
             ) : null}
           </div>
 
+          {/* 选模板即自动填好整组配置:把不可见的高级字段显式亮出来,用户只需粘贴密钥 */}
+          {!isEdit && tpl && tpl.code !== 'custom' ? (
+            <div className="space-y-1.5 rounded-md border border-line-divider bg-muted/20 p-3">
+              <p className="flex items-center gap-1.5 text-label font-medium text-foreground">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>{t('autoFilledTitle', { name: tpl.name })}</span>
+              </p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-label">
+                <dt className="text-muted-foreground">{t('baseUrl')}</dt>
+                <dd className="truncate font-mono" title={form.baseUrlOverride || tpl.baseUrl}>
+                  {form.baseUrlOverride || tpl.baseUrl}
+                </dd>
+                <dt className="text-muted-foreground">{t('defaultModel')}</dt>
+                <dd className="truncate font-mono" title={tpl.defaultModelId}>
+                  {tpl.defaultModelId || '—'}
+                </dd>
+                <dt className="text-muted-foreground">{t('contextLength')}</dt>
+                <dd>{formatLlmContextLength(tpl.defaultContextLength)}</dd>
+                <dt className="text-muted-foreground">{t('protocol')}</dt>
+                <dd>{protocolLabel(form.apiFormat)}</dd>
+              </dl>
+              <p className="text-label text-muted-foreground">{t('autoFilledHint')}</p>
+            </div>
+          ) : null}
+
           {!isEdit && tpl && tpl.code !== 'custom' ? (
             <div className="space-y-1.5 rounded-md border border-line-divider bg-muted/20 p-3">
               <div className="flex items-center justify-between gap-2">
@@ -338,7 +371,7 @@ export function ProviderFormDialog({
                   {t('stepGetKey', { platform: tpl.name })}
                 </p>
                 {tpl.signupUrl ? (
-                  <Button asChild variant="outline" size="xs" className="shrink-0 px-2">
+                  <Button asChild variant="outline" size="sm" className="h-7 shrink-0 px-2">
                     <a href={tpl.signupUrl} target="_blank" rel="noopener noreferrer">
                       {t('getKeyButton')} ↗
                     </a>
@@ -419,94 +452,98 @@ export function ProviderFormDialog({
                   />
                 </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="baseUrlOverride">
-              {t('baseUrl')}
-              {form.providerCode === 'custom' ? ` *` : ` (${t('optional')})`}
-            </Label>
-            <Input
-              id="baseUrlOverride"
-              value={form.baseUrlOverride}
-              onChange={(e) => setForm({ ...form, baseUrlOverride: e.target.value })}
-              placeholder={tpl?.baseUrl ?? 'https://api.example.com/v1'}
-            />
-          </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="baseUrlOverride">
+                    {t('baseUrl')}
+                    {form.providerCode === 'custom' ? ` *` : ` (${t('optional')})`}
+                  </Label>
+                  <Input
+                    id="baseUrlOverride"
+                    value={form.baseUrlOverride}
+                    onChange={(e) => setForm({ ...form, baseUrlOverride: e.target.value })}
+                    placeholder={tpl?.baseUrl ?? 'https://api.example.com/v1'}
+                  />
+                </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="providerGroup">{t('group')}</Label>
-              <Select
-                value={form.providerGroup}
-                onValueChange={(v) => {
-                  const matched = existingGroups.find((g) => g.group === v)
-                  setForm({
-                    ...form,
-                    providerGroup: v,
-                    groupLabel: matched?.groupLabel ?? v,
-                  })
-                }}
-              >
-                <SelectTrigger id="providerGroup" className="w-full">
-                  <SelectValue placeholder={t('groupPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="default">{t('defaultGroup')}</SelectItem>
-                  {existingGroups
-                    .filter((g) => g.group !== 'default')
-                    .map((g) => (
-                      <SelectItem key={g.group} value={g.group}>
-                        {g.groupLabel}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="apiFormat">{t('protocol')}</Label>
-              <Select
-                value={form.apiFormat}
-                onValueChange={(v) =>
-                  setForm({ ...form, apiFormat: v as ProviderFormState['apiFormat'] })
-                }
-              >
-                <SelectTrigger id="apiFormat" className="w-full">
-                  <SelectValue placeholder={t('protocolPlaceholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="openai_chat">{tV2('protocolOpenaiCompat')}</SelectItem>
-                  <SelectItem value="openai_responses">{tV2('protocolOpenaiResponses')}</SelectItem>
-                  <SelectItem value="anthropic_messages">{tV2('protocolAnthropic')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="providerGroup">{t('group')}</Label>
+                    <Select
+                      value={form.providerGroup}
+                      onValueChange={(v) => {
+                        const matched = existingGroups.find((g) => g.group === v)
+                        setForm({
+                          ...form,
+                          providerGroup: v,
+                          groupLabel: matched?.groupLabel ?? v,
+                        })
+                      }}
+                    >
+                      <SelectTrigger id="providerGroup" className="w-full">
+                        <SelectValue placeholder={t('groupPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="default">{t('defaultGroup')}</SelectItem>
+                        {existingGroups
+                          .filter((g) => g.group !== 'default')
+                          .map((g) => (
+                            <SelectItem key={g.group} value={g.group}>
+                              {g.groupLabel}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="apiFormat">{t('protocol')}</Label>
+                    <Select
+                      value={form.apiFormat}
+                      onValueChange={(v) =>
+                        setForm({ ...form, apiFormat: v as ProviderFormState['apiFormat'] })
+                      }
+                    >
+                      <SelectTrigger id="apiFormat" className="w-full">
+                        <SelectValue placeholder={t('protocolPlaceholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="openai_chat">{tV2('protocolOpenaiCompat')}</SelectItem>
+                        <SelectItem value="openai_responses">
+                          {tV2('protocolOpenaiResponses')}
+                        </SelectItem>
+                        <SelectItem value="anthropic_messages">
+                          {tV2('protocolAnthropic')}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="description">{t('description')}</Label>
-            <textarea
-              id="description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              placeholder={t('descriptionPlaceholder')}
-              rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
-            />
-          </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="description">{t('description')}</Label>
+                  <textarea
+                    id="description"
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    placeholder={t('descriptionPlaceholder')}
+                    rows={2}
+                    className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-stroke-focus"
+                  />
+                </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <Label htmlFor="enabled" className="block truncate text-body">
-                {t('enableConfig')}
-              </Label>
-              <p className="text-label text-muted-foreground">{t('enableConfigDesc')}</p>
-            </div>
-            <Switch
-              id="enabled"
-              checked={form.enabled}
-              onCheckedChange={(v) => setForm({ ...form, enabled: v })}
-              className="shrink-0"
-            />
-          </div>
+                <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/30 px-3 py-2">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <Label htmlFor="enabled" className="block truncate text-body">
+                      {t('enableConfig')}
+                    </Label>
+                    <p className="text-label text-muted-foreground">{t('enableConfigDesc')}</p>
+                  </div>
+                  <Switch
+                    id="enabled"
+                    checked={form.enabled}
+                    onCheckedChange={(v) => setForm({ ...form, enabled: v })}
+                    className="shrink-0"
+                  />
+                </div>
               </div>
             ) : null}
           </div>
