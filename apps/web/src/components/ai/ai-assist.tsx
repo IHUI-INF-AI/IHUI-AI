@@ -22,7 +22,6 @@ import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
-import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 
 /**
  * 全站空态/错误态 AI 接力统一组件(O38)与页内 AI 诊断卡(O37)。
@@ -38,11 +37,29 @@ import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
  *      (O37 验收:已登录自动发起、未登录登录后续接)。
  */
 
-export type { AiAssistContext, AiAssistPlan } from '@ihui/types/ai-assist'
-export { PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
+export type {
+  AiAssistAction,
+  AiAssistChannel,
+  AiAssistContext,
+  AiAssistDiagnosis,
+  AiAssistPlan,
+  AiAssistPlanResult,
+  AiAssistPlanStep,
+  AiAssistPlanStepState,
+} from '@ihui/types/ai-assist'
+export { AI_ASSIST_CHANNELS, PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
+export {
+  buildAiAssistPrompt,
+  clearPendingAssist,
+  handoffToAi,
+  readPendingAssist,
+  savePendingAssist,
+} from '@/lib/ai-assist-core'
+export { AiAssistResumer } from './ai-assist-resumer'
 
 import { isLocale } from '@ihui/types'
-import { PENDING_ASSIST_KEY, parseAiAssistContext, runAiAssistPlan } from '@ihui/types/ai-assist'
+import { runAiAssistPlan } from '@ihui/types/ai-assist'
+import { buildAiAssistPrompt, handoffToAi, savePendingAssist } from '@/lib/ai-assist-core'
 import type {
   AiAssistAction,
   AiAssistContext,
@@ -113,80 +130,6 @@ function stepText(id: string, t: ReturnType<typeof useTranslations>): string | n
       return t('step.clearFilter')
     default:
       return null
-  }
-}
-
-/** 把上下文写成发给助手的提示词(渠道/错误码/时间/原文全带,交接后不丢现场)。 */
-export function buildAiAssistPrompt(
-  ctx: AiAssistContext,
-  t: ReturnType<typeof useTranslations>,
-  occurredAt: string,
-): string {
-  return t('handoffPrompt', {
-    channel: ctx.channel,
-    errorCode: ctx.errorCode ?? '—',
-    time: occurredAt,
-    errorText: ctx.errorText?.trim() || '—',
-  })
-}
-
-/** 交接动作单源:写对话草稿 + 展开助手面板;返回是否已直接发出(未登录只预填 = false)。
- *  2026-12-08:两 store 由动态 import 改静态 —— dev/弱网下点击瞬间取 chunk 会 503,
- *  import 失败被 catch 吞掉,表现就是「按钮点了没反应」(浏览器实测证据)。 */
-export async function handoffToAi(prompt: string): Promise<boolean> {
-  const sent = Boolean(useAuthStore.getState().isAuthenticated)
-  // 先写一次性交接槽:面板尚未展开时,输入框首次挂载取走即预填,
-  // 不依赖任何 store 实例(面板会话区跑独立窗格 store,写根单例流不到)。
-  setPendingAiPrompt(prompt)
-  // 面板已挂载时由输入框的订阅者即时消费;两 store 保持动态 import ——
-  // 静态引入会把 chat 全套拖进每个页面并与 stores 成环(2026-12-08 实测重渲染掉面板)。
-  try {
-    const [{ useChatStore }, { useAiPanelStore }, { broadcastToChatPanes }] = await Promise.all([
-      import('@/stores/chat'),
-      import('@/stores/ai-panel'),
-      import('@/stores/chat-panes'),
-    ])
-    useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
-    // 面板会话区跑独立窗格 store（已挂载时不会走建实例继承）⇒ 必须再广播一次，
-    // 否则根单例写了、面板输入框还是空的（2026-12-08 浏览器实测：pane draftInput=null）。
-    broadcastToChatPanes({ draftInput: prompt, draftAutoSend: sent })
-    useAiPanelStore.getState().openPanel()
-  } catch {
-    /* chunk 不可用(dev 首编译/断网)不阻断:交接槽仍在,面板展开后照样预填 */
-  }
-  return sent
-}
-
-/** 未登录时把诊断上下文存档,登录成功后由 AiAssistResumer 取出并接续。 */
-export function savePendingAssist(ctx: AiAssistContext): void {
-  try {
-    if (typeof window === 'undefined') return
-    window.sessionStorage.setItem(
-      PENDING_ASSIST_KEY,
-      JSON.stringify({ ...ctx, occurredAt: ctx.occurredAt ?? new Date().toISOString() }),
-    )
-  } catch {
-    /* 存储不可用(隐私模式)不阻断页面 */
-  }
-}
-
-export function readPendingAssist(): AiAssistContext | null {
-  try {
-    if (typeof window === 'undefined') return null
-    const raw = window.sessionStorage.getItem(PENDING_ASSIST_KEY)
-    if (!raw) return null
-    return parseAiAssistContext(JSON.parse(raw))
-  } catch {
-    return null
-  }
-}
-
-export function clearPendingAssist(): void {
-  try {
-    if (typeof window === 'undefined') return
-    window.sessionStorage.removeItem(PENDING_ASSIST_KEY)
-  } catch {
-    /* ignore */
   }
 }
 
@@ -502,46 +445,6 @@ export function AiDiagnosisCard({
       </Dialog>
     </section>
   )
-}
-
-/**
- * 登录成功续接器(整站挂一次,见 GlobalHooksProvider):
- * 登录态翻转后取出未登录时存档的诊断上下文,自动写进对话草稿并发出。
- */
-export function AiAssistResumer() {
-  const t = useTranslations('aiAssist')
-  const authenticated = useAuthStore((s) => s.isAuthenticated)
-  const consumedRef = React.useRef(false)
-
-  React.useEffect(() => {
-    if (!authenticated || consumedRef.current) return
-    const ctx = readPendingAssist()
-    if (ctx) {
-      consumedRef.current = true
-      clearPendingAssist()
-      const prompt = buildAiAssistPrompt(ctx, t, ctx.occurredAt ?? new Date().toISOString())
-      void handoffToAi(prompt).catch(() => {
-        /* 交接失败不阻断登录后主流程;上下文已清,用户仍可在页面点「交给 AI」 */
-      })
-      return
-    }
-    // O40(2026-12-03):未登录时点「交给 AI」只把提示词写进 draftInput(不发送),
-    // 登录跳转会重建内存但草稿随 chat store 持久化留存 —— 这里负责把它重新端到用户面前:
-    // 只打开面板让人看见草稿,不自动发送(用户没有确认过),也不改写草稿一个字。
-    consumedRef.current = true
-    void Promise.all([import('@/stores/chat'), import('@/stores/ai-panel')])
-      .then(([{ useChatStore }, { useAiPanelStore }]) => {
-        const { draftInput, draftAutoSend } = useChatStore.getState()
-        if (typeof draftInput === 'string' && draftInput.trim().length > 0 && !draftAutoSend) {
-          useAiPanelStore.getState().openPanel()
-        }
-      })
-      .catch(() => {
-        /* 面板打不开不阻断登录后主流程 */
-      })
-  }, [authenticated, t])
-
-  return null
 }
 
 /** 计划步状态图标:执行中转圈、完成勾、失败叹号、已回滚回转箭头、等待留白。 */

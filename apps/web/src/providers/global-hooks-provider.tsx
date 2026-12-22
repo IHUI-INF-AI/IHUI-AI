@@ -45,8 +45,9 @@ const DailyCheckInPrompt = dynamic(
   { ssr: false, loading: () => null },
 )
 // O37/O38 全站 AI 接力(2026-12-03 立):登录态翻转后把失败页/空态留下的待续上下文交给 AI。
+// 性能:只拉独立轻量续接器,避免首页把整套 ai-assist 诊断/计划卡模块一并加载。
 const AiAssistResumer = dynamic(
-  () => import('@/components/ai/ai-assist').then((m) => m.AiAssistResumer),
+  () => import('@/components/ai/ai-assist-resumer').then((m) => m.AiAssistResumer),
   { ssr: false, loading: () => null },
 )
 const MasterGlobalNotifier = dynamic(
@@ -169,8 +170,7 @@ function DeferredGlobalWidgets() {
     }
     const idleWindow = window as IdleCallbackWindow
     let idleId: number | undefined
-    let timer: number | undefined
-    timer = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       if (cancelled) return
       if (typeof idleWindow.requestIdleCallback === 'function') {
         idleId = idleWindow.requestIdleCallback(enable, { timeout: 1800 })
