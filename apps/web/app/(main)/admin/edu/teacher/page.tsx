@@ -71,7 +71,7 @@ export default function EduTeacherPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'teacher'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/users/${id}`, { method: 'DELETE' }),

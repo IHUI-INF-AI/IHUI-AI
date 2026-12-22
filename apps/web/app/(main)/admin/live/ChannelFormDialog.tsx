@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -138,7 +139,7 @@ export function ChannelFormDialog({
       qc.invalidateQueries({ queryKey: ['live', 'statistics'] })
       onClose()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const closeDialog = makeCloseDialogHandler({ pending: saveMut.isPending, onClose, setErr })

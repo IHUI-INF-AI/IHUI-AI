@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   createRequiredFormSubmit,
@@ -66,7 +67,7 @@ export default function AdminEduSettingsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'edu-settings'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => apiOrThrow(`/api/admin/edu-settings/${id}`, { method: 'DELETE' }),

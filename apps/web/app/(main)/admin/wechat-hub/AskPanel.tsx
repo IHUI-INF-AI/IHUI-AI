@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -248,7 +249,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                     {sqlResult.sql}
                   </p>
                   {copyError?.key === 'sql' ? (
-                    <p className="text-size-caption text-muted-foreground">{copyError.message}</p>
+                    <p className="text-size-caption text-muted-foreground">{toUserFriendlyMessage(copyError)}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -269,7 +270,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                         </Button>
                         {copyError?.key === 'csv' ? (
                           <p className="text-size-caption text-muted-foreground">
-                            {copyError.message}
+                            {toUserFriendlyMessage(copyError)}
                           </p>
                         ) : null}
                       </div>

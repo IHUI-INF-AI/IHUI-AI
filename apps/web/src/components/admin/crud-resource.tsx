@@ -93,7 +93,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
       invalidate()
       opts.onSaved?.(mode)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const removeMut = useMutation({
@@ -107,7 +107,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
       } else invalidate()
     },
     onError: (e: Error) => {
-      setErr(e.message)
+      setErr(toUserFriendlyMessage(e))
       toast.error(toUserFriendlyMessage(e))
     },
   })

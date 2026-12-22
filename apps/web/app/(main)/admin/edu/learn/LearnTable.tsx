@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Edit, BookOpen, ListOrdered } from 'lucide-react'
@@ -128,7 +129,7 @@ export function LearnTable({ rows, isLoading, error, onEdit, onDelete, deletePen
       data={rows}
       rowKey={(l, index) => String(l.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <BookOpen className="empty-state-icon" />

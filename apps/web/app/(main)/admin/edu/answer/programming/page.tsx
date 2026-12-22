@@ -80,7 +80,7 @@ function ProgrammingContent() {
       toast[d.pass ? 'success' : 'error'](d.pass ? t('passedTest') : t('notPassed'))
     },
     onError: (e: Error) => {
-      setRunResult({ pass: false, output: e.message })
+      setRunResult({ pass: false, output: toUserFriendlyMessage(e) })
       toast.error(toUserFriendlyMessage(e))
     },
   })

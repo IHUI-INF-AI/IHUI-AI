@@ -63,7 +63,7 @@ export default function EduStudentLevelsPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'student', 'levels'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/member-levels/${id}`, { method: 'DELETE' }),

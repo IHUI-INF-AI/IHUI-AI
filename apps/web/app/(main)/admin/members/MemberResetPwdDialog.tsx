@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -54,7 +55,7 @@ export function MemberResetPwdDialog({
       qc.invalidateQueries({ queryKey: ['admin', 'members'] })
       onClose()
     },
-    onError: (e: Error) => setResetErr(e.message),
+    onError: (e: Error) => setResetErr(toUserFriendlyMessage(e)),
   })
 
   function close() {

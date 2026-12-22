@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -135,7 +136,7 @@ export function BatchCheckInDialog({
           {mutation.error ? (
             <ErrorState
               message={t('batchFailed')}
-              hint={mutation.error.message.trim().length > 0 ? mutation.error.message : undefined}
+              hint={toUserFriendlyMessage(mutation.error).trim().length > 0 ? toUserFriendlyMessage(mutation.error) : undefined}
               dense
             />
           ) : null}

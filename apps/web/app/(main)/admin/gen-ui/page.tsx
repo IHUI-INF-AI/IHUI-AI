@@ -13,6 +13,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -257,7 +258,7 @@ export default function GenUiConsolePage() {
     },
     onError: (mutationError: Error) => {
       setMessage(null)
-      setError(mutationError.message)
+      setError(toUserFriendlyMessage(mutationError))
     },
   })
 
@@ -301,7 +302,7 @@ export default function GenUiConsolePage() {
     },
     onError: (mutationError: Error) => {
       setMessage(null)
-      setError(mutationError.message)
+      setError(toUserFriendlyMessage(mutationError))
     },
   })
 
@@ -317,7 +318,7 @@ export default function GenUiConsolePage() {
     },
     onError: (mutationError: Error) => {
       setMessage(null)
-      setError(mutationError.message)
+      setError(toUserFriendlyMessage(mutationError))
     },
   })
 
@@ -716,7 +717,7 @@ export default function GenUiConsolePage() {
                   audit={specEventsQuery.data}
                   isLoading={specEventsQuery.isLoading}
                   isError={specEventsQuery.isError}
-                  errorMessage={specEventsQuery.error?.message}
+                  errorMessage={toUserFriendlyMessage(specEventsQuery.error)}
                   filter={auditFilter}
                   onFilterChange={setAuditFilter}
                   onExport={exportSpecEvents}
@@ -731,7 +732,7 @@ export default function GenUiConsolePage() {
               <SpecHistoryPanel
                 history={historyQuery.data}
                 historyLoading={historyQuery.isLoading}
-                historyError={historyQuery.error?.message}
+                historyError={toUserFriendlyMessage(historyQuery.error)}
                 meta={metaQuery.data}
                 metaLoading={metaQuery.isLoading}
                 published={Boolean(publishedRow)}

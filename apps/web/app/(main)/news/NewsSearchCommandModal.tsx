@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -86,7 +87,7 @@ export function NewsSearchCommandModal({
         setData(normalizeNewsSearchResponse(result.data))
       } catch (err) {
         if (cancelled || isAbortError(err)) return
-        setError(err instanceof Error ? err.message : tSearch('errorFallback'))
+        setError(err instanceof Error ? toUserFriendlyMessage(err) : tSearch('errorFallback'))
         setData(null)
       } finally {
         if (!cancelled) setIsLoading(false)

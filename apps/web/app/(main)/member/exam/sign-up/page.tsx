@@ -169,7 +169,7 @@ export default function MemberExamSignUpPage() {
         ) : (
           <ErrorState
             message={t('loadFailed')}
-            hint={queryError.message}
+            hint={toUserFriendlyMessage(queryError)}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

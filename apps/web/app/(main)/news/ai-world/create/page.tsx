@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -61,7 +62,7 @@ export default function AiWorldCreatePage() {
       toast.success(t('toastCreated'))
       router.push('/news/ai-world')
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function update<K extends keyof typeof form>(key: K, value: string) {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -541,7 +542,7 @@ function ProviderRow({
         </Tooltip>
         {syncError && (
           <p className="w-full text-size-badge text-red-600 dark:text-red-500">
-            {syncError.message}
+            {toUserFriendlyMessage(syncError)}
           </p>
         )}
       </CardContent>

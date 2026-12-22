@@ -1,5 +1,6 @@
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -87,7 +88,7 @@ export function HomeTickerPreview() {
       void qc.invalidateQueries({ queryKey: ['home-highlights'] })
       void qc.invalidateQueries({ queryKey: ['admin', 'home-highlights'] })
     },
-    onError: (e: Error) => setErr(e.message || t('saveFailed')),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e) || t('saveFailed')),
   })
 
   function toggleHide(text: string) {

@@ -158,7 +158,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       {!fixedServerId && serversError && (
         <div className="rounded-lg bg-card p-4 text-center">
           <p className="text-body text-destructive">
-            {serversQueryError instanceof Error && serversQueryError.message
+            {serversQueryError instanceof Error && toUserFriendlyMessage(serversQueryError)
               ? serversQueryError.message
               : t('loadFailed')}
           </p>
@@ -227,7 +227,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       {serverId && toolsError && (
         <div className="rounded-lg bg-card p-4 text-center">
           <p className="text-body text-destructive">
-            {toolsQueryError instanceof Error && toolsQueryError.message
+            {toolsQueryError instanceof Error && toUserFriendlyMessage(toolsQueryError)
               ? toolsQueryError.message
               : t('loadFailed')}
           </p>

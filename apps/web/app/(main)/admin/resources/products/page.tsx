@@ -77,7 +77,7 @@ export default function AdminResourceProductsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'resources', 'products'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

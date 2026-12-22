@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2, Users, ShieldCheck, ShieldAlert, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -59,7 +60,7 @@ export function MembersList({ members, isLoading, error, levelMap, onRetry }: Pr
   if (error) {
     return (
       <ErrorState
-        message={error.message || tc('loadFailed')}
+        message={toUserFriendlyMessage(error) || tc('loadFailed')}
         onRetry={onRetry}
         retryLabel={tc('retry')}
       />

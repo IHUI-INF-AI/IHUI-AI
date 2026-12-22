@@ -63,7 +63,7 @@ export default function EduCourseCategoriesPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'category-dictionary'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),

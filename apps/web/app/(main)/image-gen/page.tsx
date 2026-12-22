@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -47,7 +48,7 @@ export default function ImageGenPage() {
       toast.success(t('success'))
     },
     onError: (e: Error) => {
-      setErr(e.message)
+      setErr(toUserFriendlyMessage(e))
       setResult(null)
     },
   })

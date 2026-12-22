@@ -71,7 +71,7 @@ export default function EduFinancePage() {
       qc.invalidateQueries({ queryKey: ['edu', 'course-pay-log'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),

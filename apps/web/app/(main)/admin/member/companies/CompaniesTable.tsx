@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Building2, Edit } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -94,7 +95,7 @@ export function CompaniesTable({
       data={list}
       rowKey={(company) => company.id}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       rowClassName="hover:bg-muted/30"
       emptyState={
         <span className="inline-flex items-center gap-2">

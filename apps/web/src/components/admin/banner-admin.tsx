@@ -185,7 +185,7 @@ export function BannerAdminPage({
       qc.invalidateQueries({ queryKey: ['admin', queryKey] })
       closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

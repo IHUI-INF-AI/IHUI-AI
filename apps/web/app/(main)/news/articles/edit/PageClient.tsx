@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -87,7 +88,7 @@ export default function ArticleEditPage() {
       qc.invalidateQueries({ queryKey: ['articles', 'my'] })
       router.push(isEdit && editId ? `/news/articles/${editId}` : '/student/my-articles')
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function submit(e: React.FormEvent) {

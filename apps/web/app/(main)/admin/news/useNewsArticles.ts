@@ -89,7 +89,7 @@ export function useNewsArticles() {
       qc.invalidateQueries({ queryKey: ['admin', 'news', 'articles'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

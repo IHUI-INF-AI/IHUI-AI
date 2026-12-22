@@ -4,6 +4,7 @@
 
 'use client'
 // 2026-09-09 0-6 组件拆分:底部结果 + 控制区从 agent-pane.tsx 抽出
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { Button } from '@ihui/ui-react'
@@ -98,7 +99,7 @@ export function AgentResultFooter({
           data-error-code={controlFailure.errorCode}
         >
           <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-          <span className="flex-1 break-all">{controlFailure.message}</span>
+          <span className="flex-1 break-all">{toUserFriendlyMessage(controlFailure)}</span>
         </div>
       )}
       {!error && result && (

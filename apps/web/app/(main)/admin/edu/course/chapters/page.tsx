@@ -84,7 +84,7 @@ export default function EduCourseChaptersPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'course', 'chapters', lessonId] })
       closeChDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteChMut = useMutation({
     mutationFn: (id: string) =>

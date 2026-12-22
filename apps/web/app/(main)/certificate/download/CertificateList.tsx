@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Award, Loader2, Download, Printer } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -51,7 +52,7 @@ export function CertificateList({
   if (error) {
     return (
       <ErrorState
-        message={error.message || tc('loadFailed')}
+        message={toUserFriendlyMessage(error) || tc('loadFailed')}
         onRetry={onRetry}
         retryLabel={tc('retry')}
       />

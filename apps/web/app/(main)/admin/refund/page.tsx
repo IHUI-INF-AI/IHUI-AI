@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { createRequiredFormSubmit } from '@/lib/form-dialog'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -82,7 +83,7 @@ function RefundList({
       return apiOrThrow(url, { method: 'POST', body: JSON.stringify(body) })
     },
     onSuccess: onActionSuccess,
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const approveMut = useMutation({
@@ -92,7 +93,7 @@ function RefundList({
         body: JSON.stringify({ action: 'approve', reason: reason.trim() || undefined }),
       }),
     onSuccess: onActionSuccess,
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function openAudit(r: EduRefund) {

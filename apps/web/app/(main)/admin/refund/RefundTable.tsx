@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { RotateCcw, Check, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -125,7 +126,7 @@ export function RefundTable({
       data={refunds}
       rowKey={(r) => r.id}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <span className="inline-flex flex-col items-center gap-2">
           <RotateCcw className="h-6 w-6 opacity-40" />

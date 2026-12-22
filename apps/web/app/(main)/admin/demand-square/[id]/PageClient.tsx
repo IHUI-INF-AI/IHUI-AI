@@ -114,7 +114,7 @@ export default function DemandSquareDetailPage() {
           {tc('back')}
         </Link>
         <ErrorState
-          message={error?.message ?? t('empty')}
+          message={toUserFriendlyMessage(error) ?? t('empty')}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

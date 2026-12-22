@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
@@ -38,7 +39,7 @@ export function FeedbackList({ list, isLoading, error, onRetry }: Props) {
   if (error) {
     return (
       <ErrorState
-        message={error.message || tc('loadFailed')}
+        message={toUserFriendlyMessage(error) || tc('loadFailed')}
         onRetry={onRetry}
         retryLabel={tc('retry')}
       />

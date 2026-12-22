@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { formatPrice } from '@ihui/shared/utils/format'
 import * as React from 'react'
@@ -259,7 +260,7 @@ export default function StockAnalysePage() {
             <Alert
               variant={analyseError.kind === 'balance' ? 'warning' : 'danger'}
               title={analyseError.kind === 'balance' ? t('needBalance') : t('error')}
-              description={analyseError.message}
+              description={toUserFriendlyMessage(analyseError)}
               closable
               onClose={() => setAnalyseError(null)}
             />

@@ -328,7 +328,7 @@ export default function RelayKeysPage() {
       {probeStatsError ? (
         <ErrorState
           message={t('statsLoadFailed')}
-          hint={probeStatsError.message}
+          hint={toUserFriendlyMessage(probeStatsError)}
           onRetry={() => void refetchProbeStats()}
           retryLabel={tc('retry')}
           dense

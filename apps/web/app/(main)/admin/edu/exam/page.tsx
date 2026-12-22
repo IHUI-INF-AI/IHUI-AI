@@ -74,7 +74,7 @@ export default function EduExamPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'papers'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

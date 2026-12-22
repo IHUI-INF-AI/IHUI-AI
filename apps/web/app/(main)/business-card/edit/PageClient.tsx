@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -153,7 +154,7 @@ export default function BusinessCardEditPage() {
       qc.invalidateQueries({ queryKey: ['business-card'] })
       router.push('/business-card')
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function submit(e: React.FormEvent) {

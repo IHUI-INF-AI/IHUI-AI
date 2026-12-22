@@ -10,6 +10,7 @@
  * 取数、路由、tab 状态、分页与筛选保持原样；界面改为 @ihui/ui-react 与 Web 原生元素，
  * 不再经 react-native-web 转出 RN 共享屏。权威跑分表与热门应用卡继续由本层注入。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
@@ -283,7 +284,7 @@ export function SharedAiWorldPage() {
         setTotal(res.total)
       } catch (e) {
         if (seq !== reqSeq.current) return
-        setError(e instanceof Error ? e.message : '加载失败')
+        setError(e instanceof Error ? toUserFriendlyMessage(e) : '加载失败')
         if (nextOffset === 0) setItems([])
       } finally {
         if (seq === reqSeq.current) {

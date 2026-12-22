@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -103,7 +104,7 @@ export default function EditAgentPage() {
       toast.success(t('updateSuccess'))
       router.push(`/agents/${id}`)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function update<K extends keyof AgentForm>(key: K, value: AgentForm[K]) {

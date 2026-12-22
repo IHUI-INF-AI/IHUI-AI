@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -116,7 +117,7 @@ function MemberPanel({ group }: { group: Group }) {
       setSuccess(true)
       queryClient.invalidateQueries({ queryKey: ['groups'] })
     },
-    onError: (err: Error) => setError(err.message),
+    onError: (err: Error) => setError(toUserFriendlyMessage(err)),
   })
 
   return (
@@ -393,7 +394,7 @@ export default function GroupsPage() {
       setFeedback({ type: 'success', message: t('success') })
       queryClient.invalidateQueries({ queryKey: ['groups'] })
     },
-    onError: (err: Error) => setFeedback({ type: 'danger', message: err.message }),
+    onError: (err: Error) => setFeedback({ type: 'danger', message: toUserFriendlyMessage(err) }),
   })
 
   const updateGroup = useMutation({
@@ -405,7 +406,7 @@ export default function GroupsPage() {
       setFeedback({ type: 'success', message: t('success') })
       queryClient.invalidateQueries({ queryKey: ['groups'] })
     },
-    onError: (err: Error) => setFeedback({ type: 'danger', message: err.message }),
+    onError: (err: Error) => setFeedback({ type: 'danger', message: toUserFriendlyMessage(err) }),
   })
 
   const deleteGroup = useMutation({
@@ -416,7 +417,7 @@ export default function GroupsPage() {
       setFeedback({ type: 'success', message: t('success') })
       queryClient.invalidateQueries({ queryKey: ['groups'] })
     },
-    onError: (err: Error) => setFeedback({ type: 'danger', message: err.message }),
+    onError: (err: Error) => setFeedback({ type: 'danger', message: toUserFriendlyMessage(err) }),
   })
 
   const handleDelete = (group: Group) => {

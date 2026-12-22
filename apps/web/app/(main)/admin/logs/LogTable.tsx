@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { ScrollText } from 'lucide-react'
 import { Badge, methodClass, statusClass } from './helpers'
@@ -74,7 +75,7 @@ export function LogTable({ list, isLoading, error, dateFmt, onSelect }: Props) {
       data={list}
       rowKey={(log) => log.id}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       onRowClick={onSelect}
       emptyState={
         <span className="inline-flex flex-col items-center gap-2">

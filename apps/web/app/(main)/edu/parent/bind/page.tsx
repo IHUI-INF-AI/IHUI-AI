@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -233,7 +234,7 @@ export default function ParentBindPage() {
         </CardHeader>
         <CardContent>
           {actionError && (
-            <ErrorState dense message={tParent('actionFailed')} hint={actionError.message} />
+            <ErrorState dense message={tParent('actionFailed')} hint={toUserFriendlyMessage(actionError)} />
           )}
           {error ? (
             <ErrorState

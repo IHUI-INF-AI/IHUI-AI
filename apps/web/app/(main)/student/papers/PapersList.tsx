@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { FileText, Loader2, Upload } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -41,7 +42,7 @@ export function PapersList({ list, isLoading, error, delPending, onDelete, onRet
   if (error) {
     return (
       <ErrorState
-        message={error.message || tcom('loadFailed')}
+        message={toUserFriendlyMessage(error) || tcom('loadFailed')}
         onRetry={onRetry}
         retryLabel={tcom('retry')}
       />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
@@ -59,7 +60,7 @@ export default function AdminOssPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'oss', 'drivers'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => apiOrThrow(`/api/admin/oss/drivers/${id}`, { method: 'DELETE' }),

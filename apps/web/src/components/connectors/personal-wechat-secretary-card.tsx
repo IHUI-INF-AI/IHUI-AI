@@ -66,7 +66,7 @@ export function PersonalWechatSecretaryCard() {
       setStatus(next)
       setOwnerName((prev) => prev || next.ownerName || '')
     } catch (e) {
-      setError(e instanceof Error ? e.message : '获取个人微信秘书状态失败')
+      setError(e instanceof Error ? toUserFriendlyMessage(e) : '获取个人微信秘书状态失败')
     } finally {
       setLoading(false)
     }

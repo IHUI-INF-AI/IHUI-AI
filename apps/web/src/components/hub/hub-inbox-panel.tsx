@@ -16,6 +16,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -170,7 +171,7 @@ export function HubInboxPanel(): React.ReactElement {
           className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-body text-amber-900"
           data-testid="hub-stale"
         >
-          {t('staleWarning', { message: failure.message })}
+          {t('staleWarning', { message: toUserFriendlyMessage(failure) })}
         </p>
       ) : null}
 
@@ -181,7 +182,7 @@ export function HubInboxPanel(): React.ReactElement {
         >
           {failure.kind === 'auth'
             ? t('authFailed')
-            : t('readFailed', { message: failure.message })}
+            : t('readFailed', { message: toUserFriendlyMessage(failure) })}
         </p>
       ) : null}
 

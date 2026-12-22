@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { KeyRound, Loader2, Plus, RefreshCw } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
@@ -111,7 +112,7 @@ export function ApiKeyListCard({
         ) : error ? (
           <div className="flex flex-col items-center gap-2 py-10 text-center">
             <p className="text-body text-destructive">
-              {t('apiKeysPage.loadFailedDetail', { message: error.message })}
+              {t('apiKeysPage.loadFailedDetail', { message: toUserFriendlyMessage(error) })}
             </p>
             <Button size="sm" variant="outline" onClick={onRetry}>
               <span>{tc('retry')}</span>

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -32,7 +33,7 @@ export default function SubagentDispatchPage() {
         setError('派单失败:未知结果')
       }
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(toUserFriendlyMessage(e)),
   })
 
   return (

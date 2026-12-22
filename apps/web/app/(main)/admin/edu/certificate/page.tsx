@@ -71,7 +71,7 @@ export default function EduCertificatePage() {
       qc.invalidateQueries({ queryKey: ['edu', 'cert'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const statusMut = useMutation({
     mutationFn: ({ id, next }: { id: string; next: number }) =>

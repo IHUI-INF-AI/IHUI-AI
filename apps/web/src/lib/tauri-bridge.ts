@@ -4,6 +4,7 @@
 
 // tauri 桥接依赖:运行时由 Tauri WebView 注入,构建时 next.config.ts transpilePackages 解析。
 // pnpm workspace 已将 @tauri-apps/api 与 @tauri-apps/plugin-dialog 链接到 web node_modules。
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages';
 
 import { invoke } from '@tauri-apps/api/core';
@@ -1360,7 +1361,7 @@ export async function getDockedBrowserPageContext(): Promise<{
     return { ok: true, context: context ?? {} }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, error: err.message }
+    return { ok: false, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1381,7 +1382,7 @@ export async function captureDockedBrowserScreenshot(): Promise<{
     return { ok: true, screenshot, blank: res.blank === true }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, error: err.message }
+    return { ok: false, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1413,7 +1414,7 @@ export async function captureDockedBrowserFullScreenshot(): Promise<{
     }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, error: err.message }
+    return { ok: false, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1445,7 +1446,7 @@ export async function saveDockedBrowserMarkdown(
       error: ok ? undefined : String(res?.error || '导出 Markdown 失败'),
     }
   } catch (e) {
-    return { ok: false, chars: 0, error: e instanceof Error ? e.message : String(e) }
+    return { ok: false, chars: 0, error: e instanceof Error ? toUserFriendlyMessage(e) : String(e) }
   }
 }
 
@@ -1556,7 +1557,7 @@ export async function dockedBrowserReaderMode(options?: {
     return { ok: true, on: Boolean(on) }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, on: false, error: err.message }
+    return { ok: false, on: false, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1597,7 +1598,7 @@ export async function setDockedBrowserSiteMode(mobile: boolean): Promise<{
     }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { host: '', mobile: !mobile, error: err.message }
+    return { host: '', mobile: !mobile, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1744,7 +1745,7 @@ export async function listDockedBrowserSavedData(): Promise<{
     }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, passwords: [], autofill: [], error: err.message }
+    return { ok: false, passwords: [], autofill: [], error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1763,7 +1764,7 @@ export async function revealDockedBrowserPassword(
     return { ok: true, password }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { ok: false, error: err.message }
+    return { ok: false, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1823,7 +1824,7 @@ export async function getDockedBrowserExtensions(): Promise<{
     return { items, error: null }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { items: [], error: err.message }
+    return { items: [], error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -1839,7 +1840,7 @@ export async function addDockedBrowserExtension(
     return { info: normalizeDockExtensionInfo(info), error: null }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { info: null, error: err.message }
+    return { info: null, error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2254,7 +2255,7 @@ export async function replaceDockedBrowserData(
     return { data: { bookmarks: r?.bookmarks ?? [], history: r?.history ?? [] } }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2271,7 +2272,7 @@ export async function addDockedBrowserBookmark(
     return { bookmark }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2290,7 +2291,7 @@ export async function updateDockedBrowserBookmark(
     return { bookmark }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2318,7 +2319,7 @@ export async function importDockedBrowserSystemBookmarks(): Promise<{
     return { summary }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2336,7 +2337,7 @@ export async function importDockedBrowserHtmlBookmarks(path: string): Promise<{
     return { summary }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2350,7 +2351,7 @@ export async function exportDockedBrowserHtmlBookmarks(
     return { count: Number(count) || 0 }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 
@@ -2456,7 +2457,7 @@ export async function setBrowserSettings(
     return { settings: normalizeBrowserSettings(raw) }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return { error: err.message }
+    return { error: toUserFriendlyMessage(err) }
   }
 }
 

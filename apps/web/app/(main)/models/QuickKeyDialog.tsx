@@ -24,6 +24,7 @@
  *  - v2 API:复用 settings/llm/helpers-v2(与 /settings/llm 主页一致)
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -149,7 +150,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
     },
     onError: (e: Error) => {
       toast.error(t('quickKey.testFailed'), {
-        description: e.message,
+        description: toUserFriendlyMessage(e),
         icon: <XCircle className="h-4 w-4 text-red-600" />,
       })
     },
@@ -196,7 +197,7 @@ export function QuickKeyDialog({ model, open, onOpenChange, onSaved }: Props) {
     },
     onError: (e: Error) => {
       toast.error(t('quickKey.saveFailed'), {
-        description: e.message,
+        description: toUserFriendlyMessage(e),
         icon: <XCircle className="h-4 w-4 text-red-600" />,
       })
     },

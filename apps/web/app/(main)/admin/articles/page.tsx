@@ -65,7 +65,7 @@ export default function AdminArticlesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'articles'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

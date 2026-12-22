@@ -145,7 +145,7 @@ export function RelayRemoteMagpiePanel() {
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? q.error.message : '读取远程 Magpie 失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取远程 Magpie 失败'}
         </p>
       ) : items.length === 0 ? (
         <p className="text-label text-muted-foreground">还没有连接远程 Magpie。</p>

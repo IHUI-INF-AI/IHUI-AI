@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Loader2, LogIn } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -68,7 +69,7 @@ export function RelaySignInPanel() {
       seenWindowRef.current = false
       setSession(res.session)
     } catch (e) {
-      setError(e instanceof Error ? e.message : '创建登录会话失败')
+      setError(e instanceof Error ? toUserFriendlyMessage(e) : '创建登录会话失败')
     } finally {
       setBusy(false)
     }

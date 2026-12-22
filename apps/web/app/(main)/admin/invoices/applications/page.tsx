@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClass } from '@/lib/form-styles'
 
 import * as React from 'react'
@@ -114,7 +115,7 @@ export default function AdminInvoiceApplicationsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'invoice-apps'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function openStatus(app: InvoiceApplication) {

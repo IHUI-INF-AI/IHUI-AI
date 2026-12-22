@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -109,7 +110,7 @@ export default function RelayBenefitsPage() {
       setCode('')
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'coupons'] })
     },
-    onError: (e: Error) => toastError(e.message),
+    onError: (e: Error) => toastError(toUserFriendlyMessage(e)),
   })
 
   const tier = tierQ.data

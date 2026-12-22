@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -69,7 +70,7 @@ export function MaintenanceNoticeDialog({ open, onClose }: Props) {
     },
     onError: (e: Error) => {
       setResult(null)
-      setErr(e.message)
+      setErr(toUserFriendlyMessage(e))
     },
   })
 

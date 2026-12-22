@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -142,7 +143,7 @@ export default function EduExamRankingPage() {
         data={ranked}
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
-        errorState={error ? error.message : undefined}
+        errorState={error ? toUserFriendlyMessage(error) : undefined}
         emptyState={
           <>
             <Trophy className="empty-state-icon" />

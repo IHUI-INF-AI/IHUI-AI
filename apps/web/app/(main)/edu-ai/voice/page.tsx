@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
@@ -118,7 +119,7 @@ export default function VoicePage() {
       return session
     },
     onError: (err: Error) => {
-      setErrorMsg(err.message)
+      setErrorMsg(toUserFriendlyMessage(err))
       cleanup()
       setStatus('idle')
     },

@@ -60,7 +60,7 @@ export default function AdminMemberGroupsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'member-groups'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({

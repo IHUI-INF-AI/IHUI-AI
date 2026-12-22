@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageWithFallback } from '@/lib/error-message'
 import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -90,7 +91,7 @@ export default function AiWorldEditPage() {
       toast.success(t('toastUpdated'))
       router.push(`/news/ai-world/${params.id}`)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const onChange = useCallback((patch: Partial<typeof form>) => {

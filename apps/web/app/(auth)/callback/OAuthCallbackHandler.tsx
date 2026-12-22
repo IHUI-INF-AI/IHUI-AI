@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -158,7 +159,7 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
         .catch((e: Error) => {
           if (cancelled) return
           setStatus('error')
-          setErrorMsg(e.message || t('error.network'))
+          setErrorMsg(toUserFriendlyMessage(e) || t('error.network'))
         })
       return () => {
         cancelled = true
@@ -215,7 +216,7 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
         .catch((e: Error) => {
           if (cancelled) return
           setStatus('error')
-          setErrorMsg(e.message || t('error.network'))
+          setErrorMsg(toUserFriendlyMessage(e) || t('error.network'))
         })
       return () => {
         cancelled = true
@@ -305,7 +306,7 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
       .catch((e: Error) => {
         if (cancelled) return
         setStatus('error')
-        setErrorMsg(e.message || t('error.network'))
+        setErrorMsg(toUserFriendlyMessage(e) || t('error.network'))
       })
 
     return () => {

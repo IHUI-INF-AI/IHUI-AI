@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Coins, ExternalLink, Loader2, RefreshCw } from 'lucide-react'
@@ -102,7 +103,7 @@ export function RelayImportProviders() {
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? q.error.message : '读取导入 provider 失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取导入 provider 失败'}
         </p>
       ) : items.length === 0 ? (
         <p className="text-label text-muted-foreground">还没有通过导入链接添加的 provider。</p>

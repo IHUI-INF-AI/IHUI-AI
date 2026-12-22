@@ -177,7 +177,7 @@ export function AgentLibraryRemoteMarket() {
 
       {listQ.isError ? (
         <p className="rounded-md bg-muted/40 p-2 text-label text-destructive">
-          加载失败：{listQ.error instanceof Error ? listQ.error.message : '未知错误'}
+          加载失败：{listQ.error instanceof Error ? toUserFriendlyMessage(listQ.error) : '未知错误'}
         </p>
       ) : listQ.isLoading ? (
         <p className="flex items-center gap-2 text-label text-muted-foreground">

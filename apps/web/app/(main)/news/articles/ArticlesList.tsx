@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { FileText, Loader2, Eye, Pin, Newspaper } from 'lucide-react'
@@ -50,7 +51,7 @@ export function ArticlesList({
         </div>
       ) : error ? (
         <ErrorState
-          message={error.message || tc('loadFailed')}
+          message={toUserFriendlyMessage(error) || tc('loadFailed')}
           onRetry={onRetry}
           retryLabel={tc('retry')}
         />

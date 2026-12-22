@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -103,7 +104,7 @@ export function McpUseManager() {
       ) : isError ? (
         <div className="rounded-lg bg-card p-6 text-center">
           <p className="text-body text-destructive">
-            {error instanceof Error && error.message ? error.message : t('loadFailed')}
+            {error instanceof Error && toUserFriendlyMessage(error) ? toUserFriendlyMessage(error) : t('loadFailed')}
           </p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
             {t('retry')}

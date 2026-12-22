@@ -70,7 +70,7 @@ export default function EduLearnCommunityPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'community'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/learn/community/${id}`, { method: 'DELETE' }),

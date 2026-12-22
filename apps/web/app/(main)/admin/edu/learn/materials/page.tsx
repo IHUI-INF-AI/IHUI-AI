@@ -71,7 +71,7 @@ export default function EduLearnMaterialsPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'materials'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/learn/materials/${id}`, { method: 'DELETE' }),

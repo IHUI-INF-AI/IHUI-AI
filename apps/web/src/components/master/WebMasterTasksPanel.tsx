@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Activity,
@@ -313,10 +314,10 @@ export function WebMasterTasksPanel({
             <p className="text-label text-destructive">{cleanRunErrorText(run.errorMessage)}</p>
           ) : null}
           {controlError?.runId === run.id ? (
-            <p className="text-label text-destructive">{controlError.message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(controlError)}</p>
           ) : null}
           {talkError?.runId === run.id ? (
-            <p className="text-label text-destructive">{talkError.message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(talkError)}</p>
           ) : null}
 
           {active && onTalkRun && talkingId === run.id ? (

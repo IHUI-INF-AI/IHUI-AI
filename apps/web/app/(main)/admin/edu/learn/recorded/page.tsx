@@ -85,7 +85,7 @@ export default function EduLearnRecordedPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'course-video'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`${API}/${id}`, { method: 'DELETE' }),
