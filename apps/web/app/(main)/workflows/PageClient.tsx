@@ -11,12 +11,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Workflow } from 'lucide-react'
+import { Workflow, Loader2 } from 'lucide-react'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { WorkflowCardList } from './WorkflowCardList'
 import { createWorkflow, listWorkflows } from '@ihui/api-client'
 import { EMPTY_FORM } from './helpers'
-import { PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 /** 创建弹窗内含 @xyflow/react 流程图编辑器:只在用户点击「新建工作流」时按需加载。 */
 const WorkflowCreateDialog = dynamic(
@@ -26,9 +27,9 @@ const WorkflowCreateDialog = dynamic(
 
 export default function WorkflowsPageClient() {
   const t = useTranslations('workflows')
-  // 2026-10-15 登录态门(与 settings/notifications 同型):/api/workflows = 当前用户的工作流,
-  // 未就绪/未登录不发注定 401 的查询(失败仅落空态,不加渲染门)
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 工作流属于当前用户的私有数据：未确认登录态前不请求，也不展示可创建入口
+  const { ready, allow } = useAuthGate()
   const router = useRouter()
   const qc = useQueryClient()
 
@@ -109,7 +110,7 @@ export default function WorkflowsPageClient() {
             {t('relatedAutomation')}
           </Link>
         </div>
-        {createOpen ? (
+        {allow && createOpen ? (
           <WorkflowCreateDialog
             open={createOpen}
             onOpenChange={handleOpenChange}
@@ -122,12 +123,28 @@ export default function WorkflowsPageClient() {
           />
         ) : null}
       </div>
-      <WorkflowCardList
-        wfs={wfsQ.data ?? []}
-        isLoading={wfsQ.isLoading}
-        onItemClick={(id) => router.push(`/workflows/${id}`)}
-        onCreate={() => setCreateOpen(true)}
-      />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('needLogin')} />
+      ) : wfsQ.error ? (
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(wfsQ.error as Error).message}
+          onRetry={() => void wfsQ.refetch()}
+          retryLabel={tc('retry')}
+        />
+      ) : (
+        <WorkflowCardList
+          wfs={wfsQ.data ?? []}
+          isLoading={wfsQ.isLoading}
+          onItemClick={(id) => router.push(`/workflows/${id}`)}
+          onCreate={() => setCreateOpen(true)}
+        />
+      )}
     </PageShell>
   )
 }

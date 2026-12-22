@@ -36,6 +36,7 @@ import {
 } from '@ihui/api-client'
 import { WORKFLOW_TRIGGER_TYPES, type WorkflowTriggerType } from '@ihui/types'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   Button,
@@ -98,6 +99,7 @@ export default function WorkflowDetailPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const t = useTranslations('workflows')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
 
@@ -105,7 +107,7 @@ export default function WorkflowDetailPage() {
   const INST_PAGE_SIZE = 10
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const wfQ = useQuery({
     queryKey: ['workflows', id],
@@ -233,12 +235,21 @@ export default function WorkflowDetailPage() {
   }
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTimeSeconds')
+  const instanceActionError = (cancelMut.error ?? retryMut.error) as Error | null
 
-  // 2026-09-30 登录态门:未登录时用最简外壳 + 登录引导
+  // 登录态门:未确认登录态前先显示校验中，确认未登录再给登录引导
+  if (!ready)
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {t('checkingAuth')}
+      </div>
+    )
+
   if (!allow)
     return (
       <div className="space-y-4 px-4 py-4">
-        <AuthGatePrompt message="请先登录后查看工作流" />
+        <AuthGatePrompt message={t('needLogin')} />
       </div>
     )
 
@@ -249,10 +260,23 @@ export default function WorkflowDetailPage() {
         {t('loading')}
       </div>
     )
-  if (wfQ.error || !wfQ.data)
+  if (wfQ.error)
     return (
-      <div className="ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-        {(wfQ.error as Error)?.message ?? t('notFound')}
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(wfQ.error as Error).message}
+          onRetry={() => void wfQ.refetch()}
+          retryLabel={tc('retry')}
+        />
+      </div>
+    )
+  if (!wfQ.data)
+    return (
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
+        <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+          {t('notFound')}
+        </div>
       </div>
     )
 
@@ -261,12 +285,25 @@ export default function WorkflowDetailPage() {
   return (
     <div className="space-y-4 px-4 py-4">
       {/* 删除确认对话框 */}
-      <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+      <Dialog
+        open={deleteConfirmOpen}
+        onOpenChange={(open) => {
+          setDeleteConfirmOpen(open)
+          if (!open) deleteMut.reset()
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('detail.confirmDelete')}</DialogTitle>
             <DialogDescription>{t('detail.deleteConfirm', { name: wf.name })}</DialogDescription>
           </DialogHeader>
+          {deleteMut.isError && (
+            <ErrorState
+              dense
+              message={t('deleteFailed')}
+              hint={(deleteMut.error as Error).message}
+            />
+          )}
           <DialogFooter>
             <Button
               variant="tertiary"
@@ -294,7 +331,13 @@ export default function WorkflowDetailPage() {
       </Dialog>
 
       {/* 编辑基本信息对话框 */}
-      <Dialog open={editInfoMode} onOpenChange={setEditInfoMode}>
+      <Dialog
+        open={editInfoMode}
+        onOpenChange={(open) => {
+          setEditInfoMode(open)
+          if (!open) saveInfoMut.reset()
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t('detail.editInfo')}</DialogTitle>
@@ -342,6 +385,13 @@ export default function WorkflowDetailPage() {
               </Select>
             </div>
           </div>
+          {saveInfoMut.isError && (
+            <ErrorState
+              dense
+              message={t('actionFailed')}
+              hint={(saveInfoMut.error as Error).message}
+            />
+          )}
           <DialogFooter>
             <Button
               variant="tertiary"
@@ -453,17 +503,12 @@ export default function WorkflowDetailPage() {
             {(toggleActiveMut.error as Error).message}
           </div>
         )}
-        {saveInfoMut.isError && (
-          <div className="w-full text-label text-destructive">
-            {(saveInfoMut.error as Error).message}
-          </div>
-        )}
       </div>
 
       {/* Tab 导航 */}
       <div>
         <CategoryTabBar
-          ariaLabel="工作流详情分类"
+          ariaLabel={t('detail.tabsAria')}
           scrollActiveIntoView={false}
           items={(['instances', 'definition'] as const).map((k) => ({
             key: k,
@@ -485,12 +530,26 @@ export default function WorkflowDetailPage() {
               <Loader2 className="mr-2 h-5 w-5 animate-spin" />
               {t('loading')}
             </div>
+          ) : instQ.error ? (
+            <ErrorState
+              message={t('instancesLoadFailed')}
+              hint={(instQ.error as Error).message}
+              onRetry={() => void instQ.refetch()}
+              retryLabel={tc('retry')}
+            />
           ) : insts.length === 0 ? (
             <div className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
               {t('detail.noInstances')}
             </div>
           ) : (
             <div className="space-y-2">
+              {instanceActionError && (
+                <ErrorState
+                  dense
+                  message={t('instanceActionFailed')}
+                  hint={instanceActionError.message}
+                />
+              )}
               {insts.map((i: Instance) => (
                 <div
                   key={i.id}

@@ -31,8 +31,7 @@ export default function InstanceDetailPage() {
   const tc = useTranslations('common')
   // 2026-10-15 登录态门(与 settings/notifications 同型):/api/workflows/instances/* = 当前用户的实例,
   // 未就绪/未登录不发注定 401 的请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const locale = useLocale()
   const [logLevel, setLogLevel] = React.useState<'all' | LogLevel>('all')
 
@@ -64,20 +63,29 @@ export default function InstanceDetailPage() {
     enabled: allow,
   })
 
-  const fmt = (v?: string) => formatIntlDate(v, locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  })
+  const fmt = (v?: string) =>
+    formatIntlDate(v, locale, {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
 
-  // 登录态门:未登录时用最简外壳 + 登录引导
+  // 登录态门:未确认登录态前先显示校验中，确认未登录再给登录引导
+  if (!ready)
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {t('checkingAuth')}
+      </div>
+    )
+
   if (!allow)
     return (
       <div className="space-y-4 px-4 py-4">
-        <AuthGatePrompt message={tGate('loginRequired')} />
+        <AuthGatePrompt message={t('needLogin')} />
       </div>
     )
 

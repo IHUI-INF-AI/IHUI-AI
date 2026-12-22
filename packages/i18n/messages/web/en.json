@@ -27178,7 +27178,8 @@
       "updateSuccess": "Updated successfully",
       "viewInstance": "View",
       "title": "Workflow Detail",
-      "editSteps": "Edit steps"
+      "editSteps": "Edit steps",
+      "tabsAria": "Workflow detail sections"
     },
     "editor": {
       "cancel": "Cancel",
@@ -27249,7 +27250,14 @@
       "webhook": "Webhook"
     },
     "instance": "Workflow Instance",
-    "relatedAutomation": "Just need a single task on a schedule? Go to Automations"
+    "relatedAutomation": "Just need a single task on a schedule? Go to Automations",
+    "checkingAuth": "Checking sign-in status...",
+    "needLogin": "Sign in to view workflows",
+    "loadFailed": "Failed to load workflows",
+    "instancesLoadFailed": "Failed to load run instances",
+    "instanceActionFailed": "Failed to update the instance. Please try again later.",
+    "deleteFailed": "Failed to delete the workflow",
+    "actionFailed": "Action failed. Please try again later."
   },
   "workspace": {
     "actions": "Actions",

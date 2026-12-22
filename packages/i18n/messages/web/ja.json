@@ -27002,7 +27002,8 @@
       "updateSuccess": "更新しました",
       "viewInstance": "テーブル",
       "title": "ワークフロー詳細",
-      "editSteps": "ステップを編集"
+      "editSteps": "ステップを編集",
+      "tabsAria": "ワークフロー詳細の分類"
     },
     "editor": {
       "cancel": "キャンセル",
@@ -27073,7 +27074,14 @@
       "webhook": "ウェブフック"
     },
     "instance": "ワークフローインスタンス",
-    "relatedAutomation": "定時に単一タスクを実行するだけなら「自動化」へ"
+    "relatedAutomation": "定時に単一タスクを実行するだけなら「自動化」へ",
+    "checkingAuth": "ログイン状態を確認中...",
+    "needLogin": "ログインするとワークフローを確認できます",
+    "loadFailed": "ワークフローの読み込みに失敗しました",
+    "instancesLoadFailed": "実行インスタンスの読み込みに失敗しました",
+    "instanceActionFailed": "インスタンスの操作に失敗しました。しばらくしてから再度お試しください。",
+    "deleteFailed": "ワークフローの削除に失敗しました",
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください。"
   },
   "workspace": {
     "actions": "操作",

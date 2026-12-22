@@ -27203,7 +27203,8 @@
       "updateSuccess": "更新成功",
       "viewInstance": "查看详情",
       "title": "工作流详情",
-      "editSteps": "编辑步骤"
+      "editSteps": "编辑步骤",
+      "tabsAria": "工作流详情分类"
     },
     "editor": {
       "cancel": "取消",
@@ -27274,7 +27275,14 @@
       "webhook": "Webhook"
     },
     "instance": "工作流实例",
-    "relatedAutomation": "只需到点执行单个任务？去「定时自动化」"
+    "relatedAutomation": "只需到点执行单个任务？去「定时自动化」",
+    "checkingAuth": "正在校验登录状态...",
+    "needLogin": "请先登录后查看工作流",
+    "loadFailed": "工作流加载失败",
+    "instancesLoadFailed": "运行实例加载失败",
+    "instanceActionFailed": "实例操作失败，请稍后重试",
+    "deleteFailed": "删除工作流失败",
+    "actionFailed": "操作失败，请稍后重试"
   },
   "workspace": {
     "actions": "操作",

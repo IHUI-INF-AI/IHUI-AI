@@ -27002,7 +27002,8 @@
       "updateSuccess": "업데이트 성공",
       "viewInstance": "보기",
       "title": "워크플로 상세",
-      "editSteps": "단계 편집"
+      "editSteps": "단계 편집",
+      "tabsAria": "워크플로 상세 분류"
     },
     "editor": {
       "cancel": "취소",
@@ -27073,7 +27074,14 @@
       "webhook": "웹훅"
     },
     "instance": "워크플로우 인스턴스",
-    "relatedAutomation": "정해진 시간에 단일 작업만 실행하면 '자동화'로 이동"
+    "relatedAutomation": "정해진 시간에 단일 작업만 실행하면 '자동화'로 이동",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "needLogin": "로그인 후 워크플로를 확인할 수 있습니다",
+    "loadFailed": "워크플로를 불러오지 못했습니다",
+    "instancesLoadFailed": "실행 인스턴스를 불러오지 못했습니다",
+    "instanceActionFailed": "인스턴스 작업에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "deleteFailed": "워크플로를 삭제하지 못했습니다",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "workspace": {
     "actions": "작업",

@@ -54,8 +54,16 @@ export function WorkflowCardList({ wfs, isLoading, onItemClick, onCreate }: Prop
         return (
           <Card
             key={w.id}
-            className="cursor-pointer transition-colors hover:bg-accent/40"
+            role="button"
+            tabIndex={0}
+            className="cursor-pointer transition-colors hover:bg-accent/40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
             onClick={() => onItemClick(w.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                onItemClick(w.id)
+              }
+            }}
           >
             <CardHeader className="space-y-2 p-3">
               <div className="flex items-start justify-between gap-2">
