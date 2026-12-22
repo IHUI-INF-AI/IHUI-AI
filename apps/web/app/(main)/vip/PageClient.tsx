@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
@@ -99,7 +100,7 @@ export default function VipPage() {
       const res = await apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels')
       setLevels(res.items ?? [])
     } catch (e) {
-      setLevelsError((e as Error).message)
+      setLevelsError(toUserFriendlyMessage(e))
     } finally {
       setLevelsLoading(false)
     }
@@ -343,7 +344,7 @@ export default function VipPage() {
         <ErrorState
           dense
           message={t('myLoadFailed')}
-          hint={(myError as Error).message}
+          hint={toUserFriendlyMessage(myError)}
           onRetry={() => void refetchMy()}
           retryLabel={t('retry')}
         />

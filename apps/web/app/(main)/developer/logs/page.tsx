@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -112,7 +113,7 @@ export default function LogsPage() {
       {error && (
         <ErrorState
           message={tc('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

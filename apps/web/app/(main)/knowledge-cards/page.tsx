@@ -13,6 +13,7 @@
  *   另有关键词检索(命中含 content,按 useCount 降序)
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -71,7 +72,7 @@ export default function KnowledgeCardsPage() {
       const rows = await listKnowledgeCards({ repoName: name.trim() })
       setCards(rows)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoadingList(false)
     }
@@ -109,7 +110,7 @@ export default function KnowledgeCardsPage() {
       setFormConfidence(detail.confidence)
       setFormOpen(true)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -147,7 +148,7 @@ export default function KnowledgeCardsPage() {
       setEditingId(null)
       await loadCards(repoName)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }
@@ -184,7 +185,7 @@ export default function KnowledgeCardsPage() {
       })
       setSearchResults(rows)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSearching(false)
     }
@@ -212,7 +213,7 @@ export default function KnowledgeCardsPage() {
       const detail = await getKnowledgeCard(card.id)
       setDetailContent(detail.content)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
       setViewingId(null)
     } finally {
       setLoadingDetail(false)
@@ -232,7 +233,7 @@ export default function KnowledgeCardsPage() {
         prev.map((c) => (c.id === card.id ? { ...c, useCount: c.useCount + 1 } : c)),
       )
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setMarkingId(null)
     }
@@ -252,7 +253,7 @@ export default function KnowledgeCardsPage() {
           setDetailContent(null)
         }
       } catch (e) {
-        setError((e as Error).message)
+        setError(toUserFriendlyMessage(e))
       } finally {
         setDeletingId(null)
       }

@@ -5,6 +5,7 @@
 // AI 健康共享屏（RN 原生）：健康指标跟踪 + 人体结构点选 + 健康智能体对话。
 // 完整 3D 可旋转解剖模型由 Web 桌面端 /hospital 承载；移动端对齐指标、结构检索与对话能力。
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { OptionChip } from '@ihui/ui-native'
@@ -71,7 +72,7 @@ export function HealthScreen({
       setOverview(res.data)
     } catch (err) {
       if (seq !== seqRef.current) return
-      setLoadError(err instanceof Error ? err.message : t('health.loadError'))
+      setLoadError(toFriendlyOr(err, t('health.loadError')))
     } finally {
       if (seq === seqRef.current) setLoading(false)
     }
@@ -109,7 +110,7 @@ export function HealthScreen({
             ])
             return
           }
-          setChatError(raw || t('health.chatFail'))
+          setChatError(toFriendlyOr(raw, t('health.chatFail')))
           return
         }
         setMessages((prev) => [...prev, { role: 'assistant', content: res.data.content }])
@@ -126,7 +127,7 @@ export function HealthScreen({
           ])
           return
         }
-        setChatError(raw || t('health.chatFail'))
+        setChatError(toFriendlyOr(raw, t('health.chatFail')))
       } finally {
         setSending(false)
       }

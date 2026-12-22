@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -162,7 +163,7 @@ export default function DistributionHomePage() {
           {loadError ? (
             <ErrorState
               message={t('loadError')}
-              hint={(loadError as Error).message}
+              hint={toUserFriendlyMessage(loadError)}
               onRetry={retryAll}
               retryLabel={tc('retry')}
             />

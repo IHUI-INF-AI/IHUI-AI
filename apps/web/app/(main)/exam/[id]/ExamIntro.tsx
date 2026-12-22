@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -76,7 +77,7 @@ export function ExamIntro({ paper, isPending, isError, error, onStart }: Props) 
       </Card>
 
       {isError ? (
-        <ErrorState message={(error as Error)?.message ?? ''} onRetry={onStart} />
+        <ErrorState message={toUserFriendlyMessage(error) ?? ''} onRetry={onStart} />
       ) : null}
 
       <div className="flex flex-wrap gap-2">

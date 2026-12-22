@@ -147,7 +147,7 @@ export default function MyPayrollPage() {
             <ErrorState
               dense
               message={t('slipLoadFailed')}
-              hint={(slipsError as Error).message}
+              hint={toUserFriendlyMessage(slipsError)}
               onRetry={() => void refetchSlips()}
               retryLabel={tc('retry')}
             />
@@ -237,7 +237,7 @@ export default function MyPayrollPage() {
           ) : error ? (
             <ErrorState
               message={t('loadFailed')}
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
             />

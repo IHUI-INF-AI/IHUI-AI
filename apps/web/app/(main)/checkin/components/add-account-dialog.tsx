@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -156,7 +157,7 @@ export function AddAccountDialog({
         })
         okCount += 1
       } catch (e) {
-        failures.push(`${job.name}: ${(e as Error).message}`)
+        failures.push(`${job.name}: ${toUserFriendlyMessage(e)}`)
       }
     }
     setScanImporting(false)
@@ -204,7 +205,7 @@ export function AddAccountDialog({
       setGroupText('')
       await onCreated()
     } catch (e) {
-      setFormError((e as Error).message)
+      setFormError(toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }

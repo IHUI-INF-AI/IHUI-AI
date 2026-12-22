@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -49,7 +50,7 @@ export default function TeamsPage() {
       setDialogOpen(false)
       resetForm()
     },
-    onError: (e: Error) => setFormError(e.message),
+    onError: (e: Error) => setFormError(toUserFriendlyMessage(e)),
   })
 
   const handleSubmit = (e: React.FormEvent) => {

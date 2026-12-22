@@ -7,6 +7,7 @@
 // 本机维护对话框(桌面端专属):一键解决风控向导 + 设备重置 + 快照管理。
 // 从 checkin/page.tsx 抽出,状态、IPC 调用与界面全部内聚,页面只保留开关。
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -80,7 +81,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
       // 防御:后端异常通道返回 undefined 时按空数组处理,不让列表渲染崩整树
       setSnapshots((await checkinSnapshotList()) ?? [])
     } catch (e) {
-      setMaintError((e as Error).message)
+      setMaintError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -101,7 +102,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
     try {
       setMaintReport(await action())
     } catch (e) {
-      setMaintError((e as Error).message)
+      setMaintError(toUserFriendlyMessage(e))
     } finally {
       setMaintBusy(false)
     }
@@ -191,7 +192,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
       // 重置完就地验证:常态自动跑一次审计,用户不必另找入口确认“是否彻底”
       await runResidualAudit()
     } catch (e) {
-      setMaintError((e as Error).message)
+      setMaintError(toUserFriendlyMessage(e))
     } finally {
       setWizardBusy(false)
     }
@@ -221,7 +222,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
     } catch (e) {
       setWizardIpFailCount((c) => c + 1)
       setWizardMsg((m) => [t('wizardIpFetchFail'), ...m])
-      setMaintError((e as Error).message)
+      setMaintError(toUserFriendlyMessage(e))
     } finally {
       setWizardBusy(false)
     }
@@ -277,7 +278,7 @@ export function MaintenanceDialog({ open, onOpenChange }: MaintenanceDialogProps
       await checkinSnapshotDelete(uid)
       await refreshSnapshots()
     } catch (e) {
-      setMaintError((e as Error).message)
+      setMaintError(toUserFriendlyMessage(e))
     } finally {
       setMaintBusy(false)
     }

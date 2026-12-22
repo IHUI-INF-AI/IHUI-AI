@@ -26,7 +26,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatPrice, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { formatPrice, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
 const REQUEST_STATUS_LABEL: Record<string, string> = {
@@ -121,7 +121,7 @@ export default function MySkillPurchasesPage() {
         </div>
       ) : query.error ? (
         <div className="rounded-lg bg-destructive/10 p-4 text-body text-destructive">
-          {(query.error as Error).message || '加载失败，请稍后重试'}
+          {toFriendlyOr(query.error, '加载失败，请稍后重试')}
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-lg p-10 text-center">

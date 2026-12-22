@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -116,7 +117,7 @@ export default function I18nMissingPage() {
           </div>
         ) : error ? (
           <ErrorState
-            message={(error as Error).message || '加载失败'}
+            message={toFriendlyOr(error, '加载失败')}
             onRetry={() => void refetch()}
             retryLabel="重试"
           />

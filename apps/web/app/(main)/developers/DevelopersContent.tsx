@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -98,7 +99,7 @@ export function DevelopersContent(): React.JSX.Element {
       <div className="mx-auto max-w-2xl">
         <h1 className="sr-only">开发者门户</h1>
         <ErrorState
-          message={(error as Error)?.message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

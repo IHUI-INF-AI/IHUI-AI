@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
@@ -270,7 +271,7 @@ export function useRemoteHosts(userId: string | null): RemoteHostsApi {
       setServerBacked(true)
       setHosts(mergeSecrets(list, readSecrets(userId)))
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

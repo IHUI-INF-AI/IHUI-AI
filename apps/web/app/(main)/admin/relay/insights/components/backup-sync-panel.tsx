@@ -174,7 +174,7 @@ export function BackupSyncPanel() {
               加载中...
             </div>
           ) : q.error ? (
-            <p className="text-label text-destructive">{(q.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
           ) : (
             <div className="space-y-3">
               <BackupConfigFields

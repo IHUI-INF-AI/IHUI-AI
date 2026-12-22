@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, ShieldCheck, ShieldAlert, Ban, Eye, Activity, RefreshCw } from 'lucide-react'
@@ -153,7 +154,7 @@ export default function ThreatDashboardPage() {
         </AdminPageTitle>
         <ErrorState
           message="威胁看板加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

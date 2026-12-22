@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -90,7 +91,7 @@ export default function ActivitiesPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

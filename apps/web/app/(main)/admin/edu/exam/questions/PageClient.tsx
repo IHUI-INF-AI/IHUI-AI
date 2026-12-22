@@ -131,12 +131,12 @@ function QuestionsContent() {
     try {
       if (form.options.trim()) JSON.parse(form.options)
     } catch (e) {
-      return setErr(t('optionsJsonError', { msg: (e as Error).message }))
+      return setErr(t('optionsJsonError', { msg: toUserFriendlyMessage(e) }))
     }
     try {
       if (form.answer.trim()) JSON.parse(form.answer)
     } catch (e) {
-      return setErr(t('answerJsonError', { msg: (e as Error).message }))
+      return setErr(t('answerJsonError', { msg: toUserFriendlyMessage(e) }))
     }
     if (editing) updateMut.mutate()
     else createMut.mutate()

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -86,7 +87,7 @@ export default function AdminLogsPage() {
       setCleanupResult({ deleted: res.deletedCount, days: res.days })
       qc.invalidateQueries({ queryKey: ['admin', 'logs'] })
     },
-    onError: (e: Error) => setCleanupErr(e.message),
+    onError: (e: Error) => setCleanupErr(toUserFriendlyMessage(e)),
   })
 
   function openCleanup() {

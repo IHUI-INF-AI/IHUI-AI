@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -149,7 +150,7 @@ export default function BusinessCardPage() {
           </div>
         ) : mineErr ? (
           <ErrorState
-            message={(mineErr as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(mineErr, tc('loadFailed'))}
             onRetry={() => void refetchMine()}
             retryLabel={tc('retry')}
           />
@@ -228,7 +229,7 @@ export default function BusinessCardPage() {
           </div>
         ) : favErr ? (
           <ErrorState
-            message={(favErr as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(favErr, tc('loadFailed'))}
             onRetry={() => void refetchFavs()}
             retryLabel={tc('retry')}
           />

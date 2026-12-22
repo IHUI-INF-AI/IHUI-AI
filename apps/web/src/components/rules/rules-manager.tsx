@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -103,7 +104,7 @@ export function RulesManager() {
           {tCommon('loading')}
         </div>
       ) : error ? (
-        <div className="font-[weight:inherit] form-error-box">{(error as Error).message}</div>
+        <div className="font-[weight:inherit] form-error-box">{toUserFriendlyMessage(error)}</div>
       ) : rules.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-16 text-center">
           <ScrollText className="h-8 w-8 text-muted-foreground" />

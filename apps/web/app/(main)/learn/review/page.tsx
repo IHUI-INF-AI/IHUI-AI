@@ -121,7 +121,7 @@ export default function ReviewPage() {
       setRevealed(true)
       setReviewedCount((c) => c + 1)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }

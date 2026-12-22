@@ -11,6 +11,7 @@
  * - 生词本:IndexedDB(ihui-vocab / words store),支持 1000+ 词,word 唯一索引
  * - 搜索:word / translation 子串匹配,前端游标扫描(1000 词 < 5ms)
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState, type FormEvent } from 'react'
 import { sendMessage } from '../../../lib/message-router'
 import { useI18n } from '../../../src/i18n'
@@ -114,7 +115,7 @@ export default function VocabularyPage() {
       })
       setResult(res)
     } catch (err) {
-      setError(err instanceof Error ? err.message : '查询失败')
+      setError(toFriendlyOr(err, '查询失败'))
     } finally {
       setLoading(false)
     }

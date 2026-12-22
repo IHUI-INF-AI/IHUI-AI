@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 /**
  * 空间条目列表 + 修订历史入口(G-35,2026-09-26)
@@ -65,7 +66,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
         }),
       )
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -81,7 +82,7 @@ export function KnowledgeItemList({ space }: { space: KnowledgeSpaceDTO }) {
       await setKnowledgeItemStatus(row.id, { status })
       await load()
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     }
   }
 

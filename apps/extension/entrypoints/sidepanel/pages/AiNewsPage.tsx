@@ -8,6 +8,7 @@
  * 数据源:GET /api/ai-world/news(与 Web `/news/ai-world?tab=news` 同一份数据)。
  * 点击进入 Web `/news/ai-world/{id}` 统一详情(原 `/news/ai-news/{id}` 无此路由,实测 404)。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -44,7 +45,7 @@ export default function AiNewsPage() {
       if (res.success) setItems(res.data.items ?? [])
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

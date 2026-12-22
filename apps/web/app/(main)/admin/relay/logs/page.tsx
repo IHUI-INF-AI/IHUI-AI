@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import { unwrapApiResult } from '@/lib/api-result'
@@ -405,7 +406,7 @@ export default function AdminRelayLogsPage() {
         {statsError ? (
           <ErrorState
             message={t('statsFailed')}
-            hint={(statsError as Error).message}
+            hint={toUserFriendlyMessage(statsError)}
             onRetry={() => void refetchStats()}
             retryLabel={t('retry')}
             dense
@@ -430,7 +431,7 @@ export default function AdminRelayLogsPage() {
         {error ? (
           <ErrorState
             message={t('listFailed')}
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel={t('retry')}
             dense

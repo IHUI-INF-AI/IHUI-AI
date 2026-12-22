@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -293,7 +294,7 @@ export default function DownloadsPage() {
         </div>
       ) : error ? (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : total === 0 ? (
         <div className="rounded-md bg-muted/30 p-3 text-center text-body text-muted-foreground">

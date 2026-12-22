@@ -30,7 +30,7 @@ import {
   type PickedImportFile,
 } from '@ihui/rn-app/features/conversation-import/ConversationImportScreen'
 import { useHostPorts } from '../host/use-host-ports'
-import { apiFailureToText } from '@ihui/shared/utils'
+import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import type { ImportSource } from '@ihui/shared/import-analysis'
 import {
   CONVERSATION_IMPORT_EXTENSIONS,
@@ -129,8 +129,7 @@ export function ConversationImportScreen() {
       }
     } catch (e) {
       // 选择器缺失/权限/读取失败:必须走 toast 明确告知,禁止 catch 后静默返回 null
-      const detail = e instanceof Error && e.message ? `(${e.message})` : ''
-      onToast(`${t('common.failed')}${detail}`)
+      onToast(toFriendlyOr(e, t('common.failed')))
       return null
     }
   }, [onToast, t])

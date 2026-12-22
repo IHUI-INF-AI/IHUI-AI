@@ -18,6 +18,7 @@
  *
  * 平台边界:web 的「本地文件夹登记/扫描/监听」依赖宿主磁盘 walk,移动端不承载。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
 import { useI18n } from '@/i18n'
 import { useTheme } from '@/rn-compat/theme'
@@ -128,7 +129,7 @@ export default function Sag2() {
     try {
       setStatus(toStatusView(await sag2Status()))
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -143,7 +144,7 @@ export default function Sag2() {
     try {
       await action()
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

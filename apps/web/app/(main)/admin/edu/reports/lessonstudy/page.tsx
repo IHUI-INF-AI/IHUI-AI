@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -163,7 +164,7 @@ export default function EduReportsLessonStudyPage() {
             <ErrorState
               dense
               message="课程学习报表加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

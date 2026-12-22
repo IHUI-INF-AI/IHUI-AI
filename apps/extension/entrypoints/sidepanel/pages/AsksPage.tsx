@@ -11,7 +11,7 @@
 import { useEffect, useState } from 'react'
 import { getAsks, type Ask } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle, Badge } from '@ihui/ui-react'
-import { formatCompact } from '@ihui/shared/utils'
+import { formatCompact, toFriendlyOr } from '@ihui/shared/utils'
 import { useI18n } from '../../../src/i18n'
 import { fmtDateOnly as fmtDate } from '../../../lib/date-utils'
 import { openInWeb as openItemInWeb } from '../../../lib/open-in-web'
@@ -35,7 +35,7 @@ export default function AsksPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

@@ -4,6 +4,7 @@
 
 // 平台独占:小程序无 WebAuthn —— Passkey 入口只留在 web,本组件不出现该入口(G-874 / AGENTS §9)。
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useTt } from '@/i18n';
 
 import { useEffect, useState } from 'react';
@@ -565,9 +566,7 @@ export default function LoginPopUp({
                         await onPasswordLogin(account, password)
                       } catch (e) {
                         onToast(
-                          e instanceof Error && e.message
-                            ? e.message
-                            : tt('login.loginFailed', '登录失败,请重试'),
+                          toFriendlyOr(e, tt('login.loginFailed', '登录失败,请重试')),
                           { kind: 'error' },
                         )
                       } finally {

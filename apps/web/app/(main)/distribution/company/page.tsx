@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -171,7 +172,7 @@ export default function DistributionCompanyPage() {
             <ErrorState
               dense
               message={t('loadFailed')}
-              hint={(anyError as Error).message}
+              hint={toUserFriendlyMessage(anyError)}
               onRetry={retryFailed}
               retryLabel={tc('retry')}
             />

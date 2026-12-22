@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalYmd as localDateStr } from '@ihui/shared/utils/date-utils'
 
 // 签到助手(Phase1b,2026-10-03 立):账号服务端化管理页面。
@@ -226,7 +227,7 @@ export default function CheckinPage() {
       setCreditsTotal(creditsRes.total_credits_delta)
       setCreditsDaily(dailyRes)
     } catch (e) {
-      setLoadError((e as Error).message)
+      setLoadError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -362,7 +363,7 @@ export default function CheckinPage() {
       } catch (e) {
         setCreditsInfo((prev) => ({
           ...prev,
-          [id]: { remaining: null, error: (e as Error).message, ts: Date.now() },
+          [id]: { remaining: null, error: toUserFriendlyMessage(e), ts: Date.now() },
         }))
       } finally {
         setCreditsRefreshing((prev) => {
@@ -384,7 +385,7 @@ export default function CheckinPage() {
       setAccounts((prev) =>
         prev.map((a) => (a.id === account.id ? { ...a, enabled: account.enabled } : a)),
       )
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     }
   }
 
@@ -402,7 +403,7 @@ export default function CheckinPage() {
       // 签到成功即查官方余额,变化实时可见
       void refreshCredits([account.id])
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setCheckingId(null)
     }
@@ -433,7 +434,7 @@ export default function CheckinPage() {
       setAccounts((prev) => prev.map((a) => (a.id === account.id ? { ...a, name } : a)))
       setActionError(null)
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setRenaming(false)
       cancelRename()
@@ -448,7 +449,7 @@ export default function CheckinPage() {
       setDeleteTarget(null)
       await loadAll()
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
       setDeleteTarget(null)
     } finally {
       setDeleting(false)
@@ -511,7 +512,7 @@ export default function CheckinPage() {
             okIds.push(account.id)
           }
         } catch (e) {
-          const msg = (e as Error).message
+          const msg = toUserFriendlyMessage(e)
           if (isGlobalRateLimit(msg)) {
             // 命中平台/出站限流:立即中止整批(继续打只会加深风控)
             rateLimited = true
@@ -543,7 +544,7 @@ export default function CheckinPage() {
       if (notices.length > 0) setBatchNotice(notices.join('；'))
       if (!rateLimited) setActionError(null)
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setAllChecking(false)
       setAllProgress(null)
@@ -570,7 +571,7 @@ export default function CheckinPage() {
       setBatchNotice(t('groupUpdated'))
       await loadAll()
     } catch (e) {
-      setGroupFormError((e as Error).message)
+      setGroupFormError(toUserFriendlyMessage(e))
     } finally {
       setGroupSubmitting(false)
     }
@@ -594,7 +595,7 @@ export default function CheckinPage() {
       setJwtNotice(t('jwtUpdated'))
       await loadAll()
     } catch (e) {
-      setJwtFormError((e as Error).message)
+      setJwtFormError(toUserFriendlyMessage(e))
     } finally {
       setJwtSubmitting(false)
     }
@@ -629,7 +630,7 @@ export default function CheckinPage() {
       setBatchNotice(t('deviceMapUpdated'))
       await loadAll()
     } catch (e) {
-      setDeviceMapFormError((e as Error).message)
+      setDeviceMapFormError(toUserFriendlyMessage(e))
     } finally {
       setDeviceMapSubmitting(false)
     }
@@ -652,7 +653,7 @@ export default function CheckinPage() {
       })
       setRecordHasMore(res.records.length >= requested && requested < RECORDS_LIMIT_MAX)
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setLoadingMoreRecords(false)
     }
@@ -674,7 +675,7 @@ export default function CheckinPage() {
       })
       setCreditHasMore(res.history.length >= requested && requested < CREDITS_LIMIT_MAX)
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setLoadingMoreCredits(false)
     }

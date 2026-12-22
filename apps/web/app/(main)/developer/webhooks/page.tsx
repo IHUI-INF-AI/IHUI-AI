@@ -129,7 +129,7 @@ export default function WebhooksPage() {
       {error ? (
         <ErrorState
           message="Webhook 列表加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -96,7 +97,7 @@ export default function AgentCategoryDetailPage() {
           {t('back')}
         </Link>
         <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('notExists')}
+          {toUserFriendlyMessage(error) ?? t('notExists')}
         </div>
       </PageShell>
     )

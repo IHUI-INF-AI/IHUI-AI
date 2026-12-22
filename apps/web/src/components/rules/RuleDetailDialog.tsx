@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Activity, History, Loader2, ThumbsDown, ThumbsUp, TrendingUp } from 'lucide-react'
@@ -96,7 +97,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
       )
       setFeedbackMsg(t('rollbackSuccess'))
     } catch (e) {
-      setFeedbackMsg(t('rollbackFailed', { msg: (e as Error).message }))
+      setFeedbackMsg(t('rollbackFailed', { msg: toUserFriendlyMessage(e) }))
     } finally {
       setRollingBack(null)
     }
@@ -110,7 +111,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
       })
       setFeedbackMsg(t('feedbackRecorded'))
     } catch (e) {
-      setFeedbackMsg(t('feedbackFailed', { msg: (e as Error).message }))
+      setFeedbackMsg(t('feedbackFailed', { msg: toUserFriendlyMessage(e) }))
     }
   }
 
@@ -136,7 +137,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
         qualityScore: 0,
         recommendation: RECOMMENDATION_NEUTRAL,
         degraded: true,
-        message: t('predictFailed', { msg: (e as Error).message }),
+        message: t('predictFailed', { msg: toUserFriendlyMessage(e) }),
       })
     } finally {
       setPredictLoading(false)
@@ -154,7 +155,7 @@ function RuleDetailDialog({ rule, onClose }: RuleDetailDialogProps) {
       )
       setLearnFeedbackMsg(t('learnFeedbackRecorded'))
     } catch (e) {
-      setLearnFeedbackMsg(t('feedbackFailed', { msg: (e as Error).message }))
+      setLearnFeedbackMsg(t('feedbackFailed', { msg: toUserFriendlyMessage(e) }))
     }
   }
 

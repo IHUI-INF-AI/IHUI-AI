@@ -6,6 +6,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw, Zap } from 'lucide-react'
 import {
@@ -25,13 +26,31 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 
-import { ToolCallTree } from './components/ToolCallTree'
-import { MemoryPanel } from './components/MemoryPanel'
-import { SessionTree } from './components/SessionTree'
-import { TokenUsageChart } from './components/TokenUsageChart'
-import { ErrorHeatmap } from './components/ErrorHeatmap'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+
+/** 五块运行时观测面板在选中 Agent 后按需加载，首屏只保留筛选与刷新控制。 */
+const panelLoading = () => <div className="min-h-64" aria-busy="true" />
+const ToolCallTree = dynamic(
+  () => import('./components/ToolCallTree').then((m) => m.ToolCallTree),
+  { ssr: false, loading: panelLoading },
+)
+const MemoryPanel = dynamic(
+  () => import('./components/MemoryPanel').then((m) => m.MemoryPanel),
+  { ssr: false, loading: panelLoading },
+)
+const SessionTree = dynamic(
+  () => import('./components/SessionTree').then((m) => m.SessionTree),
+  { ssr: false, loading: panelLoading },
+)
+const TokenUsageChart = dynamic(
+  () => import('./components/TokenUsageChart').then((m) => m.TokenUsageChart),
+  { ssr: false, loading: panelLoading },
+)
+const ErrorHeatmap = dynamic(
+  () => import('./components/ErrorHeatmap').then((m) => m.ErrorHeatmap),
+  { ssr: false, loading: panelLoading },
+)
 
 interface Agent {
   id: string

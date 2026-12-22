@@ -12,6 +12,7 @@
  * 后端 403 仍是硬墙(requireTerminalAccess),这里只保证前端在异常窗口里不放行。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
@@ -53,7 +54,7 @@ export function useRemoteAccess(userId: string | null | undefined): RemoteAccess
           setError(result.error ?? tRef.current('permissionReadFailed'))
         }
       } catch (e) {
-        if (!cancelled) setError((e as Error).message || tRef.current('permissionReadFailed'))
+        if (!cancelled) setError(toUserFriendlyMessage(e) || tRef.current('permissionReadFailed'))
       }
     })()
     return () => {

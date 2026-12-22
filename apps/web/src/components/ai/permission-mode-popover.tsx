@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -722,7 +723,7 @@ export function PermissionModePopover({
 
           {updateMode.isError && (
             <p className="px-1 text-size-caption text-destructive">
-              {(updateMode.error as Error)?.message || tCommon('error')}
+              {toUserFriendlyMessage(updateMode.error) || tCommon('error')}
             </p>
           )}
         </div>

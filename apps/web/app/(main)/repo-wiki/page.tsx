@@ -12,6 +12,7 @@
  * 下半区:该仓库文档列表(标题/类型/生成时间)→ 点击查看用 MarkdownStream 渲染。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -210,7 +211,7 @@ export default function RepoWikiPage() {
       const rows = await listRepoWiki(name.trim())
       setDocs(rows)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoadingDocs(false)
     }
@@ -240,7 +241,7 @@ export default function RepoWikiPage() {
     } catch (e) {
       // 用户取消选择 AbortError,静默
       if ((e as Error).name !== 'AbortError') {
-        setError((e as Error).message)
+        setError(toUserFriendlyMessage(e))
       }
     } finally {
       setCollecting(false)
@@ -263,7 +264,7 @@ export default function RepoWikiPage() {
       await generateRepoWiki({ repoName: repoName.trim(), files: collectedFiles })
       await loadDocs(repoName.trim())
     } catch (e) {
-      setError(`${t('generateFailed')}:${(e as Error).message}`)
+      setError(`${t('generateFailed')}:${toUserFriendlyMessage(e)}`)
     } finally {
       setGenerating(false)
     }
@@ -279,7 +280,7 @@ export default function RepoWikiPage() {
       const detail = await getRepoWikiDoc(doc.id)
       setDetailContent(detail.content)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
       setViewingId(null)
     } finally {
       setLoadingDetail(false)
@@ -296,7 +297,7 @@ export default function RepoWikiPage() {
         await deleteRepoWikiDoc(doc.id)
         setDocs((prev) => prev.filter((d) => d.id !== doc.id))
       } catch (e) {
-        setError((e as Error).message)
+        setError(toUserFriendlyMessage(e))
       } finally {
         setDeletingId(null)
       }

@@ -76,7 +76,7 @@ import {
   QrImage,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
 interface BatchScanLoginDialogProps {
   open: boolean
@@ -439,7 +439,7 @@ export function BatchScanLoginDialog({
         }
         if (d && TERMINAL_STATUSES.has(d.status)) {
           taskIdRef.current = ''
-          return { outcome: 'error', msg: toUserFriendlyMessage(d.message || t('accounts.batchScanDetectError')) }
+          return { outcome: 'error', msg: toFriendlyOr(d, t('accounts.batchScanDetectError')) }
         }
         if (d?.has_qr && d.qr_updated_at !== qrStampRef.current) {
           try {
@@ -621,7 +621,7 @@ export function BatchScanLoginDialog({
           markStoppedFrom(i)
           break
         }
-        updateItem(i, { status: 'error', msg: (e as Error).message })
+        updateItem(i, { status: 'error', msg: toUserFriendlyMessage(e) })
       }
     }
 

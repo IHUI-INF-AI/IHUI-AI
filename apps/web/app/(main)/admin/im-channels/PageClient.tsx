@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, MessageSquare, Settings } from 'lucide-react'
@@ -110,7 +111,7 @@ export default function PageClient() {
               <CardContent>
                 <ErrorState
                   message="IM 渠道元数据加载失败"
-                  hint={(metaError as Error).message}
+                  hint={toUserFriendlyMessage(metaError)}
                   onRetry={retryMeta}
                 />
               </CardContent>
@@ -166,7 +167,7 @@ export default function PageClient() {
               <CardContent>
                 <ErrorState
                   message="平台列表加载失败"
-                  hint={(platformsQuery.error as Error).message}
+                  hint={toUserFriendlyMessage(platformsQuery.error)}
                   onRetry={() => void platformsQuery.refetch()}
                 />
               </CardContent>

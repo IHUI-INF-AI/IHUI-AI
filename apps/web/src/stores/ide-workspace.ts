@@ -5,7 +5,7 @@
 import { create } from 'zustand'
 import { logger } from '@/lib/logger'
 import { needsFileViewer } from '@/lib/file-preview-kind'
-import { fileExtOf } from '@ihui/shared/utils'
+import { fileExtOf, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   browseDirectory,
   getWorkspaceGitBranches,
@@ -340,7 +340,7 @@ export const useIDEWorkspace = create<IDEWorkspaceState>((set, get) => ({
         set({ loading: false, error: result.error ?? '加载文件树失败' })
       }
     } catch (e) {
-      set({ loading: false, error: (e as Error).message })
+      set({ loading: false, error: toUserFriendlyMessage(e) })
     }
   },
 

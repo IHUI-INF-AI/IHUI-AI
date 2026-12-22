@@ -17,6 +17,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -337,7 +338,7 @@ export function GenericCrudPage({
       setDialogOpen(false)
       void queryClient.invalidateQueries({ queryKey: ['gen-ui', compiled?.id] })
     },
-    onError: (error: Error) => setFormError(error.message),
+    onError: (error: Error) => setFormError(toUserFriendlyMessage(error)),
   })
 
   const deleteMutation = useMutation({
@@ -354,7 +355,7 @@ export function GenericCrudPage({
       setDeletingRow(null)
       void queryClient.invalidateQueries({ queryKey: ['gen-ui', compiled?.id] })
     },
-    onError: (error: Error) => setFormError(error.message),
+    onError: (error: Error) => setFormError(toUserFriendlyMessage(error)),
   })
 
   function handleSubmit(event: React.FormEvent) {

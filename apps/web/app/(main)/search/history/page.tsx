@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useRouter } from 'next/navigation'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -130,7 +131,7 @@ export default function HistoryPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

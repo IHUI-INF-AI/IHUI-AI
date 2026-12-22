@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Sparkles, PenLine } from 'lucide-react'
@@ -62,7 +63,7 @@ export default function DramaPage() {
       })
       setEnhanceResult(res)
     } catch (err) {
-      setEnhanceErr((err as Error).message)
+      setEnhanceErr(toUserFriendlyMessage(err))
     } finally {
       setEnhanceLoading(false)
     }
@@ -86,7 +87,7 @@ export default function DramaPage() {
       )
       setLineResult(res)
     } catch (err) {
-      setLineErr((err as Error).message)
+      setLineErr(toUserFriendlyMessage(err))
     } finally {
       setLineLoading(false)
     }

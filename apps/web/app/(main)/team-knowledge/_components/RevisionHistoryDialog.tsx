@@ -9,6 +9,7 @@
  * GET /items/:itemId/revisions 按版本序展示:动作 / 角色 / 改动说明 / 前后摘要(title+长度+digest)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -40,7 +41,7 @@ export function RevisionHistoryDialog({
         if (alive) setRows(data)
       })
       .catch((e: unknown) => {
-        if (alive) setError((e as Error).message)
+        if (alive) setError(toUserFriendlyMessage(e))
       })
       .finally(() => {
         if (alive) setLoading(false)

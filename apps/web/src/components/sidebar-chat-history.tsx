@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -437,7 +437,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
       // 删除成功后显式清空:可见集裁剪已让残留不可见,但选中态本身不该继续挂着
       if (action === 'delete') selection.clear()
     },
-    onError: (err: Error) => error(err.message || tc('deleteFailed')),
+    onError: (err: Error) => error(toFriendlyOr(err, tc('deleteFailed'))),
   })
 
   const runBatch = (action: BatchConversationAction) => {

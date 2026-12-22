@@ -15,6 +15,7 @@
  * scripts/generate-monitor-panels.mjs 从上述 JSON 转译进 dashboard-config.generated.ts,
  * 运行时用户完全不接触外部看板程序。零假数据:所有曲线/数字都来自真实指标。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { ChevronsLeft, ChevronsRight, RefreshCw } from 'lucide-react'
 
@@ -275,7 +276,7 @@ function MonitorPanelsContent({ headerExtra }: { headerExtra: React.ReactNode })
           })
         } catch (e) {
           // 网络异常/请求中止:不静默,给出行内提示(数据保留旧值)
-          setPageError(`网络异常:${String((e as Error).message).slice(0, 120)}`)
+          setPageError(`网络异常:${String(toUserFriendlyMessage(e)).slice(0, 120)}`)
           failed = true
           break
         }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -72,7 +73,7 @@ export default function WorkflowsPageClient() {
       const wfId = created?.workflow?.id
       if (wfId) router.push(`/workflows/${wfId}`)
     },
-    onError: (e: Error) => setFormErr(e.message),
+    onError: (e: Error) => setFormErr(toUserFriendlyMessage(e)),
   })
 
   const handleCreate = (e: React.FormEvent, steps: string) => {
@@ -133,7 +134,7 @@ export default function WorkflowsPageClient() {
       ) : wfsQ.error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(wfsQ.error as Error).message}
+          hint={toUserFriendlyMessage(wfsQ.error)}
           onRetry={() => void wfsQ.refetch()}
           retryLabel={tc('retry')}
         />

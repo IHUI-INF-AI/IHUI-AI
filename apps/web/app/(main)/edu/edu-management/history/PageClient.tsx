@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -297,7 +298,7 @@ export default function PageClient() {
         {overviewQuery.isError ? (
           <Card>
             <CardContent className="font-[weight:inherit] p-4 text-body text-destructive">
-              {t('overviewLoadFailed', { message: String((overviewQuery.error as Error).message) })}
+              {t('overviewLoadFailed', { message: String(toUserFriendlyMessage(overviewQuery.error)) })}
             </CardContent>
           </Card>
         ) : null}

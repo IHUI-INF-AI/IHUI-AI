@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { TASK_EXECUTION_STATUSES, type TaskExecutionStatus } from '@ihui/types'
 import * as React from 'react'
@@ -209,7 +210,7 @@ export default function A2APage() {
       if (!isAgentList(data)) throw new Error('智能体列表返回格式异常')
       setAgents(data.agents)
     } catch (e) {
-      setAgentsError((e as Error).message)
+      setAgentsError(toUserFriendlyMessage(e))
     } finally {
       setAgentsLoading(false)
     }
@@ -246,7 +247,7 @@ export default function A2APage() {
       setForm({ id: '', name: '', description: '', capabilities: '', endpoint: '' })
       await loadAgents()
     } catch (e) {
-      setRegisterError((e as Error).message)
+      setRegisterError(toUserFriendlyMessage(e))
     } finally {
       setRegisterLoading(false)
     }
@@ -266,7 +267,7 @@ export default function A2APage() {
       }
     } catch (e) {
       if (stoppedRef.current) return
-      setTaskError((e as Error).message)
+      setTaskError(toUserFriendlyMessage(e))
       setSendLoading(false)
       return
     }
@@ -299,7 +300,7 @@ export default function A2APage() {
       setCurrentTask(created)
       await pollTask(taskId)
     } catch (e) {
-      setTaskError((e as Error).message)
+      setTaskError(toUserFriendlyMessage(e))
       setSendLoading(false)
     }
   }

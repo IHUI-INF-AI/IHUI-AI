@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -86,7 +87,7 @@ export default function ContextVisualizationPage() {
         <div className="flex items-center gap-3 rounded-md bg-destructive/5 p-3 text-body text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
-            {t('loadFailed')}: {(vizQ.error as Error).message}
+            {t('loadFailed')}: {toUserFriendlyMessage(vizQ.error)}
           </span>
         </div>
       ) : !data ? (

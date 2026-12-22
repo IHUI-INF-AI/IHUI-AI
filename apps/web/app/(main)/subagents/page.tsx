@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
@@ -99,7 +100,7 @@ export default function SubagentsListPage() {
         <ErrorState
           dense
           message={t('statsLoadFailed')}
-          hint={(statsQ.error as Error).message}
+          hint={toUserFriendlyMessage(statsQ.error)}
           onRetry={() => void statsQ.refetch()}
         />
       ) : (
@@ -123,7 +124,7 @@ export default function SubagentsListPage() {
               <ErrorState
                 dense
                 message={t('activeLoadFailed')}
-                hint={(activeQ.error as Error).message}
+                hint={toUserFriendlyMessage(activeQ.error)}
                 onRetry={() => void activeQ.refetch()}
               />
             ) : dispatches.length === 0 ? (
@@ -180,7 +181,7 @@ export default function SubagentsListPage() {
               <ErrorState
                 dense
                 message={t('queueLoadFailed')}
-                hint={(queueQ.error as Error).message}
+                hint={toUserFriendlyMessage(queueQ.error)}
                 onRetry={() => void queueQ.refetch()}
               />
             </CardContent>

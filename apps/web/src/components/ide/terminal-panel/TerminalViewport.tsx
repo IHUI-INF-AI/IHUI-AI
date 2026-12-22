@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTheme } from 'next-themes'
@@ -429,7 +430,7 @@ export function TerminalViewport({
         }
       })
       .catch((e) => {
-        setWsError(t('terminalPanel.loadFailed', { message: (e as Error).message }))
+        setWsError(t('terminalPanel.loadFailed', { message: toUserFriendlyMessage(e) }))
       })
 
     return () => {

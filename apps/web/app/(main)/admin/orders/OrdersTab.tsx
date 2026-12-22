@@ -494,7 +494,7 @@ export function OrdersTab({
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">{(error as Error).message}</div>
+            <div className="text-destructive">{toUserFriendlyMessage(error)}</div>
           ) : (
             <div className="py-3">
               <ShoppingCart className="empty-state-icon" />

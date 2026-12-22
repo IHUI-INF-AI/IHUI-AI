@@ -289,7 +289,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
       setRescheduling(false)
       onChanged?.()
     } catch (e) {
-      setRescheduleError((e as Error).message)
+      setRescheduleError(toUserFriendlyMessage(e))
     } finally {
       setActing(null)
     }
@@ -321,7 +321,7 @@ export function TaskCard({ task, expanded, onToggle, onChanged }: TaskCardProps)
       toast.success(t('history.saved'))
       onChanged?.()
     } catch (e) {
-      setEditError((e as Error).message)
+      setEditError(toUserFriendlyMessage(e))
     } finally {
       setSaving(false)
     }

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import type { FileViewerTarget } from '@/components/media/file-viewer-dialog'
+import { useWorkPanelStore } from '@/stores/work-panel'
 import {
   loadDesktopOpenedFileBlob,
   subscribeDesktopOpenedFile,
@@ -25,10 +26,14 @@ export function DesktopOpenedFileHost() {
   React.useEffect(
     () =>
       subscribeDesktopOpenedFile((file: DesktopOpenedFileRequest) => {
-        // 文档进入主工作区时收起右侧浏览器停靠面板，让文档占满工作区；
-        // 复用工作面板既有收窗事件：关闭工作区里的 docked Tab 与面板，原生层随面板卸载一起收掉。
-        // 之后外部链接抵达仍会由 Rust 自动重新展开停靠浏览器。
-        window.dispatchEvent(new Event('ihui:close-docked-browser'))
+        // 文档进入主工作区时收起右侧浏览器停靠面板，让文档完整占满工作区：
+        // 直接关闭 store 里的停靠页签并收起面板，再销毁原生停靠层（否则页签对账会把浏览器重新展开）。
+        const st = useWorkPanelStore.getState()
+        for (const tab of [...st.tabs]) {
+          if (tab.state.mode === 'docked') st.closeTab(tab.id)
+        }
+        st.closePanel()
+        void import('@/lib/tauri-bridge').then(({ destroyDockedBrowser }) => destroyDockedBrowser())
         setTarget({
           name: file.name,
           subtitle: file.path,

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useLocale, useTranslations } from 'next-intl'
@@ -117,7 +118,7 @@ export default function BillingPage() {
       {error && (
         <ErrorState
           message={tc('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

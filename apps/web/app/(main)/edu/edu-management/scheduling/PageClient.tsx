@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -447,7 +448,7 @@ export default function SchedulingPage() {
       >
         <ErrorState
           message={t('loadTermsFailed')}
-          hint={(termsError as Error).message}
+          hint={toUserFriendlyMessage(termsError)}
           onRetry={() => void refetchTerms()}
           retryLabel={t('retry')}
         />
@@ -563,7 +564,7 @@ export default function SchedulingPage() {
                 <ErrorState
                   dense
                   message={t('loadRulesFailed')}
-                  hint={(rulesError as Error).message}
+                  hint={toUserFriendlyMessage(rulesError)}
                   onRetry={() => void refetchRules()}
                   retryLabel={t('retry')}
                 />
@@ -692,7 +693,7 @@ export default function SchedulingPage() {
                 <ErrorState
                   dense
                   message={t('loadTeachersFailed')}
-                  hint={(teacherSchedulesError as Error).message}
+                  hint={toUserFriendlyMessage(teacherSchedulesError)}
                   onRetry={() => void refetchTeacherSchedules()}
                   retryLabel={t('retry')}
                 />
@@ -797,7 +798,7 @@ export default function SchedulingPage() {
                 <ErrorState
                   dense
                   message={t('loadChangesFailed')}
-                  hint={(changesError as Error).message}
+                  hint={toUserFriendlyMessage(changesError)}
                   onRetry={() => void refetchChanges()}
                   retryLabel={t('retry')}
                 />

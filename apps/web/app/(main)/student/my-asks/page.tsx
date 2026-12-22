@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
@@ -103,7 +104,7 @@ export default function MyAsksPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

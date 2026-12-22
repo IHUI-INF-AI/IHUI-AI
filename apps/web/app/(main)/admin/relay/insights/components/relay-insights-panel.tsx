@@ -10,7 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Route } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface QuotaOverview {
   generatedAt: string
@@ -189,7 +189,7 @@ export function RelayInsightsPanel() {
               加载中...
             </div>
           ) : quotaQ.error ? (
-            <p className="text-label text-destructive">{(quotaQ.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(quotaQ.error)}</p>
           ) : (
             <div className="space-y-2 text-label">
               <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
@@ -250,7 +250,7 @@ export function RelayInsightsPanel() {
               加载中...
             </div>
           ) : groupsQ.error ? (
-            <p className="text-label text-destructive">{(groupsQ.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(groupsQ.error)}</p>
           ) : groups.length === 0 ? (
             <p className="text-label text-muted-foreground">暂无路由组，可在路由组管理里新建。</p>
           ) : (
@@ -329,7 +329,7 @@ export function RelayInsightsPanel() {
             ) : null}
           </div>
           {poolQ.error ? (
-            <p className="text-label text-destructive">{(poolQ.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(poolQ.error)}</p>
           ) : pool ? (
             <>
               {!pool.registryComplete ? (

@@ -8,6 +8,7 @@
 // isStreaming 守卫在本函数内读 store(调用方无需重复判断);compacting 这类
 // 输入框本地 UI 态仍归调用方(message-input 持有按钮 loading,斜杠命令无 UI 态)。
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { toast } from '@/components/common'
 import { compactConversation, getMessages } from '@ihui/api-client'
 import { useChatStore } from '@/stores/chat'
@@ -80,7 +81,7 @@ export async function runManualCompact(
     })
     return 'failed'
   } catch (e) {
-    const msg = (e as Error).message || t('compaction.compactFailed')
+    const msg = toFriendlyOr(e, t('compaction.compactFailed'))
     toast.error(t('compaction.compactFailed'), { description: msg })
     return 'failed'
   }

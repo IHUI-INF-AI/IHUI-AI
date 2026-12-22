@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -151,7 +152,7 @@ function FollowingContent() {
         ) : error ? (
           <ErrorState
             message={t('loadFailed')}
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

@@ -266,7 +266,7 @@ export default function WorkflowDetailPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         <ErrorState
           message={t('loadFailed')}
-          hint={(wfQ.error as Error).message}
+          hint={toUserFriendlyMessage(wfQ.error)}
           onRetry={() => void wfQ.refetch()}
           retryLabel={tc('retry')}
         />
@@ -302,7 +302,7 @@ export default function WorkflowDetailPage() {
             <ErrorState
               dense
               message={t('deleteFailed')}
-              hint={(deleteMut.error as Error).message}
+              hint={toUserFriendlyMessage(deleteMut.error)}
             />
           )}
           <DialogFooter>
@@ -390,7 +390,7 @@ export default function WorkflowDetailPage() {
             <ErrorState
               dense
               message={t('actionFailed')}
-              hint={(saveInfoMut.error as Error).message}
+              hint={toUserFriendlyMessage(saveInfoMut.error)}
             />
           )}
           <DialogFooter>
@@ -496,12 +496,12 @@ export default function WorkflowDetailPage() {
         </div>
         {triggerMut.isError && (
           <div className="w-full text-label text-destructive">
-            {(triggerMut.error as Error).message}
+            {toUserFriendlyMessage(triggerMut.error)}
           </div>
         )}
         {toggleActiveMut.isError && (
           <div className="w-full text-label text-destructive">
-            {(toggleActiveMut.error as Error).message}
+            {toUserFriendlyMessage(toggleActiveMut.error)}
           </div>
         )}
       </div>
@@ -534,7 +534,7 @@ export default function WorkflowDetailPage() {
           ) : instQ.error ? (
             <ErrorState
               message={t('instancesLoadFailed')}
-              hint={(instQ.error as Error).message}
+              hint={toUserFriendlyMessage(instQ.error)}
               onRetry={() => void instQ.refetch()}
               retryLabel={tc('retry')}
             />
@@ -669,7 +669,7 @@ export default function WorkflowDetailPage() {
             </div>
             {saveStepsMut.isError && (
               <div className="rounded-md bg-destructive/10 px-3 py-2 text-body text-destructive">
-                {(saveStepsMut.error as Error).message}
+                {toUserFriendlyMessage(saveStepsMut.error)}
               </div>
             )}
             <WorkflowEditor steps={editorSteps} onChange={setEditorSteps} />

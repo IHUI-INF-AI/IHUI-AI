@@ -11,6 +11,7 @@
  * 一屏两路由：web 侧 /cloud-run 与 /cloud-agent 复用同一实现（CloudRunsView 头注自述），
  * 本壳同样只有一份，不按路由各写一遍。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -45,7 +46,7 @@ export function CloudRunsScreen() {
           page_size: PAGE_SIZE,
         })
         if (!res.success || !res.data) {
-          setError((res as { message?: string }).message || t('cloudRuns.loadFailed'))
+          setError(toUserFriendlyMessage((res as { message?: string }).message || t('cloudRuns.loadFailed')))
           return
         }
         setRuns(res.data.list ?? [])
@@ -71,7 +72,7 @@ export function CloudRunsScreen() {
       try {
         const res = await getCloudRun<CloudRunItem>(run.run_id)
         if (res.success && res.data) setDetail(res.data)
-        else setError((res as { message?: string }).message || t('cloudRuns.loadFailed'))
+        else setError(toUserFriendlyMessage((res as { message?: string }).message || t('cloudRuns.loadFailed')))
       } catch {
         setError(t('cloudRuns.loadFailed'))
       } finally {

@@ -6,6 +6,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -91,7 +92,7 @@ export default function AdminVipFunnelPage() {
             <ErrorState
               dense
               message="会员转化漏斗加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -100,7 +101,7 @@ export default function MyResourcesPage() {
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : list.length === 0 ? (
         <Empty icon={FileText} title={t('empty')} />

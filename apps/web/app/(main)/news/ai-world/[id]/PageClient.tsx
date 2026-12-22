@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -196,7 +197,7 @@ export default function AiWorldDetailPage() {
         </div>
         <ErrorState
           message={
-            worldQ.error ? (worldQ.error as Error).message : t('aiWorldDetailPage.fetchFailed')
+            worldQ.error ? toUserFriendlyMessage(worldQ.error) : t('aiWorldDetailPage.fetchFailed')
           }
           onRetry={() => void worldQ.refetch()}
           retryLabel={t('common.retry')}
@@ -274,7 +275,7 @@ export default function AiWorldDetailPage() {
             <div className="rounded-xl bg-destructive/10 p-3 text-body text-destructive">
               {t('aiWorldDetailPage.favoriteFailed')}
               {' · '}
-              {(favMut.error as Error).message}
+              {toUserFriendlyMessage(favMut.error)}
             </div>
           ) : null}
 

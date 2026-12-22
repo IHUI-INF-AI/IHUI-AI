@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalYmdHm } from '@ihui/shared/utils/date-utils'
 
 import * as React from 'react'
@@ -193,7 +194,7 @@ export default function EduShopPage() {
           ) : coursesQuery.isError ? (
             <ErrorState
               message={t('loadFailed')}
-              hint={(coursesQuery.error as Error).message}
+              hint={toUserFriendlyMessage(coursesQuery.error)}
               onRetry={() => void coursesQuery.refetch()}
               retryLabel={tc('retry')}
             />
@@ -287,7 +288,7 @@ export default function EduShopPage() {
           ) : ordersQuery.isError ? (
             <ErrorState
               message={t('loadFailed')}
-              hint={(ordersQuery.error as Error).message}
+              hint={toUserFriendlyMessage(ordersQuery.error)}
               onRetry={() => void ordersQuery.refetch()}
               retryLabel={tc('retry')}
             />

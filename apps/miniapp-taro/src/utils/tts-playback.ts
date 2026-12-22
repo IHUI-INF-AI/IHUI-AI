@@ -14,6 +14,7 @@
  * 与 STT 同一条域名口径：`AI_SERVICE_BASE_URL`（`TARO_APP_AI_SERVICE_BASE`，真机必须配）。
  * 请求必须带 Bearer：该端点在 ai-service 侧要登录（与 `/voice/stt` 的匿名策略不同）。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Taro from '@tarojs/taro'
 
@@ -135,7 +136,7 @@ export function useTtsPlayback(options: TtsPlaybackOptions = {}): TtsPlayback {
     } catch (e) {
       if (mine !== seqRef.current) return
       setSpeakingId(null)
-      optionsRef.current.onError?.(e instanceof Error ? e.message : '朗读失败')
+      optionsRef.current.onError?.(toFriendlyOr(e, '朗读失败'))
     }
   }, [])
 

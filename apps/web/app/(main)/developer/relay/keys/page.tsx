@@ -373,7 +373,7 @@ export default function RelayKeysPage() {
       {error && (
         <ErrorState
           message={t('keyLoadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />
@@ -522,7 +522,7 @@ export default function RelayKeysPage() {
                               ...s,
                               [k.id]: {
                                 status: 'fail',
-                                msg: t('probeError', { message: (e as Error).message }),
+                                msg: t('probeError', { message: toUserFriendlyMessage(e) }),
                               },
                             }))
                           }
@@ -885,7 +885,7 @@ export default function RelayKeysPage() {
                   } catch (e) {
                     setTestState({
                       status: 'fail',
-                      msg: t('testNetworkError', { message: (e as Error).message }),
+                      msg: t('testNetworkError', { message: toUserFriendlyMessage(e) }),
                     })
                   }
                 }}

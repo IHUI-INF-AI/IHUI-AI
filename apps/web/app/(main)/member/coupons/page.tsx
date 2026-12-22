@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
@@ -113,7 +114,7 @@ export default function MemberCouponsPage() {
           ) : error ? (
             <ErrorState
               message={t('loadFailed')}
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
             />

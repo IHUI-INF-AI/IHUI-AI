@@ -9,6 +9,7 @@
  * 与 web 端 /chat/favorites 页读的是同一个键;这条自述此前写着 PageData,而按它读 .list 只会静默空列表。
  * 列表项:对话标题 + 收藏时间 + 摘要,点击 chrome.tabs.create 跳 web 详情。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -42,7 +43,7 @@ export default function ChatFavoritesPage() {
       if (res.success) setItems(res.data?.favorites ?? [])
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

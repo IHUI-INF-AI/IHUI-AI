@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
@@ -120,7 +121,7 @@ export default function FinAccountingPage() {
       <FeaturePageShell title={t('title')} description={t('desc')}>
         <ErrorState
           message="账套数据加载失败"
-          hint={(loadError as Error).message}
+          hint={toUserFriendlyMessage(loadError)}
           onRetry={() => {
             void clientsQ.refetch()
             void ledgersQ.refetch()

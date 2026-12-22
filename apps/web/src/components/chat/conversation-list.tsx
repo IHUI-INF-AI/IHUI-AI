@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useRouter } from 'next/navigation'
@@ -220,7 +221,7 @@ export function ConversationList({
       success(msgMap[action])
       if (action === 'delete') setSelectedIds(new Set())
     },
-    onError: (err: Error) => error(err.message || tc('deleteFailed')),
+    onError: (err: Error) => error(toFriendlyOr(err, tc('deleteFailed'))),
   })
 
   const allSelected = items.length > 0 && selectedIds.size === items.length

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClass } from '@/lib/form-styles'
 
 import * as React from 'react'
@@ -170,7 +171,7 @@ export default function AdminPointRecordsPage() {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">{(error as Error).message}</div>
+            <div className="text-destructive">{toUserFriendlyMessage(error)}</div>
           ) : (
             <div className="py-3">
               <History className="empty-state-icon" />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -138,7 +139,7 @@ export function AttendanceRulePanel({
         {ruleQuery.error ? (
           <ErrorState
             message={t('ruleLoadFailed')}
-            hint={String((ruleQuery.error as Error).message)}
+            hint={String(toUserFriendlyMessage(ruleQuery.error))}
             onRetry={() => void ruleQuery.refetch()}
             retryLabel={tc('retry')}
             dense
@@ -213,7 +214,7 @@ export function AttendanceRulePanel({
         {saveMutation.error ? (
           <ErrorState
             message={t('ruleSaveFailed')}
-            hint={String((saveMutation.error as Error).message)}
+            hint={String(toUserFriendlyMessage(saveMutation.error))}
             dense
           />
         ) : null}

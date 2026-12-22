@@ -7,6 +7,7 @@
 /**
  * 员工培训自助端(2026-11-24 十波):本人跨计划报名记录 + 累计学时(后端快照聚合,前端只展示)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
@@ -66,7 +67,7 @@ export default function MyTrainingPage() {
       <FeaturePageShell title={t('myTrainingTitle')}>
         <ErrorState
           message={t('trainingLoadFailed')}
-          hint={(listQ.error as Error).message}
+          hint={toUserFriendlyMessage(listQ.error)}
           onRetry={() => void listQ.refetch()}
           retryLabel={tc('retry')}
         />

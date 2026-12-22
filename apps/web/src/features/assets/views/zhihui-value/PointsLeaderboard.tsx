@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Award } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -23,7 +24,7 @@ export function PointsLeaderboard({ isLoading, error, data }: Props) {
   const t = useTranslations('points')
 
   if (isLoading) return <PointsState kind="loading" text={t('loading')} />
-  if (error) return <PointsState kind="error" text={(error as Error).message} />
+  if (error) return <PointsState kind="error" text={toUserFriendlyMessage(error)} />
   if (!data || data.length === 0) return <PointsState kind="empty" icon={Award} text={t('empty')} />
 
   return (

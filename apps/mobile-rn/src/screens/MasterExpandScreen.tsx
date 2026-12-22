@@ -8,6 +8,7 @@
  * 宿主只接三件事：在编花名册取数、POST 建岗（`/api/agent-registry/definitions`）、
  * 按目标拆岗位（`/api/subagents/auto-plan` purpose=team）、一键 7×24 常驻开工（`/api/master/schedule`）。
  */
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback } from 'react'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -31,7 +32,7 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 function failureText(res: { error?: string; message?: string }): string {
-  return res.error || res.message || '没建成'
+  return toUserFriendlyMessage(res.error || res.message || '没建成')
 }
 
 export function MasterExpandScreen() {
@@ -82,7 +83,7 @@ export function MasterExpandScreen() {
     } catch (err) {
       return {
         ok: false,
-        error: err instanceof Error && err.message ? err.message : '常驻运转没开启成功',
+        error: toFriendlyOr(err, '常驻运转没开启成功'),
       }
     }
   }, [])

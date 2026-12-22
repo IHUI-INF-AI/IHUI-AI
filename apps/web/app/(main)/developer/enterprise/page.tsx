@@ -28,7 +28,7 @@ import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatYuan as yuan } from '@/lib/display-currency'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -157,7 +157,7 @@ export default function DeveloperEnterprisePage() {
       setMsg(t('submittedPending'))
       void qc.invalidateQueries({ queryKey: ['developer', 'enterprise'] })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }
@@ -175,7 +175,7 @@ export default function DeveloperEnterprisePage() {
       setMsg(t('profileSubmitted'))
       void profileQ.refetch()
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }
@@ -218,7 +218,7 @@ export default function DeveloperEnterprisePage() {
       {firstErr && (
         <ErrorState
           message={tc('loadFailed')}
-          hint={(firstErr as Error).message}
+          hint={toUserFriendlyMessage(firstErr)}
           onRetry={() => {
             void profileQ.refetch()
             void paidQ.refetch()
@@ -446,7 +446,7 @@ export default function DeveloperEnterprisePage() {
           ) : listsQ.error ? (
             <ErrorState
               message={tc('loadFailed')}
-              hint={(listsQ.error as Error).message}
+              hint={toUserFriendlyMessage(listsQ.error)}
               onRetry={() => void listsQ.refetch()}
               retryLabel={tc('retry')}
               dense

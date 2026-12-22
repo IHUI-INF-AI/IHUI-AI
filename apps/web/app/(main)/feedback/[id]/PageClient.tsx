@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -61,7 +62,7 @@ export default function FeedbackDetailPage() {
       qc.invalidateQueries({ queryKey: ['feedbacks', id] })
       setFormError(null)
     },
-    onError: (e: Error) => setFormError(e.message),
+    onError: (e: Error) => setFormError(toUserFriendlyMessage(e)),
   })
 
   if (isLoading) {
@@ -85,7 +86,7 @@ export default function FeedbackDetailPage() {
         </Link>
         {error ? (
           <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(error, tc('loadFailed'))}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

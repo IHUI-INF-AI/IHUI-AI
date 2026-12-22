@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -175,7 +176,7 @@ export default function EduAiMarkingPage() {
         }
         setImages((prev) => [...prev, ...uploaded].slice(0, MAX_IMAGES))
       } catch (e) {
-        setError((e as Error).message)
+        setError(toUserFriendlyMessage(e))
       } finally {
         setUploading(false)
       }
@@ -212,7 +213,7 @@ export default function EduAiMarkingPage() {
       // 批改成功已落库,让记录/学情/报告页签立即拿到新数据
       void qc.invalidateQueries({ queryKey: ['ai-marking'] })
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
       setResult(null)
     } finally {
       setLoading(false)

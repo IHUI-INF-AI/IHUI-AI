@@ -12,6 +12,7 @@
  * 注:chat.ts 也有同名 getMessages(签名不同),index.ts 显式 re-export 自 chat.ts,
  * 故此处用 fetchApi 直接调 /api/messages 绕过命名冲突,确保拿到 notification.ts 的语义。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi, markAllMessagesRead, type MessageItem, type PageData } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
@@ -39,7 +40,7 @@ export default function MessagesPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

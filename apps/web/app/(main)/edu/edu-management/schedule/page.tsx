@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
@@ -460,7 +461,7 @@ export default function SchedulePage() {
       <PageShell className="space-y-4">
         <ErrorState
           message={t('loadTermsFailed')}
-          hint={(termsError as Error).message}
+          hint={toUserFriendlyMessage(termsError)}
           onRetry={() => void refetchTerms()}
           retryLabel={tc('retry')}
         />
@@ -599,7 +600,7 @@ export default function SchedulePage() {
             <ErrorState
               dense
               message={t('loadClassesFailed')}
-              hint={(classesError as Error).message}
+              hint={toUserFriendlyMessage(classesError)}
               onRetry={() => void refetchClasses()}
               retryLabel={tc('retry')}
             />
@@ -614,7 +615,7 @@ export default function SchedulePage() {
             <ErrorState
               dense
               message={t('loadScheduleFailed')}
-              hint={(schedulesError as Error).message}
+              hint={toUserFriendlyMessage(schedulesError)}
               onRetry={() => void refetchSchedules()}
               retryLabel={tc('retry')}
             />

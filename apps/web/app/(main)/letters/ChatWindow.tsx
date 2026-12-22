@@ -17,7 +17,7 @@ import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
 import type { LetterListData, PrivateLetter } from './types'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty } from '@/components/common'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -156,7 +156,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
           <div className="p-3">
             <ErrorState
               message={t('error')}
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
               dense

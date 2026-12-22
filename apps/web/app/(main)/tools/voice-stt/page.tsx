@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Mic, Upload, FileAudio, Loader2, Play, X } from 'lucide-react'
@@ -113,7 +114,7 @@ export default function VoiceSttPage() {
     try {
       setResult(await transcribeAudio(file, language))
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

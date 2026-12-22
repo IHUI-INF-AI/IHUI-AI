@@ -8,6 +8,7 @@
 //   font-[weight:inherit] 继承字重、画布浮层绝对定位，不适用 @ihui/ui-react 的 Button 档位体系。
 //   迁入会丢字重继承与浮层定位。复核期限 @2027-06-30。
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -184,7 +185,7 @@ export function RemoteConsole() {
         online: false,
         latencyMs: null,
         port: 0,
-        error: (e as Error).message,
+        error: toUserFriendlyMessage(e),
         checkedAt: new Date().toISOString(),
       })
     } finally {

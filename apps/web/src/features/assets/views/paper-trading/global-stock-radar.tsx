@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 import { CyberCrystalIcon, CyberGlobeIcon } from './cyber-icons'
@@ -161,7 +162,7 @@ export function GlobalStockRadar() {
         setOverview(res.data)
         setOverviewError('')
       } catch (err) {
-        if (!stopped) setOverviewError((err as Error).message || '全球股票总览暂不可用')
+        if (!stopped) setOverviewError(toFriendlyOr(err, '全球股票总览暂不可用'))
       }
     }
     void loadOverview()
@@ -196,7 +197,7 @@ export function GlobalStockRadar() {
           setLosers(downRes.data.quotes.filter((item) => item.price > 0))
         }
       } catch (err) {
-        if (!stopped) setListError((err as Error).message || '行情加载失败')
+        if (!stopped) setListError(toFriendlyOr(err, '行情加载失败'))
       } finally {
         if (!stopped) setListLoading(false)
       }
@@ -236,7 +237,7 @@ export function GlobalStockRadar() {
           }
         } catch (err) {
           if (!stopped) {
-            setSearchError((err as Error).message || '搜索失败')
+            setSearchError(toFriendlyOr(err, '搜索失败'))
             setResults([])
           }
         } finally {

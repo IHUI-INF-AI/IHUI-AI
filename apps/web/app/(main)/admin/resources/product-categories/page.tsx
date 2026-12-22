@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -136,7 +137,7 @@ export default function AdminProductCategoriesPage() {
           <ErrorState
             dense
             message="分类树加载失败"
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
           />
         ) : tree.length === 0 ? (

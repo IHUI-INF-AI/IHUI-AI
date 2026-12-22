@@ -9,6 +9,7 @@
  * 列表项:对话标题 + 最后消息 + 更新时间 + 消息数,每项有删除按钮(deleteConversation)。
  * 点击在插件内续聊(2026-12-05 起:带 ?cid= 回读服务端会话);右侧另留「在网页版打开」。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchApi, deleteConversation, type PageData } from '@ihui/api-client'
@@ -43,7 +44,7 @@ export default function ChatHistoryPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

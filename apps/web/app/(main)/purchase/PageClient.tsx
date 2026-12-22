@@ -14,13 +14,20 @@
  * 底层支付与记账链路完全复用既有实现(零改动,零风险)。
  */
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
-import { SubscribeTab } from './SubscribeTab'
-import { TopupTab } from './TopupTab'
 import { PageShell } from '@/components/common'
+
+/** 订阅与充值按标签页拆分异步加载，保留首屏服务端渲染，首屏不再同时打包两条支付链路。 */
+const SubscribeTab = dynamic(() => import('./SubscribeTab').then((m) => m.SubscribeTab), {
+  loading: () => <div className="min-h-[12rem]" aria-busy="true" />,
+})
+const TopupTab = dynamic(() => import('./TopupTab').then((m) => m.TopupTab), {
+  loading: () => <div className="min-h-[12rem]" aria-busy="true" />,
+})
 
 type PurchaseTab = 'subscribe' | 'topup'
 

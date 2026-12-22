@@ -193,7 +193,7 @@ export default function ConversationsPage() {
       {error && (
         <ErrorState
           message={tc('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />
@@ -307,7 +307,7 @@ export default function ConversationsPage() {
                         ) : messagesError ? (
                           <ErrorState
                             message={t('messagesLoadFailed')}
-                            hint={(messagesError as Error).message}
+                            hint={toUserFriendlyMessage(messagesError)}
                             onRetry={() => void refetchMessages()}
                             retryLabel={tc('retry')}
                             dense

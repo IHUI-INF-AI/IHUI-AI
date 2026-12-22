@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -79,7 +80,7 @@ export default function MyLessonsPage() {
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : list.length === 0 ? (
         <Empty icon={BookOpen} title={t('empty')} />

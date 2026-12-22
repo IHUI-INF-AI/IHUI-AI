@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -122,12 +123,12 @@ export default function OrderDetailPage() {
           <ArrowLeft className="mr-1.5 h-4 w-4 shrink-0" />
           {tc('back')}
         </Button>
-        <ErrorState message={(error as Error)?.message || t('empty')} />
+        <ErrorState message={toFriendlyOr(error, t('empty'))} />
         <AiDiagnosisCard
           ctx={{
             channel: 'list',
             errorCode: 'order.detail_load_failed',
-            errorText: (error as Error)?.message,
+            errorText: toUserFriendlyMessage(error),
           }}
           plan={{
             id: 'order-detail-reload',

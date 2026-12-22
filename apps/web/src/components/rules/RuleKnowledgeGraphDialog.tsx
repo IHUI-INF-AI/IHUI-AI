@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, TrendingUp } from 'lucide-react'
@@ -124,7 +125,7 @@ function RuleKnowledgeGraphDialog({ rules, onClose }: RuleKnowledgeGraphDialogPr
       })
       .catch((e) => {
         if (!cancelled) {
-          setError((e as Error).message)
+          setError(toUserFriendlyMessage(e))
           setLoading(false)
         }
       })

@@ -10,6 +10,7 @@
  * 统计/分组判据仍走 `@ihui/shared` 的 `buildReportDigest`，本 hook 只管轮询与写入。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { usePaginatedList, type Fetcher } from '@ihui/shared/hooks/use-paginated-list'
 import {
   REPORT_PAGE_SIZE,
@@ -147,7 +148,7 @@ export function useMasterReports({
     } catch (err) {
       return {
         success: false,
-        error: err instanceof Error && err.message ? err.message : t('master.reports.hook.readFailed'),
+        error: toFriendlyOr(err, t('master.reports.hook.readFailed')),
       }
     }
   }, [t])
@@ -196,7 +197,7 @@ export function useMasterReports({
     } catch (err) {
       if (aliveRef.current) {
         setActionError(
-          err instanceof Error && err.message ? err.message : t('master.reports.hook.markReadFailed'),
+          toFriendlyOr(err, t('master.reports.hook.markReadFailed')),
         )
       }
       return false
@@ -237,7 +238,7 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : t('master.reports.hook.executeFailed'),
+            toFriendlyOr(err, t('master.reports.hook.executeFailed')),
         }
       } finally {
         if (aliveRef.current) setExecutingId(null)
@@ -283,7 +284,7 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : t('master.reports.hook.executeFailed'),
+            toFriendlyOr(err, t('master.reports.hook.executeFailed')),
           result: null,
         }
       } finally {
@@ -330,7 +331,7 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : t('master.reports.hook.followupFailed'),
+            toFriendlyOr(err, t('master.reports.hook.followupFailed')),
           result: null,
         }
       } finally {
@@ -369,7 +370,7 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : t('master.reports.hook.followupFailed'),
+            toFriendlyOr(err, t('master.reports.hook.followupFailed')),
         }
       } finally {
         if (aliveRef.current) setFollowupId(null)

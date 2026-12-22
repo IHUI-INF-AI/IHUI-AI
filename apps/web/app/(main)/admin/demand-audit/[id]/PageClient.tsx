@@ -137,7 +137,7 @@ export default function DemandAuditDetailPage() {
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/5 px-4 py-10 text-center text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : !row ? (
         <div className="rounded-lg empty-state">{tc('noData')}</div>

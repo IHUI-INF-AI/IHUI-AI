@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -256,7 +257,7 @@ export function WorkspacePermissionDialog({
         {saveMutation.isError && (
           <div className="font-[weight:inherit] flex items-start gap-2 form-error">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{(saveMutation.error as Error)?.message}</span>
+            <span>{toUserFriendlyMessage(saveMutation.error)}</span>
           </div>
         )}
 

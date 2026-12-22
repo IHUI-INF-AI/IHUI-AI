@@ -145,7 +145,7 @@ export default function BackendHealthPage() {
         ) : servicesError ? (
           <ErrorState
             message="服务状态加载失败"
-            hint={(servicesError as Error).message}
+            hint={toUserFriendlyMessage(servicesError)}
             onRetry={() => void refetchServices()}
             retryLabel="重试"
           />
@@ -254,7 +254,7 @@ export default function BackendHealthPage() {
         ) : eventsError ? (
           <ErrorState
             message="最近事件加载失败"
-            hint={(eventsError as Error).message}
+            hint={toUserFriendlyMessage(eventsError)}
             onRetry={() => void refetchEvents()}
             retryLabel="重试"
             dense

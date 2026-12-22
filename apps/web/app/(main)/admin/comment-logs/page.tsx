@@ -1,5 +1,6 @@
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { AdminTablePage } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -73,7 +74,7 @@ export default function CommentLogsPage() {
             <ErrorState
               dense
               message="评论记录加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : undefined

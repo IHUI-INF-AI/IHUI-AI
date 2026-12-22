@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -96,7 +97,7 @@ export default function CardFavoritesPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

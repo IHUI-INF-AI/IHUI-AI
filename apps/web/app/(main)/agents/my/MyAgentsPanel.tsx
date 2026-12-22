@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatDateYmd } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -136,7 +137,7 @@ export function MyAgentsPanel({ embedded = false }: { embedded?: boolean }) {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

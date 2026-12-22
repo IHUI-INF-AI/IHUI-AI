@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useParams, useRouter } from 'next/navigation'
@@ -153,7 +154,7 @@ export default function ProjectDetailPage() {
       const { markdown, fileName } = await convertFileToMarkdown(file.id)
       setMarkdownResult({ markdown, fileName, fileId: file.id })
     } catch (e) {
-      setConvertError(`${t('convertMarkdownFailed')}: ${(e as Error).message}`)
+      setConvertError(`${t('convertMarkdownFailed')}: ${toUserFriendlyMessage(e)}`)
     } finally {
       setConvertingId(null)
     }
@@ -212,14 +213,14 @@ export default function ProjectDetailPage() {
         filesErr={filesErr}
         uploading={uploading}
         uploadErrorMessage={
-          uploadMutation.isError ? (uploadMutation.error as Error)?.message : undefined
+          uploadMutation.isError ? toUserFriendlyMessage(uploadMutation.error) : undefined
         }
         failedUploadName={failedUpload?.name}
         onRetryUpload={retryFailedUpload}
         onRollbackUpload={rollbackRetriedUpload}
         onRefreshFiles={() => refetchFiles().then(() => undefined)}
         deleteErrorMessage={
-          deleteMutation.isError ? (deleteMutation.error as Error)?.message : undefined
+          deleteMutation.isError ? toUserFriendlyMessage(deleteMutation.error) : undefined
         }
         downloadingId={downloadingId}
         onFiles={handleFiles}

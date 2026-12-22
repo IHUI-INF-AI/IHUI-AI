@@ -29,10 +29,17 @@ import {
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
 import { Button, SelectableChip } from '@ihui/ui-react'
-import { formatPrice } from '@ihui/shared/utils'
+import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 
-const fmtYuan = (cents: number) => `¥${formatPrice(cents)}`
+const fmtYuan = (cents: number) => {
+  if (!cents || Number.isNaN(cents)) return '¥0.00'
+  const yuan = cents / 100
+  // 模型采购成本常低于 1 分钱，沿用两位小数会把真实成本四舍五入成 ¥0.00，
+  // 与正实收并列时看起来像“没有成本/算错了”；小额自适应保留 6 位小数。
+  if (Math.abs(yuan) < 0.01) return `¥${yuan.toFixed(6)}`
+  return `¥${formatPrice(cents)}`
+}
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
 
 type LiveWindow = 'today' | '24h' | '7d'
@@ -352,7 +359,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
-              实时利润数据加载失败：{(query.error as Error)?.message || '请稍后重试'}
+              实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}
             </span>
             <Button
               variant="bare"

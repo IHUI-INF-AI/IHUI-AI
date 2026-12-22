@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -154,7 +155,7 @@ export default function StatisticsPage() {
         </div>
         {error ? (
           <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-            统计加载失败:{(error as Error).message}
+            统计加载失败:{toUserFriendlyMessage(error)}
           </div>
         ) : !d ? (
           <div className="empty-state-center">

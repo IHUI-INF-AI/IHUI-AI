@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { TEAM_KNOWLEDGE_KINDS } from '@ihui/types'
 /**
  * 条目新建 / 成员修正对话框(G-35,2026-09-26)
@@ -80,7 +81,7 @@ export function ItemEditDialog({ space, item, onClose, onSaved }: ItemEditDialog
       }
       onSaved()
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSaving(false)
     }

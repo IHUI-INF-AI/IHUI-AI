@@ -23,6 +23,7 @@
  *   - 让 sidepanel 跟 web 端 + popup 用同一份 .login-scope / .welcome-img 共享 CSS,
  *     浅/深主题切换视觉一致
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useMemo, useState } from 'react'
 import type { LoginResult as ApiClientLoginResult } from '@ihui/api-client'
 import { AuthShell, LoginForm, type LoginResult } from '@ihui/ui-react'
@@ -106,7 +107,7 @@ export default function LoginPage({ onSuccess }: Props) {
         },
       })
     } catch (err) {
-      setSsoError(err instanceof Error ? err.message : t('auth.ssoFailed'))
+      setSsoError(toFriendlyOr(err, t('auth.ssoFailed')))
     } finally {
       setSsoLoading(false)
     }

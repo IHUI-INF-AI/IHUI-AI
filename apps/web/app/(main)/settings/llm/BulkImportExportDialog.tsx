@@ -205,11 +205,11 @@ export function BulkImportExportDialog({ open, onClose }: Props) {
               })
               modelCount++
             } catch (e) {
-              errors.push(`model ${m.modelId}: ${(e as Error).message}`)
+              errors.push(`model ${m.modelId}: ${toUserFriendlyMessage(e)}`)
             }
           }
         } catch (e) {
-          errors.push(`provider ${p.name}: ${(e as Error).message}`)
+          errors.push(`provider ${p.name}: ${toUserFriendlyMessage(e)}`)
         }
       }
 

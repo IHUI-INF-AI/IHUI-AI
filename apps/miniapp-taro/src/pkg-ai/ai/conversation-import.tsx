@@ -29,6 +29,7 @@ import type {
   ImportParseResult,
   PickedImportFile as SharedPickedImportFile,
 } from '@ihui/rn-app/features/conversation-import/ConversationImportScreen'
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTt } from '@/i18n'
 import NavBar from '@/components/NavBar'
 import { useTheme } from '@/rn-compat/theme'
@@ -161,7 +162,7 @@ export default function ConversationImportPage() {
         }
       } catch (e) {
         conversationsRef.current = []
-        return { ok: false, error: e instanceof Error ? e.message : String(e) }
+        return { ok: false, error: toFriendlyOr(e, tt('common.failed', '加载失败')) }
       }
     },
     [tt],
@@ -191,7 +192,9 @@ export default function ConversationImportPage() {
       })
       if (outcome.failed > 0) {
         // 失败必须响:点名成功/失败条数 + 去重后的原因,不让用户只看到一个数字
-        const reasons = summarizeFailureReasons(outcome.failureReasons)
+        const reasons = summarizeFailureReasons(
+          outcome.failureReasons.map((reason) => toUserFriendlyMessage(reason)),
+        )
         return {
           imported: outcome.imported,
           failed: outcome.failed,

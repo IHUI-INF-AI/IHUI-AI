@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -228,7 +229,7 @@ export default function OutboundPage() {
                 ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
                 variant="danger"
                 title={t('error')}
-                description={(createMutation.error as Error).message}
+                description={toUserFriendlyMessage(createMutation.error)}
               />
             )}
             {formError && <Alert variant="warning" title={formError} />}
@@ -255,7 +256,7 @@ export default function OutboundPage() {
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
             variant="danger"
-            description={(error as Error).message}
+            description={toUserFriendlyMessage(error)}
           />
         ) : campaigns.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
@@ -348,7 +349,7 @@ export default function OutboundPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.edu-ai.outbound.error' }}
               variant="danger"
-              description={(statsQuery.error as Error).message}
+              description={toUserFriendlyMessage(statsQuery.error)}
             />
           ) : stats ? (
             <div className="grid grid-cols-2 gap-3">

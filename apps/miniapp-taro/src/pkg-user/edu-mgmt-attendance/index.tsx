@@ -7,6 +7,7 @@
 // 动作一律「服务端为准」:成功后 bump reloadToken 重新取列表,不做本地乐观更新。
 // 写接口入参见 ./contract.ts —— status 已从契约里删除(状态由服务端按该班考勤规则现算),
 // 回填非当日必须同批给出该日内时刻,否则本端拒发请求。
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
@@ -110,7 +111,7 @@ export default function Page() {
         settleIfCurrent(statsSeq.current, seq, res ?? null, '', setStats, setStatsError, setStatsLoading)
       } catch (e) {
         // 传输层已 toast 过一次;这里只落常驻回显,不拦列表渲染
-        settleIfCurrent(statsSeq.current, seq, null, (e as Error)?.message || t('common.loadFailed'), setStats, setStatsError, setStatsLoading)
+        settleIfCurrent(statsSeq.current, seq, null, toFriendlyOr(e, t('common.loadFailed')), setStats, setStatsError, setStatsLoading)
       }
     },
     [t],
@@ -141,7 +142,7 @@ export default function Page() {
         await action()
       } catch (e) {
         // 传输层已 toast 过一次,这里再落一条常驻回显:toast 会消失,失败不能消失
-        const msg = (e as Error)?.message || t('common.loadFailed')
+        const msg = toFriendlyOr(e, t('common.loadFailed'))
         setNotice(msg)
         Taro.showToast({ title: msg, icon: 'none' })
       } finally {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { FlaskConical } from 'lucide-react'
@@ -74,7 +75,7 @@ function RuleAbTestDialog({ rules, onClose }: RuleAbTestDialogProps) {
       })
       setResult(res)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -116,7 +117,7 @@ export default function MyCommentsPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tCommon('loadFailed')}
+          message={toUserFriendlyMessage(error) || tCommon('loadFailed')}
           onRetry={() => void refetch()}
           retryLabel={tCommon('retry')}
         />

@@ -11,6 +11,7 @@
  * 已上架模型数量、模型清单、价格区间与倍率区间。
  * 数据源 GET /api/relay/channels/public(公开,只暴露聚合信息,不泄漏上游 Key 与选路细节)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Server, RefreshCw } from 'lucide-react'
@@ -89,7 +90,7 @@ export default function AvailableChannelsClient() {
       ) : error ? (
         <ErrorState
           message="渠道数据加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

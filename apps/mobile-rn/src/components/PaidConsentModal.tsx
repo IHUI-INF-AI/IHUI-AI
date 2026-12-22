@@ -4,12 +4,13 @@
 
 // i18n-content-exempt-file: 付费模型运行时授权确认弹窗中文文案(产品定为中文单语) until 2027-06-30
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
 import { Button, Checkbox, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { apiOrThrow } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { FieldError } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
@@ -128,7 +129,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
         if (!cancelled) setCatalog(data)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLoadError(err instanceof Error ? err.message : '加载失败，请稍后重试')
+        if (!cancelled) setLoadError(toFriendlyOr(err, '加载失败，请稍后重试'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -245,7 +246,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
       close()
       if (allRequiredCovered && retry) await retry()
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : '确认失败，请稍后重试')
+      setSaveError(toFriendlyOr(err, '确认失败，请稍后重试'))
     } finally {
       setSaving(false)
     }

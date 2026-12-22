@@ -232,7 +232,7 @@ export default function GenAppReportsPage() {
 
       {error ? (
         <div className="font-[weight:inherit] rounded-xl border border-line-danger bg-red-50 p-4 text-body text-red-700">
-          举报列表加载失败：{(error as Error).message}
+          举报列表加载失败：{toUserFriendlyMessage(error)}
         </div>
       ) : null}
 

@@ -9,6 +9,7 @@
  * 网格项:模板标题 + 描述,点击 chrome.tabs.create 跳 web 使用模板。
  * 字段名与服务端投影一致(title 而非本端此前自造的 name),三侧消费者共用同一份形状。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { ClipboardList } from 'lucide-react'
 import { fetchApi, type PageData } from '@ihui/api-client'
@@ -39,7 +40,7 @@ export default function ChatTemplatesPage() {
       if (res.success) setItems(res.data.list)
       else setError(res.error || t('common.failed'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

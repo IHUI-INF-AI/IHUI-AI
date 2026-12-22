@@ -10,6 +10,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import {
@@ -162,7 +163,7 @@ export function MasterTeamsPanel({
         setAgentLoadError('')
       } catch (cause) {
         if (!alive) return
-        setAgentLoadError((cause as Error).message || '智能体列表暂时读不到')
+        setAgentLoadError(toFriendlyOr(cause, '智能体列表暂时读不到'))
       } finally {
         if (alive) setAgentLoaded(true)
       }
@@ -184,7 +185,7 @@ export function MasterTeamsPanel({
         prev ? (items.find((row) => row.team.id === prev.team.id) ?? prev) : null,
       )
     } catch (cause) {
-      setError((cause as Error).message || '协作团队暂时读不到')
+      setError(toFriendlyOr(cause, '协作团队暂时读不到'))
     } finally {
       setLoading(false)
     }
@@ -209,7 +210,7 @@ export function MasterTeamsPanel({
       setMembers(activeMembers)
       setMsgPick((prev) => defaultInboxPick(activeMembers, prev))
     } catch (cause) {
-      setError((cause as Error).message || '团队详情读不到')
+      setError(toFriendlyOr(cause, '团队详情读不到'))
     } finally {
       setDetailLoading(false)
     }
@@ -223,7 +224,7 @@ export function MasterTeamsPanel({
       const data = await listTeamInbox(teamId)
       setInbox(data.entries ?? [])
     } catch (cause) {
-      setInboxError((cause as Error).message || '团队通讯读不到')
+      setInboxError(toFriendlyOr(cause, '团队通讯读不到'))
     } finally {
       setInboxLoading(false)
     }
@@ -287,7 +288,7 @@ export function MasterTeamsPanel({
       setSending(false)
       void refreshInbox(selected.team.id)
     } catch (cause) {
-      setInboxError((cause as Error).message || '发消息失败')
+      setInboxError(toFriendlyOr(cause, '发消息失败'))
     } finally {
       setSending(false)
     }
@@ -321,7 +322,7 @@ export function MasterTeamsPanel({
       }
       void refreshInbox(selected.team.id)
     } catch (cause) {
-      setInboxError((cause as Error).message || '全队研讨没有启动')
+      setInboxError(toFriendlyOr(cause, '全队研讨没有启动'))
     } finally {
       setDiscussing(false)
     }
@@ -339,7 +340,7 @@ export function MasterTeamsPanel({
         ),
       )
     } catch (cause) {
-      setInboxError((cause as Error).message || '标记已读失败')
+      setInboxError(toFriendlyOr(cause, '标记已读失败'))
     } finally {
       setReadingId('')
     }
@@ -360,7 +361,7 @@ export function MasterTeamsPanel({
       )
       setNotice(marked > 0 ? `已把 ${marked} 条标成已读。` : '这里没有未读的了。')
     } catch (cause) {
-      setInboxError((cause as Error).message || '批量标记已读失败')
+      setInboxError(toFriendlyOr(cause, '批量标记已读失败'))
     } finally {
       setReadingAll(false)
     }
@@ -384,7 +385,7 @@ export function MasterTeamsPanel({
       setMembers(view.members.filter((member) => member.leftAt === null))
     } catch (cause) {
       // 409 的原文已经说清「已属于一个 active 团队」，直接给用户看。
-      setError((cause as Error).message || '建队失败')
+      setError(toFriendlyOr(cause, '建队失败'))
     } finally {
       setCreating(false)
     }
@@ -402,7 +403,7 @@ export function MasterTeamsPanel({
       setNotice(`「${selected.team.name}」已解散。`)
       await load()
     } catch (cause) {
-      setError((cause as Error).message || '解散失败')
+      setError(toFriendlyOr(cause, '解散失败'))
     } finally {
       setBusy(false)
     }
@@ -434,7 +435,7 @@ export function MasterTeamsPanel({
       await refreshMembers(selected.team.id)
       await load()
     } catch (cause) {
-      setError((cause as Error).message || '拉成员失败')
+      setError(toFriendlyOr(cause, '拉成员失败'))
     } finally {
       setMemberBusy(false)
     }
@@ -451,7 +452,7 @@ export function MasterTeamsPanel({
       await refreshMembers(selected.team.id)
       await load()
     } catch (cause) {
-      setError((cause as Error).message || '移出成员失败')
+      setError(toFriendlyOr(cause, '移出成员失败'))
     } finally {
       setMemberBusy(false)
     }

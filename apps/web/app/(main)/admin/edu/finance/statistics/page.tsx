@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -120,7 +121,7 @@ export default function EduFinanceStatisticsPage() {
         </div>
       ) : !stats ? (
         <div className="rounded-lg px-4 py-10 text-center text-destructive">
-          {(error as Error)?.message ?? tc('loadFailed')}
+          {toUserFriendlyMessage(error) ?? tc('loadFailed')}
         </div>
       ) : (
         <>

@@ -8,6 +8,7 @@
  * 数据源:GET /api/articles(公开端点,返回已发布文章数组)。
  * 列表项:标题 + 摘要 + 时间 + 来源,点击 chrome.tabs.create 跳 web 详情。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState } from 'react'
 import { fetchApi, type PageData } from '@ihui/api-client'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -48,7 +49,7 @@ export default function ArticlesPage() {
         setError(res.error || t('common.failed'))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('common.failed'))
+      setError(toFriendlyOr(e, t('common.failed')))
     } finally {
       setLoading(false)
     }

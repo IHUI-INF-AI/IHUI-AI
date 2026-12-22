@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -91,7 +91,7 @@ export default function NotificationsPage() {
       .then((d) => {
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch((e: Error) => setLoadError(e.message || t('loadErrorTitle')))
+      .catch((e: Error) => setLoadError(toFriendlyOr(e, t('loadErrorTitle'))))
       .finally(() => setLoaded(true))
   }, [allow, reloadKey, t])
 
@@ -201,7 +201,7 @@ export default function NotificationsPage() {
       {saveMut.isError && (
         <ErrorState
           message={t('saveErrorTitle')}
-          hint={(saveMut.error as Error).message}
+          hint={toUserFriendlyMessage(saveMut.error)}
           onRetry={() => saveMut.mutate()}
           retryLabel={t('retrySave')}
         />

@@ -12,7 +12,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ListChecks, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { UsageRequestsPage, UsageSummary } from './magpie-usage-types'
 import { MagpieUsageRequestRow } from './magpie-usage-request-row'
 import { MagpieUsageSummaryCards } from './magpie-usage-summary'
@@ -123,7 +123,7 @@ export function MagpieUsagePanel() {
             </div>
           ) : requestsQuery.error ? (
             <p className="text-label text-destructive">
-              读取请求账本失败：{(requestsQuery.error as Error).message}
+              读取请求账本失败：{toUserFriendlyMessage(requestsQuery.error)}
             </p>
           ) : rows.length === 0 ? (
             <p className="text-label text-muted-foreground">

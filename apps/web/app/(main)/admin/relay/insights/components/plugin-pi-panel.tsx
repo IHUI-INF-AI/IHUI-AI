@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Cpu } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   PluginPiRow,
   type PiLoginSnapshot,
@@ -140,7 +140,7 @@ export function PluginPiPanel() {
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {notice ? <p className="text-label text-muted-foreground">{notice}</p> : null}
         {q.error ? (
-          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : null}
         {errors.map((item) => (
           <p key={`${item.plugin}:${item.error}`} className="text-label text-muted-foreground">

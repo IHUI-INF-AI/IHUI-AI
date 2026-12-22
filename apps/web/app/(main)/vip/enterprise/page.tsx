@@ -6,6 +6,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Building2, Loader2, MailCheck, Server, Sparkles } from 'lucide-react'
@@ -334,7 +335,7 @@ export default function VipEnterprisePage() {
           </div>
           {mutation.isError ? (
             <div className="font-[weight:inherit] text-body text-danger">
-              {(mutation.error as Error).message || '提交失败，请稍后再试'}
+              {toFriendlyOr(mutation.error, '提交失败，请稍后再试')}
             </div>
           ) : null}
           <Button disabled={!canSubmit} onClick={() => mutation.mutate()} className="w-full">

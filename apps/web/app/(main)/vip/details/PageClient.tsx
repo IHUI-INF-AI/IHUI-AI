@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useEffect } from 'react'
 import dynamic from 'next/dynamic'
@@ -152,7 +153,7 @@ function DetailsContent() {
       const res = await apiOrThrow<{ items: VipLevel[] }>('/api/vip/levels')
       setLevels(res.items ?? [])
     } catch (e) {
-      setLevelError((e as Error).message)
+      setLevelError(toUserFriendlyMessage(e))
     } finally {
       setLoadingLevels(false)
     }
@@ -255,7 +256,7 @@ function DetailsContent() {
     } catch (e) {
       // 失败不留在「余额订单」状态里:用户改选微信/支付宝时应从干净状态重新下单
       setOrder(null)
-      setBalanceErr((e as Error).message)
+      setBalanceErr(toUserFriendlyMessage(e))
     } finally {
       setBalancePending(false)
     }
@@ -574,7 +575,7 @@ function DetailsContent() {
 
               {orderMut.isError ? (
                 <p className="pt-2 text-body text-destructive">
-                  {t('purchaseFail')}: {(orderMut.error as Error).message}
+                  {t('purchaseFail')}: {toUserFriendlyMessage(orderMut.error)}
                 </p>
               ) : balanceErr ? (
                 <p className="pt-2 text-body text-destructive">

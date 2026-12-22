@@ -7,6 +7,7 @@
 // 本机捕获子系统:Trae / Qoder / WorkBuddy / MiniMax 的扫描、勾选、入库与
 // WorkBuddy 网页登录闭环。状态、IPC 与副作用全部内聚,签到页只消费返回值。
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -132,7 +133,7 @@ export function useCheckinCapture({
     try {
       setTraeDir(await checkinDetectTraeDir())
     } catch (e) {
-      setCaptureError((e as Error).message)
+      setCaptureError(toUserFriendlyMessage(e))
     }
   }
 
@@ -149,7 +150,7 @@ export function useCheckinCapture({
       if (found.length === 0) setCaptureError(t('captureEmpty'))
       else if (found.every((a) => !a.jwt)) setCaptureError(t('captureOpaqueOnly'))
     } catch (e) {
-      setCaptureError((e as Error).message)
+      setCaptureError(toUserFriendlyMessage(e))
     } finally {
       setCapturing(false)
     }
@@ -175,7 +176,7 @@ export function useCheckinCapture({
         })
         okCount += 1
       } catch (e) {
-        failures.push(`${item.user_id}: ${(e as Error).message}`)
+        failures.push(`${item.user_id}: ${toUserFriendlyMessage(e)}`)
       }
     }
     setImporting(false)
@@ -206,7 +207,7 @@ export function useCheckinCapture({
       setQoderCapturedSelected(new Set(found.map(qoderKey)))
       if (found.length === 0) setCaptureError(t('captureQoderEmpty'))
     } catch (e) {
-      setCaptureError((e as Error).message)
+      setCaptureError(toUserFriendlyMessage(e))
     } finally {
       setCapturing(false)
     }
@@ -231,7 +232,7 @@ export function useCheckinCapture({
         })
         okCount += 1
       } catch (e) {
-        failures.push(`${item.uid || item.app_dir}: ${(e as Error).message}`)
+        failures.push(`${item.uid || item.app_dir}: ${toUserFriendlyMessage(e)}`)
       }
     }
     setImporting(false)
@@ -280,7 +281,7 @@ export function useCheckinCapture({
           okCount += 1
         } catch (e) {
           // 重复导入同名账号由服务端唯一约束 409 兜住(账号名已存在),这里逐条照实报
-          failures.push(`${item.nickname || item.uid || item.auth_file}: ${(e as Error).message}`)
+          failures.push(`${item.nickname || item.uid || item.auth_file}: ${toUserFriendlyMessage(e)}`)
         }
       }
       if (failures.length > 0) {
@@ -290,7 +291,7 @@ export function useCheckinCapture({
       }
       await loadAll()
     } catch (e) {
-      setActionError((e as Error).message)
+      setActionError(toUserFriendlyMessage(e))
     } finally {
       setImporting(false)
     }
@@ -319,7 +320,7 @@ export function useCheckinCapture({
       setWbTokenDrafts(drafts)
       if (found.length === 0) setCaptureError(t('captureWbEmpty'))
     } catch (e) {
-      setCaptureError((e as Error).message)
+      setCaptureError(toUserFriendlyMessage(e))
     } finally {
       setCapturing(false)
     }
@@ -349,7 +350,7 @@ export function useCheckinCapture({
         })
         okCount += 1
       } catch (e) {
-        failures.push(`${item.nickname || item.uid || item.auth_file}: ${(e as Error).message}`)
+        failures.push(`${item.nickname || item.uid || item.auth_file}: ${toUserFriendlyMessage(e)}`)
       }
     }
     setImporting(false)
@@ -429,7 +430,7 @@ export function useCheckinCapture({
         })
         okCount += 1
       } catch (e) {
-        failures.push(`${acc.nickname || acc.uid}: ${(e as Error).message}`)
+        failures.push(`${acc.nickname || acc.uid}: ${toUserFriendlyMessage(e)}`)
       }
     }
     return reportWbImport(okCount, failures, cookieCheckinOk)
@@ -589,7 +590,7 @@ export function useCheckinCapture({
       setWbCaptureOpen(false)
     } catch (e) {
       setWbWebLoginState('closed')
-      setWbWebLoginMsg((e as Error).message)
+      setWbWebLoginMsg(toUserFriendlyMessage(e))
     }
   }
 

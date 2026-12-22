@@ -15,6 +15,7 @@
  * 文案统一走 `ide.agentsMd` 五语词包(D07 文案迁移),本文件不持中文字面量。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -58,7 +59,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       setDraft(result.draft)
       setNotice(t('agentsMd.draftNotice'))
     } catch (err) {
-      setError([t('agentsMd.generateFailed'), (err as Error).message].filter(Boolean).join(': '))
+      setError([t('agentsMd.generateFailed'), toUserFriendlyMessage(err)].filter(Boolean).join(': '))
     } finally {
       setBusy(null)
     }
@@ -86,7 +87,7 @@ export function AgentsMdGenerator({ workspacePath }: AgentsMdGeneratorProps) {
       setDraft('')
       setNotice(t('agentsMd.written'))
     } catch (err) {
-      setError([t('agentsMd.writeFailed'), (err as Error).message].filter(Boolean).join(': '))
+      setError([t('agentsMd.writeFailed'), toUserFriendlyMessage(err)].filter(Boolean).join(': '))
     } finally {
       setBusy(null)
     }

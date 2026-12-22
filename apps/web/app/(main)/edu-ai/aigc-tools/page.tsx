@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -219,7 +220,7 @@ export default function EduAiAigcToolsPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
           variant="danger"
-          description={(error as Error).message}
+          description={toUserFriendlyMessage(error)}
         />
       ) : tools.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
@@ -342,7 +343,7 @@ export default function EduAiAigcToolsPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.edu-ai.aigc-tools.error' }}
               variant="danger"
-              description={(detailQuery.error as Error).message}
+              description={toUserFriendlyMessage(detailQuery.error)}
             />
           ) : detail ? (
             <div className="space-y-4 text-body">

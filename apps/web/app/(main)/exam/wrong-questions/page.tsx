@@ -250,7 +250,7 @@ export default function WrongQuestionsPage() {
                 <TableCell colSpan={5} className="py-6">
                   <ErrorState
                     message={t('loadFailed')}
-                    hint={(error as Error).message}
+                    hint={toUserFriendlyMessage(error)}
                     onRetry={() => void refetch()}
                     retryLabel={tc('retry')}
                     dense

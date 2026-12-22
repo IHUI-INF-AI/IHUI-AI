@@ -9,6 +9,7 @@
  * 数据源 /api/admin/relay/capacity/*(实测聚合,无新表)。
  * 交互:7/14/30 天切换、刷新、柱状趋势(div 高度映射,无图表库依赖)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -158,7 +159,7 @@ export default function CapacityPage() {
 
       {err && (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {(err as Error).message}
+          {toUserFriendlyMessage(err)}
         </p>
       )}
 

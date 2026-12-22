@@ -95,7 +95,7 @@ export function AutoGroupsPanel() {
               加载中...
             </div>
           ) : q.error ? (
-            <p className="text-label text-destructive">{(q.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1.5">

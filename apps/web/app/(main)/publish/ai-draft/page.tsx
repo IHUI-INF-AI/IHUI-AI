@@ -13,7 +13,7 @@
  * - 草稿仍要人去 /publish/history 确认，人工闸门不因为 AI 自动化而消失。
  */
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -169,7 +169,7 @@ export default function AiDraftPage() {
         toast.error(failureTitle(data), toUserFriendlyMessage(data))
       }
     } catch (err) {
-      const message = (err as Error).message || t('requestFailed')
+      const message = toFriendlyOr(err, t('requestFailed'))
       setResult({ ok: false, message })
       toast.error(t('generateFailed'), message)
     } finally {

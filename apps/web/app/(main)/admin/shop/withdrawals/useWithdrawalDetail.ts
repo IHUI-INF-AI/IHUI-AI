@@ -110,7 +110,7 @@ export function useWithdrawalDetail(
       qc.invalidateQueries({ queryKey: ['admin', 'shop', 'withdrawals'] })
       closeDetail()
     },
-    onError: (e: Error) => setDErr(e.message),
+    onError: (e: Error) => setDErr(toUserFriendlyMessage(e)),
   })
 
   const dDeleteMut = useMutation({
@@ -143,7 +143,7 @@ export function useWithdrawalDetail(
       setReviewOpen(false)
       setReviewForm(null)
     },
-    onError: (e: Error) => setReviewErr(e.message),
+    onError: (e: Error) => setReviewErr(toUserFriendlyMessage(e)),
   })
 
   const completeMut = useMutation({
@@ -158,7 +158,7 @@ export function useWithdrawalDetail(
       setCompleteOpen(false)
       setCompleteForm(null)
     },
-    onError: (e: Error) => setCompleteErr(e.message),
+    onError: (e: Error) => setCompleteErr(toUserFriendlyMessage(e)),
   })
 
   const failMut = useMutation({
@@ -178,7 +178,7 @@ export function useWithdrawalDetail(
       setFailReason('')
       setFailReference('')
     },
-    onError: (e: Error) => setFailErr(e.message),
+    onError: (e: Error) => setFailErr(toUserFriendlyMessage(e)),
   })
 
   function openCreateDetail() {
@@ -283,7 +283,7 @@ export function useWithdrawalDetail(
         )
       }
     } catch (e) {
-      setFailAiErr((e as Error).message)
+      setFailAiErr(toUserFriendlyMessage(e))
     } finally {
       setFailAiLoading(false)
     }

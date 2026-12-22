@@ -18,6 +18,7 @@
  * 「重新授权」走真实扫码链路:start → 轮询 status → 展示服务端截图二维码 → 成功自动刷新。
  * 不搬 web 的批量导入 / 批量验证 / 分组管理(移动端低频)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { ErrorState, ErrorToast } from '@ihui/rn-app'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -191,7 +192,7 @@ export default function PublishAccountsScreen() {
             appAlert(t('publishAccounts.scanSuccess'))
             await load()
           } else if (TERMINAL.has(next.status)) {
-            setScanError(next.message || t('publishAccounts.scanFailed'))
+            setScanError(toUserFriendlyMessage(next.message || t('publishAccounts.scanFailed')))
           }
         } catch {
           // 单次轮询失败静默,下一轮继续

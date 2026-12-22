@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -180,7 +181,7 @@ export function CheckInQrPanel({
         {rotateMutation.error ? (
           <ErrorState
             message={t('qrRefreshFailed')}
-            hint={String((rotateMutation.error as Error).message)}
+            hint={String(toUserFriendlyMessage(rotateMutation.error))}
             dense
           />
         ) : null}

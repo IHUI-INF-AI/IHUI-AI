@@ -12,6 +12,7 @@ describe('Magpie own MCP list', () => {
     expect(servers.map((s) => s.name)).toEqual([
       'ihui-magpie-search',
       'ihui-magpie-image',
+      'ihui-magpie-memory',
       'ihui-magpie-sessions',
       'ihui-magpie-settings',
       'ihui-magpie-mailbox',
@@ -27,11 +28,15 @@ describe('Magpie own MCP list', () => {
       'generate_video',
       'generation_result',
     ])
-    expect(servers[2]!.path).toBe('/mcp/magpie/sessions')
-    expect(servers[2]!.tools).toEqual(['search_sessions', 'read_session'])
-    expect(servers[3]!.path).toBe('/mcp/magpie/settings')
-    expect(servers[3]!.tools.length).toBeGreaterThanOrEqual(5)
-    expect(servers[4]).toMatchObject({
+    expect(servers[2]).toMatchObject({
+      path: '/mcp/magpie/memory',
+      tools: ['memory_search', 'memory_save', 'memory_forget', 'memory_context'],
+    })
+    expect(servers[3]!.path).toBe('/mcp/magpie/sessions')
+    expect(servers[3]!.tools).toEqual(['search_sessions', 'read_session'])
+    expect(servers[4]!.path).toBe('/mcp/magpie/settings')
+    expect(servers[4]!.tools.length).toBeGreaterThanOrEqual(5)
+    expect(servers[5]).toMatchObject({
       path: '/mcp/magpie/mailbox',
       tools: ['list_channels', 'post', 'read', 'wait'],
     })

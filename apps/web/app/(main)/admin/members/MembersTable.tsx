@@ -232,7 +232,7 @@ export function MembersTable({
       loading={isLoading}
       emptyState={
         error ? (
-          <span className="text-destructive">{(error as Error).message}</span>
+          <span className="text-destructive">{toUserFriendlyMessage(error)}</span>
         ) : (
           <div>
             <Users className="empty-state-icon" />

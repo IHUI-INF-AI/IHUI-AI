@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -113,7 +114,7 @@ export default function CourseHomeworkPage() {
           {t('backToCourse')}
         </button>
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('errorFallback')}
+          {toUserFriendlyMessage(error) ?? t('errorFallback')}
         </div>
       </div>
     )

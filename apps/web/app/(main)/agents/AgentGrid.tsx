@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -83,7 +84,7 @@ export function AgentGrid({ agents, isLoading, error, onRetry }: Props) {
     }
     return (
       <ErrorState
-        message={(error as Error).message || tc('loadFailed')}
+        message={toFriendlyOr(error, tc('loadFailed'))}
         onRetry={onRetry}
         retryLabel={tc('retry')}
       />

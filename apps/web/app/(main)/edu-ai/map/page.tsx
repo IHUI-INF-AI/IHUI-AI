@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -245,7 +246,7 @@ export default function EduAiLearnMapPage() {
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
             variant="danger"
-            description={(mapQuery.error as Error).message}
+            description={toUserFriendlyMessage(mapQuery.error)}
           />
         ) : maps.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
@@ -326,7 +327,7 @@ export default function EduAiLearnMapPage() {
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
             variant="danger"
-            description={(topicQuery.error as Error).message}
+            description={toUserFriendlyMessage(topicQuery.error)}
           />
         ) : topics.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
@@ -419,7 +420,7 @@ export default function EduAiLearnMapPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
               variant="danger"
-              description={(mapDetailQuery.error as Error).message}
+              description={toUserFriendlyMessage(mapDetailQuery.error)}
             />
           ) : mapDetail ? (
             <div className="space-y-4 text-body">
@@ -496,7 +497,7 @@ export default function EduAiLearnMapPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
               variant="danger"
-              description={(topicDetailQuery.error as Error).message}
+              description={toUserFriendlyMessage(topicDetailQuery.error)}
             />
           ) : topicDetail ? (
             <div className="space-y-4 text-body">
@@ -535,7 +536,7 @@ export default function EduAiLearnMapPage() {
                   <AiAlert
                     ctx={{ channel: 'list', errorCode: 'page.edu-ai.map.error' }}
                     variant="danger"
-                    description={(topicLessonsQuery.error as Error).message}
+                    description={toUserFriendlyMessage(topicLessonsQuery.error)}
                   />
                 ) : topicLessons.length === 0 ? (
                   <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-6">

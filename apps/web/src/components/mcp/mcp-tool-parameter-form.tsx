@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -75,7 +76,7 @@ export function McpToolParameterForm({
           out[p.name] =
             typeof raw === 'string' && raw.trim() === '' ? {} : JSON.parse(raw as string)
         } catch (err) {
-          setJsonError(`${p.name}: ${(err as Error).message}`)
+          setJsonError(`${p.name}: ${toUserFriendlyMessage(err)}`)
           return
         }
       } else if (p.type === 'number') {

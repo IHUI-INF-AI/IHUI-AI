@@ -6,6 +6,7 @@
 // 端点 POST /edu-ai-management/attendance/self-check-out { date }:
 // 身份与班级由后端按登录态/在册学籍现取,客户端不传 studentId/classId/status;
 // 重复签退由后端幂等口径裁决,失败 message 原样上屏、不静默、不做本地乐观改行。
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n } from '@/i18n'
@@ -33,7 +34,7 @@ export async function submitSelfCheckOut(
     const res = await postFn<SelfCheckOutResult>(SELF_CHECK_OUT_URL, buildSelfCheckOutPayload(date))
     return res ? { ok: true, status: res.status } : { ok: false, error: '' }
   } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message.trim() : '' }
+    return { ok: false, error: e instanceof Error && e.message.trim() ? toUserFriendlyMessage(e).trim() : '' }
   }
 }
 

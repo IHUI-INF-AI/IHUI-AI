@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import { formatMonthDayHm } from '@/lib/format'
@@ -175,7 +176,7 @@ export default function EduQAPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />
@@ -222,7 +223,7 @@ export default function EduQAPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu.qa.error' }}
           variant="danger"
-          description={(askMut.error as Error)?.message}
+          description={toUserFriendlyMessage(askMut.error)}
         />
       )}
     </FeaturePageShell>

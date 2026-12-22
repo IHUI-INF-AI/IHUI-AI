@@ -49,7 +49,7 @@ export default function PlazaNewPage() {
       router.push('/community/plaza')
     } catch (e) {
       // 守门 135 的"第二半":helpers.api() 交出的 Error 已带 status/errorCode,这里若直读
-      // `(e as Error).message`,就等于把服务端原文(实测 "CSRF 令牌缺失或无效"、会话过期时
+      // `toUserFriendlyMessage(e)`,就等于把服务端原文(实测 "CSRF 令牌缺失或无效"、会话过期时
       // 是英文 "Authentication required")摊给中文用户 —— 身份档(该去登录 / 没权限)又丢一次。
       // 判序唯一出口 = toUserFriendlyMessage(与 CirclesPanel / AsksPanel / RN PlazaScreen 同一份)。
       // 刻意不写 `toUserFriendlyMessage(e) || t('failed')`:该函数恒非空,`||` 那一臂是死代码

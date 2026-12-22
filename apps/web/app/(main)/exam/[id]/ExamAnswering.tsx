@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Loader2, Clock } from 'lucide-react'
 
@@ -120,7 +121,7 @@ export function ExamAnswering({
         </Button>
         {leftSec === 0 && <span className="text-label text-destructive">{t('timeUp')}</span>}
         {isError && (
-          <span className="text-label text-destructive">{(error as Error)?.message}</span>
+          <span className="text-label text-destructive">{toUserFriendlyMessage(error)}</span>
         )}
       </div>
     </div>

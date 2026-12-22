@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
@@ -162,7 +163,7 @@ export default function InvitationsPage() {
       </p>
 
       {genMut.isError && (
-        <div className="text-label text-destructive">{(genMut.error as Error).message}</div>
+        <div className="text-label text-destructive">{toUserFriendlyMessage(genMut.error)}</div>
       )}
 
       <section className="space-y-3">
@@ -175,7 +176,7 @@ export default function InvitationsPage() {
         ) : codesQ.error ? (
           <ErrorState
             message={t('loadError')}
-            hint={(codesQ.error as Error).message}
+            hint={toUserFriendlyMessage(codesQ.error)}
             onRetry={() => void codesQ.refetch()}
             retryLabel={tc('retry')}
           />
@@ -272,7 +273,7 @@ export default function InvitationsPage() {
         ) : inviteesQ.error ? (
           <ErrorState
             message={t('loadError')}
-            hint={(inviteesQ.error as Error).message}
+            hint={toUserFriendlyMessage(inviteesQ.error)}
             onRetry={() => void inviteesQ.refetch()}
             retryLabel={tc('retry')}
           />

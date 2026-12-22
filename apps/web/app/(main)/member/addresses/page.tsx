@@ -142,7 +142,7 @@ export default function MemberAddressesPage() {
         <AddressForm
           editing={editing}
           isPending={saveMut.isPending}
-          errorMessage={saveMut.isError ? (saveMut.error as Error).message : undefined}
+          errorMessage={saveMut.isError ? toUserFriendlyMessage(saveMut.error) : undefined}
           onChange={set}
           onSubmit={handleSubmit}
           onCancel={cancel}

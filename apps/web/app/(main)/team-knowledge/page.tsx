@@ -12,6 +12,7 @@
  * 组件拆分保持单文件 <250 行(§4)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BookOpen, Library, Loader2, Plus, Users } from 'lucide-react'
@@ -63,7 +64,7 @@ export default function TeamKnowledgePage() {
         prev && data.some((s) => s.id === prev) ? prev : (data[0]?.id ?? null),
       )
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -92,7 +93,7 @@ export default function TeamKnowledgePage() {
       await load(teamId)
       setSelectedId(created.id)
     } catch (e) {
-      setError(`${t('saveFailed')}:${(e as Error).message}`)
+      setError(`${t('saveFailed')}:${toUserFriendlyMessage(e)}`)
     } finally {
       setCreating(false)
     }

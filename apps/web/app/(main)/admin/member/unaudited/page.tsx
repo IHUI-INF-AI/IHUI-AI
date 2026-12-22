@@ -183,7 +183,7 @@ export default function AdminMemberUnauditedPage() {
             <ErrorState
               dense
               message="待审核会员加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

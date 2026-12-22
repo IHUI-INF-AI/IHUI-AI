@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import Image from 'next/image'
@@ -141,7 +142,7 @@ export default function H5SharePage(): React.JSX.Element {
             </div>
           ) : error || !data ? (
             <ErrorState
-              message={(error as Error)?.message || th('errorDefault')}
+              message={toUserFriendlyMessage(error) || th('errorDefault')}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
             />

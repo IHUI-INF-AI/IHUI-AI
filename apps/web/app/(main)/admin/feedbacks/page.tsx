@@ -99,7 +99,7 @@ export default function AdminFeedbacksPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'feedbacks'] })
       closeCreate()
     },
-    onError: (e: Error) => setCreateErr(e.message),
+    onError: (e: Error) => setCreateErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

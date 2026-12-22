@@ -81,7 +81,7 @@ export function useWithdrawalFlow(
       qc.invalidateQueries({ queryKey: ['admin', 'shop', 'withdrawal-flow'] })
       closeFlow()
     },
-    onError: (e: Error) => setFErr(e.message),
+    onError: (e: Error) => setFErr(toUserFriendlyMessage(e)),
   })
 
   const fDeleteMut = useMutation({
