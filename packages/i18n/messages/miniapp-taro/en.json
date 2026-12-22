@@ -2676,7 +2676,12 @@
     "addFile": "Add file",
     "document": "Document",
     "video": "Video",
-    "compactButton": "Compact context"
+    "compactButton": "Compact context",
+    "switchToKeyboard": "Switch to keyboard",
+    "switchToVoice": "Switch to voice",
+    "exitFullscreen": "Exit fullscreen",
+    "fullscreen": "Fullscreen",
+    "addImage": "Add image"
   },
   "toolbar": {
     "ai": "AI Chat"
@@ -4691,7 +4696,8 @@
     "searchPlaceholder": "Search agents",
     "subtitle": "Select an agent to start",
     "title": "AI Assistant",
-    "useCount": "{count} uses"
+    "useCount": "{count} uses",
+    "tenThousandShort": "{n}0k"
   },
   "aiWorldDetailPage": {
     "title": "Details",
@@ -5382,7 +5388,9 @@
     "contentPlaceholder": "Enter post content",
     "images": "Images",
     "submit": "Submit",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "removeImage": "Remove image",
+    "addImage": "Add image"
   },
   "invitationsPage": {
     "title": "Invitations",
@@ -8053,5 +8061,14 @@
     "searchPlaceholder": "Search chats, contacts and services",
     "noMessages": "No messages yet",
     "noResults": "No matching results"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} outlets · {items} articles"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "Collapse coverage",
+    "expandCoverage": "Expand coverage"
   }
 }

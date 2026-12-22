@@ -194,7 +194,7 @@ export function MessageInput({
         <Button
           variant="icon-muted"
           size="icon-lg"
-          accessibilityLabel={isVoiceMode ? '切换到键盘' : '切换到语音'}
+          accessibilityLabel={isVoiceMode ? t('messageInput.switchToKeyboard') : t('messageInput.switchToVoice')}
           onPress={onVoiceToggle}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
@@ -259,7 +259,7 @@ export function MessageInput({
             <Button
               variant="icon-muted"
               size="icon-lg"
-              accessibilityLabel={isFullscreen ? '退出全屏' : '全屏'}
+              accessibilityLabel={isFullscreen ? t('messageInput.exitFullscreen') : t('messageInput.fullscreen')}
               onPress={onFullscreenToggle}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -275,7 +275,7 @@ export function MessageInput({
               variant="icon-muted"
               size="icon-lg"
 
-              accessibilityLabel="添加图片"
+              accessibilityLabel={t('messageInput.addImage')}
               onPress={onAddImage}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >

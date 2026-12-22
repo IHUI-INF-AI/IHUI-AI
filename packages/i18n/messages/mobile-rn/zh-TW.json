@@ -1435,7 +1435,8 @@
     "chat": {
       "title": "進入對話",
       "message": "即將與「{name}」開始對話"
-    }
+    },
+    "tenThousandShort": "{n}萬"
   },
   "aiAssistantChat": {
     "terminalStatusRunning": "執行中",
@@ -1671,7 +1672,12 @@
     "compactTooFew": "對話訊息太少,無需壓縮",
     "compactIncompressible": "目前上下文已無可壓縮空間",
     "compactFailed": "壓縮失敗",
-    "compactNoSession": "目前對話未關聯會話,暫無法壓縮"
+    "compactNoSession": "目前對話未關聯會話,暫無法壓縮",
+    "switchToKeyboard": "切換到鍵盤",
+    "switchToVoice": "切換到語音",
+    "exitFullscreen": "退出全螢幕",
+    "fullscreen": "全螢幕",
+    "addImage": "新增圖片"
   },
   "share": {
     "creation": {
@@ -7499,7 +7505,9 @@
     "errorCircleRequired": "請選擇圈子",
     "errorTitleContentRequired": "標題和內容不能為空",
     "uploadFailed": "上傳失敗",
-    "error": "加載失敗"
+    "error": "加載失敗",
+    "removeImage": "移除圖片",
+    "addImage": "新增圖片"
   },
   "invitationsPage": {
     "title": "邀請有獎",
@@ -10149,5 +10157,14 @@
     "tabRecommended": "推薦",
     "tabHot": "熱門",
     "tabLatest": "最新"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} 家 · {items} 篇"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "收起多源報導",
+    "expandCoverage": "展開多源報導"
   }
 }

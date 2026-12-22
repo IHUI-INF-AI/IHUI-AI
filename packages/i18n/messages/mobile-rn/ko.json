@@ -1435,7 +1435,8 @@
     "chat": {
       "title": "대화 시작",
       "message": "「{name}」와(과) 대화를 시작합니다"
-    }
+    },
+    "tenThousandShort": "{n}만"
   },
   "aiAssistantChat": {
     "terminalStatusRunning": "실행 중",
@@ -1671,7 +1672,12 @@
     "compactTooFew": "메시지가 너무 적어 압축할 필요가 없습니다",
     "compactIncompressible": "더 이상 압축할 수 있는 컨텍스트가 없습니다",
     "compactFailed": "압축 실패",
-    "compactNoSession": "대화가 연결되지 않아 압축할 수 없습니다"
+    "compactNoSession": "대화가 연결되지 않아 압축할 수 없습니다",
+    "switchToKeyboard": "키보드로 전환",
+    "switchToVoice": "음성으로 전환",
+    "exitFullscreen": "전체 화면 종료",
+    "fullscreen": "전체 화면",
+    "addImage": "이미지 추가"
   },
   "share": {
     "creation": {
@@ -7499,7 +7505,9 @@
     "errorCircleRequired": "서클을 선택해 주세요",
     "errorTitleContentRequired": "제목과 내용은 필수입니다",
     "uploadFailed": "업로드 실패",
-    "error": "로드 실패"
+    "error": "로드 실패",
+    "removeImage": "이미지 제거",
+    "addImage": "이미지 추가"
   },
   "invitationsPage": {
     "title": "AI인마음페이스테스트",
@@ -10149,5 +10157,14 @@
     "tabRecommended": "추천",
     "tabHot": "인기",
     "tabLatest": "최신"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources}개 매체 · {items}개 기사"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "다중 출처 보도 접기",
+    "expandCoverage": "다중 출처 보도 펼치기"
   }
 }

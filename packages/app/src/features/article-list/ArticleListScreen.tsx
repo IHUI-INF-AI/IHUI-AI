@@ -96,17 +96,6 @@ function formatArticleDate(value?: string | null): string {
   return createDateFormatter('zh-CN', 'yearMonthDay', { timeZone: 'Asia/Shanghai' }).format(d)
 }
 
-/** 资讯多源文案兜底:语言包尚未热加载时仍回中文,与 Web NewsList 同口径 */
-function feedText(
-  t: ArticleListScreenProps['t'],
-  key: string,
-  vars: Record<string, string | number>,
-  fallback: string,
-): string {
-  const out = (t as (k: string, values?: Record<string, string | number>) => string)(key, vars)
-  return !out || out === key ? fallback : out
-}
-
 /**
  * 文章列表共享屏 — props 注入式跨端组件
  *
@@ -374,24 +363,14 @@ export function ArticleListScreen({
                 Boolean(storyId) && (developmentCount > 0 || sourceCount > 1 || articleCount > 1)
               const isStoryExpanded = Boolean(storyId) && expandedStoryId === storyId
               const developmentChip = developmentCount
-                ? feedText(
-                    t,
-                    'newsFeedUi.storyDevelopment',
-                    { count: developmentCount },
-                    `${developmentCount} 条进展`,
-                  )
+                ? t('newsFeedUi.storyDevelopment', { count: developmentCount })
                 : ''
               const coverageChip =
                 sourceCount > 1 || articleCount > 1
-                  ? feedText(
-                      t,
-                      'newsDialog.event.coverageValue',
-                      {
-                        sources: Math.max(sourceCount, 1),
-                        items: Math.max(articleCount, sourceCount),
-                      },
-                      `${Math.max(sourceCount, 1)} 家 · ${Math.max(articleCount, sourceCount)} 篇`,
-                    )
+                  ? t('newsDialog.event.coverageValue', {
+                      sources: Math.max(sourceCount, 1),
+                      items: Math.max(articleCount, sourceCount),
+                    })
                   : ''
               return (
                 <PressableCard
@@ -474,14 +453,9 @@ export function ArticleListScreen({
                         testID={`article-story-toggle-${item.id}`}
                       >
                         <Text style={styles.storyToggleText}>
-                          {feedText(
-                            t,
-                            isStoryExpanded
-                              ? 'aiNewsFeed.collapseCoverage'
-                              : 'aiNewsFeed.expandCoverage',
-                            {},
-                            isStoryExpanded ? '收起多源报道' : '展开多源报道',
-                          )}
+                          {isStoryExpanded
+                            ? t('aiNewsFeed.collapseCoverage')
+                            : t('aiNewsFeed.expandCoverage')}
                         </Text>
                         {isStoryExpanded ? (
                           <ChevronUp size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
@@ -524,7 +498,7 @@ export function ArticleListScreen({
         <ScrollJumpButton
           direction="top"
           onPress={onBackToTop}
-          label={t('common.backToTop') === 'common.backToTop' ? '返回顶部' : t('common.backToTop')}
+          label={t('common.backToTop')}
           colorScheme={colorScheme}
           style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
         />

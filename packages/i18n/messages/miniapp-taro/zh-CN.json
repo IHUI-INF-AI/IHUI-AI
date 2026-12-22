@@ -2673,7 +2673,12 @@
     "addFile": "添加",
     "document": "文档",
     "video": "视频",
-    "compactButton": "压缩上下文"
+    "compactButton": "压缩上下文",
+    "switchToKeyboard": "切换到键盘",
+    "switchToVoice": "切换到语音",
+    "exitFullscreen": "退出全屏",
+    "fullscreen": "全屏",
+    "addImage": "添加图片"
   },
   "toolbar": {
     "ai": "AI对话"
@@ -4691,7 +4696,8 @@
     "searchPlaceholder": "搜索智能体",
     "subtitle": "选择智能体开始对话",
     "title": "AI 助手",
-    "useCount": "{count} 使用"
+    "useCount": "{count} 使用",
+    "tenThousandShort": "{n}万"
   },
   "aiWorldDetailPage": {
     "title": "条目详情",
@@ -5382,7 +5388,9 @@
     "contentPlaceholder": "请输入帖子内容",
     "images": "图片",
     "submit": "提交",
-    "cancel": "取消"
+    "cancel": "取消",
+    "removeImage": "移除图片",
+    "addImage": "添加图片"
   },
   "invitationsPage": {
     "title": "邀请有奖",
@@ -8053,5 +8061,14 @@
     "searchPlaceholder": "搜索聊天记录/联系人/服务号",
     "noMessages": "暂无消息",
     "noResults": "未找到相关结果"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} 家 · {items} 篇"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "收起多源报道",
+    "expandCoverage": "展开多源报道"
   }
 }

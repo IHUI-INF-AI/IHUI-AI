@@ -2676,7 +2676,12 @@
     "addFile": "첨부 파일 추가",
     "document": "문서",
     "video": "동영상",
-    "compactButton": "컨텍스트 압축"
+    "compactButton": "컨텍스트 압축",
+    "switchToKeyboard": "키보드로 전환",
+    "switchToVoice": "음성으로 전환",
+    "exitFullscreen": "전체 화면 종료",
+    "fullscreen": "전체 화면",
+    "addImage": "이미지 추가"
   },
   "toolbar": {
     "ai": "AI 채팅"
@@ -4691,7 +4696,8 @@
     "searchPlaceholder": "에이전트 검색",
     "subtitle": "에이전트를 선택해 대화를 시작하세요",
     "title": "AI 어시스턴트",
-    "useCount": "{count}회 사용"
+    "useCount": "{count}회 사용",
+    "tenThousandShort": "{n}만"
   },
   "aiWorldDetailPage": {
     "title": "항목 상세",
@@ -5382,7 +5388,9 @@
     "contentPlaceholder": "게시물 내용을 입력하세요",
     "images": "이미지",
     "submit": "제출",
-    "cancel": "취소"
+    "cancel": "취소",
+    "removeImage": "이미지 제거",
+    "addImage": "이미지 추가"
   },
   "invitationsPage": {
     "title": "AI인마음페이스테스트",
@@ -8053,5 +8061,14 @@
     "searchPlaceholder": "채팅 기록/연락처/서비스 계정 검색",
     "noMessages": "메시지가 없습니다",
     "noResults": "검색 결과가 없습니다"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources}개 매체 · {items}개 기사"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "다중 출처 보도 접기",
+    "expandCoverage": "다중 출처 보도 펼치기"
   }
 }

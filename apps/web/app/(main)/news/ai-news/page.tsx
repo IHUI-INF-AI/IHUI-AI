@@ -238,6 +238,7 @@ export default async function AiNewsPage({
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
   const storyId = Array.isArray(sp.storyId) ? sp.storyId[0] : sp.storyId
   const kindParam = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind
+  const periodParam = Array.isArray(sp.period) ? sp.period[0] : sp.period
   const modelId = Array.isArray(sp.modelId) ? sp.modelId[0] : sp.modelId
   // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
   // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
@@ -247,6 +248,9 @@ export default async function AiNewsPage({
     return (
       <NewsDailyDesk
         initialKind={kindParam === 'weekly' || kindParam === 'monthly' ? kindParam : 'daily'}
+        initialPeriod={
+          typeof periodParam === 'string' && periodParam.trim() ? periodParam.trim() : undefined
+        }
       />
     )
   }

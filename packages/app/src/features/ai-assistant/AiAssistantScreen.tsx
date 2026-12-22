@@ -19,8 +19,8 @@ import { cardSurface, Avatar, Button, Refreshable } from '@ihui/ui-native'
 /** AI 助手共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AiAssistantScreenProps }
 
-function formatNum(n: number): string {
-  return n >= 10000 ? `${(n / 10000).toFixed(1)}万` : `${n}`
+function formatNum(n: number, t: AiAssistantScreenProps['t']): string {
+  return n >= 10000 ? t('aiAssistant.tenThousandShort', { n: (n / 10000).toFixed(1) }) : `${n}`
 }
 
 export function AiAssistantScreen({
@@ -114,10 +114,10 @@ export function AiAssistantScreen({
             </View>
             <View style={styles.cardFoot}>
               <Text style={styles.metaText}>
-                {t('aiAssistant.useCount', { count: formatNum(item.useCount) })}
+                {t('aiAssistant.useCount', { count: formatNum(item.useCount, t) })}
               </Text>
               <Text style={styles.metaText}>
-                {t('aiAssistant.favoriteCount', { count: formatNum(item.favoriteCount) })}
+                {t('aiAssistant.favoriteCount', { count: formatNum(item.favoriteCount, t) })}
               </Text>
               <Button
                 variant="default"

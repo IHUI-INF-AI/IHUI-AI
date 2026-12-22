@@ -1435,7 +1435,8 @@
     "chat": {
       "title": "チャットを開始",
       "message": "「{name}」とのチャットを開始します"
-    }
+    },
+    "tenThousandShort": "{n}万"
   },
   "aiAssistantChat": {
     "terminalStatusRunning": "実行中",
@@ -1671,7 +1672,12 @@
     "compactTooFew": "メッセージが少ないため圧縮は不要です",
     "compactIncompressible": "圧縮できるコンテキストはもうありません",
     "compactFailed": "圧縮に失敗しました",
-    "compactNoSession": "会話が未連携のため圧縮できません"
+    "compactNoSession": "会話が未連携のため圧縮できません",
+    "switchToKeyboard": "キーボードに切り替え",
+    "switchToVoice": "音声に切り替え",
+    "exitFullscreen": "全画面を終了",
+    "fullscreen": "全画面",
+    "addImage": "画像を追加"
   },
   "share": {
     "creation": {
@@ -7499,7 +7505,9 @@
     "errorCircleRequired": "サークルを選択してください",
     "errorTitleContentRequired": "タイトルと内容は必須です",
     "uploadFailed": "アップロードに失敗しました",
-    "error": "読み込み失敗"
+    "error": "読み込み失敗",
+    "removeImage": "画像を削除",
+    "addImage": "画像を追加"
   },
   "invitationsPage": {
     "title": "APIテスト",
@@ -10149,5 +10157,14 @@
     "tabRecommended": "おすすめ",
     "tabHot": "人気",
     "tabLatest": "新着"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} 社 · {items} 本"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "マルチソース報道を折りたたむ",
+    "expandCoverage": "マルチソース報道を展開"
   }
 }

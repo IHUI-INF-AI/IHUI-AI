@@ -50,8 +50,10 @@ function formatWindowPoint(iso: string | null | undefined, locale: string): stri
 
 export function NewsDailyDesk({
   initialKind = 'daily',
+  initialPeriod,
 }: {
   initialKind?: NewsReportKind
+  initialPeriod?: string
 } = {}) {
   const t = useTranslations('aiNews')
   const dialogT = useTranslations('newsDialog')
@@ -63,7 +65,9 @@ export function NewsDailyDesk({
         ? t('newsDaily.kindWeekly')
         : t('newsDaily.kindMonthly')
   const [kind, setKind] = React.useState<NewsReportKind>(initialKind)
-  const [period, setPeriod] = React.useState<string | undefined>(undefined)
+  const [period, setPeriod] = React.useState<string | undefined>(() =>
+    initialPeriod?.trim() || undefined,
+  )
   const [copied, setCopied] = React.useState(false)
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
@@ -73,6 +77,26 @@ export function NewsDailyDesk({
     () => groupNewsReportArchive(data.kind, archive),
     [archive, data.kind],
   )
+  const reportPath = (nextKind: NewsReportKind, nextPeriod?: string) => {
+    const basePath =
+      nextKind === 'weekly'
+        ? '/news/weekly'
+        : nextKind === 'monthly'
+          ? '/news/monthly'
+          : '/news/daily'
+    return nextPeriod ? `${basePath}/${encodeURIComponent(nextPeriod)}` : basePath
+  }
+
+  const selectReport = (nextKind: NewsReportKind, nextPeriod?: string) => {
+    setKind(nextKind)
+    setPeriod(nextPeriod)
+    if (typeof window === 'undefined') return
+    const nextPath = reportPath(nextKind, nextPeriod)
+    if (window.location.pathname !== nextPath) {
+      window.history.replaceState(null, '', nextPath)
+    }
+  }
+
   const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
   const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
@@ -85,7 +109,7 @@ export function NewsDailyDesk({
       <li key={entry.reportKey || entry.period}>
         <button
           type="button"
-          onClick={() => setPeriod(entry.period)}
+          onClick={() => selectReport(kind, entry.period)}
           aria-current={active ? 'true' : undefined}
           className={cn(
             'w-full rounded-md px-2.5 py-2 text-left transition-colors',
@@ -143,10 +167,7 @@ export function NewsDailyDesk({
                   key={item}
                   type="button"
                   aria-pressed={kind === item}
-                  onClick={() => {
-                    setKind(item)
-                    setPeriod(undefined)
-                  }}
+                  onClick={() => selectReport(item, undefined)}
                   className={cn(
                     'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
                     kind === item
@@ -176,7 +197,7 @@ export function NewsDailyDesk({
               {period && (
                 <button
                   type="button"
-                  onClick={() => setPeriod(undefined)}
+                  onClick={() => selectReport(kind, undefined)}
                   className="rounded-md px-2.5 py-1.5 text-caption font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t('newsDaily.backLatest')}
@@ -452,7 +473,7 @@ export function NewsDailyDesk({
                   {olderEntry ? (
                     <button
                       type="button"
-                      onClick={() => setPeriod(olderEntry.period)}
+                      onClick={() => selectReport(kind, olderEntry.period)}
                       className="rounded-xl bg-card p-3 text-left shadow-elevation-sm transition-colors hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">
@@ -470,7 +491,7 @@ export function NewsDailyDesk({
                   {newerEntry ? (
                     <button
                       type="button"
-                      onClick={() => setPeriod(newerEntry.period)}
+                      onClick={() => selectReport(kind, newerEntry.period)}
                       className="rounded-xl bg-card p-3 text-right shadow-elevation-sm transition-colors hover:bg-accent"
                     >
                       <span className="block text-caption font-medium text-muted-foreground">

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { ChevronDown, ChevronRight } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -104,17 +104,22 @@ export function NewsDailyBoard({
   colorScheme = 'light',
   header,
   onCopyReport,
+  initialPeriod,
 }: {
   t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   /** 复制全文(由宿主注入剪贴板能力;不传则不显示复制按钮) */
   onCopyReport?: (markdown: string) => boolean | void | Promise<boolean | void>
+  /** 深链/通知直达指定往期期号（如日报 2026-12-21） */
+  initialPeriod?: string
 }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const [kind, setKind] = useState<NewsReportKind>('daily')
-  const [period, setPeriod] = useState<string | undefined>(undefined)
+  const [period, setPeriod] = useState<string | undefined>(() =>
+    initialPeriod?.trim() || undefined,
+  )
   const [copied, setCopied] = useState(false)
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({})
   const scrollRef = useRef<ScrollView>(null)
@@ -125,6 +130,11 @@ export function NewsDailyBoard({
   const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
   const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
+
+  useEffect(() => {
+    const next = initialPeriod?.trim() || undefined
+    if (next) setPeriod(next)
+  }, [initialPeriod])
 
   // 日报归档按自然月分组（与 Web 日报台共用同一分组实现）；周报/月报保持平铺列表
   const archiveGroups = useMemo(

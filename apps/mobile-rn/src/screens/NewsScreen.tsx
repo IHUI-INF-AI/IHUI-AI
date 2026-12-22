@@ -789,6 +789,7 @@ export default function NewsScreenWrapper() {
                 t={t}
                 colorScheme={resolvedTheme}
                 header={deskHeader}
+                initialPeriod={route.params?.period}
                 onCopyReport={(markdown) => {
                   const ok = copyText(markdown)
                   showFloat(

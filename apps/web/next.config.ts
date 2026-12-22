@@ -1160,6 +1160,18 @@ const nextConfig: NextConfig = {
         { source: '/news/free-tokens', destination: '/news/ai-news?desk=free-tokens' },
         { source: '/news/weekly', destination: '/news/ai-news?desk=daily&kind=weekly' },
         { source: '/news/monthly', destination: '/news/ai-news?desk=daily&kind=monthly' },
+        {
+          source: '/news/daily/:period',
+          destination: '/news/ai-news?desk=daily&period=:period',
+        },
+        {
+          source: '/news/weekly/:period',
+          destination: '/news/ai-news?desk=daily&kind=weekly&period=:period',
+        },
+        {
+          source: '/news/monthly/:period',
+          destination: '/news/ai-news?desk=daily&kind=monthly&period=:period',
+        },
         { source: '/news/subscriptions', destination: '/news/ai-news?desk=subscriptions' },
         { source: '/news/sources', destination: '/news/ai-news?desk=sources' },
         { source: '/news/leaderboard', destination: '/news/ai-news?desk=leaderboard' },
