@@ -6,10 +6,13 @@
  * 开发者相API
  * 合并迁移自旧架构：developer, sdks, packages, webhooks, oauth-apps
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -84,18 +87,7 @@ export interface Webhook {
 }
 
 /** Webhook 投递记*/
-interface WebhookDelivery {
-  id: string
-  webhookId: string
-  event: string
-  payload?: unknown
-  responseStatus?: number
-  responseBody?: string
-  duration?: number
-  status: 'success' | 'failed' | 'pending'
-  createdAt: string
-  [key: string]: unknown
-}
+
 
 /** OAuth 应用 */
 export interface OauthApp {
@@ -115,23 +107,12 @@ export interface OauthApp {
 }
 
 /** OAuth 授权记录 */
-interface OauthAuthorization {
-  id: string
-  clientId: string
-  clientName?: string
-  userId: string
-  scopes: string[]
-  grantedAt: string
-  expiresAt?: string
-  [key: string]: unknown
-}
+
 
 // ===================== developer（开发者） =====================
 
 /** 获取当前开发者信*/
-export async function getDeveloperInfo(): Promise<ApiResult<DeveloperInfo>> {
-  return fetchApi<DeveloperInfo>('/api/developer/info')
-}
+
 
 /** 获取开发者价格信*/
 export async function getDeveloperPrice(): Promise<
@@ -141,58 +122,27 @@ export async function getDeveloperPrice(): Promise<
 }
 
 /** 申请成为开发(2026-08-26 入参对齐后端 z schema:name 必填 + description 可选)*/
-export async function applyDeveloper(input: {
-  name: string
-  description?: string
-}): Promise<ApiResult<DeveloperInfo>> {
-  return fetchApi<DeveloperInfo>('/api/developer/apply', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新开发者信(2026-08-26 标注:后端无 PUT /api/developer/info,勿调用,保留兼容签名)*/
-export async function updateDeveloperInfo(
-  input: Partial<DeveloperInfo>,
-): Promise<ApiResult<DeveloperInfo>> {
-  return fetchApi<DeveloperInfo>('/api/developer/info', {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getDevelopers —— GET /api/developer 两引擎零注册,
 // 全仓零消费方。
 
 /** 审核开发者（管理员） */
-export async function auditDeveloper(
-  id: string,
-  input: { action: 'approve' | 'reject' | 'suspend'; reason?: string },
-): Promise<ApiResult<DeveloperInfo>> {
-  return fetchApi<DeveloperInfo>(`/api/developer/${id}/audit`, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 // ===================== sdks（SDK=====================
 
 /** 获取 SDK 列表 */
-export async function getSdkList(
-  query: PageQuery & { platform?: SdkInfo['platform'] } = {},
-): Promise<ApiResult<PageData<SdkInfo>>> {
-  return fetchApi<PageData<SdkInfo>>(`/api/sdks${buildQs(query)}`)
-}
+
 
 /** 获取 SDK 详情 */
-export async function getSdkDetail(id: string): Promise<ApiResult<SdkInfo>> {
-  return fetchApi<SdkInfo>(`/api/sdks/${id}`)
-}
+
 
 /** 获取 SDK 最新版*/
-export async function getLatestSdk(platform: SdkInfo['platform']): Promise<ApiResult<SdkInfo>> {
-  return fetchApi<SdkInfo>(`/api/sdks/latest${buildQs({ platform })}`)
-}
+
 
 /** 创建 SDK */
 export async function createSdk(input: Partial<SdkInfo>): Promise<ApiResult<SdkInfo>> {
@@ -203,12 +153,7 @@ export async function createSdk(input: Partial<SdkInfo>): Promise<ApiResult<SdkI
 }
 
 /** 更新 SDK */
-export async function updateSdk(id: string, input: Partial<SdkInfo>): Promise<ApiResult<SdkInfo>> {
-  return fetchApi<SdkInfo>(`/api/sdks/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除 SDK（后端仅 PATCH 在册，以 status=deprecated 软删） */
 export async function deleteSdk(id: string): Promise<ApiResult<{ success: boolean }>> {
@@ -228,28 +173,13 @@ export async function getPackages(
 }
 
 /** 获取套餐详情 */
-export async function getPackageDetail(id: string): Promise<ApiResult<PackageInfo>> {
-  return fetchApi<PackageInfo>(`/api/packages/${id}`)
-}
+
 
 /** 创建套餐 */
-export async function createPackage(input: Partial<PackageInfo>): Promise<ApiResult<PackageInfo>> {
-  return fetchApi<PackageInfo>('/api/packages', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新套餐 */
-export async function updatePackage(
-  id: string,
-  input: Partial<PackageInfo>,
-): Promise<ApiResult<PackageInfo>> {
-  return fetchApi<PackageInfo>(`/api/packages/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除套餐（后端仅 PATCH 在册，以 isActive=false 软删） */
 export async function deletePackage(id: string): Promise<ApiResult<{ success: boolean }>> {
@@ -267,9 +197,7 @@ export async function getWebhooks(query: PageQuery = {}): Promise<ApiResult<Page
 }
 
 /** 获取 Webhook 详情 */
-export async function getWebhookDetail(id: string): Promise<ApiResult<Webhook>> {
-  return fetchApi<Webhook>(`/api/developer/webhooks/${id}`)
-}
+
 
 /** 创建 Webhook */
 export async function createWebhook(input: {
@@ -292,94 +220,40 @@ export async function deleteWebhook(id: string): Promise<ApiResult<{ success: bo
 }
 
 /** 测试 Webhook */
-export async function testWebhook(
-  id: string,
-): Promise<ApiResult<{ success: boolean; response?: string }>> {
-  return fetchApi<{ success: boolean; response?: string }>(`/api/developer/webhooks/${id}/test`, {
-    method: 'POST',
-  })
-}
+
 
 /** 获取 Webhook 投递记*/
-export async function getWebhookDeliveries(
-  id: string,
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<WebhookDelivery>>> {
-  return fetchApi<PageData<WebhookDelivery>>(`/api/developer/webhooks/${id}/logs${buildQs(query)}`)
-}
+
 
 /** 重投 Webhook */
-export async function redeliverWebhook(
-  webhookId: string,
-  deliveryId: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/developer/webhooks/${webhookId}/retry`, {
-    method: 'POST',
-    body: JSON.stringify({ deliveryId }),
-  })
-}
+
 
 // ===================== oauth-apps =====================
 
 /** 获取 OAuth 应用列表 */
-export async function getOauthApps(query: PageQuery = {}): Promise<ApiResult<PageData<OauthApp>>> {
-  return fetchApi<PageData<OauthApp>>(`/api/oauth-apps${buildQs(query)}`)
-}
+
 
 /** 获取 OAuth 应用详情 */
-export async function getOauthAppDetail(id: string): Promise<ApiResult<OauthApp>> {
-  return fetchApi<OauthApp>(`/api/oauth-apps/${id}`)
-}
+
 
 /** 创建 OAuth 应用 */
-export async function createOauthApp(input: {
-  name: string
-  description?: string
-  logo?: string
-  redirectUris: string[]
-  homepageUrl?: string
-  scopes?: string[]
-  type?: OauthApp['type']
-}): Promise<ApiResult<OauthApp>> {
-  return fetchApi<OauthApp>('/api/oauth-apps', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新 OAuth 应用 */
-export async function updateOauthApp(
-  id: string,
-  input: Partial<OauthApp>,
-): Promise<ApiResult<OauthApp>> {
-  return fetchApi<OauthApp>(`/api/oauth-apps/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除 OAuth 应用 */
-export async function deleteOauthApp(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/oauth-apps/${id}`, { method: 'DELETE' })
-}
+
 
 /** 重新生成 Client Secret */
-export async function regenerateOauthSecret(
-  id: string,
-): Promise<ApiResult<{ clientSecret: string }>> {
-  return fetchApi<{ clientSecret: string }>(`/api/oauth-apps/${id}/regenerate-secret`, {
-    method: 'POST',
-  })
-}
+
 
 /** 获取我授权的应用列表
  * 门 8 死调用清账(2026-09-28):上一版 /api/oauth-apps/my-authorized 从未注册(门只判了
  * 撤销那条,列表这条因模板串带 buildQs 落进"未判定"桶而隐身)——后端真路由是
  * GET /auth/oauth/my-authorized(auth-extended.ts:1640),返回 { items }(无分页),
  * 所以 PageQuery 参数一并摘掉,不留"能翻页"的假象。 */
-export async function getMyAuthorizedApps(): Promise<ApiResult<{ items: OauthAuthorization[] }>> {
-  return fetchApi<{ items: OauthAuthorization[] }>('/api/auth/oauth/my-authorized')
-}
+
 
 /** 撤销授权(按 sessionId;别人的 sessionId 在后端是"0 命中 ⇒ deleted:false")
  * 门 8 死调用清账(2026-09-28):上一版 DELETE /api/oauth-apps/authorizations/${id} 从未注册;

@@ -16,7 +16,8 @@
 // 不在这里重复实现格式 —— 两处算同一件事必漂移,本仓记过最多次的那一型。
 // api-client 的 dependencies 是空的,而 @ihui/types 已是它的运行时依赖
 // (见 client.ts 的 GOAL_WIRE_STATUSES),所以这里取用不需要新增 workspace 依赖。
-import { readTraceIdFromResponse, withTraceparentHeader } from '@ihui/types'
+import { readTraceIdFromResponse, withTraceparentHeader } from '@ihui/types';
+
 
 /** 传输响应 — 兼容 fetch Response 子集 */
 export interface TransportResponse {
@@ -170,9 +171,7 @@ let lastTraceId: string | null = null
  * 最近一次服务端回带的 trace id(排查用)。
  * 当前无界面消费者 —— 这是**如实登记的缺口**,不是"已接完":见交付报告的未做清单。
  */
-export function getLastTraceId(): string | null {
-  return lastTraceId
-}
+
 
 /** 读取当前 transport(测试/诊断用) */
 export function getTransport(): Transport {

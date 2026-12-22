@@ -2,9 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 /**
  * 小程序兼容面(user-bind / user-profile)端点共享单源。
@@ -18,38 +20,13 @@ import { fetchApi } from '../client.js'
  */
 
 /** POST /api/user/phone/bind —— 真身 success({ bound: true, phone })(miniapp-compat-routes.ts:2446)。 */
-export async function bindUserPhone(input: {
-  phone: string
-  code: string
-}): Promise<ApiResult<{ bound: boolean; phone: string }>> {
-  return fetchApi<{ bound: boolean; phone: string }>('/api/user/phone/bind', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** POST /api/user/email/bind —— 真身 success({ bound: true, email })(miniapp-compat-routes.ts:2483)。 */
-export async function bindUserEmail(input: {
-  email: string
-  code: string
-}): Promise<ApiResult<{ bound: boolean; email: string }>> {
-  return fetchApi<{ bound: boolean; email: string }>('/api/user/email/bind', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** POST /api/user/realname —— 真身 success({ userUuid, realName, authStatus })(miniapp-compat-routes.ts:2551)。 */
-export async function submitUserRealNameAuth(input: {
-  realName: string
-  idCard: string
-  authSource?: string
-}): Promise<ApiResult<{ userUuid: string; realName: string; authStatus: string }>> {
-  return fetchApi<{ userUuid: string; realName: string; authStatus: string }>(
-    '/api/user/realname',
-    { method: 'POST', body: JSON.stringify(input) },
-  )
-}
+
 
 /** PUT /api/user/avatar —— 真身 success({ avatar })(miniapp-compat-routes.ts:2391)。 */
 export async function updateUserAvatar(avatar: string): Promise<ApiResult<{ avatar: string }>> {

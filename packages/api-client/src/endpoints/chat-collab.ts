@@ -6,8 +6,10 @@
  * D125 多用户协作会话 —— REST 消费面(设计稿 docs/d125-session-collab-design.md)。
  * 服务端契约见 apps/api/src/routes/chat-collab.ts;帧事件形态在 @ihui/types/user-broadcast。
  */
-import type { ApiResult } from '@ihui/types'
-import { fetchApi } from '../client.js'
+import type { ApiResult } from '@ihui/types';
+
+import { fetchApi } from '../client.js';
+
 
 interface CollaboratorRow {
   id: string
@@ -39,15 +41,7 @@ export interface MessageCommentRow {
   authorName: string | null
 }
 
-export function inviteConversationCollaborator(
-  conversationId: string,
-  input: { userId: string; tier?: 'default' | 'plan' | 'accept-edits' | 'bypass-permissions' },
-): Promise<ApiResult<{ invitation: CollaboratorRow }>> {
-  return fetchApi<{ invitation: CollaboratorRow }>(
-    `/api/chat/conversations/${conversationId}/collaborators`,
-    { method: 'POST', body: JSON.stringify(input) },
-  )
-}
+
 
 export function listConversationCollaborators(
   conversationId: string,

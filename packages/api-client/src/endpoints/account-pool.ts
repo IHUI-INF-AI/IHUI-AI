@@ -14,8 +14,10 @@
  *
  * 不解包、不 try/catch:401/续期/超时由共享 fetchApi 统一处理。
  */
-import type { ApiResult } from '@ihui/types'
-import { fetchApi } from '../client.js'
+import type { ApiResult } from '@ihui/types';
+
+import { fetchApi } from '../client.js';
+
 
 /** 列表过滤条件(与后端 query schema 逐字段一致) */
 interface AccountPoolListParams {
@@ -43,17 +45,10 @@ interface UpdateAccountPoolIn {
 }
 
 /** 单账号签到状态点查响应(平台无签到引擎时 found:false + noEngine:true) */
-interface AccountPoolStatusResponse {
-  found: boolean
-  noEngine?: boolean
-  [key: string]: unknown
-}
+
 
 /** 个人池概览(GET /api/account-pool/summary) */
-interface AccountPoolSummaryResponse {
-  total: number
-  enabled: number
-}
+
 
 /** 账号池列表 — GET /api/account-pool */
 export async function listAccountPool<T = { list: unknown[]; total: number }>(
@@ -85,16 +80,10 @@ export async function updateAccountPool<T = unknown>(
 }
 
 /** 单账号签到状态点查 — GET /api/account-pool/:id/status */
-export async function getAccountPoolStatus(
-  id: string,
-): Promise<ApiResult<AccountPoolStatusResponse>> {
-  return fetchApi<AccountPoolStatusResponse>(`/api/account-pool/${encodeURIComponent(id)}/status`)
-}
+
 
 /** 个人池概览(移动端首页/角标)— GET /api/account-pool/summary */
-export async function getAccountPoolSummary(): Promise<ApiResult<AccountPoolSummaryResponse>> {
-  return fetchApi<AccountPoolSummaryResponse>('/api/account-pool/summary')
-}
+
 
 /** 打卡同步 — POST /api/account-pool/:id/checkin */
 export async function checkinAccountPool<T = unknown>(id: string): Promise<ApiResult<T>> {

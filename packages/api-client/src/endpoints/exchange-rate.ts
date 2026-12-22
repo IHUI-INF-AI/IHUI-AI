@@ -9,7 +9,8 @@
  * 用途:模型价格 / 聊天成本等展示层按「即时汇率」在 USD / CNY / USDT 之间换算;
  * 扣费仍以 CNY 为基准,本接口不参与计费。
  */
-import { fetchApi } from '../client.js'
+import { fetchApi } from '../client.js';
+
 
 /** 实时汇率快照(1 外币 = cnyPer[币种] CNY;usdPer[币种] = 1 USD 可换多少该币种) */
 export interface LiveFxRates {
@@ -39,29 +40,10 @@ export interface LiveFxRates {
 }
 
 /** 单对货币参考报价 */
-interface FxRateQuote {
-  fromCurrency: string
-  toCurrency: string
-  rate: number
-  inverse: number | null
-  source: string
-  effectiveAt: string | null
-  asOf: string | null
-  ageSeconds: number | null
-  marketStatus: 'open' | 'closed_weekend' | 'unknown'
-  stale: boolean
-  staleReasons: string[]
-  kind: 'reference'
-  disclaimer: string
-}
+
 
 /** 金额换算结果 */
-interface FxConvertResult extends Omit<FxRateQuote, 'fromCurrency' | 'toCurrency'> {
-  from: string
-  to: string
-  amount: number
-  converted: number
-}
+
 
 /** 汇率币种元数据 */
 export interface FxCurrencyMeta {
@@ -94,25 +76,10 @@ export function getLiveExchangeRates(): Promise<LiveFxRates | null> {
  * 与 `/live` 的区别:这里由服务端做交叉汇率,端上不用自己算;找不到时返回 null,
  * 调用方可回退到静态汇率表或直接展示原币金额。
  */
-export async function getExchangeRateQuote(
-  from: string,
-  to: string,
-): Promise<FxRateQuote | null> {
-  const params = new URLSearchParams({ from, to })
-  const res = await fetchApi<FxRateQuote>(`/api/exchange-rates/rate?${params.toString()}`)
-  return res.success ? res.data : null
-}
+
 
 /** 金额换算(参考汇率,非交易报价);失败返回 null */
-export async function convertCurrency(
-  from: string,
-  to: string,
-  amount: number,
-): Promise<FxConvertResult | null> {
-  const params = new URLSearchParams({ from, to, amount: String(amount) })
-  const res = await fetchApi<FxConvertResult>(`/api/exchange-rates/convert?${params.toString()}`)
-  return res.success ? res.data : null
-}
+
 
 /** 拉取支持币种元数据(含中文名);失败返回空数组,不阻塞页面 */
 export async function listFxCurrencies(): Promise<FxCurrencyMeta[]> {
@@ -142,15 +109,7 @@ export interface FxHistoryResult {
  * 取一对法币的日线参考汇率（默认 30 天）。
  * 没有免费历史覆盖的币种返回 null，调用方展示“暂无历史参考”即可。
  */
-export async function getExchangeRateHistory(
-  from: string,
-  to: string,
-  days = 30,
-): Promise<FxHistoryResult | null> {
-  const params = new URLSearchParams({ from, to, days: String(days) })
-  const res = await fetchApi<FxHistoryResult>(`/api/exchange-rates/history?${params.toString()}`)
-  return res.success ? res.data : null
-}
+
 function normalizeLiveFxRates(d: LiveFxRates | null | undefined): LiveFxRates | null {
   if (!d) return null
   if (

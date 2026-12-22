@@ -8,10 +8,13 @@
  * ai-education, ai-feed, ai-index, ai-models, ai-proxy, ai-team, ai-world,
  * aiChat, aiModelInfo, aigc
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi, fetchWithAuthRefresh, normalizeUrlPublic } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+
+import { fetchApi, fetchWithAuthRefresh, normalizeUrlPublic } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -27,46 +30,11 @@ export interface AiModel {
   [key: string]: unknown
 }
 
-interface AiModelInfo {
-  id: string
-  name: string
-  url: string
-  description?: string
-  type?: string
-  status?: number
-  [key: string]: unknown
-}
 
-interface AiBotSite {
-  id: string
-  name: string
-  url: string
-  description?: string
-  logo?: string
-  category?: string
-  [key: string]: unknown
-}
 
-interface AiCareerItem {
-  id: string
-  title: string
-  company?: string
-  description?: string
-  salary?: string
-  location?: string
-  category?: string
-  tags?: string[]
-  experience?: string
-  education?: string
-  requirements?: string[]
-  content?: string
-  cover?: string
-  sort?: number
-  status?: number
-  createdAt?: string
-  updatedAt?: string
-  [key: string]: unknown
-}
+
+
+
 
 export interface AiChatType {
   id: string
@@ -77,16 +45,7 @@ export interface AiChatType {
   [key: string]: unknown
 }
 
-interface AiFeedItem {
-  id: string
-  title: string
-  content?: string
-  cover?: string
-  authorId?: string
-  authorName?: string
-  publishTime?: string
-  [key: string]: unknown
-}
+
 
 export interface AiWorldItem {
   id: string
@@ -97,24 +56,9 @@ export interface AiWorldItem {
   [key: string]: unknown
 }
 
-interface AiTeamItem {
-  id: string
-  name: string
-  description?: string
-  avatar?: string
-  memberCount?: number
-  [key: string]: unknown
-}
 
-interface AiCommunityItem {
-  id: string
-  title: string
-  content?: string
-  authorId?: string
-  authorName?: string
-  createdAt?: string
-  [key: string]: unknown
-}
+
+
 
 interface AiEducationItem {
   id: string
@@ -125,13 +69,7 @@ interface AiEducationItem {
   [key: string]: unknown
 }
 
-interface AiProxyParams {
-  model?: string
-  messages?: Array<{ role: string; content: unknown }>
-  prompt?: string
-  url?: string
-  [key: string]: unknown
-}
+
 
 export interface AigcTask {
   taskId: string
@@ -156,9 +94,7 @@ export async function getAiModels(query: PageQuery = {}): Promise<ApiResult<Page
 }
 
 /** 获取 AI 模型详情 */
-export async function getAiModelDetail(id: string): Promise<ApiResult<AiModel>> {
-  return fetchApi<AiModel>(`/api/ai/models/${id}`)
-}
+
 
 /** 创建 AI 模型 */
 export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<AiModel>> {
@@ -169,121 +105,57 @@ export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<
 }
 
 /** 更新 AI 模型 */
-export async function updateAiModel(
-  id: string,
-  input: Partial<AiModel>,
-): Promise<ApiResult<AiModel>> {
-  return fetchApi<AiModel>(`/api/ai/models/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除 AI 模型 */
-export async function deleteAiModel(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/ai/models/${id}`, { method: 'DELETE' })
-}
+
 
 // ===================== aiModelInfo =====================
 
 /** 获取 AI 模型信息列表 */
-export async function getAiModelInfoList(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiModelInfo>>> {
-  return fetchApi<PageData<AiModelInfo>>(`/api/ai-ext/model-info/list${buildQs(query)}`)
-}
+
 
 /** 获取 AI 模型信息详情 */
-export async function getAiModelInfoDetail(id: string): Promise<ApiResult<AiModelInfo>> {
-  return fetchApi<AiModelInfo>(`/api/ai-ext/model-info/${id}`)
-}
+
 
 /** 创建 AI 模型信息 */
-export async function createAiModelInfo(
-  input: Partial<AiModelInfo>,
-): Promise<ApiResult<AiModelInfo>> {
-  return fetchApi<AiModelInfo>('/api/ai-ext/model-info', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新 AI 模型信息 */
-export async function updateAiModelInfo(
-  id: string,
-  input: Partial<AiModelInfo>,
-): Promise<ApiResult<AiModelInfo>> {
-  return fetchApi<AiModelInfo>(`/api/ai-ext/model-info/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除 AI 模型信息 */
-export async function deleteAiModelInfo(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/ai-ext/model-info/${id}`, { method: 'DELETE' })
-}
+
 
 // ===================== ai-bot-sites =====================
 
 /** 获取 AI 站点列表 */
-export async function getAiBotSites(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiBotSite>>> {
-  return fetchApi<PageData<AiBotSite>>(`/api/system-ext/bot-sites/list${buildQs(query)}`)
-}
+
 
 /** 获取 AI 站点详情 */
-export async function getAiBotSiteDetail(id: string): Promise<ApiResult<AiBotSite>> {
-  return fetchApi<AiBotSite>(`/api/system-ext/bot-sites/${id}`)
-}
+
 
 /** 创建 AI 站点 */
-export async function createAiBotSite(input: Partial<AiBotSite>): Promise<ApiResult<AiBotSite>> {
-  return fetchApi<AiBotSite>('/api/system-ext/bot-sites', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新 AI 站点 */
-export async function updateAiBotSite(
-  id: string,
-  input: Partial<AiBotSite>,
-): Promise<ApiResult<AiBotSite>> {
-  return fetchApi<AiBotSite>(`/api/system-ext/bot-sites/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除 AI 站点 */
-export async function deleteAiBotSite(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/system-ext/bot-sites/${id}`, { method: 'DELETE' })
-}
+
 
 // ===================== ai-career =====================
 
 /** 获取 AI 职业列表 */
-export async function getAiCareers(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiCareerItem>>> {
-  return fetchApi<PageData<AiCareerItem>>(`/api/ai/careers${buildQs(query)}`)
-}
+
 
 /** 获取 AI 职业详情 */
-export async function getAiCareerDetail(id: string): Promise<ApiResult<AiCareerItem>> {
-  return fetchApi<AiCareerItem>(`/api/ai/careers/${id}`)
-}
+
 
 // ===================== ai-chat-types =====================
 
 /** 获取 AI 聊天类型列表 */
-export async function getAiChatTypes(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiChatType>>> {
-  return fetchApi<PageData<AiChatType>>(`/api/ai/chat-types${buildQs(query)}`)
-}
+
 
 /** 创建 AI 聊天类型 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/ai/chat-types 后端从未注册(chat-types 面只有 GET 列表/改删,见 ai-modules-routes.ts),
@@ -296,11 +168,7 @@ export async function getAiChatTypes(
 // ===================== ai-community =====================
 
 /** 获取 AI 社区列表 */
-export async function getAiCommunities(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiCommunityItem>>> {
-  return fetchApi<PageData<AiCommunityItem>>(`/api/ai/community${buildQs(query)}`)
-}
+
 
 /** 获取 AI 社区详情 —— 2026-10-22 门 8 死调用清账:删除。
  * GET /api/ai/community/:id 后端从未注册(ai-modules-routes.ts 只有列表 GET),本仓零消费方。
@@ -321,47 +189,31 @@ export async function getAiEducationDetail(id: string): Promise<ApiResult<AiEduc
 // ===================== ai-feed =====================
 
 /** 获取 AI Feed 列表 */
-export async function getAiFeeds(query: PageQuery = {}): Promise<ApiResult<PageData<AiFeedItem>>> {
-  return fetchApi<PageData<AiFeedItem>>(`/api/ai-feed${buildQs(query)}`)
-}
+
 
 /** 获取 AI Feed 详情 */
-export async function getAiFeedDetail(id: string): Promise<ApiResult<AiFeedItem>> {
-  return fetchApi<AiFeedItem>(`/api/ai-feed/${id}`)
-}
+
 
 // ===================== ai-index =====================
 
 /** 获取 AI 首页数据 */
-export async function getAiIndex(): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>('/api/ai/index')
-}
+
 
 // ===================== ai-world =====================
 
 /** 获取 AI 世界列表 */
-export async function getAiWorlds(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<AiWorldItem>>> {
-  return fetchApi<PageData<AiWorldItem>>(`/api/ai-world${buildQs(query)}`)
-}
+
 
 /** 获取 AI 世界详情 */
-export async function getAiWorldDetail(id: string): Promise<ApiResult<AiWorldItem>> {
-  return fetchApi<AiWorldItem>(`/api/ai-world/${id}`)
-}
+
 
 // ===================== ai-team =====================
 
 /** 获取 AI 团队列表 */
-export async function getAiTeams(query: PageQuery = {}): Promise<ApiResult<PageData<AiTeamItem>>> {
-  return fetchApi<PageData<AiTeamItem>>(`/api/ai/team${buildQs(query)}`)
-}
+
 
 /** 获取 AI 团队详情 */
-export async function getAiTeamDetail(id: string): Promise<ApiResult<AiTeamItem>> {
-  return fetchApi<AiTeamItem>(`/api/ai/team/${id}`)
-}
+
 
 /** 创建 AI 团队 —— 2026-09-28 门 8 死调用清账:删除(POST /api/ai/team 从未注册、零消费方)。 */
 
@@ -372,12 +224,7 @@ export async function getAiTeamDetail(id: string): Promise<ApiResult<AiTeamItem>
 // ===================== ai-proxy =====================
 
 /** AI 代理请求（通用 POST*/
-export async function aiProxy(url: string, params: AiProxyParams): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>(url, {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 // ===================== aiChat =====================
 
@@ -395,12 +242,7 @@ export async function sendAiChat(input: {
 }
 
 /** 获取 AI 聊天历史记录 */
-export async function getAiChatHistory(
-  conversationId: string,
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<unknown>>> {
-  return fetchApi<PageData<unknown>>(`/api/ai/history${buildQs({ ...query, conversationId })}`)
-}
+
 
 /** 创建 AI 会话 */
 export async function createAiConversation(input: {
@@ -415,11 +257,7 @@ export async function createAiConversation(input: {
 }
 
 /** 获取 AI 会话列表 */
-export async function getAiConversations(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<unknown>>> {
-  return fetchApi<PageData<unknown>>(`/api/ai/chat/conversations${buildQs(query)}`)
-}
+
 
 /** 删除 AI 会话 */
 export async function deleteAiConversation(
@@ -469,9 +307,7 @@ export async function setAigcCover(
 
 /** 取消 AIGC 任务 */
 // 后端缺失
-export async function cancelAigcTask(taskId: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/ai/aigc/tasks/${taskId}/cancel`, { method: 'POST' })
-}
+
 
 // ===================== ai-career-advice =====================
 

@@ -2,10 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 /** 智汇值账户摘要（1 元 = 100 智汇值；智汇值字段账内整数 1 单位 = 1 智汇值，佣金/提现字段仍为人民币分） */
 export interface ZhihuiValueAccount {
@@ -78,9 +81,7 @@ export interface WalletRecord {
 }
 
 /** 读取智汇值账户（余额/每日赠送/预扣/冻结/累计/可提现口径一次取齐） */
-export async function getZhihuiValueAccount(): Promise<ApiResult<ZhihuiValueAccount>> {
-  return fetchApi<ZhihuiValueAccount>('/api/zhihui-value/account')
-}
+
 
 export async function getBalance(): Promise<ApiResult<WalletBalance>> {
   return fetchApi<WalletBalance>('/api/zhihui-value/account')
@@ -159,11 +160,7 @@ export async function getWithdrawRecords(
   return fetchApi<PageData<WalletRecord>>(`/api/zhihui-value/withdraw/records${buildQs(query)}`)
 }
 
-export async function getRechargeRecords(
-  query: { page?: number; pageSize?: number; status?: string } = {},
-): Promise<ApiResult<PageData<WalletRecord>>> {
-  return fetchApi<PageData<WalletRecord>>(`/api/zhihui-value/recharge/records${buildQs(query)}`)
-}
+
 
 /** 单日消耗桶(date 为业务日 YYYY-MM-DD;缺日由服务端补零) */
 interface CreditsUsageBucket {

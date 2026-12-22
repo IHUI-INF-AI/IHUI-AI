@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '../client.js'
+import { fetchApi } from '../client.js';
+
 
 /** 知识库文档摘要 */
 export interface KnowledgeDocSummary {
@@ -36,11 +37,7 @@ export interface KnowledgeChunkPreview {
 }
 
 /** 知识库健康检查 */
-export async function checkKnowledgeHealth(): Promise<{ status: string }> {
-  const res = await fetchApi<{ status: string }>('/api/knowledge/health')
-  if (!res.success) throw new Error(res.error || '知识库健康检查失败')
-  return res.data
-}
+
 
 /** 文本入库 */
 export async function ingestKnowledgeText(opts: {
@@ -74,22 +71,7 @@ export async function searchKnowledge(opts: {
 }
 
 /** 生成 RAG 上下文 */
-export async function getKnowledgeRagContext(opts: {
-  query: string
-  collectionName?: string
-  topK?: number
-}): Promise<{ context: string; hasResult: boolean }> {
-  const res = await fetchApi<{ context: string; hasResult: boolean }>(
-    '/api/knowledge/rag-context',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(opts),
-    },
-  )
-  if (!res.success) throw new Error(res.error || '生成上下文失败')
-  return res.data
-}
+
 
 /** 列出文档 */
 export async function listKnowledgeDocs(): Promise<KnowledgeDocSummary[]> {
@@ -136,26 +118,7 @@ export async function deleteKnowledgeDoc(docId: number): Promise<{ deleted: bool
  * 必须在登录态下调用(后端从 cookie / Authorization header 取 userId)。
  * 前端建议:fetchApi 注入的 token provider 会自动带 Authorization。
  */
-export async function uploadKnowledgeDoc(
-  file: File | Blob,
-  opts?: { title?: string; collectionName?: string; filename?: string },
-): Promise<{ docId: number; chunkCount: number; filename: string; mimeType: string }> {
-  const form = new FormData()
-  form.append('file', file, opts?.filename ?? (file instanceof File ? file.name : 'upload'))
-  if (opts?.title) form.append('title', opts.title)
-  if (opts?.collectionName) form.append('collectionName', opts.collectionName)
-  const res = await fetchApi<{
-    docId: number
-    chunkCount: number
-    filename: string
-    mimeType: string
-  }>('/api/knowledge/upload', {
-    method: 'POST',
-    body: form,
-  })
-  if (!res.success) throw new Error(res.error || '文件入库失败')
-  return res.data
-}
+
 
 /** 批量删除文档 */
 export async function batchDeleteKnowledgeDocs(

@@ -19,21 +19,11 @@
  * 都通过 @ihui/api-client 统一导入,各端薄包装层只做 re-export。
  */
 
-import type {
-  PluginClickResponse,
-  PluginInstallBody,
-  PluginInstallState,
-  PluginInstalledResponse,
-  PluginMutationResponse,
-  PluginPreferencesBody,
-  PluginStatsQuery,
-  PluginStatsRow,
-  PluginStatsSummary,
-  PluginTrendRow,
-  PluginUninstallResponse,
-} from '@ihui/types'
+import type { PluginClickResponse, PluginInstallBody, PluginInstallState, PluginInstalledResponse, PluginMutationResponse, PluginPreferencesBody, PluginStatsQuery, PluginStatsRow, PluginStatsSummary, PluginTrendRow, PluginUninstallResponse } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 /** 查询当前登录用户所有已安装插件的安装态(未登录返回 authenticated=false + 空 states) */
 export function getInstalledPlugins(): Promise<PluginInstalledResponse> {
@@ -112,15 +102,7 @@ export async function getPluginStatsSummary(query?: PluginStatsQuery): Promise<P
 }
 
 /** 管理端:热度榜 Top N(按 heat 排序) */
-export async function getPluginStatsTop(query?: PluginStatsQuery): Promise<PluginStatsRow[]> {
-  const params = new URLSearchParams()
-  if (query?.days) params.set('days', String(query.days))
-  if (query?.limit) params.set('limit', String(query.limit))
-  const qs = params.toString() ? `?${params.toString()}` : ''
-  const res = await fetchApi<PluginStatsRow[]>(`/admin/plugins/stats/top${qs}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
-}
+
 
 /** 管理端:按天趋势(installs/clicks/uninstalls) */
 export async function getPluginStatsTrend(query?: PluginStatsQuery): Promise<PluginTrendRow[]> {
