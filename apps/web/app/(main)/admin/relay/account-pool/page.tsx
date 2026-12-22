@@ -173,7 +173,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success(`已补齐 ${d.inserted} 个平台(${d.existing} 个已存在)`)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '写入发布平台账号失败'),
+    onError: (e: Error) => toast.error(e.message || '写入程序发布账号失败'),
   })
 
   // 同平台多账号:每个账号独立浏览器配置,新增/切换/删除都在独立弹窗与本页表格完成
