@@ -93,6 +93,17 @@ const FLIGHT_LIVE_PREFIX = '/__edge/flight-live/'
 const FLIGHT_LIVE_RE = /^flight-[0-9a-f]{24}\.js$/
 const flightCache = new Map()
 const flightLiveCache = new Map()
+// R60：RSC flight 内嵌的 initialMessages 词库（每页约 270~300KB 原文、Br 后 115~127KB）拆成
+// 按语言跨页共享的核心词库脚本 + 页面增量脚本；浏览器执行 flight 前由拦截器无损拼回，
+// 页面 HTML/flight 改为只传数 KB 的业务数据，动态页回源与刷新不再重复下载整本词库。
+const FLIGHT_I18N_PREFIX = '/__edge/i18n/'
+const FLIGHT_I18N_RE = /^i18n-[0-9a-f]{12}\.js$/
+const flightI18nAssetCache = new Map()
+const FLIGHT_I18N_CACHE_MAX_ENTRIES = 160
+const FLIGHT_I18N_BROTLI_QUALITY = Number(process.env.IHUI_LOCAL_EDGE_I18N_BR_QUALITY || 6)
+const FLIGHT_I18N_MIN_SPLIT_OVERLAP = 30
+let flightI18nCoreKeys = null
+const flightI18nCoreByLocale = new Map()
 let flightExposeCount = 0
 // R47/R48：应用页动态 HTML 短缓存。R48 实测确认 SSR 外壳只依赖 URL、语言、展示币种与汇率快照，
 // 不读取登录态（用户资料由浏览器端拉取），因此登录与未登录访客可安全共享同一份页面壳；
@@ -1362,6 +1373,100 @@ function registerFlightAsset(scriptBody, live = false) {
   return { name, prefix: live ? FLIGHT_LIVE_PREFIX : FLIGHT_PREFIX }
 }
 
+function pruneFlightI18nAssetCache() {
+  if (flightI18nAssetCache.size <= FLIGHT_I18N_CACHE_MAX_ENTRIES) return
+  const isReferenced = (name) => {
+    const needle = `${FLIGHT_I18N_PREFIX}${name}`
+    for (const cache of [loginCache, dynamicHtmlCache]) {
+      for (const entry of cache.values()) {
+        try {
+          if ((entry.raw && entry.raw.includes(needle)) || (entry.body && entry.body.includes(needle))) return true
+        } catch {}
+      }
+    }
+    return false
+  }
+  for (const name of [...flightI18nAssetCache.keys()]) {
+    if (flightI18nAssetCache.size <= FLIGHT_I18N_CACHE_MAX_ENTRIES) break
+    if (!isReferenced(name)) flightI18nAssetCache.delete(name)
+  }
+}
+
+function registerFlightI18nAsset(body) {
+  const raw = Buffer.from(body, 'utf8')
+  const hash = crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12)
+  const name = `i18n-${hash}.js`
+  if (!flightI18nAssetCache.has(name)) {
+    const entry = { raw, br: null, gz: null, brTask: null, gzTask: null, createdAt: Date.now() }
+    flightI18nAssetCache.set(name, entry)
+    // 核心/增量词库只生成一份，注册后立即后台线程压缩，首个访客无需等待临场压缩。
+    ensureFlightI18nEncoding(entry, 'br').catch(() => {})
+    pruneFlightI18nAssetCache()
+  }
+  return `${FLIGHT_I18N_PREFIX}${name}`
+}
+
+function ensureFlightI18nEncoding(entry, enc) {
+  if (enc === 'br') {
+    if (entry.br) return Promise.resolve(entry.br)
+    if (!entry.brTask) {
+      entry.brTask = compressBuffer(entry.raw, 'br', FLIGHT_I18N_BROTLI_QUALITY).then((buf) => { entry.br = buf; entry.brTask = null; return buf }).catch((err) => { entry.brTask = null; throw err })
+    }
+    return entry.brTask
+  }
+  if (enc === 'gzip') {
+    if (entry.gz) return Promise.resolve(entry.gz)
+    if (!entry.gzTask) {
+      entry.gzTask = compressBuffer(entry.raw, 'gzip', 6).then((buf) => { entry.gz = buf; entry.gzTask = null; return buf }).catch((err) => { entry.gzTask = null; throw err })
+    }
+    return entry.gzTask
+  }
+  return Promise.resolve(entry.raw)
+}
+
+async function serveFlightI18nAsset(req, res, started) {
+  const name = String(req.url || '').split('?')[0].slice(FLIGHT_I18N_PREFIX.length)
+  const entry = FLIGHT_I18N_RE.test(name) ? flightI18nAssetCache.get(name) : null
+  if (!entry) {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' })
+    res.end('not found')
+    return
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { allow: 'GET, HEAD' })
+    res.end()
+    return
+  }
+  let enc = pickEncoding(req.headers['accept-encoding'])
+  let body = entry.raw
+  if (enc) {
+    try {
+      body = await ensureFlightI18nEncoding(entry, enc)
+    } catch {
+      enc = ''
+      body = entry.raw
+    }
+  }
+  const headers = {
+    'content-type': 'application/javascript; charset=utf-8',
+    'content-length': String(body.length),
+    'cache-control': 'public, max-age=31536000, immutable',
+    'x-content-type-options': 'nosniff',
+    'vary': 'Accept-Encoding',
+    'x-ihui-edge-cache': 'FLIGHT-I18N',
+  }
+  if (enc) {
+    headers['content-encoding'] = enc
+    headers['x-ihui-edge-encoding'] = enc
+  }
+  applyAltSvc(headers)
+  res.writeHead(200, headers)
+  res.end(req.method === 'HEAD' ? undefined : body)
+  if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+    console.log(`${new Date().toISOString()} ${req.method} ${req.url} 200 ${Date.now() - started}ms flight-i18n ${enc || 'identity'} ${body.length}`)
+  }
+}
+
 function flightAssetPathOfHtml(html) {
   const m = /<script\b[^>]*\bsrc="(\/__edge\/(?:flight|flight-live)\/flight-[0-9a-f]{12,24}\.js)"[^>]*\bdata-ihui-flight="1"/i.exec(html)
   return m ? m[1] : ''
@@ -1410,6 +1515,132 @@ function bundleCoveredChunkNames(routePath) {
   return names.size ? names : null
 }
 
+function mergeI18nMessages(base, override) {
+  const out = { ...base }
+  for (const key of Object.keys(override)) {
+    const val = override[key]
+    const prev = out[key]
+    if (val && typeof val === 'object' && !Array.isArray(val) && prev && typeof prev === 'object' && !Array.isArray(prev)) {
+      out[key] = mergeI18nMessages(prev, val)
+    } else if (val !== undefined) {
+      out[key] = val
+    }
+  }
+  return out
+}
+
+function loadFlightI18nCoreKeys() {
+  if (flightI18nCoreKeys) return flightI18nCoreKeys
+  try {
+    const i18nDir = join(HERE, '..', '..', 'apps', 'web', 'src', 'i18n')
+    const shellNs = JSON.parse(readFileSync(join(i18nDir, 'shell-ns.json'), 'utf8'))
+    const source = readFileSync(join(i18nDir, 'route-messages.ts'), 'utf8')
+    const block = /const WEB_SHELL_KEYS\s*=\s*\[([\s\S]*?)\]\s*as const/.exec(source)
+    if (!Array.isArray(shellNs) || !block) return null
+    const webShellKeys = [...block[1].matchAll(/'([^']+)'/g)]
+      .map((m) => m[1])
+      .filter((k) => k !== 'marketing' && k !== 'enterprise' && k !== 'home')
+    flightI18nCoreKeys = [...new Set([...shellNs, ...webShellKeys])].sort()
+    return flightI18nCoreKeys
+  } catch {
+    return null
+  }
+}
+
+function flightI18nCoreOfLocale(locale) {
+  if (!locale) return null
+  if (flightI18nCoreByLocale.has(locale)) return flightI18nCoreByLocale.get(locale)
+  const keys = loadFlightI18nCoreKeys()
+  if (!keys || !/^[A-Za-z-]+$/.test(locale)) return null
+  try {
+    const root = join(HERE, '..', '..', 'packages', 'i18n', 'messages')
+    const shared = JSON.parse(readFileSync(join(root, 'shared', `${locale}.json`), 'utf8'))
+    const web = JSON.parse(readFileSync(join(root, 'web', `${locale}.json`), 'utf8'))
+    const full = mergeI18nMessages(shared, web)
+    const core = {}
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(full, key) && full[key] !== undefined) core[key] = full[key]
+    }
+    const coreJson = JSON.stringify(core)
+    const keySet = new Set(Object.keys(core))
+    const body = `(function(){var F=self.__next_f=self.__next_f||[];var P=F.push;var parts=[];F.push=function(E){try{if(E&&E[0]===1&&typeof E[1]==='string'&&E[1].indexOf('"initialMessages":null')!==-1){E[1]=E[1].replace('"initialMessages":null','"initialMessages":{'+parts.join(',')+'}')}}catch(_){}return P.apply(this,arguments)};self.__IHUI_I18N_ADD__=function(s){if(s&&s!=='{}')parts.push(s.slice(1,-1))};self.__IHUI_I18N_ADD__(${JSON.stringify(coreJson)})})();\n`
+    const asset = registerFlightI18nAsset(body)
+    const entry = { keySet, assetPath: asset }
+    flightI18nCoreByLocale.set(locale, entry)
+    return entry
+  } catch {
+    return null
+  }
+}
+
+function flightHtmlLocale(html) {
+  const m = /<html\b[^>]*\blang=["']([^"']+)["']/i.exec(html)
+  const lang = String(m ? m[1] : '').trim()
+  if (/^zh-CN$/i.test(lang)) return 'zh-CN'
+  if (/^zh-TW$/i.test(lang)) return 'zh-TW'
+  if (/^ja$/i.test(lang)) return 'ja'
+  if (/^ko$/i.test(lang)) return 'ko'
+  if (/^en$/i.test(lang)) return 'en'
+  return ''
+}
+
+function extractInitialMessagesSpan(decoded) {
+  const marker = '"initialMessages":'
+  if (decoded.indexOf(marker) === -1 || decoded.indexOf(marker) !== decoded.lastIndexOf(marker)) return null
+  const start = decoded.indexOf(marker) + marker.length
+  if (decoded[start] !== '{') return null
+  let depth = 0
+  let end = -1
+  let inString = false
+  let escaped = false
+  for (let i = start; i < decoded.length; i++) {
+    const ch = decoded[i]
+    if (inString) {
+      if (escaped) escaped = false
+      else if (ch === '\\') escaped = true
+      else if (ch === '"') inString = false
+      continue
+    }
+    if (ch === '"') { inString = true; continue }
+    if (ch === '{') depth++
+    else if (ch === '}') {
+      depth--
+      if (depth === 0) { end = i + 1; break }
+    }
+  }
+  if (end < 0) return null
+  return { start, end }
+}
+
+function splitFlightI18nPayload(scriptBody, html) {
+  const matches = [...scriptBody.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/gs)]
+  if (matches.length !== 1) return null
+  let decoded
+  try { decoded = JSON.parse(matches[0][1]) } catch { return null }
+  const span = extractInitialMessagesSpan(decoded)
+  if (!span) return null
+  let messages
+  try { messages = JSON.parse(decoded.slice(span.start, span.end)) } catch { return null }
+  if (!messages || typeof messages !== 'object' || Array.isArray(messages)) return null
+  const locale = flightHtmlLocale(html)
+  const core = flightI18nCoreOfLocale(locale)
+  if (!core) return null
+  let overlap = 0
+  for (const key of Object.keys(messages)) if (core.keySet.has(key)) overlap++
+  if (overlap < FLIGHT_I18N_MIN_SPLIT_OVERLAP) return null
+  const extra = {}
+  for (const [key, value] of Object.entries(messages)) {
+    if (!core.keySet.has(key) && value !== undefined) extra[key] = value
+  }
+  const extraJson = JSON.stringify(extra)
+  const assets = [core.assetPath]
+  if (extraJson !== '{}') assets.push(registerFlightI18nAsset(`self.__IHUI_I18N_ADD__(${JSON.stringify(extraJson)});\n`))
+  const replaced = `${decoded.slice(0, span.start)}null${decoded.slice(span.end)}`
+  const pushExpr = `self.__next_f.push([1,${JSON.stringify(replaced)}])`
+  const flightScript = scriptBody.slice(0, matches[0].index) + pushExpr + scriptBody.slice(matches[0].index + matches[0][0].length)
+  return { flightScript, assets }
+}
+
 // R26m：Next 16 / React 19 会把 next/dynamic 的 SSR 预载模块序列化成 Flight 里的
 // <script src="/__edge/chunks/..." async> 主机节点。这些 chunk 若已合并进当前路由的
 // head/tail/extra 包，客户端水合时 React 仍会逐个创建 async script 发起冗余请求
@@ -1451,6 +1682,10 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
     scriptBody = scriptBody.replace(/\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g, '/__edge/chunks/static/chunks/$1')
     scriptBody = stripBundledFlightChunkScripts(scriptBody, routePath)
   }
+  // 只有合并包已生效（所有脚本均为 defer，可按文档顺序执行）时才拆词库；
+  // 未套用合并包的回退页仍走原单脚本阻塞加载，避免多脚本串行拉长首屏。
+  const i18nSplit = bundleShell ? splitFlightI18nPayload(scriptBody, html) : null
+  if (i18nSplit) scriptBody = i18nSplit.flightScript
   const { name, prefix } = registerFlightAsset(scriptBody, live)
   const assetPath = `${prefix}${name}`
   // R43：flight 外置脚本必须早于其余 Next/Turbopack 分片执行。
@@ -1462,11 +1697,15 @@ function externalizeFlightHtml(raw, live = false, routePath = '') {
   // flight → head → route → tail，首屏可见时间不再被 100KB+ 的外置流式数据阻塞。
   // 单包未生效或回退原始 Next async 分片时仍保持同步阻塞，避免 React #412。
   const tag = `<script src="${assetPath}" data-ihui-flight="1"${bundleShell ? ' defer' : ''}></script>`
+  const i18nAssets = i18nSplit ? i18nSplit.assets : []
+  const i18nPreloads = i18nAssets.map((p) => `<link rel="preload" href="${p}" as="script"/>`).join('')
+  const i18nTags = i18nAssets.map((p) => `<script src="${p}" defer></script>`).join('')
   let next = html.slice(0, pair.index) + html.slice(pair.index + pair[0].length)
-  const preload = `<link rel="preload" href="${assetPath}" as="script"/>`
-  if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tag)
-  else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload + tag)
-  else next = preload + tag + next
+  const preload = `${i18nPreloads}<link rel="preload" href="${assetPath}" as="script"/>`
+  const tags = `${i18nTags}${tag}`
+  if (/<head[^>]*>/i.test(next)) next = next.replace(/<head[^>]*>/i, (head) => head + preload + tags)
+  else if (/<html[^>]*>/i.test(next)) next = next.replace(/<html[^>]*>/i, (h) => h + preload + tags)
+  else next = preload + tags + next
   return Buffer.from(next, 'utf8')
 }
 
@@ -2215,6 +2454,8 @@ function reloadEdgeManifestsForBuild() {
     publicI18nKeysLoaded = false
     publicI18nMasks.clear()
     publicSelfMediaCache.clear()
+    flightI18nCoreKeys = null
+    flightI18nCoreByLocale.clear()
   } catch {}
 }
 
@@ -5249,6 +5490,10 @@ function handle(req, res) {
     }
     // 只有合并包改写后的页面引用 /__edge/chunks/ 才发核心桩；原始 /_next/static/chunks/ 请求一律交给真实上游 JS。
     // 这样 manifest 与实际 chunk 集合对不上而回退原始脚本的页面（如登录态/SSO 等动态页）仍能正常水合，不会再拿到空桩停住。
+  }
+  if (String(req.url || '').startsWith(FLIGHT_I18N_PREFIX)) {
+    serveFlightI18nAsset(req, res, started)
+    return
   }
   if (String(req.url || '').startsWith(FLIGHT_PREFIX) || String(req.url || '').startsWith(FLIGHT_LIVE_PREFIX)) {
     serveFlightAsset(req, res, started)
