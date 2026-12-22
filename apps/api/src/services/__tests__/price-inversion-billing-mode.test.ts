@@ -46,11 +46,13 @@ describe('售价倒挂 — 成本下限与官方 free 冲突', () => {
     expect(salePricePer1k(0)).toBe(0)
   })
 
-  it('配置价回填也必须乘利润系数并落成本列', () => {
-    expect(adminSrc).toContain(
-      'round((greatest(coalesce(m.cost_input_price_per_1k, 0), s.pin) * ${PROFIT_FACTOR})',
+  it('配置价回填把公示价当售价、成本按利润系数反推，不把公示价再乘成三倍售价', () => {
+    expect(adminSrc).toContain('round(s.pin::numeric / ${PROFIT_FACTOR}, 6)')
+    expect(adminSrc).toContain('round(s.pout::numeric / ${PROFIT_FACTOR}, 6)')
+    expect(adminSrc).toContain('input_price_per_1k = greatest(')
+    expect(adminSrc).not.toContain(
+      'input_price_per_1k = round((greatest(coalesce(m.cost_input_price_per_1k, 0), s.pin)',
     )
-    expect(adminSrc).toContain('greatest(coalesce(m.cost_input_price_per_1k, 0), s.pin)')
   })
 
   it('官方 free 遇本地成本走保底档,不白送', () => {
