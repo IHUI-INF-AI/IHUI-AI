@@ -110,6 +110,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "page_source",
     // 2026-12-22 网页转干净 Markdown（可选正文/整页、可写 .md 文件）。
     "page_markdown",
+    // 2026-12-22 登录态快照：导出/导入当前站点 Cookie（含 HttpOnly）与本地存储。
+    "session",
     "save_page",
     "downloads",
     "permissions",
@@ -514,6 +516,9 @@ fn confirm_target(action: &str, params: &Value) -> String {
         "collection",
         "id",
         "title",
+        "scope",
+        "replace",
+        "allowCrossOrigin",
     ] {
         if let Some(v) = params.get(key) {
             let raw = match v {
@@ -523,7 +528,7 @@ fn confirm_target(action: &str, params: &Value) -> String {
             parts.push(format!("{key}={raw}"));
         }
     }
-    for key in ["text", "value", "files", "file", "fields"] {
+    for key in ["text", "value", "files", "file", "fields", "path", "saveTo"] {
         if let Some(v) = params.get(key) {
             let raw = match v {
                 Value::String(s) => s.clone(),
@@ -2076,6 +2081,479 @@ async fn do_page_markdown(app: &AppHandle, dock_tabs: bool, params: &Value) -> R
     out["savedTo"] = json!(saved_to);
     out["frontMatter"] = json!(front_matter);
     Ok(out)
+}
+
+fn session_fail(code: &str, message: impl Into<String>) -> Value {
+    json!({
+        "ok": false,
+        "action": "session",
+        "code": code,
+        "error": message.into(),
+    })
+}
+
+fn normalize_session_op(raw: &str) -> Result<&'static str, String> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "" | "export" | "save" | "backup" => Ok("export"),
+        "import" | "restore" | "load" => Ok("import"),
+        other => Err(format!(
+            "session 不支持的 operation: {other}（可选 export/import）"
+        )),
+    }
+}
+
+fn host_of_url(raw: &str) -> Option<String> {
+    let lower = raw.trim().to_ascii_lowercase();
+    let (_, rest) = lower.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() {
+        return None;
+    }
+    let host_port = authority.rsplit('@').next().unwrap_or(authority);
+    let host_part = if host_port.starts_with('[') {
+        match host_port.find(']') {
+            Some(i) => &host_port[..=i],
+            None => host_port,
+        }
+    } else {
+        host_port.split(':').next().unwrap_or(host_port)
+    };
+    let host = host_part.trim().trim_end_matches('.').to_ascii_lowercase();
+    if host.is_empty() {
+        None
+    } else {
+        Some(host)
+    }
+}
+
+fn cookie_matches_host(cookie: &Value, host: &str) -> bool {
+    let Some(domain) = cookie.get("domain").and_then(Value::as_str) else {
+        return false;
+    };
+    let d = domain
+        .trim()
+        .trim_start_matches('.')
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if d.is_empty() || host.is_empty() {
+        return false;
+    }
+    host == d || host.ends_with(&format!(".{d}"))
+}
+
+fn sanitize_session_cookie(cookie: &Value) -> Option<Value> {
+    let name = cookie.get("name").and_then(Value::as_str)?;
+    if name.is_empty() {
+        return None;
+    }
+    let mut out = serde_json::Map::new();
+    out.insert("name".into(), json!(name));
+    out.insert(
+        "value".into(),
+        json!(cookie.get("value").and_then(Value::as_str).unwrap_or("")),
+    );
+    for key in ["domain", "path"] {
+        if let Some(s) = cookie.get(key).and_then(Value::as_str) {
+            if !s.is_empty() {
+                out.insert(key.into(), json!(s));
+            }
+        }
+    }
+    for key in ["secure", "httpOnly"] {
+        if let Some(b) = cookie.get(key).and_then(Value::as_bool) {
+            out.insert(key.into(), json!(b));
+        }
+    }
+    if cookie.get("session").and_then(Value::as_bool) == Some(true) {
+        out.insert("session".into(), json!(true));
+    } else if let Some(n) = cookie.get("expires").and_then(Value::as_f64) {
+        if n.is_finite() && n > 0.0 {
+            out.insert("expires".into(), json!(n));
+        }
+    }
+    if let Some(ss) = cookie.get("sameSite").and_then(Value::as_str) {
+        if matches!(ss, "Strict" | "Lax" | "None") {
+            out.insert("sameSite".into(), json!(ss));
+        }
+    }
+    Some(Value::Object(out))
+}
+
+fn parse_session_snapshot(raw: &str) -> Result<Value, String> {
+    let value: Value =
+        serde_json::from_str(raw).map_err(|e| format!("登录态文件不是合法 JSON: {e}"))?;
+    let obj = value
+        .as_object()
+        .ok_or_else(|| "登录态文件顶层必须是 JSON 对象".to_string())?;
+    if obj.get("format").and_then(Value::as_str) != Some("ihui-session") {
+        return Err("不是 IHUI 导出的登录态文件（缺少 format=ihui-session）".to_string());
+    }
+    if obj.get("version").and_then(Value::as_u64) != Some(1) {
+        return Err("不支持的登录态文件 version（仅支持 version=1）".to_string());
+    }
+    if !obj.get("cookies").map(Value::is_array).unwrap_or(false) {
+        return Err("登录态文件缺少 cookies 数组".to_string());
+    }
+    for key in ["localStorage", "sessionStorage"] {
+        if let Some(v) = obj.get(key) {
+            if !v.is_object() && !v.is_null() {
+                return Err(format!("登录态文件的 {key} 必须是对象"));
+            }
+        }
+    }
+    Ok(value)
+}
+
+fn session_host(snapshot: &Value) -> Option<String> {
+    snapshot
+        .get("host")
+        .and_then(Value::as_str)
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty())
+        .or_else(|| snapshot.get("url").and_then(Value::as_str).and_then(host_of_url))
+}
+
+fn session_storage_script() -> String {
+    wrap_script(
+        r#"
+    var pack = function(store) {
+      var out = {};
+      try {
+        for (var i = 0; i < store.length; i++) {
+          var k = store.key(i);
+          if (k != null) out[k] = store.getItem(k);
+        }
+      } catch (e) {}
+      return out;
+    };
+    var local = {}, session = {};
+    try { local = pack(window.localStorage); } catch (e1) {}
+    try { session = pack(window.sessionStorage); } catch (e2) {}
+    return {ok:true, localStorage:local, sessionStorage:session};
+"#,
+    )
+}
+
+fn session_import_storage_script(local: &Value, session: &Value, replace: bool) -> Result<String, String> {
+    let local_json = serde_json::to_string(local).map_err(|e| format!("序列化本地存储失败: {e}"))?;
+    let session_json = serde_json::to_string(session).map_err(|e| format!("序列化会话存储失败: {e}"))?;
+    Ok(wrap_script(&format!(
+        r#"
+    var localData = {local_json};
+    var sessionData = {session_json};
+    var replace = {replace};
+    function apply(store, data) {{
+      var set = 0, failed = 0;
+      if (replace) {{ try {{ store.clear(); }} catch (e0) {{}} }}
+      var keys = Object.keys(data || {{}});
+      for (var i = 0; i < keys.length; i++) {{
+        var k = keys[i];
+        try {{ store.setItem(k, String(data[k])); set++; }} catch (e1) {{ failed++; }}
+      }}
+      return {{set:set, failed:failed}};
+    }}
+    var lr, sr;
+    try {{
+      lr = apply(window.localStorage, localData);
+      sr = apply(window.sessionStorage, sessionData);
+    }} catch (e) {{
+      return {{ok:false, code:'STORAGE_UNAVAILABLE', error:'无法访问页面存储: ' + ((e && e.message) || String(e))}};
+    }}
+    return {{ok:true, localStorage:lr, sessionStorage:sr}};
+"#
+    )))
+}
+
+async fn do_session(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let operation_raw = p_str(params, "operation").unwrap_or_default();
+    let op = match normalize_session_op(&operation_raw) {
+        Ok(v) => v,
+        Err(e) => return Ok(session_fail("PARAM_INVALID", e)),
+    };
+    let scope_raw = p_str(params, "scope").unwrap_or_else(|| "site".to_string());
+    let scope = match scope_raw.trim().to_ascii_lowercase().as_str() {
+        "" | "site" | "origin" => "site",
+        "all" | "profile" => "all",
+        other => {
+            return Ok(session_fail(
+                "PARAM_INVALID",
+                format!("session 的 scope 不支持: {other}（可选 site/all）"),
+            ))
+        }
+    };
+    let Some(path) = p_str(params, "path")
+        .or_else(|| p_str(params, "saveTo"))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+    else {
+        return Ok(session_fail(
+            "PARAM_INVALID",
+            "session 需要 path（登录态快照文件路径，如 .ihui-session.json）",
+        ));
+    };
+    let Some(wv) = agent_tools::active_agent_webview(app, dock_tabs) else {
+        return Err("内置浏览器窗口未打开".into());
+    };
+    crate::embedded_browser::set_suspend(&wv, false);
+    crate::embedded_browser::set_memory_low(&wv, false);
+    let info = eval_json_on(
+        &wv,
+        &wrap_script(
+            "return {ok:true,url:String(location.href||''),title:String(document.title||''),origin:String(location.origin||'')};",
+        ),
+        Duration::from_millis(4000),
+    )
+    .await?;
+    let url = info.get("url").and_then(Value::as_str).unwrap_or("").to_string();
+    let origin = info.get("origin").and_then(Value::as_str).unwrap_or("").to_string();
+    let title = info.get("title").and_then(Value::as_str).unwrap_or("").to_string();
+    let Some(host) = host_of_url(&url) else {
+        return Ok(session_fail(
+            "SESSION_UNAVAILABLE",
+            "当前页面没有可用的站点地址（仅支持 http/https 网页）",
+        ));
+    };
+    if op == "export" {
+        let cdp = agent_tools::call_cdp_on(
+            &wv,
+            "Network.getAllCookies",
+            json!({}),
+            Duration::from_millis(6000),
+        )
+        .await?;
+        let raw_cookies = cdp
+            .get("cookies")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let cookies: Vec<Value> = raw_cookies
+            .iter()
+            .filter(|c| scope == "all" || cookie_matches_host(c, &host))
+            .filter_map(sanitize_session_cookie)
+            .collect();
+        let storage = eval_json_on(&wv, &session_storage_script(), Duration::from_millis(5000))
+            .await?;
+        if storage.get("ok").and_then(Value::as_bool) != Some(true) {
+            let msg = storage
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("读取页面存储失败");
+            return Ok(session_fail("STORAGE_UNAVAILABLE", msg));
+        }
+        let local = storage
+            .get("localStorage")
+            .cloned()
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({}));
+        let session = storage
+            .get("sessionStorage")
+            .cloned()
+            .filter(Value::is_object)
+            .unwrap_or_else(|| json!({}));
+        let cookie_count = cookies.len();
+        let local_count = local.as_object().map(|m| m.len()).unwrap_or(0);
+        let session_count = session.as_object().map(|m| m.len()).unwrap_or(0);
+        let snapshot = json!({
+            "format": "ihui-session",
+            "version": 1,
+            "exportedAtMs": now_ms() as u64,
+            "scope": scope,
+            "origin": origin,
+            "host": host,
+            "url": url,
+            "title": title,
+            "cookies": cookies,
+            "localStorage": local,
+            "sessionStorage": session,
+        });
+        let bytes = serde_json::to_vec_pretty(&snapshot)
+            .map_err(|e| format!("序列化登录态失败: {e}"))?;
+        let out_path = std::path::PathBuf::from(&path);
+        if let Some(parent) = out_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                if let Err(e) = std::fs::create_dir_all(parent) {
+                    return Ok(session_fail(
+                        "SESSION_FILE_ERROR",
+                        format!("创建登录态文件目录失败: {e}"),
+                    ));
+                }
+            }
+        }
+        if let Err(e) = std::fs::write(&out_path, bytes) {
+            return Ok(session_fail(
+                "SESSION_FILE_ERROR",
+                format!("写入登录态文件失败: {e}"),
+            ));
+        }
+        return Ok(json!({
+            "ok": true,
+            "action": "session",
+            "operation": "export",
+            "scope": scope,
+            "origin": origin,
+            "host": host,
+            "url": url,
+            "cookieCount": cookie_count,
+            "localStorageCount": local_count,
+            "sessionStorageCount": session_count,
+            "chars": std::fs::metadata(&out_path).map(|m| m.len()).unwrap_or(0),
+            "savedTo": out_path.to_string_lossy(),
+        }));
+    }
+    let raw = match std::fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) => {
+            return Ok(session_fail(
+                "SESSION_FILE_ERROR",
+                format!("读取登录态文件失败: {e}"),
+            ))
+        }
+    };
+    let snapshot = match parse_session_snapshot(&raw) {
+        Ok(v) => v,
+        Err(e) => return Ok(session_fail("SESSION_FILE_INVALID", e)),
+    };
+    let snap_host = session_host(&snapshot).unwrap_or_default();
+    let allow_cross = p_bool(params, "allowCrossOrigin", false);
+    if !allow_cross && !snap_host.is_empty() && snap_host != host {
+        return Ok(session_fail(
+            "ORIGIN_MISMATCH",
+            format!(
+                "登录态文件来自 {snap_host}，当前页面是 {host}；为防止把凭据写到错误站点已拒绝（确需跨站导入请传 allowCrossOrigin=true）"
+            ),
+        ));
+    }
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0);
+    let cookies = snapshot
+        .get("cookies")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut cookies_set = 0usize;
+    let mut cookies_expired = 0usize;
+    for (i, c) in cookies.iter().enumerate() {
+        let Some(name) = c.get("name").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+            return Ok(session_fail(
+                "SESSION_FILE_INVALID",
+                format!("cookies[{i}] 缺少合法的 name"),
+            ));
+        };
+        let Some(domain) = c.get("domain").and_then(Value::as_str).filter(|s| !s.is_empty()) else {
+            return Ok(session_fail(
+                "SESSION_FILE_INVALID",
+                format!("cookies[{i}]（{name}）缺少合法的 domain"),
+            ));
+        };
+        let mut p = serde_json::Map::new();
+        p.insert("name".into(), json!(name));
+        p.insert(
+            "value".into(),
+            json!(c.get("value").and_then(Value::as_str).unwrap_or("")),
+        );
+        p.insert("domain".into(), json!(domain));
+        p.insert(
+            "path".into(),
+            json!(
+                c.get("path")
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("/")
+            ),
+        );
+        for key in ["secure", "httpOnly"] {
+            if let Some(b) = c.get(key).and_then(Value::as_bool) {
+                p.insert(key.into(), json!(b));
+            }
+        }
+        if let Some(exp) = c.get("expires").and_then(Value::as_f64) {
+            if exp.is_finite() && exp > 0.0 {
+                if exp <= now_secs {
+                    cookies_expired += 1;
+                    continue;
+                }
+                p.insert("expires".into(), json!(exp));
+            }
+        }
+        if let Some(ss) = c.get("sameSite").and_then(Value::as_str) {
+            if matches!(ss, "Strict" | "Lax" | "None") {
+                p.insert("sameSite".into(), json!(ss));
+            }
+        }
+        match agent_tools::call_cdp_on(
+            &wv,
+            "Network.setCookie",
+            Value::Object(p),
+            Duration::from_millis(5000),
+        )
+        .await
+        {
+            Ok(res) => {
+                if res.get("success").and_then(Value::as_bool) == Some(false) {
+                    return Ok(session_fail(
+                        "SESSION_IMPORT_FAILED",
+                        format!("恢复 Cookie 失败: {name}"),
+                    ));
+                }
+                cookies_set += 1;
+            }
+            Err(e) => {
+                return Ok(session_fail(
+                    "SESSION_IMPORT_FAILED",
+                    format!("恢复 Cookie 失败: {name}（{e}）"),
+                ))
+            }
+        }
+    }
+    let local = snapshot
+        .get("localStorage")
+        .cloned()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    let session = snapshot
+        .get("sessionStorage")
+        .cloned()
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    let replace = p_bool(params, "replace", false);
+    let script = match session_import_storage_script(&local, &session, replace) {
+        Ok(s) => s,
+        Err(e) => return Ok(session_fail("SESSION_IMPORT_FAILED", e)),
+    };
+    let applied = eval_json_on(&wv, &script, Duration::from_millis(6000)).await?;
+    if applied.get("ok").and_then(Value::as_bool) != Some(true) {
+        let code = applied
+            .get("code")
+            .and_then(Value::as_str)
+            .unwrap_or("STORAGE_UNAVAILABLE");
+        let msg = applied
+            .get("error")
+            .and_then(Value::as_str)
+            .unwrap_or("写入页面存储失败");
+        return Ok(session_fail(code, msg));
+    }
+    let local_set = applied["localStorage"]["set"].as_u64().unwrap_or(0);
+    let local_failed = applied["localStorage"]["failed"].as_u64().unwrap_or(0);
+    let session_set = applied["sessionStorage"]["set"].as_u64().unwrap_or(0);
+    let session_failed = applied["sessionStorage"]["failed"].as_u64().unwrap_or(0);
+    Ok(json!({
+        "ok": true,
+        "action": "session",
+        "operation": "import",
+        "origin": origin,
+        "host": host,
+        "url": url,
+        "cookieCount": cookies_set,
+        "cookiesExpired": cookies_expired,
+        "localStorageCount": local_set,
+        "sessionStorageCount": session_set,
+        "localStorageFailed": local_failed,
+        "sessionStorageFailed": session_failed,
+        "partial": local_failed > 0 || session_failed > 0,
+        "reloadSuggested": true,
+    }))
 }
 
 async fn do_storage(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
@@ -5946,6 +6424,7 @@ async fn embedded_browser_agent_inner(
             }))
         }
         "page_markdown" => do_page_markdown(&app, dock_tabs, &params).await,
+        "session" => do_session(&app, dock_tabs, &params).await,
         "save_page" => {
             let path = p_str(&params, "path").ok_or_else(|| "save_page 需要 path（.mhtml/.mht 保存含资源归档，.html 保存渲染后 HTML）".to_string())?;
             let message = dock::embedded_browser_dock_save_page(app.clone(), path.clone()).await?;
@@ -6187,14 +6666,14 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 64);
+        assert_eq!(AGENT_ACTIONS.len(), 65);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
             "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
             "select_option", "get_attribute", "wait_for", "wait_for_response", "console_messages", "network_requests", "network_har",
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
-            "find", "reader", "translate", "print", "print_pdf", "page_source", "page_markdown", "save_page",
+            "find", "reader", "translate", "print", "print_pdf", "page_source", "page_markdown", "session", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
             "selection", "highlight", "clipboard",
@@ -6240,6 +6719,7 @@ mod tests {
             "request_rules",
             "selection",
             "clipboard",
+            "session",
         ] {
             assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
         }
@@ -6279,6 +6759,7 @@ mod tests {
             "clipboard",
             "emulate",
             "wait_for_download",
+            "session",
         ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }
@@ -6316,6 +6797,86 @@ mod tests {
         let b = confirm_target("click", &json!({ "role": "button", "roleName": "立即取消" }));
         assert!(a.contains("roleName=立即支付"));
         assert_ne!(a, b);
+        let session_fp = confirm_target(
+            "session",
+            &json!({"operation": "export", "path": "C:\\Users\\secret\\session.json", "scope": "site"}),
+        );
+        assert!(session_fp.contains("operation=export"));
+        assert!(!session_fp.contains("secret"), "登录态文件路径原文泄漏: {session_fp}");
+    }
+
+    #[test]
+    fn session_helpers_parse_hosts_filter_cookies_and_validate_snapshot() {
+        assert_eq!(
+            host_of_url("https://App.Example.com:8443/a?b=1").as_deref(),
+            Some("app.example.com")
+        );
+        assert_eq!(host_of_url("http://localhost:8799/flow16").as_deref(), Some("localhost"));
+        assert_eq!(host_of_url("http://127.0.0.1:8799/").as_deref(), Some("127.0.0.1"));
+        assert_eq!(host_of_url("https://[::1]:8443/").as_deref(), Some("[::1]"));
+        assert_eq!(host_of_url("file:///tmp/x"), None);
+        assert!(cookie_matches_host(&json!({"domain": ".example.com"}), "app.example.com"));
+        assert!(cookie_matches_host(&json!({"domain": "localhost"}), "localhost"));
+        assert!(!cookie_matches_host(&json!({"domain": "other.com"}), "app.example.com"));
+        assert!(!cookie_matches_host(&json!({"domain": "example.com"}), "notexample.com"));
+        let c = sanitize_session_cookie(&json!({
+            "name": "sid",
+            "value": "xyz",
+            "domain": ".example.com",
+            "path": "/",
+            "httpOnly": true,
+            "secure": true,
+            "session": true,
+            "sameSite": "Lax",
+            "size": 42
+        }))
+        .unwrap();
+        assert_eq!(c["name"], json!("sid"));
+        assert_eq!(c["httpOnly"], json!(true));
+        assert_eq!(c["session"], json!(true));
+        assert_eq!(c["sameSite"], json!("Lax"));
+        assert!(c.get("size").is_none(), "不应把 CDP 内部字段写进快照");
+        let exp = sanitize_session_cookie(&json!({
+            "name": "n",
+            "value": "",
+            "domain": "localhost",
+            "path": "/",
+            "session": false,
+            "expires": 1800000000.0
+        }))
+        .unwrap();
+        assert_eq!(exp["expires"], json!(1800000000.0));
+        assert!(exp.get("session").is_none());
+        assert_eq!(normalize_session_op("save").unwrap(), "export");
+        assert_eq!(normalize_session_op("restore").unwrap(), "import");
+        assert!(normalize_session_op("bogus").is_err());
+        let ok = parse_session_snapshot(
+            &json!({
+                "format": "ihui-session",
+                "version": 1,
+                "host": "app.example.com",
+                "cookies": [],
+                "localStorage": {},
+                "sessionStorage": {}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        assert_eq!(session_host(&ok).as_deref(), Some("app.example.com"));
+        assert!(parse_session_snapshot("{}").is_err());
+        assert!(parse_session_snapshot(
+            &json!({"format": "ihui-session", "version": 2, "cookies": []}).to_string()
+        )
+        .is_err());
+        assert!(parse_session_snapshot(
+            &json!({"format": "ihui-session", "version": 1, "cookies": {}}).to_string()
+        )
+        .is_err());
+        assert!(parse_session_snapshot(
+            &json!({"format": "ihui-session", "version": 1, "cookies": [], "localStorage": []})
+                .to_string()
+        )
+        .is_err());
     }
 
     #[cfg(windows)]

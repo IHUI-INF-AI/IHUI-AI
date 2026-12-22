@@ -8807,6 +8807,8 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "print_pdf",
         "page_source",
         "page_markdown",
+        # 2026-12-22 登录态快照：导出/导入当前站点 Cookie（含 HttpOnly）与本地存储。
+        "session",
         "save_page",
         "downloads",
         "permissions",
@@ -17394,7 +17396,7 @@ _TOOLS: list[MCPTool] = [
             "zoom(缩放 in/out/reset/get/set+percent);find(页内查找 text/forward/matchCase/clear);"
             "reader(沉浸阅读,enabled=true/false 或省略切换);translate(整页翻译,targetLang,再次调用恢复原文);"
             "print(打印预览);print_pdf(无界面导出 PDF,path/landscape/printBackground/scale/overwrite);"
-            "page_source(读渲染后源码,maxChars/saveTo);page_markdown(把当前网页转干净 Markdown,mode=article|full,selector 可限定范围,frontMatter=true 带标题/来源,includeLinks/includeImages 控制链接图片,maxChars 控制返回预览长度,saveTo 写入 .md 文件);save_page(存为 .mhtml 归档或 .html,path);"
+            "page_source(读渲染后源码,maxChars/saveTo);page_markdown(把当前网页转干净 Markdown,mode=article|full,selector 可限定范围,frontMatter=true 带标题/来源,includeLinks/includeImages 控制链接图片,maxChars 控制返回预览长度,saveTo 写入 .md 文件);session(导出/导入当前站点登录态,operation=export|import,path 指定 .ihui-session.json 快照文件;包含当前站点及父域的 Cookie(含 HttpOnly)与 localStorage/sessionStorage,scope=site|all 控制 Cookie 范围,import 默认同站点才允许并拒绝跨站文件,可传 replace=true 先清空存储、allowCrossOrigin=true 跳过来源校验;凭据只落文件不回传模型,导入后返回 reloadSuggested);save_page(存为 .mhtml 归档或 .html,path);"
             "downloads(列表/clear/pause/resume/cancel/open/reveal);permissions(站点权限列表/set/clear/decide);"
             "clear_data(target=site 清全部站点数据/origin 仅清单站/autofill 清自动填充与密码);"
             "extensions(列表/从本地文件夹安装/启用停用/移除/打开 popup 或 options);site_mode(get/set mobile 移动版或桌面版);network(离线/延迟/限速网络条件模拟,reset 恢复);"
@@ -17475,6 +17477,7 @@ _TOOLS: list[MCPTool] = [
                         "print_pdf",
                         "page_source",
                         "page_markdown",
+                        "session",
                         "save_page",
                         "downloads",
                         "permissions",
@@ -17492,7 +17495,7 @@ _TOOLS: list[MCPTool] = [
                         "audit",
                         "workflow",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求规则(list/add/remove/clear;allow 可改请求头/block/mock 本地模拟响应/redirect 重定向),network_har=导出 HAR 1.2,selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备/无障碍媒体偏好/定位环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),workflow=录制回放自动化工作流(status/list/get/record_start/record_stop/run/delete),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe;含请求/响应头、请求体、WS/SSE 最近帧),network_har=导出 HAR 1.2(可脱敏、可保存文件),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/page_markdown/save_page=读源码、转 Markdown 或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求规则(list/add/remove/clear;allow 可改请求头/block/mock 本地模拟响应/redirect 重定向),network_har=导出 HAR 1.2,selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备/无障碍媒体偏好/定位环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),workflow=录制回放自动化工作流(status/list/get/record_start/record_stop/run/delete),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe;含请求/响应头、请求体、WS/SSE 最近帧),network_har=导出 HAR 1.2(可脱敏、可保存文件),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/page_markdown/save_page=读源码、转 Markdown 或保存网页,session=导出/导入当前站点登录态(operation=export/import,path 指定 JSON 快照文件;包含 Cookie 含 HttpOnly 与 localStorage/sessionStorage,scope=site|all,replace/allowCrossOrigin 可选;凭据只写文件不回传模型),downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17633,8 +17636,11 @@ _TOOLS: list[MCPTool] = [
                 "enabled": {"type": "boolean", "description": "reader:true 进入阅读模式、false 退出;省略则切换"},
                 "dark": {"type": "boolean", "description": "reader 可选:深色阅读主题"},
                 "targetLang": {"type": "string", "description": "translate 目标语言(如 zh-CN/en/ja);再次调用恢复原文"},
-                "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径;library bookmarks import/export 的书签 HTML 文件路径"},
-                "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径;page_markdown 可选:把完整 Markdown(含元信息段)写入该路径(如 .md 文件);network_har 可选:把导出的 HAR 1.2 JSON 写入该路径(如 .har 文件)"},
+                "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径;library bookmarks import/export 的书签 HTML 文件路径;session 导出/导入的登录态 JSON 快照路径"},
+                "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径;page_markdown 可选:把完整 Markdown(含元信息段)写入该路径(如 .md 文件);network_har 可选:把导出的 HAR 1.2 JSON 写入该路径(如 .har 文件);session 可作为 path 的别名"},
+                "scope": {"type": "string", "enum": ["site", "all"], "default": "site", "description": "session 导出范围:site=仅当前站点及父域 Cookie(默认),all=当前 profile 全部站点 Cookie"},
+                "replace": {"type": "boolean", "default": False, "description": "session import:true 时先清空当前页面的 localStorage/sessionStorage 再写入快照(默认合并覆盖)"},
+                "allowCrossOrigin": {"type": "boolean", "default": False, "description": "session import:true 时允许导入来自不同站点主机的快照(默认拒绝,防止凭据写到错误站点)"},
                 "landscape": {"type": "boolean", "default": False, "description": "print_pdf 是否横向打印"},
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},

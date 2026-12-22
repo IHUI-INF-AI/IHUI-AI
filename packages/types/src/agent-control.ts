@@ -60,6 +60,8 @@ export type DesktopBrowserActionType =
   | 'network_requests'
   | 'network_har'
   | 'page_markdown'
+  // 2026-12-22 登录态快照：导出/导入当前站点 Cookie（含 HttpOnly）与本地存储
+  | 'session'
   | 'dialog'
   | 'upload_file'
   | 'drag'

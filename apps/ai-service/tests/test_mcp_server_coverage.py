@@ -1297,9 +1297,10 @@ class TestDesktopBrowserTool:
             "workflow",
             "network_har",
             "page_markdown",
+            "session",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 64
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 65
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1481,9 +1482,17 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow", "network_har", "page_markdown"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow", "network_har", "page_markdown", "session"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
+        assert "session" in props["action"]["description"]
+        assert "session" in props["path"]["description"]
+        assert "session" in props["saveTo"]["description"]
+        assert props["scope"]["enum"] == ["site", "all"]
+        assert "session" in props["scope"]["description"]
+        for key in ("replace", "allowCrossOrigin"):
+            assert key in props, f"schema 缺少登录态导入字段 {key}"
+            assert "session" in props[key]["description"]
         assert "page_markdown" in props["action"]["description"]
         assert "page_markdown" in props["saveTo"]["description"]
         assert "page_markdown" in props["mode"]["description"]

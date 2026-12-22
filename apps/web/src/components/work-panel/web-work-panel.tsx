@@ -33,6 +33,8 @@ import {
   ImagePlus,
   MessageSquareText,
   Save,
+  KeyRound,
+  Upload,
   Volume2,
   VolumeX,
   Pin,
@@ -138,6 +140,8 @@ import {
   dockedBrowserSelectAll,
   saveDockedBrowserPage,
   saveDockedBrowserMarkdown,
+  saveDockedBrowserSession,
+  importDockedBrowserSession,
   dockedBrowserReaderMode,
   getDockedBrowserSiteMode,
   setDockedBrowserSiteMode,
@@ -1907,6 +1911,59 @@ export function WebWorkPanel() {
       toast.success(twRef.current('pageMarkdownSaved', { path, chars: res.chars }))
     }
   }, [isDockedMode, title])
+
+  const handleExportSession = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const safeName =
+      (title || '')
+        .replace(/[\\/:*?"<>|]/g, '_')
+        .trim()
+        .slice(0, 60) || 'site'
+    const path = await pickSavePath(`${safeName}.ihui-session.json`, [
+      { name: 'IHUI 登录态快照', extensions: ['json'] },
+    ])
+    if (!path) {
+      toast.info(twRef.current('pageSavePickFailed'))
+      return
+    }
+    const res = await saveDockedBrowserSession(path)
+    if (!res.ok) {
+      toast.error(twRef.current('sessionExportFailed', { error: res.error ?? '' }))
+    } else {
+      toast.success(
+        twRef.current('sessionExportSaved', {
+          path,
+          cookies: res.cookieCount ?? 0,
+          local: res.localStorageCount ?? 0,
+          session: res.sessionStorageCount ?? 0,
+        }),
+      )
+    }
+  }, [isDockedMode, title])
+
+  const handleImportSession = React.useCallback(async () => {
+    if (!isDockedMode) return
+    setPageToolsMenu(null)
+    const path = await pickFile([{ name: 'IHUI 登录态快照', extensions: ['json'] }])
+    if (!path) {
+      toast.info(twRef.current('sessionImportPickCancelled'))
+      return
+    }
+    const res = await importDockedBrowserSession(path)
+    if (!res.ok) {
+      toast.error(twRef.current('sessionImportFailed', { error: res.error ?? '' }))
+      return
+    }
+    toast.success(
+      twRef.current('sessionImportSaved', {
+        cookies: res.cookieCount ?? 0,
+        local: res.localStorageCount ?? 0,
+        session: res.sessionStorageCount ?? 0,
+      }),
+    )
+    await dockedBrowserReload()
+  }, [isDockedMode])
 
   const handleViewSource = React.useCallback(async () => {
     if (!isDockedMode) return
@@ -4105,6 +4162,16 @@ export function WebWorkPanel() {
               icon={<FileText aria-hidden="true" className="h-3.5 w-3.5" />}
               label={tr('pageToolsExportMarkdown')}
               onClick={() => void handleExportMarkdown()}
+            />
+            <DockMenuItem
+              icon={<KeyRound aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsExportSession')}
+              onClick={() => void handleExportSession()}
+            />
+            <DockMenuItem
+              icon={<Upload aria-hidden="true" className="h-3.5 w-3.5" />}
+              label={tr('pageToolsImportSession')}
+              onClick={() => void handleImportSession()}
             />
             <DockMenuItem
               icon={<Code2 className="h-3.5 w-3.5" />}

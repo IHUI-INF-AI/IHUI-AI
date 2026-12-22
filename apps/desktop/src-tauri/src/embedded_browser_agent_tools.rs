@@ -1369,6 +1369,21 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
         }
         return Some(clip(&parts.join(" "), 140));
     }
+    if action == "session" {
+        let op = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "export".to_string());
+        let scope = obj
+            .get("scope")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "site".to_string());
+        return Some(clip(&format!("operation={op} scope={scope}"), 140));
+    }
     if action == "page_markdown" {
         let mode = obj
             .get("mode")
