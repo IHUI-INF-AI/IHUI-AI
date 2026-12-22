@@ -49,6 +49,7 @@
  *   R47 弹层底栏/表单取消键描边 → 固定底栏 footer 禁用 outline;取消/次操作走 tertiary(灰底无框)或 ghost,主操作走 default/destructive;禁再给取消键加描边
  *   R48 PressScale 双层样式回潮 → PressScale 只允许单节点单 style(AnimatedPressable 同节点);禁 containerStyle、禁外层 Animated.View 再包 Pressable;宫格图标和文字必须同节点 alignItems:center + gap
  *   R49 TextField 输入壳重复样式/聚焦样式回潮 → 输入框边框/圆角/底色/内边距/单行高度全部归共享 TextField;调用方只允许字档与多行最小高,禁 focusedStyle;组合壳内部布局用 input-exempt: 原因 留痕
+ *   R50 复合输入壳未接 InputShellProvider → 外层容器画输入壳(描边+底色+圆角+行/高特征)时,必须用 InputShellProvider 包住内部输入组件,由外层壳独占描边与聚焦;禁双层壳回潮
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -691,6 +692,18 @@ const RULES = [
     label: 'TextField 重复输入壳样式/focusedStyle 回潮(外壳必须归共享 TextField)',
     count: countTextFieldChromeOverride,
     fix: '删掉 TextField/LabeledField/PasswordField 调用方的边框/圆角/底色/内边距/单行高度与 focusedStyle,只保留字号/行高/字色/字距/对齐与多行 minHeight/maxHeight;组合输入壳内部布局用 input-exempt: 原因 留痕',
+  },
+  // R50:复合输入壳缺 InputShellProvider 回潮(2026-12-23 李总「彻底根治,杜绝再发生」)。
+  // 病根:共享 TextField 默认自画 1px line.container 描边 + inputBg 底色 + 圆角;若外层
+  // View/PasswordField/LabeledField 容器也画一层描边/底色/圆角(如手机号区号行、¥ 价格行、
+  // 聊天输入卡),两层壳会同时可见成双圈/双底色。唯一规范:外层壳独占描边与聚焦时,必须用
+  // InputShellProvider 包住内部输入组件,让共享 TextField 经 provider 清零内层边框与底色;
+  // 非输入壳卡片(无行/高特征或底色/描边透明)不要套 provider。确属特例写 input-exempt: 原因。
+  {
+    id: 'R50',
+    label: '复合输入壳未接 InputShellProvider(外层壳与 TextField 默认壳叠成双圈回潮)',
+    count: countCompositeInputShellWithoutProvider,
+    fix: '外层容器画输入壳(描边+底色+圆角+flexDirection row / alignItems center / height / minHeight 特征)时,用 <InputShellProvider> 包住内部 TextField/LabeledField/PasswordField,由外层壳独占描边与聚焦、内层清零边框底色;或删掉外层壳改由共享输入框自画;非输入壳卡片勿套 provider;特例写 input-exempt: 原因 留痕',
   },
 ]
 
@@ -3607,6 +3620,413 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
   return n
 }
 
+const R50_INPUT_TAGS = new Set(['TextField', 'LabeledField', 'PasswordField'])
+const R50_BORDER_WIDTH_RE = /^border(?:Top|Bottom|Left|Right|Start|End)?Width$/
+const R50_BORDER_COLOR_RE = /^border(?:Top|Bottom|Left|Right|Start|End)?Color$/
+const R50_RADIUS_RE = /^border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius$/
+const R50_FACT_KEYS = new Set([
+  'borderWidth',
+  'borderTopWidth',
+  'borderBottomWidth',
+  'borderLeftWidth',
+  'borderRightWidth',
+  'borderStartWidth',
+  'borderEndWidth',
+  'borderColor',
+  'borderTopColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'borderRightColor',
+  'borderStartColor',
+  'borderEndColor',
+  'backgroundColor',
+  'borderRadius',
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+  'alignItems',
+  'flexDirection',
+  'height',
+  'minHeight',
+])
+
+function r50Unwrap(node) {
+  let cur = node
+  while (
+    cur &&
+    (ts.isParenthesizedExpression(cur) ||
+      ts.isAsExpression(cur) ||
+      ts.isNonNullExpression(cur) ||
+      ts.isSatisfiesExpression(cur))
+  ) {
+    cur = cur.expression
+  }
+  return cur
+}
+
+function r50PropName(name) {
+  if (!name) return null
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) {
+    return name.text
+  }
+  return null
+}
+
+function r50BuildModuleIndex(rel, text) {
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  } catch {
+    return null
+  }
+  const styleKeys = new Map()
+  const localObjects = new Map()
+  const collect = (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      const init = r50Unwrap(node.initializer)
+      if (init && ts.isObjectLiteralExpression(init) && !localObjects.has(node.name.text)) {
+        localObjects.set(node.name.text, init)
+      }
+    }
+    if (ts.isPropertyAssignment(node)) {
+      const key = r50PropName(node.name)
+      const init = r50Unwrap(node.initializer)
+      if (key && init && ts.isObjectLiteralExpression(init)) {
+        if (!styleKeys.has(key)) styleKeys.set(key, [])
+        styleKeys.get(key).push(init)
+      }
+    }
+    ts.forEachChild(node, collect)
+  }
+  collect(sf)
+  return { rel, text, sf, styleKeys, localObjects, bindings: buildStyleModuleBindings(text, rel) }
+}
+
+function r50ValueInfo(expr, idx) {
+  const cur = r50Unwrap(expr)
+  if (!cur) return null
+  if (ts.isStringLiteral(cur) || ts.isNoSubstitutionTemplateLiteral(cur)) {
+    return { kind: 'str', value: cur.text, lower: cur.text.trim().toLowerCase() }
+  }
+  if (ts.isNumericLiteral(cur)) {
+    return { kind: 'num', value: Number(cur.text), lower: cur.text }
+  }
+  if (cur.kind === ts.SyntaxKind.TrueKeyword) return { kind: 'bool', value: true, lower: 'true' }
+  if (cur.kind === ts.SyntaxKind.FalseKeyword) return { kind: 'bool', value: false, lower: 'false' }
+  if (cur.kind === ts.SyntaxKind.NullKeyword) return { kind: 'null', value: null, lower: 'null' }
+  if (
+    ts.isPrefixUnaryExpression(cur) &&
+    cur.operator === ts.SyntaxKind.MinusToken &&
+    ts.isNumericLiteral(cur.operand)
+  ) {
+    const n = -Number(cur.operand.text)
+    return { kind: 'num', value: n, lower: String(n) }
+  }
+  let text = ''
+  try {
+    text = cur.getText(idx.sf).replace(/\s+/g, ' ').trim()
+  } catch {
+    text = ''
+  }
+  return { kind: 'dyn', value: text, lower: text.toLowerCase() }
+}
+
+function r50IsZeroOrAbsent(info) {
+  if (!info) return true
+  if (info.kind === 'num') return !(info.value > 0)
+  if (info.kind === 'str') {
+    const s = info.lower.replace(/px$/, '')
+    return s === '' || s === '0' || s === '0%'
+  }
+  if (info.kind === 'bool') return info.value !== true
+  if (info.kind === 'null') return true
+  if (info.kind === 'dyn') {
+    // 字面 undefined / null 视作未设;常量 / token / 变量按已设处理
+    return /^(?:undefined|null|false)$/.test(info.lower)
+  }
+  return false
+}
+
+function r50IsTransparent(info) {
+  if (!info) return true
+  if (info.kind === 'bool') return info.value !== true
+  if (info.kind === 'null') return true
+  if (info.kind === 'num') return info.value === 0
+  const s = info.lower.replace(/\s+/g, '')
+  if (!s) return true
+  if (s === 'transparent' || s === 'none') return true
+  if (s.includes('transparent')) return true
+  if (/^(?:rgba?|hsla?)\([^)]*[,/]0(?:\.0+)?(?:%?)\)$/.test(s)) return true
+  return false
+}
+
+function r50FactIsNegative(key, info) {
+  if (key === 'backgroundColor' || R50_BORDER_COLOR_RE.test(key)) return r50IsTransparent(info)
+  if (
+    R50_BORDER_WIDTH_RE.test(key) ||
+    R50_RADIUS_RE.test(key) ||
+    key === 'height' ||
+    key === 'minHeight'
+  ) {
+    return r50IsZeroOrAbsent(info)
+  }
+  return false
+}
+
+function r50MergeFacts(out, sub, additive) {
+  for (const [k, v] of sub) {
+    if (additive && out.has(k) && r50FactIsNegative(k, v)) continue
+    out.set(k, v)
+  }
+  return out
+}
+
+function r50ResolveFacts(expr, ctx, depth = 0) {
+  if (!expr || depth > 14) return new Map()
+  const cur = r50Unwrap(expr)
+  if (!cur) return new Map()
+  if (ts.isObjectLiteralExpression(cur)) {
+    const out = new Map()
+    for (const p of cur.properties) {
+      if (ts.isSpreadAssignment(p)) {
+        r50MergeFacts(out, r50ResolveFacts(p.expression, ctx, depth + 1), false)
+        continue
+      }
+      if (ts.isPropertyAssignment(p) || ts.isShorthandPropertyAssignment(p)) {
+        const name = r50PropName(p.name)
+        if (!name || !R50_FACT_KEYS.has(name)) continue
+        const valNode = ts.isShorthandPropertyAssignment(p) ? p.name : p.initializer
+        out.set(name, r50ValueInfo(valNode, ctx.idx))
+      }
+    }
+    return out
+  }
+  if (ts.isArrayLiteralExpression(cur)) {
+    const out = new Map()
+    for (const el of cur.elements) {
+      const bare = r50Unwrap(el)
+      const optionalBranch =
+        bare && (ts.isConditionalExpression(bare) || ts.isBinaryExpression(bare))
+      r50MergeFacts(out, r50ResolveFacts(el, ctx, depth + 1), optionalBranch)
+    }
+    return out
+  }
+  if (ts.isConditionalExpression(cur)) {
+    const out = new Map()
+    r50MergeFacts(out, r50ResolveFacts(cur.whenTrue, ctx, depth + 1), true)
+    r50MergeFacts(out, r50ResolveFacts(cur.whenFalse, ctx, depth + 1), true)
+    return out
+  }
+  if (ts.isBinaryExpression(cur)) {
+    const out = new Map()
+    r50MergeFacts(out, r50ResolveFacts(cur.left, ctx, depth + 1), true)
+    r50MergeFacts(out, r50ResolveFacts(cur.right, ctx, depth + 1), true)
+    return out
+  }
+  if (ts.isPropertyAccessExpression(cur) && ts.isIdentifier(cur.expression)) {
+    const objName = cur.expression.text
+    const key = cur.name.text
+    const local = ctx.idx.localObjects.get(objName)
+    if (local) {
+      for (const p of local.properties) {
+        if (ts.isPropertyAssignment(p) && r50PropName(p.name) === key) {
+          return r50ResolveFacts(p.initializer, ctx, depth + 1)
+        }
+      }
+    }
+    const modBase = ctx.idx.bindings[objName]
+    if (modBase) {
+      let mod = ctx.moduleCache.get(modBase)
+      if (mod === undefined) {
+        const modText = resolveTextModule(ctx.allTexts, modBase)
+        mod = modText ? r50BuildModuleIndex(modBase, modText) : null
+        ctx.moduleCache.set(modBase, mod)
+      }
+      if (mod && mod.styleKeys.has(key)) {
+        const modCtx = { ...ctx, idx: mod }
+        const out = new Map()
+        for (const obj of mod.styleKeys.get(key)) {
+          r50MergeFacts(out, r50ResolveFacts(obj, modCtx, depth + 1), false)
+        }
+        return out
+      }
+    }
+    if (ctx.idx.styleKeys.has(key)) {
+      const out = new Map()
+      for (const obj of ctx.idx.styleKeys.get(key)) {
+        r50MergeFacts(out, r50ResolveFacts(obj, ctx, depth + 1), false)
+      }
+      return out
+    }
+    return new Map()
+  }
+  if (ts.isIdentifier(cur)) {
+    const local = ctx.idx.localObjects.get(cur.text)
+    if (local) return r50ResolveFacts(local, ctx, depth + 1)
+    return new Map()
+  }
+  return new Map()
+}
+
+function r50FactsDrawInputShell(facts) {
+  const borderWidths = []
+  const borderColors = []
+  let hasRadius = false
+  let hasShape = false
+  for (const [key, info] of facts) {
+    if (R50_BORDER_WIDTH_RE.test(key)) borderWidths.push(info)
+    else if (R50_BORDER_COLOR_RE.test(key)) borderColors.push(info)
+    else if (R50_RADIUS_RE.test(key)) {
+      if (!r50IsZeroOrAbsent(info)) hasRadius = true
+    } else if (key === 'backgroundColor') {
+      // 单独在后面判
+    } else if (key === 'flexDirection') {
+      if (
+        info &&
+        ((info.kind === 'str' && /^row(?:-reverse)?$/.test(info.lower)) ||
+          (info.kind === 'dyn' && /row/.test(info.lower)))
+      ) {
+        hasShape = true
+      }
+    } else if (key === 'alignItems') {
+      if (info && ((info.kind === 'str' && info.lower === 'center') || (info.kind === 'dyn' && /center/.test(info.lower)))) {
+        hasShape = true
+      }
+    } else if (key === 'height' || key === 'minHeight') {
+      if (!r50IsZeroOrAbsent(info)) hasShape = true
+    }
+  }
+  const visibleBorder =
+    borderWidths.some((info) => !r50IsZeroOrAbsent(info)) &&
+    !(borderColors.length && borderColors.every((info) => r50IsTransparent(info)))
+  const bg = facts.get('backgroundColor')
+  const visibleBg = !!bg && !r50IsTransparent(bg)
+  if (!hasRadius || !hasShape) return false
+  return visibleBorder || visibleBg
+}
+
+function r50ClassDrawsInputShell(text) {
+  const s = text.trim()
+  if (!s) return false
+  const tokens = s.split(/\s+/)
+  const has = (re) => tokens.some((t) => re.test(t))
+  if (!has(/^(?:border(?:-[a-z0-9-]+)?)$/) || has(/^border-0$/)) return false
+  if (!has(/^bg-/) || has(/^bg-transparent$/)) return false
+  if (!has(/^rounded(?:-[a-z0-9-]+)?$/)) return false
+  return has(/^(?:h-|min-h-|flex-row$|items-center$)/)
+}
+
+function r50OpeningHasShell(opening, propName, ctx) {
+  const attr = opening.attributes.properties.find(
+    (a) => ts.isJsxAttribute(a) && ts.isIdentifier(a.name) && a.name.text === propName,
+  )
+  if (!attr || !attr.initializer) return false
+  if (propName === 'className') {
+    if (ts.isStringLiteral(attr.initializer)) return r50ClassDrawsInputShell(attr.initializer.text)
+    if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+      const expr = r50Unwrap(attr.initializer.expression)
+      if (ts.isStringLiteral(expr)) return r50ClassDrawsInputShell(expr.text)
+      if (ts.isTemplateExpression(expr)) {
+        try {
+          return r50ClassDrawsInputShell(expr.getText(ctx.idx.sf))
+        } catch {
+          return false
+        }
+      }
+    }
+    return false
+  }
+  if (ts.isJsxExpression(attr.initializer) && attr.initializer.expression) {
+    return r50FactsDrawInputShell(r50ResolveFacts(attr.initializer.expression, ctx))
+  }
+  return false
+}
+
+/**
+ * R50 专用计数:复合输入壳(外层 View / PasswordField.containerStyle)画了输入框描边底色圆角,
+ * 却没有用 InputShellProvider 包住内部 TextField/LabeledField/PasswordField,导致共享输入框
+ * 默认壳与外层壳叠成双圈/双底色。判据与唯一规范见 RULES.R50 注释。
+ */
+function countCompositeInputShellWithoutProvider(text, rel, raw, allTexts) {
+  rel = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
+  if (/(?:^|\/)packages\/(?:ui-native|design-tokens)\/src\//.test(rel)) return 0
+  if (
+    /(?:^|\/)packages\/app\/src\/components\/(?:TextField|LabeledField|PasswordField)\.tsx$/.test(
+      rel,
+    )
+  ) {
+    return 0
+  }
+  if (!/\.tsx$/.test(rel)) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  if (!/\b(?:TextField|LabeledField|PasswordField)\b/.test(mask)) return 0
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  } catch {
+    return 0
+  }
+  const idx = r50BuildModuleIndex(rel, source)
+  if (!idx) return 0
+  const ctx = { idx, moduleCache: new Map(), allTexts }
+  const exemptNear = (node) => {
+    const start = node.getStart(sf)
+    return /input-exempt:\s*\S/.test(source.slice(Math.max(0, start - 240), start))
+  }
+  let n = 0
+  const checkInput = (opening, ancestors, insideProvider) => {
+    if (insideProvider) return
+    if (exemptNear(opening)) return
+    const tag = opening.tagName && opening.tagName.getText(sf)
+    let offending = null
+    if (
+      (tag === 'PasswordField' || tag === 'LabeledField') &&
+      r50OpeningHasShell(opening, 'containerStyle', ctx)
+    ) {
+      offending = opening
+    }
+    if (!offending) {
+      for (let i = ancestors.length - 1; i >= 0; i--) {
+        const anc = ancestors[i]
+        const ancTag = anc.tagName && anc.tagName.getText(sf)
+        if (ancTag === 'InputShellProvider') break
+        if (exemptNear(anc)) return
+        if (
+          r50OpeningHasShell(anc, 'style', ctx) ||
+          r50OpeningHasShell(anc, 'className', ctx)
+        ) {
+          offending = anc
+          break
+        }
+      }
+    }
+    if (offending && !exemptNear(offending)) n += 1
+  }
+  const visit = (node, ancestors, insideProvider) => {
+    if (ts.isJsxElement(node)) {
+      const opening = node.openingElement
+      const tag = opening.tagName && opening.tagName.getText(sf)
+      const isProvider = tag === 'InputShellProvider'
+      if (R50_INPUT_TAGS.has(tag)) checkInput(opening, ancestors, insideProvider)
+      const childProvider = insideProvider || isProvider
+      const childAncestors = childProvider ? [] : ancestors.concat([opening])
+      for (const child of node.children) visit(child, childAncestors, childProvider)
+      return
+    }
+    if (ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName && node.tagName.getText(sf)
+      if (R50_INPUT_TAGS.has(tag)) checkInput(node, ancestors, insideProvider)
+      return
+    }
+    ts.forEachChild(node, (child) => visit(child, ancestors, insideProvider))
+  }
+  visit(sf, [], false)
+  return n
+}
+
 function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
@@ -5477,6 +5897,66 @@ function selfTest() {
       id: 'R49',
       want: 0,
       rel: 'packages/app/src/components/TextField.tsx',
+    },
+    // R50 八例:外层输入壳缺 provider 拦下 / provider 放行 / 外层壳在 provider 外放行 /
+    // 非输入壳卡片放行 / 透明描边底色放行 / PasswordField containerStyle 拦下 / 豁免放行 / 数组样式与导入样式拦下
+    {
+      text: "const styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.shell}><TextField colorScheme='light' /></View>",
+      id: 'R50',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.shell}><InputShellProvider><TextField colorScheme='light' /></InputShellProvider></View>",
+      id: 'R50',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<InputShellProvider><View style={styles.shell}><TextField colorScheme='light' /></View></InputShellProvider>",
+      id: 'R50',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { card: { width: '82%', padding: 16, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.card}><TextField colorScheme='light' /></View>",
+      id: 'R50',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: 'transparent', borderRadius: 12, backgroundColor: 'transparent' } };\n<View style={styles.shell}><TextField colorScheme='light' /></View>",
+      id: 'R50',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { inputBox: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<PasswordField colorScheme='light' containerStyle={styles.inputBox} showLabel='a' hideLabel='b' />",
+      id: 'R50',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { inputBox: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 12, backgroundColor: '#fff' } };\n<PasswordField colorScheme='light' containerStyle={styles.inputBox} showLabel='a' hideLabel='b' />",
+      id: 'R50',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "/* input-exempt: 原生搜索卡片外壳 */\nconst styles = { shell: { flexDirection: 'row', alignItems: 'center', height: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } };\n<View style={styles.shell}><TextField colorScheme='light' /></View>",
+      id: 'R50',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "import { inputStyles } from './x-styles';\nconst styles = { focused: { borderColor: '#000' } };\n<View style={[inputStyles.shell, styles.focused]}><TextField colorScheme='light' /></View>",
+      id: 'R50',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+      files: {
+        'apps/mobile-rn/src/screens/x-styles.ts':
+          "export const inputStyles = { shell: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderWidth: 1, borderColor: '#ddd', borderRadius: 12, backgroundColor: '#fff' } }",
+      },
     },
   ]
   let bad = 0
