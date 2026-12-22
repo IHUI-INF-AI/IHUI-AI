@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -49,7 +50,7 @@ export default function ApiKeysSettingsPage() {
       setDialog('secret-display')
       setForm(EMPTY_FORM)
     },
-    onError: (e: Error) => toast.error(t('createFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('createFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteMut = useMutation({
@@ -58,7 +59,7 @@ export default function ApiKeysSettingsPage() {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['user-api-keys'] })
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const rotateMut = useMutation({
@@ -70,7 +71,7 @@ export default function ApiKeysSettingsPage() {
       setSecret(res.secret)
       setDialog('secret-display')
     },
-    onError: (e: Error) => toast.error(t('rotateFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('rotateFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const openCreate = () => {

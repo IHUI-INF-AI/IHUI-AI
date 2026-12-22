@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -62,7 +63,7 @@ export default function AdminCommentsPage() {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'comments'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleDelete(item: CommentItem) {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -154,7 +155,7 @@ function ImportTab({
       setActiveBatchId(data.batchId)
       qc.invalidateQueries({ queryKey: ['hr-data', 'batches'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const confirmMut = useMutation({
@@ -165,7 +166,7 @@ function ImportTab({
       qc.invalidateQueries({ queryKey: ['hr-data', 'batches'] })
       qc.invalidateQueries({ queryKey: ['hr-data', 'batch', activeBatchId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<ImportBatch>[] = [

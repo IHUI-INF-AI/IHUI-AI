@@ -14,6 +14,7 @@
  * 数据源 /api/admin/relay/peak-pricing/rules(CRUD)+ /preview(只读解析)。
  * 时段一律按 UTC+8 判定(后端口径);前端仅做 HH:MM ↔ 分钟互转,不重复判定时区。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -188,7 +189,7 @@ export default function PeakPricingPage() {
         updatedText: '规则已更新',
         createdText: '规则已创建',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -200,7 +201,7 @@ export default function PeakPricingPage() {
       invalidate()
       toast.success('规则已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -212,7 +213,7 @@ export default function PeakPricingPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const previewMut = useMutation({
@@ -231,7 +232,7 @@ export default function PeakPricingPage() {
       return unwrapApiResult(r)
     },
     onSuccess: (d) => setPreviewResult(d),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })

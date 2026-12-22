@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -107,7 +108,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setInvAmount('')
       qc.invalidateQueries({ queryKey: ['fin', 'invoices', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const setInvoiceStatus = useMutation({
@@ -120,7 +121,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('actionDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'invoices', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 银行账户 ----------
@@ -147,7 +148,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setBankNo('')
       qc.invalidateQueries({ queryKey: ['fin', 'bank-accounts', ledgerId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 银行流水 ----------
@@ -197,7 +198,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setStSummary('')
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const autoMatch = useMutation({
@@ -210,7 +211,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('autoMatchDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 票据补全(2026-11-23):导入 / 后端口径汇总 / 关联凭证 / 删除 ----------
@@ -268,7 +269,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setInvImportText('')
       qc.invalidateQueries({ queryKey: ['fin', 'invoices', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const linkInvoiceMut = useMutation({
@@ -283,7 +284,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setLinkVoucherId('')
       qc.invalidateQueries({ queryKey: ['fin', 'invoices', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteInvoiceMut = useMutation({
@@ -292,7 +293,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('removed'))
       qc.invalidateQueries({ queryKey: ['fin', 'invoices', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const matchStatementMut = useMutation({
@@ -307,7 +308,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       setLinkVoucherId('')
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const unmatchStatementMut = useMutation({
@@ -316,7 +317,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('unmatchedDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const ignoreStatementMut = useMutation({
@@ -329,7 +330,7 @@ export function DocsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('ignoredDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'statements', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const invoiceColumns: Column<FinInvoice>[] = [

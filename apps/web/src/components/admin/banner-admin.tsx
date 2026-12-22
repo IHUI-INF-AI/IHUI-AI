@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
@@ -193,7 +194,7 @@ export function BannerAdminPage({
       toast.success(copy.deleteSuccess)
       qc.invalidateQueries({ queryKey: ['admin', queryKey] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreate() {

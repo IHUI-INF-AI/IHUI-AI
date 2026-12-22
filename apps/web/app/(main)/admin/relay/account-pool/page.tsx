@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { DataTable } from '@/components/data/DataTable'
@@ -173,7 +173,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success(`已补齐 ${d.inserted} 个平台(${d.existing} 个已存在)`)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '写入程序发布账号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '写入程序发布账号失败'),
   })
 
   // 同平台多账号:每个账号独立浏览器配置,新增/切换/删除都在独立弹窗与本页表格完成
@@ -240,7 +240,7 @@ export default function AdminRelayAccountPoolPage() {
       invalidate()
       void checkinStatusQuery.refetch()
     },
-    onError: (e: Error) => toast.error(e.message || '重推签到同步失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '重推签到同步失败'),
   })
 
   const checkinRunMut = useMutation({
@@ -272,7 +272,7 @@ export default function AdminRelayAccountPoolPage() {
     onSettled: () => {
       void checkinStatusQuery.refetch()
     },
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   const toggleMut = useMutation({
@@ -287,7 +287,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success(d.isEnabled ? '已启用' : '已禁用')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
   })
 
   // 共享到运营池(2026-11-07 立,全局开放标记模型):保留个人归属的同时对他人/匿名全局开放
@@ -304,7 +304,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success(d.sharedToOps ? '已共享到运营池(全局开放)' : '已取消共享(仅个人池)')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '共享操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '共享操作失败'),
   })
 
   // 批量取消共享(2026-11-23):选中项逐个走 unshare 出口(服务端唯一正当出口,含 cred bump
@@ -333,7 +333,7 @@ export default function AdminRelayAccountPoolPage() {
       )
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '批量取消共享失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '批量取消共享失败'),
   })
 
   // 登录本机(2026-10-27 全平台):把号池账号写进本机客户端登录态(写前自动备份)
@@ -386,7 +386,7 @@ export default function AdminRelayAccountPoolPage() {
       })
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '写入本机登录态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '写入本机登录态失败'),
   })
 
   // 安装桌面切号快捷方式(2026-11-15 立):一键驱动 api 宿主机跑仓内唯一真相源安装器
@@ -418,7 +418,7 @@ export default function AdminRelayAccountPoolPage() {
           (d.warnings.length > 0 ? `\n${d.warnings.join('\n')}` : ''),
       })
     },
-    onError: (e: Error) => toast.error(e.message || '桌面切号快捷方式安装失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '桌面切号快捷方式安装失败'),
   })
 
   const healthMut = useMutation({
@@ -434,7 +434,7 @@ export default function AdminRelayAccountPoolPage() {
       else toast.error(`健康检查异常:${d.error ?? '未知错误'}`)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '健康检查失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '健康检查失败'),
   })
 
   const quotaMut = useMutation({
@@ -448,7 +448,7 @@ export default function AdminRelayAccountPoolPage() {
       if (d.ok && d.quota) toast.success(formatQuotaLine(d.quota))
       else toast.error(`余额查询失败:${d.error ?? '未判定'}`)
     },
-    onError: (e: Error) => toast.error(e.message || '余额查询失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '余额查询失败'),
   })
 
   // 模型清单点查:成功弹 Dialog(清单可能 10+ 条,toast 放不下);失败 toast 如实报
@@ -470,7 +470,7 @@ export default function AdminRelayAccountPoolPage() {
         toast.error(`模型清单查询失败:${d.error ?? '未判定'}`)
       }
     },
-    onError: (e: Error) => toast.error(e.message || '模型清单查询失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '模型清单查询失败'),
   })
 
   const deleteMut = useMutation({
@@ -484,7 +484,7 @@ export default function AdminRelayAccountPoolPage() {
       toast.success('已删除')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '删除失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除失败'),
   })
 
   const sweepMut = useMutation({
@@ -501,7 +501,7 @@ export default function AdminRelayAccountPoolPage() {
       setSelectedIds([])
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '巡检失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '巡检失败'),
   })
 
   const openClaimDialog = (ids: string[], action: 'claim' | 'release') => {

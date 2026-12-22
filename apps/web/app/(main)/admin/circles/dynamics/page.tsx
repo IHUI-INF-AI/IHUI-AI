@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -48,7 +49,7 @@ export default function AdminCirclesDynamicsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'circlesDynamics'] })
       setDeleteTarget(null)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const auditMut = useMutation({
@@ -58,7 +59,7 @@ export default function AdminCirclesDynamicsPage() {
       toast.success(status === 'published' ? t('auditPublishSuccess') : t('auditRejectSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'circlesDynamics'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleSearch() {

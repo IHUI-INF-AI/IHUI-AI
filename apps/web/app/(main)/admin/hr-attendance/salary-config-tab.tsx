@@ -6,6 +6,7 @@
 
 /** 薪资配置面板：员工薪资 / 社保费率 / 个税专项附加扣除。 */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { type useTranslations } from 'next-intl'
@@ -106,7 +107,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
       setEmpId(empForm.employeeId)
       qc.invalidateQueries({ queryKey: ['hr', 'salaryCfg'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---- 社保费率 ----
@@ -140,7 +141,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
       toast.success(t('insRateSaved'))
       qc.invalidateQueries({ queryKey: ['hr', 'insRates'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---- 个税扣除 ----
@@ -178,7 +179,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
       setTaxEmpId(taxForm.employeeId)
       qc.invalidateQueries({ queryKey: ['hr', 'taxProfile'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 保存成功或切换员工后,回填已有扣除信息

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -64,7 +65,7 @@ export default function MemberAddressesPage() {
       return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
   const defaultMut = useMutation({
     mutationFn: async (id: string) => {
@@ -72,7 +73,7 @@ export default function MemberAddressesPage() {
       return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   const addresses = data ?? []

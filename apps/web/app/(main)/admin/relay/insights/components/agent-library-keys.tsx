@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Loader2, Plus, Router, Trash2 } from 'lucide-react'
@@ -41,7 +42,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       )
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
 
   const noTrackMut = useMutation({
@@ -54,7 +55,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       toast.success(on ? '已开启 MCP 遥测抑制，重新应用后写入 Agent 配置' : '已关闭 MCP 遥测抑制')
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '切换失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '切换失败'),
   })
 
   const createMut = useMutation({
@@ -69,7 +70,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       toast.success('Library 专用 API Key 已创建，请立即复制保存（只展示一次）')
       void qc.invalidateQueries({ queryKey: KEYS_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '创建失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '创建失败'),
   })
 
   const deleteMut = useMutation({
@@ -81,7 +82,7 @@ export function AgentLibraryKeys({ status }: { status: LibraryStatus }) {
       toast.success('Library Key 已删除')
       void qc.invalidateQueries({ queryKey: KEYS_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '删除失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '删除失败'),
   })
 
   const keys = keysQ.data?.keys ?? []

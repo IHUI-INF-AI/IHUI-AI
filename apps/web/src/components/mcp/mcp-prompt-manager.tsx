@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -73,7 +74,7 @@ export function McpPromptManager() {
       )
       return unwrapApiResult(res)
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const openExecute = (prompt: McpPrompt) => {

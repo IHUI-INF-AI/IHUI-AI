@@ -19,6 +19,7 @@
  *  - advancedJson 非空 → 高级 JSON 优先(允许完全覆盖)
  *  - 高级 JSON 为空 → 使用结构化字段生成 jsonb
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -132,7 +133,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
       onSaved()
       onClose()
     },
-    onError: (e: Error) => toast.error(t('saveFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('saveFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   function handleSubmit(e: React.FormEvent) {

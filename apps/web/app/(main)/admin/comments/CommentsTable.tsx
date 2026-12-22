@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -177,7 +178,7 @@ export function CommentDrawer({ open, commentId, onClose }: DrawerProps) {
       qc.invalidateQueries({ queryKey: ['admin', 'comments'] })
       onClose()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const comment = data?.comment
   const replies = data?.replies ?? []

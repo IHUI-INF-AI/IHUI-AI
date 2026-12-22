@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
 import { Loader2 } from 'lucide-react'
@@ -57,7 +58,7 @@ export function VideoGenZhipu() {
       setUpstreamId(id)
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const { data: task } = useAiTask<ZhipuVideoTaskResult>(upstreamId, {

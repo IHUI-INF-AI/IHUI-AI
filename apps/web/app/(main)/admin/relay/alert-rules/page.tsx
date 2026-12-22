@@ -11,6 +11,7 @@
  * 数据源 /api/admin/relay/alert-rules*(后端 6 端点已就绪,commit 6cc5a811c4d)。
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -159,7 +160,7 @@ export default function AlertRulesPage() {
         updatedText: '规则已更新',
         createdText: '规则已创建',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -171,7 +172,7 @@ export default function AlertRulesPage() {
       invalidate()
       toast.success('规则已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -183,7 +184,7 @@ export default function AlertRulesPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const evaluateMut = useMutation({
@@ -200,7 +201,7 @@ export default function AlertRulesPage() {
         `评估 ${d.evaluated} 条,触发 ${d.triggered} 条,冷却跳过 ${d.skippedCooldown} 条`,
       )
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })

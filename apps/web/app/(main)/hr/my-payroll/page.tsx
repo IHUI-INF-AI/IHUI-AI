@@ -10,6 +10,7 @@
  * 与 admin/hr-attendance 的薪资管理页分离:那是 HR 管理面,这里是员工自助面。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -125,7 +126,7 @@ export default function MyPayrollPage() {
       toast.success(t('slipAckedOk'))
       void qc.invalidateQueries({ queryKey: ['hr', 'payout', 'my-payslips'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   return (

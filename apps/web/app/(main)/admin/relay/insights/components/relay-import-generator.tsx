@@ -9,7 +9,7 @@ import { Copy, Link2, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportEndpointFields } from './relay-import-endpoint-fields'
 import { RelayImportPreview } from './relay-import-preview'
 import {
@@ -63,7 +63,7 @@ export function RelayImportGenerator({ onUseLink }: Props) {
       toast.success('导入链接已生成')
     } catch (e) {
       setBuilt(null)
-      toast.error(e instanceof Error ? e.message : '生成导入链接失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '生成导入链接失败')
     } finally {
       setBuilding(false)
     }

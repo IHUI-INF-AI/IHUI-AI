@@ -17,6 +17,7 @@
  *
  * 文案零新增 i18n 键:全部复用 `comments` 顶层命名空间既有键。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -100,7 +101,7 @@ export function MessageCommentPanel({
       setDraft('')
       void qc.invalidateQueries({ queryKey })
     },
-    onError: (e: Error) => toast.error(e.message || t('submitting')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('submitting')),
   })
 
   const deleteMutation = useMutation({
@@ -109,7 +110,7 @@ export function MessageCommentPanel({
       return unwrapApiResult(res)
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey }),
-    onError: (e: Error) => toast.error(e.message || t('delete')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('delete')),
   })
 
   const comments = commentsQuery.data ?? []

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { streamChat, formatSSEError } from '@ihui/api-client'
 import { toast } from '@/components/common'
@@ -127,7 +128,7 @@ export function useInlineEdit() {
           // info 必须透传:errorCode 是"厂商账号额度耗尽"等稳定码的唯一判据
           // (ai-service 未登记该码,HTTP 仍回落默认 502,按状态码分类会被误判成"稍后重试")
           const f = formatSSEError(new Error(errMsg), info)
-          toast.error(f.title, { description: f.message })
+          toast.error(f.title, { description: toUserFriendlyMessage(f) })
         },
       })
     } catch (err) {
@@ -137,7 +138,7 @@ export function useInlineEdit() {
       const f = formatSSEError(err)
       s.setStatus('error')
       s.setError(f.message)
-      toast.error(f.title, { description: f.message })
+      toast.error(f.title, { description: toUserFriendlyMessage(f) })
     } finally {
       if (abortRef.current === controller) abortRef.current = null
     }

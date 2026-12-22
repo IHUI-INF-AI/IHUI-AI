@@ -12,6 +12,7 @@
  * 假别/区间/审批链(可多级)/代理审批人/超时小时/超时升级目标。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -93,7 +94,7 @@ export function FlowsPanel() {
       setForm(EMPTY)
       void qc.invalidateQueries({ queryKey: ['hr', 'approval', 'flows'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const edit = (f: FlowRow) => {

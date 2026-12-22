@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -129,7 +130,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       reload()
       toast.success(t('todoClaimed'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const resolveMut = useMutation({
@@ -144,7 +145,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       setResolving(null)
       setNote('')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const sum = summary

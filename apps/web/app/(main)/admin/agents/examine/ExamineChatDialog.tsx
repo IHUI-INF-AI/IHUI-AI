@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -62,7 +63,7 @@ export function ExamineChatDialog({ open, target, onClose }: ExamineChatDialogPr
       qc.invalidateQueries({ queryKey: ['admin', 'examine'] })
       closeChat()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function closeChat() {

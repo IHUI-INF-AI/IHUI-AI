@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -51,7 +52,7 @@ export default function LiveHostPage() {
       toast.success(t('startSuccess'))
       void qc.invalidateQueries({ queryKey: ['srs', 'streams'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('startFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('startFailed')),
   })
 
   const endQ = useMutation({
@@ -63,7 +64,7 @@ export default function LiveHostPage() {
       toast.success(t('endSuccess'))
       void qc.invalidateQueries({ queryKey: ['srs', 'streams'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('endFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('endFailed')),
   })
 
   const copyText = async (text: string) => {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -89,7 +90,7 @@ export function useWithdrawalFlow(
       toast.success(t('withdrawals.flow.toast.deleted'))
       qc.invalidateQueries({ queryKey: ['admin', 'shop', 'withdrawal-flow'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreateFlow() {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
@@ -44,7 +45,7 @@ export function ResourcesTable({
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'resources'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const publishMut = useMutation({
@@ -57,7 +58,7 @@ export function ResourcesTable({
       toast.success(vars.isPublished ? t('publishSuccess') : t('unpublishSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'resources'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleDelete(res: Resource) {

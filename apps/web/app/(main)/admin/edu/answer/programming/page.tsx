@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
@@ -65,7 +66,7 @@ function ProgrammingContent() {
       setRecordId(d.record.id)
       toast.success(t('started'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const runMut = useMutation({
@@ -80,7 +81,7 @@ function ProgrammingContent() {
     },
     onError: (e: Error) => {
       setRunResult({ pass: false, output: e.message })
-      toast.error(e.message)
+      toast.error(toUserFriendlyMessage(e))
     },
   })
 
@@ -100,7 +101,7 @@ function ProgrammingContent() {
         setRunResult(null)
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   return (

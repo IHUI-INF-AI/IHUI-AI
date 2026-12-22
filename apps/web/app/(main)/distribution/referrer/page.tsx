@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -47,7 +48,7 @@ export default function ReferrerPage() {
       void qc.invalidateQueries({ queryKey: ['user', 'referrer'] })
     },
     onError: (e: Error) => {
-      toast.error(e.message || t('bindFailed'))
+      toast.error(toUserFriendlyMessage(e) || t('bindFailed'))
     },
   })
 

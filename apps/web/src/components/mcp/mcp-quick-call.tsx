@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -127,7 +128,7 @@ export function McpQuickCall({ serverId: fixedServerId }: McpQuickCallProps) {
       })
       return unwrapApiResult(res)
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const currentTool = tools?.find((tool) => tool.name === selectedTool)

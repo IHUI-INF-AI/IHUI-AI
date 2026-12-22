@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -95,7 +96,7 @@ export default function GenAppReportsPage() {
       toast.success(result.action === 'takedown' ? '已强制下架' : '已驳回举报')
       void qc.invalidateQueries({ queryKey: ['admin', 'gen-app-reports'] })
     },
-    onError: (err: Error) => toast.error(err.message || '处置失败'),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err) || '处置失败'),
   })
 
   const handleResolve = async (item: ReportItem, action: 'dismiss' | 'takedown') => {

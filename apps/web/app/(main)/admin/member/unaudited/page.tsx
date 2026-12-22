@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
@@ -68,7 +69,7 @@ export default function AdminMemberUnauditedPage() {
       toast.success(vars.action === 'approve' ? '已通过审核' : '已拒绝')
       qc.invalidateQueries({ queryKey: ['admin', 'member', 'unaudited'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const list = data?.list ?? []

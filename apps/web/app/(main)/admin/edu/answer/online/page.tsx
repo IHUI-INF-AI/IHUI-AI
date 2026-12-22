@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
@@ -76,7 +77,7 @@ function AnswerOnlineContent() {
       setDeadline(duration > 0 ? Date.now() + duration * 60_000 : null)
       toast.success(t('started'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const submitMut = useMutation({
@@ -93,7 +94,7 @@ function AnswerOnlineContent() {
       router.push('/admin/edu/answer/card')
       void d
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const submitMutRef = React.useRef(submitMut)

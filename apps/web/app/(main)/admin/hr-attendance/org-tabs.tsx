@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
@@ -34,7 +35,7 @@ export function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> })
       toast.success(t('createSuccess'))
       setName('')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const list = data?.list ?? []
   const columns: Column<HrDepartment>[] = [
@@ -95,7 +96,7 @@ export function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       toast.success(t('createSuccess'))
       setForm({ employeeNo: '', name: '', departmentId: '', position: '' })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const list = data?.list ?? []
   const columns: Column<HrEmployee>[] = [

@@ -12,6 +12,7 @@
  * 这里把「提交(选员工/部门)→待审列表→通过(回写考勤)/驳回」闭成一屏。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -107,7 +108,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       setReason('')
       void qc.invalidateQueries({ queryKey: ['hr', 'punch-fix'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const decide = useMutation({
@@ -123,7 +124,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       toast.success(v.approve ? t('punchApproveOk') : t('punchRejectOk'))
       void qc.invalidateQueries({ queryKey: ['hr', 'punch-fix'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<PunchFixRow>[] = [

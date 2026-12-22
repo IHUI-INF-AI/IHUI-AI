@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -76,7 +77,7 @@ export default function AdminDistributionRulesPage() {
       setOpen(false)
       qc.invalidateQueries({ queryKey: ['admin', 'distribution', 'rules'] })
     },
-    onError: (e: Error) => toast.error(e.message || '保存失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存失败'),
   })
 
   const openEdit = (r: Rule) => {

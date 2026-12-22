@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Globe2, Loader2 } from 'lucide-react'
@@ -70,7 +71,7 @@ export function AgentLibraryRemoteMarket() {
       toast.success(`已从远程市场下载并安装：${item.name}（${item.kind}）`)
       void qc.invalidateQueries({ queryKey: LIBRARY_QUERY_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '远程安装失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '远程安装失败'),
   })
 
   const submitUrl = (e: React.FormEvent) => {

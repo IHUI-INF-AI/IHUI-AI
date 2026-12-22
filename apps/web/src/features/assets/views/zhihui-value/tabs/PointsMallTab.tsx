@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Gift, Loader2 } from 'lucide-react'
@@ -79,7 +80,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
       void qc.invalidateQueries({ queryKey: ['zhihui-value'] })
     },
     onError: (err: Error) => {
-      toast.error(err.message || t('redeemFailed'))
+      toast.error(toUserFriendlyMessage(err) || t('redeemFailed'))
     },
   })
 

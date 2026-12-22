@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
@@ -95,7 +96,7 @@ export default function EduStudentDetailPage() {
       setTimeout(() => URL.revokeObjectURL(url), 1000)
       toast.success('导出成功')
     } catch (e) {
-      toast.error(`导出失败: ${(e as Error).message}`)
+      toast.error(`导出失败: ${toUserFriendlyMessage(e)}`)
     } finally {
       setExporting(null)
     }

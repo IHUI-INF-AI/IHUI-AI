@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { InlineEmpty as Empty } from '@/components/common/InlineEmpty'
 import { SectionCard } from '@/components/common/section-card'
 
@@ -79,7 +80,7 @@ export function ClientsTab() {
       setTaxNo('')
       qc.invalidateQueries({ queryKey: ['fin', 'clients'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const createLedgerMut = useMutation({
@@ -92,7 +93,7 @@ export function ClientsTab() {
       toast.success(t('created'))
       qc.invalidateQueries({ queryKey: ['fin', 'ledgers'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const clientColumns: Column<FinClient>[] = [
@@ -226,7 +227,7 @@ export function VouchersTab({ ledgers }: { ledgers: FinLedger[] }) {
       qc.invalidateQueries({ queryKey: ['fin', 'vouchers', ledgerId] })
       qc.invalidateQueries({ queryKey: ['fin', 'review-queue', ledgerId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const voucherColumns: Column<FinVoucher>[] = [
@@ -432,7 +433,7 @@ export function ReportsTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('actionDone'))
       qc.invalidateQueries({ queryKey: ['fin'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   return (
@@ -611,7 +612,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
       toast.success(t('actionDone'))
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const nextStatus: Record<string, string> = {

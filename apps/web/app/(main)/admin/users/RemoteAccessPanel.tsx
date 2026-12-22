@@ -15,6 +15,7 @@
  * 每次变更都写审计(remote-terminal-audit.jsonl),可追到操作人与时间。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck } from 'lucide-react'
@@ -45,7 +46,7 @@ export function RemoteAccessPanel({ users }: Props) {
       toast.success('远程终端权限已更新')
       qc.invalidateQueries({ queryKey: ['remote', 'access', 'list'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const granted = React.useMemo(() => new Set((data?.granted ?? []).map((g) => g.userId)), [data])

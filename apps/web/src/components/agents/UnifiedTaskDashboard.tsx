@@ -18,6 +18,7 @@
  * 与 D6 协同:swarm/orchestration 监控视图仍在原 tab(D6 half-merge 在途,勿在此收敛)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -323,7 +324,7 @@ export function UnifiedTaskDashboard() {
       void queryClient.invalidateQueries({ queryKey: ['agents-kanban'] })
       toast.success(t('toastStarted'))
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 停止:kanban in_progress → blocked(后台派单走 cancelDispatch.mutate,不经此 mutation)
@@ -333,7 +334,7 @@ export function UnifiedTaskDashboard() {
       void queryClient.invalidateQueries({ queryKey: ['agents-kanban'] })
       toast.success(t('toastStopped'))
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 改名:PATCH 后手动失效 ['agents-kanban'](PATCH 不广播 SSE,无 task_updated 事件)
@@ -344,7 +345,7 @@ export function UnifiedTaskDashboard() {
       void queryClient.invalidateQueries({ queryKey: ['agents-kanban'] })
       toast.success(t('toastRenamed'))
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---- 改名行内编辑 ----
@@ -391,7 +392,7 @@ export function UnifiedTaskDashboard() {
       setMentions([])
       toast.success(t('toastSent'))
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const handleSend = () => {

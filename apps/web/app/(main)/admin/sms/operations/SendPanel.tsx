@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -194,7 +195,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
     onSuccess: (result, payload) => {
       setSendResult({ result, dryRun: payload.dryRun === true })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const bcastMut = useMutation({
@@ -212,7 +213,7 @@ export function SendPanel({ status }: { status: SmsStatus }) {
           t('send.broadcastDoneToast', { sent: result.sent ?? 0, failed: result.failed ?? 0 }),
         )
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function submitSend(e: React.FormEvent) {

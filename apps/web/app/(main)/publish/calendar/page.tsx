@@ -11,6 +11,7 @@
  * AGENTS.md §4:< 200 行 / rounded-md / 无分割线
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -64,7 +65,7 @@ export default function CalendarPage() {
         })),
       )
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -91,7 +92,7 @@ export default function CalendarPage() {
         toast.error(r.error || t('calendar.rescheduleFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setReschedulingId(null)
     }

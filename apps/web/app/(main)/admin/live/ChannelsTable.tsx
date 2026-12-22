@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { confirmDeleteAction } from '@/components/feedback'
 import { toast } from '@/components/common/Toaster'
@@ -37,7 +38,7 @@ export function ChannelsTable({
       qc.invalidateQueries({ queryKey: ['admin', 'live', 'channels'] })
       qc.invalidateQueries({ queryKey: ['live', 'statistics'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleDelete(ch: Channel) {

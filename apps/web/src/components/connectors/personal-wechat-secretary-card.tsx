@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Bot,
@@ -112,7 +113,7 @@ export function PersonalWechatSecretaryCard() {
       setCopied(false)
       toast.success('已生成绑定码，完整绑定码只显示这一次')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '生成绑定码失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '生成绑定码失败')
     } finally {
       setBusy(null)
     }
@@ -139,7 +140,7 @@ export function PersonalWechatSecretaryCard() {
       setConfirmRevoke(false)
       toast.success('已撤销绑定并删除平台已上传摘要')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '撤销绑定失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '撤销绑定失败')
     } finally {
       setBusy(null)
     }

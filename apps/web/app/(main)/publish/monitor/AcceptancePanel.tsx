@@ -8,6 +8,7 @@
  * 发布能力验收矩阵 — 把"有适配器 / 登录有效 / 真实发过"分开显示。
  * 数据源: GET /api/publish/acceptance(ai-service 只读矩阵)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, Loader2, ShieldCheck, ShieldAlert, KeyRound, ScanLine } from 'lucide-react'
@@ -106,7 +107,7 @@ export function AcceptancePanel() {
     try {
       setData(await apiOrThrow<AcceptanceData>('/api/publish/acceptance'))
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

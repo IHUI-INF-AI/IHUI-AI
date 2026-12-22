@@ -8,6 +8,7 @@
  * 限时活动管理面板(平台运维 · 模型管理页)。
  * 活动折扣作用于日常倍率(成本×3),最低 6 折(仍为成本×1.8);展示价与实扣价同源。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -122,7 +123,7 @@ export function PromotionPanel() {
       setEditTarget(null)
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message || '保存活动失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存活动失败'),
   })
 
   const toggleMutation = useMutation({
@@ -137,7 +138,7 @@ export function PromotionPanel() {
     onSuccess: () => {
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message || '切换活动状态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '切换活动状态失败'),
   })
 
   const deleteMutation = useMutation({
@@ -151,7 +152,7 @@ export function PromotionPanel() {
       toast.success('活动已删除')
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message || '删除活动失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除活动失败'),
   })
 
   const openCreate = () => {

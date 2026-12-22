@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, Loader2, QrCode, RefreshCw } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -160,7 +161,7 @@ export function WechatMasterConnectSection() {
         await updateWechatSettings(accountId, { masterEnabled: true })
         await refresh()
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : '开启 AI 总管失败')
+        toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '开启 AI 总管失败')
       }
     },
     [refresh],
@@ -173,7 +174,7 @@ export function WechatMasterConnectSection() {
       await updateWechatSettings(id, { masterEnabled: true })
       toast.success('微信已连接，AI 总管已开启；请到微信「微信ClawBot」发送 /master 完成绑定')
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '微信已上线，但开启 AI 总管失败，请重试')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '微信已上线，但开启 AI 总管失败，请重试')
     } finally {
       setQrAccountId(null)
       await refresh()
@@ -203,7 +204,7 @@ export function WechatMasterConnectSection() {
       setQrAccountId(account.id)
       await refresh()
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '连接微信失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '连接微信失败')
     } finally {
       setBusy(false)
     }

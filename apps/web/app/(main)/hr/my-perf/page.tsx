@@ -9,6 +9,7 @@
  * 归属由服务端从登录态解析(/my/reviews),前端不传 employeeId;
  * 后端流转闸(非本人 403/状态不符 409)如实 toast,不猜可点性。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -60,7 +61,7 @@ export default function MyPerfPage() {
       setComment('')
       qc.invalidateQueries({ queryKey: ['hrp', 'my'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
   const decide = useMutation({
     mutationFn: (input: { id: string; action: 'confirm' | 'refuse' }) =>
@@ -72,7 +73,7 @@ export default function MyPerfPage() {
       toast.success(t('done'))
       qc.invalidateQueries({ queryKey: ['hrp', 'my'] })
     },
-    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   return (

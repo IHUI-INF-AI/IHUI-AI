@@ -76,7 +76,7 @@ import {
   QrImage,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface BatchScanLoginDialogProps {
   open: boolean
@@ -335,7 +335,7 @@ export function BatchScanLoginDialog({
         itemsRef.current = init
         setPlatMapReady(true)
       } catch (e) {
-        toast.error((e as Error).message)
+        toast.error(toUserFriendlyMessage(e))
       }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps

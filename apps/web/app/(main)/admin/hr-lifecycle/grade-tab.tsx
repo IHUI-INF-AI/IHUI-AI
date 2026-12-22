@@ -7,6 +7,7 @@
 /**
  * 职级 tab(2026-11-24 九波):字典维护 + 授予 + 分布。走 /api/hr-grade。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -67,7 +68,7 @@ export function GradeTab() {
       setName('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const grant = useMutation({
     mutationFn: () =>
@@ -79,7 +80,7 @@ export function GradeTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const retire = useMutation({
     mutationFn: (id: string) =>
@@ -91,7 +92,7 @@ export function GradeTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<Row>[] = [

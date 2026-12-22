@@ -9,7 +9,7 @@ import { Activity, Loader2, Save, Send } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ObservabilityFields } from './observability-fields'
 import { ObservabilityLangfusePreset } from './observability-langfuse-preset'
 import {
@@ -60,7 +60,7 @@ export function ObservabilityPanel() {
       qc.setQueryData(QUERY_KEY, data)
       toast.success(form.enabled ? 'OTLP 导出已保存并立即生效' : 'OTLP 导出设置已保存（当前关闭）')
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   const testMut = useMutation({
@@ -78,7 +78,7 @@ export function ObservabilityPanel() {
     },
     onError: (e) => {
       setTestResult(null)
-      toast.error(e instanceof Error ? e.message : '测试发送失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '测试发送失败')
     },
   })
 

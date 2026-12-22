@@ -16,6 +16,7 @@
  * 本页只做管理,不代替发布。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
@@ -249,7 +250,7 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('probeFailed'))
       const data = r.data
       if (data?.ok) toast.success(`${member.displayName}:${t('online')}`)
-      else toast.error(`${member.displayName}:${data?.message || t('expired')}`)
+      else toast.error(`${member.displayName}:${toUserFriendlyMessage(data) || t('expired')}`)
       await load()
     } catch (e) {
       toast.error(errorMessageOr(e, t('probeFailed')))

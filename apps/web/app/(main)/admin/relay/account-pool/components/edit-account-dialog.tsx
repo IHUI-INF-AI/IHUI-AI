@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -85,7 +86,7 @@ export function EditAccountDialog({
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
       onOpenChange(false)
     },
-    onError: (e: Error) => toast.error(e.message || '保存失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '保存失败'),
   })
 
   const submit = (e: React.FormEvent) => {

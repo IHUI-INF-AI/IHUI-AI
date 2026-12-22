@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -111,7 +112,7 @@ export function UnsubscribePanel() {
       setPhone('')
       setReason('')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({
@@ -121,7 +122,7 @@ export function UnsubscribePanel() {
       qc.invalidateQueries({ queryKey: ['admin', 'sms-operations'] })
       toast.success(t('unsub.restoredToast'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function submit(e: React.FormEvent) {

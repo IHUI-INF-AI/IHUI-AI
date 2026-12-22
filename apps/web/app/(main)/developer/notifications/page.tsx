@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -101,7 +102,7 @@ export default function NotificationsPage() {
         body: JSON.stringify({ preferences: prefs }),
       }),
     onSuccess: () => toast.success(t('saved')),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   if (!ready) {

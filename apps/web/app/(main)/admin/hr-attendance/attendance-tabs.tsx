@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
@@ -72,7 +73,7 @@ export function RuleTab({
       qc.invalidateQueries({ queryKey: ['hr', 'rule', deptId] })
       toast.success(t('updateSuccess'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   return (
     <Section title={t('tabRule')}>

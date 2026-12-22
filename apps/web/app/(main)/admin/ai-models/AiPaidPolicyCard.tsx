@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react'
@@ -74,7 +75,7 @@ export function AiPaidPolicyCard() {
       setExpanded(false)
       qc.invalidateQueries({ queryKey: ['admin', 'ai-paid-channel-policy'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openEditor() {

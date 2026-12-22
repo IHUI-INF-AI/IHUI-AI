@@ -9,6 +9,7 @@
  * 关闭/签到成功后按「用户 + 服务端业务日」记入 localStorage，当天不再重复打扰，次日重新出现。
  * 同时展示今日赠送智汇值的失效倒计时（次日 00:00 Asia/Shanghai 清零）。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { usePathname } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -137,7 +138,7 @@ export function DailyCheckInPrompt() {
           toast.info(t('already'))
           return
         }
-        toast.error(t('failed'), { description: (err as Error).message })
+        toast.error(t('failed'), { description: toUserFriendlyMessage(err) })
       },
     })
   }

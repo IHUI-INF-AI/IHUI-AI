@@ -8,6 +8,7 @@
  * 账套与科目维护(2026-11-23 补):PATCH /ledgers/:id 与 PATCH /ledgers/:id/accounts/:code
  * 两个"改动后才会用到"的端点此前没有界面 —— 账套只能建、科目只能加。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -80,7 +81,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('saveDone'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveAccount = useMutation({
@@ -95,7 +96,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
       qc.invalidateQueries({ queryKey: ['fin', 'accounts-ops', ledgerId] })
       qc.invalidateQueries({ queryKey: ['fin', 'accounts', ledgerId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<AccountRow>[] = [

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import { unwrapApiResult } from '@/lib/api-result'
@@ -270,7 +271,7 @@ export default function AdminRelayModelsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
     },
-    onError: (e: Error) => toast.error(e.message || '切换失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '切换失败'),
   })
 
   const updateMutation = useMutation({
@@ -287,7 +288,7 @@ export default function AdminRelayModelsPage() {
       setEditTarget(null)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
     },
-    onError: (e: Error) => toast.error(e.message || '更新失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '更新失败'),
   })
 
   /**

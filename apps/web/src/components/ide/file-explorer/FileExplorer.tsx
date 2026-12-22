@@ -6,6 +6,7 @@
 // 2026-09-09 0-6 组件拆分:file-explorer.tsx(596 行)拆为文件夹结构。
 // 主组件保留组合角色:SubTab 切换 + files 子面板(搜索/创建/重命名/删除流),
 // Outline/Timeline 子面板与右键菜单已抽为独立子组件。
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
@@ -155,7 +156,7 @@ export function FileExplorer() {
         toast.error(result.error)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -191,7 +192,7 @@ export function FileExplorer() {
         toast.error(result.error)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -214,7 +215,7 @@ export function FileExplorer() {
         toast.error(result.error)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -132,7 +133,7 @@ export function useConnectorActions(refresh: () => void) {
       const r = await checkConnector(entry.key)
       if (r.success && r.data) {
         if (r.data.ok) toast.success(r.data.message || t('checkOk'))
-        else toast.error(r.data.message || t('checkFailed'))
+        else toast.error(toUserFriendlyMessage(r.data) || t('checkFailed'))
       } else {
         toast.error(r.error ?? t('checkFailed'))
       }
@@ -175,7 +176,7 @@ export function useConnectorActions(refresh: () => void) {
           )
           refresh()
         } else {
-          toast.error(r.data.message || t('syncFailed'))
+          toast.error(toUserFriendlyMessage(r.data) || t('syncFailed'))
         }
       } else {
         toast.error(r.error ?? t('syncFailed'))
@@ -200,7 +201,7 @@ export function useConnectorActions(refresh: () => void) {
             truncated: r.data.truncated,
           })
         } else {
-          toast.error(r.data.message || t('syncFailed'))
+          toast.error(toUserFriendlyMessage(r.data) || t('syncFailed'))
         }
       } else {
         toast.error(r.error ?? t('syncFailed'))

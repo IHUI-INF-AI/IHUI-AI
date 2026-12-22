@@ -9,6 +9,7 @@
  * 客户端传别人的 id 也无效。列表只返回本人请假单,审批仍在 admin/hr-attendance。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -173,7 +174,7 @@ export default function MyLeavePage() {
       setReason('')
       void qc.invalidateQueries({ queryKey: ['hr', 'self'] })
     },
-    onError: (e) => toast.error((e as Error).message || t('actionFailed')),
+    onError: (e) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   const rows = leavesQuery.data?.list ?? []

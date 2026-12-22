@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -117,7 +118,7 @@ export default function ConversationsPage() {
       toast.success(t('deleted'))
       setExpandedId(null)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const titleMut = useMutation({
@@ -131,7 +132,7 @@ export default function ConversationsPage() {
       toast.success(t('titleUpdated'))
       setEditingId(null)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const items = data?.items ?? []

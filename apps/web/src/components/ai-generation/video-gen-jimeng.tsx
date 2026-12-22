@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useAiTask } from '@/lib/ai-task-query'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -100,7 +101,7 @@ export function VideoGenJimeng() {
       setTaskId(String(data.taskId))
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const { data: task } = useAiTask<JimengVideoTask>(taskId, {

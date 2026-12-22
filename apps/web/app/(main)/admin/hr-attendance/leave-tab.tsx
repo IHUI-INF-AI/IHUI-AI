@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -31,7 +32,7 @@ export function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
       qc.invalidateQueries({ queryKey: ['hr', 'leave'] })
       toast.success(t('updateSuccess'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const list = data?.list ?? []
 

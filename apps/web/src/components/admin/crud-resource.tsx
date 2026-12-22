@@ -8,6 +8,7 @@
 // 设计原则:一处实现、各页声明式配置字段,避免四份重复的查询/分页/表单/删除样板。
 // 后端契约:registerCrud 统一形态 —— GET list(search 分页) / POST / PUT :id / DELETE :id。
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -107,7 +108,7 @@ export function useCrudResource<T extends { id: string }>(opts: {
     },
     onError: (e: Error) => {
       setErr(e.message)
-      toast.error(e.message)
+      toast.error(toUserFriendlyMessage(e))
     },
   })
 

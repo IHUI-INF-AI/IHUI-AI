@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -74,7 +75,7 @@ export function DemandAuditApprovalDialog({ open, row, onClose }: DemandAuditApp
       qc.invalidateQueries({ queryKey: ['admin', 'demand-audit'] })
       onClose()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function sendChat() {

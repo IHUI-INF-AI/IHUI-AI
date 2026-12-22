@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -70,7 +71,7 @@ export function ResignTab() {
       setReason('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const act = useMutation({
@@ -93,7 +94,7 @@ export function ResignTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const cert = useMutation({
@@ -105,7 +106,7 @@ export function ResignTab() {
       toast.success(t('certReady'))
       if (data?.text) downloadText(`离职证明-${data.certificateNo ?? 'cert'}.txt`, data.text)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<HrResignation>[] = [

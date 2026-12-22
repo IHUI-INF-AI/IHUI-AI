@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -82,7 +83,7 @@ export default function LivePlayPage() {
       qc.invalidateQueries({ queryKey: ['live', 'subscriptions'] })
       toast.success(next ? t('subscribed') : t('unsubscribed'))
     },
-    onError: (e: Error) => toast.error(e.message || t('subscribeFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('subscribeFailed')),
   })
 
   const handleSubscribe = () => {
