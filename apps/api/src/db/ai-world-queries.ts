@@ -393,7 +393,7 @@ export async function findAiWorldFavorites(userId: string): Promise<AiWorldFavor
         createdAt: aiWorldItems.createdAt,
       })
       .from(userFavorites)
-      .innerJoin(aiWorldItems, eq(aiWorldItems.id, sql`${userFavorites.resourceId}::uuid`))
+      .innerJoin(aiWorldItems, eq(userFavorites.resourceId, sql`${aiWorldItems.id}::text`))
       .where(and(eq(userFavorites.userId, userId), eq(userFavorites.resourceType, 'aiworld')))
       .orderBy(desc(userFavorites.createdAt))
     return rows
