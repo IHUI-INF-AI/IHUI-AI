@@ -45,6 +45,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'droid',
   'devin',
   'minimax-code',
+  'zcode',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -212,6 +213,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   minimaxcli: 'minimax-code',
   minimaxdesktop: 'minimax-code',
   mavis: 'minimax-code',
+  zcode: 'zcode',
+  zcodecli: 'zcode',
 }
 
 function expandTildePath(raw: string): string {
@@ -317,6 +320,16 @@ function defaultMiniMaxSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const override = split(env.MAGPIE_MINIMAX_SESSIONS_DIR)
   if (override.length > 0) return override.map((item) => expandTildePath(item))
   return [join(defaultMiniMaxDataDir(env), 'v2', 'sessions')]
+}
+
+function defaultZCodeDbPath(env: NodeJS.ProcessEnv): string {
+  const override = String(env.MAGPIE_ZCODE_DB_PATH ?? '').trim()
+  if (override) return expandTildePath(override)
+  return join(homedir(), '.zcode', 'cli', 'db', 'db.sqlite')
+}
+
+function defaultZCodeSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return [defaultZCodeDbPath(env)]
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -463,7 +476,9 @@ function resolveRoots(
                         ? defaultDevinSessionDirs(env)
                         : agent === 'minimax-code'
                           ? defaultMiniMaxSessionDirs(env)
-                          : (defaults[agent as LocalSessionAdapter] ?? [])
+                          : agent === 'zcode'
+                            ? defaultZCodeSessionDirs(env)
+                            : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1275,6 +1290,128 @@ function loadMiniMaxTranscripts(
     )
   }
   return { transcripts, truncated: all.length > selected.length }
+}
+
+function loadZCodeTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = (rootsOverride ?? [])
+    .filter((p) => p.toLowerCase().endsWith('.db') || p.toLowerCase().endsWith('.sqlite'))
+    .map((p) => resolve(expandTildePath(p)))
+  const dbPaths = override.length > 0 ? override : [resolve(defaultZCodeDbPath(env))]
+  const limit = Math.max(1, Math.floor(maxSessions))
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const opened = openCursorSqliteCopy(dbPath, 'ihui-zcode-', 'db.sqlite', true)
+    if (!opened) continue
+    try {
+      const db = opened.db
+      const tables = new Set(
+        querySqliteRows(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((row) =>
+          asText(row.name, 100).toLowerCase(),
+        ),
+      )
+      if (!tables.has('session') || !tables.has('message') || !tables.has('part')) continue
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      const sessionCols = tableColumns(db, 'session')
+      const titleExpr = sessionCols.has('title') ? "COALESCE(title, '') AS title" : "'' AS title"
+      const titleSourceExpr = sessionCols.has('title_source')
+        ? "COALESCE(title_source, '') AS title_source"
+        : "'' AS title_source"
+      const cwdExpr = sessionCols.has('directory') ? "COALESCE(directory, '') AS cwd" : "'' AS cwd"
+      const updatedCol = sessionCols.has('time_updated')
+        ? 'time_updated'
+        : sessionCols.has('time_created')
+          ? 'time_created'
+          : ''
+      const updatedExpr = updatedCol ? `${updatedCol} AS updated_ms` : '0 AS updated_ms'
+      const orderExpr = updatedCol ? `ORDER BY ${updatedCol} DESC` : ''
+      const total = querySqliteRows(db, 'SELECT COUNT(*) AS n FROM session')[0]
+      if (Number(total?.n ?? 0) > limit) truncated = true
+      const sessions = querySqliteRows(
+        db,
+        `SELECT id, ${titleExpr}, ${titleSourceExpr}, ${cwdExpr}, ${updatedExpr} FROM session ${orderExpr} LIMIT ${limit * 2}`,
+      )
+      const messageCols = tableColumns(db, 'message')
+      const partCols = tableColumns(db, 'part')
+      // ZCode 按 sequence 排对话顺序（fork 复制行后 rowid 与时间都不可靠）；旧库无该列时回退 rowid。
+      const messageOrder = messageCols.has('sequence') ? 'sequence, rowid' : 'rowid'
+      const partOrder = partCols.has('sequence') ? 'sequence, rowid' : 'rowid'
+      let added = 0
+      for (const row of sessions) {
+        if (added >= limit) {
+          truncated = true
+          break
+        }
+        const sid = asText(row.id, 200)
+        if (!sid) continue
+        const rawMessages = querySqliteRows(
+          db,
+          `SELECT id, data FROM message WHERE session_id = ? ORDER BY ${messageOrder}`,
+          sid,
+        )
+        const turns: SessionTurn[] = []
+        for (const msgRow of rawMessages) {
+          const mid = asText(msgRow.id, 200)
+          const rawDoc = sqliteUtf8(msgRow.data)
+          const doc = rawDoc ? parseJsonRecord(rawDoc) : null
+          if (!mid || !doc) continue
+          const role = asText(doc.role, 40).toLowerCase()
+          if (role !== 'user' && role !== 'assistant') continue
+          // 只有 real_user 的 user 行才是用户真正说过的话；agent 运行时自己填的提醒/上下文不是对话轮次。
+          if (
+            role === 'user' &&
+            asText(asRecord(doc.semantics).origin, 80).toLowerCase() !== 'real_user'
+          ) {
+            continue
+          }
+          const time = isoTime(asRecord(doc.time).created)
+          const rawParts = querySqliteRows(
+            db,
+            `SELECT CASE WHEN length(CAST(data AS BLOB)) > 8388608 THEN NULL ELSE data END AS data FROM part WHERE message_id = ? ORDER BY ${partOrder}`,
+            mid,
+          )
+          for (const partRow of rawParts) {
+            const rawPart = sqliteUtf8(partRow.data)
+            const part = rawPart ? parseJsonRecord(rawPart) : null
+            if (part) turns.push(...openCodePartTurns(role, part, time))
+          }
+        }
+        if (turns.length === 0) continue
+        const titleSource = asText(row.title_source, 40).toLowerCase()
+        const transcript = finalizeTranscript('zcode', dbPath, dbMtimeMs, {
+          id: sid,
+          cwd: asText(row.cwd, 500),
+          title: titleSource === 'default' ? '' : asText(row.title, 500),
+          turns,
+        })
+        transcripts.push(withOpenCodeSessionUpdated(transcript, Number(row.updated_ms ?? 0)))
+        added += 1
+      }
+    } catch {
+      // 损坏或版本不兼容的数据库跳过
+    } finally {
+      opened.cleanup()
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((t) => {
+      if (seen.has(t.id)) return false
+      seen.add(t.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
 }
 
 export function parseCodexTranscript(
@@ -2104,6 +2241,8 @@ export function parseTranscriptByAgent(
       throw new Error(
         'MiniMax Code sessions live in snapshots and messages.jsonl; use the MiniMax loader',
       )
+    case 'zcode':
+      throw new Error('ZCode sessions live in SQLite; use the ZCode loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -3776,6 +3915,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'zcode') {
+      const loaded = loadZCodeTranscripts(env, options.roots?.zcode, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     const files = listTranscriptFiles(currentAgent, roots[currentAgent], maxFiles)
     for (const file of files) {
       if (budget <= 0) {
@@ -3890,6 +4047,14 @@ export function findLocalTranscript(
     const loaded = loadMiniMaxTranscripts(
       env,
       options.roots?.['minimax-code'],
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'zcode') {
+    const loaded = loadZCodeTranscripts(
+      env,
+      options.roots?.zcode,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null

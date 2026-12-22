@@ -123,6 +123,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_DROID_SESSIONS_DIR',
     'MAGPIE_DEVIN_SESSIONS_DIR',
     'MAGPIE_MINIMAX_SESSIONS_DIR',
+    'MAGPIE_ZCODE_DB_PATH',
   ]
 
   beforeAll(async () => {
@@ -623,6 +624,130 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       )
       .run(minimaxId, 'MiniMax greeting', '/work/minimax')
     minimaxDb.close()
+    const zcodeDbPath = path.join(root, 'zcode-db', 'db.sqlite')
+    mkdirSync(path.dirname(zcodeDbPath), { recursive: true })
+    const zcodeSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const zcodeDb = new zcodeSqlite.DatabaseSync(zcodeDbPath)
+    zcodeDb.exec(
+      'CREATE TABLE session (id TEXT PRIMARY KEY, directory TEXT, title TEXT, title_source TEXT, time_created INTEGER, time_updated INTEGER); CREATE TABLE message (id TEXT PRIMARY KEY, session_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT, sequence INTEGER); CREATE TABLE part (id TEXT PRIMARY KEY, message_id TEXT, session_id TEXT, time_created INTEGER, time_updated INTEGER, data TEXT, sequence INTEGER);',
+    )
+    const insertZcodeSession = zcodeDb.prepare(
+      'INSERT INTO session (id, directory, title, title_source, time_created, time_updated) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    insertZcodeSession.run('ses_zcT', '/work/zcode', 'ZCode default title', 'default', 1000, 7000)
+    insertZcodeSession.run(
+      'ses_zcNamed',
+      '/work/zcode-named',
+      'ZCode named title',
+      'user',
+      1000,
+      5000,
+    )
+    const insertZcodeMessage = zcodeDb.prepare(
+      'INSERT INTO message (id, session_id, time_created, time_updated, data, sequence) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    const addZcodeMessage = (
+      sid: string,
+      mid: string,
+      created: number,
+      seq: number,
+      data: Record<string, unknown>,
+    ) => insertZcodeMessage.run(mid, sid, created, created, JSON.stringify(data), seq)
+    const insertZcodePart = zcodeDb.prepare(
+      'INSERT INTO part (id, message_id, session_id, time_created, time_updated, data, sequence) VALUES (?, ?, ?, 0, 0, ?, ?)',
+    )
+    const addZcodePart = (
+      sid: string,
+      mid: string,
+      pid: string,
+      seq: number,
+      data: Record<string, unknown> | string,
+    ) =>
+      insertZcodePart.run(
+        pid,
+        mid,
+        sid,
+        typeof data === 'string' ? data : JSON.stringify(data),
+        seq,
+      )
+    addZcodeMessage('ses_zcT', 'msg_a', 4000, 3, {
+      role: 'user',
+      time: { created: 4000 },
+      semantics: { origin: 'real_user' },
+    })
+    addZcodeMessage('ses_zcT', 'msg_b', 1000, 1, {
+      role: 'user',
+      time: { created: 1000 },
+      semantics: { origin: 'real_user' },
+    })
+    addZcodeMessage('ses_zcT', 'msg_c', 2000, 2, {
+      role: 'assistant',
+      modelId: 'glm-5.3',
+      time: { created: 2000 },
+    })
+    addZcodeMessage('ses_zcT', 'msg_d', 3000, 4, {
+      role: 'user',
+      time: { created: 3000 },
+      semantics: { origin: 'agent_runtime' },
+    })
+    addZcodeMessage('ses_zcT', 'msg_e', 5000, 5, {
+      role: 'user',
+      time: { created: 5000 },
+      semantics: { origin: 'system_reminder' },
+    })
+    addZcodeMessage('ses_zcT', 'msg_f', 6000, 6, {
+      role: 'user',
+      time: { created: 6000 },
+    })
+    addZcodeMessage('ses_zcT', 'msg_g', 6500, 7, {
+      role: 'assistant',
+      time: { created: 6500 },
+    })
+    addZcodeMessage('ses_zcNamed', 'msg_n1', 2000, 1, {
+      role: 'user',
+      time: { created: 2000 },
+      semantics: { origin: 'real_user' },
+    })
+    addZcodeMessage('ses_zcNamed', 'msg_n2', 3000, 2, {
+      role: 'assistant',
+      time: { created: 3000 },
+    })
+    addZcodePart('ses_zcT', 'msg_a', 'prt_a1', 2, { type: 'text', text: 'golf hotel' })
+    addZcodePart('ses_zcT', 'msg_a', 'prt_a2', 1, { type: 'text', text: 'echo foxtrot' })
+    addZcodePart('ses_zcT', 'msg_b', 'prt_b', 0, { type: 'text', text: 'alpha bravo' })
+    addZcodePart('ses_zcT', 'msg_c', 'prt_c', 0, { type: 'text', text: 'charlie delta' })
+    addZcodePart('ses_zcT', 'msg_d', 'prt_d', 0, { type: 'text', text: 'india juliet' })
+    addZcodePart('ses_zcT', 'msg_d', 'prt_d2', 1, {
+      type: 'text',
+      synthetic: true,
+      text: 'kilo lima',
+    })
+    addZcodePart('ses_zcT', 'msg_e', 'prt_e', 0, { type: 'text', text: 'mike november' })
+    addZcodePart('ses_zcT', 'msg_f', 'prt_f', 0, { type: 'text', text: 'november oscar' })
+    addZcodePart('ses_zcT', 'msg_g', 'prt_g1', 5, { type: 'text', text: 'Checking zcode' })
+    addZcodePart('ses_zcT', 'msg_g', 'prt_g2', 6, {
+      type: 'tool',
+      name: 'read_file',
+      state: { input: { path: 'zcode.ts' }, output: 'zcode ok' },
+    })
+    addZcodePart('ses_zcT', 'msg_g', 'prt_g3', 7, { type: 'text', text: 'ZCode final answer' })
+    addZcodePart('ses_zcNamed', 'msg_n1', 'prt_n1', 0, {
+      type: 'text',
+      text: 'Named zcode question',
+    })
+    addZcodePart('ses_zcNamed', 'msg_n2', 'prt_n2', 0, {
+      type: 'text',
+      text: 'Named zcode answer',
+    })
+    insertZcodeMessage.run('msg_bad', 'ses_zcT', 7000, 7000, '{not json', 8)
+    addZcodePart('ses_zcT', 'msg_c', 'prt_bad', 99, '{not json')
+    zcodeDb.close()
     const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
     mkdirSync(qoderCnProject, { recursive: true })
     writeFileSync(
@@ -1808,6 +1933,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_DROID_SESSIONS_DIR = roots.droid
     process.env.MAGPIE_DEVIN_SESSIONS_DIR = roots.devin
     process.env.MAGPIE_MINIMAX_SESSIONS_DIR = path.join(roots.minimaxData!, 'v2', 'sessions')
+    process.env.MAGPIE_ZCODE_DB_PATH = zcodeDbPath
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -2669,6 +2795,62 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     ])
     const crossAgent = searchLocalSessions({ query: 'fallback minimax answer', env: process.env })
     expect(crossAgent.hits.some((hit) => hit.session === 'minimax-code:mvs_fallback')).toBe(true)
+  })
+  it('支持 ZCode 数据库会话的 sequence 排序、来源过滤、工具部件与默认标题回退', () => {
+    expect(normalizeSessionAgent('zcode')).toBe('zcode')
+    expect(normalizeSessionAgent('z-code')).toBe('zcode')
+    expect(normalizeSessionAgent('zcode-cli')).toBe('zcode')
+    const seqSearch = searchLocalSessions({
+      query: 'echo foxtrot',
+      agent: 'zcode',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(seqSearch.hits.map((hit) => hit.session)).toEqual(['zcode:ses_zcT'])
+    expect(seqSearch.hits[0]!.role).toBe('user')
+    for (const contextQuery of ['india juliet', 'mike november', 'november oscar', 'kilo lima']) {
+      const contextSearch = searchLocalSessions({
+        query: contextQuery,
+        agent: 'zcode',
+        env: process.env,
+      })
+      expect(contextSearch.hits).toEqual([])
+    }
+    const zcodeRead = readLocalSession({ session: 'zcode:ses_zcT', env: process.env })
+    expect(zcodeRead.title).toBe('alpha bravo')
+    expect(zcodeRead.cwd).toBe('/work/zcode')
+    expect(zcodeRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(zcodeRead.turns.map((turn) => turn.text)).toEqual([
+      'alpha bravo',
+      'charlie delta',
+      'echo foxtrot',
+      'golf hotel',
+      'Checking zcode',
+      '[tool read_file] {"path":"zcode.ts"}',
+      '[tool result read_file] zcode ok',
+      'ZCode final answer',
+    ])
+    for (const contextText of ['india juliet', 'mike november', 'november oscar', 'kilo lima']) {
+      expect(zcodeRead.text).not.toContain(contextText)
+    }
+    const namedRead = readLocalSession({ session: 'zcode:ses_zcNamed', env: process.env })
+    expect(namedRead.title).toBe('ZCode named title')
+    expect(namedRead.cwd).toBe('/work/zcode-named')
+    expect(namedRead.turns.map((turn) => turn.text)).toEqual([
+      'Named zcode question',
+      'Named zcode answer',
+    ])
+    const crossAgent = searchLocalSessions({ query: 'named zcode answer', env: process.env })
+    expect(crossAgent.hits.some((hit) => hit.session === 'zcode:ses_zcNamed')).toBe(true)
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

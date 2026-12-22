@@ -1193,3 +1193,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 MiniMax Code 快照/消息历史、UTF-16 提示范围与运行时数据库标题」用例，用真实 `node:sqlite` 构造 `runtime-state.sqlite` 与隔离 `v2/sessions` 目录，覆盖 base64url id 解码、压缩快照首轮提问可检索、`canonicalTextRange` 剥离提醒与 emoji UTF-16 偏移、工具调用/工具结果轮次、重复 `message_id` 去重、`compactionSummary` 不展示、数据库标题/工作目录、无数据库行会话回退首条提问/无 cwd 与跨 Agent 检索。
 - **验证读数**：隔离 Vitest 2 文件 **30/30 通过**（会话 MCP 19/19、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；MiniMax 会话只读文件与 SQLite，不写原库；不解析用量/令牌统计；子代理与 fork 会话按独立会话列出，不折叠；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 277 批（2026-12-22）：会话 MCP 支持 ZCode（智谱）SQLite 会话
+
+- **缺口与目标**：上游 Magpie 已读取 ZCode 的会话库 `~/.zcode/cli/db/db.sqlite`（Windows 同样取用户目录下 `.zcode`，不随 `HOME` 迁移），表结构沿用 OpenCode 的 `session` / `message` / `part`，但存在四处差异：消息 id 只在行的 `id` 列而不在 JSON；对话顺序按 `sequence`（旧库无该列回退 `rowid`），不能按时间或 `rowid`；用户行只有 `semantics.origin == "real_user"` 才是用户真正输入，其余是 agent 自己写入的提醒/上下文；`session.title_source == "default"` 时默认标题不算命名，回退首条用户提问。会话 MCP 尚未读取 ZCode 数据库。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SUPPORTED_SESSION_AGENTS` 新增 `zcode`，别名 `zcode` / `z-code` / `zcode-cli` → `zcode`；新增 `defaultZCodeDbPath`（`MAGPIE_ZCODE_DB_PATH` 覆盖，否则 `~/.zcode/cli/db/db.sqlite`）与 `defaultZCodeSessionDirs`；新增 `loadZCodeTranscripts`：只读打开 SQLite（WAL 实时直读或临时副本），校验三张表后读取会话，`title_source == default` 清空标题由首条用户提问回退，读取 `message` 按 `sequence, rowid`（无 `sequence` 回退 `rowid`）并对每行解析 JSON、过滤非 `user/assistant` 角色、跳过非 `real_user` 的 user 行；读取 `part` 按 `sequence, rowid`（无列回退 `rowid`），超过 8MB 的部件行按空跳过，复用现有 `openCodePartTurns` 解析 `text` / `reasoning` / `tool`（含 `synthetic` / `ignored` 过滤、工具输入与结果）；损坏消息行/部件行逐个跳过，会话更新时间纳入 `time_updated`，多库同 id 去重并按更新时间倒序。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 ZCode（智谱）（`zcode / z-code / zcode-cli`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 ZCode 数据库会话的 sequence 排序、来源过滤、工具部件与默认标题回退」用例，用真实 `node:sqlite` 构造 `session` / `message` / `part` 三表，覆盖 `sequence` 与 `rowid`/时间不一致时的正确顺序、部件 `sequence` 排序、非 `real_user` 用户行与 `system_reminder` 过滤、`synthetic` 部件过滤、工具调用与结果解析、坏 JSON 消息/部件跳过、`title_source=default` 标题回退、命名会话标题/工作目录与跨 Agent 检索。
+- **验证读数**：隔离 Vitest 2 文件 **31/31 通过**（会话 MCP 20/20、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；ZCode 会话只读数据库，不写原库；不解析令牌/费用统计，不读取 `task` 表可选的展示名；子代理会话按独立会话列出；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
