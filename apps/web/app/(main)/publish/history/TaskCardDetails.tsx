@@ -62,13 +62,12 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
   const [editText, setEditText] = React.useState('')
   const [editError, setEditError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
-  const statusKey = task.status in STATUS_STYLE ? task.status : 'pending'
   const targets = task.targets ?? []
   const platforms = task.platforms ?? []
   const editTextEnabled = task.format === 'md' || task.format === 'html' || !task.format
-  // 草稿展开时拉一次详情,让确认前能看到正文;不展开不请求。
+  // 草稿展开时拉一次详情,让确认前能看到正文;展开详情组件仅在展开时挂载。
   React.useEffect(() => {
-    if (!expanded || task.status !== 'draft' || !task.taskId) return
+    if (task.status !== 'draft' || !task.taskId) return
     let cancelled = false
     setPreviewLoading(true)
     void fetchApi<DraftDetail>(`/api/publish/tasks/${task.taskId}`)
@@ -89,16 +88,8 @@ export function TaskCardDetails({ task, onChanged }: TaskCardDetailsProps) {
     return () => {
       cancelled = true
     }
-  }, [expanded, task.status, task.taskId, task.title])
+  }, [task.status, task.taskId, task.title])
 
-  React.useEffect(() => {
-    if (!expanded) {
-      setEditing(false)
-      setEditError(null)
-      setRescheduling(false)
-      setRescheduleError(null)
-    }
-  }, [expanded])
   // 2026-08-17:有真实单平台结果(platforms)时优先用它统计/渲染,否则回退 targets
   const usePlatforms = platforms.length > 0
   const completed = usePlatforms
