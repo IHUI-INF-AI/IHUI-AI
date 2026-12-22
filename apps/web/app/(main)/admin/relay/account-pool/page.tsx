@@ -21,14 +21,15 @@ import { useTauriIpcReady } from '@/hooks/use-desktop'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import {
   closeDockedBrowser,
+  magpieBrowserLoginImport,
   openStoreAccountBrowser,
   storeAccountBrowserUrl,
   storeAccountKeepaliveTarget,
   storeAccountProbe,
   storeAccountSession,
+  type MagpieBrowserImportResult,
   type StoreProbeReport,
 } from '@/lib/tauri-bridge'
-import { relayWebLoginAccountToImport } from '@/lib/relay-web-login'
 import { STORE_CATEGORY_LABEL, isStoreLoggedOutUrl } from '@ihui/shared/constants/store-platforms'
 
 import { ImportAccountDialog } from './components/import-account-dialog'
@@ -41,7 +42,6 @@ import {
   MatchPhoneDialog,
   ModelsDialog,
 } from './components/account-pool-dialogs'
-import { importRelayAccounts } from './account-import'
 import { ProxyPoolPanel, ModelCatalogPanel } from './pool-panels'
 import { buildStoreColumns } from './store-accounts-view'
 import { accountRowState, buildAccountColumns } from './account-columns'
@@ -487,21 +487,6 @@ export default function AdminRelayAccountPoolPage() {
     onError: (e: Error) => toast.error(e.message || '删除失败'),
   })
 
-  const importMut = useMutation({
-    mutationFn: importRelayAccounts,
-    onSuccess: (d) => {
-      setRelogin(null)
-      toast.success(
-        `导入完成:新增 ${d.imported} / 更新 ${d.updated} / 跳过 ${d.skipped} / 失败 ${d.failed}`,
-      )
-      invalidate()
-    },
-    onError: (e: Error) => {
-      setRelogin(null)
-      toast.error(e.message || '导入失败')
-    },
-  })
-
   const sweepMut = useMutation({
     mutationFn: async (ids: string[]) => {
       const r = await fetchApi<unknown>('/api/admin/relay/account-pool/sweep', {
@@ -759,13 +744,30 @@ export default function AdminRelayAccountPoolPage() {
         if (probe.status === 'waiting' && !probe.windowGone) reloginDockSeenRef.current = true
         if (probe.status === 'ok') {
           stopped = true
-          endReloginDock()
           setRelogin({ id: relogin.id, phase: 'importing' })
-          importMut.mutate({
-            providerCode: cap.providerCode,
-            accounts: [relayWebLoginAccountToImport(probe.account)],
-            preserveMissingRefresh: true,
-          })
+          // 2026-12-22 第 241 批(F-060 收口):先让 Rust 读 jar 直投(probe 只回账号,
+          // 凭据不出 Rust),再关登录 Tab;顺序反了 jar 没了会直投失败。
+          let result: MagpieBrowserImportResult
+          try {
+            result = await magpieBrowserLoginImport({
+              provider: cap.providerCode,
+            })
+          } finally {
+            endReloginDock()
+          }
+          setRelogin(null)
+          if (result.status === 'ok') {
+            toast.success(`重登完成:号池已写入 ${result.imported} 个账号`)
+            invalidate()
+          } else {
+            const msg =
+              result.status === 'not_logged_in' || result.status === 'error'
+                ? result.message
+                : result.status === 'no_window'
+                  ? '登录窗口已关闭,重登未完成'
+                  : '没读到登录 Cookie,请确认已登录完成'
+            toast.error(`重登失败:${msg}`)
+          }
         } else if (probe.status === 'waiting' && probe.windowGone && reloginDockSeenRef.current) {
           stopped = true
           endReloginDock()
@@ -781,7 +783,7 @@ export default function AdminRelayAccountPoolPage() {
       stopped = true
       clearInterval(timer)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- importMut 是稳定引用,进依赖只会空转
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- invalidate/直投桥接均为稳定引用,进依赖只会空转
   }, [relogin, list, desktop, embedBrowser, endReloginDock])
 
   React.useEffect(() => {

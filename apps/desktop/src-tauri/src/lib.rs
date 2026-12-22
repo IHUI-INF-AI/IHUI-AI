@@ -8623,6 +8623,9 @@ pub fn run() {
             // 2026-12-22 第 240 批:Trae 网页登录探针(读内嵌窗 api.trae.cn cookie jar
             // → GetUserToken 换 JWT),供 checkinTraeWebLoginProbe / Magpie signin 使用。
             checkin_web_login::checkin_trae_web_login_probe,
+            // 2026-12-22 第 241 批(F-060 收口):凭据不出 Rust,读 jar 后直接入库/入池。
+            checkin_web_login::checkin_workbuddy_web_import,
+            checkin_web_login::magpie_browser_login_import,
             // 2026-11-17 号池「豆包网页加号」:开窗统一走 embedded_browser(注册在上方),
             // 这里只留 autofill(把用户填的手机号填进登录页)与 probe(收 cookie + 上游核验)。
             doubao_web_login::doubao_web_login_autofill,

@@ -27,11 +27,11 @@
 //!    **真实登录页**(扫码/账号密码);
 //! 2. `checkin_workbuddy_web_login_probe()`:读内嵌窗 cookie jar → 过滤
 //!    workbuddy.cn 域族 → Rust 侧直调 `/console/accounts` 验证登录态并取 uid/昵称;
-//! 3. 验证通过 → 返回 {status:"ok", cookie, accounts},前端自动入库并
-//!    `embedded_browser_close` 收尾。
-//!    F-060 残留:整串 cookie 仍是入库契约的一部分(`checkin/page.tsx` 的
-//!    `jwt: probe.cookie`),要收窄回传面必须与前端同批改,单侧删字段会让
-//!    WorkBuddy 网页登录导入写出空 jwt。本文件只先收掉 `expect` 建客户端的 panic。
+//! 3. 验证通过 → 只回 {status:"ok", accounts,cookie_checkin_ok}(**F-060 已收口**,
+//!    第 241 批):凭据整串 Cookie/JWT 不出 Rust 进程;入库改由 Rust 读取 cookie jar
+//!    后直接调平台接口(`checkin_workbuddy_web_import` / `magpie_browser_login_import`),
+//!    JS 侧只拿导入摘要(账号数/失败原因),线上一处 XSS 再也取不到整串凭据。
+//!    收尾由前端 `embedded_browser_close` 执行。
 //!
 //! 窗口开/关**不在此文件**:统一走 `embedded_browser` 模块(单一真相源,免得
 //! 同一个窗口有两套建窗代码)。本文件只负责「探针 + 判据」。
@@ -216,6 +216,441 @@ pub async fn probe_cookie_accounts(cookie_header: &str) -> Result<ProbeOutcome, 
     }
 }
 
+// ---------------------------------------------------------------------------
+// F-060 收口(2026-12-22 第 241 批):凭据不出 Rust,直读 jar 直投平台
+// ---------------------------------------------------------------------------
+
+/// 号池导入用的 Cookie 条目(与前端旧 `webCookieHeaderToEntries` 同口径:
+/// Chrome 导出口径 `{name,value}`,空名/空值丢弃,不伪造 domain/expires)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CookieEntry {
+    pub name: String,
+    pub value: String,
+}
+
+/// "k1=v1; k2=v2" → Cookie 条目列表(值内可含 `=`,按首个等号切分)。
+pub fn cookie_header_entries(header: &str) -> Vec<CookieEntry> {
+    let mut out = Vec::new();
+    for part in header.split(';') {
+        let Some((name, value)) = part.split_once('=') else {
+            continue;
+        };
+        let name = name.trim();
+        let value = value.trim();
+        if name.is_empty() || value.is_empty() {
+            continue;
+        }
+        out.push(CookieEntry {
+            name: name.to_string(),
+            value: value.to_string(),
+        });
+    }
+    out
+}
+
+/// 签到账号显示名:昵称优先,空则 uid 前 8 字符(与前端旧逻辑 `acc.nickname || acc.uid.slice(0,8)` 同源)。
+pub fn workbuddy_checkin_account_name(nickname: &str, uid: &str) -> String {
+    let nick = nickname.trim();
+    if !nick.is_empty() {
+        return nick.to_string();
+    }
+    uid.trim().chars().take(8).collect()
+}
+
+/// 失败条目点名用:昵称优先,空则完整 uid(旧前端 `${acc.nickname || acc.uid}`)。
+fn workbuddy_failure_label(nickname: &str, uid: &str) -> String {
+    let nick = nickname.trim();
+    if !nick.is_empty() {
+        nick.to_string()
+    } else {
+        uid.trim().to_string()
+    }
+}
+
+fn account_display_name(nickname: &str, uid: &str) -> String {
+    let nick = nickname.trim();
+    if !nick.is_empty() {
+        nick.to_string()
+    } else {
+        uid.trim().to_string()
+    }
+}
+
+/// WorkBuddy 签到入库请求体(与前端 `createCheckinAccount` 的 web 模式同口径)。
+pub fn workbuddy_checkin_account_body(
+    cookie_header: &str,
+    account: &WbWebAccount,
+    group: &str,
+) -> serde_json::Value {
+    serde_json::json!({
+        "name": workbuddy_checkin_account_name(&account.nickname, &account.uid),
+        "jwt": cookie_header,
+        "device_map": {
+            "login_type": "web",
+            "uid": account.uid,
+            "nickname": account.nickname,
+        },
+        "group": group,
+        "platform": "workbuddy",
+    })
+}
+
+/// WorkBuddy 号池导入账号载荷(与旧前端 `relayWebLoginAccountToImport` 同口径:
+/// token=Cookie 串,并投影 cookies[] 供服务端落 cookiesEnc 走续期)。
+pub fn workbuddy_import_account_json(
+    cookie_header: &str,
+    entries: &[CookieEntry],
+    account: &WbWebAccount,
+) -> serde_json::Value {
+    serde_json::json!({
+        "name": account_display_name(&account.nickname, &account.uid),
+        "token": cookie_header,
+        "uid": account.uid,
+        "enabled": true,
+        "cookies": entries,
+    })
+}
+
+/// Trae 号池导入账号载荷(token=GetUserToken 换到的 JWT,cookies[] 供到期自续;
+/// expires_at 秒 → ISO 字符串,缺则省略字段,不伪造)。
+pub fn trae_import_account_json(
+    info: &TraeTokenInfo,
+    entries: &[CookieEntry],
+) -> serde_json::Value {
+    let mut obj = serde_json::json!({
+        "name": account_display_name(&info.nickname, &info.uid),
+        "token": info.token,
+        "uid": info.uid,
+        "enabled": true,
+        "cookies": entries,
+    });
+    if let Some(exp) = info.expires_at {
+        obj["expiresAt"] = serde_json::Value::String(epoch_secs_to_iso(exp));
+    }
+    obj
+}
+
+/// Unix 秒 → UTC ISO-8601(`YYYY-MM-DDTHH:MM:SSZ`),无 chrono 依赖的纯函数。
+/// 用 Howard Hinnant 的 civil_from_days 算法,覆盖 1970 之后的常见年份。
+pub fn epoch_secs_to_iso(secs: i64) -> String {
+    let days = secs.div_euclid(86_400);
+    let rem = secs.rem_euclid(86_400);
+    let (hour, minute, second) = (rem / 3600, (rem % 3600) / 60, rem % 60);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let mut year = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    if month <= 2 {
+        year += 1;
+    }
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
+}
+
+/// 登录会话 ID 白名单:只允许字母/数字/下划线/连字符,防路径注入。
+pub fn valid_signin_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+/// 一次导入里单个账号的失败说明(前端逐条展示)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WbImportFailure {
+    pub name: String,
+    pub message: String,
+}
+
+/// WorkBuddy 网页登录**直投**结果(凭据永不出 Rust,只回摘要)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum WbWebImportResult {
+    NoWindow,
+    NoCookie,
+    NotLoggedIn { message: String },
+    Ok {
+        accounts: Vec<WbWebAccount>,
+        imported: usize,
+        failed: Vec<WbImportFailure>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cookie_checkin_ok: Option<bool>,
+    },
+    Error { message: String },
+}
+
+/// 号池「网页一键重登」**直投**结果(凭据永不出 Rust,只回摘要)。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum MagpieBrowserImportResult {
+    NoWindow,
+    NoCookie,
+    NotLoggedIn { message: String },
+    Ok { provider: String, imported: usize },
+    Error { message: String },
+}
+
+/// 内嵌窗 cookie jar 读取状态(WorkBuddy / Trae 共用;差异只在 URL 与域族匹配)。
+enum JarRead {
+    NoWindow,
+    NoCookie,
+    NotNavigated { current: String },
+    Ready(String),
+}
+
+fn read_jar_with(
+    app: &tauri::AppHandle,
+    origin: &str,
+    host_allowed: fn(&str) -> bool,
+) -> Result<JarRead, IpcError> {
+    let Some(win) = active_webview(app) else {
+        return Ok(JarRead::NoWindow);
+    };
+    let url = Url::parse(&format!("{origin}/"))
+        .map_err(|e| IpcError::internal(format!("URL 解析失败: {e}")))?;
+    let cookies = win
+        .cookies_for_url(url)
+        .map_err(|e| IpcError::internal(format!("读取登录 Cookie 失败: {e}")))?;
+    if let Some(cookie_header) = cookie_header_from_jar(&cookies) {
+        return Ok(JarRead::Ready(cookie_header));
+    }
+    let current_url = win.url();
+    let navigated = current_url
+        .as_ref()
+        .map(|u| host_allowed(u.host_str().unwrap_or("")))
+        .unwrap_or(false);
+    if !navigated {
+        let current = current_url
+            .map(|u| u.to_string())
+            .unwrap_or_else(|_| "<地址不可读>".to_string());
+        return Ok(JarRead::NotNavigated { current });
+    }
+    Ok(JarRead::NoCookie)
+}
+
+fn host_is_workbuddy(host: &str) -> bool {
+    let h = host.trim().to_ascii_lowercase();
+    h == "workbuddy.cn" || h.ends_with(".workbuddy.cn")
+}
+
+fn read_workbuddy_jar(app: &tauri::AppHandle) -> Result<JarRead, IpcError> {
+    read_jar_with(app, WB_WEB_ORIGIN, host_is_workbuddy)
+}
+
+fn read_trae_jar(app: &tauri::AppHandle) -> Result<JarRead, IpcError> {
+    read_jar_with(app, TRAE_API_ORIGIN, host_is_trae)
+}
+
+fn jar_error_message(current: &str, site: &str) -> String {
+    format!(
+        "登录页面还没加载成功(内嵌浏览器当前地址:{current})。请关闭后重试,或检查网络能否访问 {site}。"
+    )
+}
+
+/// 平台 API 客户端(直连本机/生产后端,不走系统代理;超时 60s)。
+fn platform_api_client() -> Result<&'static reqwest::Client, String> {
+    static CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+    CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .no_proxy()
+                .timeout(Duration::from_secs(60))
+                .build()
+                .map_err(|e| format!("HTTP 客户端初始化失败: {e}"))
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
+}
+
+/// 用主窗登录态直投平台接口:返回 2xx 响应文本,失败带状态码与响应片段。
+async fn post_platform_api(
+    app: &tauri::AppHandle,
+    path: &str,
+    body: &serde_json::Value,
+) -> Result<String, String> {
+    let token = crate::desktop_agent_bridge::agent_token(app)
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| "未找到平台登录令牌,请刷新页面重新登录后再试".to_string())?;
+    let base = crate::desktop_agent_bridge::api_base(app);
+    if base.trim().is_empty() {
+        return Err("平台 API 地址不可用".to_string());
+    }
+    let url = format!("{}{}", base.trim_end_matches('/'), path);
+    let payload = serde_json::to_string(body).map_err(|e| format!("导入载荷序列化失败: {e}"))?;
+    let client = platform_api_client()?;
+    let resp = client
+        .post(&url)
+        .header("accept", "application/json")
+        .header("content-type", "application/json")
+        .header("x-requested-with", "XMLHttpRequest")
+        .bearer_auth(token)
+        .body(payload)
+        .send()
+        .await
+        .map_err(|e| format!("提交平台导入接口失败: {e}"))?;
+    let status = resp.status();
+    let text = resp.text().await.unwrap_or_default();
+    if status.is_success() {
+        return Ok(text);
+    }
+    let snippet: String = text.chars().take(300).collect();
+    let hint = if matches!(status.as_u16(), 401 | 403) {
+        "(登录态可能已过期,请刷新页面重新登录)"
+    } else {
+        ""
+    };
+    Err(format!(
+        "平台导入接口返回 HTTP {}{hint}: {snippet}",
+        status.as_u16()
+    ))
+}
+
+/// 内嵌浏览器 WorkBuddy 网页登录 → **Rust 侧直接入库签到账号**(F-060 收口)。
+///
+/// 读内嵌窗 cookie jar → `/console/accounts` 验登录态 → 逐账号调
+/// `POST /api/checkin/accounts`(jwt=Cookie 串)。cookie 全程不经过 JS,
+/// 前端只拿 `accounts/imported/failed/cookie_checkin_ok` 摘要。
+#[tauri::command]
+pub async fn checkin_workbuddy_web_import(
+    app: tauri::AppHandle,
+    group: Option<String>,
+) -> Result<WbWebImportResult, IpcError> {
+    let cookie_header = match read_workbuddy_jar(&app)? {
+        JarRead::NoWindow => return Ok(WbWebImportResult::NoWindow),
+        JarRead::NoCookie => return Ok(WbWebImportResult::NoCookie),
+        JarRead::NotNavigated { current } => {
+            return Ok(WbWebImportResult::Error {
+                message: jar_error_message(&current, "www.workbuddy.cn"),
+            })
+        }
+        JarRead::Ready(header) => header,
+    };
+    let outcome = match probe_cookie_accounts(&cookie_header).await {
+        Ok(outcome) => outcome,
+        Err(message) => return Ok(WbWebImportResult::NotLoggedIn { message }),
+    };
+    let group = group.unwrap_or_default().trim().to_string();
+    let mut imported = 0usize;
+    let mut failed = Vec::new();
+    for account in &outcome.accounts {
+        let body = workbuddy_checkin_account_body(&cookie_header, account, &group);
+        match post_platform_api(&app, "/api/checkin/accounts", &body).await {
+            Ok(_) => imported += 1,
+            Err(message) => failed.push(WbImportFailure {
+                name: workbuddy_failure_label(&account.nickname, &account.uid),
+                message,
+            }),
+        }
+    }
+    Ok(WbWebImportResult::Ok {
+        accounts: outcome.accounts,
+        imported,
+        failed,
+        cookie_checkin_ok: outcome.cookie_checkin_ok,
+    })
+}
+
+/// 内嵌浏览器 Magpie 登录面板 / 号池一键重登 → **Rust 侧直接入号池**(F-060 收口)。
+///
+/// - provider=`workbuddy`:读 jar → `/console/accounts` → 账号载荷(token=Cookie 串 + cookies[])
+/// - provider=`trae`:读 jar → `GetUserToken` 换 JWT → 账号载荷(token=JWT + cookies[])
+/// - 带 `signin_id`:调 `/api/admin/relay/magpie/signin/:id/callback` 落该会话
+/// - 不带 `signin_id`:调 `/api/admin/relay/accounts/import`(preserveMissingRefresh=true)
+#[tauri::command]
+pub async fn magpie_browser_login_import(
+    app: tauri::AppHandle,
+    provider: String,
+    signin_id: Option<String>,
+) -> Result<MagpieBrowserImportResult, IpcError> {
+    let provider = provider.trim().to_ascii_lowercase();
+    if provider != "workbuddy" && provider != "trae" {
+        return Ok(MagpieBrowserImportResult::Error {
+            message: format!("不支持的网页登录平台: {provider}"),
+        });
+    }
+    let signin_id = signin_id
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    if let Some(id) = signin_id.as_deref() {
+        if !valid_signin_id(id) {
+            return Ok(MagpieBrowserImportResult::Error {
+                message: "登录会话 ID 格式不合法".to_string(),
+            });
+        }
+    }
+
+    let accounts: Vec<serde_json::Value> = if provider == "workbuddy" {
+        let cookie_header = match read_workbuddy_jar(&app)? {
+            JarRead::NoWindow => return Ok(MagpieBrowserImportResult::NoWindow),
+            JarRead::NoCookie => return Ok(MagpieBrowserImportResult::NoCookie),
+            JarRead::NotNavigated { current } => {
+                return Ok(MagpieBrowserImportResult::Error {
+                    message: jar_error_message(&current, "www.workbuddy.cn"),
+                })
+            }
+            JarRead::Ready(header) => header,
+        };
+        let outcome = match probe_cookie_accounts(&cookie_header).await {
+            Ok(outcome) => outcome,
+            Err(message) => return Ok(MagpieBrowserImportResult::NotLoggedIn { message }),
+        };
+        let entries = cookie_header_entries(&cookie_header);
+        outcome
+            .accounts
+            .iter()
+            .map(|acc| workbuddy_import_account_json(&cookie_header, &entries, acc))
+            .collect()
+    } else {
+        let cookie_header = match read_trae_jar(&app)? {
+            JarRead::NoWindow => return Ok(MagpieBrowserImportResult::NoWindow),
+            JarRead::NoCookie => return Ok(MagpieBrowserImportResult::NoCookie),
+            JarRead::NotNavigated { current } => {
+                return Ok(MagpieBrowserImportResult::Error {
+                    message: jar_error_message(&current, "www.trae.cn"),
+                })
+            }
+            JarRead::Ready(header) => header,
+        };
+        let info = match probe_trae_cookie_accounts(&cookie_header).await {
+            Ok(info) => info,
+            Err(TraeProbeFailure::NotLoggedIn(message)) => {
+                return Ok(MagpieBrowserImportResult::NotLoggedIn { message })
+            }
+            Err(TraeProbeFailure::Error(message)) => {
+                return Ok(MagpieBrowserImportResult::Error { message })
+            }
+        };
+        let entries = cookie_header_entries(&cookie_header);
+        vec![trae_import_account_json(&info, &entries)]
+    };
+
+    let imported = accounts.len();
+    let (path, body) = match signin_id.as_deref() {
+        Some(id) => (
+            format!("/api/admin/relay/magpie/signin/{id}/callback"),
+            serde_json::json!({ "accounts": accounts }),
+        ),
+        None => (
+            "/api/admin/relay/accounts/import".to_string(),
+            serde_json::json!({
+                "providerCode": provider.as_str(),
+                "accounts": accounts,
+                "preserveMissingRefresh": true,
+            }),
+        ),
+    };
+    match post_platform_api(&app, &path, &body).await {
+        Ok(_) => Ok(MagpieBrowserImportResult::Ok { provider, imported }),
+        Err(message) => Ok(MagpieBrowserImportResult::Error { message }),
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 pub enum WebLoginProbe {
@@ -226,12 +661,10 @@ pub enum WebLoginProbe {
     /// 有 cookie 但服务端说未登录(登录中/会话失效)。`message` 带原因
     /// (2026-10-18:粘贴路径要把「Cookie 无效/已过期」如实告知用户)。
     NotLoggedIn { message: String },
-    /// 验证通过:cookie + 账号齐全,前端可自动回填。
+    /// 验证通过:账号齐全,前端可自动收尾。**F-060 已收口**:凭据 Cookie 整串
+    /// 留在 Rust(由 `checkin_workbuddy_web_import` 直读 jar 直投),此处不再回传。
     /// `cookie_checkin_ok`:网页登录态能否驱动签到接口(实测;None=网络原因未判定)。
-    /// `cookie`(F-060):前端入库契约消费该字段(`jwt: probe.cookie`),故仍随 IPC
-    /// 回传;收窄为"只留 Rust"需前后端同批改,单侧删字段会写出空 jwt。
     Ok {
-        cookie: String,
         accounts: Vec<WbWebAccount>,
         cookie_checkin_ok: Option<bool>,
     },
@@ -266,44 +699,19 @@ fn shared_client() -> Result<&'static reqwest::Client, String> {
 /// 窗口由 `embedded_browser_open` 建(本文件不建窗:单一真相源)。
 #[tauri::command]
 pub async fn checkin_workbuddy_web_login_probe(app: tauri::AppHandle) -> Result<WebLoginProbe, IpcError> {
-    let Some(win) = active_webview(&app) else {
-        return Ok(WebLoginProbe::NoWindow);
-    };
-    let url = Url::parse(&format!("{WB_WEB_ORIGIN}/"))
-        .map_err(|e| IpcError::internal(format!("URL 解析失败: {e}")))?;
-    let cookies = win
-        .cookies_for_url(url)
-        .map_err(|e| IpcError::internal(format!("读取登录 Cookie 失败: {e}")))?;
-    let Some(cookie_header) = cookie_header_from_jar(&cookies) else {
-        // 加载诊断:无 cookie 有两种成因 —— 页面没加载出来(导航未发生/失败,
-        // 窗口白屏)与已加载但用户还没登录。前者若继续按 NoCookie 等待,用户对
-        // 着一扇白屏无限转圈;用当前地址把两者分开:窗口 URL 不在 workbuddy.cn
-        // 域族(含子域,登录会跳子域)内 ⇒ 导航没成功,如实报错让用户重开。
-        let navigated = win
-            .url()
-            .map(|u| {
-                u.host_str()
-                    .map(|h| h == "workbuddy.cn" || h.ends_with(".workbuddy.cn"))
-                    .unwrap_or(false)
-            })
-            .unwrap_or(false);
-        if !navigated {
-            let current = win
-                .url()
-                .map(|u| u.to_string())
-                .unwrap_or_else(|_| "<地址不可读>".to_string());
+    let cookie_header = match read_workbuddy_jar(&app)? {
+        JarRead::NoWindow => return Ok(WebLoginProbe::NoWindow),
+        JarRead::NoCookie => return Ok(WebLoginProbe::NoCookie),
+        JarRead::NotNavigated { current } => {
             return Ok(WebLoginProbe::Error {
-                message: format!(
-                    "登录页面还没加载成功(内嵌浏览器当前地址:{current})。请关闭后重试,或检查网络能否访问 www.workbuddy.cn。"
-                ),
-            });
+                message: jar_error_message(&current, "www.workbuddy.cn"),
+            })
         }
-        return Ok(WebLoginProbe::NoCookie);
+        JarRead::Ready(header) => header,
     };
 
     match probe_cookie_accounts(&cookie_header).await {
         Ok(outcome) => Ok(WebLoginProbe::Ok {
-            cookie: cookie_header,
             accounts: outcome.accounts,
             cookie_checkin_ok: outcome.cookie_checkin_ok,
         }),
@@ -330,7 +738,6 @@ pub async fn checkin_workbuddy_web_login_probe_cookie(
     }
     match probe_cookie_accounts(&cookie_header).await {
         Ok(outcome) => Ok(WebLoginProbe::Ok {
-            cookie: cookie_header,
             accounts: outcome.accounts,
             cookie_checkin_ok: outcome.cookie_checkin_ok,
         }),
@@ -367,13 +774,11 @@ pub enum TraeWebLoginProbe {
     NoWindow,
     NoCookie,
     NotLoggedIn { message: String },
+    /// 验证通过:只回身份与到期(uid/昵称/到期;**F-060 已收口**,JWT 与 Cookie
+    /// 都不出 Rust,入池由 `magpie_browser_login_import` 直读 jar 换票直投)。
     Ok {
-        token: String,
         uid: String,
         nickname: String,
-        /// 后端入库契约需要它落 cookiesEnc(后续到期靠 Cookie→GetUserToken 自续),
-        /// 与 WorkBuddy 探针同一取舍:凭据只经 IPC 回给已授权的桌面页面,落库即加密。
-        cookie: String,
         /// 上游未给/JWT 无 exp 时省略字段(对齐前端 `expires_at?: number`,不伪造)。
         #[serde(skip_serializing_if = "Option::is_none")]
         expires_at: Option<i64>,
@@ -548,38 +953,20 @@ async fn probe_trae_cookie_accounts(
 pub async fn checkin_trae_web_login_probe(
     app: tauri::AppHandle,
 ) -> Result<TraeWebLoginProbe, IpcError> {
-    let Some(win) = active_webview(&app) else {
-        return Ok(TraeWebLoginProbe::NoWindow);
-    };
-    let url = Url::parse(&format!("{TRAE_API_ORIGIN}/"))
-        .map_err(|e| IpcError::internal(format!("URL 解析失败: {e}")))?;
-    let cookies = win
-        .cookies_for_url(url)
-        .map_err(|e| IpcError::internal(format!("读取登录 Cookie 失败: {e}")))?;
-    let Some(cookie_header) = cookie_header_from_jar(&cookies) else {
-        let navigated = win
-            .url()
-            .map(|u| host_is_trae(u.host_str().unwrap_or("")))
-            .unwrap_or(false);
-        if !navigated {
-            let current = win
-                .url()
-                .map(|u| u.to_string())
-                .unwrap_or_else(|_| "<地址不可读>".to_string());
+    let cookie_header = match read_trae_jar(&app)? {
+        JarRead::NoWindow => return Ok(TraeWebLoginProbe::NoWindow),
+        JarRead::NoCookie => return Ok(TraeWebLoginProbe::NoCookie),
+        JarRead::NotNavigated { current } => {
             return Ok(TraeWebLoginProbe::Error {
-                message: format!(
-                    "登录页面还没加载成功(内嵌浏览器当前地址:{current})。请关闭后重试,或检查网络能否访问 www.trae.cn。"
-                ),
-            });
+                message: jar_error_message(&current, "www.trae.cn"),
+            })
         }
-        return Ok(TraeWebLoginProbe::NoCookie);
+        JarRead::Ready(header) => header,
     };
     match probe_trae_cookie_accounts(&cookie_header).await {
         Ok(info) => Ok(TraeWebLoginProbe::Ok {
-            token: info.token,
             uid: info.uid,
             nickname: info.nickname,
-            cookie: cookie_header,
             expires_at: info.expires_at,
         }),
         Err(TraeProbeFailure::NotLoggedIn(message)) => {
@@ -647,11 +1034,8 @@ mod tests {
 
     #[test]
     fn ok_probe_serialization_matches_frontend_contract() {
-        // F-060:前端 `importWbProbeAccounts` 用 `jwt: probe.cookie` 入库,
-        // 故 cookie 必须仍在 IPC 载荷里(单侧删字段会写出空 jwt)。
-        let raw = "session_id=SECRET-TOKEN-abc123; wb_uid=u-1; wb_uin=330100052422";
+        // F-060 第 241 批收口:探针只回账号与签到自检,整串 Cookie 绝不再经 IPC。
         let probe = WebLoginProbe::Ok {
-            cookie: raw.to_string(),
             accounts: vec![WbWebAccount {
                 uid: "u-1".to_string(),
                 nickname: "李总".to_string(),
@@ -660,9 +1044,156 @@ mod tests {
         };
         let json = serde_json::to_value(&probe).expect("WebLoginProbe 应可序列化");
         assert_eq!(json["status"], "ok");
-        assert_eq!(json["cookie"], raw, "前端入库契约依赖该字段");
+        assert!(json.get("cookie").is_none(), "F-060:凭据 cookie 不得回传前端");
         assert_eq!(json["accounts"][0]["uid"], "u-1");
         assert_eq!(json["cookie_checkin_ok"], true);
+    }
+
+    #[test]
+    fn trae_probe_ok_never_serializes_token_or_cookie() {
+        let probe = TraeWebLoginProbe::Ok {
+            uid: "u-1".to_string(),
+            nickname: "李总".to_string(),
+            expires_at: Some(1_799_000_000),
+        };
+        let json = serde_json::to_value(&probe).expect("TraeWebLoginProbe 应可序列化");
+        assert_eq!(json["status"], "ok");
+        assert!(json.get("token").is_none(), "F-060:JWT token 不得回传前端");
+        assert!(json.get("cookie").is_none(), "F-060:Cookie 不得回传前端");
+        assert_eq!(json["uid"], "u-1");
+        assert_eq!(json["expires_at"], 1_799_000_000i64);
+    }
+
+    #[test]
+    fn cookie_header_entries_parses_name_value_pairs() {
+        let entries = cookie_header_entries(
+            " session_id=abc123 ; wb_uid=u-1; token=a=b=c; bad; =empty; emptyval= ",
+        );
+        assert_eq!(
+            entries,
+            vec![
+                CookieEntry {
+                    name: "session_id".into(),
+                    value: "abc123".into()
+                },
+                CookieEntry {
+                    name: "wb_uid".into(),
+                    value: "u-1".into()
+                },
+                CookieEntry {
+                    name: "token".into(),
+                    value: "a=b=c".into()
+                },
+            ]
+        );
+        assert!(cookie_header_entries("").is_empty());
+    }
+
+    #[test]
+    fn workbuddy_checkin_body_matches_frontend_contract() {
+        let account = WbWebAccount {
+            uid: "14f939c3-889b".into(),
+            nickname: "".into(),
+        };
+        let body = workbuddy_checkin_account_body("session_id=S1", &account, "g1");
+        assert_eq!(body["name"], "14f939c3");
+        assert_eq!(body["jwt"], "session_id=S1");
+        assert_eq!(body["device_map"]["login_type"], "web");
+        assert_eq!(body["device_map"]["uid"], "14f939c3-889b");
+        assert_eq!(body["group"], "g1");
+        assert_eq!(body["platform"], "workbuddy");
+
+        let named = WbWebAccount {
+            uid: "u-1".into(),
+            nickname: "李总".into(),
+        };
+        assert_eq!(workbuddy_checkin_account_name(&named.nickname, &named.uid), "李总");
+        assert_eq!(workbuddy_failure_label("", "u-1"), "u-1");
+    }
+
+    #[test]
+    fn relay_import_account_payloads_match_contract() {
+        let entries = cookie_header_entries("session_id=S1; wb_uid=u-1");
+        let wb = WbWebAccount {
+            uid: "u-1".into(),
+            nickname: "李总".into(),
+        };
+        let body = workbuddy_import_account_json("session_id=S1; wb_uid=u-1", &entries, &wb);
+        assert_eq!(body["name"], "李总");
+        assert_eq!(body["token"], "session_id=S1; wb_uid=u-1");
+        assert_eq!(body["uid"], "u-1");
+        assert_eq!(body["enabled"], true);
+        assert_eq!(body["cookies"][0]["name"], "session_id");
+        assert_eq!(body["cookies"][0]["value"], "S1");
+        assert!(body.get("refreshToken").is_none());
+
+        let info = TraeTokenInfo {
+            token: "jwt-token".into(),
+            uid: "t-1".into(),
+            nickname: "".into(),
+            expires_at: Some(946_684_800),
+        };
+        let trae = trae_import_account_json(&info, &entries);
+        assert_eq!(trae["name"], "t-1");
+        assert_eq!(trae["token"], "jwt-token");
+        assert_eq!(trae["cookies"].as_array().map(Vec::len), Some(2));
+        assert_eq!(trae["expiresAt"], "2000-01-01T00:00:00Z");
+        let no_exp = TraeTokenInfo {
+            expires_at: None,
+            ..info
+        };
+        assert!(trae_import_account_json(&no_exp, &entries)
+            .get("expiresAt")
+            .is_none());
+    }
+
+    #[test]
+    fn epoch_secs_to_iso_known_points() {
+        assert_eq!(epoch_secs_to_iso(0), "1970-01-01T00:00:00Z");
+        assert_eq!(epoch_secs_to_iso(946_684_800), "2000-01-01T00:00:00Z");
+        assert_eq!(epoch_secs_to_iso(1_799_000_000), "2027-01-03T18:13:20Z");
+        assert_eq!(epoch_secs_to_iso(951_782_400), "2000-02-29T00:00:00Z");
+    }
+
+    #[test]
+    fn valid_signin_id_rejects_path_injection() {
+        assert!(valid_signin_id("sess_abc-123"));
+        assert!(!valid_signin_id(""));
+        assert!(!valid_signin_id("../x"));
+        assert!(!valid_signin_id("a/b"));
+        assert!(!valid_signin_id("a?b"));
+        assert!(!valid_signin_id(&"a".repeat(129)));
+    }
+
+    #[test]
+    fn wb_import_result_serializes_summary_without_secret() {
+        let result = WbWebImportResult::Ok {
+            accounts: vec![WbWebAccount {
+                uid: "u-1".into(),
+                nickname: "李总".into(),
+            }],
+            imported: 1,
+            failed: vec![WbImportFailure {
+                name: "u-2".into(),
+                message: "HTTP 409".into(),
+            }],
+            cookie_checkin_ok: Some(false),
+        };
+        let json = serde_json::to_value(&result).expect("WbWebImportResult 应可序列化");
+        assert_eq!(json["status"], "ok");
+        assert_eq!(json["imported"], 1);
+        assert_eq!(json["failed"][0]["name"], "u-2");
+        assert_eq!(json["cookie_checkin_ok"], false);
+        assert!(json.get("cookie").is_none());
+        assert!(json.get("jwt").is_none());
+    }
+
+    #[test]
+    fn host_is_workbuddy_matches_domain_family() {
+        assert!(host_is_workbuddy("www.workbuddy.cn"));
+        assert!(host_is_workbuddy("workbuddy.cn"));
+        assert!(!host_is_workbuddy("evilworkbuddy.cn"));
+        assert!(!host_is_workbuddy("trae.cn"));
     }
 
     #[test]
@@ -697,18 +1228,16 @@ mod tests {
         assert_eq!(info.expires_at, Some(1_799_000_000));
 
         let probe = TraeWebLoginProbe::Ok {
-            token: info.token.clone(),
             uid: info.uid.clone(),
             nickname: info.nickname.clone(),
-            cookie: "sessionid=trae-abc; uid_tt=u-1".to_string(),
             expires_at: info.expires_at,
         };
         let json = serde_json::to_value(&probe).expect("应可序列化");
         assert_eq!(json["status"], "ok");
-        assert_eq!(json["token"], jwt);
+        assert!(json.get("token").is_none(), "F-060:token 不出 Rust");
+        assert!(json.get("cookie").is_none(), "F-060:cookie 不出 Rust");
         assert_eq!(json["uid"], "123456789");
         assert_eq!(json["nickname"], "李总");
-        assert_eq!(json["cookie"], "sessionid=trae-abc; uid_tt=u-1");
         assert_eq!(json["expires_at"], 1_799_000_000i64);
     }
 
@@ -759,10 +1288,8 @@ mod tests {
             Some("no_cookie")
         );
         let ok_no_exp = serde_json::to_value(TraeWebLoginProbe::Ok {
-            token: "jwt".into(),
             uid: "u".into(),
             nickname: "u".into(),
-            cookie: "c=1".into(),
             expires_at: None,
         })
         .unwrap();

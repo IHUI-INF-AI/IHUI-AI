@@ -4,19 +4,15 @@
 
 /**
  * 号池「网页一键重登」注册表契约测试(2026-10-27 立;2026-10-29 O69 扩 workbuddy;
- * 2026-11-12 F-060 拆 workbuddy 链)。
+ * 2026-11-12 F-060 拆 workbuddy 链;2026-12-22 第 241 批 F-060 收口恢复 workbuddy)。
  *
- * 钉四件事:
- * - 四平台登记齐全:有链的(trae)带真实登录页/桥接与非空 providerCode;
- *   没链的(workbuddy/qoder/codearts)必须带「断链缘由 + 当下真出路」话术且 kind=none
- *   (§0.3 不许冒绿;§0.8 不许写跑不通的路;半截实现不许把 none 悄悄改成有链)。
- * - probe 归一(trae):no_window/no_cookie/not_logged_in 都是「还没登完」;ok 才出货,
- *   且展示名缺省回落 uid(不猜昵称)。
- * - 导入 payload 走同一条导入通道形状,**永不含 refreshToken 键** —— 重登只换得到
- *   access,多塞一个假键就给了调用方“以为带了票”的错觉;webCookie 可选投影
- *   cookies[](name/value 成对,不伪造 domain/expires)。
- * - workbuddy 降 none(F-060):probe 回包剥离会话 Cookie 后 token 无源,出路话术
- *   必须点名真跑得通的导入命令(后台导入 JSON / relay-account-pool.mjs)。
+ * 钉五件事:
+ * - 四平台登记齐全:有链的(trae/workbuddy)带真实登录页/桥接与非空 providerCode;
+ *   没链的(qoder/codearts)必须带「断链缘由 + 当下真出路」话术且 kind=none。
+ * - probe 归一(trae/workbuddy):no_window/no_cookie/not_logged_in 都是「还没登完」;
+ *   ok 才出货,且只带账号身份字段 —— **凭据留在 Rust**(F-060),JS 侧拿不到 token/cookie。
+ * - 导入改由 Rust `magpieBrowserLoginImport` / `checkinWorkbuddyWebImport` 直读
+ *   cookie jar 直投,前端不再拼导入载荷。
  * - 豆包网页加号 payload(2026-11-17):name/phone=用户页内填的全号(上游只回掩码,
  *   一致性由 Rust probe 校验),token 按 sessionid 族回落,uid 绝不在前端造
  *   (服务端 mapDoubaoImport 单源派生),keepAliveForever 显式置真。
@@ -29,6 +25,7 @@ vi.mock('@/lib/tauri-bridge', () => ({
   DOUBAO_WEB_LOGIN_URL: 'https://www.doubao.com/login',
   checkinTraeWebLoginProbe: vi.fn(async () => ({ status: 'no_cookie' })),
   checkinWorkbuddyWebLoginProbe: vi.fn(async () => ({ status: 'no_cookie' })),
+  magpieBrowserLoginImport: vi.fn(async () => ({ status: 'no_window' })),
   doubaoWebLoginAutofill: vi.fn(async () => true),
   doubaoWebLoginProbe: vi.fn(async () => ({ status: 'no_cookie' })),
 }))
@@ -38,13 +35,12 @@ import {
   RELAY_WEB_LOGIN_PROVIDERS,
   doubaoProbeToImportAccount,
   normalizeTraeProbe,
-  relayWebLoginAccountToImport,
-  webCookieHeaderToEntries,
+  normalizeWorkbuddyProbe,
 } from '@/lib/relay-web-login'
 import { signInBrowserCapabilityOf } from '../app/(main)/admin/relay/insights/components/relay-signin-types'
 
-describe('Magpie 登录面板内置浏览器能力(第 240 批)', () => {
-  it('trae 复用注册表探针(桌面 Rust 命令已实装),workbuddy 复用签到探针,其余无能力', () => {
+describe('Magpie 登录面板内置浏览器能力(第 240 批;第 241 批 F-060 收口)', () => {
+  it('trae/workbuddy 复用注册表探针(桌面 Rust 命令已实装),其余无能力', async () => {
     const trae = signInBrowserCapabilityOf('trae')
     expect(trae?.loginUrl).toBe('https://www.trae.cn/login')
     expect(typeof trae?.probe).toBe('function')
@@ -53,30 +49,30 @@ describe('Magpie 登录面板内置浏览器能力(第 240 批)', () => {
     const wb = signInBrowserCapabilityOf('workbuddy')
     expect(wb?.loginUrl).toBe('https://www.workbuddy.cn/login/')
     expect(typeof wb?.probe).toBe('function')
+    // mock 的探针当前返回 no_cookie ⇒ 归一为等待态,不冒认已登录
+    expect(await wb?.probe()).toEqual({ status: 'waiting' })
 
     expect(signInBrowserCapabilityOf('qoder')).toBeNull()
     expect(signInBrowserCapabilityOf('codearts')).toBeNull()
   })
 
-  it('trae 探针 ok 经归一与导入载荷转换:token/uid/到期齐全且不带 refreshToken', async () => {
+  it('trae 探针 ok 只回账号身份(无 token/cookie),凭据不出 Rust', async () => {
     const cap = signInBrowserCapabilityOf('trae')
     if (!cap) throw new Error('trae 应有内置浏览器能力')
-    const probe = await cap.probe()
-    // 测试 mock 的 tauri-bridge 当前返回 no_cookie ⇒ 归一为等待态,不冒认已登录
-    expect(probe).toEqual({ status: 'waiting' })
+    expect(await cap.probe()).toEqual({ status: 'waiting' })
     const ok = normalizeTraeProbe({
       status: 'ok',
-      token: 'jwt-x',
       uid: 'u-240',
       nickname: '李总',
-      expires_at: 1_799_000_000,
     })
     if (ok.status !== 'ok') throw new Error('应为 ok')
-    const payload = relayWebLoginAccountToImport(ok.account)
-    expect(payload['uid']).toBe('u-240')
-    expect(payload['token']).toBe('jwt-x')
-    expect(payload['expiresAt']).toBe(new Date(1_799_000_000 * 1000).toISOString())
-    expect(payload).not.toHaveProperty('refreshToken')
+    expect(ok.account).toEqual({
+      providerCode: 'trae',
+      uid: 'u-240',
+      name: '李总',
+    })
+    expect(ok.account).not.toHaveProperty('token')
+    expect(ok.account).not.toHaveProperty('webCookie')
   })
 })
 
@@ -96,14 +92,14 @@ describe('RELAY_WEB_LOGIN 注册表', () => {
     expect(cap.tabTitle.length).toBeGreaterThan(0)
   })
 
-  it('workbuddy 降 none(F-060):cookie 无源断链,出路话术点名真跑得通的导入命令', () => {
+  it('workbuddy 恢复 ipc-workbuddy(第 241 批 F-060 收口):探针只回账号,入库由 Rust 直投', () => {
     const cap = RELAY_WEB_LOGIN.workbuddy
-    expect(cap.kind).toBe('none')
-    if (cap.kind !== 'none') return
-    expect(cap.reason.length).toBeGreaterThan(40)
-    expect(cap.reason).toContain('F-060')
-    expect(cap.reason).toContain('--file')
-    expect(cap.reason).toContain('--provider workbuddy')
+    expect(cap.kind).toBe('ipc-workbuddy')
+    if (cap.kind !== 'ipc-workbuddy') return
+    expect(cap.providerCode).toBe('workbuddy')
+    expect(cap.loginUrl).toBe('https://www.workbuddy.cn/login/')
+    expect(typeof cap.probe).toBe('function')
+    expect(cap.tabTitle.length).toBeGreaterThan(0)
   })
 
   it('qoder/codearts 仍 kind=none 且出路话术点名可跑通的命令/入口(半截实现不得悄悄升档)', () => {
@@ -114,55 +110,34 @@ describe('RELAY_WEB_LOGIN 注册表', () => {
       expect(cap.reason).toContain('未判定')
       expect(cap.reason.length).toBeGreaterThan(40)
     }
-    expect(RELAY_WEB_LOGIN.qoder.reason).toContain('--file')
-    expect(RELAY_WEB_LOGIN.codearts.reason).toContain('华为云')
+    expect((RELAY_WEB_LOGIN.qoder as { reason?: string }).reason).toContain('--file')
+    expect((RELAY_WEB_LOGIN.codearts as { reason?: string }).reason).toContain('华为云')
   })
 })
 
 describe('normalizeTraeProbe 归一', () => {
-  it('ok → 账号齐全,展示名缺省回落 uid,expiresAt 缺省 null', () => {
-    const r = normalizeTraeProbe({ status: 'ok', token: 'jwt-x', uid: 'u-9', nickname: '' })
+  it('ok → 只带账号身份字段,展示名缺省回落 uid,无任何凭据字段', () => {
+    const r = normalizeTraeProbe({ status: 'ok', uid: 'u-9', nickname: '' })
     expect(r.status).toBe('ok')
     if (r.status !== 'ok') return
     expect(r.account).toEqual({
       providerCode: 'trae',
       uid: 'u-9',
       name: 'u-9',
-      token: 'jwt-x',
-      expiresAt: null,
     })
+    expect(r.account).not.toHaveProperty('token')
+    expect(r.account).not.toHaveProperty('expiresAt')
+    expect(r.account).not.toHaveProperty('webCookie')
   })
 
-  it('ok 带 nickname 与 expires_at → 原样带上', () => {
+  it('ok 带 nickname → 展示名取 nickname', () => {
     const r = normalizeTraeProbe({
       status: 'ok',
-      token: 'jwt-x',
       uid: 'u-9',
       nickname: '13800000000',
-      expires_at: 1791234567,
     })
     if (r.status !== 'ok') throw new Error('应为 ok')
     expect(r.account.name).toBe('13800000000')
-    expect(r.account.expiresAt).toBe(1791234567)
-  })
-
-  it('ok 带 cookie → 投影 webCookie 并经导入载荷落 cookies[](第 240 批 Trae 续期闭环)', () => {
-    const r = normalizeTraeProbe({
-      status: 'ok',
-      token: 'jwt-x',
-      uid: 'u-9',
-      nickname: '李总',
-      cookie: 'sessionid=trae-abc; uid_tt=u-1',
-      expires_at: 1799000000,
-    })
-    if (r.status !== 'ok') throw new Error('应为 ok')
-    expect(r.account.webCookie).toBe('sessionid=trae-abc; uid_tt=u-1')
-    const payload = relayWebLoginAccountToImport(r.account)
-    expect(payload['cookies']).toEqual([
-      { name: 'sessionid', value: 'trae-abc' },
-      { name: 'uid_tt', value: 'u-1' },
-    ])
-    expect(payload).not.toHaveProperty('refreshToken')
   })
 
   it('no_window → waiting 带 windowGone;其余未完态 → waiting;error → 带原话的 error', () => {
@@ -181,69 +156,52 @@ describe('normalizeTraeProbe 归一', () => {
   })
 })
 
-describe('webCookieHeaderToEntries Cookie 串投影', () => {
-  it('name=value 成对落条目;坏形(缺 =/空值/空名)直接丢弃', () => {
-    expect(webCookieHeaderToEntries('a=1; b=2')).toEqual([
-      { name: 'a', value: '1' },
-      { name: 'b', value: '2' },
-    ])
-    expect(webCookieHeaderToEntries('=novalue; noeq; ok=1; empty=')).toEqual([
-      { name: 'ok', value: '1' },
-    ])
-  })
-})
-
-describe('relayWebLoginAccountToImport 导入 payload', () => {
-  it('name/token/uid/enabled 齐,expiresAt 折 ISO;永不含 refreshToken 键', () => {
-    const payload = relayWebLoginAccountToImport({
-      providerCode: 'trae',
-      uid: 'u-9',
-      name: '13800000000',
-      token: 'jwt-x',
-      expiresAt: 1791234567,
+describe('normalizeWorkbuddyProbe 归一(第 241 批 F-060 收口)', () => {
+  it('ok 带 accounts → 取首个账号身份,不带 cookie/token', () => {
+    const r = normalizeWorkbuddyProbe({
+      status: 'ok',
+      accounts: [
+        { uid: 'wb-1', nickname: '李总' },
+        { uid: 'wb-2', nickname: '二号' },
+      ],
     })
-    expect(payload['name']).toBe('13800000000')
-    expect(payload['token']).toBe('jwt-x')
-    expect(payload['uid']).toBe('u-9')
-    expect(payload['enabled']).toBe(true)
-    expect(payload['expiresAt']).toBe(new Date(1791234567 * 1000).toISOString())
-    expect(payload).not.toHaveProperty('refreshToken')
-  })
-
-  it('expiresAt 为 null 时不带该键(不伪造到期时刻)', () => {
-    const payload = relayWebLoginAccountToImport({
-      providerCode: 'trae',
-      uid: 'u-9',
-      name: 'n',
-      token: 'jwt-x',
-      expiresAt: null,
-    })
-    expect(payload).not.toHaveProperty('expiresAt')
-    expect(payload).not.toHaveProperty('refreshToken')
-    // trae 无网页 Cookie 会话形态 ⇒ 不得凭空多出 cookies 键
-    expect(payload).not.toHaveProperty('cookies')
-  })
-
-  it('workbuddy 网页会话:token=Cookie 串,cookies[] 同值投影,name/uid/enabled 齐,不含 refreshToken', () => {
-    const payload = relayWebLoginAccountToImport({
+    if (r.status !== 'ok') throw new Error('应为 ok')
+    expect(r.account).toEqual({
       providerCode: 'workbuddy',
-      uid: 'wb-7',
-      name: '13800000000',
-      token: 'sessionid=abc; tnt_token=xyz',
-      expiresAt: null,
-      webCookie: 'sessionid=abc; tnt_token=xyz',
+      uid: 'wb-1',
+      name: '李总',
     })
-    expect(payload['name']).toBe('13800000000')
-    expect(payload['uid']).toBe('wb-7')
-    expect(payload['token']).toBe('sessionid=abc; tnt_token=xyz')
-    expect(payload['enabled']).toBe(true)
-    expect(payload['cookies']).toEqual([
-      { name: 'sessionid', value: 'abc' },
-      { name: 'tnt_token', value: 'xyz' },
-    ])
-    expect(payload).not.toHaveProperty('refreshToken')
-    // Cookie 形态无到期声明 ⇒ 不伪造 expiresAt
-    expect(payload).not.toHaveProperty('expiresAt')
+    expect(r.account).not.toHaveProperty('token')
+    expect(r.account).not.toHaveProperty('webCookie')
+  })
+
+  it('ok 无昵称 → 回落 uid;ok 但 accounts 空 → 仍算等待', () => {
+    const r = normalizeWorkbuddyProbe({
+      status: 'ok',
+      accounts: [{ uid: 'wb-9', nickname: '' }],
+    })
+    if (r.status !== 'ok') throw new Error('应为 ok')
+    expect(r.account.name).toBe('wb-9')
+    expect(normalizeWorkbuddyProbe({ status: 'ok', accounts: [] })).toEqual({
+      status: 'waiting',
+    })
+  })
+
+  it('no_window 带 windowGone;no_cookie/not_logged_in 等待;error 原话', () => {
+    expect(normalizeWorkbuddyProbe({ status: 'no_window' })).toEqual({
+      status: 'waiting',
+      windowGone: true,
+    })
+    expect(normalizeWorkbuddyProbe({ status: 'no_cookie' })).toEqual({
+      status: 'waiting',
+    })
+    expect(normalizeWorkbuddyProbe({ status: 'not_logged_in', message: '未登录' })).toEqual({
+      status: 'waiting',
+    })
+    expect(normalizeWorkbuddyProbe({ status: 'error', message: '网络异常' })).toEqual({
+      status: 'error',
+      message: '网络异常',
+    })
   })
 })
 
@@ -289,7 +247,7 @@ describe('doubaoProbeToImportAccount 豆包网页加号 payload(2026-11-17)', ()
 
   it('domain 缺失落空串(不伪造域);不含 refreshToken/expiresAt(会话 Cookie 形态无此声明)', () => {
     const p = doubaoProbeToImportAccount('15754320340', [{ name: 'sessionid', value: 's' }])
-    expect((p['cookies'] as Array<Record<string, unknown>>)[0]['host']).toBe('')
+    expect((p['cookies'] as Array<Record<string, unknown>>)[0]?.['host']).toBe('')
     expect(p).not.toHaveProperty('refreshToken')
     expect(p).not.toHaveProperty('expiresAt')
   })

@@ -3507,21 +3507,47 @@ interface WorkbuddyWebLoginAccount {
 
 /** WorkBuddy 网页登录探测结果(与 Rust `WebLoginProbe` tag= status 逐态对齐)。
  *  2026-10-18:`not_logged_in` 带 message(Cookie 无效/已过期的原因,如实告知用户)。
- *  2026-11-15:Rust `WebLoginProbe::Ok` 当前仍随 IPC 回传 `cookie`(F-060 的
- *  「只留 Rust」需前后端同批改),类型必须与真实回包一致 —— 单侧删字段会让
- *  relay-web-login / 签到页消费 `probe.cookie` 处 TS 失败,进而阻断 web 构建。 */
+ *  2026-12-22 第 241 批(F-060 收口):`ok` 不再回传 `cookie` —— 凭据整串只活在
+ *  Rust 进程内,入库改由 `checkinWorkbuddyWebImport` / `magpieBrowserLoginImport`
+ *  直读 jar 直投,前端仅拿账号列表与导入摘要。 */
 export type WorkbuddyWebLoginProbe =
   | { status: 'no_window' }
   | { status: 'no_cookie' }
   | { status: 'not_logged_in'; message?: string }
   | {
       status: 'ok'
-      /** 会话 Cookie 串(导入载荷 token 即此值;Rust 侧仍回传) */
-      cookie: string
       accounts: WorkbuddyWebLoginAccount[]
       /** 网页登录态能否驱动签到接口(实测;undefined=网络原因未判定) */
       cookie_checkin_ok?: boolean
     }
+  | { status: 'error'; message: string }
+
+/** 直投入库时单个账号的失败原因(与 Rust `WbImportFailure` 对齐)。 */
+export interface WorkbuddyWebImportFailure {
+  name: string
+  message: string
+}
+
+/** WorkBuddy 网页登录直投入库结果(与 Rust `WbWebImportResult` 对齐;无凭据字段)。 */
+export type WorkbuddyWebImportResult =
+  | { status: 'no_window' }
+  | { status: 'no_cookie' }
+  | { status: 'not_logged_in'; message?: string }
+  | {
+      status: 'ok'
+      accounts: WorkbuddyWebLoginAccount[]
+      imported: number
+      failed: WorkbuddyWebImportFailure[]
+      cookie_checkin_ok?: boolean
+    }
+  | { status: 'error'; message: string }
+
+/** 号池一键重登/登录面板直投入池结果(与 Rust `MagpieBrowserImportResult` 对齐)。 */
+export type MagpieBrowserImportResult =
+  | { status: 'no_window' }
+  | { status: 'no_cookie' }
+  | { status: 'not_logged_in'; message?: string }
+  | { status: 'ok'; provider: string; imported: number }
   | { status: 'error'; message: string }
 
 /** WorkBuddy 站点根(登录成功后页面会从 /login/ 跳走,匹配登录态时用 origin 而非路径)。 */
@@ -3560,13 +3586,41 @@ export async function checkinWorkbuddyWebLoginProbeCookie(
   })
 }
 
+/**
+ * 从内嵌浏览器 Cookie jar 直接入库 WorkBuddy 签到账号(2026-12-22 第 241 批,
+ * F-060 收口):凭据不经过 JS,只返回导入数与逐账号失败原因。
+ */
+export async function checkinWorkbuddyWebImport(group?: string): Promise<WorkbuddyWebImportResult> {
+  requireTauri()
+  return await invokeIpc<WorkbuddyWebImportResult>('checkin_workbuddy_web_import', {
+    group: group ?? '',
+  })
+}
+
+/**
+ * 从内嵌浏览器 Cookie jar 直接把账号写入号池(2026-12-22 第 241 批,F-060 收口):
+ * 支持 workbuddy / trae;带 `signinId` 时落 Magpie 登录会话回调,否则直接导入号池。
+ * 凭据全程留在 Rust,前端只拿 `{provider, imported}` 摘要。
+ */
+export async function magpieBrowserLoginImport(params: {
+  provider: string
+  signinId?: string
+}): Promise<MagpieBrowserImportResult> {
+  requireTauri()
+  return await invokeIpc<MagpieBrowserImportResult>('magpie_browser_login_import', {
+    provider: params.provider,
+    signinId: params.signinId ?? null,
+  })
+}
+
 /** Trae 网页登录页(2026-10-24):官网手机验证码/抖音登录。 */
 export const TRAE_WEB_LOGIN_URL = 'https://www.trae.cn/login'
 
 /**
  * Trae 网页登录探测结果(与 Rust `TraeWebLoginProbe` tag= status 逐态对齐)。
- * `ok` 里的 token 是 GetUserToken 换出的**真 JWT**(可直接签到);
- * uid = JWT `sub`,nickname = 手机号优先的人类可读名。
+ * 2026-12-22 第 241 批(F-060 收口):`ok` 只回身份与到期时刻,GetUserToken 换出的
+ * JWT 与内嵌窗 api.trae.cn Cookie 均留在 Rust;入号池走 `magpieBrowserLoginImport`
+ * (`signinId` 回调或直接导入)直读 jar 换票直投。
  */
 export type TraeWebLoginProbe =
   | { status: 'no_window' }
@@ -3574,11 +3628,8 @@ export type TraeWebLoginProbe =
   | { status: 'not_logged_in'; message?: string }
   | {
       status: 'ok'
-      token: string
       uid: string
       nickname: string
-      /** 内嵌窗 api.trae.cn cookie 串:入号池落 cookiesEnc,到期靠 Cookie→GetUserToken 自续 */
-      cookie?: string
       /** token 到期(epoch 秒);上游没给则缺省 */
       expires_at?: number
     }

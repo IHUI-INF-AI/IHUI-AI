@@ -74,7 +74,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::webview::Color;
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, Url, WebviewBuilder, WebviewUrl};
 
-use crate::checkin_web_login::{WebLoginProbe, WB_WEB_LOGIN_URL, checkin_workbuddy_web_login_probe};
+use crate::checkin_web_login::{WbWebImportResult, WB_WEB_LOGIN_URL, checkin_workbuddy_web_import};
 use crate::IpcError;
 
 /// 浏览器窗口 label(全仓唯一)。
@@ -942,7 +942,9 @@ pub enum SentinelAction {
     Pip(Option<bool>),
     /// 签到页(内嵌 tab 里的 aizhs.top/checkin)请求「浏览器登录 WorkBuddy」:
     /// 内容页无 IPC,只能借哨兵导航把意图带出来(2026-10-17 立)。
-    WbCheckinLogin,
+    /// `group` = 签到页当前选中的账号分组(2026-12-22 第 241 批:入库改 Rust 直投后
+    /// 分组必须随意图带来,否则嵌入模式导入丢分组;空/缺省 = 不分组)。
+    WbCheckinLogin { group: Option<String> },
     /// AI 交收权(2026-12-03):工具条胶囊/提示条点击。`to_user=true` = 用户接管,
     /// `false` = 用户交还(含「我已完成」)。带令牌校验,防第三方页伪造"已接管"把 AI 顶停。
     AgentControl { to_user: bool, done: bool },
@@ -1001,7 +1003,7 @@ fn pick_js_with_token(token: &str) -> String {
 /// 其余哨兵是工具条自用动作,伪造至多触发一次导航,拿不到任何凭据。
 pub(crate) fn sentinel_dispatch_allowed(url: &Url, action: &SentinelAction, token: &str) -> bool {
     match action {
-        SentinelAction::WbCheckinLogin
+        SentinelAction::WbCheckinLogin { .. }
         | SentinelAction::Picked(_)
         | SentinelAction::AgentControl { .. }
         | SentinelAction::AgentConfirm { .. } => sentinel_token_matches(url, token),
@@ -1019,11 +1021,18 @@ fn sentinel_token_matches(url: &Url, token: &str) -> bool {
 
 /// 只有真正的线上签到页(https://aizhs.top/checkin*)才允许驱动 WorkBuddy 浏览器登录。
 /// F-100:哨兵导航只校验 host,任意第三方页都能 `location.href='https://browser.ihui.invalid/wb-checkin-login'`
-/// 触发登录并指定回跳地址 —— 登录看护把 WorkBuddy 真实 Cookie 拼进 `#wb_import=` 导航回
-/// 发起页,于是凭据被送到攻击者页面。这里把"发起页 origin"纳入裁决:
+/// 触发登录并指定回跳地址 —— 登录看护把导入摘要拼进 `#wb_import=` 导航回
+/// 发起页,登录结果被送到攻击者页面。这里把"发起页 origin"纳入裁决:
 /// 非签到页一律忽略;回跳址也只取可信发起页(否则退回固定线上地址)。
 fn is_trusted_checkin_origin(url: &Url) -> bool {
-    if url.scheme() != "https" || url.host_str() != Some("aizhs.top") {
+    // 线上主站 308 跳到 www.aizhs.top,IPv6 直连入口是 fast.aizhs.top:8443;
+    // 与下方 `is_trusted_return_host` 同口径(https + aizhs.top 或其子域),否则
+    // 真实登录页发起签到登录会被误拒(F-100 拒绝伪造页的同时不得误伤自有域名)。
+    if url.scheme() != "https" {
+        return false;
+    }
+    let trusted_host = matches!(url.host_str(), Some(h) if h == "aizhs.top" || h.ends_with(".aizhs.top"));
+    if !trusted_host {
         return false;
     }
     // 只认 /checkin 与 /checkin/<子路径>;先前后缀匹配会把 /checkin-evil 也放进来。
@@ -1088,7 +1097,9 @@ pub fn parse_sentinel(url: &Url) -> Option<SentinelAction> {
         "picked" => SentinelAction::Picked(q("d").unwrap_or_default()),
         "close-window" => SentinelAction::CloseWindow,
         "pip" => SentinelAction::Pip(q("on").map(|v| v == "1" || v == "true")),
-        "wb-checkin-login" => SentinelAction::WbCheckinLogin,
+        "wb-checkin-login" => SentinelAction::WbCheckinLogin {
+            group: q("group").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+        },
         "agent-control" => SentinelAction::AgentControl {
             to_user: q("to").as_deref() == Some("user"),
             done: q("done").as_deref() == Some("1"),
@@ -1248,8 +1259,15 @@ pub(crate) fn tab_webview_label(id: u64) -> String {
 }
 
 /// 取当前活动标签页的 webview(供签到探针读 cookie / url 用)。
-/// 降级模式(单 webview 窗)下,窗口 label 本身就是 webview label,直接取它。
+/// 2026-12-22 第 241 批:浏览器已全面停靠到右侧工作区,先取 dock 活动页;
+/// 旧独立窗/降级模式仍回落 `BrowserManager`(否则探针在停靠形态下恒返回 NoWindow,
+/// 内置浏览器登录→直投整条链断掉)。
 pub fn active_webview(app: &AppHandle) -> Option<tauri::webview::Webview> {
+    if crate::embedded_browser_dock::has_tabs(app) {
+        if let Some(wv) = crate::embedded_browser_dock::active_webview(app) {
+            return Some(wv);
+        }
+    }
     let (id, degraded) = app.state::<BrowserManager>().with(|s| (s.active, s.degraded));
     if degraded {
         return app.get_webview(BROWSER_WINDOW_LABEL);
@@ -1901,6 +1919,44 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
                         crate::embedded_browser_agent::push_badge(&app);
                     }
                 }
+                // 2026-12-22 第 241 批:停靠形态签到页发起网页登录。旧实现在此
+                // 被 `_ => {}` 吞掉 ⇒ 停靠后嵌入模式登录入口失效;现改走 dock 标签
+                // 并在 Rust 侧直投,回跳摘要不含凭据。
+                SentinelAction::WbCheckinLogin { group } => {
+                    let trusted_origin = crate::embedded_browser_dock::active_webview(&app)
+                        .and_then(|wv| wv.url().ok())
+                        .filter(is_trusted_checkin_origin);
+                    let Some(origin) = trusted_origin else {
+                        log::warn!(
+                            "[embedded-browser] 拒绝非签到页发起的 wb-checkin-login(停靠形态)"
+                        );
+                        return;
+                    };
+                    if WB_LOGIN_POLLING.swap(true, Ordering::SeqCst) {
+                        return;
+                    }
+                    let return_base = sanitize_return_base(Some(&origin));
+                    let Some((login_tab, _)) = crate::embedded_browser_dock::new_tab_labelled(
+                        &app,
+                        WB_WEB_LOGIN_URL.to_string(),
+                        Some("WorkBuddy 网页登录".to_string()),
+                    ) else {
+                        WB_LOGIN_POLLING.store(false, Ordering::SeqCst);
+                        return;
+                    };
+                    // 新标签已激活,直接进看护;成功/部分成功均带摘要回跳签到页。
+                    // 看护内部 await 整个登录过程,放独立任务避免阻塞当前哨兵派发。
+                    let app_watch = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        run_wb_checkin_login_watch(
+                            app_watch,
+                            Some(login_tab),
+                            return_base,
+                            group,
+                        )
+                        .await;
+                    });
+                }
                 _ => {}
             }
         }
@@ -1990,7 +2046,7 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
                 crate::embedded_browser_agent::push_badge(&app);
             }
         }
-        SentinelAction::WbCheckinLogin => {
+        SentinelAction::WbCheckinLogin { group } => {
             // 签到页(内容页无 IPC)请求「浏览器登录 WorkBuddy」(2026-10-17 立):
             // 建登录页标签 + 起看护轮询,结果经 #wb_import= 导航回签到页
             // (见 run_wb_checkin_login_watch)。防重入:进行中再触发直接忽略。
@@ -2055,7 +2111,7 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
                     }
                 }
             };
-            run_wb_checkin_login_watch(app, login_tab, return_base).await;
+            run_wb_checkin_login_watch(app, login_tab, return_base, group).await;
         }
         SentinelAction::NewTab(u) => {
             // 降级模式(单 webview 窗)无多标签可言:把"新建标签"退化为"当前页导航"。
@@ -2192,7 +2248,16 @@ pub(crate) async fn handle_sentinel(app: AppHandle, action: SentinelAction) {
 /// 测试环境地址都在同一窗口里跑;硬编码会把本地会话的登录结果导航去线上,
 /// 用户看到的是「登录成功却跳到了另一个站点」= 没跳回我们程序。回跳地址
 /// 一律跟随发起页,拿不到才退常量兜底。
-async fn run_wb_checkin_login_watch(app: AppHandle, login_tab: Option<u64>, return_base: String) {
+///
+/// 2026-12-22 第 241 批(F-060 收口):改为在 Rust 侧直接调
+/// `checkin_workbuddy_web_import` 入库(签名同 `group`),回跳 fragment 只带
+/// 导入摘要 `{imported,failed,cookie_checkin_ok}`,**整串 Cookie 不再进 URL**。
+async fn run_wb_checkin_login_watch(
+    app: AppHandle,
+    login_tab: Option<u64>,
+    return_base: String,
+    group: Option<String>,
+) {
     /// 轮询节奏(与主窗口流程的 2.5s 前端轮询同拍)。
     const INTERVAL: Duration = Duration::from_millis(2500);
     /// 总超时:登录超过 6 分钟按放弃处理(登录页留在原地,用户可继续用浏览器)。
@@ -2204,21 +2269,22 @@ async fn run_wb_checkin_login_watch(app: AppHandle, login_tab: Option<u64>, retu
             WB_LOGIN_POLLING.store(false, Ordering::SeqCst);
             return;
         }
-        let probe = match checkin_workbuddy_web_login_probe(app.clone()).await {
-            Ok(p) => p,
+        let result = match checkin_workbuddy_web_import(app.clone(), group.clone()).await {
+            Ok(r) => r,
             Err(_) => continue, // IPC 层错误视为瞬态,下一轮再试
         };
-        match probe {
-            WebLoginProbe::Ok {
-                cookie,
-                accounts,
+        match result {
+            WbWebImportResult::Ok {
+                imported,
+                failed,
                 cookie_checkin_ok,
+                ..
             } => {
                 WB_LOGIN_POLLING.store(false, Ordering::SeqCst);
-                // 负载与主窗口流程消费的 probe 契约同形,签到页两条路共用一个入库函数
+                // 只回导入摘要(无 cookie/jwt);签到页两条路共用同一套结果展示。
                 let payload = serde_json::json!({
-                    "cookie": cookie,
-                    "accounts": accounts,
+                    "imported": imported,
+                    "failed": failed,
                     "cookie_checkin_ok": cookie_checkin_ok,
                 });
                 let Ok(parsed) = Url::parse(&format!(
@@ -2230,21 +2296,29 @@ async fn run_wb_checkin_login_watch(app: AppHandle, login_tab: Option<u64>, retu
                 };
                 // 登录标签没了(用户关了它):退回活动标签;降级窗登录页就占着
                 // 窗体 webview,`get_webview(BROWSER_WINDOW_LABEL)` 直接命中。
+                // 2026-12-22 第 241 批:停靠标的 label 前缀与旧独立窗不同,先查 dock label;
+                // 命中后切回该标签再导航,用户直接看到回跳后的签到页结果。
                 let wv = match login_tab {
-                    Some(id) => app
-                        .get_webview(&tab_label(id))
-                        .or_else(|| active_webview(&app)),
+                    Some(id) => {
+                        let dock_label = crate::embedded_browser_dock::webview_label(id);
+                        app.get_webview(&dock_label)
+                            .or_else(|| app.get_webview(&tab_label(id)))
+                            .or_else(|| active_webview(&app))
+                    }
                     None => app
                         .get_webview(BROWSER_WINDOW_LABEL)
                         .or_else(|| active_webview(&app)),
                 };
                 if let Some(wv) = wv {
+                    if let Some(id) = login_tab {
+                        let _ = crate::embedded_browser_dock::switch_tab(&app, id);
+                    }
                     let _ = wv.navigate(parsed);
                 }
                 return;
             }
             // 窗口被整个关掉:签到页同样没了,本轮流程结束
-            WebLoginProbe::NoWindow => {
+            WbWebImportResult::NoWindow => {
                 WB_LOGIN_POLLING.store(false, Ordering::SeqCst);
                 return;
             }
@@ -2491,7 +2565,18 @@ mod tests {
         // 2026-10-17:签到页借哨兵发起「浏览器登录 WorkBuddy」
         assert_eq!(
             parse_sentinel(&u("https://browser.ihui.invalid/wb-checkin-login")),
-            Some(SentinelAction::WbCheckinLogin)
+            Some(SentinelAction::WbCheckinLogin { group: None })
+        );
+        // 2026-12-22 第 241 批:分组随哨兵带入 Rust 直投
+        assert_eq!(
+            parse_sentinel(&u("https://browser.ihui.invalid/wb-checkin-login?group=team-a")),
+            Some(SentinelAction::WbCheckinLogin {
+                group: Some("team-a".to_string())
+            })
+        );
+        assert_eq!(
+            parse_sentinel(&u("https://browser.ihui.invalid/wb-checkin-login?group=%20%20")),
+            Some(SentinelAction::WbCheckinLogin { group: None })
         );
         // 2026-11-25:画中画小窗(无 on = 切换)
         assert_eq!(
@@ -2517,9 +2602,11 @@ mod tests {
 
     #[test]
     fn wb_checkin_login_only_from_trusted_checkin_origin() {
-        // 正证:线上签到页(含子路径)允许发起
+        // 正证:线上签到页(含 www / fast 子域与子路径)允许发起
         assert!(is_trusted_checkin_origin(&u("https://aizhs.top/checkin")));
         assert!(is_trusted_checkin_origin(&u("https://aizhs.top/checkin/step2")));
+        assert!(is_trusted_checkin_origin(&u("https://www.aizhs.top/checkin")));
+        assert!(is_trusted_checkin_origin(&u("https://fast.aizhs.top:8443/checkin")));
         // 反证:任意第三方页/伪造 host/http/相邻路径都不得成为回跳目标(F-100)
         assert!(!is_trusted_checkin_origin(&u("https://evil.example/checkin")));
         assert!(!is_trusted_checkin_origin(&u("https://aizhs.top.evil.example/checkin")));
@@ -2534,18 +2621,18 @@ mod tests {
         let token = "0123456789abcdef0123456789abcdef";
         assert!(!sentinel_dispatch_allowed(
             &u("https://browser.ihui.invalid/wb-checkin-login"),
-            &SentinelAction::WbCheckinLogin,
+            &SentinelAction::WbCheckinLogin { group: None },
             token
         ));
         assert!(!sentinel_dispatch_allowed(
             &u("https://browser.ihui.invalid/wb-checkin-login?t=deadbeef"),
-            &SentinelAction::WbCheckinLogin,
+            &SentinelAction::WbCheckinLogin { group: None },
             token
         ));
         // 正证:带上本 webview 令牌的合法哨兵
         assert!(sentinel_dispatch_allowed(
             &u("https://browser.ihui.invalid/wb-checkin-login?t=0123456789abcdef0123456789abcdef"),
-            &SentinelAction::WbCheckinLogin,
+            &SentinelAction::WbCheckinLogin { group: None },
             token
         ));
         // 其它哨兵不需要令牌(伪造至多触发导航,拿不到凭据)

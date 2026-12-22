@@ -23,10 +23,13 @@ import {
   WB_WEB_LOGIN_URL,
   checkinWorkbuddyWebLoginProbe,
   checkinWorkbuddyWebLoginProbeCookie,
+  checkinWorkbuddyWebImport,
   checkinDetectTraeDir,
   type CapturedQoderSession,
   type CapturedTraeAccount,
   type CapturedWorkbuddySession,
+  type WorkbuddyWebImportFailure,
+  type WorkbuddyWebImportResult,
 } from '@/lib/tauri-bridge'
 import {
   minimaxDeviceMap,
@@ -359,23 +362,67 @@ export function useCheckinCapture({
     }
   }
 
-  // WorkBuddy probe 导入共用体:嵌入模式 hash 导入(#wb_import=)的入库体。
-  // (主窗口默认浏览器流程改走 importWbPastedCookie 手动粘贴导入,不经此处。)
-  // 返回是否全部成功,调用方据此收尾(关登录窗/关对话框)。
-  const importWbProbeAccounts = async (probe: {
-    cookie: string
-    accounts: { uid: string; nickname: string }[]
+  // WorkBuddy 直投/粘贴导入共用收尾(2026-12-22 第 241 批 F-060 收口):
+  // 凭据不再经 JS 流转 —— 内嵌窗路径由 Rust `checkin_workbuddy_web_import` 直读 jar
+  // 直投并回摘要 `{imported, failed, cookie_checkin_ok}`;粘贴路径由本页用用户输入
+  // 的 cookie 直接入库。两种路径统一在这里落状态/批注/刷新。
+  const reportWbImport = async (
+    imported: number,
+    failures: string[],
+    cookieCheckinOk?: boolean,
+  ) => {
+    if (failures.length > 0) {
+      setWbWebLoginState('closed')
+      setWbWebLoginMsg(
+        imported > 0 ? `已导入 ${imported} 个；${failures.join('；')}` : failures.join('；'),
+      )
+      if (imported > 0) {
+        setBatchNotice(t('captureWbWebDone', { count: imported }))
+        await loadAll()
+      }
+      return false
+    }
+    setWbWebLoginState('done')
+    setWbWebLoginMsg('')
+    setBatchNotice(
+      cookieCheckinOk === false
+        ? `${t('captureWbWebDone', { count: imported })} ${t('captureWbWebCheckinUncertain')}`
+        : t('captureWbWebDone', { count: imported }),
+    )
+    await loadAll()
+    return true
+  }
+
+  // Rust 直投摘要落地(主窗轮询 / 嵌入模式 #wb_import= 共用)。
+  const importWbSummary = async (summary: {
+    imported: number
+    failed: WorkbuddyWebImportFailure[]
     cookie_checkin_ok?: boolean
   }) => {
     setWbWebLoginState('importing')
     setWbWebLoginMsg(t('captureWbWebImporting'))
+    return reportWbImport(
+      summary.imported,
+      summary.failed.map((f) => `${f.name}: ${f.message}`),
+      summary.cookie_checkin_ok,
+    )
+  }
+
+  // 粘贴 Cookie 路径:探测拿到账号列表后,用用户粘贴的 cookie 逐条入库。
+  const importWbCookieAccounts = async (
+    cookie: string,
+    accounts: { uid: string; nickname: string }[],
+    cookieCheckinOk?: boolean,
+  ) => {
+    setWbWebLoginState('importing')
+    setWbWebLoginMsg(t('captureWbWebImporting'))
     const failures: string[] = []
     let okCount = 0
-    for (const acc of probe.accounts) {
+    for (const acc of accounts) {
       try {
         await createCheckinAccount({
           name: acc.nickname || acc.uid.slice(0, 8),
-          jwt: probe.cookie,
+          jwt: cookie,
           device_map: { login_type: 'web', uid: acc.uid, nickname: acc.nickname },
           group: groupFilter !== 'all' ? groupFilter : '',
           platform: 'workbuddy',
@@ -385,20 +432,7 @@ export function useCheckinCapture({
         failures.push(`${acc.nickname || acc.uid}: ${(e as Error).message}`)
       }
     }
-    if (failures.length > 0) {
-      setWbWebLoginState('closed')
-      setWbWebLoginMsg(failures.join('；'))
-      return false
-    }
-    setWbWebLoginState('done')
-    setWbWebLoginMsg('')
-    setBatchNotice(
-      probe.cookie_checkin_ok === false
-        ? `${t('captureWbWebDone', { count: okCount })} ${t('captureWbWebCheckinUncertain')}`
-        : t('captureWbWebDone', { count: okCount }),
-    )
-    await loadAll()
-    return true
+    return reportWbImport(okCount, failures, cookieCheckinOk)
   }
 
   // WorkBuddy 网页登录(2026-10-18 自动闭环版,李总口径「登录后要自动获取授权与
@@ -424,11 +458,13 @@ export function useCheckinCapture({
   // 登录成功即自动关窗 + 入库;用户关窗(no_window)即结束等待,不无限转圈。
   // 嵌入模式(签到页本身在内嵌浏览器里)没有 IPC,不走本 effect,由 Rust 看护 +
   // 哨兵导航那条链路闭环(见 embedded_browser.rs)。
-  // importWbProbeAccounts 走 ref 取最新:它是每次渲染的新闭包,直接进依赖会让
-  // effect 随每次渲染重建、轮询 timer 反复清零(铁律:禁引用依赖进 effect)。
-  const importWbProbeRef = React.useRef(importWbProbeAccounts)
+  // importWbSummary / groupFilter 走 ref 取最新:它们是每次渲染的新闭包,直接进
+  // 依赖会让 effect 随每次渲染重建、轮询 timer 反复清零(铁律:禁引用依赖进 effect)。
+  const importWbSummaryRef = React.useRef(importWbSummary)
+  const groupFilterRef = React.useRef(groupFilter)
   React.useEffect(() => {
-    importWbProbeRef.current = importWbProbeAccounts
+    importWbSummaryRef.current = importWbSummary
+    groupFilterRef.current = groupFilter
   })
   React.useEffect(() => {
     if (!desktop || embedBrowser || wbWebLoginState !== 'waiting') return
@@ -440,9 +476,32 @@ export function useCheckinCapture({
         if (stopped) return
         if (probe.status === 'ok') {
           stopped = true
-          await closeEmbeddedBrowser()
-          const ok = await importWbProbeRef.current(probe)
-          if (ok) setWbCaptureOpen(false)
+          // 2026-12-22 第 241 批(F-060 收口):先让 Rust 读 jar 直投(probe 只回账号,
+          // 凭据不出 Rust),再关登录窗;顺序反了 jar 没了会直投失败。
+          let result: WorkbuddyWebImportResult
+          try {
+            const group = groupFilterRef.current
+            result = await checkinWorkbuddyWebImport(group !== 'all' ? group : '')
+          } finally {
+            await closeEmbeddedBrowser().catch(() => undefined)
+          }
+          if (result.status === 'ok') {
+            const ok = await importWbSummaryRef.current({
+              imported: result.imported,
+              failed: result.failed,
+              cookie_checkin_ok: result.cookie_checkin_ok,
+            })
+            if (ok) setWbCaptureOpen(false)
+          } else {
+            setWbWebLoginState('closed')
+            setWbWebLoginMsg(
+              result.status === 'not_logged_in' || result.status === 'error'
+                ? result.message || t('captureWbWebPasteInvalid')
+                : result.status === 'no_window'
+                  ? t('captureWbWebCancelled')
+                  : t('captureWbWebPasteInvalid'),
+            )
+          }
         } else if (probe.status === 'no_window') {
           stopped = true
           setWbWebLoginState('closed')
@@ -493,11 +552,9 @@ export function useCheckinCapture({
       try {
         const probe = await checkinWorkbuddyWebLoginProbeCookie(cookie)
         if (probe.status === 'ok' && probe.accounts.length > 0) {
-          const ok = await importWbProbeAccounts({
-            cookie: probe.cookie,
-            accounts: probe.accounts,
-            cookie_checkin_ok: probe.cookie_checkin_ok,
-          })
+          // 2026-12-22 第 241 批(F-060 收口):probe 不再回传 cookie,这里用用户
+          // 自己粘贴的 `cookie` 直接入库(与探测用同一串,先清洗过)。
+          const ok = await importWbCookieAccounts(cookie, probe.accounts, probe.cookie_checkin_ok)
           if (ok) {
             setWbPasteDraft('')
             setWbCaptureOpen(false)
@@ -545,8 +602,15 @@ export function useCheckinCapture({
     setCaptureError(null)
     setWbWebLoginState('waiting')
     setWbWebLoginMsg(t('captureWbWebWaiting'))
-    const nav = (window as unknown as { __ihuiNav?: (action: string) => void }).__ihuiNav
-    nav?.('wb-checkin-login')
+    const nav = (
+      window as unknown as {
+        __ihuiNav?: (action: string, params?: string) => void
+      }
+    ).__ihuiNav
+    // 2026-12-22 第 241 批:导入改 Rust 直投后分组要随哨兵带去,否则嵌入模式
+    // 导入的账号会丢分组。
+    const group = groupFilter !== 'all' ? groupFilter : ''
+    nav?.('wb-checkin-login', group ? `group=${encodeURIComponent(group)}` : undefined)
   }
 
   // 嵌入模式等待超时:Rust 看护 6 分钟静默放弃且无法通知本页(无 IPC),
@@ -583,25 +647,43 @@ export function useCheckinCapture({
       if (!raw.startsWith('#wb_import=')) return
       const clearHash = () =>
         history.replaceState(null, '', window.location.pathname + window.location.search)
-      let probe: {
-        cookie: string
-        accounts: { uid: string; nickname: string }[]
-        cookie_checkin_ok?: boolean
-      }
+      let parsed: unknown
       try {
-        probe = JSON.parse(safeDecodeURIComponent(raw.slice('#wb_import='.length)))
+        parsed = JSON.parse(safeDecodeURIComponent(raw.slice('#wb_import='.length)))
       } catch {
         clearHash()
         return
       }
       // 先清 hash 再入库:导入中途再触发(importing 重渲染等)不会重复导入
       clearHash()
-      await importWbProbeRef.current(probe)
+      // 2026-12-22 第 241 批(F-060 收口):Rust 直投后 hash 只带导入摘要
+      // `{imported,failed,cookie_checkin_ok}`,不再包含 cookie/jwt。旧版载荷或
+      // 伪造摘要一律丢弃。
+      if (typeof parsed !== 'object' || parsed === null) return
+      const obj = parsed as {
+        imported?: unknown
+        failed?: unknown
+        cookie_checkin_ok?: unknown
+      }
+      if (typeof obj.imported !== 'number' || !Array.isArray(obj.failed)) return
+      const failed = obj.failed.filter(
+        (f): f is WorkbuddyWebImportFailure =>
+          typeof f === 'object' &&
+          f !== null &&
+          typeof (f as { name?: unknown }).name === 'string' &&
+          typeof (f as { message?: unknown }).message === 'string',
+      )
+      await importWbSummaryRef.current({
+        imported: obj.imported,
+        failed,
+        cookie_checkin_ok:
+          typeof obj.cookie_checkin_ok === 'boolean' ? obj.cookie_checkin_ok : undefined,
+      })
     }
     void importFromHash()
     window.addEventListener('hashchange', importFromHash)
     return () => window.removeEventListener('hashchange', importFromHash)
-    // importFromHash 闭包随渲染取最新的 importWbProbeAccounts(走 ref,禁引用依赖
+    // importFromHash 闭包随渲染取最新的 importWbSummary(走 ref,禁引用依赖
     // 进 effect 数组:它是每次渲染的新闭包,会让本 effect 反复重建);hash 即清 ⇒
     // 重复执行空转,其余依赖从宽不致错。
   }, [ready, allow, t, groupFilter, loadAll])

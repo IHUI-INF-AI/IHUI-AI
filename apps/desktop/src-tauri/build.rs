@@ -203,6 +203,9 @@ fn main() {
             // F-060:jar 探测路径的入库命令(与 capabilities/default.json 的
             // allow-checkin-workbuddy-web-import 同批登记,F-047 教训:两处缺一即失效)
             "checkin_workbuddy_web_import",
+            // 2026-12-22 第 241 批(F-060 收口):Magpie 登录面板/号池一键重登直投入池
+            // (与 default.json 的 allow-magpie-browser-login-import 同批登记)。
+            "magpie_browser_login_import",
             "checkin_reset_device_ids",
             "checkin_get_public_ip",
             "checkin_one_click_reset",

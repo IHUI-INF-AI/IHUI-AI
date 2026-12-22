@@ -11,10 +11,15 @@ import { Button } from '@ihui/ui-react'
 import {
   RELAY_WEB_LOGIN,
   RELAY_WEB_LOGIN_PROVIDERS,
-  relayWebLoginAccountToImport,
   type RelayWebLoginProvider,
 } from '@/lib/relay-web-login'
-import { closeEmbeddedBrowser, isTauri, openEmbeddedBrowser } from '@/lib/tauri-bridge'
+import {
+  closeEmbeddedBrowser,
+  isTauri,
+  magpieBrowserLoginImport,
+  openEmbeddedBrowser,
+  type MagpieBrowserImportResult,
+} from '@/lib/tauri-bridge'
 import { libraryRequest } from './agent-library-types'
 import {
   SIGNIN_STATUS_LABEL,
@@ -98,24 +103,39 @@ export function RelaySignInPanel() {
         if (probe.status === 'waiting' && !probe.windowGone) seenWindowRef.current = true
         if (probe.status === 'ok') {
           stopped = true
-          await closeEmbeddedBrowser().catch(() => undefined)
+          // 2026-12-22 第 241 批(F-060 收口):先让 Rust 读 jar 直投(probe 只回账号,
+          // 不再带 cookie/token),再关登录标签;顺序反了 jar 没了会直投失败。
+          let imported: MagpieBrowserImportResult
           try {
-            const out = await libraryRequest<{ session: SignInSession }>(
-              `/api/admin/relay/magpie/signin/${session.id}/callback`,
-              {
-                method: 'POST',
-                headers: { 'content-type': 'application/json' },
-                body: JSON.stringify({ account: relayWebLoginAccountToImport(probe.account) }),
-              },
-            )
-            setSession(out.session)
-            toast.success(
-              `已写入号池：新增 ${out.session.result?.imported ?? 0}，更新 ${out.session.result?.updated ?? 0}`,
-            )
-          } catch (e) {
-            const msg = e instanceof Error ? e.message : '写入号池失败'
+            imported = await magpieBrowserLoginImport({
+              provider: session.agent,
+              signinId: session.id,
+            })
+          } finally {
+            await closeEmbeddedBrowser().catch(() => undefined)
+          }
+          if (imported.status !== 'ok') {
+            const msg =
+              imported.status === 'not_logged_in' || imported.status === 'error'
+                ? imported.message || '登录态验证失败，请重试'
+                : imported.status === 'no_window'
+                  ? '登录窗口已关闭，登录未完成'
+                  : '登录态尚未就绪，请重试'
             setSession((prev) => (prev ? { ...prev, status: 'failed', error: msg } : prev))
             toast.error(msg)
+          } else {
+            try {
+              const out = await libraryRequest<{ session: SignInSession }>(
+                `/api/admin/relay/magpie/signin/${session.id}`,
+              )
+              setSession(out.session)
+              toast.success(
+                `已写入号池：新增 ${out.session.result?.imported ?? imported.imported}，更新 ${out.session.result?.updated ?? 0}`,
+              )
+            } catch {
+              setSession((prev) => (prev ? { ...prev, status: 'succeeded' } : prev))
+              toast.success(`已写入号池：共 ${imported.imported} 个账号`)
+            }
           }
         } else if (probe.status === 'waiting' && probe.windowGone && seenWindowRef.current) {
           stopped = true

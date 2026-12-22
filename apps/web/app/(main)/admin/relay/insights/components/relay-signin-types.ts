@@ -5,11 +5,9 @@
 import {
   RELAY_WEB_LOGIN,
   RELAY_WEB_LOGIN_PROVIDERS,
-  normalizeWorkbuddyProbe,
   type RelayWebLoginProbe,
   type RelayWebLoginProvider,
 } from '@/lib/relay-web-login'
-import { WB_WEB_LOGIN_URL, checkinWorkbuddyWebLoginProbe } from '@/lib/tauri-bridge'
 
 interface SignInSummary {
   providerCode: string
@@ -45,26 +43,16 @@ interface SignInBrowserCapability {
 }
 
 /**
- * Magpie 登录面板可用的内置浏览器能力。
- * workbuddy 在号池「一键重登」注册表里因 F-060 降级为 none；但桌面端
- * `checkin_workbuddy_web_login_probe` 探针仍在（签到页在用），本面板显式复用该探针
- * 完成「内置浏览器登录 → Magpie 登录回调 → 号池导入」闭环，不改变注册表原判据。
+ * Magpie 登录面板可用的内置浏览器能力：直接取号池「网页一键重登」注册表。
+ * 2026-12-22 第 241 批(F-060 收口):workbuddy 已恢复为 `ipc-workbuddy`(探测只回账号,
+ * 入库由 Rust `magpie_browser_login_import` 直读 jar 直投),不再需要面板特判。
  */
 export function signInBrowserCapabilityOf(
   provider: RelayWebLoginProvider,
 ): SignInBrowserCapability | null {
   const cap = RELAY_WEB_LOGIN[provider]
-  if (cap.kind !== 'none') {
-    return { loginUrl: cap.loginUrl, tabTitle: cap.tabTitle, probe: cap.probe }
-  }
-  if (provider === 'workbuddy') {
-    return {
-      loginUrl: WB_WEB_LOGIN_URL,
-      tabTitle: 'WorkBuddy 网页登录（号池导入）',
-      probe: async () => normalizeWorkbuddyProbe(await checkinWorkbuddyWebLoginProbe()),
-    }
-  }
-  return null
+  if (cap.kind === 'none') return null
+  return { loginUrl: cap.loginUrl, tabTitle: cap.tabTitle, probe: cap.probe }
 }
 
 export function signInCapabilityOf(agent: string): SignInBrowserCapability | null {
