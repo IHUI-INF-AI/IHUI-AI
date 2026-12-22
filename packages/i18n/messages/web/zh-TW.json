@@ -15270,6 +15270,29 @@
     "title": "與我們取得聯系"
   },
   "contractManager": {
+    "actions": {
+      "cancel": "解約"
+    },
+    "cancelDialog": {
+      "cancelText": "取消",
+      "confirmText": "確認解約",
+      "content": "解約後將不再自動扣款,當前 VIP 權益持續到期滿。確認解約?",
+      "title": "解約自動續費"
+    },
+    "chargeStatus": {
+      "failed": "失敗",
+      "processing": "處理中",
+      "success": "成功"
+    },
+    "empty": "暫無自動續費簽約",
+    "fields": {
+      "chargeStatus": "扣款狀態",
+      "lastCharge": "上次扣款",
+      "nextCharge": "下次扣款",
+      "signedAt": "簽約時間"
+    },
+    "planName": "連續包月訂閱",
+    "title": "簽約管理",
     "status": {
       "active": "生效中",
       "pending": "簽約中",
@@ -16670,7 +16693,21 @@
     "title": "命令放行規則",
     "description": "審批時生成的命令前綴與網路目標放行規則;到期自動過期,可隨時撤銷",
     "empty": "暫無放行規則",
-    "revokeConfirmTitle": "撤銷放行規則?"
+    "prefixHeader": "命令前綴",
+    "createdAtHeader": "建立時間",
+    "expiresAtHeader": "到期時間",
+    "neverExpires": "永不過期",
+    "revoke": "撤銷",
+    "revokeConfirmTitle": "撤銷放行規則?",
+    "revokeConfirmContent": "撤銷後,前綴「{prefix}」的命令將重新需要人工審批。",
+    "revokeFailed": "撤銷失敗,請重試",
+    "loadFailed": "載入放行規則失敗",
+    "refresh": "重新整理",
+    "scopeAlways": "長期生效",
+    "scopeSession": "本次對話",
+    "sectionCommands": "命令前綴",
+    "sectionNetwork": "網路目標",
+    "revokeConfirmContentNetwork": "撤銷後,目標「{target}」的存取將重新需要人工審批。"
   },
   "editor": {
     "toolApproval": {
@@ -17095,28 +17132,13 @@
       "itemErrorType": "錯因:",
       "verdictUnknown": "待判定",
       "photoEmpty": "拍照或上傳作業圖片,AI 一鍵批改",
-      "tabGrade": "拍照批改",
-      "tabHistory": "批改紀錄",
-      "tabAnalysis": "學情分析",
-      "tabReport": "學業報告",
       "historyEmpty": "還沒有批改紀錄，先拍一份作業試試",
       "noSubject": "未分類",
+      "tabGrade": "拍照批改",
       "historyMeta": "{items} 題 · 錯 {wrong} 道 · 得分率 {rate}%",
-      "historyDelete": "刪除",
       "correctAnswer": "正確答案：",
       "errorType": "錯因：",
       "analysisEmpty": "完成幾次批改後，這裡會產生你的學情分析",
-      "analysisTotal": "批改次數",
-      "analysisAvgRate": "平均得分率",
-      "analysisWrong": "錯題數",
-      "analysisMastery": "掌握評價",
-      "trendDelta": "較前期 {delta} 個百分點",
-      "analysisSubjects": "學科表現",
-      "analysisCount": "{count} 次",
-      "historyWrongCount": "錯 {count} 道",
-      "analysisErrorTypes": "錯因分布",
-      "analysisWeakPoints": "薄弱點與建議",
-      "analysisWrongItems": "最近錯題",
       "reportEmpty": "暫時沒有可產生報告的資料",
       "reportPeriod": "統計週期：近 {days} 天",
       "reportSummary": "已完成 {count} 次批改，平均得分率 {rate}%，整體評價：{label}",
@@ -17124,7 +17146,19 @@
       "reportHighlights": "亮點",
       "reportSubjects": "各科表現",
       "reportErrorTypes": "主要失分原因",
-      "reportSuggestions": "改進建議"
+      "reportSuggestions": "改進建議",
+      "analysisTotal": "批改次數",
+      "analysisAvgRate": "平均得分率",
+      "analysisWrong": "錯題數",
+      "analysisMastery": "掌握評價",
+      "analysisSubjects": "學科表現",
+      "analysisCount": "{count} 次",
+      "analysisErrorTypes": "錯因分布",
+      "historyWrongCount": "錯 {count} 道",
+      "analysisWeakPoints": "薄弱點與建議",
+      "analysisWrongItems": "最近錯題",
+      "historyDelete": "刪除",
+      "trendDelta": "較前期 {delta} 個百分點"
     },
     "metaLearner": {
       "agentErrors": "Agent 錯誤",
@@ -21803,7 +21837,27 @@
   },
   "memoryManager": {
     "title": "長期記憶管理",
-    "empty": "暫無長期記憶,可點右上角'歸納本會話'或手動新增"
+    "extract": "歸納本會話",
+    "add": "新增記憶",
+    "subtitle": "跨會話沉澱的使用者偏好 / 專案約定 / 踩坑教訓,支援 type 與重要度篩選、手動新增、刪除與提升重要度。",
+    "type": "類型",
+    "importance": "重要度",
+    "all": "全部",
+    "totalCount": "共 {count} 條",
+    "contentPlaceholder": "輸入記憶內容,例如:使用者偏好清新簡潔的暗色主題",
+    "cancel": "取消",
+    "save": "儲存",
+    "needLogin": "請先登入後管理長期記憶(此功能僅對已登入使用者開放)",
+    "extractDone": "歸納完成:匯入 {imported} 條(新增 {added} / 合併 {merged})",
+    "empty": "暫無長期記憶,可點右上角'歸納本會話'或手動新增",
+    "importanceValue": "重要度 {value}",
+    "boostImportance": "提升重要度",
+    "delete": "刪除",
+    "loading": "載入中…",
+    "extractFailed": "歸納失敗",
+    "addFailed": "新增失敗",
+    "opFailed": "操作失敗",
+    "loadFailed": "載入長期記憶失敗"
   },
   "computerUse": {
     "title": "瀏覽器控制駕駛艙",
@@ -22765,6 +22819,12 @@
     "subtitle": "記錄學習心得",
     "title": "我的筆記",
     "titleField": "標題"
+  },
+  "notifications": {
+    "daysAgo": "{day} 天前",
+    "hoursAgo": "{hr} 小時前",
+    "justNow": "剛剛",
+    "minutesAgo": "{min} 分鐘前"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "讓 AI 接手",
@@ -27242,6 +27302,11 @@
     "failed": "失敗 {n}",
     "title": "子代理"
   },
+  "chargeStatus": {
+    "success": "成功",
+    "failed": "失敗",
+    "processing": "處理中"
+  },
   "commandArg": {
     "goalFixTs": {
       "label": "修復測試",
@@ -27919,6 +27984,7 @@
     "instructor": "講師",
     "rating": "評分",
     "free": "免費",
+    "enrolled": "已報名",
     "enroll": "報名",
     "pay": "¥{amount} 購買",
     "lessons": "課時",
@@ -28150,6 +28216,12 @@
     "cancelled": "已取消",
     "preempted": "已被搶佔",
     "quota_exceeded": "配額超限"
+  },
+  "cancelDialog": {
+    "title": "解約自動續費",
+    "content": "解約後將不再自動扣款，目前 VIP 權益持續至到期日。確認解約？",
+    "confirmText": "確認解約",
+    "cancelText": "取消"
   },
   "skillLibrary": {
     "title": "技能庫"
@@ -28705,6 +28777,7 @@
     "creator": "建立者",
     "uses": "使用次數",
     "rating": "評分",
+    "price": "價格",
     "free": "免費",
     "startChat": "開始對話"
   },
@@ -29008,7 +29081,12 @@
   },
   "knowledgePlanet": {
     "title": "知識星球",
-    "retry": "重試"
+    "memberCount": "{count} 位成員",
+    "latestNews": "最新資訊",
+    "loading": "載入中...",
+    "loadFailed": "資訊載入失敗",
+    "retry": "重試",
+    "empty": "暫無資訊"
   },
   "businessLicense": {
     "title": "企業資訊",
@@ -31423,6 +31501,12 @@
     "retry": "重試",
     "openExternal": "在外部瀏覽器開啟",
     "idlePlaceholder": "輸入網址或點擊 AI 訊息中的連結以開啟"
+  },
+  "conversationDetailMode": {
+    "label": "顯示檔位",
+    "steps": "步驟",
+    "commands": "指令",
+    "narrative": "敘述"
   },
   "ambientSuggestions": {
     "title": "下一步建議",
@@ -33912,6 +33996,9 @@
     "loginTitle": "登入後發文",
     "loginHint": "發文前需要先登入帳號"
   },
+  "settingsHub": {
+    "title": "設定中心"
+  },
   "memberSettings": {
     "title": "偏好設定",
     "saving": "儲存中…",
@@ -34093,7 +34180,36 @@
     "view": "查看"
   },
   "modelsPricing": {
-    "retry": "重新載入"
+    "title": "模型定價",
+    "subtitle": "對話模型按輸入/輸出 token 計價（元 / 百萬 token）；生圖按張、生視頻按次或按秒、按次對話按上下文長度分檔計價。按廠商分組，支持關鍵詞搜索。",
+    "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
+    "loading": "載入中...",
+    "retry": "重新載入",
+    "loadError": "載入模型定價失敗",
+    "noMatch": "未找到匹配「{keyword}」的模型",
+    "empty": "暫無定價數據",
+    "resultsSummary": "共 {total} 筆價目 · 已顯示 {shown} 筆",
+    "searchSummary": "符合 “{keyword}” 共 {total} 筆 · 已顯示 {shown} 筆",
+    "loadMore": "載入更多",
+    "shownOfTotal": "已顯示 {shown} / 共 {total} 筆",
+    "modelCount": "{count} 個模型",
+    "colModel": "模型 ID",
+    "colInput": "輸入價",
+    "colOutput": "輸出價",
+    "colCurrency": "貨幣",
+    "colRegion": "區域係數",
+    "modePerCall": "按次",
+    "modePerImage": "按張",
+    "modePerVideo": "按影片",
+    "perCallSuffix": "/ 次",
+    "perImageSuffix": "/ 張",
+    "videoSecond": "秒",
+    "videoTime": "次",
+    "vendorOther": "其他",
+    "vendorQwen": "阿里 Qwen",
+    "vendorDoubao": "字節豆包",
+    "vendorKimi": "月之暗面 Kimi",
+    "vendorZhipu": "智譜"
   },
   "contextHub": {
     "overviewTitle": "上下文",
@@ -38675,5 +38791,13 @@
     "likes": "{count} 讚",
     "replies": "{count} 留言",
     "anonymous": "匿名"
+  },
+  "taskMonitor": {
+    "sections": {
+      "progress": "進度與上下文",
+      "activity": "執行活動",
+      "results": "結果與來源",
+      "auxiliary": "輔助入口"
+    }
   }
 }

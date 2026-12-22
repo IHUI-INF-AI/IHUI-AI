@@ -15255,6 +15255,29 @@
     "title": "Get in touch with us"
   },
   "contractManager": {
+    "actions": {
+      "cancel": "Cancel"
+    },
+    "cancelDialog": {
+      "cancelText": "Cancel",
+      "confirmText": "Confirm Cancel",
+      "content": "After cancellation, no automatic deduction will occur. Current VIP benefits remain until expiration. Confirm cancellation?",
+      "title": "Cancel Auto-Renewal"
+    },
+    "chargeStatus": {
+      "failed": "Failed",
+      "processing": "Processing",
+      "success": "Success"
+    },
+    "empty": "No auto-renewal contracts",
+    "fields": {
+      "chargeStatus": "Charge Status",
+      "lastCharge": "Last Charge",
+      "nextCharge": "Next Charge",
+      "signedAt": "Signed At"
+    },
+    "planName": "Monthly Subscription",
+    "title": "Contract Management",
     "status": {
       "active": "Active",
       "pending": "Pending",
@@ -16655,7 +16678,21 @@
     "title": "Approved command rules",
     "description": "Prefix and network-target allow rules created during approval; they expire automatically and can be revoked anytime.",
     "empty": "No approved rules yet",
-    "revokeConfirmTitle": "Revoke this rule?"
+    "prefixHeader": "Command prefix",
+    "createdAtHeader": "Created",
+    "expiresAtHeader": "Expires",
+    "neverExpires": "Never expires",
+    "revoke": "Revoke",
+    "revokeConfirmTitle": "Revoke this rule?",
+    "revokeConfirmContent": "After revocation, commands with the prefix \"{prefix}\" will require manual approval again.",
+    "revokeFailed": "Revoke failed, please retry",
+    "loadFailed": "Failed to load approved rules",
+    "refresh": "Refresh",
+    "scopeAlways": "Long-term",
+    "scopeSession": "This session",
+    "sectionCommands": "Command prefix",
+    "sectionNetwork": "Network targets",
+    "revokeConfirmContentNetwork": "After revoking, access to target \"{target}\" will require approval again."
   },
   "editor": {
     "toolApproval": {
@@ -17080,28 +17117,13 @@
       "itemErrorType": "Error type: ",
       "verdictUnknown": "Pending",
       "photoEmpty": "Snap or upload homework photos for one-tap grading",
-      "tabGrade": "AI Grading",
-      "tabHistory": "Records",
-      "tabAnalysis": "Learning Analysis",
-      "tabReport": "Academic Report",
       "historyEmpty": "No grading records yet. Take a photo of homework to get started.",
       "noSubject": "Uncategorized",
+      "tabGrade": "AI Grading",
       "historyMeta": "{items} questions · {wrong} wrong · score rate {rate}%",
-      "historyDelete": "Delete",
       "correctAnswer": "Correct answer: ",
       "errorType": "Error type: ",
       "analysisEmpty": "Complete a few gradings to generate your learning analysis",
-      "analysisTotal": "Gradings",
-      "analysisAvgRate": "Avg score rate",
-      "analysisWrong": "Wrong questions",
-      "analysisMastery": "Mastery",
-      "trendDelta": "{delta} pts vs earlier",
-      "analysisSubjects": "Subject performance",
-      "analysisCount": "{count} times",
-      "historyWrongCount": "{count} wrong",
-      "analysisErrorTypes": "Error types",
-      "analysisWeakPoints": "Weak points & advice",
-      "analysisWrongItems": "Recent wrong questions",
       "reportEmpty": "Not enough data for a report yet",
       "reportPeriod": "Period: last {days} days",
       "reportSummary": "{count} gradings, avg score rate {rate}%, overall: {label}",
@@ -17109,7 +17131,19 @@
       "reportHighlights": "Highlights",
       "reportSubjects": "Subject performance",
       "reportErrorTypes": "Main error types",
-      "reportSuggestions": "Suggestions"
+      "reportSuggestions": "Suggestions",
+      "analysisTotal": "Gradings",
+      "analysisAvgRate": "Avg score rate",
+      "analysisWrong": "Wrong questions",
+      "analysisMastery": "Mastery",
+      "analysisSubjects": "Subject performance",
+      "analysisCount": "{count} times",
+      "analysisErrorTypes": "Error types",
+      "historyWrongCount": "{count} wrong",
+      "analysisWeakPoints": "Weak points & advice",
+      "analysisWrongItems": "Recent wrong questions",
+      "historyDelete": "Delete",
+      "trendDelta": "{delta} pts vs earlier"
     },
     "metaLearner": {
       "agentErrors": "Agent Errors",
@@ -21788,7 +21822,27 @@
   },
   "memoryManager": {
     "title": "Memory Manager",
-    "empty": "No long-term memory yet. Use 'Extract from this session' or add manually."
+    "extract": "Extract from this session",
+    "add": "Add Memory",
+    "subtitle": "User preferences, project conventions, and lessons learned persisted across sessions, with type and importance filtering, manual add, delete, and boost importance.",
+    "type": "Type",
+    "importance": "Importance",
+    "all": "All",
+    "totalCount": "{count} records",
+    "contentPlaceholder": "Enter memory content, e.g. the user prefers a clean, minimal dark theme",
+    "cancel": "Cancel",
+    "save": "Save",
+    "needLogin": "Please log in to manage long-term memory (logged-in users only)",
+    "extractDone": "Extraction complete: imported {imported} (added {added} / merged {merged})",
+    "empty": "No long-term memory yet. Use 'Extract from this session' or add manually.",
+    "importanceValue": "Importance {value}",
+    "boostImportance": "Boost importance",
+    "delete": "Delete",
+    "loading": "Loading…",
+    "extractFailed": "Extraction failed",
+    "addFailed": "Add failed",
+    "opFailed": "Operation failed",
+    "loadFailed": "Failed to load long-term memory"
   },
   "computerUse": {
     "title": "Computer Use Cockpit",
@@ -22750,6 +22804,12 @@
     "subtitle": "Record learning insights",
     "title": "My Notes",
     "titleField": "Title"
+  },
+  "notifications": {
+    "daysAgo": "{day} days ago",
+    "hoursAgo": "{hr} hours ago",
+    "justNow": "Just now",
+    "minutesAgo": "{min} minutes ago"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "Let AI take over",
@@ -27227,6 +27287,11 @@
     "failed": "{n} failed",
     "title": "Subagent"
   },
+  "chargeStatus": {
+    "success": "Success",
+    "failed": "Failed",
+    "processing": "Processing"
+  },
   "commandArg": {
     "goalFixTs": {
       "label": "Fix tests",
@@ -27904,6 +27969,7 @@
     "instructor": "Instructor",
     "rating": "Rating",
     "free": "Free",
+    "enrolled": "Enrolled",
     "enroll": "Enroll",
     "pay": "Buy ¥{amount}",
     "lessons": "Lessons",
@@ -28135,6 +28201,12 @@
     "cancelled": "Cancelled",
     "preempted": "Preempted",
     "quota_exceeded": "Quota exceeded"
+  },
+  "cancelDialog": {
+    "title": "Cancel auto-renewal",
+    "content": "Renewal billing will stop after cancellation; your current VIP benefits last until expiry. Confirm cancellation?",
+    "confirmText": "Confirm",
+    "cancelText": "Cancel"
   },
   "skillLibrary": {
     "title": "Skill Library"
@@ -28690,6 +28762,7 @@
     "creator": "Creator",
     "uses": "Uses",
     "rating": "Rating",
+    "price": "Price",
     "free": "Free",
     "startChat": "Start chat"
   },
@@ -28993,7 +29066,12 @@
   },
   "knowledgePlanet": {
     "title": "Knowledge Planet",
-    "retry": "Retry"
+    "memberCount": "{count} members",
+    "latestNews": "Latest news",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load news",
+    "retry": "Retry",
+    "empty": "No news yet"
   },
   "businessLicense": {
     "title": "Company Info",
@@ -31408,6 +31486,12 @@
     "retry": "Retry",
     "openExternal": "Open in external browser",
     "idlePlaceholder": "Enter a URL or click a link in an AI message to open it"
+  },
+  "conversationDetailMode": {
+    "label": "Detail level",
+    "steps": "Steps",
+    "commands": "Commands",
+    "narrative": "Narrative"
   },
   "ambientSuggestions": {
     "title": "Suggested next steps",
@@ -33897,6 +33981,9 @@
     "loginTitle": "Sign in to post",
     "loginHint": "Sign in to your account before posting"
   },
+  "settingsHub": {
+    "title": "Settings"
+  },
   "memberSettings": {
     "title": "Preferences",
     "saving": "Saving…",
@@ -34078,7 +34165,36 @@
     "view": "View"
   },
   "modelsPricing": {
-    "retry": "Retry"
+    "title": "Model pricing",
+    "subtitle": "Chat models are priced by input/output tokens (CNY per million tokens); image generation is per image, video per call or per second, and per-call chat by context-length tiers. Grouped by vendor; keyword search supported.",
+    "searchPlaceholder": "Search model ID, e.g. gpt-4, claude-3, deepseek-chat",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "loadError": "Failed to load model pricing",
+    "noMatch": "No models matching “{keyword}”",
+    "empty": "No pricing data yet",
+    "resultsSummary": "{total} pricing rows · {shown} shown",
+    "searchSummary": "{total} matches for \"{keyword}\" · {shown} shown",
+    "loadMore": "Load more",
+    "shownOfTotal": "{shown} of {total} shown",
+    "modelCount": "{count} models",
+    "colModel": "Model ID",
+    "colInput": "Input",
+    "colOutput": "Output",
+    "colCurrency": "Currency",
+    "colRegion": "Region factor",
+    "modePerCall": "Per call",
+    "modePerImage": "Per image",
+    "modePerVideo": "Per video",
+    "perCallSuffix": "/ call",
+    "perImageSuffix": "/ image",
+    "videoSecond": "second",
+    "videoTime": "call",
+    "vendorOther": "Others",
+    "vendorQwen": "Alibaba Qwen",
+    "vendorDoubao": "ByteDance Doubao",
+    "vendorKimi": "Moonshot Kimi",
+    "vendorZhipu": "Zhipu"
   },
   "contextHub": {
     "overviewTitle": "Context",
@@ -38660,5 +38776,13 @@
     "likes": "{count} likes",
     "replies": "{count} comments",
     "anonymous": "Anonymous"
+  },
+  "taskMonitor": {
+    "sections": {
+      "progress": "Progress & context",
+      "activity": "Activity",
+      "results": "Results & sources",
+      "auxiliary": "Auxiliary"
+    }
   }
 }

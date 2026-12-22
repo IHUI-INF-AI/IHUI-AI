@@ -15280,6 +15280,29 @@
     "title": "与我们取得联系"
   },
   "contractManager": {
+    "actions": {
+      "cancel": "解约"
+    },
+    "cancelDialog": {
+      "cancelText": "取消",
+      "confirmText": "确认解约",
+      "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
+      "title": "解约自动续费"
+    },
+    "chargeStatus": {
+      "failed": "失败",
+      "processing": "处理中",
+      "success": "成功"
+    },
+    "empty": "暂无自动续费签约",
+    "fields": {
+      "chargeStatus": "扣款状态",
+      "lastCharge": "上次扣款",
+      "nextCharge": "下次扣款",
+      "signedAt": "签约时间"
+    },
+    "planName": "连续包月订阅",
+    "title": "签约管理",
     "status": {
       "active": "生效中",
       "pending": "签约中",
@@ -16680,7 +16703,21 @@
     "title": "命令放行规则",
     "description": "审批时生成的命令前缀与网络目标放行规则；到期自动过期，可随时撤销",
     "empty": "暂无放行规则",
-    "revokeConfirmTitle": "撤销放行规则？"
+    "prefixHeader": "命令前缀",
+    "createdAtHeader": "创建时间",
+    "expiresAtHeader": "过期时间",
+    "neverExpires": "永不过期",
+    "revoke": "撤销",
+    "revokeConfirmTitle": "撤销放行规则？",
+    "revokeConfirmContent": "撤销后，前缀「{prefix}」的命令将重新需要人工审批。",
+    "revokeFailed": "撤销失败，请重试",
+    "loadFailed": "加载放行规则失败",
+    "refresh": "刷新",
+    "scopeAlways": "长期生效",
+    "scopeSession": "本次会话",
+    "sectionCommands": "命令前缀",
+    "sectionNetwork": "网络目标",
+    "revokeConfirmContentNetwork": "撤销后，目标「{target}」的访问将重新需要人工审批。"
   },
   "editor": {
     "toolApproval": {
@@ -17105,28 +17142,13 @@
       "itemErrorType": "错因:",
       "verdictUnknown": "待判定",
       "photoEmpty": "拍照或上传作业图片，AI 一键批改",
-      "tabGrade": "拍照批改",
-      "tabHistory": "批改记录",
-      "tabAnalysis": "学情分析",
-      "tabReport": "学业报告",
       "historyEmpty": "还没有批改记录，先拍一份作业试试",
       "noSubject": "未分类",
+      "tabGrade": "拍照批改",
       "historyMeta": "{items} 题 · 错 {wrong} 道 · 得分率 {rate}%",
-      "historyDelete": "删除",
       "correctAnswer": "正确答案：",
       "errorType": "错因：",
       "analysisEmpty": "完成几次批改后，这里会生成你的学情分析",
-      "analysisTotal": "批改次数",
-      "analysisAvgRate": "平均得分率",
-      "analysisWrong": "错题数",
-      "analysisMastery": "掌握评价",
-      "trendDelta": "较前期 {delta} 个百分点",
-      "analysisSubjects": "学科表现",
-      "analysisCount": "{count} 次",
-      "historyWrongCount": "错 {count} 道",
-      "analysisErrorTypes": "错因分布",
-      "analysisWeakPoints": "薄弱点与建议",
-      "analysisWrongItems": "最近错题",
       "reportEmpty": "暂时没有可生成报告的数据",
       "reportPeriod": "统计周期：近 {days} 天",
       "reportSummary": "已完成 {count} 次批改，平均得分率 {rate}%，整体评价：{label}",
@@ -17134,7 +17156,19 @@
       "reportHighlights": "亮点",
       "reportSubjects": "各科表现",
       "reportErrorTypes": "主要失分原因",
-      "reportSuggestions": "改进建议"
+      "reportSuggestions": "改进建议",
+      "analysisTotal": "批改次数",
+      "analysisAvgRate": "平均得分率",
+      "analysisWrong": "错题数",
+      "analysisMastery": "掌握评价",
+      "analysisSubjects": "学科表现",
+      "analysisCount": "{count} 次",
+      "analysisErrorTypes": "错因分布",
+      "historyWrongCount": "错 {count} 道",
+      "analysisWeakPoints": "薄弱点与建议",
+      "analysisWrongItems": "最近错题",
+      "historyDelete": "删除",
+      "trendDelta": "较前期 {delta} 个百分点"
     },
     "metaLearner": {
       "agentErrors": "Agent 错误",
@@ -21813,7 +21847,27 @@
   },
   "memoryManager": {
     "title": "长期记忆管理",
-    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增"
+    "extract": "归纳本会话",
+    "add": "新增记忆",
+    "subtitle": "跨会话沉淀的用户偏好 / 项目约定 / 踩坑教训，支持 type 与重要度过滤、手动新增、删除与提升重要度。",
+    "type": "类型",
+    "importance": "重要度",
+    "all": "全部",
+    "totalCount": "共 {count} 条",
+    "contentPlaceholder": "输入记忆内容，例如:用户偏好清新简洁的暗色主题",
+    "cancel": "取消",
+    "save": "保存",
+    "needLogin": "请先登录后管理长期记忆(该功能仅对已登录用户开放)",
+    "extractDone": "归纳完成:导入 {imported} 条(新增 {added} / 合并 {merged})",
+    "empty": "暂无长期记忆，可点右上角'归纳本会话'或手动新增",
+    "importanceValue": "重要度 {value}",
+    "boostImportance": "提升重要度",
+    "delete": "删除",
+    "loading": "加载中…",
+    "extractFailed": "归纳失败",
+    "addFailed": "新增失败",
+    "opFailed": "操作失败",
+    "loadFailed": "加载长期记忆失败"
   },
   "computerUse": {
     "title": "浏览器控制驾驶舱",
@@ -22775,6 +22829,12 @@
     "subtitle": "记录学习心得",
     "title": "我的笔记",
     "titleField": "标题"
+  },
+  "notifications": {
+    "daysAgo": "{day} 天前",
+    "hoursAgo": "{hr} 小时前",
+    "justNow": "刚刚",
+    "minutesAgo": "{min} 分钟前"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "让 AI 接手",
@@ -27252,6 +27312,11 @@
     "failed": "失败 {n}",
     "title": "子代理"
   },
+  "chargeStatus": {
+    "success": "成功",
+    "failed": "失败",
+    "processing": "处理中"
+  },
   "commandArg": {
     "goalFixTs": {
       "label": "修复测试",
@@ -27929,6 +27994,7 @@
     "instructor": "讲师",
     "rating": "评分",
     "free": "免费",
+    "enrolled": "已报名",
     "enroll": "报名",
     "pay": "¥{amount} 购买",
     "lessons": "课时",
@@ -28160,6 +28226,12 @@
     "cancelled": "已取消",
     "preempted": "已抢占",
     "quota_exceeded": "配额超限"
+  },
+  "cancelDialog": {
+    "title": "解约自动续费",
+    "content": "解约后将不再自动扣款，当前 VIP 权益持续到期满。确认解约？",
+    "confirmText": "确认解约",
+    "cancelText": "取消"
   },
   "skillLibrary": {
     "title": "技能库"
@@ -28715,6 +28787,7 @@
     "creator": "创建者",
     "uses": "使用次数",
     "rating": "评分",
+    "price": "价格",
     "free": "免费",
     "startChat": "开始对话"
   },
@@ -29018,7 +29091,12 @@
   },
   "knowledgePlanet": {
     "title": "知识星球",
-    "retry": "重试"
+    "memberCount": "{count} 位成员",
+    "latestNews": "最新资讯",
+    "loading": "加载中...",
+    "loadFailed": "资讯加载失败",
+    "retry": "重试",
+    "empty": "暂无资讯"
   },
   "businessLicense": {
     "title": "企业信息",
@@ -31433,6 +31511,12 @@
     "retry": "重试",
     "openExternal": "在外部浏览器打开",
     "idlePlaceholder": "输入网址或点击 AI 消息中的链接以打开"
+  },
+  "conversationDetailMode": {
+    "label": "显示档位",
+    "steps": "步骤",
+    "commands": "命令",
+    "narrative": "叙述"
   },
   "ambientSuggestions": {
     "title": "下一步建议",
@@ -33912,6 +33996,9 @@
     "loginTitle": "登录后发帖",
     "loginHint": "发帖前需要先登录账号"
   },
+  "settingsHub": {
+    "title": "设置中心"
+  },
   "memberSettings": {
     "title": "偏好设置",
     "saving": "保存中…",
@@ -34093,7 +34180,36 @@
     "view": "查看"
   },
   "modelsPricing": {
-    "retry": "重新加载"
+    "title": "模型定价",
+    "subtitle": "对话模型按输入/输出 token 计价（元 / 百万 token）；生图按张、生视频按次或按秒、按次对话按上下文长度分档计价。按厂商分组，支持关键词搜索。",
+    "searchPlaceholder": "搜索模型 ID，如 gpt-4、claude-3、deepseek-chat",
+    "loading": "加载中...",
+    "retry": "重新加载",
+    "loadError": "加载模型定价失败",
+    "noMatch": "未找到匹配 “{keyword}” 的模型",
+    "empty": "暂无定价数据",
+    "resultsSummary": "共 {total} 条价目 · 已展示 {shown} 条",
+    "searchSummary": "匹配 “{keyword}” 共 {total} 条 · 已展示 {shown} 条",
+    "loadMore": "加载更多",
+    "shownOfTotal": "已展示 {shown} / 共 {total} 条",
+    "modelCount": "{count} 个模型",
+    "colModel": "模型 ID",
+    "colInput": "输入价",
+    "colOutput": "输出价",
+    "colCurrency": "货币",
+    "colRegion": "区域系数",
+    "modePerCall": "按次",
+    "modePerImage": "按张",
+    "modePerVideo": "按视频",
+    "perCallSuffix": "/ 次",
+    "perImageSuffix": "/ 张",
+    "videoSecond": "秒",
+    "videoTime": "次",
+    "vendorOther": "其他",
+    "vendorQwen": "阿里 Qwen",
+    "vendorDoubao": "字节豆包",
+    "vendorKimi": "月之暗面 Kimi",
+    "vendorZhipu": "智谱"
   },
   "contextHub": {
     "overviewTitle": "上下文",
@@ -38675,5 +38791,13 @@
     "likes": "{count} 赞",
     "replies": "{count} 评论",
     "anonymous": "匿名"
+  },
+  "taskMonitor": {
+    "sections": {
+      "progress": "进度与上下文",
+      "activity": "执行活动",
+      "results": "结果与来源",
+      "auxiliary": "辅助入口"
+    }
   }
 }
