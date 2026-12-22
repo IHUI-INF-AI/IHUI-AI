@@ -90,6 +90,18 @@ const TITLE_EN: Record<string, string> = {
   '/distribution/commission': 'Distribution',
 }
 
+// 定向词库补丁合并：同名分片在 shared/web 两本里各占一半，必须按命名空间并集合并。
+function mergeNsPatch(
+  base: AbstractIntlMessages,
+  patch: AbstractIntlMessages,
+): AbstractIntlMessages {
+  const next: AbstractIntlMessages = { ...base }
+  for (const [k, v] of Object.entries(patch)) {
+    next[k] = mergeNamespace(next[k], v) as AbstractIntlMessages[keyof AbstractIntlMessages]
+  }
+  return next
+}
+
 export function I18nProvider({
   children,
   initialLocale,
@@ -257,34 +269,33 @@ export function I18nProvider({
     const run = async () => {
       if (cancelled || started) return
       started = true
-      for (let i = 0; i < deferred.length && !cancelled; i += 12) {
-        const missing = deferred
-          .slice(i, i + 12)
-          .filter((ns) => !(ns in (messagesRef.current as Record<string, unknown>)))
-        if (missing.length === 0) continue
+      // 延迟壳词库一次性整批取回(接口上限已放到 80,当前 61 个命名空间通常只要 1 个请求),
+      // 全部到齐后只 setMessages 一次:旧实现每 12 个命名空间一批、每批各触发一次全树重渲染,
+      // 首页空闲期实测 6 批≈2 秒长任务,用户刚加载完就点导航会被整段阻塞。
+      const missing = deferred.filter(
+        (ns) => !(ns in (messagesRef.current as Record<string, unknown>)),
+      )
+      if (missing.length === 0) return
+      const patchAll: AbstractIntlMessages = {}
+      for (let i = 0; i < missing.length && !cancelled; i += 80) {
         try {
           const res = await fetch(
-            `/i18n-messages?locale=${encodeURIComponent(locale)}&ns=${encodeURIComponent(missing.join(','))}`,
+            `/i18n-messages?locale=${encodeURIComponent(locale)}&ns=${encodeURIComponent(missing.slice(i, i + 80).join(','))}`,
             { credentials: 'same-origin' },
           )
           if (!res.ok || cancelled) continue
           const data = (await res.json()) as { messages: AbstractIntlMessages | null }
           const patch = data?.messages
           if (!patch || cancelled) continue
-          setMessages((prev) => {
-            const next: AbstractIntlMessages = { ...prev }
-            for (const [k, v] of Object.entries(patch)) {
-              next[k] = mergeNamespace(
-                next[k],
-                v,
-              ) as AbstractIntlMessages[keyof AbstractIntlMessages]
-            }
-            return next
-          })
+          Object.assign(patchAll, patch)
         } catch {
           // 后台补词失败不打扰用户：真打开面板时仍有 MISSING_MESSAGE 自愈
         }
       }
+      if (cancelled || Object.keys(patchAll).length === 0) return
+      setMessages((prev) => mergeNsPatch(prev, patchAll))
+      // 同步刷新引用：补丁落地时若刚好切页，切页切片不必再为这些命名空间发补丁。
+      messagesRef.current = mergeNsPatch(messagesRef.current, patchAll)
     }
     const schedule = () => {
       if (cancelled) return
@@ -309,7 +320,8 @@ export function I18nProvider({
         )
       if (timerId !== null) clearTimeout(timerId)
     }
-  }, [locale, loadedLocale, messagesComplete])
+    // pathname 进依赖：切页时立刻取消上一页尚未完成的延迟补词，避免与切页切片抢主线程。
+  }, [locale, loadedLocale, messagesComplete, pathname])
 
   // 2026-12-11 首帧语言守卫收尾：layout 的 bootstrap 脚本对非中文偏好挂了
   // data-i18n-pending（避免先看到中文）。服务端已直出词库时 messages 首帧就是目标语言
@@ -341,6 +353,9 @@ export function I18nProvider({
   const hydrateFullRef = useRef(false)
   const nsPatchPendingRef = useRef<Set<string> | null>(null)
   const nsPatchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 在途补丁命名空间：同一命名空间还没回来前不再重复请求（旧实现等待期间每次重渲染
+  // 都可能再次 MISSING_MESSAGE，导致 /ns=ai 76KB 这类大命名空间被并发拉多份）。
+  const nsPatchInflightRef = useRef<Set<string>>(new Set())
 
   const flushNsPatch = () => {
     if (nsPatchTimerRef.current) return
@@ -349,11 +364,17 @@ export function I18nProvider({
       const pending = nsPatchPendingRef.current
       nsPatchPendingRef.current = null
       const knownNow = messagesRef.current as Record<string, unknown>
+      const inflight = nsPatchInflightRef.current
       const ns = Array.from(pending ?? [])
-        .filter((k) => Boolean(k) && !(k in knownNow))
-        .slice(0, 12)
+        .filter((k) => Boolean(k) && !(k in knownNow) && !inflight.has(k))
+        .slice(0, 80)
       if (ns.length === 0) return
+      for (const k of ns) inflight.add(k)
+      const releaseInflight = () => {
+        for (const k of ns) inflight.delete(k)
+      }
       const fallbackFull = () => {
+        releaseInflight()
         if (hydrateFullRef.current) return
         const load = LOADERS[locale]
         if (!load) return
@@ -373,19 +394,12 @@ export function I18nProvider({
           res.ok ? (res.json() as Promise<{ messages: AbstractIntlMessages | null }>) : null,
         )
         .then((data) => {
+          releaseInflight()
           const patch = data?.messages
           if (patch && Object.keys(patch).length > 0) {
-            setMessages((prev) => {
-              const next: AbstractIntlMessages = { ...prev }
-              for (const [k, v] of Object.entries(patch)) {
-                // 定向补丁与已有命名空间并集（同名分片在 shared/web 两本里各占一半）
-                next[k] = mergeNamespace(
-                  next[k],
-                  v,
-                ) as AbstractIntlMessages[keyof AbstractIntlMessages]
-              }
-              return next
-            })
+            setMessages((prev) => mergeNsPatch(prev, patch))
+            // 同步刷新引用：补丁渲染提交前若再次报同一缺键，不会重复发请求。
+            messagesRef.current = mergeNsPatch(messagesRef.current, patch)
             return
           }
           fallbackFull()
@@ -404,6 +418,9 @@ export function I18nProvider({
     // 缺失（没有点号）也能触发定向补词，不再卡在「文案暂不可用」。
     const ns = missingNamespaceOf(String(error.message ?? ''))
     if (!ns) return
+    // 切页渲染可能早于切页切片 effect 执行（主线程被长任务占满时）：只要 pathname 已变且
+    // 词库尚未完整，就先记为切片在途，等切片落地销账后再决定是否真的补词，避免并发补丁。
+    if (pathname !== initialPathRef.current) pathSlicePendingRef.current = true
     if (!nsPatchPendingRef.current) nsPatchPendingRef.current = new Set<string>()
     nsPatchPendingRef.current.add(ns)
     if (!pathSlicePendingRef.current) flushNsPatch()

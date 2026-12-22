@@ -43,6 +43,8 @@ export async function GET(req: NextRequest) {
   // 这里只回这几个命名空间（取自 shared+web 合并本），彻底替代"缺一个键就拉整本 1MB"。
   const nsParam = params.get('ns')
   if (nsParam) {
+    // 延迟壳词库一次整批取回（当前 61 个命名空间），客户端只触发一次词库合并与重渲染；
+    // 旧的 12 个/批会让首屏空闲期连续重渲染 6 次，实测吃掉约 2 秒主线程。
     const keys = Array.from(
       new Set(
         nsParam
@@ -50,7 +52,7 @@ export async function GET(req: NextRequest) {
           .map((k) => k.trim())
           .filter((k) => /^[A-Za-z0-9_-]{1,64}$/.test(k)),
       ),
-    ).slice(0, 12)
+    ).slice(0, 80)
     const picked: AbstractIntlMessages = {}
     for (const key of keys) {
       const value = bundle.full[key]
