@@ -1371,6 +1371,29 @@ function waitForRetryDelay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+/** 付费通道运行时同意兜底：命中 403 时由端上弹出确认与模型选择，同意后返回短票。 */
+export interface PaidChannelConsentContext {
+  providerCode?: string
+  modelId?: string
+  message?: string
+}
+export type PaidChannelConsentResolver = (
+  context: PaidChannelConsentContext,
+) => Promise<string | null | undefined>
+
+let paidChannelConsentResolver: PaidChannelConsentResolver | null = null
+
+/** 注册端上付费同意弹窗解析器（Web/RN 启动时挂载；未注册时保持原 403 返回）。 */
+export function setPaidChannelConsentResolver(
+  resolver: PaidChannelConsentResolver | null,
+): void {
+  paidChannelConsentResolver = resolver
+}
+
+/**
+ * 统一读取 API 结果，供全局请求兜底与页面直接调用共用。
+ * 命中平台付费模型未授权时：只弹一次确认框、只自动重试一次，用户拒绝或超时按原 403 返回。
+ */
 export async function fetchApi<T>(
   url: string,
   options: FetchApiOptions = {},
@@ -1478,6 +1501,7 @@ export async function fetchApi<T>(
         : UNSAFE_METHOD_RETRY_DELAYS_MS
       let lastFailure: ApiResult<T> = { success: false, error: '网络异常' }
       let authRetried = false
+      let paidConsentRetried = false
       // 2026-10-26 修「循环预算洞」:网络重试与 401 续期重放**各花各的预算**。
       // 两者互不挤占:networkRetries 只花在瞬态网络/网关失败上,authRetried 只花在 401 续期上。
       let networkRetries = 0
@@ -1485,6 +1509,30 @@ export async function fetchApi<T>(
       for (;;) {
         try {
           const result = await fetchOnce<T>(normalizedUrl, optionsWithTimeout, headers)
+          if (
+            !result.success &&
+            result.status === 403 &&
+            result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED' &&
+            !paidConsentRetried &&
+            paidChannelConsentResolver &&
+            !Object.keys(headers).some((key) => key.toLowerCase() === 'x-ihui-paid-consent')
+          ) {
+            paidConsentRetried = true
+            let consentToken: string | null | undefined
+            try {
+              consentToken = await paidChannelConsentResolver({
+                providerCode: result.providerCode,
+                modelId: result.modelId,
+                message: result.error,
+              })
+            } catch {
+              consentToken = undefined
+            }
+            if (consentToken) {
+              headers['x-ihui-paid-consent'] = consentToken
+              continue
+            }
+          }
           // 401 自动续期(2026-08-06):access token 过期 → 静默刷新 → 重试一次
           if ('status' in result && result.status === 401 && !isAuthEndpoint(normalizedUrl)) {
             // 2026-11-23:策略类 401(如 TENANT_REQUIRED)不续期 —— 换 token 换不出结果,

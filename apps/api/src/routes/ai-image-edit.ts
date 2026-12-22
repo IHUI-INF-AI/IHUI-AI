@@ -476,7 +476,16 @@ export const aiImageEditRoutes: FastifyPluginAsync = async (server) => {
       }
     }
     const body = (request.body ?? {}) as { model?: unknown }
-    const fallback = provider === 'doubao' ? 'doubao-image-edit-2.0' : 'wanx-v1'
+    const fallback =
+      provider === 'doubao'
+        ? 'doubao-image-edit-2.0'
+        : path.endsWith('/style-transfer')
+          ? 'wanx-style-transfer'
+          : path.endsWith('/background-generation')
+            ? 'wanx-background-generation-v2'
+            : path.endsWith('/virtual-try-on')
+              ? 'wanx-virtual-try-on-v1'
+              : 'wanx-v1'
     const model = typeof body.model === 'string' && body.model.trim() ? body.model.trim() : fallback
     const allowed = await isPaidChannelRequestAllowed(request, provider, model)
     if (!allowed) {

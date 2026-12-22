@@ -21,7 +21,7 @@ import {
 } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 // 2026-11-24:会话统一入库后,RN 端所有请求带来源端标识(后端据此记 source='rn')
-import { setClientPlatform } from '@ihui/api-client'
+import { setClientPlatform, setPaidChannelConsentResolver } from '@ihui/api-client'
 import { StatusBar, useFonts } from '@/platform/ui'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import {
@@ -89,6 +89,7 @@ import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
 import { DailyCheckInPrompt } from './src/components/DailyCheckInPrompt'
 import { AppConfirmHost } from './src/components/BottomPops'
 import { PaidConsentModal } from './src/components/PaidConsentModal'
+import { waitForPaidConsentToken } from './src/stores/ai-paid-consent'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
 import './src/lib/web-shell'
 
@@ -252,6 +253,9 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
  */
 // 2026-11-24:注册端标识 —— 必须在任何会话请求之前执行(模块顶层,早于组件挂载)
 setClientPlatform('rn')
+setPaidChannelConsentResolver((context) =>
+  waitForPaidConsentToken('PAID_CHANNEL_NOT_AUTHORIZED', context, context.message),
+)
 // 2026-12-12 美化细化:注入共享层触感单源(共享屏只发意图,expo-haptics 只活在 RN 端)
 installHapticsAdapter()
 // 注入全局默认字体（React Native 限制，defaultProps 需要 any 断言）

@@ -115,4 +115,39 @@ export function takePaidConsentToken(model: string): string | undefined {
 export function clearPaidConsentToken(): void {
   pendingConsent = null
 }
+
+/**
+ * 弹出运行时付费确认弹窗并等待本次同意短票：用户同意返回可用短票，
+ * 拒绝/关闭/超时返回 undefined。Web 的 fetchApi 与共享 API 客户端共用此唯一入口。
+ */
+export function waitForPaidConsentToken(
+  errorCode: string | undefined,
+  info?: { providerCode?: string; modelId?: string },
+  message?: string,
+): Promise<string | undefined> {
+  if (typeof window === 'undefined') return Promise.resolve(undefined)
+  const opened = openPaidConsentFromError(errorCode, info, message)
+  if (!opened) return Promise.resolve(undefined)
+  const quoted = message?.match(/「([^」]+)」/)?.[1]
+  const modelId = info?.modelId ?? quoted ?? ''
+  return new Promise<string | undefined>((resolve) => {
+    let settled = false
+    let unsubscribe: (() => void) | null = null
+    const finish = (value?: string) => {
+      if (settled) return
+      settled = true
+      window.clearTimeout(timer)
+      unsubscribe?.()
+      resolve(value)
+    }
+    const timer = window.setTimeout(() => finish(undefined), 180_000)
+    const check = () => {
+      if (!useAiPaidConsentDialogStore.getState().request) {
+        finish(modelId ? takePaidConsentToken(modelId) : undefined)
+      }
+    }
+    unsubscribe = useAiPaidConsentDialogStore.subscribe(check)
+    check()
+  })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
