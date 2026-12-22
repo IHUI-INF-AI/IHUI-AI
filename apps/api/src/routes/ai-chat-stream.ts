@@ -877,6 +877,7 @@ const chatAnswerSchema = chatStreamSchema.extend({
 
 // 运行时付费模型单次同意：只允许管理员为本次对话挑选模型，签发 2 分钟短票，
 // 不改全局策略；真正是否放行仍由 ai-service 的付费授权门核对票面模型。
+const PAID_CONSENT_MAX_MODELS = 64
 const paidConsentSchema = z.object({
   allowedModels: z
     .array(
@@ -886,7 +887,7 @@ const paidConsentSchema = z.object({
       }),
     )
     .min(1)
-    .max(64),
+    .max(PAID_CONSENT_MAX_MODELS),
 })
 
 export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
@@ -2048,7 +2049,18 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       }
       const parsed = paidConsentSchema.safeParse(request.body)
       if (!parsed.success) {
-        return reply.status(400).send(error(400, '请至少选择一个允许使用的付费模型'))
+        const rawAllowed = (request.body as { allowedModels?: unknown } | null)?.allowedModels
+        const tooMany = Array.isArray(rawAllowed) && rawAllowed.length > PAID_CONSENT_MAX_MODELS
+        return reply
+          .status(400)
+          .send(
+            error(
+              400,
+              tooMany
+                ? `单次最多选择 ${PAID_CONSENT_MAX_MODELS} 个付费模型`
+                : '请至少选择一个允许使用的付费模型',
+            ),
+          )
       }
       const filtered = parsed.data.allowedModels.filter(
         (entry) => !isNonPaidProviderCode(entry.providerCode),

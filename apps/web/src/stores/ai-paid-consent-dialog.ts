@@ -17,6 +17,9 @@ export interface AiPaidConsentRequest {
   onRetry?: () => void | Promise<void>
 }
 
+/** 单次同意短票最多可勾选的模型数，与后端签发上限保持一致。 */
+export const PAID_CONSENT_MAX_MODELS = 64
+
 interface AiPaidConsentDialogState {
   request: AiPaidConsentRequest | null
   open: (request: AiPaidConsentRequest) => void
