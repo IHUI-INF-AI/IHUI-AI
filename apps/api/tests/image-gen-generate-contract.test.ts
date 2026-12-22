@@ -21,8 +21,17 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyError } from 'fastify'
 
-const { mockAuthenticate, insertCalls, dbQueue, mockCallVendor, mockRecordUsage, mockCharge, mockEnsure } =
-  vi.hoisted(() => ({
+const {
+  mockAuthenticate,
+  insertCalls,
+  dbQueue,
+  mockCallVendor,
+  mockRecordUsage,
+  mockCharge,
+  mockEnsure,
+  mockPaidAllowed,
+  mockPaidDenied,
+} = vi.hoisted(() => ({
     mockAuthenticate: vi.fn(),
     insertCalls: { count: 0 },
     dbQueue: { items: [] as unknown[][] },
@@ -30,6 +39,14 @@ const { mockAuthenticate, insertCalls, dbQueue, mockCallVendor, mockRecordUsage,
     mockRecordUsage: vi.fn(),
     mockCharge: vi.fn(async () => true),
     mockEnsure: vi.fn(async () => true),
+    mockPaidAllowed: vi.fn(async () => true),
+    mockPaidDenied: vi.fn((providerCode: string, modelId: string) => ({
+      code: 403,
+      message: `平台付费模型「${modelId}」尚未获得管理员授权，已拦截`,
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      providerCode,
+      modelId,
+    })),
   }))
 
 vi.mock('../src/plugins/auth.js', () => ({
@@ -47,6 +64,21 @@ vi.mock('../src/routes/ai-vendors/_shared.js', () => ({
 vi.mock('../src/services/media-billing.js', () => ({
   ensureMediaPointsBalance: mockEnsure,
   chargeMediaPoints: mockCharge,
+  releaseMediaPointsHold: vi.fn(async () => undefined),
+}))
+
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  isPaidChannelRequestAllowed: mockPaidAllowed,
+  paidChannelDeniedResponse: mockPaidDenied,
+  PaidChannelNotAuthorizedError: class PaidChannelNotAuthorizedError extends Error {
+    providerCode?: string
+    modelId?: string
+  },
+}))
+
+vi.mock('../src/services/swiftapi-image.js', () => ({
+  generateSwiftApiImage: vi.fn(),
+  isSwiftApiImageModel: (model: string) => model.startsWith('gpt-image-'),
 }))
 
 vi.mock('../src/db/index.js', () => {
@@ -138,6 +170,30 @@ describe('image-gen generate route — POST /api/image-gen/generate', () => {
     mockCallVendor.mockReset()
     mockCharge.mockClear()
     mockEnsure.mockClear()
+    mockPaidAllowed.mockReset()
+    mockPaidAllowed.mockResolvedValue(true)
+    mockPaidDenied.mockClear()
+  })
+
+  it('Agnes 付费出图未获管理员授权 → 403 结构化拦截，零上游、零扣费、零落库', async () => {
+    mockAuthed()
+    mockPaidAllowed.mockResolvedValue(false)
+    const res = await server.inject({
+      method: 'POST',
+      url: `${PREFIX}/image-gen/generate`,
+      payload: { prompt: '一只猫', model: 'agnes-image-2.5-flash' },
+    })
+    expect(res.statusCode).toBe(403)
+    expect(res.json()).toMatchObject({
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      providerCode: 'agnes',
+      modelId: 'agnes-image-2.5-flash',
+    })
+    expect(mockPaidAllowed).toHaveBeenCalledWith(expect.anything(), 'agnes', 'agnes-image-2.5-flash')
+    expect(mockCallVendor).not.toHaveBeenCalled()
+    expect(mockEnsure).not.toHaveBeenCalled()
+    expect(mockCharge).not.toHaveBeenCalled()
+    expect(insertCalls.count).toBe(0)
   })
 
   it('两端现发形态 {prompt,size} → 真调上游出图,回 201 + 可渲染 imageUrl', async () => {

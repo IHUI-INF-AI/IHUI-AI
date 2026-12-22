@@ -24,6 +24,7 @@ import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
 import {
   PaidChannelNotAuthorizedError,
+  isPaidChannelRequestAllowed,
   paidChannelDeniedResponse,
 } from '../../services/ai-paid-channel-policy.js'
 
@@ -180,12 +181,17 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
             )
         }
         const model = bareModel || 'agnes-image-2.5-flash'
+        const swiftApiModel = isSwiftApiImageModel(model)
+        // 付费通道硬闸：Agnes 出图同样必须先过管理员授权或本次同意短票；显式带 imageUrl 不调上游、不拦截。
+        if (!swiftApiModel && !(await isPaidChannelRequestAllowed(request, 'agnes', model))) {
+          return reply.status(403).send(paidChannelDeniedResponse('agnes', model))
+        }
         // 计费预检(2026-11-21):按本次预估积分判余额,不足即 402,不让用户跑到上游才发现。
         // 显式给了 imageUrl 的请求(不真生成)不预检、不扣费 —— 没有上游消耗。
         if (!(await ensureMediaPointsBalance(request, reply, model, 'image', 1))) return
         holdActive = true
         const size = body.data.size?.trim()
-        if (isSwiftApiImageModel(model)) {
+        if (swiftApiModel) {
           // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
           let raw: unknown
           const consentHeader = request.headers['x-ihui-paid-consent']

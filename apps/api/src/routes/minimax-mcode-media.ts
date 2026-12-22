@@ -42,6 +42,7 @@ import { persistRemoteMedia } from '../utils/media-persist.js';
 import { enqueueMcodeVideoTask, getMcodeTask, resumePendingMcodeVideoTasks, type McodeVideoRequestInput } from '../services/mcode-media-task.js';
 
 import { mcodeSynthesizeImage, mcodeSubmitVideo, mcodeQueryVideo, mcodeGetCredits, mcodeResolveGroupId, MCODE_IMAGE_MODEL, MCODE_VIDEO_MODEL_LEGACY, type McodeCallAuth } from '../services/upstream-adapters/minimax-mcode-media.js';
+import { isPaidChannelRequestAllowed, paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js';
 
 
 const imageBody = z.object({
@@ -196,12 +197,16 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       const detail = parsed.error.issues.map(i => `${i.path.join('.')}:${i.message}`).join('; ')
       return reply.code(400).send(error(400, `参数不合法:${detail}`, 'VALIDATION_FAILED'))
     }
+    const model = parsed.data.model || MCODE_IMAGE_MODEL
+    if (!(await isPaidChannelRequestAllowed(request, 'minimax', model))) {
+      return reply.code(403).send(paidChannelDeniedResponse('minimax', model))
+    }
     const acc = await pickAccount(parsed.data.accountId)
     if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
     const creditsBefore = await readCredits(acc.auth)
     const r = await mcodeSynthesizeImage(acc.auth, {
       prompt: parsed.data.prompt,
-      model: parsed.data.model || MCODE_IMAGE_MODEL,
+      model,
       aspectRatio: parsed.data.aspectRatio,
       resolution: parsed.data.resolution,
     })
@@ -240,12 +245,16 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
       const detail = parsed.error.issues.map(i => `${i.path.join('.')}:${i.message}`).join('; ')
       return reply.code(400).send(error(400, `参数不合法:${detail}`, 'VALIDATION_FAILED'))
     }
+    const model = parsed.data.model || MCODE_VIDEO_MODEL_LEGACY
+    if (!(await isPaidChannelRequestAllowed(request, 'minimax', model))) {
+      return reply.code(403).send(paidChannelDeniedResponse('minimax', model))
+    }
     const acc = await pickAccount(parsed.data.accountId)
     if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
 
     const req: McodeVideoRequestInput = {
       prompt: parsed.data.prompt,
-      model: parsed.data.model || MCODE_VIDEO_MODEL_LEGACY,
+      model,
       durationSeconds: parsed.data.durationSeconds,
       resolution: parsed.data.resolution,
       ratio: parsed.data.ratio,
@@ -287,11 +296,15 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
   server.post('/upstream/videos', async (request, reply) => {
     const parsed = videoBody.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send(error(400, '参数不合法', 'VALIDATION_FAILED'))
+    const model = parsed.data.model || MCODE_VIDEO_MODEL_LEGACY
+    if (!(await isPaidChannelRequestAllowed(request, 'minimax', model))) {
+      return reply.code(403).send(paidChannelDeniedResponse('minimax', model))
+    }
     const acc = await pickAccount(parsed.data.accountId)
     if (!acc) return reply.code(404).send(error(404, '号池里没有可用的 mcode 账号'))
     const r = await mcodeSubmitVideo(acc.auth, {
       prompt: parsed.data.prompt,
-      model: parsed.data.model || MCODE_VIDEO_MODEL_LEGACY,
+      model,
       durationSeconds: parsed.data.durationSeconds,
       resolution: parsed.data.resolution,
       ratio: parsed.data.ratio,
