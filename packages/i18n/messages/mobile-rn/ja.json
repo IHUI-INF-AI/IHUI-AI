@@ -2525,7 +2525,8 @@
     "rank": "ランキング",
     "points": "ポイント",
     "studyHours": "学習時間",
-    "levelDesc": "レベル"
+    "levelDesc": "レベル",
+    "rankLabel": "第{rank}位"
   },
   "realNameAuth": {
     "title": "実名認証",
@@ -6413,7 +6414,8 @@
     "ruleSaved": "出欠ルールを保存しました",
     "ruleSaveFailed": "出欠ルールの保存に失敗しました",
     "ruleFormHint": "時刻は HH:MM（例：08:10）。空欄はそのしきい値を変更しません。",
-    "ruleEnabledLabel": "このクラスの出欠ルールを有効にする"
+    "ruleEnabledLabel": "このクラスの出欠ルールを有効にする",
+    "leaveAskPrompt": "休暇記録はまだありません。休暇申請の出し方と必要な書類を教えてください。"
   },
   "eduGrades": {
     "student": "生徒",
@@ -10123,5 +10125,19 @@
     "views": "{count} 回閲覧",
     "likes": "いいね {count}",
     "replies": "コメント {count}"
+  },
+  "aiCareer": {
+    "defaultTitle": "AI キャリアガイダンス",
+    "defaultSubtitle": "お子さまの学業状況アンケートに記入すると、AI 学業アドバイスを取得できます",
+    "defaultSubmit": "アンケートを送信",
+    "defaultResultTitle": "AI 学業アドバイス"
+  },
+  "categoryDetail": {
+    "title": "カテゴリー詳細",
+    "empty": "データがありません",
+    "loadingMore": "さらに読み込む...",
+    "tabRecommended": "おすすめ",
+    "tabHot": "人気",
+    "tabLatest": "新着"
   }
 }

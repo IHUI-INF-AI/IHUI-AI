@@ -1061,7 +1061,11 @@
     "q18": "技能提升",
     "q19": "溝通",
     "q20": "溝通",
-    "q21": "載入生涯指導"
+    "q21": "載入生涯指導",
+    "defaultTitle": "AI 生涯指導",
+    "defaultSubtitle": "填寫孩子學業情況問卷，提交後獲取 AI 學業建議",
+    "defaultSubmit": "提交問卷",
+    "defaultResultTitle": "AI 學業建議"
   },
   "aiChatDetail": {
     "title": "對話記錄",
@@ -1638,7 +1642,13 @@
     "allCategories": "全部分類",
     "hot": "熱門",
     "new": "最新",
-    "recommended": "推薦"
+    "recommended": "推薦",
+    "title": "分類詳情",
+    "empty": "暫無資料",
+    "loadingMore": "載入更多...",
+    "tabRecommended": "推薦",
+    "tabHot": "熱門",
+    "tabLatest": "最新"
   },
   "circle": {
     "empty": "暫無內容",
@@ -3020,7 +3030,8 @@
     "points": "智匯值",
     "rank": "排名",
     "studyHours": "學習時長",
-    "levelDesc": "等級"
+    "levelDesc": "等級",
+    "rankLabel": "第{rank}名"
   },
   "SystemNotice": {
     "d1": "升級"
@@ -3641,7 +3652,8 @@
     "statsAttendanceRate": "出勤率",
     "emptyTrend": "暫無趨勢數據",
     "trendChartTitle": "出勤趨勢",
-    "trendChartHint": "出勤率 = 正常出勤人次 ÷ 該時段有考勤記錄人次（未打卡的學生不在分母內）"
+    "trendChartHint": "出勤率 = 正常出勤人次 ÷ 該時段有考勤記錄人次（未打卡的學生不在分母內）",
+    "leaveAskPrompt": "還沒有請假記錄，幫我看看怎麼發起請假申請、需要哪些材料"
   },
   "eduMgmt": {
     "attendanceTitle": "考勤管理",

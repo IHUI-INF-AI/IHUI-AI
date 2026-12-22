@@ -2525,7 +2525,8 @@
     "rank": "排名",
     "points": "智汇值",
     "studyHours": "学习时长",
-    "levelDesc": "等级"
+    "levelDesc": "等级",
+    "rankLabel": "第{rank}名"
   },
   "realNameAuth": {
     "title": "实名认证",
@@ -6413,7 +6414,8 @@
     "ruleSaved": "考勤规则已保存",
     "ruleSaveFailed": "保存考勤规则失败",
     "ruleFormHint": "时间格式为 HH:MM（例如 08:10）；留空表示不改该阈值。",
-    "ruleEnabledLabel": "启用本班考勤规则"
+    "ruleEnabledLabel": "启用本班考勤规则",
+    "leaveAskPrompt": "还没有请假记录,帮我看看怎么发起请假申请、需要哪些材料"
   },
   "eduGrades": {
     "student": "学生",
@@ -10123,5 +10125,19 @@
     "views": "{count} 次浏览",
     "likes": "{count} 赞",
     "replies": "{count} 评论"
+  },
+  "aiCareer": {
+    "defaultTitle": "AI生涯指导",
+    "defaultSubtitle": "填写孩子学业情况问卷，提交后获取 AI 学业建议",
+    "defaultSubmit": "提交问卷",
+    "defaultResultTitle": "AI 学业建议"
+  },
+  "categoryDetail": {
+    "title": "分类详情",
+    "empty": "暂无数据",
+    "loadingMore": "加载更多...",
+    "tabRecommended": "推荐",
+    "tabHot": "热门",
+    "tabLatest": "最新"
   }
 }

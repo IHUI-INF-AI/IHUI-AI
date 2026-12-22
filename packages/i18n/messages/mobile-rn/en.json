@@ -2525,7 +2525,8 @@
     "rank": "Rank",
     "points": "Points",
     "studyHours": "Study Hours",
-    "levelDesc": "Level"
+    "levelDesc": "Level",
+    "rankLabel": "No. {rank}"
   },
   "realNameAuth": {
     "title": "Real-Name Verification",
@@ -6413,7 +6414,8 @@
     "ruleSaved": "Attendance rule saved",
     "ruleSaveFailed": "Failed to save attendance rule",
     "ruleFormHint": "Use HH:MM (for example 08:10); leave a field blank to keep that threshold unchanged.",
-    "ruleEnabledLabel": "Enable attendance rule for this class"
+    "ruleEnabledLabel": "Enable attendance rule for this class",
+    "leaveAskPrompt": "No leave records yet. Help me see how to submit a leave request and what materials are needed."
   },
   "eduGrades": {
     "student": "Student",
@@ -10123,5 +10125,19 @@
     "views": "{count} views",
     "likes": "{count} likes",
     "replies": "{count} comments"
+  },
+  "aiCareer": {
+    "defaultTitle": "AI Career Guidance",
+    "defaultSubtitle": "Fill in your child's academic questionnaire to get AI learning suggestions",
+    "defaultSubmit": "Submit questionnaire",
+    "defaultResultTitle": "AI Academic Advice"
+  },
+  "categoryDetail": {
+    "title": "Category details",
+    "empty": "No data",
+    "loadingMore": "Loading more...",
+    "tabRecommended": "Recommended",
+    "tabHot": "Popular",
+    "tabLatest": "Latest"
   }
 }

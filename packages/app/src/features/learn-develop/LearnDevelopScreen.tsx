@@ -63,7 +63,7 @@ export function LearnDevelopScreen({
       style={styles.container}
       onBack={onBack}
       backLabel={t('common.back')}
-      title={t('learnDevelop.title', { fallback: '学习开发' })}
+      title={t('learnDevelop.title')}
       colorScheme={colorScheme}
       hideHeader={hideHeader}
     >
@@ -165,12 +165,12 @@ export function LearnDevelopScreen({
             variant="ghost"
             size="regular"
             onPress={onContact}
-            accessibilityLabel={t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
+            accessibilityLabel={t('learnDevelop.contactLabel')}
             style={[styles.detailsButtonBox, styles.detailsButton]}
             pressedStyle={styles.detailsButtonPressed}
           >
             <Text style={styles.detailsButtonText}>
-              {t('learnDevelop.contactLabel', { fallback: '直接联系李总' })}
+              {t('learnDevelop.contactLabel')}
             </Text>
           </Button>
         ) : null}

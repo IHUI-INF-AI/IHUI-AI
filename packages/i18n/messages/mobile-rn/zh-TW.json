@@ -2525,7 +2525,8 @@
     "rank": "排名",
     "points": "智匯值",
     "studyHours": "學習時長",
-    "levelDesc": "等級"
+    "levelDesc": "等級",
+    "rankLabel": "第{rank}名"
   },
   "realNameAuth": {
     "title": "實名認證",
@@ -6413,7 +6414,8 @@
     "ruleSaved": "考勤規則已儲存",
     "ruleSaveFailed": "儲存考勤規則失敗",
     "ruleFormHint": "時間格式為 HH:MM（例如 08:10）；留空表示不改該閾值。",
-    "ruleEnabledLabel": "啟用本班考勤規則"
+    "ruleEnabledLabel": "啟用本班考勤規則",
+    "leaveAskPrompt": "還沒有請假記錄，幫我看看怎麼發起請假申請、需要哪些材料"
   },
   "eduGrades": {
     "student": "學生",
@@ -10123,5 +10125,19 @@
     "views": "{count} 次瀏覽",
     "likes": "{count} 讚",
     "replies": "{count} 留言"
+  },
+  "aiCareer": {
+    "defaultTitle": "AI 生涯指導",
+    "defaultSubtitle": "填寫孩子學業情況問卷，提交後獲取 AI 學業建議",
+    "defaultSubmit": "提交問卷",
+    "defaultResultTitle": "AI 學業建議"
+  },
+  "categoryDetail": {
+    "title": "分類詳情",
+    "empty": "暫無資料",
+    "loadingMore": "載入更多...",
+    "tabRecommended": "推薦",
+    "tabHot": "熱門",
+    "tabLatest": "最新"
   }
 }

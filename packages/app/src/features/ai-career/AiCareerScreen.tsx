@@ -63,9 +63,9 @@ export function AiCareerScreen({
 
   return (
     <PageShell
-      title={titleText ?? 'AI生涯指导'}
+      title={titleText ?? t('aiCareer.defaultTitle')}
       onBack={onBack}
-      subtitle={subtitleText ?? '填写孩子学业情况问卷，提交后获取 AI 学业建议'}
+      subtitle={subtitleText ?? t('aiCareer.defaultSubtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
@@ -143,7 +143,7 @@ export function AiCareerScreen({
             disabled={submitting || submitDisabled}
           >
             <Text style={styles.submitBtnText}>
-              {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
+              {submitting ? t('common.submitting') : (submitLabel ?? t('aiCareer.defaultSubmit'))}
             </Text>
           </Button>
         </View>
@@ -151,7 +151,7 @@ export function AiCareerScreen({
         {result !== undefined || onExport ? (
           <View style={styles.reportCard}>
             <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
+              <Text style={styles.reportTitle}>{resultTitle ?? t('aiCareer.defaultResultTitle')}</Text>
               {onExport ? (
                 <Button onPress={onExport} disabled={!result || exporting}>
                   <Text
