@@ -4,7 +4,7 @@
 
 // 平台特有:依赖 Taro API(小程序运行时),不适合共享
 import Taro from '@tarojs/taro'
-import { maskParams } from '@ihui/shared/ui-control'
+import { failActionResult as fail, maskParams } from '@ihui/shared/ui-control'
 import type { AgentActionErrorCode, AppUiSnapshot, TaroUiActionType } from '@ihui/types'
 
 import {
@@ -36,12 +36,6 @@ export interface TaroUiActionResult {
   error?: string
   errorCode?: AgentActionErrorCode
 }
-
-const fail = (errorCode: AgentActionErrorCode, error: string): TaroUiActionResult => ({
-  ok: false,
-  errorCode,
-  error,
-})
 
 /* ────────────────────────── 桥接依赖注入 ────────────────────────── */
 

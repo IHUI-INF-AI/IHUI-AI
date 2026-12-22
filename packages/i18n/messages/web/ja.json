@@ -20145,20 +20145,7 @@
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "全 {count} 件のプラットフォームを表示",
       "quickShowLess": "閉じる"
-    ,
-      "platformTitle": "プラットフォーム共通モデルチャネル",
-      "platformBadge": "管理者のみ表示",
-      "platformSummary": "全 {total} チャネル · {enabled} 有効 · {keyed} キー保存済み",
-      "platformManage": "管理する",
-      "platformShowAll": "すべて表示 {count} 件",
-      "platformShowLess": "折りたたむ",
-      "platformEnabled": "有効",
-      "platformDisabled": "無効",
-      "platformKeySaved": "キー保存済み",
-      "platformKeyNone": "キー未保存",
-      "platformModels": "モデル {count} 件",
-      "emptyPersonalTitle": "このアカウントに個人 API 設定はまだありません",
-      "emptyPersonalDesc": "プラットフォーム共通チャネルは上に表示されています。必要に応じて下から個人キーを追加できます。プラットフォーム手数料はかかりません。"}
+    }
   },
   "market": {
     "allCapabilities": "すべての機能",

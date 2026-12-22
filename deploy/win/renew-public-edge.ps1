@@ -49,25 +49,37 @@ New-Item -ItemType Directory -Force -Path $LegoDir | Out-Null
 $domains = @($Domain)
 if ($WwwDomain) { $domains += $WwwDomain }
 
+$cert = Join-Path $LegoDir "certificates\$Domain.crt"
+$key = Join-Path $LegoDir "certificates\$Domain.key"
+function Get-CertFingerprint {
+  if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) { return '' }
+  return (Get-FileHash -LiteralPath $cert -Algorithm SHA256).Hash + '|' + (Get-FileHash -LiteralPath $key -Algorithm SHA256).Hash
+}
+$beforeFingerprint = Get-CertFingerprint
+
 $env:CLOUDFLARE_DNS_API_TOKEN = $token
 & $bin run --accept-tos --email $Email --dns cloudflare --domains ($domains -join ',') --path $LegoDir
 if ($LASTEXITCODE -ne 0) { throw "lego 签发/续期失败，退出码 $LASTEXITCODE" }
 
-$cert = Join-Path $LegoDir "certificates\$Domain.crt"
-$key = Join-Path $LegoDir "certificates\$Domain.key"
 if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) { throw "证书文件不完整：$cert" }
+$afterFingerprint = Get-CertFingerprint
+$certChanged = [bool]$Issue -or (-not $beforeFingerprint) -or ($afterFingerprint -ne $beforeFingerprint)
 
-if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
-  Restart-Service -Name $ServiceName -Force
-  Start-Sleep -Seconds 2
+if ($certChanged) {
+  if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
+    Restart-Service -Name $ServiceName -Force
+    Start-Sleep -Seconds 2
+  }
+  # HTTP/3(Caddy) 启动时把证书读进内存，不会自动跟随文件更新；仅证书内容变化后重启，避免每日无谓断流。
+  if ($H3ServiceName -and (Get-Service -Name $H3ServiceName -ErrorAction SilentlyContinue)) {
+    Restart-Service -Name $H3ServiceName -Force
+    Start-Sleep -Seconds 2
+    Write-Host "HTTP/3 边缘已重载证书：$H3ServiceName"
+  }
+  Write-Host "证书已就绪并应用：$cert"
+} else {
+  Write-Host "证书未到期，内容未变化，无需重启边缘服务：$cert"
 }
-# HTTP/3(Caddy) 启动时把证书读进内存，不会自动跟随文件更新；续期后必须一并重启，否则 QUIC 继续用旧证。
-if ($H3ServiceName -and (Get-Service -Name $H3ServiceName -ErrorAction SilentlyContinue)) {
-  Restart-Service -Name $H3ServiceName -Force
-  Start-Sleep -Seconds 2
-  Write-Host "HTTP/3 边缘已重载证书：$H3ServiceName"
-}
-Write-Host "证书已就绪并应用：$cert"
 
 if ($InstallTask) {
   $ps = Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe'

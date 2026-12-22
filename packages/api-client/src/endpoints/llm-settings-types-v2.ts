@@ -133,6 +133,7 @@ export interface ProviderGroup {
   id?: number
 }
 
+<<<<<<< HEAD
 /** 管理员查看的平台公共通道（owner_uuid 为空，仅系统管理员接口会返回） */
 export interface PlatformProviderSummary {
   id: number
@@ -155,12 +156,12 @@ export interface PlatformProviderList {
   items: PlatformProviderSummary[]
 }
 
+=======
+>>>>>>> origin/main
 /** 列表响应 */
 export interface ProviderListData {
   groups: ProviderGroup[]
   total: number
-  /** 仅系统管理员返回：平台公共通道概览 */
-  platform?: PlatformProviderList
 }
 
 /** 分组响应 */

@@ -19,7 +19,6 @@
  */
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -33,7 +32,6 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   BookOpen,
   ChevronDown,
-  ExternalLink,
   KeyRound,
   Loader2,
   MoreHorizontal,
@@ -125,7 +123,6 @@ export default function UserLlmConfigsPage() {
   const moreAnchorRef = React.useRef<HTMLDivElement>(null)
   const closeMore = React.useCallback(() => setMoreOpen(false), [])
   const [showAllQuick, setShowAllQuick] = React.useState(false)
-  const [showAllPlatform, setShowAllPlatform] = React.useState(false)
 
   // 加载模板
   const { data: tplData } = useQuery({
@@ -254,7 +251,6 @@ export default function UserLlmConfigsPage() {
 
   const total = allProviders.length
   const enabledCount = allProviders.filter((p) => p.enabled).length
-  const platform = data?.platform
 
   function openCreateProvider() {
     setPrefill(null)
@@ -540,6 +536,7 @@ export default function UserLlmConfigsPage() {
         </div>
       </header>
 
+<<<<<<< HEAD
       {/* 管理员可见：平台公共通道（owner_uuid 为空）只读概览，解释管理后台已配置密钥并未丢失 */}
       {platform && platform.total > 0 && (
         <Card>
@@ -623,6 +620,8 @@ export default function UserLlmConfigsPage() {
         </Card>
       )}
 
+=======
+>>>>>>> origin/main
       {/* Two-column layout（容器查询：窄工作区自动上下堆叠，避免服务商卡片被挤到横向溢出） */}
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @[860px]:grid-cols-[200px_1fr]">
@@ -659,11 +658,9 @@ export default function UserLlmConfigsPage() {
                         <MagicIcon className="h-5 w-5 text-primary" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-body font-medium">
-                          {tV2(platform ? 'emptyPersonalTitle' : 'emptyTitle')}
-                        </p>
+                        <p className="text-body font-medium">{tV2('emptyTitle')}</p>
                         <p className="mt-0.5 text-label text-muted-foreground">
-                          {tV2(platform ? 'emptyPersonalDesc' : 'emptyDesc')}
+                          {tV2('emptyDesc')}
                         </p>
                       </div>
                     </div>

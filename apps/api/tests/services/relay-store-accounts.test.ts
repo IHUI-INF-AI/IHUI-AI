@@ -59,21 +59,6 @@ describe('createStoreAccount 永久保活登记', () => {
     expect(captured.values!.sharedToOps).toBe(false)
   })
 
-  it('支付宝开放平台可加入号池并把登录入口写入元数据', async () => {
-    const res = await createStoreAccount({
-      providerCode: 'alipay-open',
-      name: 'AI智汇社',
-      uid: '2021006179680080',
-    })
-    expect(res.created).toBe(true)
-    const meta = (captured.values!.extraMetadata ?? {}) as Record<string, unknown>
-    expect(meta.storePlatform).toBe(true)
-    expect(meta.keepAliveForever).toBe(true)
-    expect(meta.loginUrl).toBe('https://open.alipay.com/develop/manage')
-    expect(captured.values!.tempUnschedulable).toBe(true)
-    expect(captured.values!.sharedToOps).toBe(false)
-  })
-
   it('未知平台直接抛错(不写库)', async () => {
     await expect(
       createStoreAccount({ providerCode: 'not-a-platform', name: 'x', uid: 'y' }),

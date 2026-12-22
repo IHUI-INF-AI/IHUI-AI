@@ -53,16 +53,11 @@
 //! 真正的建窗/关窗在 `async_runtime::spawn` 出来的工作线程上跑 —— 因为
 //! `Window::add_child` 内部是 `run_on_main_thread` + 阻塞等待,主线程直接调必自锁。
 //!
-//! ## 降级兜底(2026-10-16 补)
+//! ## 独立窗口入口已删除(2026-12-22)
 //!
-//! `unstable` 多 webview 是 Tauri 官方标注的实验特性,极端环境可能建不出来。
-//! 故 popout 建窗有两条降级路:**①裸窗 `WindowBuilder::build` 失败**;
-//! **②裸窗建起来但 `add_child` 失败** —— 都退到 `spawn_degraded_window`:
-//! 用 `WebviewWindowBuilder` 建「窗口自带 webview」的单窗(label 仍是
-//! `embedded-browser`,于是窗口 label == webview label),**多标签不可用,但
-//! 浏览/工具条/点选/DevTools 全部照常**。会话里 `degraded = true` 标记,工具条
-//! 据此隐藏标签栏(`multiTab:false`),`Switch`/`CloseTab` 哨兵在降级下退化为
-//! 空操作 / 关窗,`active_webview` 改取窗口自身的 webview。
+//! 2026-12-20 铁律起禁止任何独立浏览器窗口。本模块的 popout 入口
+//! `open_popout_window` 只返回明确拒绝，原裸窗/降级单窗创建代码已整体删除；
+//! 所有浏览器页面统一由右侧工作区 dock 标签承载。
 //!
 //! ## WebView2 运行时
 //!
@@ -1660,9 +1655,9 @@ fn build_tab_builder(
         // 会判环境异常；保留 WebView2 原生 UA 让两者一致。
         .additional_browser_args(&browser_args_str)
         .devtools(true)
-        // 税局 SSO 登录走 window.open 弹窗；默认拒绝会让「登录」点了没反应。
-        // 与店铺 OAuth 同档：弹窗交给 WebView2 原生实现，登录后回跳本窗。
-        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
+        // 2026-12-22 铁律：这里也禁止弹独立浏览器窗口；登录弹窗由停靠层的
+        // NewWindowRequested 事件接管成右侧工作区标签，不再交给 WebView2 原生开窗。
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny);
     // 独立 profile:见 [`BROWSER_PROFILE_DIR`] 注释 —— 与主窗共用默认 folder 时,
     // options 不一致会被 WebView2 以 `0x8007139F` 拒建,而错误又被 runtime 吞掉。
     if let Some(dir) = browser_data_dir(app) {
@@ -1841,173 +1836,18 @@ fn add_tab_webview(
     Ok(())
 }
 
-/// 降级:用 `WebviewWindowBuilder` 建「窗口自带 webview」的单窗(裸窗 `build` 失败时用)。
-/// 代价是多标签不可用,但浏览/工具条/点选/DevTools 照常。仅 popout 路径会走到。
-fn spawn_degraded_window(
-    app: &AppHandle,
-    title: Option<String>,
-    parsed: Url,
-) -> Result<(), IpcError> {
-    let id = app.state::<BrowserManager>().with(|s| {
-        s.next_id += 1;
-        s.next_id
-    });
-    let app_for_nav = app.clone();
-    let sentinel_token = new_sentinel_token();
-    let browser_args_str = browser_args();
-    let (win_w, win_h) = capped_browser_inner_size(app);
-    let mut degraded_builder = tauri::WebviewWindowBuilder::new(
-        app,
-        BROWSER_WINDOW_LABEL,
-        WebviewUrl::External(parsed.clone()),
-    )
-    .title(title.unwrap_or_else(|| "智汇AI 浏览器".to_string()))
-    .inner_size(win_w, win_h)
-    .min_inner_size(900.0, 640.0)
-    .resizable(true)
-    .center()
-    .decorations(true)
-    .background_color(Color(0x24, 0x24, 0x24, 0xff))
-    .additional_browser_args(&browser_args_str)
-    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Allow);
-    if let Some(dir) = browser_data_dir(app) {
-        degraded_builder = degraded_builder.data_directory(dir);
-    }
-    degraded_builder
-    .initialization_script(bar_js_with_token(&sentinel_token))
-    .initialization_script(pick_js_with_token(&sentinel_token))
-    .initialization_script(crate::embedded_browser_agent_tools::PAGE_API_JS)
-    .initialization_script(crate::embedded_browser_agent_tools::OBSERVE_JS)
-    .initialization_script(crate::embedded_browser_agent_tools::TOOLS_JS)
-    .initialization_script(crate::embedded_browser_agent_tools::DIALOG_SHIM_JS)
-    .on_navigation(move |url| {
-        if let Some(action) = parse_sentinel(url) {
-            if !sentinel_dispatch_allowed(url, &action, &sentinel_token) {
-                log::warn!("[embedded-browser] 拒绝伪造/缺少令牌的哨兵导航");
-                return false;
-            }
-            if matches!(action, SentinelAction::Picked(_)) {
-                let active = app_for_nav.state::<BrowserManager>().with(|s| s.active);
-                if active != Some(id) {
-                    log::warn!("[embedded-browser] 拒绝非活跃标签的点选上报");
-                    return false;
-                }
-            }
-            let a = app_for_nav.clone();
-            tauri::async_runtime::spawn(async move {
-                handle_sentinel(a, action).await;
-            });
-            false
-        } else {
-            true
-        }
-    })
-    .build()
-    .map_err(|e| IpcError::internal(format!("内嵌浏览器窗口创建失败: {e}")))?;
-    app.state::<BrowserManager>().with(|s| {
-        s.tabs.push(TabInfo {
-            id,
-            url: parsed.to_string(),
-            title: parsed.to_string(),
-        });
-        s.active = Some(id);
-        s.degraded = true;
-    });
-    Ok(())
-}
-/// 用户主动「弹出窗口」专用：把 URL 打开为一个真正的独立浏览器窗口。
-/// 2026-12-17 产品规则：这是**唯一**允许建独立窗的入口，且只能由用户主动触发
-/// （工作区浏览器工具条的「弹出窗口」按钮）。所有程序自动打开路径一律走 dock。
-/// 完整多标签实现（裸窗 + `add_child`），失败时降级单 webview。
-#[allow(unreachable_code)]
+/// 用户主动「弹出窗口」入口：2026-12-20 铁律起永久禁用。
+/// 独立浏览器窗口会绕开右侧工作区停靠标签栏，任何情况下都不得再创建；
+/// 旧前端调用只返回明确拒绝，网页一律留在右侧工作区标签内。
 pub async fn open_popout_window(
     app: AppHandle,
     url: String,
     title: Option<String>,
 ) -> Result<(), IpcError> {
-    // 2026-12-20 铁律：禁止任何独立浏览器窗口（含用户主动触发的弹出窗口）。
-    // 所有网页一律留在智汇AI 右侧工作区标签内；此入口永久封死，前端旧按钮调用只返回明确拒绝。
     let _ = (&app, &url, &title);
-    return Err(IpcError::permission(
+    Err(IpcError::permission(
         "独立浏览器窗口已永久禁用，请在右侧工作区继续使用".to_string(),
-    ));
-    if !is_browsable_url(&url) {
-        return Err(IpcError::permission(
-            "内嵌浏览器只支持 http/https 地址".to_string(),
-        ));
-    }
-    let parsed: Url = url
-        .trim()
-        .parse()
-        .map_err(|e| IpcError::internal(format!("地址解析失败: {e}")))?;
-
-    // 复用:窗口在 ⇒ 当前标签导航(降级窗也走 active_webview)
-    if let Some(window) = app.get_window(BROWSER_WINDOW_LABEL) {
-        if let Some(wv) = active_webview(&app) {
-            let _ = wv.navigate(parsed.clone());
-        }
-        let active = app.state::<BrowserManager>().with(|s| s.active);
-        app.state::<BrowserManager>().with(|s| {
-            if let Some(t) = active.and_then(|id| s.tabs.iter_mut().find(|t| t.id == id)) {
-                t.url = parsed.to_string();
-            }
-        });
-        let _ = window.show();
-        let _ = window.unminimize();
-        let _ = window.set_focus();
-        return Ok(());
-    }
-
-    // 新建:裸窗 + 第一个内容 webview(unstable 多 webview)。两条降级路:
-    // ①裸窗建不起来;②裸窗建起来但 add_child 失败 —— 都退到单 webview 单窗。
-    let (win_w, win_h) = capped_browser_inner_size(&app);
-    let bare = tauri::window::WindowBuilder::new(&app, BROWSER_WINDOW_LABEL)
-        .title(title.clone().unwrap_or_else(|| "智汇AI 浏览器".to_string()))
-        .inner_size(win_w, win_h)
-        .min_inner_size(900.0, 640.0)
-        .resizable(true)
-        .center()
-        .decorations(true)
-        .background_color(Color(0x24, 0x24, 0x24, 0xff))
-        .build();
-    let window = match bare {
-        Ok(w) => w,
-        Err(e) => {
-            log::warn!("[embedded-browser] 裸窗创建失败,降级单 webview: {e}");
-            return spawn_degraded_window(&app, title, parsed);
-        }
-    };
-
-    let id = app.state::<BrowserManager>().with(|s| {
-        s.next_id += 1;
-        s.next_id
-    });
-    let _ = window.show();
-    std::thread::sleep(Duration::from_millis(150));
-    if let Err(e) = add_tab_webview(&window, &app, id, &parsed) {
-        log::warn!("[embedded-browser] add_child 失败,降级单 webview: {e}");
-        let _ = window.close();
-        return spawn_degraded_window(&app, title, parsed);
-    }
-    app.state::<BrowserManager>().with(|s| {
-        s.tabs.push(TabInfo {
-            id,
-            url: parsed.to_string(),
-            title: parsed.to_string(),
-        });
-        s.active = Some(id);
-        s.degraded = false;
-    });
-    // 关窗钩子:商店账号页进来之后,关窗要先把会话级 Cookie 转持久并回写种子。
-    {
-        let app_ev = app.clone();
-        window.on_window_event(move |event| {
-            if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
-                crate::store_browser::flush_store_tabs_on_close(&app_ev);
-            }
-        });
-    }
-    Ok(())
+    ))
 }
 
 /// 把地址作为**新标签**打开(商店账号等其他模块复用这条建标签路径)。
