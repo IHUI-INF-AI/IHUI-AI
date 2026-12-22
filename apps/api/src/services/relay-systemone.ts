@@ -454,22 +454,27 @@ export async function callOpenAIDecisions(options: SystemOneCallOptions): Promis
   }
 }
 
-/** Provider 专属 System One 请求体适配：NVIDIA NIM 的决策模型只收文本，对象 state 转 JSON 字符串。 */
+/** Provider 专属 System One 请求体适配：只收文本的决策接口把对象 state 转 JSON 字符串并拒绝音频。 */
 export function adaptSystemOneBodyForUrl(
   url: string,
   body: Record<string, unknown>,
 ): Record<string, unknown> {
   try {
     const host = new URL(url).hostname.toLowerCase()
-    if (
-      host === 'integrate.api.nvidia.com' &&
-      body.state !== undefined &&
-      body.state !== null &&
-      typeof body.state === 'object'
-    ) {
+    const textOnly = host === 'integrate.api.nvidia.com' || host === 'api.perplexity.ai'
+    if (!textOnly) return body
+    if (Array.isArray(body.audio) && body.audio.length > 0) {
+      throw new SystemOneError(
+        '该决策模型仅支持文本，不接受音频输入（audio）',
+        400,
+        'systemone_audio_unsupported',
+      )
+    }
+    if (body.state !== undefined && body.state !== null && typeof body.state === 'object') {
       return { ...body, state: JSON.stringify(body.state) }
     }
-  } catch {
+  } catch (err) {
+    if (err instanceof SystemOneError) throw err
     // URL 合法性由上游安全校验负责；这里只做可选适配。
   }
   return body
@@ -602,6 +607,116 @@ function parseJsonLoose(text: string): unknown {
   }
 }
 
+function addSystemOneMedia(
+  media: Record<string, unknown>,
+  key: 'images' | 'audio' | 'audio_base64' | 'b64_json',
+  value: unknown,
+): void {
+  if (value === undefined || value === null || value === '') return
+  if (key === 'audio_base64' || key === 'b64_json') {
+    if (!(key in media)) media[key] = value
+    return
+  }
+  const list: unknown[] =
+    key in media ? (Array.isArray(media[key]) ? [...(media[key] as unknown[])] : [media[key]]) : []
+  if (Array.isArray(value)) list.push(...value)
+  else list.push(value)
+  media[key] = list
+}
+
+/**
+ * 从各厂商响应的媒体载体中抽取图片/音频（Gemini inlineData/fileData、OpenAI Chat message.images/audio、
+ * Responses image_generation_call 与顶层媒体字段），统一成 System One 可消费的 `images` / `audio` 等字段。
+ */
+function collectSystemOneMedia(root: Record<string, unknown>): Record<string, unknown> {
+  const media: Record<string, unknown> = {}
+  for (const key of ['images', 'audio', 'audio_base64', 'b64_json'] as const) {
+    if (key in root) media[key] = root[key]
+  }
+  if (Array.isArray(root.choices)) {
+    for (const item of root.choices) {
+      const choice = systemOneRecord(item)
+      if (!choice) continue
+      const message = systemOneRecord(choice.message) ?? systemOneRecord(choice.delta)
+      if (!message) continue
+      const images = message.images
+      if (Array.isArray(images)) {
+        for (const image of images) {
+          if (typeof image === 'string') addSystemOneMedia(media, 'images', image)
+          else {
+            const rec = systemOneRecord(image)
+            if (!rec) continue
+            const urlObj = systemOneRecord(rec.image_url)
+            const url =
+              systemOneString(rec.image_url) ||
+              systemOneString(urlObj?.url) ||
+              systemOneString(rec.url) ||
+              systemOneString(rec.data)
+            if (url) addSystemOneMedia(media, 'images', url)
+          }
+        }
+      } else if (typeof images === 'string') {
+        addSystemOneMedia(media, 'images', images)
+      }
+      const audio = systemOneRecord(message.audio)
+      if (audio && typeof audio.data === 'string' && audio.data) {
+        const format = systemOneString(audio.format) || 'wav'
+        addSystemOneMedia(media, 'audio', `data:audio/${format};base64,${audio.data}`)
+      }
+      if (typeof message.audio_base64 === 'string') {
+        addSystemOneMedia(media, 'audio_base64', message.audio_base64)
+      }
+    }
+  }
+  if (Array.isArray(root.candidates)) {
+    for (const candidateItem of root.candidates) {
+      const candidate = systemOneRecord(candidateItem)
+      const content = candidate ? systemOneRecord(candidate.content) : null
+      const parts = content && Array.isArray(content.parts) ? content.parts : []
+      for (const partItem of parts) {
+        const part = systemOneRecord(partItem)
+        if (!part) continue
+        const inline = systemOneRecord(part.inlineData) ?? systemOneRecord(part.inline_data)
+        if (inline) {
+          const mime = systemOneString(inline.mimeType) || systemOneString(inline.mime_type)
+          const data = systemOneString(inline.data)
+          if (data) {
+            const kind: 'images' | 'audio' = mime.toLowerCase().startsWith('audio/')
+              ? 'audio'
+              : 'images'
+            const safeMime = mime || 'image/png'
+            addSystemOneMedia(media, kind, `data:${safeMime};base64,${data}`)
+          }
+        }
+        const file = systemOneRecord(part.fileData) ?? systemOneRecord(part.file_data)
+        if (file) {
+          const mime = systemOneString(file.mimeType) || systemOneString(file.mime_type)
+          const uri = systemOneString(file.fileUri) || systemOneString(file.file_uri)
+          if (uri) {
+            const kind: 'images' | 'audio' = mime.toLowerCase().startsWith('audio/')
+              ? 'audio'
+              : 'images'
+            addSystemOneMedia(media, kind, uri)
+          }
+        }
+      }
+    }
+  }
+  if (Array.isArray(root.output)) {
+    for (const item of root.output) {
+      const rec = systemOneRecord(item)
+      if (!rec) continue
+      if (rec.type === 'image_generation_call' && typeof rec.result === 'string' && rec.result) {
+        const value = /^(?:data:|https?:\/\/)/i.test(rec.result)
+          ? rec.result
+          : `data:image/png;base64,${rec.result}`
+        addSystemOneMedia(media, 'images', value)
+      }
+    }
+  }
+  return media
+}
+
 /**
  * 把厂商响应归一成 System One 可消费结构：已有 answers/decisions 的原样返回；
  * 文本响应若包裹了 JSON 决策对象则合并 usage 后返回；其余包装为 `{ answers: { answer } }`。
@@ -614,6 +729,8 @@ export function normalizeSystemOneResponse(raw: unknown): unknown {
   if (root.answers && typeof root.answers === 'object') return raw
   const text = extractSystemOneText(raw).trim()
   const usage = normalizeSystemOneUsage(root)
+  const media = collectSystemOneMedia(root)
+  const hasMedia = Object.keys(media).length > 0
   if (text) {
     const parsed = systemOneRecord(parseJsonLoose(text))
     if (
@@ -625,18 +742,14 @@ export function normalizeSystemOneResponse(raw: unknown): unknown {
         'choice' in parsed ||
         'label' in parsed)
     ) {
-      return usage && !parsed.usage ? { ...parsed, usage } : parsed
+      const base = usage && !parsed.usage ? { ...parsed, usage } : parsed
+      return hasMedia ? { ...base, ...media } : base
     }
   }
-  const hasMedia = ['images', 'audio', 'audio_base64', 'b64_json'].some((key) => key in root)
   if (!text && !hasMedia) return raw
   const result: Record<string, unknown> = { answers: { answer: text }, text }
   if (usage) result.usage = usage
-  if (hasMedia) {
-    for (const key of ['images', 'audio', 'audio_base64', 'b64_json']) {
-      if (key in root) result[key] = root[key]
-    }
-  }
+  if (hasMedia) Object.assign(result, media)
   return result
 }
 
@@ -645,6 +758,7 @@ export function collectSystemOneSse(text: string): unknown {
   let accumulated = ''
   let lastStructured: Record<string, unknown> | null = null
   let usage: unknown
+  const media: Record<string, unknown> = {}
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim()
     if (!trimmed.startsWith('data:')) continue
@@ -659,6 +773,14 @@ export function collectSystemOneSse(text: string): unknown {
     const rec = systemOneRecord(parsed)
     if (!rec) continue
     if (rec.usage) usage = rec.usage
+    const frameMedia = collectSystemOneMedia(rec)
+    for (const key of Object.keys(frameMedia)) {
+      if (key === 'images' || key === 'audio') {
+        addSystemOneMedia(media, key, frameMedia[key])
+      } else {
+        media[key] = frameMedia[key]
+      }
+    }
     if (rec.answers || rec.decisions) {
       lastStructured = rec
       continue
@@ -666,10 +788,12 @@ export function collectSystemOneSse(text: string): unknown {
     const delta = extractSystemOneText(rec)
     if (delta) accumulated += delta
   }
+  const hasMedia = Object.keys(media).length > 0
   if (lastStructured) {
-    return usage && !lastStructured.usage ? { ...lastStructured, usage } : lastStructured
+    const base = usage && !lastStructured.usage ? { ...lastStructured, usage } : lastStructured
+    return hasMedia ? { ...base, ...media } : base
   }
-  if (!accumulated) {
+  if (!accumulated && !hasMedia) {
     throw new SystemOneError('System One 上游返回了空的流式响应', 502, 'systemone_invalid_response')
   }
   const parsedObject = systemOneRecord(parseJsonLoose(accumulated))
@@ -682,13 +806,15 @@ export function collectSystemOneSse(text: string): unknown {
       'choice' in parsedObject ||
       'label' in parsedObject)
   ) {
-    return usage && !parsedObject.usage ? { ...parsedObject, usage } : parsedObject
+    const base = usage && !parsedObject.usage ? { ...parsedObject, usage } : parsedObject
+    return hasMedia ? { ...base, ...media } : base
   }
   const result: Record<string, unknown> = {
     answers: { answer: accumulated },
     text: accumulated,
   }
   if (usage) result.usage = usage
+  if (hasMedia) Object.assign(result, media)
   return result
 }
 

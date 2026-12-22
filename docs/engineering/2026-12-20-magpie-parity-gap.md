@@ -728,3 +728,12 @@
 - **实现**：`relay-magpie-remote.ts` 新增唯一地址出口 `remoteMagpieSystemOneUrl(rootUrl)`（去尾斜杠拼 `/v1/systemone`）；`connectRemoteMagpie` 保存 Provider 时写入 `systemOneUrl`；`refreshRemoteMagpieModels` 若原值为空或等于旧根地址派生的自动值，则跟随新根地址更新，用户手工填写的自定义地址保持不变。
 - **验证读数**：`tests/relay-magpie-remote.test.ts` 新增 1 条地址规范化断言并 10/10 通过；两个服务源文件 ESLint 0 错（测试文件仅原有 2 条 `import()` 类型写法存量告警）。
 - **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 231 批（2026-12-22）：System One 厂商媒体响应抽取 + Perplexity 文本化/音频拒绝适配
+
+- **参考范围**：Magpie System One 文档——Gemini 决策模型 `/v1/systemone` 支持 `images`/`audio`（含 `gemini-decision-<n>` 媒体返回）、Perplexity decider 仅收文本（对象 state 转 JSON 文本）、不接受音频的决策模型收到音频应 400 说明。
+- **实现**：
+  - `relay-systemone.ts` 新增 `collectSystemOneMedia` 统一抽取厂商媒体：Gemini `candidates[].content.parts[]` 的 `inlineData/inline_data`（`data:image/...;base64,...` / `data:audio/...;base64,...`）与 `fileData/file_data` URL；OpenAI Chat `message.images`（字符串/`image_url.url`）、`message.audio.data+format`（转 `data:audio/<format>;base64,...`）、`message.audio_base64`；OpenAI Responses `image_generation_call.result`（自动补 `data:image/png;base64,`）。`normalizeSystemOneResponse` 与 `collectSystemOneSse` 均保留/合并这些媒体字段，纯媒体无文本响应不再报空流错误。
+  - `adaptSystemOneBodyForUrl` 将 `api.perplexity.ai` 纳入只收文本主机（与 NVIDIA NIM 同口径）：对象 `state` 转 JSON 字符串，`audio` 非空时抛 400 `systemone_audio_unsupported`；空 `audio: []` 放行，其他厂商地址仍原样透传。
+- **验证读数**：`tests/relay-systemone.test.ts` 与 `tests/v1-systemone-routes.test.ts` 两文件 19/19 通过（含新增媒体抽取/归一/SSE 与适配断言）；两文件 ESLint 0 错。
+- **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

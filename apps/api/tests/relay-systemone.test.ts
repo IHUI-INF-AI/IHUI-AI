@@ -258,7 +258,7 @@ describe('System One 服务', () => {
     ).rejects.toMatchObject({ code: 'decisions_invalid_response' })
   })
 
-  it('Provider 适配：NVIDIA NIM 的对象 state 转 JSON 文本，其余地址原样透传', () => {
+  it('Provider 适配：NVIDIA NIM 与 Perplexity 的对象 state 转 JSON 文本并拒绝音频，其余地址原样透传', () => {
     const body = { model: 'perplexity-ai/pplx-decider-v1.3', state: { q: 'x' } }
     expect(adaptSystemOneBodyForUrl('https://integrate.api.nvidia.com/v1/decisions', body)).toEqual(
       {
@@ -272,7 +272,33 @@ describe('System One 服务', () => {
         state: 'text',
       }).state,
     ).toBe('text')
-    expect(adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', body)).toBe(body)
+    expect(adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', body)).toEqual({
+      model: 'perplexity-ai/pplx-decider-v1.3',
+      state: '{"q":"x"}',
+    })
+    expect(() =>
+      adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', {
+        model: 'm',
+        state: 'text',
+        audio: ['data:audio/wav;base64,AAA'],
+      }),
+    ).toThrow('不接受音频')
+    expect(() =>
+      adaptSystemOneBodyForUrl('https://integrate.api.nvidia.com/v1/decisions', {
+        model: 'm',
+        state: 'text',
+        audio: ['https://audio.example/a.wav'],
+      }),
+    ).toThrow('不接受音频')
+    expect(
+      adaptSystemOneBodyForUrl('https://api.perplexity.ai/v1/decisions', {
+        model: 'm',
+        state: 'text',
+        audio: [],
+      }),
+    ).toEqual({ model: 'm', state: 'text', audio: [] })
+    const other = { model: 'm', state: { q: 'x' } }
+    expect(adaptSystemOneBodyForUrl('https://api.openai.com/v1/decisions', other)).toBe(other)
   })
 
   it('厂商响应抽取：OpenAI Chat/Responses、Gemini、Anthropic 与通用字段', () => {
@@ -359,6 +385,78 @@ describe('System One 服务', () => {
     })
 
     expect(normalizeSystemOneResponse({ unknown: true })).toEqual({ unknown: true })
+  })
+
+  it('厂商媒体抽取与归一：Gemini inlineData/fileData、OpenAI Chat images/audio、Responses 图片调用与 SSE 图片帧', () => {
+    expect(
+      normalizeSystemOneResponse({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: '看图回答' },
+                { inlineData: { mimeType: 'image/png', data: 'IMG1' } },
+                { inline_data: { mime_type: 'audio/mpeg', data: 'AUD1' } },
+                { fileData: { mimeType: 'image/jpeg', fileUri: 'https://g.example/x.jpg' } },
+              ],
+            },
+          },
+        ],
+        usage: { prompt_tokens: 2, completion_tokens: 3 },
+      }),
+    ).toEqual({
+      answers: { answer: '看图回答' },
+      text: '看图回答',
+      usage: { input_tokens: 2, output_tokens: 3 },
+      images: ['data:image/png;base64,IMG1', 'https://g.example/x.jpg'],
+      audio: ['data:audio/mpeg;base64,AUD1'],
+    })
+
+    expect(
+      normalizeSystemOneResponse({
+        choices: [
+          {
+            message: {
+              content: 'chat-media',
+              images: [
+                { type: 'image_url', image_url: { url: 'https://img.example/a.png' } },
+                'data:image/png;base64,IMG2',
+              ],
+              audio: { format: 'mp3', data: 'AUD2' },
+            },
+          },
+        ],
+      }),
+    ).toEqual({
+      answers: { answer: 'chat-media' },
+      text: 'chat-media',
+      images: ['https://img.example/a.png', 'data:image/png;base64,IMG2'],
+      audio: ['data:audio/mp3;base64,AUD2'],
+    })
+
+    expect(
+      normalizeSystemOneResponse({
+        output: [{ type: 'image_generation_call', result: 'IMG3' }],
+      }),
+    ).toEqual({
+      answers: { answer: '' },
+      text: '',
+      images: ['data:image/png;base64,IMG3'],
+    })
+
+    expect(
+      collectSystemOneSse(
+        [
+          'data: {"candidates":[{"content":{"parts":[{"text":"看图"}]}}]}',
+          'data: {"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/webp","data":"IMG4"}}]}}]}',
+          'data: [DONE]',
+        ].join('\n'),
+      ),
+    ).toEqual({
+      answers: { answer: '看图' },
+      text: '看图',
+      images: ['data:image/webp;base64,IMG4'],
+    })
   })
 
   it('SSE 汇总：增量拼接与 usage，结构化帧优先，空流显式报错', () => {
