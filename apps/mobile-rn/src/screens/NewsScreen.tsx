@@ -747,7 +747,7 @@ export default function NewsScreenWrapper() {
               },
             ]}
           >
-            <NewsFreeTokensBoard colorScheme={resolvedTheme} header={deskHeader} />
+            <NewsFreeTokensBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'subscriptions' ? (
           <View

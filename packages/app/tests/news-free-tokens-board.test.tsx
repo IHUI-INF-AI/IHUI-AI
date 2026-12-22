@@ -7,10 +7,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import type { FreeTokenOffer } from '@ihui/api-client'
 import { NewsFreeTokensBoard } from '../src/features/news/NewsFreeTokensBoard'
+import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
 import {
   groupFreeTokenOffers,
   formatFreeTokenYuan,
 } from '../src/features/news/news-free-tokens-utils'
+
+const dict = zhCN as Record<string, unknown>
+const t = (key: string, params?: Record<string, string | number>): string => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) {
+    cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  }
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const apiMocks = vi.hoisted(() => ({
   listFreeTokenOffers: vi.fn(),
@@ -191,7 +203,7 @@ describe('RN Token 羊毛：分组与展示', () => {
       },
     })
 
-    const { container, getByPlaceholderText } = render(createElement(NewsFreeTokensBoard))
+    const { container, getByPlaceholderText } = render(createElement(NewsFreeTokensBoard, { t }))
     await waitFor(() => expect(container.textContent || '').toContain('新用户送 20 元额度'))
     const text = container.textContent || ''
     expect(text).toContain('今日可领')
@@ -283,7 +295,7 @@ describe('RN Token 羊毛：分组与展示', () => {
     })
     apiMocks.resumeFreeTokenAgentClaim.mockResolvedValue({ success: true, data: { resumed: true } })
 
-    const { container } = render(createElement(NewsFreeTokensBoard))
+    const { container } = render(createElement(NewsFreeTokensBoard, { t }))
     await waitFor(() => expect(container.textContent || '').toContain('新用户送 20 元额度'))
     const agentBtn = Array.from(container.querySelectorAll('button')).find(
       (btn) => btn.textContent === '让 AI 帮我领',
@@ -346,7 +358,7 @@ describe('RN Token 羊毛：分组与展示', () => {
       data: { ...summary, myMonthCents: 2000 },
     })
 
-    const { container } = render(createElement(NewsFreeTokensBoard))
+    const { container } = render(createElement(NewsFreeTokensBoard, { t }))
     await waitFor(() => expect(container.textContent || '').toContain('新用户送 20 元额度'))
     const agentBtn = Array.from(container.querySelectorAll('button')).find(
       (btn) => btn.textContent === '让 AI 帮我领',

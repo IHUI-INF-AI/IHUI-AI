@@ -5,15 +5,17 @@
 import { useMemo } from 'react'
 import { Text, View } from 'react-native'
 import type { FreeTokenCard, FreeTokenCardLevel } from '@ihui/api-client'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsFreeTokenCardsStyles } from './news-free-token-cards-styles'
 import {
-  FREE_TOKEN_LEVEL_LABELS,
+  FREE_TOKEN_LEVEL_LABEL_KEYS,
   formatFreeTokenYuan,
   summarizeFreeTokenCards,
 } from './news-free-tokens-utils'
 
 interface Props {
+  t: TFunction
   cards: FreeTokenCard[] | null
   loading: boolean
   colorScheme?: 'light' | 'dark'
@@ -41,7 +43,7 @@ function levelCardStyle(
 }
 
 /** RN 版「我的额度卡册」：领一次点亮一张，活动结束盖绝版章，和 Web 卡册同一份接口与文案口径。 */
-export function NewsFreeTokenCardsPanel({ cards, loading, colorScheme = 'light' }: Props) {
+export function NewsFreeTokenCardsPanel({ t, cards, loading, colorScheme = 'light' }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsFreeTokenCardsStyles(tk), [tk])
   const stats = useMemo(() => summarizeFreeTokenCards(cards ?? []), [cards])
@@ -51,32 +53,32 @@ export function NewsFreeTokenCardsPanel({ cards, loading, colorScheme = 'light' 
   return (
     <View style={styles.section}>
       <View style={styles.head}>
-        <Text style={styles.title}>我的额度卡册</Text>
+        <Text style={styles.title}>{t('aiNews.freeTokens.cards.title')}</Text>
         <Text style={styles.sub}>
-          领一次点亮一张，攒够次数升级；活动结束的那张会盖绝版章，留在册子里当纪念。
+          {t('aiNews.freeTokens.cards.desc')}
         </Text>
       </View>
 
       {cards && cards.length > 0 ? (
         <View style={styles.stats}>
-          <Text style={styles.stat}>共 {stats.total} 张</Text>
+          <Text style={styles.stat}>{t('aiNews.freeTokens.cards.total', { count: stats.total })}</Text>
           {stats.rainbow > 0 ? (
-            <Text style={[styles.stat, styles.statRainbow]}>闪 {stats.rainbow}</Text>
+            <Text style={[styles.stat, styles.statRainbow]}>{t('aiNews.freeTokens.cards.rainbow', { count: stats.rainbow })}</Text>
           ) : null}
           {stats.gold > 0 ? (
-            <Text style={[styles.stat, styles.statGold]}>金 {stats.gold}</Text>
+            <Text style={[styles.stat, styles.statGold]}>{t('aiNews.freeTokens.cards.gold', { count: stats.gold })}</Text>
           ) : null}
           {stats.blue > 0 ? (
-            <Text style={[styles.stat, styles.statBlue]}>蓝 {stats.blue}</Text>
+            <Text style={[styles.stat, styles.statBlue]}>{t('aiNews.freeTokens.cards.blue', { count: stats.blue })}</Text>
           ) : null}
-          {stats.ended > 0 ? <Text style={styles.stat}>绝版 {stats.ended}</Text> : null}
+          {stats.ended > 0 ? <Text style={styles.stat}>{t('aiNews.freeTokens.cards.ended', { count: stats.ended })}</Text> : null}
         </View>
       ) : null}
 
-      {loading && !cards ? <Text style={styles.stateText}>正在加载卡册…</Text> : null}
+      {loading && !cards ? <Text style={styles.stateText}>{t('aiNews.freeTokens.cards.loading')}</Text> : null}
 
       {cards && cards.length === 0 ? (
-        <Text style={styles.stateText}>还没点亮任何一张。上面挑一个领，回来就多一张卡。</Text>
+        <Text style={styles.stateText}>{t('aiNews.freeTokens.cards.empty')}</Text>
       ) : null}
 
       {cards && cards.length > 0 ? (
@@ -103,15 +105,15 @@ export function NewsFreeTokenCardsPanel({ cards, loading, colorScheme = 'light' 
                     : card.amountText || '—'}
                 </Text>
                 <Text style={[styles.level, levelTextStyle(card.level, styles)]}>
-                  {FREE_TOKEN_LEVEL_LABELS[card.level]}
+                  {t(FREE_TOKEN_LEVEL_LABEL_KEYS[card.level])}
                 </Text>
               </View>
               {card.streakCount > 1 ? (
-                <Text style={styles.streak}>已领 {card.streakCount} 次</Text>
+                <Text style={styles.streak}>{t('aiNews.freeTokens.cards.streak', { count: card.streakCount })}</Text>
               ) : null}
               {card.ended ? (
                 <View style={styles.endedTag}>
-                  <Text style={styles.endedText}>绝版</Text>
+                  <Text style={styles.endedText}>{t('aiNews.freeTokens.cards.endedBadge')}</Text>
                 </View>
               ) : null}
             </View>

@@ -24,13 +24,14 @@ import {
   buttonForeground,
   openExternal,
 } from '@ihui/ui-native'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { NewsFreeTokenCardsPanel } from './NewsFreeTokenCardsPanel'
 import { NewsFreeTokenClaimModal } from './NewsFreeTokenClaimModal'
 import { NewsFreeTokenOfferCard } from './NewsFreeTokenOfferCard'
 import { createNewsFreeTokensStyles } from './news-free-tokens-styles'
 import {
-  FREE_TOKEN_CADENCE_LABELS,
+  FREE_TOKEN_CADENCE_LABEL_KEYS,
   FREE_TOKEN_FILTERS,
   formatFreeTokenUntil,
   formatFreeTokenYuan,
@@ -39,6 +40,7 @@ import {
 } from './news-free-tokens-utils'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onOpenLink?: (url: string) => void
@@ -57,7 +59,7 @@ const EMPTY_SUMMARY = {
  * RN 版「Token 羊毛」：与 Web 免费额度雷达同一份接口与展示纪律。
  * 折不出人民币的条目照原文额度展示；标记已领只记个人账本，不代点厂商按钮；已结束条目保留并置灰。
  */
-export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink }: Props) {
+export function NewsFreeTokensBoard({ t, colorScheme = 'light', header, onOpenLink }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsFreeTokensStyles(tk), [tk])
   const secondaryInk = buttonForeground(tk, 'secondary')
@@ -102,7 +104,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     if (!res.success || !res.data) {
       const msg = res.success ? '' : (res.error ?? '')
       setNeedLogin(LOGIN_HINT_RE.test(msg))
-      setError(msg || '加载失败，请稍后重试')
+      setError(msg || t('aiNews.freeTokens.errors.load'))
       setLoading(false)
       return
     }
@@ -110,7 +112,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     setData(res.data)
     setLoading(false)
     void loadCards()
-  }, [loadCards])
+  }, [loadCards, t])
 
   useEffect(() => {
     void load()
@@ -161,7 +163,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
           if (!res.success || !res.data) {
             const msg = res.success ? '' : (res.error ?? '')
             setNeedLogin(LOGIN_HINT_RE.test(msg))
-            setError(msg || '撤销失败，请稍后重试')
+            setError(msg || t('aiNews.freeTokens.errors.revoke'))
             return
           }
           patchOffer(offer.id, false, res.data.cardLevel ?? 'paper', res.data.streakCount)
@@ -170,7 +172,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
           if (!res.success || !res.data) {
             const msg = res.success ? '' : (res.error ?? '')
             setNeedLogin(LOGIN_HINT_RE.test(msg))
-            setError(msg || '标记失败，请稍后重试')
+            setError(msg || t('aiNews.freeTokens.errors.claim'))
             return
           }
           patchOffer(offer.id, true, res.data.cardLevel, res.data.streakCount)
@@ -181,7 +183,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
         setBusyId(null)
       }
     },
-    [loadCards, patchOffer, refreshSummary],
+    [loadCards, patchOffer, refreshSummary, t],
   )
 
   const handleAgentClaimed = useCallback(
@@ -205,7 +207,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     })
     setReportBusy(false)
     if (!res.success) {
-      const msg = res.error ?? '提报失败，请稍后重试'
+      const msg = res.error ?? t('aiNews.freeTokens.errors.report')
       setNeedLogin(LOGIN_HINT_RE.test(msg))
       setReportMsg(msg)
       return
@@ -214,7 +216,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     setReportUrl('')
     setReportProvider('')
     setReportNote('')
-  }, [reportNote, reportProvider, reportUrl])
+  }, [reportNote, reportProvider, reportUrl, t])
 
   return (
     <ScrollView
@@ -225,18 +227,22 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
     >
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>Token 羊毛</Text>
+        <Text style={styles.title}>{t('aiNews.freeTokens.title')}</Text>
         <Text style={styles.desc}>
-          每日免费额度与赠金雷达：每条额度保留官方原话、核验状态与截止日期；标记已领只记个人账本，不代点厂商按钮。
+          {t('aiNews.freeTokens.desc')}
         </Text>
         <View style={styles.actionRow}>
           <Button variant="secondary" size="mini" onPress={() => setReportOpen((open) => !open)}>
             <Text style={[styles.actionText, { color: secondaryInk }]}>
-              {reportOpen ? '收起提报' : '提报羊毛'}
+              {reportOpen
+                ? t('aiNews.freeTokens.reportCollapse')
+                : t('aiNews.freeTokens.reportOpen')}
             </Text>
           </Button>
           <Button variant="tertiary" size="mini" disabled={loading} onPress={() => void load()}>
-            <Text style={styles.actionText}>{loading ? '刷新中…' : '刷新'}</Text>
+            <Text style={styles.actionText}>
+              {loading ? t('aiNews.freeTokens.refreshing') : t('aiNews.freeTokens.refresh')}
+            </Text>
           </Button>
         </View>
       </View>
@@ -248,21 +254,25 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
               <Text style={[styles.metricValue, styles.metricValueGold]}>
                 ¥{formatFreeTokenYuan(summary.todayCents)}
               </Text>
-              <Text style={styles.metricLabel}>今日可领</Text>
+              <Text style={styles.metricLabel}>{t('aiNews.freeTokens.todayClaimable')}</Text>
             </View>
             <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{summary.activeCount} 条</Text>
-              <Text style={styles.metricLabel}>在架羊毛</Text>
+              <Text style={styles.metricValue}>
+                {t('aiNews.freeTokens.countItems', { count: summary.activeCount })}
+              </Text>
+              <Text style={styles.metricLabel}>{t('aiNews.freeTokens.activeOffers')}</Text>
             </View>
             <View style={styles.metricCard}>
-              <Text style={styles.metricValue}>{summary.unpricedCount} 条</Text>
-              <Text style={styles.metricLabel}>未能折价</Text>
+              <Text style={styles.metricValue}>
+                {t('aiNews.freeTokens.countItems', { count: summary.unpricedCount })}
+              </Text>
+              <Text style={styles.metricLabel}>{t('aiNews.freeTokens.unpriced')}</Text>
             </View>
             <View style={styles.metricCard}>
               <Text style={[styles.metricValue, styles.metricValueSuccess]}>
                 ¥{formatFreeTokenYuan(summary.myMonthCents)}
               </Text>
-              <Text style={styles.metricLabel}>我本月已领</Text>
+              <Text style={styles.metricLabel}>{t('aiNews.freeTokens.monthClaimed')}</Text>
             </View>
           </View>
           <View style={styles.tagRow}>
@@ -273,46 +283,53 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
                 role="tab"
                 variant="soft"
                 bordered={false}
-                label={item.label}
+                label={t(item.labelKey)}
                 onPress={() => setFilter(item.value)}
               />
             ))}
           </View>
           {summary.nextRefreshAt ? (
-            <Text style={styles.meta}>下次刷新：{formatFreeTokenUntil(summary.nextRefreshAt)}</Text>
+            <Text style={styles.meta}>
+              {t('aiNews.freeTokens.nextRefresh', {
+                time: formatFreeTokenUntil(summary.nextRefreshAt, t),
+              })}
+            </Text>
           ) : null}
         </View>
       ) : null}
 
       {data ? (
-        <NewsFreeTokenCardsPanel cards={cards} loading={cardsLoading} colorScheme={colorScheme} />
+        <NewsFreeTokenCardsPanel
+          t={t}
+          cards={cards}
+          loading={cardsLoading}
+          colorScheme={colorScheme}
+        />
       ) : null}
 
       {reportOpen ? (
         <View style={styles.reportForm}>
-          <Text style={styles.formTitle}>提报一条羊毛线索</Text>
-          <Text style={styles.meta}>
-            提报要登录，方便后续告诉你「为什么没收录」。提报只进队列，不等于收录。
-          </Text>
+          <Text style={styles.formTitle}>{t('aiNews.freeTokens.reportTitle')}</Text>
+          <Text style={styles.meta}>{t('aiNews.freeTokens.reportDesc')}</Text>
           <Input
             value={reportUrl}
             onChangeText={setReportUrl}
-            placeholder="活动官方链接（必填）"
-            accessibilityLabel="活动官方链接"
+            placeholder={t('aiNews.freeTokens.reportUrlPlaceholder')}
+            accessibilityLabel={t('aiNews.freeTokens.reportUrlLabel')}
             autoCapitalize="none"
           />
           <Input
             value={reportProvider}
             onChangeText={setReportProvider}
-            placeholder="厂商或服务名（可选）"
-            accessibilityLabel="厂商或服务名"
+            placeholder={t('aiNews.freeTokens.reportProviderPlaceholder')}
+            accessibilityLabel={t('aiNews.freeTokens.reportProviderLabel')}
             autoCapitalize="none"
           />
           <Input
             value={reportNote}
             onChangeText={setReportNote}
-            placeholder="补充说明（可选）"
-            accessibilityLabel="补充说明"
+            placeholder={t('aiNews.freeTokens.reportNotePlaceholder')}
+            accessibilityLabel={t('aiNews.freeTokens.reportNoteLabel')}
             multiline
           />
           <View style={styles.actionRow}>
@@ -323,7 +340,9 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
               onPress={() => void submitReport()}
             >
               <Text style={[styles.actionText, { color: primaryInk }]}>
-                {reportBusy ? '提交中…' : '提交提报'}
+                {reportBusy
+                  ? t('aiNews.freeTokens.submitting')
+                  : t('aiNews.freeTokens.submitReport')}
               </Text>
             </Button>
             {reportMsg ? <Text style={styles.meta}>{reportMsg}</Text> : null}
@@ -334,33 +353,38 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
       {error ? (
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
-            {needLogin ? '请先登录后再使用 Token 羊毛的标记领取与提报功能。' : error}
+            {needLogin ? t('aiNews.freeTokens.loginRequired') : error}
           </Text>
         </View>
       ) : null}
 
       {loading && !data ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateTitle}>正在加载免费额度…</Text>
+          <Text style={styles.stateTitle}>{t('aiNews.freeTokens.loading')}</Text>
         </View>
       ) : null}
 
       {!loading && data && offers.length === 0 ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateTitle}>暂时没有在架羊毛</Text>
-          <Text style={styles.emptyText}>有新的免费额度线索时，可以点上方“提报羊毛”告诉我们。</Text>
+          <Text style={styles.stateTitle}>{t('aiNews.freeTokens.emptyTitle')}</Text>
+          <Text style={styles.emptyText}>{t('aiNews.freeTokens.emptyDesc')}</Text>
         </View>
       ) : null}
 
       {grouped.active.map((group) => (
         <View key={group.cadence} style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{FREE_TOKEN_CADENCE_LABELS[group.cadence]}</Text>
-            <Text style={styles.meta}>{group.items.length} 条</Text>
+            <Text style={styles.sectionTitle}>
+              {t(FREE_TOKEN_CADENCE_LABEL_KEYS[group.cadence])}
+            </Text>
+            <Text style={styles.meta}>
+              {t('aiNews.freeTokens.countItems', { count: group.items.length })}
+            </Text>
           </View>
           {group.items.map((offer) => (
             <NewsFreeTokenOfferCard
               key={offer.id}
+              t={t}
               offer={offer}
               tk={tk}
               styles={styles}
@@ -380,13 +404,16 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
       {grouped.ended.length > 0 ? (
         <View style={styles.section}>
           <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>已结束</Text>
-            <Text style={styles.meta}>{grouped.ended.length} 条</Text>
+            <Text style={styles.sectionTitle}>{t('aiNews.freeTokens.ended')}</Text>
+            <Text style={styles.meta}>
+              {t('aiNews.freeTokens.countItems', { count: grouped.ended.length })}
+            </Text>
           </View>
-          <Text style={styles.meta}>已结束的条目保留在列表里并置灰，不偷偷消失。</Text>
+          <Text style={styles.meta}>{t('aiNews.freeTokens.endedNote')}</Text>
           {grouped.ended.map((offer) => (
             <NewsFreeTokenOfferCard
               key={offer.id}
+              t={t}
               offer={offer}
               tk={tk}
               styles={styles}
@@ -404,6 +431,7 @@ export function NewsFreeTokensBoard({ colorScheme = 'light', header, onOpenLink 
 
       {agentOffer ? (
         <NewsFreeTokenClaimModal
+          t={t}
           offer={agentOffer}
           colorScheme={colorScheme}
           onClose={() => setAgentOffer(null)}
