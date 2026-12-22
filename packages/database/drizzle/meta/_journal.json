@@ -3910,6 +3910,13 @@
       "when": 1797954300000,
       "tag": "20261222234500_backfill_ai_world_cover_images",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 561,
+      "when": 1797955800000,
+      "tag": "20261223001000_backfill_public_image_assets",
+      "breakpoints": true
     }
   ]
 }
